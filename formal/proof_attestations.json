@@ -223,6 +223,383 @@
         "FerroLean.Src.FerroUIView.AsyncDataStaleImmunity.use_future_stale_completion_immune_and_empty_ready_distinct"
       ],
       "reason": "#1906: regenerated mechanical view builder accessors for BitmapImage properties; zero change to reactive runtime semantics."
+    },
+    {
+      "unit": "external/XamlX/src/XamlX",
+      "files": [
+        "external/XamlX/src/XamlX/parsers/comma_separated_parentheses_tree_parser.rs",
+        "external/XamlX/src/XamlX/tests/transformer_tests.rs",
+        "external/XamlX/src/XamlX/transform/transformers/type_reference_resolver.rs",
+        "external/XamlX/src/XamlX/transform/transformers/xaml_intrinsics_transformer.rs",
+        "external/XamlX/src/XamlX/type_system/type_system_helpers.rs"
+      ],
+      "laws": [
+        "FerroLean.External.XamlX.XamlX.Ast.ns_inner_shadows_outer"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for external/XamlX/src/XamlX, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Browser/FerroUI.Browser",
+      "files": [
+        "src/Browser/FerroUI.Browser/interop/ferro_module.rs",
+        "src/Browser/FerroUI.Browser/interop/stream_helper.rs",
+        "src/Browser/FerroUI.Browser/storage/blob_readable_stream.rs",
+        "src/Browser/FerroUI.Browser/webapp/modules/ferroui/caniuse.ts",
+        "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
+        "src/Browser/FerroUI.Browser/windowing_platform.rs"
+      ],
+      "laws": [
+        "FerroLean.Interconnected.EditContextAndModalFocusBridge.accessibility_sync_focus_and_modal_containment"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Browser/FerroUI.Browser, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.CApi",
+      "files": [
+        "src/FerroUI.CApi/api_ids.rs",
+        "src/FerroUI.CApi/tests/header_tests.rs",
+        "src/FerroUI.CApi/tests/types_tests.rs"
+      ],
+      "laws": [
+        "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.CApi, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Base",
+      "files": [
+        "src/FerroUI.CApi.Base/generated.rs",
+        "src/FerroUI.CApi.Base/generated_tests.rs",
+        "src/FerroUI.CApi.Base/include/ferroui_base.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiBase.Root.capi_base_framebuffer_buffer_null_and_handle_fail_closed"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.CApi.Base, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Controls",
+      "files": [
+        "src/FerroUI.CApi.Controls/generated.rs",
+        "src/FerroUI.CApi.Controls/generated_tests.rs",
+        "src/FerroUI.CApi.Controls/include/ferroui_controls.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.CApi.Controls, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Platform",
+      "files": [
+        "src/FerroUI.CApi.Platform/generated/opengl.rs",
+        "src/FerroUI.CApi.Platform/generated/opengl_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/skia.rs",
+        "src/FerroUI.CApi.Platform/generated/skia_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/wayland.rs",
+        "src/FerroUI.CApi.Platform/generated/wayland_tests.rs",
+        "src/FerroUI.CApi.Platform/generated/win32.rs",
+        "src/FerroUI.CApi.Platform/generated/win32_tests.rs",
+        "src/FerroUI.CApi.Platform/include/ferroui_opengl.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_skia.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_wayland.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_win32.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_android_contract"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.CApi.Platform, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.Controls.ColorPicker",
+      "files": [
+        "src/FerroUI.Controls.ColorPicker/Themes/Fluent/ColorPicker.xaml",
+        "src/FerroUI.Controls.ColorPicker/Themes/Fluent/ColorSlider.xaml",
+        "src/FerroUI.Controls.ColorPicker/Themes/Fluent/ColorSpectrum.xaml",
+        "src/FerroUI.Controls.ColorPicker/Themes/Fluent/ColorView.xaml",
+        "src/FerroUI.Controls.ColorPicker/Themes/Fluent/Fluent.xaml",
+        "src/FerroUI.Controls.ColorPicker/Themes/Simple/ColorPicker.xaml",
+        "src/FerroUI.Controls.ColorPicker/Themes/Simple/ColorSlider.xaml",
+        "src/FerroUI.Controls.ColorPicker/Themes/Simple/ColorSpectrum.xaml",
+        "src/FerroUI.Controls.ColorPicker/Themes/Simple/ColorView.xaml",
+        "src/FerroUI.Controls.ColorPicker/Themes/Simple/Simple.xaml",
+        "src/FerroUI.Controls.ColorPicker/automation/peers/color_spectrum_automation_peer.rs",
+        "src/FerroUI.Controls.ColorPicker/color_spectrum/color_spectrum.rs",
+        "src/FerroUI.Controls.ColorPicker/helpers/hsv.rs",
+        "src/FerroUI.Controls.ColorPicker/helpers/rgb.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsColorPicker.Automation.color_spectrum_peer_set_value_atomic_on_parse_fail"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.Controls.ColorPicker, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.FreeDesktop",
+      "files": [
+        "src/FerroUI.FreeDesktop/at_spi/at_spi_node.rs",
+        "src/FerroUI.FreeDesktop/at_spi/at_spi_node_role_mapping.rs",
+        "src/FerroUI.FreeDesktop/at_spi/at_spi_node_state_mapping.rs",
+        "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_accessible_handler.rs",
+        "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_collection_handler.rs",
+        "src/FerroUI.FreeDesktop/at_spi/root_at_spi_node.rs",
+        "src/FerroUI.FreeDesktop/dbus_ime/ibus/ibus_x11_text_input_method.rs",
+        "src/FerroUI.FreeDesktop/dbus_ime/tests.rs",
+        "src/FerroUI.FreeDesktop/dbus_tray_icon_impl.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIFreeDesktop.AppNotifications.one_reply_and_actions"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.FreeDesktop, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.Native",
+      "files": [
+        "src/FerroUI.Native/build.rs",
+        "src/FerroUI.Native/examples/raw_window.rs",
+        "src/FerroUI.Native/ferro_native_platform.rs",
+        "src/FerroUI.Native/frn.idl",
+        "src/FerroUI.Native/frn_automation_peer.rs",
+        "src/FerroUI.Native/top_level_impl.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUINative.MacOsAccessibility.mac_contrast_and_scroll_bars"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.Native, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.Themes.Fluent",
+      "files": [
+        "src/FerroUI.Themes.Fluent/Controls/AutoCompleteBox.xaml",
+        "src/FerroUI.Themes.Fluent/Controls/ButtonSpinner.xaml",
+        "src/FerroUI.Themes.Fluent/Controls/CommandBar.xaml",
+        "src/FerroUI.Themes.Fluent/Controls/ContextMenu.xaml",
+        "src/FerroUI.Themes.Fluent/Controls/EmbeddableControlRoot.xaml",
+        "src/FerroUI.Themes.Fluent/Controls/FluentControls.xaml",
+        "src/FerroUI.Themes.Fluent/Controls/PipsPager.xaml",
+        "src/FerroUI.Themes.Fluent/Controls/TabItem.xaml",
+        "src/FerroUI.Themes.Fluent/Controls/TabStripItem.xaml",
+        "src/FerroUI.Themes.Fluent/FluentTheme.xaml",
+        "src/FerroUI.Themes.Fluent/compiled_xaml.rs",
+        "src/FerroUI.Themes.Fluent/compiled_xaml.xamlmeta",
+        "src/FerroUI.Themes.Fluent/keys.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesFluent.AccentsFiles.accents_mod_module_exports_contract"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.Themes.Fluent, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.Themes.MacOS",
+      "files": [
+        "src/FerroUI.Themes.MacOS/Controls/AutoCompleteBox.xaml",
+        "src/FerroUI.Themes.MacOS/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesMacOS.Accents.macos_system_accent_seven_shade_ladder_strict_order"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.Themes.MacOS, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.Themes.WinUI",
+      "files": [
+        "src/FerroUI.Themes.WinUI/Controls/AutoCompleteBox.xaml",
+        "src/FerroUI.Themes.WinUI/Controls/EmbeddableControlRoot.xaml",
+        "src/FerroUI.Themes.WinUI/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesWinUI.Accents.winui_system_colors_variant_selection_and_eight_keys"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.Themes.WinUI, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.View",
+      "files": [
+        "src/FerroUI.View/generated/builders.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIView.AsyncDataStaleImmunity.use_future_stale_completion_immune_and_empty_ready_distinct"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.View, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.X11",
+      "files": [
+        "src/FerroUI.X11/dispatching/x11_platform_threading.rs",
+        "src/FerroUI.X11/examples/x11_window.rs",
+        "src/FerroUI.X11/screens/x11_screen_providers.rs",
+        "src/FerroUI.X11/x11_platform.rs",
+        "src/FerroUI.X11/x11_window.rs",
+        "src/FerroUI.X11/x11_window_ime.rs",
+        "src/FerroUI.X11/xi2_manager.rs",
+        "src/FerroUI.X11/xlib.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIX11.Dispatching.x11_event_dispatcher_cookie_raii_and_hook_gate"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/FerroUI.X11, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Linux/FerroUI.LinuxFramebuffer",
+      "files": [
+        "src/Linux/FerroUI.LinuxFramebuffer/drm_output_options.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/examples/linuxfb_smoke.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/output/drm.rs",
+        "src/Linux/FerroUI.LinuxFramebuffer/output/drm_output.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Linux.FerroUILinuxFramebuffer.Input.evdev_syn_dropped_suppresses_until_syn_report_reset"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Linux/FerroUI.LinuxFramebuffer, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Markup/FerroUI.Markup.Xaml",
+      "files": [
+        "src/Markup/FerroUI.Markup.Xaml/markup_extensions/compiled_bindings/property_info_accessor_factory.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Markup.FerroUIMarkupXaml.Converters.points_list_parser_even_length_bijection"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Markup/FerroUI.Markup.Xaml, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Markup/FerroUI.Markup.Xaml.Loader",
+      "files": [
+        "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/ferro_xaml_il_compiler_tests.rs",
+        "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/group_transformers/xaml_include_group_transformer.rs",
+        "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/group_transformers/xaml_merge_resource_group_transformer.rs"
+      ],
+      "laws": [
+        "FerroLean.Interconnected.MarkupLoaderHotReloadDesigner.hot_reload_2pc_atomic_commit_or_exact_rollback"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Markup/FerroUI.Markup.Xaml.Loader, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/ProGPU/FerroUI.ProGPU",
+      "files": [
+        "src/ProGPU/FerroUI.ProGPU/targets.rs",
+        "src/ProGPU/FerroUI.ProGPU/window_surface.rs"
+      ],
+      "laws": [
+        "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge.browser_deferred_present_copy_fuses_to_single_submit"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/ProGPU/FerroUI.ProGPU, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/ProGPU/FerroUI.ProGPU.Rust",
+      "files": [
+        "src/ProGPU/FerroUI.ProGPU.Rust/targets.rs",
+        "src/ProGPU/FerroUI.ProGPU.Rust/window_surface.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.ProGPU.FerroUIProGPURust.ImageMemory.progpu_rust_cold_backing_pin_sound"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/ProGPU/FerroUI.ProGPU.Rust, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Quartz/FerroUI.Quartz",
+      "files": [
+        "src/Quartz/FerroUI.Quartz/lib.rs",
+        "src/Quartz/FerroUI.Quartz/metal.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Quartz.FerroUIQuartz.Root.blend_overlay_hardlight_duality"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Quartz/FerroUI.Quartz, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Skia/FerroUI.Skia",
+      "files": [
+        "src/Skia/FerroUI.Skia/drawing_context_impl.rs",
+        "src/Skia/FerroUI.Skia/font_manager_impl.rs",
+        "src/Skia/FerroUI.Skia/framebuffer_render_target.rs",
+        "src/Skia/FerroUI.Skia/geometry_group_impl.rs",
+        "src/Skia/FerroUI.Skia/geometry_impl.rs",
+        "src/Skia/FerroUI.Skia/gpu/i_skia_gpu_render_session.rs",
+        "src/Skia/FerroUI.Skia/gpu/i_skia_gpu_render_target.rs",
+        "src/Skia/FerroUI.Skia/gpu/open_gl/gl_render_target.rs",
+        "src/Skia/FerroUI.Skia/gpu/skia_gpu_render_target.rs",
+        "src/Skia/FerroUI.Skia/line_geometry_impl.rs",
+        "src/Skia/FerroUI.Skia/simple_geometry_impl.rs",
+        "src/Skia/FerroUI.Skia/skia_typeface.rs",
+        "src/Skia/FerroUI.Skia/text_tests.rs",
+        "src/Skia/FerroUI.Skia/transformed_geometry_impl.rs",
+        "src/Skia/FerroUI.Skia/unit_tests/media/font_manager_tests.rs",
+        "src/Skia/FerroUI.Skia/unit_tests/media/text_formatting/text_formatter_tests.rs",
+        "src/Skia/FerroUI.Skia/unit_tests/media/text_formatting/text_line_tests.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Skia.FerroUISkia.BandQueueConcurrency.band_queue_recv_preserves_wf"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Skia/FerroUI.Skia, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Vello/FerroUI.Vello",
+      "files": [
+        "src/Vello/FerroUI.Vello/framebuffer_render_target.rs",
+        "src/Vello/FerroUI.Vello/gl_window.rs",
+        "src/Vello/FerroUI.Vello/gpu/gl_context_gpu.rs",
+        "src/Vello/FerroUI.Vello/gpu/metal.rs",
+        "src/Vello/FerroUI.Vello/gpu/window_surface.rs",
+        "src/Vello/FerroUI.Vello/unit_tests/media/text_formatting/text_formatter_tests.rs",
+        "src/Vello/FerroUI.Vello/unit_tests/media/text_formatting/text_line_tests.rs",
+        "src/Vello/FerroUI.Vello/web_gl/mod.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Vello.FerroUIVello.DrawingContextImpl.vello_box_shadow_closed_form_admissibility_bounds"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Vello/FerroUI.Vello, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Windows/FerroUI.Direct2D",
+      "files": [
+        "src/Windows/FerroUI.Direct2D/drawing.rs",
+        "src/Windows/FerroUI.Direct2D/ffi.rs",
+        "src/Windows/FerroUI.Direct2D/fonts.rs",
+        "src/Windows/FerroUI.Direct2D/native.cpp",
+        "src/Windows/FerroUI.Direct2D/presentation.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Windows/FerroUI.Direct2D, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/Windows/FerroUI.WinUI",
+      "files": [
+        "src/Windows/FerroUI.WinUI/ferro_swap_chain_panel.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Windows.FerroUIWinUI.Automation.winui_landmark_projection_range_and_custom_name_sound"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/Windows/FerroUI.WinUI, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/iOS/FerroUI.iOS",
+      "files": [
+        "src/iOS/FerroUI.iOS/automation_peer_wrapper.rs",
+        "src/iOS/FerroUI.iOS/display_link_timer.rs",
+        "src/iOS/FerroUI.iOS/ferro_view.rs",
+        "src/iOS/FerroUI.iOS/input_handler.rs",
+        "src/iOS/FerroUI.iOS/platform.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.IOS.FerroUIIOS.AppNotifications.ios_level_and_setting"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/iOS/FerroUI.iOS, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/tools/MicroCom.CodeGenerator",
+      "files": [
+        "src/tools/MicroCom.CodeGenerator/NOTICE.md",
+        "src/tools/MicroCom.CodeGenerator/cpp.rs",
+        "src/tools/MicroCom.CodeGenerator/lib.rs",
+        "src/tools/MicroCom.CodeGenerator/tests/cpp_header.rs",
+        "src/tools/MicroCom.CodeGenerator/tests/cpp_smart_pointers.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Tools.MicroComCodeGenerator.Root.microcom_codegen_vtable_slots_monotone_ge_iunknown"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/tools/MicroCom.CodeGenerator, preserving existing audited Lean invariants."
     }
   ]
 }
