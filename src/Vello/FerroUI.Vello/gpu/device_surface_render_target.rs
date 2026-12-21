@@ -273,12 +273,13 @@ impl DeviceSurfaceRenderTarget {
         };
 
         let backdrop = has_content.then(|| {
-            if composes_over_target && self.mode == VelloRenderingMode::Gpu {
-                // The compute renderer replaces what its target holds: a
-                // scene that is not composed over the texture (see
-                // `VelloBackdrop`) starts with a copy of it, made on the
-                // device, as its first paint.
-                let (device, content, surface) = (self.device.clone(), texture.clone(), self.surface.clone());
+            if composes_over_target && sink.capabilities().device_textures {
+                // A scene that cannot compose directly over its target (see
+                // `VelloBackdrop`) starts with a GPU-side copy of the layer
+                // texture into `spare` as its first paint, avoiding a
+                // GPU->CPU readback and re-upload in both GPU and Hybrid modes.
+                let (device, content, surface, alpha) =
+                    (self.device.clone(), texture.clone(), self.surface.clone(), Self::alpha(self.mode));
                 let (width, height) = (u32::from(width), u32::from(height));
                 VelloBackdrop {
                     composes_over_target: true,
@@ -286,7 +287,7 @@ impl DeviceSurfaceRenderTarget {
                         let spare = surface
                             .borrow_mut()
                             .spare
-                            .get_or_insert_with(|| VelloDeviceTexture::new(&device, width, height, VelloTextureAlpha::Straight))
+                            .get_or_insert_with(|| VelloDeviceTexture::new(&device, width, height, alpha))
                             .clone();
                         device.copy_texture_region(content.texture(), (0, 0), spare.texture(), (0, 0), (width, height));
                         Some(VelloSceneBrush::Texture(VelloSceneTexture {

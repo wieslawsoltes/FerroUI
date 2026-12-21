@@ -25,6 +25,7 @@ struct Inner {
     scene: RefCell<Option<SceneBuilder>>,
     size: PixelSize,
     dpi: Vector,
+    frame_target_scaling: Option<Rc<Cell<f64>>>,
     failed: Cell<bool>,
 }
 
@@ -54,11 +55,30 @@ impl ProGpuLayer {
     /// A layer of `size` pixels on the device of `gpu`. Without a device the layer records and
     /// draws nothing.
     pub(crate) fn new(gpu: Option<Rc<Gpu>>, size: PixelSize, dpi: Vector) -> Self {
+        Self::new_with_scaling(gpu, size, dpi, None)
+    }
+
+    pub(crate) fn new_with_scaling(
+        gpu: Option<Rc<Gpu>>,
+        size: PixelSize,
+        dpi: Vector,
+        frame_target_scaling: Option<Rc<Cell<f64>>>,
+    ) -> Self {
         let texture = gpu
             .as_ref()
             .filter(|gpu| gpu.offscreen().is_some())
             .map(|gpu| GpuTexture::new(gpu.device(), size.width.max(1) as u32, size.height.max(1) as u32));
-        ProGpuLayer { inner: Rc::new(Inner { gpu, texture, scene: RefCell::new(None), size, dpi, failed: Cell::new(false) }) }
+        ProGpuLayer {
+            inner: Rc::new(Inner {
+                gpu,
+                texture,
+                scene: RefCell::new(None),
+                size,
+                dpi,
+                frame_target_scaling,
+                failed: Cell::new(false),
+            }),
+        }
     }
 
     /// The texture of the layer, if it has a device.
@@ -113,7 +133,7 @@ impl IDrawingContextLayerImpl for ProGpuLayer {
     fn create_drawing_context(&self) -> Box<dyn IDrawingContextImpl> {
         let scene = self.inner.scene.borrow_mut().take().unwrap_or_default();
         let inner = self.inner.clone();
-        Box::new(ProGpuDrawingContext::with_gpu(
+        let ctx = ProGpuDrawingContext::with_gpu(
             scene,
             self.inner.gpu.clone(),
             Some(Box::new(move |mut recording| {
@@ -131,7 +151,13 @@ impl IDrawingContextLayerImpl for ProGpuLayer {
                 *inner.scene.borrow_mut() = Some(recording.scene);
             })),
         )
-        .with_viewport(self.inner.size))
+        .with_viewport(self.inner.size);
+        let ctx = if let Some(scaling) = &self.inner.frame_target_scaling {
+            ctx.with_frame_target_scaling(scaling.clone())
+        } else {
+            ctx
+        };
+        Box::new(ctx)
     }
 
     fn create_shared_snapshot(&self) -> Arc<SharedBitmapImpl> {

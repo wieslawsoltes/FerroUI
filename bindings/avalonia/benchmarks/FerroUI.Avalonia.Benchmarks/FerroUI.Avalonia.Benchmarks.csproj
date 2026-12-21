@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+    <TieredCompilation>true</TieredCompilation>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/FerroUI.Avalonia.Interop/FerroUI.Avalonia.Interop.csproj" />
+    <ProjectReference Include="../../src/Avalonia.Base/Avalonia.Base.csproj" />
+    <ProjectReference Include="../../src/Avalonia.Controls/Avalonia.Controls.csproj" />
+    <ProjectReference Include="../../src/Avalonia.Markup/Avalonia.Markup.csproj" />
+    <ProjectReference Include="../../src/Avalonia.Markup.Xaml/Avalonia.Markup.Xaml.csproj" />
+    <ProjectReference Include="../../src/Avalonia.Headless/Avalonia.Headless.csproj" />
+    <ProjectReference Include="../../src/Avalonia.Themes.Fluent/Avalonia.Themes.Fluent.csproj" />
+    <ProjectReference Include="../../src/FerroUI.Avalonia.Backends/FerroUI.Avalonia.Backends.csproj" />
+    <ProjectReference Include="../../src/FerroUI.Avalonia.Crates/FerroUI.Avalonia.Crates.csproj" />
+  </ItemGroup>
+</Project>

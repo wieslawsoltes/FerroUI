@@ -74,7 +74,7 @@ fn on_selection(root: &Ref<Control>, name: &str, handler: fn(&Ref<Control>)) {
         if let Some(root) = weak_root.upgrade() {
             handler(&root);
         }
-    });
+    }).detach();
 }
 
 fn wire_scroll_viewer(root: &Ref<Control>) {
@@ -116,5 +116,5 @@ fn wire_scroll_viewer(root: &Ref<Control>) {
         if let (Some(viewer), Some(slider)) = (weak_viewer.upgrade(), weak_slider.upgrade()) {
             slider.set_range_value(f64::from(viewer.zoom_factor()));
         }
-    });
+    }).detach();
 }

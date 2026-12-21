@@ -128,7 +128,18 @@ export async function openInstalledRuntimeAttachment(profile: string, receipts: 
                         await expectComparedWidth(page, control.name, control.width);
                     } catch (error) {
                         const problem = await current.locator('#runtime-problem').textContent({ timeout: 250 }).catch(() => undefined);
-                        throw new Error(`The installed Live App did not compare ${control.name}. ${problem ?? ''}`, { cause: error });
+                        const detail = error instanceof Error ? error.message : String(error);
+                        const tabs = vscode.window.tabGroups.all.flatMap(group => group.tabs.map(tab => tab.label));
+                        const buttonState = await current.locator('#runtime-layout-comparison').evaluate(node => ({
+                            hidden: (node as HTMLButtonElement).hidden,
+                            disabled: (node as HTMLButtonElement).disabled,
+                            rect: node.getBoundingClientRect().toJSON(),
+                        })).catch(() => undefined);
+                        throw new Error(
+                            `The installed Live App did not compare ${control.name}. ${problem ? `problem=${JSON.stringify(problem)} ` : ''}`
+                            + `cause=${detail} button=${JSON.stringify(buttonState)} tabs=${JSON.stringify(tabs)}`,
+                            { cause: error },
+                        );
                     } finally {
                         const report = vscode.window.tabGroups.all.flatMap(group => group.tabs).find(tab =>
                             !priorTabs.has(tab) && tab.label === `Layout · ${control.name}`);

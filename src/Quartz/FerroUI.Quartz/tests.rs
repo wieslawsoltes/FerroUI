@@ -131,6 +131,64 @@ fn imageio_roundtrips_png_and_dpi_rendering_scales() {
     assert_eq!(decoded.pixels(), pixels);
 }
 #[test]
+fn the_decoder_decodes_at_the_decode_size_on_a_worker() {
+    // A 40 x 20 PNG: red on the left half, opaque blue on the right.
+    let bitmap = Bitmap::new(PixelSize::new(40, 20), Vector::new(96., 96.));
+    let mut draw = bitmap.drawing(false, None);
+    draw.clear(Colors::BLUE);
+    draw.draw_rectangle(
+        Some(&ImmutableSolidColorBrush::new(Colors::RED)),
+        None,
+        RoundedRect::from_rect(Rect::new(0., 0., 20., 20.)),
+        &Default::default(),
+    );
+    draw.dispose();
+    let mut png = Vec::new();
+    bitmap
+        .save(
+            &mut png,
+            &ferroui_base::media::imaging::PngBitmapEncoderOptions::default().into(),
+        )
+        .unwrap();
+    let decoder = QuartzRenderInterface.bitmap_decoder().expect("a decoder");
+    let mode = BitmapInterpolationMode::HighQuality;
+    let sizes = std::thread::spawn(move || {
+        let natural = decoder.decode(&png, 0, 0, mode).unwrap();
+        let to_width = decoder.decode(&png, 10, 0, mode).unwrap();
+        let to_height = decoder.decode(&png, 0, 5, mode).unwrap();
+        let exact = decoder.decode(&png, 8, 8, mode).unwrap();
+        let larger = decoder.decode(&png, 80, 0, mode).unwrap();
+        assert!(decoder.decode(b"not an image", 0, 0, mode).is_err());
+        let left = Bitmap::from_impl(&*to_width).unwrap().pixels();
+        // Premultiplied BGRA: the left half stays red, the right half blue.
+        assert!(left[2] > 200 && left[0] < 50, "{:?}", &left[..4]);
+        let right = &left[(9 * 4)..][..4];
+        assert!(right[0] > 200 && right[2] < 50, "{right:?}");
+        [natural, to_width, to_height, exact, larger].map(|bitmap| bitmap.pixel_size())
+    })
+    .join()
+    .unwrap();
+    assert_eq!(
+        sizes,
+        [
+            PixelSize::new(40, 20),
+            PixelSize::new(10, 5),
+            PixelSize::new(10, 5),
+            PixelSize::new(8, 8),
+            PixelSize::new(80, 40),
+        ]
+    );
+}
+#[test]
+fn interpolation_modes_map_to_core_graphics_qualities() {
+    use bitmap::interpolation_quality;
+    assert_eq!(interpolation_quality(BitmapInterpolationMode::Unspecified), 0);
+    assert_eq!(interpolation_quality(BitmapInterpolationMode::None), 1);
+    assert_eq!(interpolation_quality(BitmapInterpolationMode::LowQuality), 2);
+    assert_eq!(interpolation_quality(BitmapInterpolationMode::HighQuality), 3);
+    assert_eq!(interpolation_quality(BitmapInterpolationMode::MediumQuality), 4);
+}
+#[test]
 fn core_text_glyphs_draw_visible_pixels() {
     let face = face();
     let text = ReadOnlyMemory::from_str("Hello Ferro");
@@ -679,4 +737,48 @@ fn the_default_family_is_the_face_of_a_descriptor_without_a_name() {
     assert_ne!(ui.family_name(), default);
     let faces = manager.try_get_family_typefaces("$Default").expect("the default family lists its faces");
     assert!(!faces.is_empty());
+}
+
+/// #2322: CR/LF delimiters shaped with monospace faces (e.g. Menlo, which has no U+200C ZWNJ
+/// glyph) must never emit `.notdef` (glyph 0) tofu boxes; they map to zero-advance space.
+#[test]
+fn newline_and_carriage_return_never_emit_notdef_in_monospace_shaping() {
+    let manager = fonts::FontManager::default();
+    let shaper = fonts::TextShaper;
+    let source = "line1\nline2\r\nline3";
+    let units: Vec<u16> = source.encode_utf16().collect();
+    let text = ReadOnlyMemory::from_str(source);
+
+    for family in ["Menlo", "Courier", "$Default"] {
+        let Some(platform) =
+            manager.try_create_glyph_typeface(family, FontStyle::Normal, FontWeight::Normal, FontStretch::Normal)
+        else {
+            continue;
+        };
+        let face = GlyphTypeface::new(platform, FontSimulations::None).unwrap();
+        let options = TextShaperOptions::with_all(face, 14.0, 0, None, 0.0, 0.0, None);
+        let shaped = shaper.shape_text(&text, &options);
+        assert!(shaped.length() > 0, "{family} should produce shaped glyphs");
+        for i in 0..shaped.length() {
+            let info = shaped.glyph_infos()[i];
+            if matches!(units.get(info.glyph_cluster as usize), Some(&10 | &13)) {
+                assert_ne!(
+                    info.glyph_index, 0,
+                    "{family}: CR/LF at cluster {} emitted .notdef glyph 0",
+                    info.glyph_cluster
+                );
+                assert_eq!(
+                    info.glyph_advance, 0.0,
+                    "{family}: CR/LF at cluster {} must have zero advance",
+                    info.glyph_cluster
+                );
+                assert_eq!(
+                    info.glyph_offset,
+                    Vector::default(),
+                    "{family}: CR/LF at cluster {} must have zero offset",
+                    info.glyph_cluster
+                );
+            }
+        }
+    }
 }

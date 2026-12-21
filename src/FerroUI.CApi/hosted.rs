@@ -15,9 +15,9 @@
 use crate::error::{guard, status, status_or_value, Error, Result};
 use crate::{app, handles, thread};
 use crate::{
-    FerroHandle, FerroStatus, FerroWakeFn, FERRO_HOSTED_GLIB, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
-    FERRO_LOOP_PUMPED, FERRO_LOOP_SYSTEM, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH,
-    FERRO_WAKE_NONE,
+    FerroHandle, FerroStatus, FerroWakeFn, FERRO_HOSTED_ACCESSIBILITY_ENABLED, FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL,
+    FERRO_HOSTED_GLIB, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_LOOP_PUMPED, FERRO_LOOP_SYSTEM,
+    FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH, FERRO_WAKE_NONE,
 };
 use ferroui_base::threading::{HostWakeFn, HostedDispatcherImpl};
 use std::cell::{Cell, RefCell};
@@ -43,6 +43,20 @@ fn hosted() -> Result<Rc<HostedDispatcherImpl>> {
     })
 }
 
+/// Mask of all recognized `ferro_app_init_hosted` option flags.
+const FERRO_HOSTED_FLAGS: i64 =
+    FERRO_HOSTED_GLIB | FERRO_HOSTED_ACCESSIBILITY_ENABLED | FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL;
+
+/// Decodes browser platform option booleans `(accessibility_enabled, fail_if_major_performance_caveat)`
+/// from `ferro_app_init_hosted` `flags` (#2371).
+#[cfg_attr(not(any(test, all(feature = "browser", target_family = "wasm"))), allow(dead_code))]
+pub(crate) const fn browser_options_from_flags(flags: i64) -> (bool, bool) {
+    (
+        flags & FERRO_HOSTED_ACCESSIBILITY_ENABLED != 0,
+        flags & FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL == 0,
+    )
+}
+
 /// Sets the framework up on the calling thread for a host that owns its loop: makes it the UI
 /// thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as
 /// [`ferro_app_run`](crate::ferro_app_run) does (with the Fluent theme), but runs no loop and
@@ -54,22 +68,27 @@ fn hosted() -> Result<Rc<HostedDispatcherImpl>> {
 /// thread of the windows on Windows and Linux. On macOS the platform does not install its
 /// application delegate, its menu or its process name: those belong to the host.
 ///
-/// `flags` is `0` or [`FERRO_HOSTED_GLIB`]. Once per process, and not after `ferro_app_run`
+/// `flags` is `0` or a bitwise OR of [`FERRO_HOSTED_GLIB`], [`FERRO_HOSTED_ACCESSIBILITY_ENABLED`]
+/// and [`FERRO_HOSTED_ALLOW_SOFTWARE_WEBGL`]. Once per process, and not after `ferro_app_run`
 /// ([`FERRO_INVALID_STATE`]). A build without a platform (without the feature `desktop`) runs
 /// the managed loop of the framework: posted work, timers and frames work, views do not. UI
 /// thread only.
 #[no_mangle]
 pub extern "C" fn ferro_app_init_hosted(flags: i64) -> FerroStatus {
     status(|| {
-        if flags & !FERRO_HOSTED_GLIB != 0 {
+        if flags & !FERRO_HOSTED_FLAGS != 0 {
             return Err(Error::new(FERRO_INVALID_ARGUMENT, format!("unknown flags {flags:#x}")));
         }
         thread::init()?;
         app::begin_hosted()?;
+        #[cfg(feature = "host-frames")]
+        let _host_setup = crate::host_frames::begin_platform_setup();
         if let Err(error) = platform::set_up(flags) {
             app::abort_hosted();
             return Err(error);
         }
+        #[cfg(feature = "host-frames")]
+        drop(_host_setup);
         let hosted = HostedDispatcherImpl::install(None);
         HOSTED.with(|slot| *slot.borrow_mut() = Some(hosted));
         Ok(())
@@ -109,9 +128,11 @@ pub extern "C" fn ferro_app_next_wake() -> i64 {
 }
 
 /// Sets the wake callback of the host: `wake(token)` is called on any thread, the UI thread
-/// included, whenever the UI thread has new work or a new timer. It must not call the library;
-/// it schedules [`ferro_app_pump`] on the loop of the host (posts a task to it, signals an event
-/// it waits on). `NULL` removes the callback. UI thread only.
+/// included, when the UI thread gets new work or a new timer while nothing was ready
+/// ([`ferro_app_next_wake`] was not `0`). A host sets it before it pumps (work that arrived
+/// earlier called no callback) and pumps until [`ferro_app_next_wake`] is not `0` before it
+/// waits. It must not call the library; it schedules [`ferro_app_pump`] on the loop of the host
+/// (posts a task to it, signals an event it waits on). `NULL` removes the callback. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_app_set_wake(wake: FerroWakeFn, token: i64) -> FerroStatus {
     status(|| {
@@ -263,7 +284,7 @@ mod platform {
     use crate::error::Result;
 
     /// The platform of the operating system, with the options of an embedded application.
-    #[cfg(all(feature = "desktop", not(target_os = "android")))]
+    #[cfg(all(feature = "desktop", not(any(target_os = "android", target_os = "ios", target_family = "wasm"))))]
     pub(super) fn set_up(flags: i64) -> Result<()> {
         use crate::error::Error;
         use ferroui_controls::{AppBuilder, Application};
@@ -288,6 +309,8 @@ mod platform {
         }));
         #[cfg(not(target_os = "linux"))]
         let _ = flags;
+        // The name of `ferro_app_set_name`, before the platform reads it.
+        name_application!(&builder);
         let builder = builder.setup_without_starting();
         let application = builder
             .instance()
@@ -311,10 +334,63 @@ mod platform {
         Ok(())
     }
 
+    /// iOS: the host runs `UIApplicationMain` and its application delegate; the platform is set up
+    /// without one, for views placed in the host's view hierarchy (#2113).
+    #[cfg(all(feature = "ios", target_os = "ios"))]
+    pub(super) fn set_up(_flags: i64) -> Result<()> {
+        use crate::error::Error;
+        use ferroui_controls::{AppBuilder, Application};
+        use ferroui_ios::platform::IosApplicationExtensions;
+
+        let builder = AppBuilder::configure::<Application>().use_ios().setup_without_starting();
+        let application = builder
+            .instance()
+            .ok_or_else(|| Error::new(crate::FERRO_ERROR, "the application was not set up"))?;
+        application.styles().add(crate::app::theme().as_style());
+        Ok(())
+    }
+
+    /// The browser: the page runs the event loop; the platform is set up without a view, with the
+    /// embedded Inter font collection as the default family (since browsers expose no system fonts
+    /// to WASM) and `BrowserPlatformOptions` mapped from `flags`, for views placed in elements of
+    /// the page (#2113, #2371).
+    #[cfg(all(feature = "browser", target_family = "wasm"))]
+    pub(super) fn set_up(flags: i64) -> Result<()> {
+        use crate::error::Error;
+        use ferroui_base::media::FontManagerOptions;
+        use ferroui_browser::{BrowserAccessibilityMode, BrowserAppBuilder, BrowserPlatformOptions};
+        use ferroui_controls::{AppBuilder, Application};
+        use ferroui_fonts_inter::AppBuilderExtension;
+
+        let (accessibility_enabled, fail_if_major_performance_caveat) = super::browser_options_from_flags(flags);
+        let options = BrowserPlatformOptions {
+            accessibility: if accessibility_enabled {
+                BrowserAccessibilityMode::Enabled
+            } else {
+                BrowserAccessibilityMode::OnDemand
+            },
+            fail_if_major_performance_caveat,
+            ..BrowserPlatformOptions::default()
+        };
+        AppBuilder::configure::<Application>()
+            .with_inter_font()
+            .with(std::rc::Rc::new(FontManagerOptions {
+                default_family_name: Some("fonts:Inter#Inter".into()),
+                ..FontManagerOptions::default()
+            }))
+            .setup_browser_app(Some(options));
+        let application =
+            Application::current().ok_or_else(|| Error::new(crate::FERRO_ERROR, "the application was not set up"))?;
+        application.styles().add(crate::app::theme().as_style());
+        Ok(())
+    }
+
     /// No platform: the managed loop of the framework, which the dispatcher of `ferro_init` runs.
     #[cfg(not(any(
-        all(feature = "desktop", not(target_os = "android")),
-        all(feature = "android", target_os = "android")
+        all(feature = "desktop", not(any(target_os = "android", target_os = "ios", target_family = "wasm"))),
+        all(feature = "android", target_os = "android"),
+        all(feature = "ios", target_os = "ios"),
+        all(feature = "browser", target_family = "wasm")
     )))]
     pub(super) fn set_up(_flags: i64) -> Result<()> {
         Ok(())
@@ -324,13 +400,18 @@ mod platform {
     #[cfg(all(feature = "android", target_os = "android"))]
     fn android_builder() -> ferroui_controls::AppBuilder {
         use ferroui_android::AndroidApplicationExtensions;
-        ferroui_controls::AppBuilder::configure::<ferroui_controls::Application>().use_android().after_setup(
-            |builder| {
-                if let Some(application) = builder.instance() {
-                    application.styles().add(crate::app::theme().as_style());
-                }
-            },
-        )
+        #[cfg(feature = "host-frames")]
+        let host_setup = std::rc::Rc::new(std::cell::RefCell::new(crate::host_frames::begin_platform_setup()));
+        let builder = ferroui_controls::AppBuilder::configure::<ferroui_controls::Application>().use_android();
+        #[cfg(feature = "host-frames")]
+        let builder = builder.after_platform_services_setup(move |_| {
+            host_setup.borrow_mut().take();
+        });
+        builder.after_setup(|builder| {
+            if let Some(application) = builder.instance() {
+                application.styles().add(crate::app::theme().as_style());
+            }
+        })
     }
 
     #[cfg(all(feature = "android", target_os = "android"))]
@@ -362,6 +443,12 @@ mod views {
         /// A view the host created (Android).
         #[cfg(all(feature = "android", target_os = "android"))]
         Android(std::rc::Rc<ferroui_android::FerroView>),
+        /// A `UIView` of the platform in the host's view hierarchy (iOS).
+        #[cfg(all(feature = "ios", target_os = "ios"))]
+        Ios(objc2::rc::Retained<ferroui_ios::FerroView>),
+        /// A view over an element of the page (the browser).
+        #[cfg(all(feature = "browser", target_family = "wasm"))]
+        Browser(std::rc::Rc<ferroui_browser::FerroView>),
     }
 
     impl HostView {
@@ -411,6 +498,18 @@ mod views {
                     let _ = (x, y, width, height);
                     Ok(())
                 }
+                #[cfg(all(feature = "ios", target_os = "ios"))]
+                Kind::Ios(_) => {
+                    // SAFETY: the native view of an open view, on the main thread.
+                    unsafe { appkit::set_frame(self.native as *mut c_void, appkit::Rect { x, y, width, height }) };
+                    Ok(())
+                }
+                // The page lays the element out.
+                #[cfg(all(feature = "browser", target_family = "wasm"))]
+                Kind::Browser(_) => {
+                    let _ = (x, y, width, height);
+                    Ok(())
+                }
                 #[allow(unreachable_patterns)]
                 _ => {
                     let _ = (x, y, width, height);
@@ -436,6 +535,14 @@ mod views {
                 // The Java view is the host's: the library lets go of it.
                 #[cfg(all(feature = "android", target_os = "android"))]
                 Kind::Android(view) => drop(view),
+                #[cfg(all(feature = "ios", target_os = "ios"))]
+                Kind::Ios(view) => {
+                    // SAFETY: the native view of an open view, on the main thread.
+                    unsafe { appkit::remove_from_superview(self.native as *mut c_void) };
+                    view.dispose();
+                }
+                #[cfg(all(feature = "browser", target_family = "wasm"))]
+                Kind::Browser(view) => view.dispose(),
             }
         }
     }
@@ -494,6 +601,31 @@ mod views {
                 .ok_or_else(|| Error::new(crate::FERRO_INVALID_STATE, "the FerroView is disposed"))?;
             return Ok(HostView { root, native: parent as usize, kind: Kind::Android(view) });
         }
+        #[cfg(all(feature = "ios", target_os = "ios"))]
+        if kind == crate::FERRO_VIEW_DETACHED || kind == crate::FERRO_VIEW_UIVIEW {
+            let main_thread = objc2::MainThreadMarker::new()
+                .ok_or_else(|| Error::new(crate::FERRO_WRONG_THREAD, "a UIView is made on the main thread"))?;
+            let view = ferroui_ios::FerroView::new(main_thread);
+            let native = objc2::rc::Retained::as_ptr(&view) as usize;
+            if !parent.is_null() {
+                // SAFETY: the caller gives a `UIView *` of the host, on the main thread.
+                unsafe { appkit::add_subview(parent, native as *mut c_void) };
+            }
+            return Ok(HostView { root: view.top_level(), native, kind: Kind::Ios(view) });
+        }
+        #[cfg(all(feature = "browser", target_family = "wasm"))]
+        if kind == crate::FERRO_VIEW_BROWSER {
+            use ferroui_browser::interop::dom_helper;
+            use ferroui_browser::BrowserWindowingPlatform;
+            // SAFETY: the caller gives the NUL-terminated ID of an element of the page.
+            let id = unsafe { std::ffi::CStr::from_ptr(parent as *const std::ffi::c_char) }
+                .to_str()
+                .map_err(|_| Error::new(crate::FERRO_INVALID_UTF8, "the ID of the element is not UTF-8"))?;
+            let host = dom_helper::get_element_by_id(id, &BrowserWindowingPlatform::global_this())
+                .ok_or_else(|| Error::new(crate::FERRO_NOT_FOUND, format!("the page has no element {id}")))?;
+            let view = ferroui_browser::FerroView::with_host(host);
+            return Ok(HostView { root: view.top_level(), native: parent as usize, kind: Kind::Browser(view) });
+        }
         Err(Error::new(
             FERRO_NOT_SUPPORTED,
             format!("views of the kind {kind} are not supported on this platform or in this build"),
@@ -516,8 +648,9 @@ mod views {
         Ok((root, native))
     }
 
-    /// The few messages of AppKit a view needs, through the runtime of Objective-C.
-    #[cfg(all(feature = "desktop", target_os = "macos"))]
+    /// The few messages of AppKit (and of UIKit, which has the same three) a view needs, through
+    /// the runtime of Objective-C.
+    #[cfg(all(feature = "desktop", any(target_os = "macos", all(feature = "ios", target_os = "ios"))))]
     mod appkit {
         use std::ffi::{c_char, c_void};
 

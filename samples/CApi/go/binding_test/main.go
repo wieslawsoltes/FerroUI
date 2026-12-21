@@ -144,7 +144,109 @@ func testErrors() {
 	check(strings.Contains(failure.Message, "Text"), "with the message of the library")
 }
 
+// Bitmaps belong to the renderer of an application: without one (these tests) they fail with their
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 32).
+func testImages() {
+	var failure *ferroui.Error
+	bitmap, err := ferroui.NewBitmap(8, 8, ferroui.PixelBGRA8888, ferroui.AlphaPremul)
+	if err != nil {
+		check(errors.As(err, &failure) && failure.Status == -12, "a bitmap needs a renderer")
+	} else {
+		lock := must(ferroui.LockBuffer(bitmap, ferroui.BufferWrite))
+		check(lock.Width == 8 && lock.Stride >= 32, "the memory of a lock")
+		lock.Memory[0] = 7
+		ok(lock.Release())
+		check(must(bitmap.Generation()) == 2, "a release after a write raises the generation")
+		pixel := make([]byte, 4)
+		ok(bitmap.ReadPixels(0, 0, 1, 1, pixel, 4))
+		check(pixel[0] == 7, "read back")
+		ok(bitmap.Release())
+	}
+	button := must(ferroui.NewButton())
+	defer button.Release()
+	_, err = ferroui.LockBuffer(button, ferroui.BufferRead)
+	check(errors.As(err, &failure) && failure.Status == -12, "a button has no memory to lock")
+}
+
+// The data of the event being handled, from a handler (docs/c-abi.md, section 34).
+func testEventData() {
+	button := must(ferroui.NewButton())
+	defer button.Release()
+	handled, fromSource := -1.0, false
+	must(button.OnClick(func(sender ferroui.Button) {
+		handled = ferroui.EventValue(ferroui.EventHandled)
+		source := ferroui.EventSource()
+		fromSource = source.Handle() == sender.Handle()
+		ok(source.Release())
+		ok(ferroui.EventSetHandled(true))
+	}))
+	ok(ferroui.Raise(button, ferroui.EventID("Click")))
+	check(handled == 0 && fromSource, "the data of the event from a handler")
+	value := ferroui.EventValue(ferroui.EventKey)
+	check(value != value, "no event outside a handler")
+}
+
+// An animation on the manual clock (docs/c-abi.md, section 36).
+func testAnimations() {
+	ok(ferroui.AnimationClockManual(true))
+	text := must(ferroui.NewTextBlock())
+	defer text.Release()
+	opacity := ferroui.PropertyID("Opacity")
+	fade := must(ferroui.NewKeyFrameAnimation(1))
+	defer fade.Release()
+	ok(fade.KeyFrame(0, opacity, 0))
+	ok(fade.KeyFrame(1, opacity, 1))
+	ok(fade.SetEasing("LinearEasing"))
+	run := must(fade.Start(text))
+	ok(ferroui.AnimationClockAdvance(0))
+	ok(ferroui.AnimationClockAdvance(0.5))
+	check(text.Opacity() > 0.49 && text.Opacity() < 0.51, "an animation on the manual clock")
+	ok(run.Stop())
+	check(text.Opacity() == 1, "a stopped run gives the value back")
+	ok(ferroui.AnimationClockManual(false))
+}
+
+func testModelV2AndTrimmed(trimmed bool) {
+	check(ferroui.FERRO_CONTROLS_CLICK_MODE_RELEASE == 0 && ferroui.FERRO_CONTROLS_CLICK_MODE_PRESS == 1, "model v2 constants")
+	check(ferroui.HasSymbol("ferro_init"), "core symbol present")
+	check(!ferroui.HasSymbol("ferro_nonexistent_symbol_for_trimmed_test"), "unknown symbol absent")
+
+	if trimmed {
+		check(!ferroui.HasSymbol("ferro_operation_new"), "trimmed library omits operations")
+	}
+
+	if ferroui.HasSymbol("ferro_operation_new") {
+		op := must(ferroui.NewOperation())
+		defer op.Release()
+		check(must(op.Status()) == ferroui.StatusPending, "operation starts pending")
+		ok(op.SetProgress(0.5))
+		p := must(op.Progress())
+		check(p > 0.49 && p < 0.51, "operation progress round-trip")
+		ok(op.SetValue(42))
+		ok(op.Complete(ferroui.StatusOk, ""))
+		check(must(op.Status()) == ferroui.StatusOk, "operation completed")
+		check(must(op.Value()) == 42, "operation value round-trip")
+	} else {
+		_, err := ferroui.NewOperation()
+		var failure *ferroui.Error
+		check(errors.As(err, &failure) && failure.Status == ferroui.StatusNotSupported && strings.Contains(failure.Message, "ferroui.json"),
+			"trimmed library reports FERRO_NOT_SUPPORTED naming ferroui.json")
+	}
+
+	emptySlice := ferroui.NewSliceView[float32](nil, 0, 4, 0)
+	check(len(emptySlice.Slice()) == 0, "SliceView Go slice")
+	ok(emptySlice.Release())
+
+	if !ferroui.HasSymbol("ferro_border_set_border_thickness") {
+		_, err := ferroui.RequireGeneratedSymbol("ferro_border_set_border_thickness")
+		var failure *ferroui.Error
+		check(errors.As(err, &failure) && failure.Status == ferroui.StatusNotSupported && strings.Contains(failure.Message, "ferroui.json"),
+			"absent generated symbol reports FERRO_NOT_SUPPORTED naming ferroui.json")
+	}
+}
+
 func main() {
+	trimmed := os.Getenv("FERROUI_TRIMMED") == "1"
 	ok(ferroui.Init())
 	ok(ferroui.CheckLibrary())
 	testValues()
@@ -153,5 +255,11 @@ func main() {
 	testWrappers()
 	testEvents()
 	testErrors()
+	if !trimmed {
+		testImages()
+		testEventData()
+		testAnimations()
+	}
+	testModelV2AndTrimmed(trimmed)
 	fmt.Printf("ok: %d checks\n", checks)
 }

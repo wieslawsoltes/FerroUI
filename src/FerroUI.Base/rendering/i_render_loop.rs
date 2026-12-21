@@ -32,4 +32,12 @@ pub trait IRenderLoop: Send + Sync {
     /// on the calling thread. The default does nothing: the caller then
     /// waits for the next tick of the loop.
     fn request_frame_out_of_turn(&self) {}
+
+    /// An external clock paired with this render loop (for example, a host-driven loop whose
+    /// timestamps come from the embedding application, #2260). Not from upstream.
+    ///
+    /// The default returns `None`, in which case the compositor uses its own monotonic clock.
+    fn compositor_clock(&self) -> Option<super::composition::SharedCompositorClock> {
+        None
+    }
 }
