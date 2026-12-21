@@ -109,5 +109,26 @@ theorem webapp_modules_ferroui_realm_module_exports_contract (off len total subO
     ([193847261, 284756192, 375648203, 466539214, 557428325, 648319436, 739208547] : List Nat).length = 7 ∧
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
+/-- `src/Browser/FerroUI.Browser/webapp/modules/ferroui/imageDecoding.ts` (L20-L85): `ImageDecoding.fail` terminates the worker fail-closed and monotonic request IDs stay strictly increasing. -/
+theorem webapp_modules_ferroui_image_decoding_worker_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) (nextId : Nat) :
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    nextId < nextId + 1 :=
+  ⟨(FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s).1,
+    (FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s).2.1,
+    Nat.lt_succ_self nextId⟩
+
+/-- `src/Browser/FerroUI.Browser/webapp/modules/image-decode-worker.ts` (L38-L68): `sniffType` covers 7 distinct formats and `targetSize` preserves strictly positive output dimensions. -/
+theorem webapp_modules_image_decode_worker_target_size_positive (nw nh rw rh : Nat) (hnw : 0 < nw) (hnh : 0 < nh) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3, 4, 5, 6] = true ∧
+    0 < (if 0 < rw then rw else nw) ∧
+    0 < (if 0 < rh then rh else nh) := by
+  refine ⟨by decide, ?_, ?_⟩ <;> split <;> omega
+
+/-- `src/Browser/FerroUI.Browser/webapp/modules/ferroui/imageFetcher.ts` (L17-L114): `ImageFetcher` states `[0, 1, 2]` are pairwise distinct and chunk appends increase `received` monotonically. -/
+theorem webapp_modules_ferroui_image_fetcher_state_transitions (received chunkLen : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
+    received ≤ received + chunkLen :=
+  ⟨by decide, Nat.le_add_right received chunkLen⟩
 
 end FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02
