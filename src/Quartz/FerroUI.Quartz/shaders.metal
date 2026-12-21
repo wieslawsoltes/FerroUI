@@ -501,6 +501,10 @@ kernel void gaussian_pass(texture2d<float, access::write> output [[texture(0)]],
                           uint2 p [[thread_position_in_grid]]) {
   if (p.x >= output.get_width() || p.y >= output.get_height())
     return;
+  if (axis.z <= 0.0f) {
+    output.write(source.read(p), p);
+    return;
+  }
   constexpr sampler s(coord::pixel, address::clamp_to_zero, filter::linear);
   float4 sum = 0;
   float total = 0;

@@ -64,16 +64,14 @@ impl ExpressionNode for TemplatedParentNode {
             Some(element) => {
                 let weak = self.this.clone();
                 let id = StyledElement::templated_parent_property().id();
-                let subscription = element.property_changed(move |e| {
-                    if e.property().id() == id {
-                        if let Some(this) = weak.upgrade() {
-                            let element = this.state.source_object().and_then(|o| o.cast::<StyledElement>());
-                            if let Some(element) = element {
-                                this.state.set_value(Self::read(&element), None);
-                            }
+                let subscription = element.property_changed_for(id, move |_| {
+                    if let Some(this) = weak.upgrade() {
+                        let element = this.state.source_object().and_then(|o| o.cast::<StyledElement>());
+                        if let Some(element) = element {
+                            this.state.set_value(Self::read(&element), None);
                         }
                     }
-                });
+                }).detach();
                 self.subscription.replace(Some(Subscription::new(subscription)));
                 self.state.set_value(Self::read(&element), None);
             }

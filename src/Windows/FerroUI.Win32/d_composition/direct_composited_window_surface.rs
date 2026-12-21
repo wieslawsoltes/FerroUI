@@ -167,6 +167,7 @@ pub(crate) struct DirectCompositedWindowRenderTarget {
     shared: Arc<DirectCompositionShared>,
     window: Arc<DirectCompositedWindow>,
     surface: RefCell<Option<ComPtr<IDCompositionVirtualSurface>>>,
+    bound_surface_ptr: Cell<usize>,
     lost: Cell<bool>,
     size: Cell<PixelSize>,
     d3d_device: RefCell<Option<ComPtr<IUnknown>>>,
@@ -189,6 +190,7 @@ impl DirectCompositedWindowRenderTarget {
             shared,
             window,
             surface: RefCell::new(None),
+            bound_surface_ptr: Cell::new(0),
             lost: Cell::new(false),
             size: Cell::new(PixelSize::default()),
             d3d_device: RefCell::new(Some(d3d_device)),
@@ -261,7 +263,11 @@ impl DirectCompositedWindowRenderTarget {
             self.size.set(size);
         }
         let surface_interop: &IDCompositionSurface = &surface;
-        self.window.set_surface(surface_interop).map_err(failed)?;
+        let surface_ptr = (surface_interop as *const IDCompositionSurface) as usize;
+        if self.bound_surface_ptr.get() != surface_ptr {
+            self.window.set_surface(surface_interop).map_err(failed)?;
+            self.bound_surface_ptr.set(surface_ptr);
+        }
 
         let mut rect = RECT { left: 0, top: 0, right: size.width, bottom: size.height };
         let mut iid = IID_ID3D11_TEXTURE2D;
@@ -304,6 +310,7 @@ impl DirectCompositedWindowRenderTarget {
     }
 
     fn dispose_target(&self) {
+        self.bound_surface_ptr.set(0);
         *self.surface.borrow_mut() = None;
         *self.d3d_device.borrow_mut() = None;
     }

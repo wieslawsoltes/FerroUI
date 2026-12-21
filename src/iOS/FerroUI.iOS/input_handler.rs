@@ -698,19 +698,21 @@ mod uikit {
                     id,
                 );
 
-                if let Some(this_event) = evt {
-                    let this_event = this_event.retain();
-                    let touch = t.clone();
-                    let intermediate_points: IntermediatePoints = Rc::new(LazyCell::new(Box::new(move || {
-                        let coalesced = this_event.coalescedTouchesForTouch(&touch);
-                        let coalesced: Vec<Retained<UITouch>> =
-                            coalesced.map(|coalesced| coalesced.iter().collect()).unwrap_or_default();
-                        // Skip the last one, as it is the point that was
-                        // processed already.
-                        let count = coalesced.len().saturating_sub(1);
-                        Some(coalesced[..count].iter().map(|touch| to_pointer_point(touch)).collect())
-                    })));
-                    ev.set_intermediate_points(Some(intermediate_points));
+                if phase == touch_phase::MOVED {
+                    if let Some(this_event) = evt {
+                        let this_event = this_event.retain();
+                        let touch = t.clone();
+                        let intermediate_points: IntermediatePoints = Rc::new(LazyCell::new(Box::new(move || {
+                            let coalesced = this_event.coalescedTouchesForTouch(&touch);
+                            let coalesced: Vec<Retained<UITouch>> =
+                                coalesced.map(|coalesced| coalesced.iter().collect()).unwrap_or_default();
+                            // Skip the last one, as it is the point that was
+                            // processed already.
+                            let count = coalesced.len().saturating_sub(1);
+                            Some(coalesced[..count].iter().map(|touch| to_pointer_point(touch)).collect())
+                        })));
+                        ev.set_intermediate_points(Some(intermediate_points));
+                    }
                 }
 
                 // Forgotten first: the handlers may remove the view.

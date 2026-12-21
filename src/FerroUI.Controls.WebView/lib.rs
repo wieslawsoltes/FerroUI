@@ -11,6 +11,7 @@ mod dialog;
 mod engine;
 pub mod engines;
 mod event_args;
+mod frames;
 mod json;
 mod web_view2;
 
@@ -28,6 +29,10 @@ pub use engine::{
     CoreWebView2EnvironmentOptions, CoreWebView2WebErrorStatus, IWebViewEngine,
     IWebViewEngineEvents, IWebViewEngineFactory, ScriptCompletion, SnapshotCompletion,
     WebViewAirspaceMode, WebViewCapabilities, WebViewError, WebViewNavigation, WebViewProxy,
+};
+pub use frames::{
+    IWebViewFrameProducer, WebViewKeyEvent, WebViewPointerEvent, WebViewPointerEventKind,
+    WebViewViewport,
 };
 pub use event_args::{
     CoreWebView2InitializedEventArgs, NavigationCompletedEventArgs, NavigationStartingEventArgs,

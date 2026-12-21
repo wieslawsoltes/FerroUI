@@ -6,6 +6,7 @@ use super::{DirectCompositedWindowSurface, DirectCompositionShared};
 use crate::i_blur_host::ICompositionEffectsSurface;
 use crate::i_windows_surface_factory::{IWindowsSurfaceFactory, WindowsSurface};
 use crate::platform_constants::{PlatformConstants, Version};
+#[cfg(windows)]
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::rendering::{IRenderTimer, RenderTimerTick};

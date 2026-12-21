@@ -99,7 +99,7 @@ fn on_selection(combo: &ComboBox, apply: &Rc<dyn Fn()>) {
         if is_selection_change(change) {
             apply();
         }
-    });
+    }).detach();
 }
 
 /// Runs `apply` when the state of `toggle` (a check box or a toggle switch) changes.
@@ -109,7 +109,7 @@ fn on_checked(toggle: &ToggleButton, apply: &Rc<dyn Fn()>) {
         if is_checked_change(change) {
             apply();
         }
-    });
+    }).detach();
 }
 
 fn fill_strings(chart: &Chart, index: usize, values: &[&str]) {
@@ -153,7 +153,7 @@ fn wire_basic_line(root: &Ref<Control>) {
                 chart.set_show_legend(is_on(&weak_toggle));
             }
         }
-    });
+    }).detach();
 }
 
 // --- Example 2: BarChart ---------------------------------------------------------------------------
@@ -220,7 +220,7 @@ fn wire_axis_options(root: &Ref<Control>) {
                     _ => GridLines::Major,
                 });
             }
-        });
+        }).detach();
     }
     // AxisOptionToggle_Toggled: both axes follow the toggles.
     let axes_visible = root.get_control::<ToggleSwitch>("AxesVisibleToggle");
@@ -335,7 +335,7 @@ fn wire_lines_and_markers(root: &Ref<Control>) {
             if change.property() == RangeBase::value_property().as_property() {
                 apply();
             }
-        });
+        }).detach();
     }
     // DataPointToggle_Toggled.
     let apply_points: Rc<dyn Fn()> = {
