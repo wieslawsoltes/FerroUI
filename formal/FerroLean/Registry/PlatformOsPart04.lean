@@ -76,7 +76,16 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Windows.FerroUIWin32.Printing.win32_print_mapping_contract" "platformOs" "src/Windows/FerroUI.Win32/win32_print_mapping.rs" "L1-L40" "win32_print_mapping.rs: module exports and slice bounds invariant.",
   LawEntry.mk "FerroLean.Src.Windows.FerroUIWin32.Printing.win32_print_provider_contract" "platformOs" "src/Windows/FerroUI.Win32/win32_print_provider.rs" "L1-L40" "win32_print_provider.rs: module exports and slice bounds invariant.",
   LawEntry.mk "FerroLean.Src.Windows.FerroUIWin32.Printing.win32_print_ui_contract" "platformOs" "src/Windows/FerroUI.Win32/win32_print_ui.rs" "L1-L40" "win32_print_ui.rs: module exports and slice bounds invariant.",
-  LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.Printing.ios_print_provider_contract" "platformOs" "src/iOS/FerroUI.iOS/ios_print_provider.rs" "L1-L40" "ios_print_provider.rs: module exports and slice bounds invariant."
+  LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.Printing.ios_print_provider_contract" "platformOs" "src/iOS/FerroUI.iOS/ios_print_provider.rs" "L1-L40" "ios_print_provider.rs: module exports and slice bounds invariant.",
+  LawEntry.mk "FerroLean.Src.Android.FerroUIAndroid.PlatformMenus.android_menu_flags_and_results_disjoint" "platformOs" "src/Android/FerroUI.Android/platform/android_platform_menu.rs" "L19-L25" "Android platform menu item bit flags (1,2,4,8) are pairwise disjoint and JNI result codes (1,2) are distinct.",
+  LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.PlatformMenu.ios_menu_adoption_grace_bounded" "platformOs" "src/iOS/FerroUI.iOS/ios_platform_menu.rs" "L285-L290" "iOS platform menu ADOPTION_GRACE is strictly positive and bounded below 1 second.",
+  LawEntry.mk "FerroLean.Src.IOS.FerroUIIOS.PlatformMenu.ios_menu_action_id_injective" "platformOs" "src/iOS/FerroUI.iOS/ios_platform_menu.rs" "L205-L216" "iOS menu action identifiers map distinct item IDs injectively.",
+  LawEntry.mk "FerroLean.Src.FerroUINative.MacOsMenus.mac_menu_root_distinct_from_items" "platformOs" "src/FerroUI.Native/mac_os_platform_menu.rs" "L24-L28" "macOS platform menu ROOT sentinel (-1) is distinct from all non-negative item IDs.",
+  LawEntry.mk "FerroLean.Src.FerroUINative.MacOsMenus.mac_text_menu_command_bits_distinct" "platformOs" "src/FerroUI.Native/mac_os_text_menu.rs" "L29-L52" "macOS text menu maps all 7 edit commands to distinct bitmask positions.",
+  LawEntry.mk "FerroLean.Native.FerroUINative.OSXMenus.osx_menu_presenter_anchor_classification" "platformOs" "native/FerroUI.Native/src/OSX/FrnMenuPresenter.h" "L10-L19" "FrnPopUpMenu distinguishes zero-size point anchors from positive-size rect anchors.",
+  LawEntry.mk "FerroLean.Native.FerroUINative.OSXMenus.osx_menu_presenter_impl_anchor_iff" "platformOs" "native/FerroUI.Native/src/OSX/FrnMenuPresenter.mm" "L1-L40" "FrnMenuPresenter.mm point-anchor predicate holds iff both width and height are zero.",
+  LawEntry.mk "FerroLean.Native.FerroUINative.OSXMenus.osx_native_menu_slot_begin_and_hide" "platformOs" "native/FerroUI.Native/src/OSX/FrnPlatformMenu.h" "L10-L27" "FrnPlatformMenu and FrnTextMenu begin/hide transitions cleanly track active native menu slots.",
+  LawEntry.mk "FerroLean.Native.FerroUINative.OSXMenus.osx_platform_menu_impl_hide_and_distinct" "platformOs" "native/FerroUI.Native/src/OSX/FrnPlatformMenu.mm" "L1-L60" "FrnPlatformMenu.mm hide clears the active slot and distinct menu IDs yield distinct slots."
 ]
 
 end FerroLean.Registry.PlatformOsPart04

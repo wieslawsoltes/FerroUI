@@ -1194,6 +1194,76 @@
       "reason": "Rust consuming `self` fluent attached-property builder helper for TopLevel.AutoInputPanePadding (#1810); C ABI callers use ferro_top_level_set_auto_input_pane_padding."
     },
     {
+      "path": "ferroui_base::platform::IPlatformMenuIcon::request_image",
+      "kind": "trait_method",
+      "reason": "Rust async callback taking Option<Arc<PlatformMenuImage>> for platform menu icon snapshot (#1857); internal to platform menu backends."
+    },
+    {
+      "path": "ferroui_view::prelude::AttachedProps::platform_menu_use_system_menu",
+      "kind": "trait_method",
+      "reason": "Rust consuming `self` fluent attached-property builder helper for PlatformMenu.UseSystemMenu (#1857); C ABI callers use ferro_platform_menu_set_use_system_menu."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::modifier_flags",
+      "kind": "function",
+      "reason": "iOS UIKeyModifierFlags helper taking Rust KeyModifiers (#1859); internal to iOS platform menu backend."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::is_reserved_shortcut",
+      "kind": "function",
+      "reason": "iOS reserved shortcut filter taking Rust KeyModifiers (#1859); internal to iOS platform menu backend."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::groups",
+      "kind": "function",
+      "reason": "iOS menu separator grouping helper returning Vec of non-plain PlatformMenuItem slices (#1859); internal to iOS platform menu backend."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::menu_icons",
+      "kind": "function",
+      "reason": "iOS menu icon collection helper returning non-plain icon descriptors (#1859); internal to iOS platform menu backend."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::scope_key_commands",
+      "kind": "function",
+      "reason": "iOS UIKeyCommand scope helper taking Rust KeyModifiers (#1859); internal to iOS platform menu backend."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::IosPlatformMenu",
+      "kind": "struct",
+      "reason": "iOS UIContextMenuInteraction/UIEditMenuInteraction backend struct (#1859); internal to the iOS platform crate."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::scope_key_commands_of",
+      "kind": "function",
+      "reason": "iOS-only FerroView UIKeyCommand bridge (#1859); internal to the iOS platform crate."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::IosNativeMenuExporter",
+      "kind": "struct",
+      "reason": "iOS UIMenuBuilder main-menu exporter struct (#1859); internal to the iOS platform crate."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::build_main_menu",
+      "kind": "function",
+      "reason": "iOS-only UIMenuBuilder Objective-C protocol bridge (#1859); internal to the iOS platform crate."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::IosPlatformMenu::new",
+      "kind": "constructor",
+      "reason": "iOS-only FerroView platform menu constructor (#1859); internal to the iOS platform crate."
+    },
+    {
+      "path": "ferroui_android::FerroActivity::request_show_keyboard_shortcuts",
+      "kind": "method",
+      "reason": "Android-only JNI keyboard shortcuts helper (#1860); gated on #[cfg(target_os = \"android\")]."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::MenuState::closed",
+      "kind": "method",
+      "reason": "iOS menu state machine helper returning Option<()> (#1859); internal to the iOS platform menu backend."
+    },
+    {
       "path": "ferroui_freedesktop::PortalPrintProvider",
       "kind": "struct",
       "reason": "Opt-in FreeDesktop XDG Print Portal provider (#1890); Rust platform print provider excluded until ferroui-printing C ABI area."

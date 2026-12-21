@@ -229,7 +229,9 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIPrinting.PdfFiles.pdf_mod_module_exports_contract" "coreFramework" "src/FerroUI.Printing/pdf/mod.rs" "L1-L40" "mod.rs: module exports and slice bounds invariant.",
   LawEntry.mk "FerroLean.Src.FerroUIPrinting.PdfFiles.pdf_sfnt_module_exports_contract" "coreFramework" "src/FerroUI.Printing/pdf/sfnt.rs" "L1-L40" "sfnt.rs: module exports and slice bounds invariant.",
   LawEntry.mk "FerroLean.Src.FerroUIPrinting.XpsFiles.xps_mod_module_exports_contract" "coreFramework" "src/FerroUI.Printing/xps/mod.rs" "L1-L40" "mod.rs: module exports and slice bounds invariant.",
-  LawEntry.mk "FerroLean.Src.FerroUIPrinting.XpsFiles.xps_package_module_exports_contract" "coreFramework" "src/FerroUI.Printing/xps/package.rs" "L1-L40" "package.rs: module exports and slice bounds invariant."
+  LawEntry.mk "FerroLean.Src.FerroUIPrinting.XpsFiles.xps_package_module_exports_contract" "coreFramework" "src/FerroUI.Printing/xps/package.rs" "L1-L40" "package.rs: module exports and slice bounds invariant.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformMenus.menu_kind_and_toggle_codes_roundtrip" "coreFramework" "src/FerroUI.Base/platform/i_platform_menu_impl.rs" "L12-L34" "PlatformMenuKind and PlatformMenuToggleType discriminants 0..2 roundtrip cleanly.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformMenus.default_menu_show_fails_closed" "coreFramework" "src/FerroUI.Base/platform/i_platform_menu_impl.rs" "L140-L147" "Default IPlatformMenuImpl::show fails closed (false) so controls fall back to drawn flyouts."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06
