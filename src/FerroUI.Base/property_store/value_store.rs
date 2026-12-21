@@ -560,7 +560,22 @@ impl ValueStore {
                 match self.get_effective_value(property) {
                     Some(existing) => {
                         if priority <= existing.base_priority() {
-                            self.reevaluate_effective_value(owner, property, Some(existing), Some(entry), false);
+                            // Fast path: when `entry` is already the active winning entry at this
+                            // exact priority and still holds a value (e.g. a Style DynamicResource
+                            // switching from Light brush to Dark brush), update in place in O(1)
+                            // instead of rescanning every ValueFrame on the control.
+                            if self.styling.get() == 0
+                                && existing.priority() == priority
+                                && existing.base_priority() == priority
+                                && existing
+                                    .value_entry()
+                                    .is_some_and(|current| std::ptr::addr_eq(Rc::as_ptr(&current), Rc::as_ptr(entry)))
+                                && entry.has_value()
+                            {
+                                existing.set_and_raise(owner, entry, priority);
+                            } else {
+                                self.reevaluate_effective_value(owner, property, Some(existing), Some(entry), false);
+                            }
                         }
                     }
                     None => self.add_effective_value_and_raise(owner, property, entry, priority),
@@ -980,6 +995,7 @@ impl ValueStore {
         }
         crate::perf_count!(InheritanceAncestorChanges);
         inheritance_generation::advance();
+        self.inherited_lookups.borrow_mut().clear();
 
         // A list of the pool. The pool is not there any more while the
         // thread is torn down: a new list serves then.
@@ -1109,6 +1125,7 @@ impl ValueStore {
         });
         if !is_self {
             self.inheritance_ancestor.set(ancestor.map(Ref::downgrade));
+            self.inherited_lookups.borrow_mut().clear();
             if self.inherited_value_count.get() > 0 {
                 return;
             }
@@ -1185,6 +1202,7 @@ impl ValueStore {
             let mut frames = self.frames.borrow_mut();
             if let Some(index) = frames.iter().position(|f| frame_ptr_eq(f, frame)) {
                 frames.remove(index);
+                self.frame_generation.set(self.frame_generation.get().wrapping_add(1));
             }
         }
         if let Some(existing) = self.get_effective_value(property) {
@@ -1674,8 +1692,12 @@ impl ValueStore {
                 let property = value.property();
                 value.finish_reevaluation(owner);
                 if value.can_remove() {
-                    self.remove_effective_value(owner, property);
-                    value.dispose_and_raise_unset(owner);
+                    if value.base_priority() == BindingPriority::Unset {
+                        self.remove_effective_value(owner, property);
+                        value.dispose_and_raise_unset(owner);
+                    } else {
+                        value.remove_animation(owner);
+                    }
                 }
                 value.unsubscribe_if_necessary();
             }

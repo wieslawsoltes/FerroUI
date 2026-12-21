@@ -61,8 +61,9 @@ impl IXamlAstTransformer for FerroXamlIlControlTemplatePriorityTransformer {
             let mut found: Option<Rc<dyn IXamlPropertySetter>> = None;
             for x in ferro_property.setters() {
                 let parameters = x.parameters();
-                if value_at(&parameters, 0)?.equals(&*binding_priority_type)
-                    && value_at(&parameters, 1)?.equals(&*value_at(&setter.parameters(), 0)?)
+                if parameters.len() == 2
+                    && parameters[0].equals(&*binding_priority_type)
+                    && parameters[1].equals(&*value_at(&setter.parameters(), 0)?)
                 {
                     found = Some(x);
                     break;

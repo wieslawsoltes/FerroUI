@@ -41,7 +41,7 @@ fn removing_local_observable_binding_ends_subscription_before_clear_notification
                 target.has_local_value_binding(p.as_property()),
             ));
         }
-    });
+    }).detach();
     target.clear_local_value_and_binding(p);
     assert_eq!(target.get_local_value(p), None);
     assert_eq!(*events.borrow(), vec![(None, 0, false)]);
@@ -66,7 +66,7 @@ fn clear_retains_a_new_value_written_by_property_notification() {
         if target.get_value(p).is_none() {
             target.set_value(p, Some("nested".into()));
         }
-    });
+    }).detach();
     target.clear_local_value_and_binding(p);
     assert_eq!(target.get_value(p).as_deref(), Some("nested"));
     assert_eq!(target.get_local_value(p), Some(Some("nested".into())));
@@ -142,7 +142,7 @@ fn disposed_previous_handle_does_not_remove_reentrant_replacement_binding() {
                 target.bind(p, replacement.observable(), BindingPriority::LocalValue);
             }
         }
-    });
+    }).detach();
     target.clear_local_value_and_binding(p);
     old.dispose();
     replacement.on_next(Some("after".into()));
@@ -186,7 +186,7 @@ fn clearing_during_initial_publication_disposes_subscription_returned_afterwards
         if target.get_value(p).is_some() {
             target.clear_local_value_and_binding(p);
         }
-    });
+    }).detach();
     let subscriptions = Rc::new(Cell::new(0));
     let source = Observable::create({
         let subscriptions = subscriptions.clone();

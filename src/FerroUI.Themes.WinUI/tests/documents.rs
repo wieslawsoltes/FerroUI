@@ -81,8 +81,9 @@ fn check_document(path: &str) {
 }
 
 macro_rules! document_tests {
-    ($($name:ident => $path:literal;)*) => {
+    ($($(#[$meta:meta])* $name:ident => $path:literal;)*) => {
         $(
+            $(#[$meta])*
             #[test]
             fn $name() {
                 check_document($path);
@@ -90,7 +91,7 @@ macro_rules! document_tests {
         )*
 
         /// The documents with a test.
-        const TESTED: &[&str] = &[$($path),*];
+        const TESTED: &[&str] = &[$( $(#[$meta])* $path ),*];
     };
 }
 
@@ -246,6 +247,7 @@ document_tests! {
     resources_toggle_switch_themeresources => "/Resources/ToggleSwitch_themeresources.xaml";
     resources_tool_tip_themeresources => "/Resources/ToolTip_themeresources.xaml";
     resources_tree_view_themeresources => "/Resources/TreeView_themeresources.xaml";
+    #[cfg(feature = "dialogs")]
     controls_managed_file_chooser => "/Controls/ManagedFileChooser.xaml";
     controls_notification_card => "/Controls/NotificationCard.xaml";
     controls_info_bar => "/Controls/InfoBar.xaml";
@@ -278,7 +280,9 @@ document_tests! {
     controls_number_box => "/Controls/NumberBox.xaml";
     controls_person_picture => "/Controls/PersonPicture.xaml";
     // The media controls (docs/media/ISSUE-561.md)
+    #[cfg(feature = "media-controls")]
     controls_camera_capture_ui => "/Controls/CameraCaptureUI.xaml";
+    #[cfg(feature = "media-controls")]
     controls_media_transport_controls => "/Controls/MediaTransportControls.xaml";
     controls_pager_control => "/Controls/PagerControl.xaml";
     controls_pips_pager => "/Controls/PipsPager.xaml";
