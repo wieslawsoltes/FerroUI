@@ -46,7 +46,9 @@ the winner of its state.
 templated parent, the style hosts above it, its own styles. What a selector reads of an element that
 does not change while it is styled (its style key, its name, the name and kind of its templated
 parent) are its `Facts`. For each list and each kind of element the engine makes a `RuleList` once
-(`part`), joins the lists of an element (`join`, cached by the facts and the lists), and keeps the
+(`part`), kept by the facts that making it read and by which those are: a list that never looked at a
+name or at the templated parent serves every element of the kind. It joins the lists of an element
+(`join`, cached by the facts and the lists), and keeps the
 last lists asked for in `LAST`, found with one comparison.
 
 **Compiling a selector** (`compile.rs`) walks it as `Selector::match_` would, for the facts: the
@@ -181,7 +183,7 @@ An element below more than five style hosts is not applied with frames; its list
   `styling/spec_tests.rs`): cases written down from the original, replayed on both engines.
 - **Lean laws**: `formal/FerroLean/Src/FerroUIBase/Style*.lean` (the sets, states, edges, telling, the
   order of batches and places, handlers, current values, rules that ask for classes above, values looked
-  up by key, animations of rules, changes of one class), registered with the lines they cover and pinned by source contracts
+  up by key, animations of rules, changes of one class, lists by what making them read), registered with the lines they cover and pinned by source contracts
   (`formal/contracts.json`); `python3 formal/tools/verify.py`.
 - **Deviations** are rows of `docs/porting/DEVIATIONS.md` (sections Styling and Property system).
 
@@ -208,6 +210,7 @@ build (`scripts/perf/style-engine.py`, 190 cases on real controls of three theme
 | Combined activators look at each input once: this engine before and after | focus the next text box | 60,103 | 55,776 | 1.08x faster |
 | The order of a template part's changes without allocations: this engine before and after | select the next item | 30,142 | 27,388 | 1.1x faster |
 | Selectors keep the numbers of their classes and give their name once: this engine before and after | the first window, Fluent | 24,733,636 | 24,124,810 | 1.03x faster |
+| Lists of rules kept by what making them read: this engine before and after | the first window, Fluent | 24,124,810 | 23,914,079 | 1.01x faster |
 | Values looked up by key kept by the element | four values looked up by key | 26,555 | 22,045 | 1.2x faster |
 | Values looked up by key kept by the element | one changed under 1,000 elements | 3,562 | 2,972 | 1.2x faster |
 | Rules resolved once per styling | nth-child, attach | 20,526 | 14,748 | 1.4x faster |
@@ -228,7 +231,7 @@ presence bits of an edge kept once, one presence build per state change, checks 
 activators by flags of the set, constant-time stopping of activators above, the look skipped where a
 single frame's rank decides.
 
-**Still slower than the original:** the first window of a theme (0.92 to 0.94x), a value by a
+**Still slower than the original:** the first window of a theme (0.93 to 0.95x), a value by a
 binding or a template in a style (0.80 to 0.83x), attaching a single plain element (0.93x), and
 attaching an element with a property selector (0.87x: the element makes the activator of its open rule
 and the place to keep it). The value itself costs the same in both engines; the difference is the

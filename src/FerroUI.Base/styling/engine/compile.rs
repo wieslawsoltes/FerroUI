@@ -79,6 +79,31 @@ impl When {
 /// The selector reads what is not in the key.
 pub(crate) struct Open;
 
+/// What compiling read of an element besides its kind: its name ([`READ_NAME`]), its templated parent ([`READ_PARENT`]).
+/// A list made without reading one is the list of every element of the kind (`engine::part`).
+pub(crate) const READ_NAME: u8 = 1;
+pub(crate) const READ_PARENT: u8 = 2;
+pub(crate) const READ_ALL: u8 = READ_NAME | READ_PARENT;
+
+crate::ferro_thread_local! {
+    static READ: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
+}
+
+/// Begins to count what compiling reads; gives what was counted before, for [`end_reading`].
+pub(crate) fn begin_reading() -> u8 {
+    READ.with(|read| read.replace(0))
+}
+
+/// What compiling read since [`begin_reading`], which gave `before`.
+pub(crate) fn end_reading(before: u8) -> u8 {
+    READ.with(|read| read.replace(before))
+}
+
+/// Says that compiling read `what` of the element.
+pub(crate) fn read(what: u8) {
+    READ.with(|read| read.set(read.get() | what));
+}
+
 /// The result of a selector and, for `Sometimes`, its condition.
 pub(crate) type Match = (SelectorMatchResult, Option<When>);
 
@@ -164,8 +189,19 @@ fn node(selector: &Selector, element: &StyledElement, at_parent: bool, parent: O
     if let Some(node) = selector.node::<TypeNameAndClassSelector>() {
         node.give_name(names::name_element);
         let has_name = match node.match_fixed(element) {
-            Ok(has_name) => has_name,
-            Err(result) => return Ok((result, None)),
+            Ok(has_name) => {
+                if has_name {
+                    read(READ_NAME);
+                }
+                has_name
+            }
+            Err(result) => {
+                // The kind matched and the name did not.
+                if result == NeverThisInstance {
+                    read(READ_NAME);
+                }
+                return Ok((result, None));
+            }
         };
         let classes = node.class_match();
         if !classes.names().is_empty() {
@@ -233,6 +269,7 @@ fn node(selector: &Selector, element: &StyledElement, at_parent: bool, parent: O
         if at_parent {
             return Err(Open);
         }
+        read(READ_PARENT);
         return match element.templated_parent().and_then(|parent| parent.cast::<StyledElement>()) {
             Some(templated_parent) => evaluate(node.parent(), &templated_parent, true, parent),
             None => Ok((NeverThisInstance, None)),

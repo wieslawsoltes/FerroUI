@@ -63135,6 +63135,24 @@
       "law": "FerroLean.Src.FerroUIBase.StyleTurns.a_look_of_or_is_its_evaluation"
     },
     {
+      "id": "src.ferro_ui_base.style_turns_reads_the_name",
+      "file": "src/FerroUI.Base/styling/engine/compile.rs",
+      "pattern": "if\\ result\\ ==\\ NeverThisInstance\\ \\{",
+      "law": "FerroLean.Src.FerroUIBase.StyleReads.what_is_not_read_is_the_same"
+    },
+    {
+      "id": "src.ferro_ui_base.style_turns_found_by_what_was_read",
+      "file": "src/FerroUI.Base/styling/engine/mod.rs",
+      "pattern": "parts\\.get\\(\\&\\(key\\.keeping\\(\\*keep\\),\\ \\*keep,\\ role\\)\\)",
+      "law": "FerroLean.Src.FerroUIBase.StyleReads.a_list_found_by_what_it_read_is_the_list"
+    },
+    {
+      "id": "src.ferro_ui_base.style_turns_kept_by_what_was_read",
+      "file": "src/FerroUI.Base/styling/engine/mod.rs",
+      "pattern": "\\.insert\\(\\(after\\.keeping\\(read\\),\\ read,\\ role\\),\\ found\\.clone\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUIBase.StyleReads.the_facts_alone_are_not_a_key"
+    },
+    {
       "id": "src.ferro_ui_base.style_turns_above_order",
       "file": "src/FerroUI.Base/styling/engine/above.rs",
       "pattern": "below\\.push\\(activator\\);\\s*below\\.len\\(\\) - 1",

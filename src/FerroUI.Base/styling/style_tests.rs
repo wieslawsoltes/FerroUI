@@ -2106,6 +2106,29 @@ fn a_current_value_that_nothing_gives_is_kept_when_a_style_turns() {
     use_new_engine(true);
 }
 
+/// The rules of a kind of element are kept by what making them read of an element: a list that read a name and found
+/// none is not the list of an element that has the name, whichever of the two comes first.
+#[test]
+fn an_element_with_a_name_does_not_get_the_rules_of_one_without() {
+    for shares in [false, true] {
+        use_new_engine(shares);
+        for named_first in [false, true] {
+            let root = TestRoot::new();
+            root.styles().add(foo_style(Selectors::of_type::<Class1>().name("wanted"), "named"));
+            for is_named in [named_first, !named_first, named_first] {
+                let element = Class1::new();
+                if is_named {
+                    element.set_name(Some("wanted".to_string()));
+                }
+                set_child(&root, &element);
+                let expected = if is_named { "named" } else { "foodefault" };
+                assert_eq!(element.foo(), expected, "shares {shares}, named first {named_first}");
+                remove_child(&root, &element);
+            }
+        }
+    }
+}
+
 /// A rule that asks for a class above the element (`.top Class1`, `.top > Class1`) turns with the classes above, at every
 /// element below, in the order the elements began to listen; an element without such an element above has no rule.
 #[test]

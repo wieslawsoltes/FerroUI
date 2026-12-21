@@ -361,7 +361,9 @@ type Foreign = (Rc<dyn IStyle>, Rc<Vec<Rc<dyn IStyle>>>);
 struct Engine {
     generation: (u32, u32),
     /// The sets of each list.
-    parts: FxHashMap<u32, FxHashMap<(Facts, Role), Found>>,
+    /// By the facts that making the list read, and which those are: a list that read a name that is not there is not the
+    /// list that read no name.
+    parts: FxHashMap<u32, FxHashMap<(Facts, u8, Role), Found>>,
     /// The joined sets of the lists above an element, and which of them have a list in them.
     joined: FxHashMap<(Facts, Lists), Found>,
     joined_of: FxHashMap<u32, Vec<(Facts, Lists)>>,
@@ -780,12 +782,22 @@ fn join(
 /// The rules one list has for an element.
 fn part(element: &StyledElement, list: u32, role: Role, make: impl FnOnce(&mut Making) -> Result<(), Open>) -> Found {
     let key = facts(element);
-    if let Some(found) = with_engine(|engine| engine.parts.get(&list)?.get(&(key, role)).cloned()) {
+    // A list made without reading the name or the templated parent of an element is kept without them.
+    let keeps: &[u8] = if role == Role::Own { &[compile::READ_ALL] } else { &[0, compile::READ_PARENT, compile::READ_NAME, compile::READ_ALL] };
+    let known = with_engine(|engine| {
+        let parts = engine.parts.get(&list)?;
+        keeps.iter().find_map(|keep| parts.get(&(key.keeping(*keep), *keep, role)).cloned())
+    });
+    if let Some(found) = known {
         return found;
     }
     let changes = CHANGES.with(Cell::get);
+    let reading = compile::begin_reading();
     let mut making = Making { element, list, is_own: role == Role::Own, items: Vec::new(), foreign: Vec::new(), themes: Vec::new() };
     let made = make(&mut making);
+    let counted = compile::end_reading(reading);
+    // Styles of other code can read anything of the element.
+    let read = if role == Role::Own || !making.foreign.is_empty() { compile::READ_ALL } else { counted };
     let after = facts(element);
     if CHANGES.with(Cell::get) != changes || after.style_key != key.style_key {
         return Err(OneByOne);
@@ -807,7 +819,7 @@ fn part(element: &StyledElement, list: u32, role: Role, make: impl FnOnce(&mut M
                 of.push(list);
             }
         }
-        engine.parts.entry(list).or_default().insert((after, role), found.clone());
+        engine.parts.entry(list).or_default().insert((after.keeping(read), read, role), found.clone());
         found
     })
 }
@@ -820,6 +832,21 @@ fn element_name(element: &StyledElement) -> u32 {
 #[inline]
 fn parent(element: &StyledElement) -> Option<Ref<StyledElement>> {
     element.templated_parent().and_then(|parent| parent.cast::<StyledElement>())
+}
+
+impl Facts {
+    /// The facts with only those of `keep` ([`compile::READ_NAME`], [`compile::READ_PARENT`]) besides the kind.
+    #[inline]
+    fn keeping(mut self, keep: u8) -> Self {
+        if keep & compile::READ_NAME == 0 {
+            self.name = 0;
+        }
+        if keep & compile::READ_PARENT == 0 {
+            self.parent_name = 0;
+            self.parent_key = 0;
+        }
+        self
+    }
 }
 
 fn facts(element: &StyledElement) -> Facts {
