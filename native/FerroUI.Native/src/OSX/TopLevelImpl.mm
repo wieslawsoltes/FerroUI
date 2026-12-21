@@ -385,7 +385,7 @@ HRESULT TopLevelImpl::AddAlertButton(const char* text, int flags) {
 
 HRESULT TopLevelImpl::ShowAlert(const ComPtr<IFrnAlertEvents>& events) {
     @autoreleasepool {
-        if (events == nullptr)
+        if (!events)
             return E_POINTER;
         if (Alerts == nil)
             return E_FAIL;
@@ -489,10 +489,10 @@ HRESULT TopLevelImpl::AddShareImage(void* data, int length) {
     }
 }
 
-HRESULT TopLevelImpl::ShowSharePicker(FrnRect anchor, bool hasAnchor, IFrnShareEvents* events) {
+HRESULT TopLevelImpl::ShowSharePicker(FrnRect anchor, bool hasAnchor, const ComPtr<IFrnShareEvents>& events) {
 
     @autoreleasepool {
-        if (events == nullptr)
+        if (!events)
             return E_POINTER;
         if (SharePicker == nil)
             return E_FAIL;
@@ -503,10 +503,10 @@ HRESULT TopLevelImpl::ShowSharePicker(FrnRect anchor, bool hasAnchor, IFrnShareE
 
 // The color and font panels of the `system-pickers` feature (FRN_SYSTEM_PICKERS).
 #if FRN_SYSTEM_PICKERS
-HRESULT TopLevelImpl::ShowColorPanel(unsigned int argb, bool showsAlpha, IFrnPickerPanelEvents* events) {
+HRESULT TopLevelImpl::ShowColorPanel(unsigned int argb, bool showsAlpha, const ComPtr<IFrnPickerPanelEvents>& events) {
 
     @autoreleasepool {
-        if (events == nullptr)
+        if (!events)
             return E_POINTER;
         NSColor* color = [NSColor colorWithSRGBRed:((argb >> 16) & 0xFF) / 255.0
                                              green:((argb >> 8) & 0xFF) / 255.0
@@ -517,10 +517,10 @@ HRESULT TopLevelImpl::ShowColorPanel(unsigned int argb, bool showsAlpha, IFrnPic
     }
 }
 
-HRESULT TopLevelImpl::ShowFontPanel(const char* familyName, double size, IFrnPickerPanelEvents* events) {
+HRESULT TopLevelImpl::ShowFontPanel(const char* familyName, double size, const ComPtr<IFrnPickerPanelEvents>& events) {
 
     @autoreleasepool {
-        if (events == nullptr)
+        if (!events)
             return E_POINTER;
         NSString* family = familyName != nullptr ? [NSString stringWithUTF8String:familyName] : nil;
         [[FrnPickerPanels shared] showFontFamily:family size:size events:events];
@@ -538,10 +538,10 @@ void TopLevelImpl::ClosePickerPanel() {
 
 #if FRN_TEXT_MENU
 HRESULT TopLevelImpl::ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
-                                   IFrnTextMenuEvents* events) {
+                                   const ComPtr<IFrnTextMenuEvents>& events) {
 
     @autoreleasepool {
-        if (events == nullptr)
+        if (!events)
             return E_POINTER;
         if (View == nullptr)
             return E_FAIL;
