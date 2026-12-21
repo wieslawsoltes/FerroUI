@@ -64,6 +64,14 @@ pub(crate) enum MenuAnchor {
 const ICON_SIZE: f64 = 16.0;
 
 impl PlatformMenu {
+    /// Enables platform-menu dispatch for `MenuFlyout` and `ContextMenu` on the current thread.
+    ///
+    /// Platforms that provide `IPlatformMenuImpl` call this when creating a top level, so
+    /// applications built without a platform menu implementation dead-strip `platform_menu`.
+    pub fn enable() {
+        HOOKS.set(Some(&PLATFORM_MENU_HOOKS));
+    }
+
     /// Whether the menus at `element` and below open as menus of the platform.
     pub fn get_use_system_menu(element: &FerroObject) -> bool {
         element.get_value(Self::use_system_menu_property())
@@ -93,6 +101,11 @@ impl PlatformMenu {
     /// Shows `flyout` as a menu of the platform (#1857). `None` when the flyout is drawn instead;
     /// otherwise whether the request was handled, as `show_at_core`.
     pub(crate) fn try_show_flyout(flyout: &MenuFlyout, target: &Control, anchor: MenuAnchor) -> Option<bool> {
+        let hooks = HOOKS.get()?;
+        (hooks.try_show_flyout)(flyout, target, anchor)
+    }
+
+    fn try_show_flyout_impl(flyout: &MenuFlyout, target: &Control, anchor: MenuAnchor) -> Option<bool> {
         let service = Self::service(flyout, target)?;
         if flyout.item_template().is_some()
             || has_local(flyout, ItemsControl::item_container_theme_property())
@@ -143,6 +156,10 @@ impl PlatformMenu {
 
     /// Whether `Opening` of `flyout` was raised for the showing that is now drawn; clears it.
     pub(crate) fn take_opening_raised(flyout: &MenuFlyout) -> bool {
+        HOOKS.get().is_some_and(|hooks| (hooks.take_opening_raised)(flyout))
+    }
+
+    fn take_opening_raised_impl(flyout: &MenuFlyout) -> bool {
         OPENING_RAISED.with(|raised| {
             let is_flyout = raised.get() == address(flyout);
             if is_flyout {
@@ -164,6 +181,37 @@ impl PlatformMenu {
         prepare: impl FnOnce(),
         closed: impl Fn() + 'static,
     ) -> bool {
+        let Some(hooks) = HOOKS.get() else { return false };
+        let mut prepare = Some(prepare);
+        let mut run_prepare = || {
+            if let Some(f) = prepare.take() {
+                f();
+            }
+        };
+        let mut closed = Some(closed);
+        let mut make_closed = || -> Rc<dyn Fn()> {
+            Rc::new(closed.take().expect("closed callback constructed once"))
+        };
+        (hooks.try_show_context_menu)(
+            menu,
+            control,
+            placement_target,
+            placement_rect,
+            at_pointer,
+            &mut run_prepare,
+            &mut make_closed,
+        )
+    }
+
+    fn try_show_context_menu_impl(
+        menu: &crate::ContextMenu,
+        control: &Control,
+        placement_target: &Control,
+        placement_rect: Option<Rect>,
+        at_pointer: bool,
+        prepare: &mut dyn FnMut(),
+        make_closed: &mut dyn FnMut() -> Rc<dyn Fn()>,
+    ) -> bool {
         let Some(service) = Self::service(menu, control) else { return false };
         if menu.item_template().is_some() || has_local(menu, ItemsControl::item_container_theme_property()) {
             return false;
@@ -178,12 +226,17 @@ impl PlatformMenu {
             None => MenuAnchor::Target,
         };
         let Some((anchor, kind)) = Self::anchor(placement_target, anchor) else { return false };
-        Self::show(menu, &service, anchor, kind, model, closed)
+        let closed = make_closed();
+        Self::show(menu, &service, anchor, kind, model, move || closed())
     }
 
     /// Closes the menu of the platform `owner` shows, if it shows one; its `closed` does not run.
     /// Returns whether it showed one.
     pub(crate) fn close_for(owner: &FerroObject) -> bool {
+        HOOKS.get().is_some_and(|hooks| (hooks.close_for)(owner))
+    }
+
+    fn close_for_impl(owner: &FerroObject) -> bool {
         let open = OPEN.with(|open| {
             let mut open = open.borrow_mut();
             if open.as_ref().is_some_and(|open| open.is_owner(owner)) { open.take() } else { None }
@@ -201,6 +254,10 @@ impl PlatformMenu {
 
     /// Whether `owner` shows a menu of the platform.
     pub(crate) fn is_open_for(owner: &FerroObject) -> bool {
+        HOOKS.get().is_some_and(|hooks| (hooks.is_open_for)(owner))
+    }
+
+    fn is_open_for_impl(owner: &FerroObject) -> bool {
         OPEN.with(|open| open.borrow().as_ref().is_some_and(|open| open.is_owner(owner)))
     }
 
@@ -290,6 +347,10 @@ impl ContextRequestScope {
 
     /// Keeps the request until [`end`](Self::end); `false` when nothing is kept.
     pub(crate) fn begin(control: &Control, e: &ContextRequestedEventArgs) -> bool {
+        HOOKS.get().is_some_and(|hooks| (hooks.begin_context_request)(control, e))
+    }
+
+    fn begin_impl(control: &Control, e: &ContextRequestedEventArgs) -> bool {
         // Nothing is read from the request unless the top level has menus of the platform.
         if top_level_feature::<dyn IPlatformMenuImpl>(control).is_none() {
             return false;
@@ -309,6 +370,12 @@ impl ContextRequestScope {
 
     /// Ends the keeping of the request.
     pub(crate) fn end() {
+        if let Some(hooks) = HOOKS.get() {
+            (hooks.end_context_request)();
+        }
+    }
+
+    fn end_impl() {
         PENDING.with(|pending| pending.borrow_mut().take());
     }
 }
@@ -340,7 +407,38 @@ impl OpenMenu {
     }
 }
 
+struct PlatformMenuHooks {
+    try_show_flyout: fn(&MenuFlyout, &Control, MenuAnchor) -> Option<bool>,
+    take_opening_raised: fn(&MenuFlyout) -> bool,
+    try_show_context_menu: fn(
+        &crate::ContextMenu,
+        &Control,
+        &Control,
+        Option<Rect>,
+        bool,
+        &mut dyn FnMut(),
+        &mut dyn FnMut() -> Rc<dyn Fn()>,
+    ) -> bool,
+    close_for: fn(&FerroObject) -> bool,
+    is_open_for: fn(&FerroObject) -> bool,
+    begin_context_request: fn(&Control, &ContextRequestedEventArgs) -> bool,
+    end_context_request: fn(),
+}
+
+static PLATFORM_MENU_HOOKS: PlatformMenuHooks = PlatformMenuHooks {
+    try_show_flyout: PlatformMenu::try_show_flyout_impl,
+    take_opening_raised: PlatformMenu::take_opening_raised_impl,
+    try_show_context_menu: PlatformMenu::try_show_context_menu_impl,
+    close_for: PlatformMenu::close_for_impl,
+    is_open_for: PlatformMenu::is_open_for_impl,
+    begin_context_request: ContextRequestScope::begin_impl,
+    end_context_request: ContextRequestScope::end_impl,
+};
+
 ferroui_base::ferro_thread_local! {
+    /// Dispatch table populated by [`PlatformMenu::enable`] when a platform provides
+    /// `IPlatformMenuImpl`; `None` on builds without platform menus so LTO dead-strips the module.
+    static HOOKS: Cell<Option<&'static PlatformMenuHooks>> = const { Cell::new(None) };
     /// The menu flyout or context menu whose menu of the platform is open, and that menu.
     static OPEN: RefCell<Option<OpenMenu>> = const { RefCell::new(None) };
     /// The context request being handled.

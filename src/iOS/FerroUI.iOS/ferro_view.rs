@@ -392,6 +392,7 @@ impl FerroView {
         let this: Retained<Self> = unsafe { msg_send![super(this), init] };
 
         let top_level_impl = TopLevelImpl::new(&this);
+        ferroui_controls::PlatformMenu::enable();
         let input = InputHandler::new(Weak::from_retained(&this), top_level_impl.clone());
         let platform_impl: Rc<dyn ITopLevelImpl> = top_level_impl.clone();
         let top_level = EmbeddableControlRoot::with_impl(platform_impl);
