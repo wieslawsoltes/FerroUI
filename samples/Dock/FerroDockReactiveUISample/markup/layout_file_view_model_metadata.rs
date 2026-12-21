@@ -1,6 +1,6 @@
 //! Explicit metadata for compiled file command/status bindings.
 use crate::view_models::LayoutFileViewModel;
-use ferrodock_model_reactiveui_ferro::reactive_metadata::ReactiveObjectReference;
+use ferrodock::reactiveui::reactive_metadata::ReactiveObjectReference;
 use ferroui_reactiveui::ICommand;
 use std::rc::Rc;
 ferroui_base::ferro_markup_type!(class LayoutFileViewModel {

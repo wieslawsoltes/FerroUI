@@ -1,0 +1,4 @@
+{
+  "classes": ["Window", "StackPanel", "Image"],
+  "abi": ["controls", "images"]
+}

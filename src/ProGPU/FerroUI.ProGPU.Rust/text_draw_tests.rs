@@ -6,7 +6,7 @@ use crate::outline_log;
 use crate::{ProGpuDevice, ProGpuDrawingContext, ProGpuEngine, ProGpuFontManager, ProGpuGlyphRun, ProGpuTextShaper, SceneBuilder, TargetFormat};
 use ferroui_base::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush, ImmutableSolidColorBrush};
 use ferroui_base::media::text_formatting::{GlyphInfo, TextShaperOptions};
-use ferroui_base::media::{Color, FontSimulations, GlyphTypeface, GradientSpreadMethod, RenderOptions, TextOptions, TextRenderingMode};
+use ferroui_base::media::{Color, FontSimulations, GlyphTypeface, GradientSpreadMethod, RenderOptions, TextHintingMode, TextOptions, TextRenderingMode};
 use ferroui_base::platform::{IDrawingContextImpl, IFontManagerImpl, ITextShaperImpl};
 use ferroui_base::utilities::ReadOnlyMemory;
 use ferroui_base::{FerroLocator, Matrix, Point, Rect, RelativePoint, RelativeUnit};
@@ -131,11 +131,16 @@ fn text_covers_its_outlines_with_the_weight_of_the_platform() {
 
     let (atlas_ink, path_ink) = (atlas.ink_in(0..WIDTH, 0..HEIGHT), path.ink_in(0..WIDTH, 0..HEIGHT));
     assert!(atlas_ink > 100_000, "the text is drawn: {atlas_ink}");
-    // The edges of the text lie a fifth of a pixel outside the outline sideways at this size,
-    // twice that upwards and not at all downwards: more ink than the fill of the outlines,
-    // and not a bold.
     let ratio = atlas_ink as f64 / path_ink as f64;
-    assert!((1.04..1.25).contains(&ratio), "the ink of the text over the ink of its outlines: {atlas_ink} against {path_ink}");
+    if cfg!(target_os = "macos") {
+        // On macOS, edges expand to match CoreText font smoothing: more ink than plain outlines,
+        // and not a bold.
+        assert!((1.04..1.25).contains(&ratio), "the ink of the text over the ink of its outlines: {atlas_ink} against {path_ink}");
+    } else {
+        // On browser, Linux, Windows, and Android, calibrated text preserves true font outlines
+        // without CoreText dilation (matching FreeType/DirectWrite/Chrome DOM within 5%).
+        assert!((0.95..1.05).contains(&ratio), "the ink of the text over the ink of its outlines: {atlas_ink} against {path_ink}");
+    }
     // The text covers its outlines: no pixel has clearly less ink than the fill, and only
     // edges differ. An edge that faces down is where the fill has it; the fill is sampled on
     // a grid of four and the text on a grid of eight, which reads the same edge up to an
@@ -193,7 +198,7 @@ fn aliased_text_has_no_grey() {
     let Some(engine) = engine() else { return };
     let black = black();
     let text = run("Rag", 24.0, Point::new(8.3, 40.0));
-    let grey = |frame: &Frame| frame.pixels.chunks_exact(4).filter(|pixel| pixel[1] != 0 && pixel[1] != 255).count();
+    let grey = |frame: &Frame| frame.pixels.as_chunks::<4>().0.iter().filter(|pixel| pixel[1] != 0 && pixel[1] != 255).count();
     let smooth = render(&engine, |context| context.draw_glyph_run(Some(&black), &text));
     assert!(grey(&smooth) > 50, "antialiased text has grey edges");
 
@@ -221,6 +226,25 @@ fn aliased_text_has_no_grey() {
         context.pop_render_options();
     });
     assert_eq!(smooth.pixels, antialiased_again.pixels);
+}
+
+#[test]
+fn unhinted_text_keeps_antialiasing_without_platform_weight() {
+    let Some(engine) = engine() else { return };
+    let text = run("Rag", 24.0, Point::new(8.3, 40.0));
+    let ink = black();
+    let calibrated = render(&engine, |context| context.draw_glyph_run(Some(&ink), &text));
+    let unhinted = render(&engine, |context| {
+        context.push_text_options(TextOptions { text_hinting_mode: TextHintingMode::None, ..Default::default() });
+        context.push_text_options(TextOptions { text_rendering_mode: TextRenderingMode::Antialias, ..Default::default() });
+        context.draw_glyph_run(Some(&ink), &text);
+        context.pop_text_options();
+        context.pop_text_options();
+    });
+    assert_ne!(calibrated.pixels, unhinted.pixels);
+    assert!(unhinted.pixels.as_chunks::<4>().0.iter().any(|pixel| (1..255).contains(&pixel[1])));
+    let calibrated_again = render(&engine, |context| context.draw_glyph_run(Some(&ink), &text));
+    assert_eq!(calibrated.pixels, calibrated_again.pixels);
 }
 
 #[test]
@@ -324,7 +348,7 @@ fn text_follows_the_transform() {
     let ratio = doubled_ink as f64 / plain_ink as f64;
     assert!((3.8..4.2).contains(&ratio), "twice the size is four times the ink: {plain_ink} then {doubled_ink}");
     assert_eq!(0, doubled.ink_in(0..46, 0..HEIGHT), "the text is moved");
-    assert!(doubled.pixels.chunks_exact(4).any(|pixel| pixel == [0, 0, 0, 255]), "the stems of the scaled text are full ink");
+    assert!(doubled.pixels.as_chunks::<4>().0.contains(&[0, 0, 0, 255]), "the stems of the scaled text are full ink");
 
     // A quarter turn about the origin of the run: the same ink, lying on its side.
     let turned = render(&engine, |context| {
@@ -537,3 +561,89 @@ fn color_emoji_glyphs_render_visible_colored_pixels() {
         assert!(colored > 100, "Apple Color Emoji sbix glyph should render in color, got {colored} colored pixels");
     }
 }
+
+#[test]
+fn dark_theme_text_avoids_coretext_bloat_on_non_macos_and_is_monotone() {
+    use crate::native_abi::progpu::progpu_native_color;
+
+    let samples = [
+        progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 },
+        progpu_native_color { r: 0.25, g: 0.25, b: 0.25, a: 1.0 },
+        progpu_native_color { r: 0.50, g: 0.50, b: 0.50, a: 1.0 },
+        progpu_native_color { r: 160.0 / 255.0, g: 160.0 / 255.0, b: 168.0 / 255.0, a: 1.0 },
+        progpu_native_color { r: 0.85, g: 0.85, b: 0.85, a: 1.0 },
+        progpu_native_color { r: 1.0, g: 1.0, b: 1.0, a: 1.0 },
+    ];
+    let transfers: Vec<u32> = samples.iter().copied().map(crate::drawing_context::text_coverage_transfer).collect();
+    for pair in transfers.windows(2) {
+        assert!(pair[0] <= pair[1], "text_coverage_transfer must be monotone in luminance: {transfers:?}");
+    }
+    if cfg!(target_os = "macos") {
+        assert_eq!(transfers[0], 28);
+        assert_eq!(*transfers.last().unwrap(), 56);
+    } else {
+        assert_eq!(transfers[0], 28);
+        assert!(*transfers.last().unwrap() <= 36, "non-macOS white text must avoid CoreText over-emboldening: {transfers:?}");
+    }
+
+    let Some(engine) = engine() else { return };
+    let text = run("Materials", 16.0, Point::new(8.0, 26.0));
+    let bg = Color::from_rgb(20, 20, 24);
+    for color in [Color::from_rgb(160, 160, 168), Color::from_rgb(255, 255, 255)] {
+        let brush = ImmutableSolidColorBrush::new(color);
+        let draw_dark = |hinting: TextHintingMode| {
+            let mut context = ProGpuDrawingContext::new(SceneBuilder::new(), None);
+            context.clear(bg);
+            context.push_text_options(TextOptions { text_hinting_mode: hinting, ..Default::default() });
+            context.draw_glyph_run(Some(&brush), &text);
+            context.pop_text_options();
+            let (mut scene, error) = context.finish();
+            assert!(error.is_none(), "recording: {error:?}");
+            present(&engine, &mut scene)
+        };
+        let styled = draw_dark(TextHintingMode::Unspecified);
+        let plain = draw_dark(TextHintingMode::None);
+        let ink = |frame: &Frame| -> u64 {
+            let mut total = 0u64;
+            for y in 0..HEIGHT {
+                for x in 0..WIDTH {
+                    let [r, g, b, _] = frame.rgba(x, y);
+                    total += u64::from(r.abs_diff(bg.r)) + u64::from(g.abs_diff(bg.g)) + u64::from(b.abs_diff(bg.b));
+                }
+            }
+            total
+        };
+        let ratio = ink(&styled) as f64 / ink(&plain).max(1) as f64;
+        if cfg!(target_os = "macos") {
+            assert!(ratio > 1.08 && ratio < 1.55, "macOS dark text weight ratio: {ratio:.3}");
+        } else {
+            assert!(
+                (0.95..=1.18).contains(&ratio),
+                "non-macOS dark text ({color:?}) must match FreeType/Skia weight without CoreText bloat: ratio={ratio:.3}"
+            );
+        }
+    }
+}
+
+#[test]
+fn canvas_zoom_with_known_target_scaling_does_not_snap_at_quarter_integers() {
+    use crate::drawing_context::is_snapped_ui_scale;
+
+    assert!(is_snapped_ui_scale(1.0, Some(1.0)));
+    assert!(is_snapped_ui_scale(1.8, Some(1.8)));
+    assert!(is_snapped_ui_scale(2.0, Some(2.0)));
+
+    for zoom in [0.5, 0.75, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 3.0] {
+        assert!(!is_snapped_ui_scale(zoom, Some(1.0)), "zoom {zoom} on 1x surface must not snap");
+    }
+    for zoom in [0.5, 1.0, 1.25, 1.5, 1.75, 2.25, 2.5, 3.0] {
+        assert!(!is_snapped_ui_scale(zoom, Some(2.0)), "zoom {zoom} on 2x surface must not snap");
+    }
+
+    assert!(is_snapped_ui_scale(1.0, None));
+    assert!(is_snapped_ui_scale(1.25, None));
+    assert!(is_snapped_ui_scale(1.5, None));
+    assert!(is_snapped_ui_scale(2.0, None));
+    assert!(!is_snapped_ui_scale(1.8, None));
+}
+

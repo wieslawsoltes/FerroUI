@@ -1,0 +1,323 @@
+name: Setup FerroUI
+description: >
+  Configures a FerroUI build environment for desktop, test, or browser (WebAssembly) targets:
+  single job-start disk-pressure pruning, optional per-runner isolated CARGO_TARGET_DIR, nested
+  ProGPU submodule initialization, pinned Rust / Emscripten / mold / Linux system dependencies,
+  worktree-safe sccache or rust-cache, and optional cargo-ferro installation.
+
+inputs:
+  target:
+    description: >
+      Build target profile: `test` (native Linux/macOS/Windows tests with Xvfb/Mesa on Linux),
+      `desktop` (native desktop build), or `web` (pinned Emscripten + wasm-bindgen + Node browser
+      toolchain).
+    required: false
+    default: test
+  ferroui:
+    description: >
+      Path to the FerroUI checkout or submodule (`.` inside FerroUI itself, `FerroUI` in an
+      application repository that uses FerroUI as a submodule).
+    required: false
+    default: "."
+  rust-toolchain:
+    description: Rust toolchain for `test` and `desktop` targets (ignored for `web`, which uses the pinned browser toolchain).
+    required: false
+    default: stable
+  cache-key:
+    description: Logical cache key suffix so jobs building different targets or profiles keep separate caches.
+    required: false
+    default: ferro
+  sccache:
+    description: >
+      Set to `"true"` to enable worktree-safe sccache (`SCCACHE_BASEDIRS`,
+      `SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS=CARGO_MANIFEST_DIR,CARGO_MANIFEST_PATH`,
+      `SCCACHE_IGNORE_SERVER_IO_ERROR=1`, `CARGO_INCREMENTAL=0`) instead of `Swatinem/rust-cache`.
+    required: false
+    default: "false"
+  sccache-version:
+    description: Version of sccache installed by Mozilla-Actions/sccache-action.
+    required: false
+    default: v0.19.0
+  sccache-dir:
+    description: >
+      Optional persistent `SCCACHE_DIR` (for example on a self-hosted runner). When empty and
+      `sccache` is `"true"`, uses `$RUNNER_TEMP/sccache` backed by `actions/cache`.
+    required: false
+    default: ""
+  sccache-cache-size:
+    description: Local disk cache size limit (`SCCACHE_CACHE_SIZE`).
+    required: false
+    default: 10G
+  sccache-uds:
+    description: Optional `SCCACHE_SERVER_UDS` Unix domain socket path for a shared sccache daemon on self-hosted runners.
+    required: false
+    default: ""
+  isolate-target-dir:
+    description: >
+      Set to `"true"` to assign a sanitized per-runner `CARGO_TARGET_DIR` under `target-root`,
+      eliminating Cargo lock-file contention across concurrent self-hosted runners.
+    required: false
+    default: "false"
+  target-root:
+    description: Base directory for per-runner isolated target directories when `isolate-target-dir` is `"true"` (defaults to `$RUNNER_TEMP/ferro-targets`).
+    required: false
+    default: ""
+  min-free-gb:
+    description: >
+      Minimum free disk space (GiB) before pruning `CARGO_TARGET_DIR` once at job start (guarded by
+      `FERROUI_DISK_PRUNED=1` so later steps never wipe earlier build outputs). `"0"` disables.
+    required: false
+    default: "0"
+  threads:
+    description: Set to `"true"` when `target` is `web` and building with `scripts/build-browser.sh --threads` or `--both`.
+    required: false
+    default: "false"
+  apt-packages:
+    description: Additional Ubuntu apt packages to install on Linux for `test` and `desktop` targets.
+    required: false
+    default: ""
+  install-cargo-ferro:
+    description: Set to `"true"` to build and add the zero-dependency `cargo-ferro` CLI to `PATH`.
+    required: false
+    default: "false"
+
+outputs:
+  target-dir:
+    description: Effective `CARGO_TARGET_DIR` configured for the job.
+    value: ${{ steps.target_dir.outputs.dir }}
+  sccache-dir:
+    description: Effective `SCCACHE_DIR` when `sccache` is `"true"`.
+    value: ${{ steps.paths.outputs.sccache_dir }}
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve FerroUI paths and defaults
+      id: paths
+      shell: bash
+      env:
+        TARGET_KIND: ${{ inputs.target }}
+        FERROUI_INPUT: ${{ inputs.ferroui }}
+        SCCACHE_DIR_INPUT: ${{ inputs.sccache-dir }}
+        TARGET_ROOT_INPUT: ${{ inputs.target-root }}
+      run: |
+        case "$TARGET_KIND" in
+          test|desktop|web) ;;
+          *) echo "::error::setup-ferro input 'target' must be one of: test, desktop, web (got '$TARGET_KIND')" >&2; exit 2 ;;
+        esac
+
+        action_repo="$(cd "$GITHUB_ACTION_PATH/../.." && pwd)"
+        if [ -f "$FERROUI_INPUT/scripts/ci/ferro_ci.py" ]; then
+          ferro_ci="$(cd "$FERROUI_INPUT" && pwd)/scripts/ci/ferro_ci.py"
+        else
+          ferro_ci="$action_repo/scripts/ci/ferro_ci.py"
+        fi
+        if [ -f "$FERROUI_INPUT/scripts/browser/setup.sh" ]; then
+          ferroui_root="$(cd "$FERROUI_INPUT" && pwd)"
+        else
+          ferroui_root="$action_repo"
+        fi
+
+        sccache_dir="${SCCACHE_DIR_INPUT:-$RUNNER_TEMP/sccache}"
+        target_root="${TARGET_ROOT_INPUT:-$RUNNER_TEMP/ferro-targets}"
+
+        echo "ferro_ci=$ferro_ci" >> "$GITHUB_OUTPUT"
+        echo "ferroui_root=$ferroui_root" >> "$GITHUB_OUTPUT"
+        echo "sccache_dir=$sccache_dir" >> "$GITHUB_OUTPUT"
+        echo "target_root=$target_root" >> "$GITHUB_OUTPUT"
+
+        {
+          [ -n "${CARGO_TERM_COLOR:-}" ] || echo "CARGO_TERM_COLOR=always"
+          [ -n "${CARGO_PROFILE_DEV_DEBUG:-}" ] || echo "CARGO_PROFILE_DEV_DEBUG=0"
+          [ -n "${CARGO_PROFILE_TEST_DEBUG:-}" ] || echo "CARGO_PROFILE_TEST_DEBUG=0"
+          [ -n "${RUST_BACKTRACE:-}" ] || echo "RUST_BACKTRACE=1"
+        } >> "$GITHUB_ENV"
+
+    - name: Configure Cargo target directory
+      id: target_dir
+      shell: bash
+      env:
+        ISOLATE: ${{ inputs.isolate-target-dir }}
+        TARGET_ROOT: ${{ steps.paths.outputs.target_root }}
+        CACHE_KEY: ${{ inputs.cache-key }}
+        FERRO_CI: ${{ steps.paths.outputs.ferro_ci }}
+      run: |
+        if [ "$ISOLATE" = "true" ]; then
+          dir="$(python3 "$FERRO_CI" target-dir --base "$TARGET_ROOT" --key "$CACHE_KEY")"
+        else
+          dir="${CARGO_TARGET_DIR:-$GITHUB_WORKSPACE/target}"
+        fi
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
+    - name: Prune target directory once under disk pressure
+      if: inputs.min-free-gb != '' && inputs.min-free-gb != '0'
+      shell: bash
+      env:
+        FERRO_CI: ${{ steps.paths.outputs.ferro_ci }}
+        MIN_FREE_GB: ${{ inputs.min-free-gb }}
+        TARGET_DIR: ${{ steps.target_dir.outputs.dir }}
+      run: python3 "$FERRO_CI" prune-target --target-dir "$TARGET_DIR" --min-free-gb "$MIN_FREE_GB"
+
+    - name: Initialize nested ProGPU submodule
+      shell: bash
+      env:
+        FERROUI_ROOT: ${{ steps.paths.outputs.ferroui_root }}
+      run: |
+        if [ -f "$FERROUI_ROOT/.gitmodules" ] && grep -q 'third_party/ProGPU' "$FERROUI_ROOT/.gitmodules" 2>/dev/null; then
+          if [ ! -f "$FERROUI_ROOT/third_party/ProGPU/CMakeLists.txt" ]; then
+            git -C "$FERROUI_ROOT" submodule update --init third_party/ProGPU
+          fi
+        fi
+
+    # ---- Native targets (`test` and `desktop`) ----
+    - name: Install Rust toolchain
+      if: inputs.target != 'web'
+      uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+      with:
+        toolchain: ${{ inputs.rust-toolchain }}
+
+    - name: Install mold linker (Linux)
+      if: inputs.target != 'web' && runner.os == 'Linux'
+      uses: rui314/setup-mold@339e96b4ff1f3bd865856ba4cbbe8818a7acb038 # v1
+
+    - name: Install Linux native packages
+      if: inputs.target != 'web' && runner.os == 'Linux'
+      shell: bash
+      env:
+        EXTRA: ${{ inputs.apt-packages }}
+      run: |
+        # The runner image's packages.microsoft.com source is not used by any job and has
+        # failed with 403 and "no longer signed": it is dropped before the update.
+        sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
+        sudo apt-get update
+        # shellcheck disable=SC2086
+        sudo apt-get install -y --no-install-recommends \
+          xvfb xauth libx11-6 libxi6 libxrandr2 libxcursor1 libxfixes3 libxext6 \
+          libgl1 libegl1 libgl1-mesa-dri libvulkan1 mesa-vulkan-drivers \
+          libfontconfig1-dev libfreetype6-dev fonts-dejavu-core pkg-config cmake ninja-build $EXTRA
+
+    # ---- Web target (`web`) ----
+    - name: Pinned browser toolchain versions
+      id: web_pins
+      if: inputs.target == 'web'
+      shell: bash
+      working-directory: ${{ steps.paths.outputs.ferroui_root }}
+      run: |
+        echo "emsdk=$(sed -n 's/^EMSDK_VERSION="\(.*\)"$/\1/p' scripts/browser/setup.sh)" >> "$GITHUB_OUTPUT"
+        echo "rust=$(sed -n 's/^RUST_VERSION="\(.*\)"$/\1/p' scripts/browser/setup.sh)" >> "$GITHUB_OUTPUT"
+        echo "wasm-bindgen=$(sed -n 's/^wasm-bindgen = "=\(.*\)"$/\1/p' Cargo.toml)" >> "$GITHUB_OUTPUT"
+        echo "nightly=$(sed -n 's/^RUST_NIGHTLY="\(.*\)"$/\1/p' scripts/browser/setup.sh)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache the Emscripten SDK
+      if: inputs.target == 'web'
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ~/browser-tools/emsdk
+        key: emsdk-${{ runner.os }}-${{ steps.web_pins.outputs.emsdk }}
+
+    - name: Cache the wasm-bindgen command-line tool
+      if: inputs.target == 'web'
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ~/browser-tools/bin
+        key: wasm-bindgen-cli-${{ runner.os }}-${{ steps.web_pins.outputs.wasm-bindgen }}-rust-${{ steps.web_pins.outputs.rust }}
+
+    - name: Cache the nightly toolchain of the threaded browser mode
+      if: inputs.target == 'web' && inputs.threads == 'true'
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: |
+          ~/.rustup/toolchains/${{ steps.web_pins.outputs.nightly }}-*
+          ~/.rustup/update-hashes/${{ steps.web_pins.outputs.nightly }}-*
+        key: rust-nightly-${{ runner.os }}-${{ runner.arch }}-${{ steps.web_pins.outputs.nightly }}-rust-src-wasm32-unknown-emscripten
+
+    - name: Ensure CMake, Ninja, and Vulkan drivers for browser builds (Linux)
+      if: inputs.target == 'web' && runner.os == 'Linux'
+      shell: bash
+      run: |
+        if ! command -v ninja >/dev/null 2>&1 || ! command -v cmake >/dev/null 2>&1 || ! dpkg -s mesa-vulkan-drivers >/dev/null 2>&1; then
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build libvulkan1 mesa-vulkan-drivers
+        fi
+
+    - name: Install the browser toolchain (scripts/browser/setup.sh)
+      if: inputs.target == 'web'
+      shell: bash
+      working-directory: ${{ steps.paths.outputs.ferroui_root }}
+      run: |
+        scripts/browser/setup.sh ${{ inputs.threads == 'true' && '--threads' || '' }} ~/browser-tools
+        source ~/browser-tools/env.sh
+        echo "EMSDK=$EMSDK" >> "$GITHUB_ENV"
+        echo "RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN" >> "$GITHUB_ENV"
+        echo "EMCC_CFLAGS=$EMCC_CFLAGS" >> "$GITHUB_ENV"
+        echo "$EMSDK" >> "$GITHUB_PATH"
+        echo "$EMSDK/upstream/emscripten" >> "$GITHUB_PATH"
+        echo "$HOME/browser-tools/bin" >> "$GITHUB_PATH"
+
+    - name: Setup Node.js for browser builds
+      if: inputs.target == 'web'
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      with:
+        node-version: 24
+
+    # ---- Compiler / Cargo caching ----
+    - name: Install sccache
+      if: inputs.sccache == 'true'
+      uses: Mozilla-Actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+      with:
+        version: ${{ inputs.sccache-version }}
+
+    - name: Cache sccache directory (hosted runners)
+      if: inputs.sccache == 'true' && inputs.sccache-dir == ''
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ${{ steps.paths.outputs.sccache_dir }}
+        key: ferro-sccache-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-key }}-${{ hashFiles('**/Cargo.lock') }}
+        restore-keys: |
+          ferro-sccache-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-key }}-
+
+    - name: Export worktree-safe sccache environment
+      if: inputs.sccache == 'true'
+      shell: bash
+      env:
+        FERRO_CI: ${{ steps.paths.outputs.ferro_ci }}
+        FERROUI_ROOT: ${{ steps.paths.outputs.ferroui_root }}
+        TARGET_DIR: ${{ steps.target_dir.outputs.dir }}
+        SCCACHE_DIR_EFF: ${{ steps.paths.outputs.sccache_dir }}
+        SCCACHE_SIZE_EFF: ${{ inputs.sccache-cache-size }}
+        SCCACHE_UDS_EFF: ${{ inputs.sccache-uds }}
+      run: |
+        args=(
+          sccache-env
+          --workspace "$GITHUB_WORKSPACE"
+          --target-dir "$TARGET_DIR"
+          --ferroui "$FERROUI_ROOT"
+          --cache-dir "$SCCACHE_DIR_EFF"
+        )
+        [ -n "$SCCACHE_SIZE_EFF" ] && args+=(--cache-size "$SCCACHE_SIZE_EFF")
+        [ -n "$SCCACHE_UDS_EFF" ] && args+=(--uds "$SCCACHE_UDS_EFF")
+        python3 "$FERRO_CI" "${args[@]}"
+
+    - name: Restore/save Cargo cache
+      if: inputs.sccache != 'true'
+      uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      with:
+        key: ${{ inputs.cache-key }}${{ inputs.target == 'web' && inputs.threads == 'true' && format('-threads-{0}', steps.web_pins.outputs.nightly) || '' }}
+        save-if: ${{ github.ref == 'refs/heads/main' }}
+        cache-on-failure: true
+
+    # ---- Optional cargo-ferro CLI ----
+    - name: Install cargo-ferro CLI
+      if: inputs.install-cargo-ferro == 'true'
+      shell: bash
+      env:
+        FERROUI_ROOT: ${{ steps.paths.outputs.ferroui_root }}
+      run: |
+        # Zero external dependencies; build without RUSTC_WRAPPER so bootstrap never depends on sccache state.
+        RUSTC_WRAPPER="" cargo install --offline \
+          --path "$FERROUI_ROOT/src/tools/cargo-ferro" \
+          --root "$RUNNER_TEMP/cargo-ferro"
+        echo "$RUNNER_TEMP/cargo-ferro/bin" >> "$GITHUB_PATH"

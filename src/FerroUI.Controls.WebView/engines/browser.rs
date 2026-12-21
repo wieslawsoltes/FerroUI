@@ -66,9 +66,9 @@ pub(super) fn authenticate(
     completion: SystemAuthenticationCompletion,
 ) -> Result<(), WebViewError> {
     let completion = Rc::new(RefCell::new(Some(completion)));
-    let answer = completion.clone();
+    let answer = std::panic::AssertUnwindSafe(completion.clone());
     let done = Closure::once_into_js(move |kind: u32, text: String| {
-        if let Some(completion) = answer.borrow_mut().take() {
+        if let Some(completion) = (*answer).borrow_mut().take() {
             completion(if kind == 0 {
                 SystemAuthenticationOutcome::Callback(text)
             } else {
@@ -234,38 +234,44 @@ impl IWebViewEngineFactory for BrowserEngineFactory {
         });
         let document_script = format!("{}{}", bridge::document_script(POST_MESSAGE), frame_bridge());
 
-        let load_state = state.clone();
+        let load_state = std::panic::AssertUnwindSafe(state.clone());
         let on_load = Closure::<dyn FnMut()>::new(move || {
-            let id = load_state.navigation.replace(0);
+            let state = &*load_state;
+            let id = state.navigation.replace(0);
             if id != 0 {
                 // The browser does not say whether the load of a frame failed.
-                load_state.events.navigation_completed(id, true, CoreWebView2WebErrorStatus::Unknown);
+                state.events.navigation_completed(id, true, CoreWebView2WebErrorStatus::Unknown);
             }
         });
-        let message_state = state.clone();
+        let message_state = std::panic::AssertUnwindSafe(state.clone());
         let on_message = Closure::<dyn FnMut(String)>::new(move |json: String| {
-            let source = message_state.source.borrow().clone();
-            message_state.events.web_message_received(&source, &json);
+            let state = &*message_state;
+            let source = state.source.borrow().clone();
+            state.events.web_message_received(&source, &json);
         });
-        let result_state = state.clone();
+        let result_state = std::panic::AssertUnwindSafe(state.clone());
         let on_result = Closure::<dyn FnMut(f64, String)>::new(move |id: f64, text: String| {
-            let completion = result_state.scripts.borrow_mut().remove(&(id as u64));
+            let state = &*result_state;
+            let completion = state.scripts.borrow_mut().remove(&(id as u64));
             if let Some(completion) = completion {
                 completion(bridge::parse_result(&text));
             }
         });
-        let title_state = state.clone();
+        let title_state = std::panic::AssertUnwindSafe(state.clone());
         let on_title = Closure::<dyn FnMut(String)>::new(move |title: String| {
-            title_state.events.document_title_changed(&title);
+            let state = &*title_state;
+            state.events.document_title_changed(&title);
         });
 
-        let status_state = state.clone();
+        let status_state = std::panic::AssertUnwindSafe(state.clone());
         let on_status = Closure::<dyn FnMut(String)>::new(move |text: String| {
-            status_state.events.status_text_changed(&text);
+            let state = &*status_state;
+            state.events.status_text_changed(&text);
         });
-        let window_state = state.clone();
+        let window_state = std::panic::AssertUnwindSafe(state.clone());
         let on_new_window = Closure::<dyn FnMut(String, bool)>::new(move |uri: String, is_user_initiated: bool| {
-            window_state.events.new_window_requested(&uri, is_user_initiated);
+            let state = &*window_state;
+            state.events.new_window_requested(&uri, is_user_initiated);
         });
 
         let frame = WebFrame::new(

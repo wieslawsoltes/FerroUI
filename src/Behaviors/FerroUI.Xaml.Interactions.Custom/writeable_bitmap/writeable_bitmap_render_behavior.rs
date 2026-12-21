@@ -78,7 +78,7 @@ ferroui_base::ferro_overrides! {
                 if let Some(behavior) = behavior.upgrade() {
                     behavior.on_tick();
                 }
-            });
+            }).detach();
             timer.start();
             *this.timer.borrow_mut() = Some((timer, tick));
         }
