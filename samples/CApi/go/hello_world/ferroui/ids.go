@@ -149,6 +149,10 @@ const (
 	PropIDZIndex int64 = 1151
 	PropIDIsTextScaleFactorEnabled int64 = 1162
 	PropIDTopLevelAutoInputPanePadding int64 = 1172
+	PropIDBackdropEffect int64 = 1176
+	PropIDBackdropEffectBoundsSource int64 = 1177
+	PropIDBackdropEffectCache int64 = 1178
+	PropIDFontVariations int64 = 1179
 	EventIDBackRequested int64 = 3
 	EventIDClick int64 = 6
 	EventIDContextCanceled int64 = 11

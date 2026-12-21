@@ -548,6 +548,7 @@ const (
 	TypeIDWindowNotificationManager int64 = 538
 	TypeIDXamlAmbientLight int64 = 540
 	TypeIDBitmapImage int64 = 544
+	TypeIDTableViewRowAutomationPeer int64 = 545
 	PropIDAcceptsExpression int64 = 1
 	PropIDAcceptsReturn int64 = 2
 	PropIDAcceptsTab int64 = 3
@@ -1723,6 +1724,11 @@ const (
 	PropIDPlatformMenuUseSystemMenu int64 = 1173
 	PropIDAutofillGroup int64 = 1174
 	PropIDAutofillIsEnabled int64 = 1175
+	PropIDBackdropEffect int64 = 1176
+	PropIDBackdropEffectBoundsSource int64 = 1177
+	PropIDBackdropEffectCache int64 = 1178
+	PropIDFontVariations int64 = 1179
+	PropIDTextElementFontVariations int64 = 1180
 	EventIDAccessKey int64 = 1
 	EventIDAccessKeyPressed int64 = 2
 	EventIDBackRequested int64 = 3
