@@ -3,7 +3,7 @@ use super::{
     ServerCompositionTarget, ServerCompositionVisual, ServerCompositorAnimations, ServerObjectId, VisualReadback,
 };
 use crate::platform::surfaces::IPlatformRenderSurface;
-use crate::platform::{IBitmapImpl, IPlatformGraphics, IRenderTarget, LtrbRect};
+use crate::platform::{IPlatformGraphics, IRenderTarget, LtrbRect};
 use crate::rendering::composition::transport::{
     BatchMarker, BatchObject, BatchStreamData, BatchStreamReader, CommittedBatch, CompositionBatch,
 };
@@ -930,11 +930,46 @@ impl ServerCompositor {
         result
     }
 
+    fn release_object_gpu_resources(&self, context_reset: bool) {
+        let objects: Vec<Rc<dyn IServerObject>> = self
+            .objects
+            .borrow()
+            .iter()
+            .filter_map(|slot| slot.clone())
+            .collect();
+        for object in objects {
+            object.release_gpu_resources(context_reset);
+        }
+    }
+
+    /// Trims GPU texture caches, scratch surfaces, and internal pools on the render thread.
+    pub fn trim_memory(&self, level: crate::platform::MemoryTrimLevel) {
+        let Some(backend) = self.render_interface.existing_backend_context() else {
+            return;
+        };
+        let gpu_context = self.render_interface.gpu_context();
+        if gpu_context.as_ref().is_some_and(|context| context.is_lost()) {
+            return;
+        }
+        let current = gpu_context.map(|context| context.ensure_current());
+        if matches!(level, crate::platform::MemoryTrimLevel::Background | crate::platform::MemoryTrimLevel::Critical) {
+            self.release_object_gpu_resources(false);
+        }
+        backend.trim_memory(level);
+        if let Some(current) = current {
+            current.dispose();
+        }
+        if matches!(level, crate::platform::MemoryTrimLevel::Background | crate::platform::MemoryTrimLevel::Critical) {
+            crate::utilities::release_free_pages();
+        }
+    }
+
     pub fn reset_all_gpu_resources(&self) {
         let targets = self.active_targets.borrow().clone();
         for target in targets {
             target.reset_render_target();
         }
+        self.release_object_gpu_resources(true);
         self.render_interface.reset();
     }
 
@@ -974,6 +1009,7 @@ impl ServerCompositor {
         for target in targets {
             target.release_render_target();
         }
+        self.release_object_gpu_resources(true);
         self.render_interface.reset();
         if let Some(current) = current {
             current.dispose();

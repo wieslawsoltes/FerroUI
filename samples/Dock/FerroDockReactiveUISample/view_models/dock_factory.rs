@@ -7,13 +7,13 @@ use super::{
     views::{DashboardViewModel, HomeViewModel},
 };
 use crate::models::{documents::DemoDocument, tools::*};
-use ferrodock_ferro::controls::{HostWindow, ManagedHostWindow};
+use ferrodock::controls::{HostWindow, ManagedHostWindow};
 use ferrodock_model::{controls::*, core::*, BoxedValue, FactoryBase, FactoryBaseImpl};
 use ferrodock_model_reactiveui::{
     controls::{ProportionalDock, ProportionalDockSplitter, ToolDock},
     impl_factory, Factory, FactoryImpl,
 };
-use ferrodock_settings::DockSettings;
+use ferrodock::settings::DockSettings;
 use std::collections::HashMap;
 use std::{
     cell::RefCell,

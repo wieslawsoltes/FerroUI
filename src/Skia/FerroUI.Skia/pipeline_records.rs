@@ -21,7 +21,7 @@ pub fn register_pipeline_record(record: impl Into<Cow<'static, [u8]>>) {
 }
 
 /// What was registered.
-#[cfg_attr(not(all(target_vendor = "apple", not(ferro_skia_apple_ganesh))), allow(dead_code))]
+#[cfg_attr(not(all(target_vendor = "apple", not(ferro_skia_apple_ganesh), feature = "metal")), allow(dead_code))]
 pub(crate) fn registered() -> Vec<Cow<'static, [u8]>> {
     REGISTERED.lock().unwrap_or_else(PoisonError::into_inner).clone()
 }
