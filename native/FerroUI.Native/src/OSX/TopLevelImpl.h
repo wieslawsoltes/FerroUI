@@ -17,6 +17,7 @@
 @class FrnAlerts;
 @class FrnSharePicker;
 @class FrnTextMenu;
+@class FrnPlatformMenu;
 
 // IFrnAlerts with the `alerts` feature of ferroui-native (FRN_ALERTS) only, IFrnHapticFeedback with
 // its `haptics` feature (FRN_HAPTICS) only, IFrnSharePicker with its `share` feature (FRN_SHARE)
@@ -39,6 +40,9 @@ class TopLevelImpl : public virtual ComObject,
 #if FRN_TEXT_MENU
                      public virtual MicroComImpl<IFrnTextMenu>,
 #endif
+#if FRN_PLATFORM_MENU
+                     public virtual IFrnPlatformMenu,
+#endif
                      public INSViewHolder{
     
 public:
@@ -59,6 +63,9 @@ public:
 #endif
 #if FRN_TEXT_MENU
     INTERFACE_MAP_ENTRY(IFrnTextMenu, IID_IFrnTextMenu)
+#endif
+#if FRN_PLATFORM_MENU
+    INTERFACE_MAP_ENTRY(IFrnPlatformMenu, IID_IFrnPlatformMenu)
 #endif
     END_INTERFACE_MAP()
     
@@ -138,6 +145,17 @@ public:
     virtual void MoveTextMenu(FrnRect anchor) override;
     virtual void HideTextMenu() override;
 #endif
+#if FRN_PLATFORM_MENU
+    // IFrnPlatformMenu: the NSMenu of a MenuFlyout or a ContextMenu (FrnPlatformMenu.mm, #1858).
+    virtual HRESULT BeginPlatformMenu() override;
+    virtual HRESULT AddPlatformMenuItem(int parent, int id, const char* title, int flags, FrnKey key,
+                                        FrnInputModifiers modifiers) override;
+    virtual HRESULT AddPlatformMenuSeparator(int parent) override;
+    virtual HRESULT SetPlatformMenuItemImage(int id, int pixelWidth, int pixelHeight, double width, double height,
+                                             bool isTemplate, void* pixels, int length) override;
+    virtual HRESULT ShowPlatformMenu(FrnRect anchor, IFrnPlatformMenuEvents* events) override;
+    virtual void HidePlatformMenu() override;
+#endif
 
 protected:
     NSCursor *cursor;
@@ -159,6 +177,10 @@ public:
 #if FRN_TEXT_MENU
     // The context menu of a text view, made by the first ShowTextMenu.
     FrnTextMenu *TextMenu;
+#endif
+#if FRN_PLATFORM_MENU
+    // The menu of a MenuFlyout or a ContextMenu, made by the first BeginPlatformMenu.
+    FrnPlatformMenu *PlatformMenu;
 #endif
                          
     void UpdateCursor();

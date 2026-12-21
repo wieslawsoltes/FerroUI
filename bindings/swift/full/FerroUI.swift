@@ -324,7 +324,7 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = 5438410260771711362
+let ferroApiFingerprintOfBindings: Int64 = -7582793884368408517
 let ferroSelectionFingerprintOfBindings: Int64 = 0
 
 private let ferroEventValue = Library.function("ferro_event_value", (@convention(c) (Int32) -> Double).self)
@@ -968,27 +968,6 @@ public struct AutoCompleteFilterMode: RawRepresentable, Hashable, Sendable {
     public static let equalsOrdinal = AutoCompleteFilterMode(rawValue: 11)
     public static let equalsOrdinalCaseSensitive = AutoCompleteFilterMode(rawValue: 12)
     public static let custom = AutoCompleteFilterMode(rawValue: 13)
-}
-
-/// Specifies which bounds of a visual its backdrop effect is limited to
-/// (`Visual::backdrop_effect`).
-public struct BackdropEffectBoundsSource: RawRepresentable, Hashable, Sendable {
-    public let rawValue: Int64
-    public init(rawValue: Int64) { self.rawValue = rawValue }
-    public static let layout = BackdropEffectBoundsSource(rawValue: 0)
-    public static let subtree = BackdropEffectBoundsSource(rawValue: 1)
-}
-
-/// Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it
-/// again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop effect
-/// from the tree behind the visual, on the GPU of each backend, with no read-back of the target:
-/// the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).
-public struct BackdropEffectCache: RawRepresentable, Hashable, Sendable {
-    public let rawValue: Int64
-    public init(rawValue: Int64) { self.rawValue = rawValue }
-    public static let defaultValue = BackdropEffectCache(rawValue: 0)
-    public static let retained = BackdropEffectCache(rawValue: 1)
-    public static let volatile = BackdropEffectCache(rawValue: 2)
 }
 
 /// Defines how a background is drawn relative to its border.
@@ -2855,22 +2834,6 @@ public struct Visual: VisualProtocol, Hashable {
 }
 
 extension VisualProtocol {
-    /// BackdropEffect. Defines the `BackdropEffect` property: the effect applied to what is drawn
-    /// behind the visual.
-    public var backdropEffect: String {
-        get { ferroGetStringValue(handle, 1173) }
-        nonmutating set { ferroSetStringValue(handle, 1173, newValue) }
-    }
-    /// BackdropEffectBoundsSource. Defines the `BackdropEffectBoundsSource` property.
-    public var backdropEffectBoundsSource: BackdropEffectBoundsSource {
-        get { BackdropEffectBoundsSource(rawValue: ferroGetI64Value(handle, 1174)) }
-        nonmutating set { ferroSetI64Value(handle, 1174, newValue.rawValue) }
-    }
-    /// BackdropEffectCache. Defines the `BackdropEffectCache` property.
-    public var backdropEffectCache: BackdropEffectCache {
-        get { BackdropEffectCache(rawValue: ferroGetI64Value(handle, 1175)) }
-        nonmutating set { ferroSetI64Value(handle, 1175, newValue.rawValue) }
-    }
     /// Bounds. Defines the `Bounds` property.
     public var bounds: String { ferroGetStringValue(handle, 96) }
     /// CacheMode. Defines the `CacheMode` property.
@@ -3370,12 +3333,6 @@ extension TextBlockProtocol {
         get { FontStyle(rawValue: ferroGetI64Value(handle, 326)) }
         nonmutating set { ferroSetI64Value(handle, 326, newValue.rawValue) }
     }
-    /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of a
-    /// variable font ([`TextElement::font_variations_property`]).
-    public var fontVariations: String {
-        get { ferroGetStringValue(handle, 1176) }
-        nonmutating set { ferroSetStringValue(handle, 1176, newValue) }
-    }
     /// FontWeight. Defines the `FontWeight` property.
     public var fontWeight: String {
         get { ferroGetStringValue(handle, 327) }
@@ -3734,12 +3691,6 @@ extension TemplatedControlProtocol {
     public var fontStyle: FontStyle {
         get { FontStyle(rawValue: ferroGetI64Value(handle, 326)) }
         nonmutating set { ferroSetI64Value(handle, 326, newValue.rawValue) }
-    }
-    /// FontVariations. Defines the `FontVariations` property: the values of the variation axes of a
-    /// variable font ([`TextElement::font_variations_property`]).
-    public var fontVariations: String {
-        get { ferroGetStringValue(handle, 1176) }
-        nonmutating set { ferroSetStringValue(handle, 1176, newValue) }
     }
     /// FontWeight. Defines the `FontWeight` property.
     public var fontWeight: String {
@@ -4278,8 +4229,8 @@ extension AutoCompleteBoxProtocol {
     }
     /// UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.
     public var useFloatingPlaceholder: Bool {
-        get { ferroGetBoolValue(handle, 1092) }
-        nonmutating set { ferroSetBoolValue(handle, 1092, newValue) }
+        get { ferroGetBoolValue(handle, 1089) }
+        nonmutating set { ferroSetBoolValue(handle, 1089, newValue) }
     }
     /// ValueMemberBinding.
     public var valueMemberBinding: String {
@@ -4595,15 +4546,6 @@ public struct TextElement: TextElementProtocol, Hashable {
     /// TextElement.FontStyle (attached). Defines the `FontStyle` property.
     public static func getFontStyle(_ target: some FerroObjectProtocol) -> FontStyle { FontStyle(rawValue: ferroGetI64Value(target.handle, 964)) }
     public static func setFontStyle(_ target: some FerroObjectProtocol, _ newValue: FontStyle) { ferroSetI64Value(target.handle, 964, newValue.rawValue) }
-    /// TextElement.FontVariations (attached). Defines the `FontVariations` property (upstream
-    /// dfee7f224b): the values of the variation axes of a variable font (`wght=650, wdth=85` in
-    /// markup), inherited like the other font properties and folded into the [`Typeface`] of the
-    /// text, so that shaping and drawing use the instance of the font at those values. Each value
-    /// is clamped to its axis and an axis the font does not have is ignored; `None` gives the
-    /// design defaults. Animations interpolate it per axis
-    /// ([`FontVariationSettings::interpolate`]).
-    public static func getFontVariations(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 1177) }
-    public static func setFontVariations(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 1177, newValue) }
     /// TextElement.FontWeight (attached). Defines the `FontWeight` property.
     public static func getFontWeight(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 965) }
     public static func setFontWeight(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 965, newValue) }
@@ -14264,11 +14206,6 @@ extension RichTextBlockProtocol {
         get { FontStyle(rawValue: ferroGetI64Value(handle, 326)) }
         nonmutating set { ferroSetI64Value(handle, 326, newValue.rawValue) }
     }
-    /// FontVariations.
-    public var fontVariations: String {
-        get { ferroGetStringValue(handle, 1176) }
-        nonmutating set { ferroSetStringValue(handle, 1176, newValue) }
-    }
     /// FontWeight.
     public var fontWeight: String {
         get { ferroGetStringValue(handle, 327) }
@@ -16631,13 +16568,13 @@ extension TableViewColumnProtocol {
     }
     /// MaxWidth. Defines the `MaxWidth` property.
     public var maxWidth: Double {
-        get { ferroGetF64Value(handle, 601) }
-        nonmutating set { ferroSetF64Value(handle, 601, newValue) }
+        get { ferroGetF64Value(handle, 600) }
+        nonmutating set { ferroSetF64Value(handle, 600, newValue) }
     }
     /// MinWidth. Defines the `MinWidth` property.
     public var minWidth: Double {
-        get { ferroGetF64Value(handle, 615) }
-        nonmutating set { ferroSetF64Value(handle, 615, newValue) }
+        get { ferroGetF64Value(handle, 614) }
+        nonmutating set { ferroSetF64Value(handle, 614, newValue) }
     }
     /// SortCycle. Defines the `SortCycle` property (WinUI).
     public var sortCycle: TableViewSortCycle {
@@ -18496,14 +18433,4 @@ extension BitmapImageProtocol {
         get { ferroGetStringValue(handle, 1170) }
         nonmutating set { ferroSetStringValue(handle, 1170, newValue) }
     }
-}
-
-/// An automation peer of a row of a `TableView`: a data item named after the content of its visible
-/// cells, joined by spaces, where it has no name of its own (upstream c4d24e9dab).
-public protocol TableViewRowAutomationPeerProtocol: ListItemAutomationPeerProtocol {}
-
-public struct TableViewRowAutomationPeer: TableViewRowAutomationPeerProtocol, Hashable {
-    public static let typeId: Int64 = 545
-    public let handle: UInt64
-    public init(handle: UInt64) { self.handle = handle }
 }

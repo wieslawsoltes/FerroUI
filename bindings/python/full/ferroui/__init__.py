@@ -555,7 +555,7 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = 5438410260771711362
+_API_FINGERPRINT = -7582793884368408517
 _SELECTION_FINGERPRINT = 0
 
 
@@ -1287,25 +1287,6 @@ class AutoCompleteFilterMode(_enum.IntEnum):
     EQUALS_ORDINAL = 11
     EQUALS_ORDINAL_CASE_SENSITIVE = 12
     CUSTOM = 13
-
-
-class BackdropEffectBoundsSource(_enum.IntEnum):
-    """Specifies which bounds of a visual its backdrop effect is limited to
-    (`Visual::backdrop_effect`).
-    """
-    LAYOUT = 0
-    SUBTREE = 1
-
-
-class BackdropEffectCache(_enum.IntEnum):
-    """Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it
-    again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop
-    effect from the tree behind the visual, on the GPU of each backend, with no read-back of the
-    target: the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).
-    """
-    DEFAULT = 0
-    RETAINED = 1
-    VOLATILE = 2
 
 
 class BackgroundSizing(_enum.IntEnum):
@@ -2978,35 +2959,6 @@ class Visual(StyledElement):
     CREATABLE = True
 
     @property
-    def backdrop_effect(self) -> str:
-        """BackdropEffect. Defines the `BackdropEffect` property: the effect applied to what is
-        drawn behind the visual.
-        """
-        return _get_str(self.handle, 1173)
-
-    @backdrop_effect.setter
-    def backdrop_effect(self, value: str) -> None:
-        _set_str(self.handle, 1173, value)
-
-    @property
-    def backdrop_effect_bounds_source(self) -> "BackdropEffectBoundsSource":
-        """BackdropEffectBoundsSource. Defines the `BackdropEffectBoundsSource` property."""
-        return _enum_value(BackdropEffectBoundsSource, _get_i64(self.handle, 1174))
-
-    @backdrop_effect_bounds_source.setter
-    def backdrop_effect_bounds_source(self, value: "BackdropEffectBoundsSource") -> None:
-        _set_i64(self.handle, 1174, value)
-
-    @property
-    def backdrop_effect_cache(self) -> "BackdropEffectCache":
-        """BackdropEffectCache. Defines the `BackdropEffectCache` property."""
-        return _enum_value(BackdropEffectCache, _get_i64(self.handle, 1175))
-
-    @backdrop_effect_cache.setter
-    def backdrop_effect_cache(self, value: "BackdropEffectCache") -> None:
-        _set_i64(self.handle, 1175, value)
-
-    @property
     def bounds(self) -> str:
         """Bounds. Defines the `Bounds` property."""
         return _get_str(self.handle, 96)
@@ -3650,17 +3602,6 @@ class TextBlock(Control):
         _set_i64(self.handle, 326, value)
 
     @property
-    def font_variations(self) -> str:
-        """FontVariations. Defines the `FontVariations` property: the values of the variation axes
-        of a variable font ([`TextElement::font_variations_property`]).
-        """
-        return _get_str(self.handle, 1176)
-
-    @font_variations.setter
-    def font_variations(self, value: str) -> None:
-        _set_str(self.handle, 1176, value)
-
-    @property
     def font_weight(self) -> str:
         """FontWeight. Defines the `FontWeight` property."""
         return _get_str(self.handle, 327)
@@ -4247,17 +4188,6 @@ class TemplatedControl(Control):
     @font_style.setter
     def font_style(self, value: "FontStyle") -> None:
         _set_i64(self.handle, 326, value)
-
-    @property
-    def font_variations(self) -> str:
-        """FontVariations. Defines the `FontVariations` property: the values of the variation axes
-        of a variable font ([`TextElement::font_variations_property`]).
-        """
-        return _get_str(self.handle, 1176)
-
-    @font_variations.setter
-    def font_variations(self, value: str) -> None:
-        _set_str(self.handle, 1176, value)
 
     @property
     def font_weight(self) -> str:
@@ -5028,11 +4958,11 @@ class AutoCompleteBox(TemplatedControl):
     @property
     def use_floating_placeholder(self) -> bool:
         """UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property."""
-        return _get_bool(self.handle, 1092)
+        return _get_bool(self.handle, 1089)
 
     @use_floating_placeholder.setter
     def use_floating_placeholder(self, value: bool) -> None:
-        _set_bool(self.handle, 1092, value)
+        _set_bool(self.handle, 1089, value)
 
     @property
     def value_member_binding(self) -> str:
@@ -5439,22 +5369,6 @@ class TextElement(StyledElement):
     @staticmethod
     def set_font_style(target: "FerroObject", value: "FontStyle") -> None:
         _set_i64(target.handle, 964, value)
-
-    @staticmethod
-    def get_font_variations(target: "FerroObject") -> str:
-        """TextElement.FontVariations (attached). Defines the `FontVariations` property (upstream
-        dfee7f224b): the values of the variation axes of a variable font (`wght=650, wdth=85` in
-        markup), inherited like the other font properties and folded into the [`Typeface`] of
-        the text, so that shaping and drawing use the instance of the font at those values. Each
-        value is clamped to its axis and an axis the font does not have is ignored; `None` gives
-        the design defaults. Animations interpolate it per axis
-        ([`FontVariationSettings::interpolate`]).
-        """
-        return _get_str(target.handle, 1177)
-
-    @staticmethod
-    def set_font_variations(target: "FerroObject", value: str) -> None:
-        _set_str(target.handle, 1177, value)
 
     @staticmethod
     def get_font_weight(target: "FerroObject") -> str:
@@ -18020,15 +17934,6 @@ class RichTextBlock(Control):
         _set_i64(self.handle, 326, value)
 
     @property
-    def font_variations(self) -> str:
-        """FontVariations."""
-        return _get_str(self.handle, 1176)
-
-    @font_variations.setter
-    def font_variations(self, value: str) -> None:
-        _set_str(self.handle, 1176, value)
-
-    @property
     def font_weight(self) -> str:
         """FontWeight."""
         return _get_str(self.handle, 327)
@@ -21278,20 +21183,20 @@ class TableViewColumn(StyledElement):
     @property
     def max_width(self) -> float:
         """MaxWidth. Defines the `MaxWidth` property."""
-        return _get_f64(self.handle, 601)
+        return _get_f64(self.handle, 600)
 
     @max_width.setter
     def max_width(self, value: float) -> None:
-        _set_f64(self.handle, 601, value)
+        _set_f64(self.handle, 600, value)
 
     @property
     def min_width(self) -> float:
         """MinWidth. Defines the `MinWidth` property."""
-        return _get_f64(self.handle, 615)
+        return _get_f64(self.handle, 614)
 
     @min_width.setter
     def min_width(self, value: float) -> None:
-        _set_f64(self.handle, 615, value)
+        _set_f64(self.handle, 614, value)
 
     @property
     def sort_cycle(self) -> "TableViewSortCycle":
@@ -23697,12 +23602,3 @@ class BitmapImage(FerroObject):
     @uri_source.setter
     def uri_source(self, value: str) -> None:
         _set_str(self.handle, 1170, value)
-
-
-class TableViewRowAutomationPeer(ListItemAutomationPeer):
-    """An automation peer of a row of a `TableView`: a data item named after the content of its
-    visible cells, joined by spaces, where it has no name of its own (upstream c4d24e9dab).
-    """
-    __slots__ = ()
-    TYPE_ID = 545
-    CREATABLE = False

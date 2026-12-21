@@ -2,30 +2,8 @@
 
 package ferroui
 
-const apiFingerprint int64 = 5438410260771711362
-const selectionFingerprint int64 = -3821159930024530705
-
-// BackdropEffectBoundsSource: Specifies which bounds of a visual its backdrop effect is
-// limited to (`Visual::backdrop_effect`).
-type BackdropEffectBoundsSource int64
-
-const (
-	BackdropEffectBoundsSourceLayout BackdropEffectBoundsSource = 0
-	BackdropEffectBoundsSourceSubtree BackdropEffectBoundsSource = 1
-)
-
-// BackdropEffectCache: Selects whether a backdrop effect keeps a snapshot of what is behind
-// the visual, or reads it again on every draw. With `Default` the compositor chooses. FerroUI
-// draws every backdrop effect from the tree behind the visual, on the GPU of each backend,
-// with no read-back of the target: the mode is a hint that the compositor may follow
-// (`docs/porting/DEVIATIONS.md`).
-type BackdropEffectCache int64
-
-const (
-	BackdropEffectCacheDefault BackdropEffectCache = 0
-	BackdropEffectCacheRetained BackdropEffectCache = 1
-	BackdropEffectCacheVolatile BackdropEffectCache = 2
-)
+const apiFingerprint int64 = -7582793884368408517
+const selectionFingerprint int64 = 634352179988322223
 
 // BackgroundSizing: Defines how a background is drawn relative to its border.
 type BackgroundSizing int64
@@ -261,23 +239,6 @@ func NewVisual() (Visual, error) {
 	object, err := create(525)
 	return As[Visual](object), err
 }
-
-// BackdropEffect reads BackdropEffect. Defines the `BackdropEffect` property: the effect
-// applied to what is drawn behind the visual.
-func (o Visual) BackdropEffect() string { return getString(o.h, 1173) }
-// SetBackdropEffect writes BackdropEffect.
-func (o Visual) SetBackdropEffect(value string) error { return setString(o.h, 1173, value) }
-
-// BackdropEffectBoundsSource reads BackdropEffectBoundsSource. Defines the
-// `BackdropEffectBoundsSource` property.
-func (o Visual) BackdropEffectBoundsSource() BackdropEffectBoundsSource { return BackdropEffectBoundsSource(getI64(o.h, 1174)) }
-// SetBackdropEffectBoundsSource writes BackdropEffectBoundsSource.
-func (o Visual) SetBackdropEffectBoundsSource(value BackdropEffectBoundsSource) error { return setI64(o.h, 1174, int64(value)) }
-
-// BackdropEffectCache reads BackdropEffectCache. Defines the `BackdropEffectCache` property.
-func (o Visual) BackdropEffectCache() BackdropEffectCache { return BackdropEffectCache(getI64(o.h, 1175)) }
-// SetBackdropEffectCache writes BackdropEffectCache.
-func (o Visual) SetBackdropEffectCache(value BackdropEffectCache) error { return setI64(o.h, 1175, int64(value)) }
 
 // Bounds reads Bounds. Defines the `Bounds` property.
 func (o Visual) Bounds() string { return getString(o.h, 96) }
@@ -798,12 +759,6 @@ func (o TemplatedControl) FontStyle() FontStyle { return FontStyle(getI64(o.h, 3
 // SetFontStyle writes FontStyle.
 func (o TemplatedControl) SetFontStyle(value FontStyle) error { return setI64(o.h, 326, int64(value)) }
 
-// FontVariations reads FontVariations. Defines the `FontVariations` property: the values of
-// the variation axes of a variable font ([`TextElement::font_variations_property`]).
-func (o TemplatedControl) FontVariations() string { return getString(o.h, 1176) }
-// SetFontVariations writes FontVariations.
-func (o TemplatedControl) SetFontVariations(value string) error { return setString(o.h, 1176, value) }
-
 // FontWeight reads FontWeight. Defines the `FontWeight` property.
 func (o TemplatedControl) FontWeight() string { return getString(o.h, 327) }
 // SetFontWeight writes FontWeight.
@@ -1025,12 +980,6 @@ func (o TextBlock) SetFontStretch(value FontStretch) error { return setI64(o.h, 
 func (o TextBlock) FontStyle() FontStyle { return FontStyle(getI64(o.h, 326)) }
 // SetFontStyle writes FontStyle.
 func (o TextBlock) SetFontStyle(value FontStyle) error { return setI64(o.h, 326, int64(value)) }
-
-// FontVariations reads FontVariations. Defines the `FontVariations` property: the values of
-// the variation axes of a variable font ([`TextElement::font_variations_property`]).
-func (o TextBlock) FontVariations() string { return getString(o.h, 1176) }
-// SetFontVariations writes FontVariations.
-func (o TextBlock) SetFontVariations(value string) error { return setString(o.h, 1176, value) }
 
 // FontWeight reads FontWeight. Defines the `FontWeight` property.
 func (o TextBlock) FontWeight() string { return getString(o.h, 327) }

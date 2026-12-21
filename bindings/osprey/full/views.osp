@@ -8,7 +8,7 @@
 
 namespace ferroviews;
 
-import ferroui::{accessibilityViewName, acrylicBackgroundSourceName, acrylicBrushBackgroundSourceName, alignmentXName, alignmentYName, applicationThemeName, autoCompleteFilterModeName, automationControlTypeName, automationLandmarkTypeName, automationLiveSettingName, backdropEffectBoundsSourceName, backdropEffectCacheName, backgroundSizingName, barLayoutBehaviorName, baselineAlignmentName, bitmapBlendingModeName, calendarDatePickerFormatName, calendarModeName, calendarSelectionModeName, calendarWeekRuleName, clickModeName, commandBarDefaultLabelPositionName, commandBarOverflowButtonVisibilityName, containerSizingName, contentDialogButtonName, dateTimePickerPanelTypeName, dayOfWeekName, decodePixelTypeName, dockName, drawerBehaviorName, drawerLayoutBehaviorName, drawerPlacementName, easingModeName, expandDirectionName, feedbackTypeName, ferro_raise, fillBehaviorName, fillRuleName, flexAlignContentName, flexAlignItemsName, flexDirectionName, flexJustifyContentName, flexWrapName, flowDirectionName, flyoutShowModeName, fontCapitalsName, fontEastAsianLanguageName, fontEastAsianWidthsName, fontFractionName, fontNumeralAlignmentName, fontNumeralStyleName, fontStretchName, fontStyleName, fontVariantsName, geometryCombineModeName, gradientSpreadMethodName, gridResizeBehaviorName, gridResizeDirectionName, groupHeaderPlacementName, horizontalAlignmentName, incrementalLoadingTriggerName, infoBarSeverityName, inputPaneAwareBehaviorName, inputScopeNameValueName, isOffscreenBehaviorName, itemsUpdatingScrollModeName, keyName, keyboardAcceleratorPlacementModeName, keyboardNavigationModeName, lineSpacingRuleName, lineStackingStrategyName, listViewReorderModeName, listViewSelectionModeName, locationName, markerAlignmentName, markerStyleName, markerTypeName, menuItemToggleTypeName, micaKindName, navigationCacheModeName, navigationViewBackButtonVisibleName, navigationViewPaneDisplayModeName, navigationViewSelectionFollowsFocusName, navigationViewShoulderNavigationEnabledName, notificationPositionName, notificationTypeName, numberBoxSpinButtonPlacementModeName, numberBoxValidationModeName, orientationName, overscrollEffectName, pagerControlButtonVisibilityName, pagerControlDisplayModeName, penLineCapName, penLineJoinName, pipsPagerButtonVisibilityName, pipsPagerWrapModeName, pivotHeaderFocusVisualPlacementName, pivotSlideInAnimationGroupName, placementModeName, pullDirectionName, refreshVisualizerOrientationName, revealBrushStateName, richEditCharacterCasingName, richEditClipboardFormatName, scrollBarVisibilityName, scrollPhysicsKindName, scrollingChainModeName, scrollingContentOrientationName, scrollingRailModeName, scrollingScrollBarVisibilityName, scrollingScrollModeName, scrollingZoomModeName, sliderSnapsToName, snapPointsAlignmentName, snapPointsTypeName, splitViewDisplayModeName, splitViewPanePlacementName, standardUiCommandKindName, stretchDirectionName, stretchName, sweepDirectionName, swipeBehaviorOnInvokedName, swipeModeName, symbolName, tabPlacementName, tabViewCloseButtonOverlayModeName, tabViewWidthModeName, tableViewDensityName, tableViewFrozenEdgeName, tableViewGridLinesVisibilityName, tableViewSortCycleName, tableViewSortDirectionName, textAlignmentName, textDecorationLocationName, textDecorationUnitName, textInputContentTypeName, textInputReturnKeyTypeName, textLayoutRoundingPlacementName, textLineBoundsName, textWrappingName, thumbDragStartPolicyName, tickBarPlacementName, tickPlacementName, tileModeName, underlineStyleName, verticalAlignmentName, win32HitTestValueName, windowClosingBehaviorName, windowCornerPreferenceName, windowDecorationsElementRoleName, windowDecorationsName, windowStartupLocationName, windowStateName, wrapPanelItemsAlignmentName, wrapPanelItemsStretchName, x11NetWmWindowTypeName, zoomModeName}
+import ferroui::{accessibilityViewName, acrylicBackgroundSourceName, acrylicBrushBackgroundSourceName, alignmentXName, alignmentYName, applicationThemeName, autoCompleteFilterModeName, automationControlTypeName, automationLandmarkTypeName, automationLiveSettingName, backgroundSizingName, barLayoutBehaviorName, baselineAlignmentName, bitmapBlendingModeName, calendarDatePickerFormatName, calendarModeName, calendarSelectionModeName, calendarWeekRuleName, clickModeName, commandBarDefaultLabelPositionName, commandBarOverflowButtonVisibilityName, containerSizingName, contentDialogButtonName, dateTimePickerPanelTypeName, dayOfWeekName, decodePixelTypeName, dockName, drawerBehaviorName, drawerLayoutBehaviorName, drawerPlacementName, easingModeName, expandDirectionName, feedbackTypeName, ferro_raise, fillBehaviorName, fillRuleName, flexAlignContentName, flexAlignItemsName, flexDirectionName, flexJustifyContentName, flexWrapName, flowDirectionName, flyoutShowModeName, fontCapitalsName, fontEastAsianLanguageName, fontEastAsianWidthsName, fontFractionName, fontNumeralAlignmentName, fontNumeralStyleName, fontStretchName, fontStyleName, fontVariantsName, geometryCombineModeName, gradientSpreadMethodName, gridResizeBehaviorName, gridResizeDirectionName, groupHeaderPlacementName, horizontalAlignmentName, incrementalLoadingTriggerName, infoBarSeverityName, inputPaneAwareBehaviorName, inputScopeNameValueName, isOffscreenBehaviorName, itemsUpdatingScrollModeName, keyName, keyboardAcceleratorPlacementModeName, keyboardNavigationModeName, lineSpacingRuleName, lineStackingStrategyName, listViewReorderModeName, listViewSelectionModeName, locationName, markerAlignmentName, markerStyleName, markerTypeName, menuItemToggleTypeName, micaKindName, navigationCacheModeName, navigationViewBackButtonVisibleName, navigationViewPaneDisplayModeName, navigationViewSelectionFollowsFocusName, navigationViewShoulderNavigationEnabledName, notificationPositionName, notificationTypeName, numberBoxSpinButtonPlacementModeName, numberBoxValidationModeName, orientationName, overscrollEffectName, pagerControlButtonVisibilityName, pagerControlDisplayModeName, penLineCapName, penLineJoinName, pipsPagerButtonVisibilityName, pipsPagerWrapModeName, pivotHeaderFocusVisualPlacementName, pivotSlideInAnimationGroupName, placementModeName, pullDirectionName, refreshVisualizerOrientationName, revealBrushStateName, richEditCharacterCasingName, richEditClipboardFormatName, scrollBarVisibilityName, scrollPhysicsKindName, scrollingChainModeName, scrollingContentOrientationName, scrollingRailModeName, scrollingScrollBarVisibilityName, scrollingScrollModeName, scrollingZoomModeName, sliderSnapsToName, snapPointsAlignmentName, snapPointsTypeName, splitViewDisplayModeName, splitViewPanePlacementName, standardUiCommandKindName, stretchDirectionName, stretchName, sweepDirectionName, swipeBehaviorOnInvokedName, swipeModeName, symbolName, tabPlacementName, tabViewCloseButtonOverlayModeName, tabViewWidthModeName, tableViewDensityName, tableViewFrozenEdgeName, tableViewGridLinesVisibilityName, tableViewSortCycleName, tableViewSortDirectionName, textAlignmentName, textDecorationLocationName, textDecorationUnitName, textInputContentTypeName, textInputReturnKeyTypeName, textLayoutRoundingPlacementName, textLineBoundsName, textWrappingName, thumbDragStartPolicyName, tickBarPlacementName, tickPlacementName, tileModeName, underlineStyleName, verticalAlignmentName, win32HitTestValueName, windowClosingBehaviorName, windowCornerPreferenceName, windowDecorationsElementRoleName, windowDecorationsName, windowStartupLocationName, windowStateName, wrapPanelItemsAlignmentName, wrapPanelItemsStretchName, x11NetWmWindowTypeName, zoomModeName}
 
 // ---- elements ------------------------------------------------------------------------------
 
@@ -1957,8 +1957,8 @@ fn hotKey(value) = AttrText { attrTextProperty: 389, attrTextValue: value }
 // hotKeyManagerHotKey(value: string) -> Attr<M>: sets HotKeyManager.HotKey (HotKeyManager).
 fn hotKeyManagerHotKey(value) = AttrText { attrTextProperty: 390, attrTextValue: value }
 // icon(value: string) -> Attr<M>: sets Icon (CommandBarButton, CommandBarToggleButton,
-// MenuItem, NativeMenuItem, NavigationViewItem, Page, SelectorBarItem, TabItem, TabStripItem,
-// TrayIcon, Window).
+// MenuItem, NativeMenuItem, NavigationViewItem, Page, SelectorBarItem, TabItem, TrayIcon,
+// Window).
 fn icon(value) = AttrText { attrTextProperty: 391, attrTextValue: value }
 // id(value: string) -> Attr<M>: sets Id (Contact).
 fn id(value) = AttrText { attrTextProperty: 395, attrTextValue: value }
@@ -2349,8 +2349,7 @@ fn maxRating(value) = AttrInteger { attrIntegerProperty: 597, attrIntegerValue: 
 fn maxSuggestionListHeight(value) = AttrNumber { attrNumberProperty: 599, attrNumberValue: value }
 // maxVisiblePips(value: int) -> Attr<M>: sets MaxVisiblePips (PipsPager).
 fn maxVisiblePips(value) = AttrInteger { attrIntegerProperty: 600, attrIntegerValue: value }
-// maxWidth(value: float) -> Attr<M>: sets MaxWidth (ColumnDefinition, Layoutable,
-// TableViewColumn).
+// maxWidth(value: float) -> Attr<M>: sets MaxWidth (ColumnDefinition, Layoutable).
 fn maxWidth(value) = AttrNumber { attrNumberProperty: 601, attrNumberValue: value }
 // maxYear(value: string) -> Attr<M>: sets MaxYear (DatePicker, DatePickerPresenter).
 fn maxYear(value) = AttrText { attrTextProperty: 602, attrTextValue: value }
@@ -2375,8 +2374,7 @@ fn message(value) = AttrText { attrTextProperty: 612, attrTextValue: value }
 fn minHeight(value) = AttrNumber { attrNumberProperty: 613, attrNumberValue: value }
 // minLines(value: int) -> Attr<M>: sets MinLines (TextBox).
 fn minLines(value) = AttrInteger { attrIntegerProperty: 614, attrIntegerValue: value }
-// minWidth(value: float) -> Attr<M>: sets MinWidth (ColumnDefinition, Layoutable,
-// TableViewColumn).
+// minWidth(value: float) -> Attr<M>: sets MinWidth (ColumnDefinition, Layoutable).
 fn minWidth(value) = AttrNumber { attrNumberProperty: 615, attrNumberValue: value }
 // minWindowHeight(value: float) -> Attr<M>: sets MinWindowHeight (AdaptiveTrigger).
 fn minWindowHeight(value) = AttrNumber { attrNumberProperty: 616, attrNumberValue: value }
@@ -3368,7 +3366,7 @@ fn unsetImage(value) = AttrText { attrTextProperty: 1090, attrTextValue: value }
 // updateTextOnSelect(value: bool) -> Attr<M>: sets UpdateTextOnSelect (AutoSuggestBox).
 fn updateTextOnSelect(value) = AttrBool { attrBoolProperty: 1091, attrBoolValue: value }
 // useFloatingPlaceholder(value: bool) -> Attr<M>: sets UseFloatingPlaceholder
-// (AutoCompleteBox, CalendarDatePicker, TextBox).
+// (CalendarDatePicker, TextBox).
 fn useFloatingPlaceholder(value) = AttrBool { attrBoolProperty: 1092, attrBoolValue: value }
 // useLayoutRounding(value: bool) -> Attr<M>: sets UseLayoutRounding (Layoutable).
 fn useLayoutRounding(value) = AttrBool { attrBoolProperty: 1093, attrBoolValue: value }
@@ -3560,20 +3558,13 @@ fn textMenuUseSystemMenu(value) = AttrBool { attrBoolProperty: 1171, attrBoolVal
 // topLevelAutoInputPanePadding(value: bool) -> Attr<M>: sets TopLevel.AutoInputPanePadding
 // (TopLevel).
 fn topLevelAutoInputPanePadding(value) = AttrBool { attrBoolProperty: 1172, attrBoolValue: value }
-// backdropEffect(value: string) -> Attr<M>: sets BackdropEffect (Visual).
-fn backdropEffect(value) = AttrText { attrTextProperty: 1173, attrTextValue: value }
-// backdropEffectBoundsSource(value: BackdropEffectBoundsSource) -> Attr<M>: sets
-// BackdropEffectBoundsSource (Visual).
-fn backdropEffectBoundsSource(value) = AttrText { attrTextProperty: 1174, attrTextValue: backdropEffectBoundsSourceName(value: value) }
-// backdropEffectCache(value: BackdropEffectCache) -> Attr<M>: sets BackdropEffectCache
-// (Visual).
-fn backdropEffectCache(value) = AttrText { attrTextProperty: 1175, attrTextValue: backdropEffectCacheName(value: value) }
-// fontVariations(value: string) -> Attr<M>: sets FontVariations (RichTextBlock,
-// TemplatedControl, TextBlock).
-fn fontVariations(value) = AttrText { attrTextProperty: 1176, attrTextValue: value }
-// textElementFontVariations(value: string) -> Attr<M>: sets TextElement.FontVariations
-// (TextElement).
-fn textElementFontVariations(value) = AttrText { attrTextProperty: 1177, attrTextValue: value }
+// platformMenuUseSystemMenu(value: bool) -> Attr<M>: sets PlatformMenu.UseSystemMenu
+// (PlatformMenu).
+fn platformMenuUseSystemMenu(value) = AttrBool { attrBoolProperty: 1173, attrBoolValue: value }
+// autofillGroup(value: string) -> Attr<M>: sets Autofill.Group (Autofill).
+fn autofillGroup(value) = AttrText { attrTextProperty: 1174, attrTextValue: value }
+// autofillIsEnabled(value: bool) -> Attr<M>: sets Autofill.IsEnabled (Autofill).
+fn autofillIsEnabled(value) = AttrBool { attrBoolProperty: 1175, attrBoolValue: value }
 
 // ---- attributes of events ------------------------------------------------------------------
 

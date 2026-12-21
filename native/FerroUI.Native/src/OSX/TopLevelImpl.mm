@@ -18,6 +18,9 @@
 #if FRN_TEXT_MENU
 #include "FrnTextMenu.h"
 #endif
+#if FRN_PLATFORM_MENU
+#include "FrnPlatformMenu.h"
+#endif
 #include "common.h"
 #include "clipboard.h"
 
@@ -29,6 +32,10 @@ TopLevelImpl::~TopLevelImpl() {
 #if FRN_TEXT_MENU
     [TextMenu hide];
     TextMenu = nil;
+#endif
+#if FRN_PLATFORM_MENU
+    [PlatformMenu hide];
+    PlatformMenu = nil;
 #endif
     View = nullptr;
 }
@@ -543,6 +550,97 @@ void TopLevelImpl::HideTextMenu() {
     [TextMenu hide];
 }
 #endif // FRN_TEXT_MENU
+
+// The menus of MenuFlyout and ContextMenu of the `platform-menu` feature (FRN_PLATFORM_MENU).
+#if FRN_PLATFORM_MENU
+HRESULT TopLevelImpl::BeginPlatformMenu() {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        if (View == nullptr)
+            return E_FAIL;
+        if (PlatformMenu == nil)
+            PlatformMenu = [[FrnPlatformMenu alloc] initWithView:View];
+        return [PlatformMenu begin] ? S_OK : E_FAIL;
+    }
+}
+
+HRESULT TopLevelImpl::AddPlatformMenuItem(int parent, int id, const char* title, int flags, FrnKey key,
+                                          FrnInputModifiers modifiers) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        if (PlatformMenu == nil)
+            return E_FAIL;
+        NSString* text = title != nullptr ? [NSString stringWithUTF8String:title] : @"";
+        if (text == nil)
+            text = @"";
+        bool added = [PlatformMenu addItem:id parent:parent title:text flags:flags key:key modifiers:modifiers];
+        return added ? S_OK : E_INVALIDARG;
+    }
+}
+
+HRESULT TopLevelImpl::AddPlatformMenuSeparator(int parent) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        if (PlatformMenu == nil)
+            return E_FAIL;
+        return [PlatformMenu addSeparator:parent] ? S_OK : E_INVALIDARG;
+    }
+}
+
+HRESULT TopLevelImpl::SetPlatformMenuItemImage(int id, int pixelWidth, int pixelHeight, double width, double height,
+                                               bool isTemplate, void* pixels, int length) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        if (PlatformMenu == nil)
+            return E_FAIL;
+        if (pixels == nullptr || pixelWidth <= 0 || pixelHeight <= 0 || length < pixelWidth * pixelHeight * 4)
+            return E_INVALIDARG;
+        // 8-bit RGBA with premultiplied alpha (the bitmap format 0), in sRGB.
+        NSBitmapImageRep* rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:nullptr
+                                                                        pixelsWide:pixelWidth
+                                                                        pixelsHigh:pixelHeight
+                                                                     bitsPerSample:8
+                                                                   samplesPerPixel:4
+                                                                          hasAlpha:YES
+                                                                          isPlanar:NO
+                                                                    colorSpaceName:NSDeviceRGBColorSpace
+                                                                      bitmapFormat:0
+                                                                       bytesPerRow:pixelWidth * 4
+                                                                      bitsPerPixel:32];
+        if (rep == nil)
+            return E_FAIL;
+        memcpy([rep bitmapData], pixels, (size_t)pixelWidth * pixelHeight * 4);
+        rep = [rep bitmapImageRepByRetaggingWithColorSpace:[NSColorSpace sRGBColorSpace]];
+        NSSize size = NSMakeSize(width, height);
+        [rep setSize:size];
+        NSImage* image = [[NSImage alloc] initWithSize:size];
+        [image addRepresentation:rep];
+        [image setTemplate:isTemplate];
+        return [PlatformMenu setImage:image forItem:id] ? S_OK : E_INVALIDARG;
+    }
+}
+
+HRESULT TopLevelImpl::ShowPlatformMenu(FrnRect anchor, IFrnPlatformMenuEvents* events) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        if (events == nullptr)
+            return E_POINTER;
+        if (PlatformMenu == nil)
+            return E_FAIL;
+        return [PlatformMenu showAt:anchor events:events] ? S_OK : E_FAIL;
+    }
+}
+
+void TopLevelImpl::HidePlatformMenu() {
+    START_COM_CALL;
+    [PlatformMenu hide];
+}
+#endif // FRN_PLATFORM_MENU
 
 void TopLevelImpl::SetClientSize(NSSize size){
     [View setFrameSize:size];

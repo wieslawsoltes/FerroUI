@@ -555,8 +555,8 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = 5438410260771711362
-_SELECTION_FINGERPRINT = -3821159930024530705
+_API_FINGERPRINT = -7582793884368408517
+_SELECTION_FINGERPRINT = 634352179988322223
 
 
 _COMPLETION_DATA = _c.CFUNCTYPE(_I, _c.c_void_p, _I, _S)
@@ -723,25 +723,6 @@ class OpaqueHandle:
 def _register_types():
     for entry in ("ferro_type_button", "ferro_type_stack_panel", "ferro_type_text_block", "ferro_type_window",):
         _fn(entry, _I)()
-
-
-class BackdropEffectBoundsSource(_enum.IntEnum):
-    """Specifies which bounds of a visual its backdrop effect is limited to
-    (`Visual::backdrop_effect`).
-    """
-    LAYOUT = 0
-    SUBTREE = 1
-
-
-class BackdropEffectCache(_enum.IntEnum):
-    """Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it
-    again on every draw. With `Default` the compositor chooses. FerroUI draws every backdrop
-    effect from the tree behind the visual, on the GPU of each backend, with no read-back of the
-    target: the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).
-    """
-    DEFAULT = 0
-    RETAINED = 1
-    VOLATILE = 2
 
 
 class BackgroundSizing(_enum.IntEnum):
@@ -973,35 +954,6 @@ class Visual(StyledElement):
     __slots__ = ()
     TYPE_ID = 525
     CREATABLE = True
-
-    @property
-    def backdrop_effect(self) -> str:
-        """BackdropEffect. Defines the `BackdropEffect` property: the effect applied to what is
-        drawn behind the visual.
-        """
-        return _get_str(self.handle, 1173)
-
-    @backdrop_effect.setter
-    def backdrop_effect(self, value: str) -> None:
-        _set_str(self.handle, 1173, value)
-
-    @property
-    def backdrop_effect_bounds_source(self) -> "BackdropEffectBoundsSource":
-        """BackdropEffectBoundsSource. Defines the `BackdropEffectBoundsSource` property."""
-        return _enum_value(BackdropEffectBoundsSource, _get_i64(self.handle, 1174))
-
-    @backdrop_effect_bounds_source.setter
-    def backdrop_effect_bounds_source(self, value: "BackdropEffectBoundsSource") -> None:
-        _set_i64(self.handle, 1174, value)
-
-    @property
-    def backdrop_effect_cache(self) -> "BackdropEffectCache":
-        """BackdropEffectCache. Defines the `BackdropEffectCache` property."""
-        return _enum_value(BackdropEffectCache, _get_i64(self.handle, 1175))
-
-    @backdrop_effect_cache.setter
-    def backdrop_effect_cache(self, value: "BackdropEffectCache") -> None:
-        _set_i64(self.handle, 1175, value)
 
     @property
     def bounds(self) -> str:
@@ -1683,17 +1635,6 @@ class TemplatedControl(Control):
         _set_i64(self.handle, 326, value)
 
     @property
-    def font_variations(self) -> str:
-        """FontVariations. Defines the `FontVariations` property: the values of the variation axes
-        of a variable font ([`TextElement::font_variations_property`]).
-        """
-        return _get_str(self.handle, 1176)
-
-    @font_variations.setter
-    def font_variations(self, value: str) -> None:
-        _set_str(self.handle, 1176, value)
-
-    @property
     def font_weight(self) -> str:
         """FontWeight. Defines the `FontWeight` property."""
         return _get_str(self.handle, 327)
@@ -2013,17 +1954,6 @@ class TextBlock(Control):
     @font_style.setter
     def font_style(self, value: "FontStyle") -> None:
         _set_i64(self.handle, 326, value)
-
-    @property
-    def font_variations(self) -> str:
-        """FontVariations. Defines the `FontVariations` property: the values of the variation axes
-        of a variable font ([`TextElement::font_variations_property`]).
-        """
-        return _get_str(self.handle, 1176)
-
-    @font_variations.setter
-    def font_variations(self, value: str) -> None:
-        _set_str(self.handle, 1176, value)
 
     @property
     def font_weight(self) -> str:
