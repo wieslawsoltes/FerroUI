@@ -185,14 +185,16 @@ export class InputHelper {
         this.clipboardHandlerInstalled = true;
     }
 
-    private static copyFileItems(dataTransfer: DataTransfer): DataTransfer {
+    private static copyFileItems(dataTransfer: DataTransfer): DataTransfer | null {
+        const fileItems = this.getDataTransferItems(dataTransfer).filter((item) => item.kind === "file");
+        if (fileItems.length === 0 || typeof DataTransfer === "undefined") {
+            return null;
+        }
         const copy = new DataTransfer();
-        for (const item of this.getDataTransferItems(dataTransfer)) {
-            if (item.kind === "file") {
-                const file = item.getAsFile();
-                if (file != null) {
-                    copy.items.add(file);
-                }
+        for (const item of fileItems) {
+            const file = item.getAsFile();
+            if (file != null) {
+                copy.items.add(file);
             }
         }
         return copy;

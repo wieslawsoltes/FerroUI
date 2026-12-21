@@ -420,6 +420,7 @@ impl AutomationPeerWrapper {
 
     /// The wrapper of the accessibility element at an index; nothing for the view of a native
     /// control or an index outside of the list.
+    #[cfg(test)]
     pub(crate) fn get_accessibility_element_at(&self, index: isize) -> Option<Rc<AutomationPeerWrapper>> {
         match self.get_accessibility_child_at(index)? {
             AccessibilityChild::Wrapper(wrapper) => Some(wrapper),
@@ -1413,5 +1414,6 @@ mod tests {
         assert_eq!(AccessibilityContainerType::SemanticGroup, wrapper.accessibility_container_type());
         wrapper.set_accessibility_container_type(AccessibilityContainerType::None);
         assert_eq!(AccessibilityContainerType::None, wrapper.accessibility_container_type());
+        assert_eq!(NOT_FOUND, wrapper.get_index_of_native_view(0x1234));
     }
 }

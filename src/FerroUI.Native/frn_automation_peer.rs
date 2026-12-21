@@ -1381,15 +1381,17 @@ mod tests {
 
     fn acquire_native_element(peer: &IFrnAutomationPeer) -> *mut c_void {
         // SAFETY: the linked native backend defines this class and selector.
-        // The function pointer matches +acquire:'s exact pointer signature;
-        // the borrowed COM peer lives throughout the synchronous call.
+        // `+acquire:` takes `const ComPtr<IFrnAutomationPeer>&`, whose layout
+        // is a single `IFrnAutomationPeer*` pointer (`comimpl.h`); the borrowed
+        // COM peer lives throughout the synchronous call.
         unsafe {
             let class = objc_getClass(c"FrnAccessibilityElement".as_ptr());
             assert!(!class.is_null());
             let selector = sel_registerName(c"acquire:".as_ptr());
-            let send: unsafe extern "C" fn(*mut c_void, *mut c_void, *const IFrnAutomationPeer) -> *mut c_void =
+            let raw: *const IFrnAutomationPeer = peer;
+            let send: unsafe extern "C" fn(*mut c_void, *mut c_void, *const *const IFrnAutomationPeer) -> *mut c_void =
                 std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
-            send(class, selector, peer)
+            send(class, selector, &raw)
         }
     }
 

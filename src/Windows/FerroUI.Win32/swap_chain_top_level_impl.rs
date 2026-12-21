@@ -308,7 +308,7 @@ mod tests {
         assert_eq!(1.0, top_level.render_scaling());
         assert_eq!(1.0, top_level.desktop_scaling());
         assert_eq!(Size::default(), top_level.client_size());
-        assert!(top_level.transparency_level() == WindowTransparencyLevel::none());
+        assert!(top_level.transparency_level() == WindowTransparencyLevel::transparent());
         assert!(top_level.compositor().is_some());
         let surfaces = top_level.surfaces();
         assert_eq!(2, surfaces.len());
