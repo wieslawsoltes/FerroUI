@@ -340,13 +340,26 @@ crate::ferro_thread_local! {
     /// Moves with every change of a list that sets were made from.
     static CHANGES: Cell<u32> = const { Cell::new(0) };
     static NUMBER: Cell<u32> = const { Cell::new(0) };
+}
+
+#[cfg(any(test, feature = "testing"))]
+crate::ferro_thread_local! {
     static ENABLED: Cell<bool> = const { Cell::new(true) };
 }
 
-/// Whether states are shared. Off, every style of an element has a frame.
+/// Whether states are shared. Off, every style of an element has a frame: the engine of the original, which the tests
+/// and the benchmarks compare with. An application has only the shared states; a list of styles that they cannot
+/// express (`OneByOne`) is applied with frames.
+#[cfg(any(test, feature = "testing"))]
 #[inline]
 pub(crate) fn is_enabled() -> bool {
     ENABLED.with(Cell::get)
+}
+
+#[cfg(not(any(test, feature = "testing")))]
+#[inline(always)]
+pub(crate) const fn is_enabled() -> bool {
+    true
 }
 
 #[cfg(any(test, feature = "testing"))]

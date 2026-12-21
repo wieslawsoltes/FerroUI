@@ -63079,6 +63079,42 @@
       "pattern": "ferroui-native\\?/image-fetcher",
       "law": "FerroLean.Src.FerroUICApi.RootFiles.api_ids_buffer_capacity_and_subslice_safe",
       "reason": "CApi forwards optional image-fetcher feature to ferroui-native without breaking workspace target gating."
+    },
+    {
+      "id": "src.ferro_ui_base.style_turns_current_values_by_the_edge",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "if current && self\\.looks_change_current_values\\(&edge, to\\.as_deref\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.by_the_edge_every_value_is_kept"
+    },
+    {
+      "id": "src.ferro_ui_base.style_turns_end_of_a_look",
+      "file": "src/FerroUI.Base/property_store/effective_value.rs",
+      "pattern": "state\\.base_priority\\.get\\(\\) == BindingPriority::Unset && !state\\.is_overriden_current_value\\.get\\(\\)",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.the_end_of_a_look_keeps_a_current_value"
+    },
+    {
+      "id": "src.ferro_ui_base.style_turns_above_active",
+      "file": "src/FerroUI.Base/styling/engine/above.rs",
+      "pattern": "self\\.providers\\.iter\\(\\)\\.any\\(\\|provider\\| provider\\.upgrade\\(\\)\\.is_some_and\\(\\|provider\\| self\\.test\\.matches\\(&provider\\)\\)\\)",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.one_activator_is_the_activators_of_the_original"
+    },
+    {
+      "id": "src.ferro_ui_base.style_turns_above_order",
+      "file": "src/FerroUI.Base/styling/engine/above.rs",
+      "pattern": "below\\.push\\(activator\\);\\s*below\\.len\\(\\) - 1",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.a_new_activator_is_told_last"
+    },
+    {
+      "id": "src.ferro_ui_base.style_turns_resource_look_up",
+      "file": "src/FerroUI.Base/property_store/resource_entry.rs",
+      "pattern": "if resources \\{\\s*found = ResourceFound::default\\(\\);\\s*\\} else if found\\.host\\.is_some\\(\\) && found\\.theme_invariant \\{\\s*return;",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.an_entry_looks_up_when_the_expression_does"
+    },
+    {
+      "id": "src.ferro_ui_base.style_turns_animation_turns",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "\\(running\\.told\\.replace\\(Some\\(on\\)\\) != Some\\(on\\)\\)\\.then",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.a_trigger_is_told_only_a_turn"
     }
   ]
 }
