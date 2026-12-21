@@ -10,7 +10,6 @@ use ::ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
 const XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
     ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Fluent", &[])]),
     ("accents", &[("FerroUI.Themes.Fluent.Internal.Accents", "", &[])]),
-    ("fluent", &[("FerroUI.Themes.Fluent", "", &[])]),
     ("x", &[]),
 ];
 
@@ -51,7 +50,6 @@ pub fn populate_with_parts(
 /// A lexical XML namespace scope used by `FluentTheme.xaml`.
 const POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
     ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Fluent", &[])]),
-    ("converters", &[("FerroUI.Controls.Converters", "", &[])]),
     ("sys", &[("System", "", &[])]),
     ("x", &[]),
 ];
@@ -74,84 +72,84 @@ pub fn populate_fluenttheme_xaml(
     let context = rt::populate_context(service_provider, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, rt::to_value(root.clone()));
     let name_scope = context.name_scope_field();
     context.push_parent(rt::to_value(root.clone()));
-    // FluentTheme.xaml(7,6) Resources
-    // FluentTheme.xaml(7,6) ResourceDictionary
+    // FluentTheme.xaml(6,6) Resources
+    // FluentTheme.xaml(6,6) ResourceDictionary
     let resource_dictionary_0 = ::ferroui_base::controls::ResourceDictionary::new();
     context.push_parent(rt::to_value(resource_dictionary_0.clone()));
     let resources_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(resource_dictionary_0.clone());
     if rt::is_instance(&resources_0, rt::class_handle(<::ferroui_base::controls::ResourceDictionary as ::ferroui_base::StaticType>::TYPE)) {
-        let count_0: i32 = ::ferroui_base::controls::ResourceDictionary::__markup_get_Count(&rt::exact(resources_0.clone(), "FerroUI.Controls.ResourceDictionary.get_Count", 0, 7, 6)?);
-        ::ferroui_base::controls::ResourceDictionary::__markup_EnsureCapacity_3(&rt::exact(resources_0.clone(), "FerroUI.Controls.ResourceDictionary.EnsureCapacity", 0, 7, 6)?, count_0.wrapping_add(118_i32));
+        let count_0: i32 = ::ferroui_base::controls::ResourceDictionary::__markup_get_Count(&rt::exact(resources_0.clone(), "FerroUI.Controls.ResourceDictionary.get_Count", 0, 6, 6)?);
+        ::ferroui_base::controls::ResourceDictionary::__markup_EnsureCapacity_3(&rt::exact(resources_0.clone(), "FerroUI.Controls.ResourceDictionary.EnsureCapacity", 0, 6, 6)?, count_0.wrapping_add(118_i32));
     }
-    // FluentTheme.xaml(22,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "CompactStyles", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_0, 22, 8)?;
-    // FluentTheme.xaml(11,10) MergedDictionaries
+    // FluentTheme.xaml(21,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "CompactStyles", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_0, 21, 8)?;
+    // FluentTheme.xaml(10,10) MergedDictionaries
     let merged_dictionaries_collection_0 = ::ferroui_base::controls::ResourceDictionary::__markup_get_MergedDictionaries(&resource_dictionary_0);
     let service_provider_0 = ::ferroui_markup_xaml::xaml_il::runtime::XamlIlRuntimeHelpers::__markup_CreateRootServiceProviderV3_7(::core::option::Option::Some(rt::service_provider(&context)));
-    let value_0 = build_accents_basecolorspalette_xaml(rt::cast(service_provider_0.clone(), 11, 26)?)?;
-    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::controls::IResourceProvider>>>::__markup_Add_0(&merged_dictionaries_collection_0, rt::cast(value_0.clone(), 11, 10)?);
-    // FluentTheme.xaml(12,10) MergedDictionaries
+    let value_0 = build_accents_basecolorspalette_xaml(rt::cast(service_provider_0.clone(), 10, 26)?)?;
+    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::controls::IResourceProvider>>>::__markup_Add_0(&merged_dictionaries_collection_0, rt::cast(value_0.clone(), 10, 10)?);
+    // FluentTheme.xaml(11,10) MergedDictionaries
     let merged_dictionaries_collection_1 = ::ferroui_base::controls::ResourceDictionary::__markup_get_MergedDictionaries(&resource_dictionary_0);
-    // FluentTheme.xaml(12,10) SystemAccentColors
+    // FluentTheme.xaml(11,10) SystemAccentColors
     let system_accent_colors_0 = crate::accents::SystemAccentColors::new();
-    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::controls::IResourceProvider>>>::__markup_Add_0(&merged_dictionaries_collection_1, rt::cast(system_accent_colors_0.clone(), 12, 10)?);
-    // FluentTheme.xaml(13,10) MergedDictionaries
+    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::controls::IResourceProvider>>>::__markup_Add_0(&merged_dictionaries_collection_1, rt::cast(system_accent_colors_0.clone(), 11, 10)?);
+    // FluentTheme.xaml(12,10) MergedDictionaries
     let merged_dictionaries_collection_2 = ::ferroui_base::controls::ResourceDictionary::__markup_get_MergedDictionaries(&resource_dictionary_0);
-    // FluentTheme.xaml(13,10) ColorPaletteResourcesCollection
+    // FluentTheme.xaml(12,10) ColorPaletteResourcesCollection
     let color_palette_resources_collection_0 = crate::ColorPaletteResourcesCollection::new();
-    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::controls::IResourceProvider>>>::__markup_Add_0(&merged_dictionaries_collection_2, rt::cast(color_palette_resources_collection_0.clone(), 13, 10)?);
+    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::controls::IResourceProvider>>>::__markup_Add_0(&merged_dictionaries_collection_2, rt::cast(color_palette_resources_collection_0.clone(), 12, 10)?);
     let namespace_scope_0 = rt::push_namespace_scope(&context, POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0);
-    // FluentTheme.xaml(121,6) ThemeDictionaries
+    // FluentTheme.xaml(120,6) ThemeDictionaries
     let theme_dictionaries_collection_0 = ::ferroui_base::controls::ResourceDictionary::__markup_get_ThemeDictionaries(&resource_dictionary_0);
     let value_1 = ::ferroui_base::styling::ThemeVariant::__markup_static_get_Default();
-    // FluentTheme.xaml(121,6) ResourceDictionary
+    // FluentTheme.xaml(120,6) ResourceDictionary
     let resource_dictionary_1 = ::ferroui_base::controls::ResourceDictionary::new();
     context.push_parent(rt::to_value(resource_dictionary_1.clone()));
     let resources_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(resource_dictionary_1.clone());
     if rt::is_instance(&resources_1, rt::class_handle(<::ferroui_base::controls::ResourceDictionary as ::ferroui_base::StaticType>::TYPE)) {
-        let count_1: i32 = ::ferroui_base::controls::ResourceDictionary::__markup_get_Count(&rt::exact(resources_1.clone(), "FerroUI.Controls.ResourceDictionary.get_Count", 0, 121, 6)?);
-        ::ferroui_base::controls::ResourceDictionary::__markup_EnsureCapacity_3(&rt::exact(resources_1.clone(), "FerroUI.Controls.ResourceDictionary.EnsureCapacity", 0, 121, 6)?, count_1.wrapping_add(736_i32));
+        let count_1: i32 = ::ferroui_base::controls::ResourceDictionary::__markup_get_Count(&rt::exact(resources_1.clone(), "FerroUI.Controls.ResourceDictionary.get_Count", 0, 120, 6)?);
+        ::ferroui_base::controls::ResourceDictionary::__markup_EnsureCapacity_3(&rt::exact(resources_1.clone(), "FerroUI.Controls.ResourceDictionary.EnsureCapacity", 0, 120, 6)?, count_1.wrapping_add(736_i32));
     }
-    // FluentTheme.xaml(121,6) Key
+    // FluentTheme.xaml(120,6) Key
     let value_2 = ::ferroui_base::styling::ThemeVariant::__markup_static_get_Default();
-    <dyn ::ferroui_base::controls::IThemeVariantProvider>::__markup_set_Key(&rt::cast(resource_dictionary_1.clone(), 121, 6)?, rt::cast(::core::clone::Clone::clone(&value_2), 121, 6)?);
+    <dyn ::ferroui_base::controls::IThemeVariantProvider>::__markup_set_Key(&rt::cast(resource_dictionary_1.clone(), 120, 6)?, rt::cast(::core::clone::Clone::clone(&value_2), 120, 6)?);
     rt::apply_theme_unit(active_theme_units(), 1, 0, &context, &resource_dictionary_1)?;
     let namespace_scope_1 = rt::push_namespace_scope(&context, POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_1);
     rt::apply_theme_unit(active_theme_units(), 2, 0, &context, &resource_dictionary_1)?;
     ::core::mem::drop(namespace_scope_1);
     context.pop_parent();
-    rt::invoked(<::ferroui_base::collections::FerroDictionary<::ferroui_base::styling::ThemeVariant,::std::rc::Rc<dyn ::ferroui_base::controls::IThemeVariantProvider>>>::__markup_Add_0(&theme_dictionaries_collection_0, ::core::clone::Clone::clone(&value_1), rt::cast(resource_dictionary_1.clone(), 121, 6)?), 121, 6)?;
-    // FluentTheme.xaml(282,6) ThemeDictionaries
+    rt::invoked(<::ferroui_base::collections::FerroDictionary<::ferroui_base::styling::ThemeVariant,::std::rc::Rc<dyn ::ferroui_base::controls::IThemeVariantProvider>>>::__markup_Add_0(&theme_dictionaries_collection_0, ::core::clone::Clone::clone(&value_1), rt::cast(resource_dictionary_1.clone(), 120, 6)?), 120, 6)?;
+    // FluentTheme.xaml(281,6) ThemeDictionaries
     let theme_dictionaries_collection_1 = ::ferroui_base::controls::ResourceDictionary::__markup_get_ThemeDictionaries(&resource_dictionary_0);
     let value_8 = ::ferroui_base::styling::ThemeVariant::__markup_static_get_Dark();
-    // FluentTheme.xaml(282,6) ResourceDictionary
+    // FluentTheme.xaml(281,6) ResourceDictionary
     let resource_dictionary_2 = ::ferroui_base::controls::ResourceDictionary::new();
     context.push_parent(rt::to_value(resource_dictionary_2.clone()));
     let resources_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(resource_dictionary_2.clone());
     if rt::is_instance(&resources_2, rt::class_handle(<::ferroui_base::controls::ResourceDictionary as ::ferroui_base::StaticType>::TYPE)) {
-        let count_2: i32 = ::ferroui_base::controls::ResourceDictionary::__markup_get_Count(&rt::exact(resources_2.clone(), "FerroUI.Controls.ResourceDictionary.get_Count", 0, 282, 6)?);
-        ::ferroui_base::controls::ResourceDictionary::__markup_EnsureCapacity_3(&rt::exact(resources_2.clone(), "FerroUI.Controls.ResourceDictionary.EnsureCapacity", 0, 282, 6)?, count_2.wrapping_add(736_i32));
+        let count_2: i32 = ::ferroui_base::controls::ResourceDictionary::__markup_get_Count(&rt::exact(resources_2.clone(), "FerroUI.Controls.ResourceDictionary.get_Count", 0, 281, 6)?);
+        ::ferroui_base::controls::ResourceDictionary::__markup_EnsureCapacity_3(&rt::exact(resources_2.clone(), "FerroUI.Controls.ResourceDictionary.EnsureCapacity", 0, 281, 6)?, count_2.wrapping_add(736_i32));
     }
-    // FluentTheme.xaml(282,6) Key
+    // FluentTheme.xaml(281,6) Key
     let value_9 = ::ferroui_base::styling::ThemeVariant::__markup_static_get_Dark();
-    <dyn ::ferroui_base::controls::IThemeVariantProvider>::__markup_set_Key(&rt::cast(resource_dictionary_2.clone(), 282, 6)?, rt::cast(::core::clone::Clone::clone(&value_9), 282, 6)?);
+    <dyn ::ferroui_base::controls::IThemeVariantProvider>::__markup_set_Key(&rt::cast(resource_dictionary_2.clone(), 281, 6)?, rt::cast(::core::clone::Clone::clone(&value_9), 281, 6)?);
     rt::apply_theme_unit(active_theme_units(), 1, 1, &context, &resource_dictionary_2)?;
     let namespace_scope_2 = rt::push_namespace_scope(&context, POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_1);
     rt::apply_theme_unit(active_theme_units(), 2, 1, &context, &resource_dictionary_2)?;
     ::core::mem::drop(namespace_scope_2);
     context.pop_parent();
-    rt::invoked(<::ferroui_base::collections::FerroDictionary<::ferroui_base::styling::ThemeVariant,::std::rc::Rc<dyn ::ferroui_base::controls::IThemeVariantProvider>>>::__markup_Add_0(&theme_dictionaries_collection_1, ::core::clone::Clone::clone(&value_8), rt::cast(resource_dictionary_2.clone(), 282, 6)?), 282, 6)?;
+    rt::invoked(<::ferroui_base::collections::FerroDictionary<::ferroui_base::styling::ThemeVariant,::std::rc::Rc<dyn ::ferroui_base::controls::IThemeVariantProvider>>>::__markup_Add_0(&theme_dictionaries_collection_1, ::core::clone::Clone::clone(&value_8), rt::cast(resource_dictionary_2.clone(), 281, 6)?), 281, 6)?;
     rt::apply_theme_unit(active_theme_units(), 1, 2, &context, &resource_dictionary_0)?;
     ::core::mem::drop(namespace_scope_0);
     let namespace_scope_3 = rt::push_namespace_scope(&context, POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_1);
     rt::apply_theme_unit(active_theme_units(), 3, 0, &context, &resource_dictionary_0)?;
     ::core::mem::drop(namespace_scope_3);
     context.pop_parent();
-    rt::invoked(::ferroui_base::styling::Styles::__markup_set_Resources(root.upcast_ref::<::ferroui_base::styling::Styles>(), rt::cast(resource_dictionary_0.clone(), 7, 6)?), 7, 6)?;
-    // FluentTheme.xaml(26,4) Content
+    rt::invoked(::ferroui_base::styling::Styles::__markup_set_Resources(root.upcast_ref::<::ferroui_base::styling::Styles>(), rt::cast(resource_dictionary_0.clone(), 6, 6)?), 6, 6)?;
+    // FluentTheme.xaml(25,4) Content
     let service_provider_1 = ::ferroui_markup_xaml::xaml_il::runtime::XamlIlRuntimeHelpers::__markup_CreateRootServiceProviderV3_7(::core::option::Option::Some(rt::service_provider(&context)));
-    let value_15 = build_controls_fluentcontrols_xaml(rt::cast(service_provider_1.clone(), 26, 17)?)?;
-    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(root.upcast_ref::<::ferroui_base::styling::Styles>(), rt::cast(value_15.clone(), 26, 4)?), 26, 4)?;
+    let value_15 = build_controls_fluentcontrols_xaml(rt::cast(service_provider_1.clone(), 25, 17)?)?;
+    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(root.upcast_ref::<::ferroui_base::styling::Styles>(), rt::cast(value_15.clone(), 25, 4)?), 25, 4)?;
     context.pop_parent();
     rt::complete_root_name_scope(::core::option::Option::None, name_scope.as_ref(), 1, 2)?;
     ::core::result::Result::Ok(())
@@ -164,77 +162,77 @@ fn populate_fluenttheme_xaml_unit_0(
 ) -> ::core::result::Result<(), ::ferroui_markup_xaml::XamlLoadError> {
     let context = ::core::clone::Clone::clone(context);
     let resource_dictionary_1 = ::core::clone::Clone::clone(dictionary);
-    // FluentTheme.xaml(122,8) Content (resource)
+    // FluentTheme.xaml(121,8) Content (resource)
     rt::add_packed_dynamic_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_0)?;
-    // FluentTheme.xaml(123,8) Content (resource)
+    // FluentTheme.xaml(122,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_1)?;
-    // FluentTheme.xaml(151,8) Content (resource)
+    // FluentTheme.xaml(150,8) Content (resource)
     rt::add_packed_dynamic_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_2)?;
-    // FluentTheme.xaml(152,8) Content (resource)
+    // FluentTheme.xaml(151,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_3)?;
-    // FluentTheme.xaml(164,8) Content (resource)
+    // FluentTheme.xaml(163,8) Content (resource)
     rt::add_packed_literal_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_4)?;
-    // FluentTheme.xaml(165,8) Content (resource)
+    // FluentTheme.xaml(164,8) Content (resource)
     rt::add_packed_dynamic_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_5)?;
-    // FluentTheme.xaml(169,8) Content (resource)
+    // FluentTheme.xaml(168,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_6)?;
-    // FluentTheme.xaml(194,8) Content (resource)
+    // FluentTheme.xaml(193,8) Content (resource)
     rt::add_packed_literal_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_7)?;
-    // FluentTheme.xaml(195,8) Content (resource)
+    // FluentTheme.xaml(194,8) Content (resource)
     rt::add_packed_dynamic_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_8)?;
-    // FluentTheme.xaml(197,8) Content (resource)
+    // FluentTheme.xaml(196,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_9)?;
-    // FluentTheme.xaml(207,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_1, "SystemControlHighlightAltListAccentHighBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_61, 207, 8)?;
-    // FluentTheme.xaml(209,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_1, "SystemControlHighlightAltListAccentLowBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_62, 209, 8)?;
-    // FluentTheme.xaml(211,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_1, "SystemControlHighlightAltListAccentMediumBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_63, 211, 8)?;
-    // FluentTheme.xaml(213,8) Content (resource)
+    // FluentTheme.xaml(206,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_1, "SystemControlHighlightAltListAccentHighBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_61, 206, 8)?;
+    // FluentTheme.xaml(208,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_1, "SystemControlHighlightAltListAccentLowBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_62, 208, 8)?;
+    // FluentTheme.xaml(210,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_1, "SystemControlHighlightAltListAccentMediumBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_63, 210, 8)?;
+    // FluentTheme.xaml(212,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_10)?;
-    // FluentTheme.xaml(215,8) Content (resource)
+    // FluentTheme.xaml(214,8) Content (resource)
     rt::add_packed_literal_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_11)?;
-    // FluentTheme.xaml(216,8) Content (resource)
+    // FluentTheme.xaml(215,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_12)?;
-    // FluentTheme.xaml(225,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_1, "SystemControlHighlightListAccentHighBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_73, 225, 8)?;
-    // FluentTheme.xaml(227,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_1, "SystemControlHighlightListAccentLowBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_74, 227, 8)?;
-    // FluentTheme.xaml(229,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_1, "SystemControlHighlightListAccentMediumBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_75, 229, 8)?;
-    // FluentTheme.xaml(231,8) Content (resource)
+    // FluentTheme.xaml(224,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_1, "SystemControlHighlightListAccentHighBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_73, 224, 8)?;
+    // FluentTheme.xaml(226,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_1, "SystemControlHighlightListAccentLowBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_74, 226, 8)?;
+    // FluentTheme.xaml(228,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_1, "SystemControlHighlightListAccentMediumBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_75, 228, 8)?;
+    // FluentTheme.xaml(230,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_13)?;
-    // FluentTheme.xaml(234,8) Content (resource)
+    // FluentTheme.xaml(233,8) Content (resource)
     rt::add_packed_literal_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_14)?;
-    // FluentTheme.xaml(235,8) Content (resource)
+    // FluentTheme.xaml(234,8) Content (resource)
     rt::add_packed_dynamic_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_15)?;
-    // FluentTheme.xaml(236,8) Content (resource)
+    // FluentTheme.xaml(235,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_16)?;
-    // FluentTheme.xaml(251,8) Content (resource)
+    // FluentTheme.xaml(250,8) Content (resource)
     rt::add_packed_literal_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_17)?;
-    // FluentTheme.xaml(252,8) Content (resource)
+    // FluentTheme.xaml(251,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_18)?;
+    // FluentTheme.xaml(256,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_1, "SystemControlTransientBorderBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_97, 256, 8)?;
     // FluentTheme.xaml(257,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_1, "SystemControlTransientBorderBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_97, 257, 8)?;
-    // FluentTheme.xaml(258,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_19)?;
-    // FluentTheme.xaml(262,8) Content (resource)
+    // FluentTheme.xaml(261,8) Content (resource)
     rt::add_packed_dynamic_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_20)?;
-    // FluentTheme.xaml(264,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_1, "SystemControlHighlightAccent3RevealBackgroundBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_101, 264, 8)?;
-    // FluentTheme.xaml(266,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_1, "SystemControlHighlightAccent2RevealBackgroundBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_102, 266, 8)?;
-    // FluentTheme.xaml(268,8) Content (resource)
+    // FluentTheme.xaml(263,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_1, "SystemControlHighlightAccent3RevealBackgroundBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_101, 263, 8)?;
+    // FluentTheme.xaml(265,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_1, "SystemControlHighlightAccent2RevealBackgroundBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_102, 265, 8)?;
+    // FluentTheme.xaml(267,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_21)?;
-    // FluentTheme.xaml(270,8) Content (resource)
+    // FluentTheme.xaml(269,8) Content (resource)
     rt::add_packed_literal_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_22)?;
-    // FluentTheme.xaml(272,8) Content (resource)
+    // FluentTheme.xaml(271,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_23)?;
-    // FluentTheme.xaml(274,8) Content (resource)
+    // FluentTheme.xaml(273,8) Content (resource)
     rt::add_packed_resource_aliases(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_24)?;
-    // FluentTheme.xaml(277,8) Content (resource)
+    // FluentTheme.xaml(276,8) Content (resource)
     rt::add_packed_literal_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_25)?;
-    // FluentTheme.xaml(280,8) Content (resource)
+    // FluentTheme.xaml(279,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_1, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_26)?;
     ::core::result::Result::Ok(())
 }
@@ -499,79 +497,79 @@ fn populate_fluenttheme_xaml_unit_2(
 ) -> ::core::result::Result<(), ::ferroui_markup_xaml::XamlLoadError> {
     let context = ::core::clone::Clone::clone(context);
     let resource_dictionary_2 = ::core::clone::Clone::clone(dictionary);
-    // FluentTheme.xaml(283,8) Content (resource)
+    // FluentTheme.xaml(282,8) Content (resource)
     rt::add_packed_dynamic_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_108)?;
-    // FluentTheme.xaml(284,8) Content (resource)
+    // FluentTheme.xaml(283,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_109)?;
-    // FluentTheme.xaml(312,8) Content (resource)
+    // FluentTheme.xaml(311,8) Content (resource)
     rt::add_packed_dynamic_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_110)?;
-    // FluentTheme.xaml(313,8) Content (resource)
+    // FluentTheme.xaml(312,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_111)?;
-    // FluentTheme.xaml(325,8) Content (resource)
+    // FluentTheme.xaml(324,8) Content (resource)
     rt::add_packed_literal_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_112)?;
-    // FluentTheme.xaml(326,8) Content (resource)
+    // FluentTheme.xaml(325,8) Content (resource)
     rt::add_packed_dynamic_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_113)?;
-    // FluentTheme.xaml(330,8) Content (resource)
+    // FluentTheme.xaml(329,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_114)?;
-    // FluentTheme.xaml(351,8) Content (resource)
+    // FluentTheme.xaml(350,8) Content (resource)
     rt::add_packed_literal_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_115)?;
-    // FluentTheme.xaml(352,8) Content (resource)
+    // FluentTheme.xaml(351,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_116)?;
-    // FluentTheme.xaml(356,8) Content (resource)
+    // FluentTheme.xaml(355,8) Content (resource)
     rt::add_packed_dynamic_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_117)?;
-    // FluentTheme.xaml(358,8) Content (resource)
+    // FluentTheme.xaml(357,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_118)?;
-    // FluentTheme.xaml(368,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_2, "SystemControlHighlightAltListAccentHighBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_742, 368, 8)?;
-    // FluentTheme.xaml(370,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_2, "SystemControlHighlightAltListAccentLowBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_743, 370, 8)?;
-    // FluentTheme.xaml(372,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_2, "SystemControlHighlightAltListAccentMediumBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_744, 372, 8)?;
-    // FluentTheme.xaml(374,8) Content (resource)
+    // FluentTheme.xaml(367,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_2, "SystemControlHighlightAltListAccentHighBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_742, 367, 8)?;
+    // FluentTheme.xaml(369,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_2, "SystemControlHighlightAltListAccentLowBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_743, 369, 8)?;
+    // FluentTheme.xaml(371,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_2, "SystemControlHighlightAltListAccentMediumBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_744, 371, 8)?;
+    // FluentTheme.xaml(373,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_119)?;
-    // FluentTheme.xaml(376,8) Content (resource)
+    // FluentTheme.xaml(375,8) Content (resource)
     rt::add_packed_literal_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_120)?;
-    // FluentTheme.xaml(377,8) Content (resource)
+    // FluentTheme.xaml(376,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_121)?;
-    // FluentTheme.xaml(386,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_2, "SystemControlHighlightListAccentHighBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_754, 386, 8)?;
-    // FluentTheme.xaml(388,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_2, "SystemControlHighlightListAccentLowBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_755, 388, 8)?;
-    // FluentTheme.xaml(390,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_2, "SystemControlHighlightListAccentMediumBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_756, 390, 8)?;
-    // FluentTheme.xaml(392,8) Content (resource)
+    // FluentTheme.xaml(385,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_2, "SystemControlHighlightListAccentHighBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_754, 385, 8)?;
+    // FluentTheme.xaml(387,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_2, "SystemControlHighlightListAccentLowBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_755, 387, 8)?;
+    // FluentTheme.xaml(389,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_2, "SystemControlHighlightListAccentMediumBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_756, 389, 8)?;
+    // FluentTheme.xaml(391,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_122)?;
-    // FluentTheme.xaml(395,8) Content (resource)
+    // FluentTheme.xaml(394,8) Content (resource)
     rt::add_packed_literal_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_123)?;
-    // FluentTheme.xaml(396,8) Content (resource)
+    // FluentTheme.xaml(395,8) Content (resource)
     rt::add_packed_dynamic_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_124)?;
-    // FluentTheme.xaml(397,8) Content (resource)
+    // FluentTheme.xaml(396,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_125)?;
-    // FluentTheme.xaml(412,8) Content (resource)
+    // FluentTheme.xaml(411,8) Content (resource)
     rt::add_packed_literal_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_126)?;
-    // FluentTheme.xaml(413,8) Content (resource)
+    // FluentTheme.xaml(412,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_127)?;
+    // FluentTheme.xaml(417,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_2, "SystemControlTransientBorderBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_778, 417, 8)?;
     // FluentTheme.xaml(418,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_2, "SystemControlTransientBorderBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_778, 418, 8)?;
-    // FluentTheme.xaml(419,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_128)?;
-    // FluentTheme.xaml(423,8) Content (resource)
+    // FluentTheme.xaml(422,8) Content (resource)
     rt::add_packed_dynamic_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_129)?;
-    // FluentTheme.xaml(425,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_2, "SystemControlHighlightAccent3RevealBackgroundBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_782, 425, 8)?;
-    // FluentTheme.xaml(427,8) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_2, "SystemControlHighlightAccent2RevealBackgroundBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_783, 427, 8)?;
-    // FluentTheme.xaml(429,8) Content (resource)
+    // FluentTheme.xaml(424,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_2, "SystemControlHighlightAccent3RevealBackgroundBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_782, 424, 8)?;
+    // FluentTheme.xaml(426,8) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_2, "SystemControlHighlightAccent2RevealBackgroundBrush", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_783, 426, 8)?;
+    // FluentTheme.xaml(428,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_130)?;
-    // FluentTheme.xaml(431,8) Content (resource)
+    // FluentTheme.xaml(430,8) Content (resource)
     rt::add_packed_literal_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_131)?;
-    // FluentTheme.xaml(433,8) Content (resource)
+    // FluentTheme.xaml(432,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_132)?;
-    // FluentTheme.xaml(435,8) Content (resource)
+    // FluentTheme.xaml(434,8) Content (resource)
     rt::add_packed_resource_aliases(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_133)?;
-    // FluentTheme.xaml(437,8) Content (resource)
+    // FluentTheme.xaml(436,8) Content (resource)
     rt::add_packed_literal_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_134)?;
-    // FluentTheme.xaml(440,8) Content (resource)
+    // FluentTheme.xaml(439,8) Content (resource)
     rt::add_packed_static_brushes(&resource_dictionary_2, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_135)?;
     ::core::result::Result::Ok(())
 }
@@ -848,59 +846,59 @@ fn populate_fluenttheme_xaml_unit_4(
 ) -> ::core::result::Result<(), ::ferroui_markup_xaml::XamlLoadError> {
     let context = ::core::clone::Clone::clone(context);
     let resource_dictionary_0 = ::core::clone::Clone::clone(dictionary);
-    // FluentTheme.xaml(6,53) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "ContentControlThemeFontFamily", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1363, 6, 53)?;
-    // FluentTheme.xaml(7,51) Content (resource)
-    rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&rt::cast(resource_dictionary_0.clone(), 7, 51)?, rt::string_object("ControlContentThemeFontSize"), rt::to_object(14.0_f64)), 7, 51)?;
-    // FluentTheme.xaml(9,4) Content (resource)
+    // FluentTheme.xaml(5,53) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "ContentControlThemeFontFamily", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1363, 5, 53)?;
+    // FluentTheme.xaml(6,51) Content (resource)
+    rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&rt::cast(resource_dictionary_0.clone(), 6, 51)?, rt::string_object("ControlContentThemeFontSize"), rt::to_object(14.0_f64)), 6, 51)?;
+    // FluentTheme.xaml(8,4) Content (resource)
     rt::add_packed_literal_brushes(&resource_dictionary_0, &context, &POPULATE_FLUENTTHEME_XAML_DOCUMENT, &POPULATE_FLUENTTHEME_XAML_ROWS_219)?;
-    // FluentTheme.xaml(10,44) Content (resource)
-    rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&rt::cast(resource_dictionary_0.clone(), 10, 44)?, rt::string_object("UseSystemFocusVisuals"), rt::to_object(::core::clone::Clone::clone(&true))), 10, 44)?;
-    // FluentTheme.xaml(11,54) Content (resource)
+    // FluentTheme.xaml(9,44) Content (resource)
+    rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&rt::cast(resource_dictionary_0.clone(), 9, 44)?, rt::string_object("UseSystemFocusVisuals"), rt::to_object(::core::clone::Clone::clone(&true))), 9, 44)?;
+    // FluentTheme.xaml(10,54) Content (resource)
     rt::add_packed_thickness_resources(&resource_dictionary_0, &POPULATE_FLUENTTHEME_XAML_ROWS_220)?;
-    // FluentTheme.xaml(14,46) Content (resource)
+    // FluentTheme.xaml(13,46) Content (resource)
     rt::add_packed_double_resources(&resource_dictionary_0, &POPULATE_FLUENTTHEME_XAML_ROWS_221)?;
-    // FluentTheme.xaml(17,36) Content (resource)
+    // FluentTheme.xaml(16,36) Content (resource)
     rt::add_packed_thickness_resources(&resource_dictionary_0, &POPULATE_FLUENTTHEME_XAML_ROWS_222)?;
-    // FluentTheme.xaml(35,44) Content (resource)
+    // FluentTheme.xaml(34,44) Content (resource)
     rt::add_double_resources(&resource_dictionary_0, POPULATE_FLUENTTHEME_XAML_ROWS_223)?;
-    // FluentTheme.xaml(37,52) Content (resource)
+    // FluentTheme.xaml(36,52) Content (resource)
     rt::add_packed_thickness_resources(&resource_dictionary_0, &POPULATE_FLUENTTHEME_XAML_ROWS_224)?;
-    // FluentTheme.xaml(39,59) Content (resource)
+    // FluentTheme.xaml(38,59) Content (resource)
     rt::add_packed_double_resources(&resource_dictionary_0, &POPULATE_FLUENTTHEME_XAML_ROWS_225)?;
-    // FluentTheme.xaml(53,48) Content (resource)
-    rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&rt::cast(resource_dictionary_0.clone(), 53, 48)?, rt::string_object("DatePickerBorderThickness"), rt::to_object(::ferroui_base::Thickness::__markup_new_3(1.0_f64, 1.0_f64, 1.0_f64, 1.0_f64))), 53, 48)?;
-    // FluentTheme.xaml(54,46) Content (resource)
+    // FluentTheme.xaml(52,48) Content (resource)
+    rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&rt::cast(resource_dictionary_0.clone(), 52, 48)?, rt::string_object("DatePickerBorderThickness"), rt::to_object(::ferroui_base::Thickness::__markup_new_3(1.0_f64, 1.0_f64, 1.0_f64, 1.0_f64))), 52, 48)?;
+    // FluentTheme.xaml(53,46) Content (resource)
     rt::add_packed_double_resources(&resource_dictionary_0, &POPULATE_FLUENTTHEME_XAML_ROWS_226)?;
-    // FluentTheme.xaml(73,63) Content (resource)
-    rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&rt::cast(resource_dictionary_0.clone(), 73, 63)?, rt::string_object("PipsPagerNavigationButtonBorderThickness"), rt::to_object(::ferroui_base::Thickness::__markup_new_3(1.0_f64, 1.0_f64, 1.0_f64, 1.0_f64))), 73, 63)?;
-    // FluentTheme.xaml(74,40) Content (resource)
+    // FluentTheme.xaml(72,63) Content (resource)
+    rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&rt::cast(resource_dictionary_0.clone(), 72, 63)?, rt::string_object("PipsPagerNavigationButtonBorderThickness"), rt::to_object(::ferroui_base::Thickness::__markup_new_3(1.0_f64, 1.0_f64, 1.0_f64, 1.0_f64))), 72, 63)?;
+    // FluentTheme.xaml(73,40) Content (resource)
     rt::add_packed_double_resources(&resource_dictionary_0, &POPULATE_FLUENTTHEME_XAML_ROWS_227)?;
-    // FluentTheme.xaml(83,45) Content (resource)
+    // FluentTheme.xaml(82,45) Content (resource)
     rt::add_packed_corner_radius_resources(&resource_dictionary_0, &POPULATE_FLUENTTHEME_XAML_ROWS_228)?;
-    // FluentTheme.xaml(87,71) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "VerticalSmallScrollThumbScaleTransform", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1365, 87, 71)?;
-    // FluentTheme.xaml(88,73) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "HorizontalSmallScrollThumbScaleTransform", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1366, 88, 73)?;
+    // FluentTheme.xaml(86,71) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "VerticalSmallScrollThumbScaleTransform", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1365, 86, 71)?;
+    // FluentTheme.xaml(87,73) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "HorizontalSmallScrollThumbScaleTransform", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1366, 87, 73)?;
+    // FluentTheme.xaml(89,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "TopCornerRadiusFilterConverter", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1367, 89, 4)?;
     // FluentTheme.xaml(90,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "TopCornerRadiusFilterConverter", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1367, 90, 4)?;
+    rt::add_deferred_resource(&resource_dictionary_0, "RightCornerRadiusFilterConverter", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1368, 90, 4)?;
     // FluentTheme.xaml(91,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "RightCornerRadiusFilterConverter", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1368, 91, 4)?;
+    rt::add_deferred_resource(&resource_dictionary_0, "BottomCornerRadiusFilterConverter", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1369, 91, 4)?;
     // FluentTheme.xaml(92,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "BottomCornerRadiusFilterConverter", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1369, 92, 4)?;
-    // FluentTheme.xaml(93,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "LeftCornerRadiusFilterConverter", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1370, 93, 4)?;
-    // FluentTheme.xaml(95,47) Content (resource)
-    rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&rt::cast(resource_dictionary_0.clone(), 95, 47)?, rt::string_object("AutoCompleteListMaxHeight"), rt::to_object(374.0_f64)), 95, 47)?;
-    // FluentTheme.xaml(96,45) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "LeftCornerRadiusFilterConverter", ::ferroui_base::data::core::ValueType::object(), &context, populate_fluenttheme_xaml_deferred_1370, 92, 4)?;
+    // FluentTheme.xaml(94,47) Content (resource)
+    rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&rt::cast(resource_dictionary_0.clone(), 94, 47)?, rt::string_object("AutoCompleteListMaxHeight"), rt::to_object(374.0_f64)), 94, 47)?;
+    // FluentTheme.xaml(95,45) Content (resource)
     rt::add_packed_thickness_resources(&resource_dictionary_0, &POPULATE_FLUENTTHEME_XAML_ROWS_229)?;
-    // FluentTheme.xaml(99,47) Content (resource)
+    // FluentTheme.xaml(98,47) Content (resource)
     rt::add_double_resources(&resource_dictionary_0, POPULATE_FLUENTTHEME_XAML_ROWS_230)?;
-    // FluentTheme.xaml(102,58) Content (resource)
+    // FluentTheme.xaml(101,58) Content (resource)
     rt::add_packed_thickness_resources(&resource_dictionary_0, &POPULATE_FLUENTTHEME_XAML_ROWS_231)?;
-    // FluentTheme.xaml(107,41) Content (resource)
+    // FluentTheme.xaml(106,41) Content (resource)
     rt::add_double_resources(&resource_dictionary_0, POPULATE_FLUENTTHEME_XAML_ROWS_232)?;
-    // FluentTheme.xaml(112,47) Content (resource)
+    // FluentTheme.xaml(111,47) Content (resource)
     rt::add_packed_thickness_resources(&resource_dictionary_0, &POPULATE_FLUENTTHEME_XAML_ROWS_233)?;
     ::core::result::Result::Ok(())
 }
@@ -927,7 +925,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_0: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        0, 34, 34, 17, 1, 122, 8, 122, 67,
+        0, 34, 34, 17, 1, 121, 8, 121, 67,
     ],
 };
 
@@ -936,24 +934,24 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_1: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        51, 35, 86, 18, 1, 123, 8, 123, 68,
-        104, 41, 145, 24, 1, 124, 8, 125, 24,
-        169, 37, 206, 20, 1, 126, 8, 126, 70,
-        226, 40, 266, 23, 1, 127, 8, 128, 24,
-        289, 36, 325, 19, 1, 129, 8, 129, 69,
-        344, 35, 379, 18, 1, 130, 8, 130, 68,
-        397, 38, 435, 21, 1, 131, 8, 131, 71,
-        456, 42, 498, 25, 1, 132, 8, 133, 24,
-        523, 41, 564, 24, 1, 134, 8, 135, 24,
-        588, 43, 631, 26, 1, 136, 8, 137, 24,
-        657, 45, 702, 28, 1, 138, 8, 139, 24,
-        730, 42, 772, 25, 1, 140, 8, 141, 24,
-        797, 48, 845, 31, 1, 142, 8, 143, 24,
-        876, 40, 916, 23, 1, 144, 8, 145, 24,
-        939, 43, 982, 26, 1, 146, 8, 147, 24,
-        1008, 39, 1047, 22, 1, 148, 8, 148, 72,
-        1069, 35, 1104, 18, 1, 149, 8, 149, 68,
-        1122, 38, 1160, 21, 1, 150, 8, 150, 71,
+        51, 35, 86, 18, 1, 122, 8, 122, 68,
+        104, 41, 145, 24, 1, 123, 8, 124, 24,
+        169, 37, 206, 20, 1, 125, 8, 125, 70,
+        226, 40, 266, 23, 1, 126, 8, 127, 24,
+        289, 36, 325, 19, 1, 128, 8, 128, 69,
+        344, 35, 379, 18, 1, 129, 8, 129, 68,
+        397, 38, 435, 21, 1, 130, 8, 130, 71,
+        456, 42, 498, 25, 1, 131, 8, 132, 24,
+        523, 41, 564, 24, 1, 133, 8, 134, 24,
+        588, 43, 631, 26, 1, 135, 8, 136, 24,
+        657, 45, 702, 28, 1, 137, 8, 138, 24,
+        730, 42, 772, 25, 1, 139, 8, 140, 24,
+        797, 48, 845, 31, 1, 141, 8, 142, 24,
+        876, 40, 916, 23, 1, 143, 8, 144, 24,
+        939, 43, 982, 26, 1, 145, 8, 146, 24,
+        1008, 39, 1047, 22, 1, 147, 8, 147, 72,
+        1069, 35, 1104, 18, 1, 148, 8, 148, 68,
+        1122, 38, 1160, 21, 1, 149, 8, 149, 71,
     ],
 };
 
@@ -962,7 +960,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_2: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        1181, 32, 34, 17, 1, 151, 8, 151, 65,
+        1181, 32, 34, 17, 1, 150, 8, 150, 65,
     ],
 };
 
@@ -971,14 +969,14 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_3: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        1213, 34, 325, 19, 1, 152, 8, 152, 67,
-        1247, 33, 379, 18, 1, 153, 8, 153, 66,
-        1280, 39, 564, 24, 1, 154, 8, 155, 24,
-        1319, 44, 1363, 29, 1, 156, 8, 157, 24,
-        1392, 43, 1435, 28, 1, 158, 8, 159, 24,
-        1463, 36, 1499, 21, 1, 160, 8, 160, 69,
-        1520, 41, 982, 26, 1, 161, 8, 162, 24,
-        1561, 36, 1160, 21, 1, 163, 8, 163, 69,
+        1213, 34, 325, 19, 1, 151, 8, 151, 67,
+        1247, 33, 379, 18, 1, 152, 8, 152, 66,
+        1280, 39, 564, 24, 1, 153, 8, 154, 24,
+        1319, 44, 1363, 29, 1, 155, 8, 156, 24,
+        1392, 43, 1435, 28, 1, 157, 8, 158, 24,
+        1463, 36, 1499, 21, 1, 159, 8, 159, 69,
+        1520, 41, 982, 26, 1, 160, 8, 161, 24,
+        1561, 36, 1160, 21, 1, 162, 8, 162, 69,
     ],
 };
 
@@ -987,7 +985,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_4: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        1597, 37, 65535, 255, 1, 164, 8,
+        1597, 37, 65535, 255, 1, 163, 8,
     ],
 };
 
@@ -996,10 +994,10 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_5: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        1634, 36, 325, 19, 1, 165, 8, 165, 69,
-        1670, 38, 206, 20, 1, 166, 8, 166, 71,
-        1708, 35, 34, 17, 1, 167, 8, 167, 68,
-        1743, 34, 34, 17, 1, 168, 8, 168, 67,
+        1634, 36, 325, 19, 1, 164, 8, 164, 69,
+        1670, 38, 206, 20, 1, 165, 8, 165, 71,
+        1708, 35, 34, 17, 1, 166, 8, 166, 68,
+        1743, 34, 34, 17, 1, 167, 8, 167, 67,
     ],
 };
 
@@ -1008,23 +1006,23 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_6: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        1777, 35, 86, 18, 1, 169, 8, 169, 68,
-        1812, 41, 145, 24, 1, 170, 8, 171, 24,
-        1853, 36, 325, 19, 1, 172, 8, 172, 69,
-        1889, 35, 379, 18, 1, 173, 8, 173, 68,
-        1924, 38, 435, 21, 1, 174, 8, 174, 71,
-        1962, 42, 498, 25, 1, 175, 8, 176, 24,
-        2004, 41, 564, 24, 1, 177, 8, 178, 24,
-        2045, 43, 631, 26, 1, 179, 8, 180, 24,
-        2088, 38, 1499, 21, 1, 181, 8, 181, 71,
-        2126, 40, 916, 23, 1, 182, 8, 183, 24,
-        2166, 45, 1435, 28, 1, 184, 8, 185, 24,
-        2211, 39, 1047, 22, 1, 186, 8, 186, 72,
-        2250, 45, 702, 28, 1, 187, 8, 188, 24,
-        2295, 48, 845, 31, 1, 189, 8, 190, 24,
-        2343, 38, 2381, 21, 1, 191, 8, 191, 71,
-        2402, 35, 1104, 18, 1, 192, 8, 192, 68,
-        2437, 38, 1160, 21, 1, 193, 8, 193, 71,
+        1777, 35, 86, 18, 1, 168, 8, 168, 68,
+        1812, 41, 145, 24, 1, 169, 8, 170, 24,
+        1853, 36, 325, 19, 1, 171, 8, 171, 69,
+        1889, 35, 379, 18, 1, 172, 8, 172, 68,
+        1924, 38, 435, 21, 1, 173, 8, 173, 71,
+        1962, 42, 498, 25, 1, 174, 8, 175, 24,
+        2004, 41, 564, 24, 1, 176, 8, 177, 24,
+        2045, 43, 631, 26, 1, 178, 8, 179, 24,
+        2088, 38, 1499, 21, 1, 180, 8, 180, 71,
+        2126, 40, 916, 23, 1, 181, 8, 182, 24,
+        2166, 45, 1435, 28, 1, 183, 8, 184, 24,
+        2211, 39, 1047, 22, 1, 185, 8, 185, 72,
+        2250, 45, 702, 28, 1, 186, 8, 187, 24,
+        2295, 48, 845, 31, 1, 188, 8, 189, 24,
+        2343, 38, 2381, 21, 1, 190, 8, 190, 71,
+        2402, 35, 1104, 18, 1, 191, 8, 191, 68,
+        2437, 38, 1160, 21, 1, 192, 8, 192, 71,
     ],
 };
 
@@ -1033,7 +1031,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_7: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        2475, 39, 65535, 255, 1, 194, 8,
+        2475, 39, 65535, 255, 1, 193, 8,
     ],
 };
 
@@ -1042,8 +1040,8 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_8: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        2514, 33, 34, 17, 1, 195, 8, 195, 66,
-        2547, 36, 34, 17, 1, 196, 8, 196, 69,
+        2514, 33, 34, 17, 1, 194, 8, 194, 66,
+        2547, 36, 34, 17, 1, 195, 8, 195, 69,
     ],
 };
 
@@ -1052,13 +1050,13 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_9: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        2583, 37, 86, 18, 1, 197, 8, 197, 70,
-        2620, 38, 325, 19, 1, 198, 8, 198, 71,
-        2658, 37, 379, 18, 1, 199, 8, 199, 70,
-        2695, 40, 435, 21, 1, 200, 8, 200, 73,
-        2735, 44, 498, 25, 1, 201, 8, 202, 24,
-        2779, 43, 145, 24, 1, 203, 8, 204, 24,
-        2822, 43, 564, 24, 1, 205, 8, 206, 24,
+        2583, 37, 86, 18, 1, 196, 8, 196, 70,
+        2620, 38, 325, 19, 1, 197, 8, 197, 71,
+        2658, 37, 379, 18, 1, 198, 8, 198, 70,
+        2695, 40, 435, 21, 1, 199, 8, 199, 73,
+        2735, 44, 498, 25, 1, 200, 8, 201, 24,
+        2779, 43, 145, 24, 1, 202, 8, 203, 24,
+        2822, 43, 564, 24, 1, 204, 8, 205, 24,
     ],
 };
 
@@ -1067,7 +1065,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_10: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        2865, 41, 1047, 22, 1, 213, 8, 214, 24,
+        2865, 41, 1047, 22, 1, 212, 8, 213, 24,
     ],
 };
 
@@ -1076,7 +1074,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_11: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        2906, 41, 65535, 255, 1, 215, 8,
+        2906, 41, 65535, 255, 1, 214, 8,
     ],
 };
 
@@ -1085,13 +1083,13 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_12: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        2947, 35, 325, 19, 1, 216, 8, 216, 68,
-        2982, 34, 379, 18, 1, 217, 8, 217, 67,
-        3016, 37, 435, 21, 1, 218, 8, 218, 70,
-        3053, 41, 498, 25, 1, 219, 8, 220, 24,
-        3094, 40, 564, 24, 1, 221, 8, 222, 24,
-        3134, 39, 3173, 23, 1, 223, 8, 223, 72,
-        3196, 37, 1499, 21, 1, 224, 8, 224, 70,
+        2947, 35, 325, 19, 1, 215, 8, 215, 68,
+        2982, 34, 379, 18, 1, 216, 8, 216, 67,
+        3016, 37, 435, 21, 1, 217, 8, 217, 70,
+        3053, 41, 498, 25, 1, 218, 8, 219, 24,
+        3094, 40, 564, 24, 1, 220, 8, 221, 24,
+        3134, 39, 3173, 23, 1, 222, 8, 222, 72,
+        3196, 37, 1499, 21, 1, 223, 8, 223, 70,
     ],
 };
 
@@ -1100,9 +1098,9 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_13: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        3233, 37, 1160, 21, 1, 231, 8, 231, 70,
-        3270, 34, 1104, 18, 1, 232, 8, 232, 67,
-        3304, 38, 1047, 22, 1, 233, 8, 233, 71,
+        3233, 37, 1160, 21, 1, 230, 8, 230, 70,
+        3270, 34, 1104, 18, 1, 231, 8, 231, 67,
+        3304, 38, 1047, 22, 1, 232, 8, 232, 71,
     ],
 };
 
@@ -1111,7 +1109,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_14: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        3342, 38, 65535, 255, 1, 234, 8,
+        3342, 38, 65535, 255, 1, 233, 8,
     ],
 };
 
@@ -1120,7 +1118,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_15: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        3380, 31, 34, 17, 1, 235, 8, 235, 64,
+        3380, 31, 34, 17, 1, 234, 8, 234, 64,
     ],
 };
 
@@ -1129,17 +1127,17 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_16: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        3411, 35, 325, 19, 1, 236, 8, 236, 68,
-        3446, 37, 435, 21, 1, 237, 8, 237, 70,
-        3483, 41, 498, 25, 1, 238, 8, 239, 24,
-        3524, 41, 206, 20, 1, 240, 8, 240, 74,
-        3565, 39, 86, 18, 1, 241, 8, 241, 72,
-        3604, 47, 206, 20, 1, 242, 8, 243, 24,
-        3651, 39, 379, 18, 1, 244, 8, 244, 72,
-        3690, 42, 435, 21, 1, 245, 8, 246, 24,
-        3732, 39, 1104, 18, 1, 247, 8, 247, 72,
-        3771, 41, 3812, 20, 1, 248, 8, 248, 74,
-        3832, 47, 982, 26, 1, 249, 8, 250, 24,
+        3411, 35, 325, 19, 1, 235, 8, 235, 68,
+        3446, 37, 435, 21, 1, 236, 8, 236, 70,
+        3483, 41, 498, 25, 1, 237, 8, 238, 24,
+        3524, 41, 206, 20, 1, 239, 8, 239, 74,
+        3565, 39, 86, 18, 1, 240, 8, 240, 72,
+        3604, 47, 206, 20, 1, 241, 8, 242, 24,
+        3651, 39, 379, 18, 1, 243, 8, 243, 72,
+        3690, 42, 435, 21, 1, 244, 8, 245, 24,
+        3732, 39, 1104, 18, 1, 246, 8, 246, 72,
+        3771, 41, 3812, 20, 1, 247, 8, 247, 74,
+        3832, 47, 982, 26, 1, 248, 8, 249, 24,
     ],
 };
 
@@ -1148,7 +1146,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_17: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        3879, 43, 65535, 255, 1, 251, 8,
+        3879, 43, 65535, 255, 1, 250, 8,
     ],
 };
 
@@ -1157,10 +1155,10 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_18: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        3922, 34, 325, 19, 1, 252, 8, 252, 67,
-        3956, 36, 435, 21, 1, 253, 8, 253, 69,
-        3992, 46, 845, 31, 1, 254, 8, 255, 24,
-        4038, 37, 4075, 20, 1, 256, 8, 256, 70,
+        3922, 34, 325, 19, 1, 251, 8, 251, 67,
+        3956, 36, 435, 21, 1, 252, 8, 252, 69,
+        3992, 46, 845, 31, 1, 253, 8, 254, 24,
+        4038, 37, 4075, 20, 1, 255, 8, 255, 70,
     ],
 };
 
@@ -1169,8 +1167,8 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_19: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        4095, 50, 1160, 21, 1, 258, 8, 259, 24,
-        4145, 53, 1160, 21, 1, 260, 8, 261, 24,
+        4095, 50, 1160, 21, 1, 257, 8, 258, 24,
+        4145, 53, 1160, 21, 1, 259, 8, 260, 24,
     ],
 };
 
@@ -1179,7 +1177,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_20: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        4198, 49, 34, 17, 1, 262, 8, 263, 24,
+        4198, 49, 34, 17, 1, 261, 8, 262, 24,
     ],
 };
 
@@ -1188,7 +1186,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_21: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        4247, 51, 1047, 22, 1, 268, 8, 269, 24,
+        4247, 51, 1047, 22, 1, 267, 8, 268, 24,
     ],
 };
 
@@ -1197,8 +1195,8 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_22: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        4298, 53, 65535, 255, 1, 270, 8,
-        4351, 51, 65535, 255, 1, 271, 8,
+        4298, 53, 65535, 255, 1, 269, 8,
+        4351, 51, 65535, 255, 1, 270, 8,
     ],
 };
 
@@ -1207,7 +1205,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_23: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        4402, 37, 982, 26, 1, 272, 8, 273, 24,
+        4402, 37, 982, 26, 1, 271, 8, 272, 24,
     ],
 };
 
@@ -1216,7 +1214,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_24: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        4439, 43, 3956, 36, 1, 274, 8, 274, 8,
+        4439, 43, 3956, 36, 1, 273, 8, 273, 8,
     ],
 };
 
@@ -1225,8 +1223,8 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_25: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        4482, 45, 65535, 255, 1, 277, 8,
-        4527, 41, 65535, 255, 1, 278, 8,
+        4482, 45, 65535, 255, 1, 276, 8,
+        4527, 41, 65535, 255, 1, 277, 8,
     ],
 };
 
@@ -1235,7 +1233,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_26: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        4568, 17, 4585, 17, 1, 280, 8, 280, 50,
+        4568, 17, 4585, 17, 1, 279, 8, 279, 50,
     ],
 };
 
@@ -2462,7 +2460,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_108: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        0, 34, 34, 17, 1, 283, 8, 283, 67,
+        0, 34, 34, 17, 1, 282, 8, 282, 67,
     ],
 };
 
@@ -2471,24 +2469,24 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_109: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        51, 35, 86, 18, 1, 284, 8, 284, 68,
-        104, 41, 145, 24, 1, 285, 8, 286, 24,
-        169, 37, 206, 20, 1, 287, 8, 287, 70,
-        226, 40, 266, 23, 1, 288, 8, 289, 24,
-        289, 36, 325, 19, 1, 290, 8, 290, 69,
-        344, 35, 379, 18, 1, 291, 8, 291, 68,
-        397, 38, 435, 21, 1, 292, 8, 292, 71,
-        456, 42, 498, 25, 1, 293, 8, 294, 24,
-        523, 41, 564, 24, 1, 295, 8, 296, 24,
-        588, 43, 631, 26, 1, 297, 8, 298, 24,
-        657, 45, 702, 28, 1, 299, 8, 300, 24,
-        730, 42, 772, 25, 1, 301, 8, 302, 24,
-        797, 48, 845, 31, 1, 303, 8, 304, 24,
-        876, 40, 916, 23, 1, 305, 8, 306, 24,
-        939, 43, 982, 26, 1, 307, 8, 308, 24,
-        1008, 39, 1047, 22, 1, 309, 8, 309, 72,
-        1069, 35, 1104, 18, 1, 310, 8, 310, 68,
-        1122, 38, 1160, 21, 1, 311, 8, 311, 71,
+        51, 35, 86, 18, 1, 283, 8, 283, 68,
+        104, 41, 145, 24, 1, 284, 8, 285, 24,
+        169, 37, 206, 20, 1, 286, 8, 286, 70,
+        226, 40, 266, 23, 1, 287, 8, 288, 24,
+        289, 36, 325, 19, 1, 289, 8, 289, 69,
+        344, 35, 379, 18, 1, 290, 8, 290, 68,
+        397, 38, 435, 21, 1, 291, 8, 291, 71,
+        456, 42, 498, 25, 1, 292, 8, 293, 24,
+        523, 41, 564, 24, 1, 294, 8, 295, 24,
+        588, 43, 631, 26, 1, 296, 8, 297, 24,
+        657, 45, 702, 28, 1, 298, 8, 299, 24,
+        730, 42, 772, 25, 1, 300, 8, 301, 24,
+        797, 48, 845, 31, 1, 302, 8, 303, 24,
+        876, 40, 916, 23, 1, 304, 8, 305, 24,
+        939, 43, 982, 26, 1, 306, 8, 307, 24,
+        1008, 39, 1047, 22, 1, 308, 8, 308, 72,
+        1069, 35, 1104, 18, 1, 309, 8, 309, 68,
+        1122, 38, 1160, 21, 1, 310, 8, 310, 71,
     ],
 };
 
@@ -2497,7 +2495,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_110: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        1181, 32, 34, 17, 1, 312, 8, 312, 65,
+        1181, 32, 34, 17, 1, 311, 8, 311, 65,
     ],
 };
 
@@ -2506,14 +2504,14 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_111: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        1213, 34, 325, 19, 1, 313, 8, 313, 67,
-        1247, 33, 379, 18, 1, 314, 8, 314, 66,
-        1280, 39, 564, 24, 1, 315, 8, 316, 24,
-        1319, 44, 1363, 29, 1, 317, 8, 318, 24,
-        1392, 43, 1435, 28, 1, 319, 8, 320, 24,
-        1463, 36, 1499, 21, 1, 321, 8, 321, 69,
-        1520, 41, 982, 26, 1, 322, 8, 323, 24,
-        1561, 36, 1160, 21, 1, 324, 8, 324, 69,
+        1213, 34, 325, 19, 1, 312, 8, 312, 67,
+        1247, 33, 379, 18, 1, 313, 8, 313, 66,
+        1280, 39, 564, 24, 1, 314, 8, 315, 24,
+        1319, 44, 1363, 29, 1, 316, 8, 317, 24,
+        1392, 43, 1435, 28, 1, 318, 8, 319, 24,
+        1463, 36, 1499, 21, 1, 320, 8, 320, 69,
+        1520, 41, 982, 26, 1, 321, 8, 322, 24,
+        1561, 36, 1160, 21, 1, 323, 8, 323, 69,
     ],
 };
 
@@ -2522,7 +2520,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_112: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        1597, 37, 65535, 255, 1, 325, 8,
+        1597, 37, 65535, 255, 1, 324, 8,
     ],
 };
 
@@ -2531,10 +2529,10 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_113: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        1634, 36, 325, 19, 1, 326, 8, 326, 69,
-        1670, 38, 206, 20, 1, 327, 8, 327, 71,
-        1708, 35, 34, 17, 1, 328, 8, 328, 68,
-        1743, 34, 34, 17, 1, 329, 8, 329, 67,
+        1634, 36, 325, 19, 1, 325, 8, 325, 69,
+        1670, 38, 206, 20, 1, 326, 8, 326, 71,
+        1708, 35, 34, 17, 1, 327, 8, 327, 68,
+        1743, 34, 34, 17, 1, 328, 8, 328, 67,
     ],
 };
 
@@ -2543,21 +2541,21 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_114: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        1777, 35, 86, 18, 1, 330, 8, 330, 68,
-        1812, 41, 145, 24, 1, 331, 8, 332, 24,
-        1853, 36, 325, 19, 1, 333, 8, 333, 69,
-        1889, 35, 379, 18, 1, 334, 8, 334, 68,
-        1924, 38, 435, 21, 1, 335, 8, 335, 71,
-        1962, 42, 498, 25, 1, 336, 8, 337, 24,
-        2004, 41, 564, 24, 1, 338, 8, 339, 24,
-        2045, 43, 631, 26, 1, 340, 8, 341, 24,
-        2088, 38, 1499, 21, 1, 342, 8, 342, 71,
-        2126, 40, 916, 23, 1, 343, 8, 344, 24,
-        2211, 39, 1047, 22, 1, 345, 8, 345, 72,
-        2166, 45, 1435, 28, 1, 346, 8, 347, 24,
-        2343, 38, 2381, 21, 1, 348, 8, 348, 71,
-        2402, 35, 1104, 18, 1, 349, 8, 349, 68,
-        2437, 38, 1160, 21, 1, 350, 8, 350, 71,
+        1777, 35, 86, 18, 1, 329, 8, 329, 68,
+        1812, 41, 145, 24, 1, 330, 8, 331, 24,
+        1853, 36, 325, 19, 1, 332, 8, 332, 69,
+        1889, 35, 379, 18, 1, 333, 8, 333, 68,
+        1924, 38, 435, 21, 1, 334, 8, 334, 71,
+        1962, 42, 498, 25, 1, 335, 8, 336, 24,
+        2004, 41, 564, 24, 1, 337, 8, 338, 24,
+        2045, 43, 631, 26, 1, 339, 8, 340, 24,
+        2088, 38, 1499, 21, 1, 341, 8, 341, 71,
+        2126, 40, 916, 23, 1, 342, 8, 343, 24,
+        2211, 39, 1047, 22, 1, 344, 8, 344, 72,
+        2166, 45, 1435, 28, 1, 345, 8, 346, 24,
+        2343, 38, 2381, 21, 1, 347, 8, 347, 71,
+        2402, 35, 1104, 18, 1, 348, 8, 348, 68,
+        2437, 38, 1160, 21, 1, 349, 8, 349, 71,
     ],
 };
 
@@ -2566,7 +2564,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_115: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        2475, 39, 65535, 255, 1, 351, 8,
+        2475, 39, 65535, 255, 1, 350, 8,
     ],
 };
 
@@ -2575,8 +2573,8 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_116: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        2250, 45, 702, 28, 1, 352, 8, 353, 24,
-        2295, 48, 845, 31, 1, 354, 8, 355, 24,
+        2250, 45, 702, 28, 1, 351, 8, 352, 24,
+        2295, 48, 845, 31, 1, 353, 8, 354, 24,
     ],
 };
 
@@ -2585,8 +2583,8 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_117: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        2514, 33, 34, 17, 1, 356, 8, 356, 66,
-        2547, 36, 34, 17, 1, 357, 8, 357, 69,
+        2514, 33, 34, 17, 1, 355, 8, 355, 66,
+        2547, 36, 34, 17, 1, 356, 8, 356, 69,
     ],
 };
 
@@ -2595,13 +2593,13 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_118: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        2583, 37, 86, 18, 1, 358, 8, 358, 70,
-        2620, 38, 325, 19, 1, 359, 8, 359, 71,
-        2658, 37, 379, 18, 1, 360, 8, 360, 70,
-        2695, 40, 435, 21, 1, 361, 8, 361, 73,
-        2735, 44, 498, 25, 1, 362, 8, 363, 24,
-        2779, 43, 145, 24, 1, 364, 8, 365, 24,
-        2822, 43, 564, 24, 1, 366, 8, 367, 24,
+        2583, 37, 86, 18, 1, 357, 8, 357, 70,
+        2620, 38, 325, 19, 1, 358, 8, 358, 71,
+        2658, 37, 379, 18, 1, 359, 8, 359, 70,
+        2695, 40, 435, 21, 1, 360, 8, 360, 73,
+        2735, 44, 498, 25, 1, 361, 8, 362, 24,
+        2779, 43, 145, 24, 1, 363, 8, 364, 24,
+        2822, 43, 564, 24, 1, 365, 8, 366, 24,
     ],
 };
 
@@ -2610,7 +2608,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_119: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        2865, 41, 1047, 22, 1, 374, 8, 375, 24,
+        2865, 41, 1047, 22, 1, 373, 8, 374, 24,
     ],
 };
 
@@ -2619,7 +2617,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_120: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        2906, 41, 65535, 255, 1, 376, 8,
+        2906, 41, 65535, 255, 1, 375, 8,
     ],
 };
 
@@ -2628,13 +2626,13 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_121: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        2947, 35, 325, 19, 1, 377, 8, 377, 68,
-        2982, 34, 379, 18, 1, 378, 8, 378, 67,
-        3016, 37, 435, 21, 1, 379, 8, 379, 70,
-        3053, 41, 498, 25, 1, 380, 8, 381, 24,
-        3094, 40, 564, 24, 1, 382, 8, 383, 24,
-        3134, 39, 3173, 23, 1, 384, 8, 384, 72,
-        3196, 37, 1499, 21, 1, 385, 8, 385, 70,
+        2947, 35, 325, 19, 1, 376, 8, 376, 68,
+        2982, 34, 379, 18, 1, 377, 8, 377, 67,
+        3016, 37, 435, 21, 1, 378, 8, 378, 70,
+        3053, 41, 498, 25, 1, 379, 8, 380, 24,
+        3094, 40, 564, 24, 1, 381, 8, 382, 24,
+        3134, 39, 3173, 23, 1, 383, 8, 383, 72,
+        3196, 37, 1499, 21, 1, 384, 8, 384, 70,
     ],
 };
 
@@ -2643,9 +2641,9 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_122: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        3233, 37, 1160, 21, 1, 392, 8, 392, 70,
-        3270, 34, 1104, 18, 1, 393, 8, 393, 67,
-        3304, 38, 1047, 22, 1, 394, 8, 394, 71,
+        3233, 37, 1160, 21, 1, 391, 8, 391, 70,
+        3270, 34, 1104, 18, 1, 392, 8, 392, 67,
+        3304, 38, 1047, 22, 1, 393, 8, 393, 71,
     ],
 };
 
@@ -2654,7 +2652,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_123: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        3342, 38, 65535, 255, 1, 395, 8,
+        3342, 38, 65535, 255, 1, 394, 8,
     ],
 };
 
@@ -2663,7 +2661,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_124: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        3380, 31, 34, 17, 1, 396, 8, 396, 64,
+        3380, 31, 34, 17, 1, 395, 8, 395, 64,
     ],
 };
 
@@ -2672,17 +2670,17 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_125: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        3411, 35, 325, 19, 1, 397, 8, 397, 68,
-        3446, 37, 435, 21, 1, 398, 8, 398, 70,
-        3483, 41, 498, 25, 1, 399, 8, 400, 24,
-        3524, 41, 206, 20, 1, 401, 8, 401, 74,
-        3565, 39, 86, 18, 1, 402, 8, 402, 72,
-        3604, 47, 206, 20, 1, 403, 8, 404, 24,
-        3651, 39, 379, 18, 1, 405, 8, 405, 72,
-        3690, 42, 435, 21, 1, 406, 8, 407, 24,
-        3732, 39, 1104, 18, 1, 408, 8, 408, 72,
-        3771, 41, 3812, 20, 1, 409, 8, 409, 74,
-        3832, 47, 982, 26, 1, 410, 8, 411, 24,
+        3411, 35, 325, 19, 1, 396, 8, 396, 68,
+        3446, 37, 435, 21, 1, 397, 8, 397, 70,
+        3483, 41, 498, 25, 1, 398, 8, 399, 24,
+        3524, 41, 206, 20, 1, 400, 8, 400, 74,
+        3565, 39, 86, 18, 1, 401, 8, 401, 72,
+        3604, 47, 206, 20, 1, 402, 8, 403, 24,
+        3651, 39, 379, 18, 1, 404, 8, 404, 72,
+        3690, 42, 435, 21, 1, 405, 8, 406, 24,
+        3732, 39, 1104, 18, 1, 407, 8, 407, 72,
+        3771, 41, 3812, 20, 1, 408, 8, 408, 74,
+        3832, 47, 982, 26, 1, 409, 8, 410, 24,
     ],
 };
 
@@ -2691,7 +2689,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_126: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        3879, 43, 65535, 255, 1, 412, 8,
+        3879, 43, 65535, 255, 1, 411, 8,
     ],
 };
 
@@ -2700,10 +2698,10 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_127: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        3922, 34, 325, 19, 1, 413, 8, 413, 67,
-        3956, 36, 435, 21, 1, 414, 8, 414, 69,
-        3992, 46, 845, 31, 1, 415, 8, 416, 24,
-        4038, 37, 4075, 20, 1, 417, 8, 417, 70,
+        3922, 34, 325, 19, 1, 412, 8, 412, 67,
+        3956, 36, 435, 21, 1, 413, 8, 413, 69,
+        3992, 46, 845, 31, 1, 414, 8, 415, 24,
+        4038, 37, 4075, 20, 1, 416, 8, 416, 70,
     ],
 };
 
@@ -2712,8 +2710,8 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_128: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        4095, 50, 1160, 21, 1, 419, 8, 420, 24,
-        4145, 53, 1160, 21, 1, 421, 8, 422, 24,
+        4095, 50, 1160, 21, 1, 418, 8, 419, 24,
+        4145, 53, 1160, 21, 1, 420, 8, 421, 24,
     ],
 };
 
@@ -2722,7 +2720,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_129: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        4198, 49, 34, 17, 1, 423, 8, 424, 24,
+        4198, 49, 34, 17, 1, 422, 8, 423, 24,
     ],
 };
 
@@ -2731,7 +2729,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_130: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        4247, 51, 1047, 22, 1, 429, 8, 430, 24,
+        4247, 51, 1047, 22, 1, 428, 8, 429, 24,
     ],
 };
 
@@ -2740,8 +2738,8 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_131: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        4298, 53, 65535, 255, 1, 431, 8,
-        4351, 51, 65535, 255, 1, 432, 8,
+        4298, 53, 65535, 255, 1, 430, 8,
+        4351, 51, 65535, 255, 1, 431, 8,
     ],
 };
 
@@ -2750,7 +2748,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_132: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        4402, 37, 982, 26, 1, 433, 8, 434, 24,
+        4402, 37, 982, 26, 1, 432, 8, 433, 24,
     ],
 };
 
@@ -2759,7 +2757,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_133: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        4439, 43, 3956, 36, 1, 435, 8, 435, 8,
+        4439, 43, 3956, 36, 1, 434, 8, 434, 8,
     ],
 };
 
@@ -2768,8 +2766,8 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_134: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        4482, 45, 65535, 255, 1, 437, 8,
-        4527, 41, 65535, 255, 1, 438, 8,
+        4482, 45, 65535, 255, 1, 436, 8,
+        4527, 41, 65535, 255, 1, 437, 8,
     ],
 };
 
@@ -2778,7 +2776,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_135: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        4568, 17, 4585, 17, 1, 440, 8, 440, 50,
+        4568, 17, 4585, 17, 1, 439, 8, 439, 50,
     ],
 };
 
@@ -4011,7 +4009,7 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_219: rt::PackedRows = rt::PackedRows {
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     namespaces: &[POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0],
     records: &[
-        4602, 29, 65535, 255, 1, 9, 4,
+        4602, 29, 65535, 255, 1, 8, 4,
     ],
 };
 
@@ -4020,9 +4018,9 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_220: rt::PackedValueRows = rt::PackedValue
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     numbers: &POPULATE_FLUENTTHEME_XAML_UNIT_1_NUMBERS,
     records: &[
-        4631, 31, 11, 54, 0, 0, 0, 0,
-        4662, 38, 12, 61, 1, 1, 1, 1,
-        4700, 23, 13, 46, 2, 3, 3, 4,
+        4631, 31, 10, 54, 0, 0, 0, 0,
+        4662, 38, 11, 61, 1, 1, 1, 1,
+        4700, 23, 12, 46, 2, 3, 3, 4,
     ],
 };
 
@@ -4031,9 +4029,9 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_221: rt::PackedValueRows = rt::PackedValue
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     numbers: &POPULATE_FLUENTTHEME_XAML_UNIT_1_NUMBERS,
     records: &[
-        4723, 22, 14, 46, 5,
-        4745, 21, 15, 45, 5,
-        4766, 30, 16, 54, 6,
+        4723, 22, 13, 46, 5,
+        4745, 21, 14, 45, 5,
+        4766, 30, 15, 54, 6,
     ],
 };
 
@@ -4042,29 +4040,29 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_222: rt::PackedValueRows = rt::PackedValue
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     numbers: &POPULATE_FLUENTTHEME_XAML_UNIT_1_NUMBERS,
     records: &[
-        4796, 13, 17, 36, 7, 4, 7, 3,
-        4809, 15, 18, 38, 7, 8, 8, 8,
-        4824, 18, 19, 41, 7, 8, 8, 8,
-        4842, 20, 20, 43, 2, 8, 2, 8,
-        4862, 12, 21, 35, 9, 9, 9, 9,
-        4874, 29, 22, 52, 9, 9, 9, 9,
-        4903, 25, 23, 48, 10, 10, 10, 10,
-        4928, 23, 24, 46, 7, 10, 7, 10,
-        4951, 29, 25, 52, 7, 10, 7, 10,
-        4980, 25, 26, 48, 7, 10, 7, 10,
-        5005, 33, 27, 56, 10, 10, 10, 10,
-        5038, 17, 28, 40, 10, 8, 10, 8,
-        5055, 31, 29, 54, 11, 8, 11, 8,
-        5086, 35, 30, 58, 8, 5, 8, 5,
-        5121, 39, 31, 62, 12, 3, 12, 3,
-        5160, 37, 32, 60, 7, 8, 7, 8,
+        4796, 13, 16, 36, 7, 4, 7, 3,
+        4809, 15, 17, 38, 7, 8, 8, 8,
+        4824, 18, 18, 41, 7, 8, 8, 8,
+        4842, 20, 19, 43, 2, 8, 2, 8,
+        4862, 12, 20, 35, 9, 9, 9, 9,
+        4874, 29, 21, 52, 9, 9, 9, 9,
+        4903, 25, 22, 48, 10, 10, 10, 10,
+        4928, 23, 23, 46, 7, 10, 7, 10,
+        4951, 29, 24, 52, 7, 10, 7, 10,
+        4980, 25, 25, 48, 7, 10, 7, 10,
+        5005, 33, 26, 56, 10, 10, 10, 10,
+        5038, 17, 27, 40, 10, 8, 10, 8,
+        5055, 31, 28, 54, 11, 8, 11, 8,
+        5086, 35, 29, 58, 8, 5, 8, 5,
+        5121, 39, 30, 62, 12, 3, 12, 3,
+        5160, 37, 31, 60, 7, 8, 7, 8,
     ],
 };
 
 /// The numbers of a run of `FluentTheme.xaml`, added in order by `rt::add_double_resources` (#568).
 static POPULATE_FLUENTTHEME_XAML_ROWS_223: &[rt::ValueRow<f64>] = &[
-    rt::ValueRow { key: "CalendarButtonMinWidth", value: 40.0_f64, line: 35, position: 44 },
-    rt::ValueRow { key: "CalendarButtonMinHeight", value: 40.0_f64, line: 36, position: 45 },
+    rt::ValueRow { key: "CalendarButtonMinWidth", value: 40.0_f64, line: 34, position: 44 },
+    rt::ValueRow { key: "CalendarButtonMinHeight", value: 40.0_f64, line: 35, position: 45 },
 ];
 
 /// The thicknesses of a run of `FluentTheme.xaml`, packed, added in order by `rt::add_packed_thickness_resources` (#855).
@@ -4072,8 +4070,8 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_224: rt::PackedValueRows = rt::PackedValue
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     numbers: &POPULATE_FLUENTTHEME_XAML_UNIT_1_NUMBERS,
     records: &[
-        5197, 29, 37, 52, 1, 1, 1, 1,
-        5226, 23, 38, 46, 0, 0, 0, 0,
+        5197, 29, 36, 52, 1, 1, 1, 1,
+        5226, 23, 37, 46, 0, 0, 0, 0,
     ],
 };
 
@@ -4082,16 +4080,16 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_225: rt::PackedValueRows = rt::PackedValue
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     numbers: &POPULATE_FLUENTTHEME_XAML_UNIT_1_NUMBERS,
     records: &[
-        5249, 37, 39, 59, 5,
-        5286, 21, 42, 43, 13,
-        5307, 28, 43, 50, 14,
-        5335, 34, 44, 56, 14,
-        5369, 25, 45, 47, 14,
-        5394, 37, 46, 59, 15,
-        5431, 24, 47, 46, 0,
-        5455, 33, 48, 55, 0,
-        5488, 28, 49, 50, 6,
-        5516, 19, 50, 41, 16,
+        5249, 37, 38, 59, 5,
+        5286, 21, 41, 43, 13,
+        5307, 28, 42, 50, 14,
+        5335, 34, 43, 56, 14,
+        5369, 25, 44, 47, 14,
+        5394, 37, 45, 59, 15,
+        5431, 24, 46, 46, 0,
+        5455, 33, 47, 55, 0,
+        5488, 28, 48, 50, 6,
+        5516, 19, 49, 41, 16,
     ],
 };
 
@@ -4100,17 +4098,17 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_226: rt::PackedValueRows = rt::PackedValue
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     numbers: &POPULATE_FLUENTTHEME_XAML_UNIT_1_NUMBERS,
     records: &[
-        5535, 24, 54, 46, 17,
-        5559, 24, 55, 46, 18,
-        5583, 26, 56, 48, 19,
-        5609, 21, 59, 43, 3,
-        5630, 41, 62, 63, 20,
-        5671, 33, 63, 55, 21,
-        5704, 38, 64, 60, 22,
-        5742, 37, 65, 59, 12,
-        5779, 35, 66, 57, 14,
-        5814, 21, 69, 43, 23,
-        5835, 29, 72, 51, 6,
+        5535, 24, 53, 46, 17,
+        5559, 24, 54, 46, 18,
+        5583, 26, 55, 48, 19,
+        5609, 21, 58, 43, 3,
+        5630, 41, 61, 63, 20,
+        5671, 33, 62, 55, 21,
+        5704, 38, 63, 60, 22,
+        5742, 37, 64, 59, 12,
+        5779, 35, 65, 57, 14,
+        5814, 21, 68, 43, 23,
+        5835, 29, 71, 51, 6,
     ],
 };
 
@@ -4119,11 +4117,11 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_227: rt::PackedValueRows = rt::PackedValue
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     numbers: &POPULATE_FLUENTTHEME_XAML_UNIT_1_NUMBERS,
     records: &[
-        5864, 18, 74, 40, 11,
-        5882, 19, 75, 41, 6,
-        5901, 20, 76, 42, 10,
-        5921, 26, 77, 48, 3,
-        5947, 30, 80, 52, 24,
+        5864, 18, 73, 40, 11,
+        5882, 19, 74, 41, 6,
+        5901, 20, 75, 42, 10,
+        5921, 26, 76, 48, 3,
+        5947, 30, 79, 52, 24,
     ],
 };
 
@@ -4132,8 +4130,8 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_228: rt::PackedValueRows = rt::PackedValue
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     numbers: &POPULATE_FLUENTTHEME_XAML_UNIT_1_NUMBERS,
     records: &[
-        5977, 19, 83, 45, 9, 9, 9, 9,
-        5996, 19, 84, 45, 4, 4, 4, 4,
+        5977, 19, 82, 45, 9, 9, 9, 9,
+        5996, 19, 83, 45, 4, 4, 4, 4,
     ],
 };
 
@@ -4142,17 +4140,17 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_229: rt::PackedValueRows = rt::PackedValue
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     numbers: &POPULATE_FLUENTTHEME_XAML_UNIT_1_NUMBERS,
     records: &[
-        6015, 22, 96, 45, 8, 1, 8, 1,
-        6037, 36, 97, 59, 0, 0, 0, 0,
-        6073, 23, 98, 46, 25, 8, 25, 8,
+        6015, 22, 95, 45, 8, 1, 8, 1,
+        6037, 36, 96, 59, 0, 0, 0, 0,
+        6073, 23, 97, 46, 25, 8, 25, 8,
     ],
 };
 
 /// The numbers of a run of `FluentTheme.xaml`, added in order by `rt::add_double_resources` (#568).
 static POPULATE_FLUENTTHEME_XAML_ROWS_230: &[rt::ValueRow<f64>] = &[
-    rt::ValueRow { key: "TextControlThemeMinHeight", value: 32.0_f64, line: 99, position: 47 },
-    rt::ValueRow { key: "TextControlThemeMinWidth", value: 64.0_f64, line: 100, position: 46 },
-    rt::ValueRow { key: "FlyoutThemeMaxWidth", value: 456.0_f64, line: 101, position: 41 },
+    rt::ValueRow { key: "TextControlThemeMinHeight", value: 32.0_f64, line: 98, position: 47 },
+    rt::ValueRow { key: "TextControlThemeMinWidth", value: 64.0_f64, line: 99, position: 46 },
+    rt::ValueRow { key: "FlyoutThemeMaxWidth", value: 456.0_f64, line: 100, position: 41 },
 ];
 
 /// The thicknesses of a run of `FluentTheme.xaml`, packed, added in order by `rt::add_packed_thickness_resources` (#855).
@@ -4160,18 +4158,18 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_231: rt::PackedValueRows = rt::PackedValue
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     numbers: &POPULATE_FLUENTTHEME_XAML_UNIT_1_NUMBERS,
     records: &[
-        6096, 35, 102, 58, 8, 8, 8, 8,
-        6131, 29, 103, 52, 0, 0, 0, 0,
-        6160, 27, 104, 50, 8, 8, 8, 8,
-        6187, 25, 106, 48, 11, 26, 11, 11,
+        6096, 35, 101, 58, 8, 8, 8, 8,
+        6131, 29, 102, 52, 0, 0, 0, 0,
+        6160, 27, 103, 50, 8, 8, 8, 8,
+        6187, 25, 105, 48, 11, 26, 11, 11,
     ],
 };
 
 /// The numbers of a run of `FluentTheme.xaml`, added in order by `rt::add_double_resources` (#568).
 static POPULATE_FLUENTTHEME_XAML_ROWS_232: &[rt::ValueRow<f64>] = &[
-    rt::ValueRow { key: "FlyoutThemeMinWidth", value: 96.0_f64, line: 107, position: 41 },
-    rt::ValueRow { key: "FlyoutThemeMinHeight", value: 40.0_f64, line: 108, position: 42 },
-    rt::ValueRow { key: "FlyoutThemeMaxHeight", value: 758.0_f64, line: 109, position: 42 },
+    rt::ValueRow { key: "FlyoutThemeMinWidth", value: 96.0_f64, line: 106, position: 41 },
+    rt::ValueRow { key: "FlyoutThemeMinHeight", value: 40.0_f64, line: 107, position: 42 },
+    rt::ValueRow { key: "FlyoutThemeMaxHeight", value: 758.0_f64, line: 108, position: 42 },
 ];
 
 /// The thicknesses of a run of `FluentTheme.xaml`, packed, added in order by `rt::add_packed_thickness_resources` (#855).
@@ -4179,9 +4177,9 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_233: rt::PackedValueRows = rt::PackedValue
     strings: POPULATE_FLUENTTHEME_XAML_UNIT_1_STRINGS,
     numbers: &POPULATE_FLUENTTHEME_XAML_UNIT_1_NUMBERS,
     records: &[
-        6212, 24, 112, 47, 8, 8, 8, 8,
-        6236, 24, 115, 47, 8, 10, 8, 10,
-        6260, 18, 118, 41, 11, 8, 11, 8,
+        6212, 24, 111, 47, 8, 8, 8, 8,
+        6236, 24, 114, 47, 8, 10, 8, 10,
+        6260, 18, 117, 41, 11, 8, 11, 8,
     ],
 };
 
@@ -4227,154 +4225,154 @@ static POPULATE_FLUENTTHEME_XAML_ROWS_234: rt::PackedValueRows = rt::PackedValue
     ],
 };
 
-/// Builds the deferred content at `FluentTheme.xaml(22,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(21,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &POPULATE_FLUENTTHEME_XAML_DOCUMENT);
     let service_provider_0 = ::ferroui_markup_xaml::xaml_il::runtime::XamlIlRuntimeHelpers::__markup_CreateRootServiceProviderV3_7(::core::option::Option::Some(rt::service_provider(&context)));
-    let value_0 = build_densitystyles_compact_xaml(rt::cast(service_provider_0.clone(), 22, 46)?)?;
+    let value_0 = build_densitystyles_compact_xaml(rt::cast(service_provider_0.clone(), 21, 46)?)?;
     ::core::result::Result::Ok(rt::to_value(value_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(207,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(206,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_61(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(207,8) SolidColorBrush
+    // FluentTheme.xaml(206,8) SolidColorBrush
     let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
     context.push_parent(rt::to_value(solid_color_brush_0.clone()));
-    // FluentTheme.xaml(207,77) Color
-    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 207, 77)?;
-    // FluentTheme.xaml(207,8) Opacity
+    // FluentTheme.xaml(206,77) Color
+    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 206, 77)?;
+    // FluentTheme.xaml(206,8) Opacity
     solid_color_brush_0.set_value(::ferroui_base::media::Brush::opacity_property(), 0.7_f64);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(209,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(208,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_62(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(209,8) SolidColorBrush
+    // FluentTheme.xaml(208,8) SolidColorBrush
     let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
     context.push_parent(rt::to_value(solid_color_brush_0.clone()));
-    // FluentTheme.xaml(209,76) Color
-    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 209, 76)?;
-    // FluentTheme.xaml(209,8) Opacity
+    // FluentTheme.xaml(208,76) Color
+    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 208, 76)?;
+    // FluentTheme.xaml(208,8) Opacity
     solid_color_brush_0.set_value(::ferroui_base::media::Brush::opacity_property(), 0.4_f64);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(211,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(210,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_63(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(211,8) SolidColorBrush
+    // FluentTheme.xaml(210,8) SolidColorBrush
     let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
     context.push_parent(rt::to_value(solid_color_brush_0.clone()));
-    // FluentTheme.xaml(212,24) Color
-    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 212, 24)?;
-    // FluentTheme.xaml(211,8) Opacity
+    // FluentTheme.xaml(211,24) Color
+    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 211, 24)?;
+    // FluentTheme.xaml(210,8) Opacity
     solid_color_brush_0.set_value(::ferroui_base::media::Brush::opacity_property(), 0.6_f64);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(225,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(224,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_73(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(225,8) SolidColorBrush
+    // FluentTheme.xaml(224,8) SolidColorBrush
     let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
     context.push_parent(rt::to_value(solid_color_brush_0.clone()));
-    // FluentTheme.xaml(225,74) Color
-    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 225, 74)?;
-    // FluentTheme.xaml(225,8) Opacity
+    // FluentTheme.xaml(224,74) Color
+    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 224, 74)?;
+    // FluentTheme.xaml(224,8) Opacity
     solid_color_brush_0.set_value(::ferroui_base::media::Brush::opacity_property(), 0.7_f64);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(227,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(226,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_74(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(227,8) SolidColorBrush
+    // FluentTheme.xaml(226,8) SolidColorBrush
     let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
     context.push_parent(rt::to_value(solid_color_brush_0.clone()));
-    // FluentTheme.xaml(227,73) Color
-    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 227, 73)?;
-    // FluentTheme.xaml(227,8) Opacity
+    // FluentTheme.xaml(226,73) Color
+    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 226, 73)?;
+    // FluentTheme.xaml(226,8) Opacity
     solid_color_brush_0.set_value(::ferroui_base::media::Brush::opacity_property(), 0.4_f64);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(229,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(228,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_75(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(229,8) SolidColorBrush
+    // FluentTheme.xaml(228,8) SolidColorBrush
     let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
     context.push_parent(rt::to_value(solid_color_brush_0.clone()));
-    // FluentTheme.xaml(229,76) Color
-    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 229, 76)?;
-    // FluentTheme.xaml(229,8) Opacity
+    // FluentTheme.xaml(228,76) Color
+    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 228, 76)?;
+    // FluentTheme.xaml(228,8) Opacity
     solid_color_brush_0.set_value(::ferroui_base::media::Brush::opacity_property(), 0.6_f64);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(257,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(256,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_97(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(257,8) SolidColorBrush
+    // FluentTheme.xaml(256,8) SolidColorBrush
     let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
-    // FluentTheme.xaml(257,8) Color
+    // FluentTheme.xaml(256,8) Color
     let value_0 = ::ferroui_base::media::Color::__markup_FromUInt32_2(4278190080_u32);
     solid_color_brush_0.set_value(::ferroui_base::media::SolidColorBrush::color_property(), ::core::clone::Clone::clone(&value_0));
-    // FluentTheme.xaml(257,8) Opacity
+    // FluentTheme.xaml(256,8) Opacity
     solid_color_brush_0.set_value(::ferroui_base::media::Brush::opacity_property(), 0.14_f64);
     ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(264,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(263,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_101(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(264,8) SolidColorBrush
+    // FluentTheme.xaml(263,8) SolidColorBrush
     let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
     context.push_parent(rt::to_value(solid_color_brush_0.clone()));
-    // FluentTheme.xaml(265,24) Color
-    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 265, 24)?;
-    // FluentTheme.xaml(264,8) Opacity
+    // FluentTheme.xaml(264,24) Color
+    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 264, 24)?;
+    // FluentTheme.xaml(263,8) Opacity
     solid_color_brush_0.set_value(::ferroui_base::media::Brush::opacity_property(), 0.6_f64);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(266,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(265,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_102(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(266,8) SolidColorBrush
+    // FluentTheme.xaml(265,8) SolidColorBrush
     let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
     context.push_parent(rt::to_value(solid_color_brush_0.clone()));
-    // FluentTheme.xaml(267,24) Color
-    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 267, 24)?;
-    // FluentTheme.xaml(266,8) Opacity
+    // FluentTheme.xaml(266,24) Color
+    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 266, 24)?;
+    // FluentTheme.xaml(265,8) Opacity
     solid_color_brush_0.set_value(::ferroui_base::media::Brush::opacity_property(), 0.8_f64);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
@@ -4549,144 +4547,144 @@ fn populate_fluenttheme_xaml_deferred_670(
     ::core::result::Result::Ok(rt::to_value(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32)))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(368,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(367,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_742(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(368,8) SolidColorBrush
+    // FluentTheme.xaml(367,8) SolidColorBrush
     let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
     context.push_parent(rt::to_value(solid_color_brush_0.clone()));
-    // FluentTheme.xaml(368,77) Color
-    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 368, 77)?;
-    // FluentTheme.xaml(368,8) Opacity
+    // FluentTheme.xaml(367,77) Color
+    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 367, 77)?;
+    // FluentTheme.xaml(367,8) Opacity
     solid_color_brush_0.set_value(::ferroui_base::media::Brush::opacity_property(), 0.9_f64);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(370,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(369,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_743(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(370,8) SolidColorBrush
+    // FluentTheme.xaml(369,8) SolidColorBrush
     let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
     context.push_parent(rt::to_value(solid_color_brush_0.clone()));
-    // FluentTheme.xaml(370,76) Color
-    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 370, 76)?;
-    // FluentTheme.xaml(370,8) Opacity
+    // FluentTheme.xaml(369,76) Color
+    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 369, 76)?;
+    // FluentTheme.xaml(369,8) Opacity
     solid_color_brush_0.set_value(::ferroui_base::media::Brush::opacity_property(), 0.6_f64);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(372,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(371,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_744(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(372,8) SolidColorBrush
+    // FluentTheme.xaml(371,8) SolidColorBrush
     let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
     context.push_parent(rt::to_value(solid_color_brush_0.clone()));
-    // FluentTheme.xaml(373,24) Color
-    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 373, 24)?;
-    // FluentTheme.xaml(372,8) Opacity
+    // FluentTheme.xaml(372,24) Color
+    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 372, 24)?;
+    // FluentTheme.xaml(371,8) Opacity
     solid_color_brush_0.set_value(::ferroui_base::media::Brush::opacity_property(), 0.8_f64);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(386,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(385,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_754(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(386,8) SolidColorBrush
+    // FluentTheme.xaml(385,8) SolidColorBrush
     let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
     context.push_parent(rt::to_value(solid_color_brush_0.clone()));
-    // FluentTheme.xaml(386,74) Color
-    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 386, 74)?;
-    // FluentTheme.xaml(386,8) Opacity
+    // FluentTheme.xaml(385,74) Color
+    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 385, 74)?;
+    // FluentTheme.xaml(385,8) Opacity
     solid_color_brush_0.set_value(::ferroui_base::media::Brush::opacity_property(), 0.9_f64);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(388,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(387,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_755(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(388,8) SolidColorBrush
+    // FluentTheme.xaml(387,8) SolidColorBrush
     let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
     context.push_parent(rt::to_value(solid_color_brush_0.clone()));
-    // FluentTheme.xaml(388,73) Color
-    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 388, 73)?;
-    // FluentTheme.xaml(388,8) Opacity
+    // FluentTheme.xaml(387,73) Color
+    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 387, 73)?;
+    // FluentTheme.xaml(387,8) Opacity
     solid_color_brush_0.set_value(::ferroui_base::media::Brush::opacity_property(), 0.6_f64);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(390,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(389,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_756(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(390,8) SolidColorBrush
+    // FluentTheme.xaml(389,8) SolidColorBrush
     let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
     context.push_parent(rt::to_value(solid_color_brush_0.clone()));
-    // FluentTheme.xaml(390,76) Color
-    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 390, 76)?;
-    // FluentTheme.xaml(390,8) Opacity
+    // FluentTheme.xaml(389,76) Color
+    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 389, 76)?;
+    // FluentTheme.xaml(389,8) Opacity
     solid_color_brush_0.set_value(::ferroui_base::media::Brush::opacity_property(), 0.8_f64);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(418,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(417,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_778(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(418,8) SolidColorBrush
+    // FluentTheme.xaml(417,8) SolidColorBrush
     let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
-    // FluentTheme.xaml(418,8) Color
+    // FluentTheme.xaml(417,8) Color
     let value_0 = ::ferroui_base::media::Color::__markup_FromUInt32_2(4278190080_u32);
     solid_color_brush_0.set_value(::ferroui_base::media::SolidColorBrush::color_property(), ::core::clone::Clone::clone(&value_0));
-    // FluentTheme.xaml(418,8) Opacity
+    // FluentTheme.xaml(417,8) Opacity
     solid_color_brush_0.set_value(::ferroui_base::media::Brush::opacity_property(), 0.36_f64);
     ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(425,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(424,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_782(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(425,8) SolidColorBrush
+    // FluentTheme.xaml(424,8) SolidColorBrush
     let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
     context.push_parent(rt::to_value(solid_color_brush_0.clone()));
-    // FluentTheme.xaml(426,24) Color
-    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 426, 24)?;
-    // FluentTheme.xaml(425,8) Opacity
+    // FluentTheme.xaml(425,24) Color
+    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 425, 24)?;
+    // FluentTheme.xaml(424,8) Opacity
     solid_color_brush_0.set_value(::ferroui_base::media::Brush::opacity_property(), 0.6_f64);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(427,8)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(426,8)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_783(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    // FluentTheme.xaml(427,8) SolidColorBrush
+    // FluentTheme.xaml(426,8) SolidColorBrush
     let solid_color_brush_0 = ::ferroui_base::media::SolidColorBrush::new();
     context.push_parent(rt::to_value(solid_color_brush_0.clone()));
-    // FluentTheme.xaml(428,24) Color
-    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 428, 24)?;
-    // FluentTheme.xaml(427,8) Opacity
+    // FluentTheme.xaml(427,24) Color
+    rt::bind_dynamic_resource(&context, solid_color_brush_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::SolidColorBrush::color_property(), "SystemAccentColor", 427, 24)?;
+    // FluentTheme.xaml(426,8) Opacity
     solid_color_brush_0.set_value(::ferroui_base::media::Brush::opacity_property(), 0.8_f64);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(solid_color_brush_0.clone()))
@@ -4921,7 +4919,7 @@ fn populate_fluenttheme_xaml_deferred_1351(
     ::core::result::Result::Ok(rt::to_value(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32)))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(6,53)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(5,53)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_1363(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
@@ -4929,64 +4927,64 @@ fn populate_fluenttheme_xaml_deferred_1363(
     ::core::result::Result::Ok(rt::to_value(::ferroui_base::media::FontFamily::__markup_new_1(context.base_uri(), ::std::string::String::from("fonts:Inter#Inter, $Default"))))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(87,71)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(86,71)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_1365(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    let value_0 = rt::invoked(::ferroui_base::media::transformation::TransformOperations::__markup_parse(::std::string::String::from("scaleX(0.125) translateX(-2px)")), 87, 71)?;
+    let value_0 = rt::invoked(::ferroui_base::media::transformation::TransformOperations::__markup_parse(::std::string::String::from("scaleX(0.125) translateX(-2px)")), 86, 71)?;
     ::core::result::Result::Ok(rt::to_value(value_0))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(88,73)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(87,73)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_1366(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
-    let value_0 = rt::invoked(::ferroui_base::media::transformation::TransformOperations::__markup_parse(::std::string::String::from("scaleY(0.125) translateY(-2px)")), 88, 73)?;
+    let value_0 = rt::invoked(::ferroui_base::media::transformation::TransformOperations::__markup_parse(::std::string::String::from("scaleY(0.125) translateY(-2px)")), 87, 73)?;
     ::core::result::Result::Ok(rt::to_value(value_0))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(90,4)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(89,4)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_1367(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
     let corner_radius_filter_converter_0 = ::ferroui_controls::converters::CornerRadiusFilterConverter::__markup_new_0();
-    // FluentTheme.xaml(90,4) Filter
+    // FluentTheme.xaml(89,4) Filter
     ::ferroui_controls::converters::CornerRadiusFilterConverter::__markup_set_Filter(&corner_radius_filter_converter_0, ::ferroui_controls::converters::Corners::__markup_flags(3_i64));
     ::core::result::Result::Ok(rt::to_value(corner_radius_filter_converter_0))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(91,4)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(90,4)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_1368(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
     let corner_radius_filter_converter_0 = ::ferroui_controls::converters::CornerRadiusFilterConverter::__markup_new_0();
-    // FluentTheme.xaml(91,4) Filter
+    // FluentTheme.xaml(90,4) Filter
     ::ferroui_controls::converters::CornerRadiusFilterConverter::__markup_set_Filter(&corner_radius_filter_converter_0, ::ferroui_controls::converters::Corners::__markup_flags(10_i64));
     ::core::result::Result::Ok(rt::to_value(corner_radius_filter_converter_0))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(92,4)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(91,4)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_1369(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
     let corner_radius_filter_converter_0 = ::ferroui_controls::converters::CornerRadiusFilterConverter::__markup_new_0();
-    // FluentTheme.xaml(92,4) Filter
+    // FluentTheme.xaml(91,4) Filter
     ::ferroui_controls::converters::CornerRadiusFilterConverter::__markup_set_Filter(&corner_radius_filter_converter_0, ::ferroui_controls::converters::Corners::__markup_flags(12_i64));
     ::core::result::Result::Ok(rt::to_value(corner_radius_filter_converter_0))
 }
 
-/// Builds the deferred content at `FluentTheme.xaml(93,4)` (a template or a deferred resource).
+/// Builds the deferred content at `FluentTheme.xaml(92,4)` (a template or a deferred resource).
 fn populate_fluenttheme_xaml_deferred_1370(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
     let corner_radius_filter_converter_0 = ::ferroui_controls::converters::CornerRadiusFilterConverter::__markup_new_0();
-    // FluentTheme.xaml(93,4) Filter
+    // FluentTheme.xaml(92,4) Filter
     ::ferroui_controls::converters::CornerRadiusFilterConverter::__markup_set_Filter(&corner_radius_filter_converter_0, ::ferroui_controls::converters::Corners::__markup_flags(5_i64));
     ::core::result::Result::Ok(rt::to_value(corner_radius_filter_converter_0))
 }
@@ -5001,48 +4999,19 @@ const BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_0: rt::XmlNamespaceTable
 /// A lexical XML namespace scope used by `Controls/FluentControls.xaml`.
 const BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1: rt::XmlNamespaceTable = &[
     ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Fluent", &[])]),
-    ("converters", &[("FerroUI.Controls.Converters", "", &[])]),
+    ("sys", &[("System", "System.Runtime", &[])]),
     ("x", &[]),
 ];
 
 /// A lexical XML namespace scope used by `Controls/FluentControls.xaml`.
 const BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2: rt::XmlNamespaceTable = &[
     ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Fluent", &[])]),
-    ("sys", &[("System", "System.Runtime", &[])]),
+    ("sys", &[("System", "", &[])]),
     ("x", &[]),
 ];
 
 /// A lexical XML namespace scope used by `Controls/FluentControls.xaml`.
 const BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_3: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Fluent", &[])]),
-    ("converters", &[("FerroUI.Controls.Converters", "", &[])]),
-    ("sys", &[("System", "", &[])]),
-    ("x", &[]),
-];
-
-/// A lexical XML namespace scope used by `Controls/FluentControls.xaml`.
-const BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Fluent", &[])]),
-    ("sys", &[("System", "", &[])]),
-    ("x", &[]),
-];
-
-/// A lexical XML namespace scope used by `Controls/FluentControls.xaml`.
-const BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_5: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Fluent", &[])]),
-    ("converters", &[("FerroUI.Controls.Converters", "FerroUI.Controls", &[])]),
-    ("x", &[]),
-];
-
-/// A lexical XML namespace scope used by `Controls/FluentControls.xaml`.
-const BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_6: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Fluent", &[])]),
-    ("conv", &[("FerroUI.Controls.Converters", "", &[])]),
-    ("x", &[]),
-];
-
-/// A lexical XML namespace scope used by `Controls/FluentControls.xaml`.
-const BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_7: rt::XmlNamespaceTable = &[
     ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Fluent", &[])]),
     ("collections", &[("System.Collections", "", &[])]),
     ("sys", &[("System", "", &[])]),
@@ -5050,10 +5019,8 @@ const BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_7: rt::XmlNamespaceTable
 ];
 
 /// A lexical XML namespace scope used by `Controls/FluentControls.xaml`.
-const BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_8: rt::XmlNamespaceTable = &[
+const BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4: rt::XmlNamespaceTable = &[
     ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Fluent", &[])]),
-    ("converters", &[("FerroUI.Controls.Converters", "FerroUI.Controls", &[])]),
-    ("dialogs", &[("FerroUI.Dialogs", "", &[])]),
     ("internal", &[("FerroUI.Dialogs.Internal", "", &[])]),
     ("x", &[]),
 ];
@@ -5083,33 +5050,15 @@ pub fn build_controls_fluentcontrols_xaml(
     let namespace_scope_0 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_0);
     rt::apply_theme_unit(active_theme_units(), 14, 0, &context, &resource_dictionary_0)?;
     ::core::mem::drop(namespace_scope_0);
-    rt::apply_theme_region(active_theme_units(), &[(16, 0), (17, 0), (19, 0), (21, 0), (25, 0), (27, 0), (28, 0), (29, 0)], &context, &resource_dictionary_0)?;
+    rt::apply_theme_region(active_theme_units(), &[(16, 0), (17, 0), (19, 0), (21, 0), (25, 0), (27, 0), (28, 0), (29, 0), (31, 0), (35, 0)], &context, &resource_dictionary_0)?;
     let namespace_scope_1 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1);
-    rt::apply_theme_unit(active_theme_units(), 31, 0, &context, &resource_dictionary_0)?;
-    ::core::mem::drop(namespace_scope_1);
-    rt::apply_theme_unit(active_theme_units(), 35, 0, &context, &resource_dictionary_0)?;
-    let namespace_scope_2 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2);
     rt::apply_theme_unit(active_theme_units(), 36, 0, &context, &resource_dictionary_0)?;
+    ::core::mem::drop(namespace_scope_1);
+    rt::apply_theme_region(active_theme_units(), &[(37, 0), (38, 0), (39, 0), (40, 0), (41, 0), (42, 0), (44, 0), (46, 0), (47, 0), (56, 0), (59, 0), (62, 0), (63, 0), (65, 0), (0, 0), (68, 0), (0, 1), (78, 0), (0, 2), (79, 0), (0, 3), (5, 0), (8, 0), (9, 0), (10, 0), (11, 0), (12, 0), (13, 0)], &context, &resource_dictionary_0)?;
+    let namespace_scope_2 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2);
+    rt::apply_theme_region(active_theme_units(), &[(15, 0), (18, 0), (20, 0)], &context, &resource_dictionary_0)?;
     ::core::mem::drop(namespace_scope_2);
-    rt::apply_theme_region(active_theme_units(), &[(37, 0), (38, 0), (39, 0), (40, 0), (41, 0), (42, 0), (44, 0), (46, 0), (47, 0), (56, 0), (59, 0), (62, 0), (63, 0), (65, 0), (0, 0), (68, 0), (0, 1), (78, 0), (0, 2), (79, 0), (0, 3), (5, 0), (8, 0), (9, 0), (10, 0), (11, 0), (12, 0)], &context, &resource_dictionary_0)?;
-    let namespace_scope_3 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1);
-    rt::apply_theme_unit(active_theme_units(), 13, 0, &context, &resource_dictionary_0)?;
-    ::core::mem::drop(namespace_scope_3);
-    let namespace_scope_4 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_3);
-    rt::apply_theme_unit(active_theme_units(), 15, 0, &context, &resource_dictionary_0)?;
-    ::core::mem::drop(namespace_scope_4);
-    let namespace_scope_5 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4);
-    rt::apply_theme_region(active_theme_units(), &[(18, 0), (20, 0)], &context, &resource_dictionary_0)?;
-    ::core::mem::drop(namespace_scope_5);
-    rt::apply_theme_region(active_theme_units(), &[(22, 0), (23, 0)], &context, &resource_dictionary_0)?;
-    let namespace_scope_6 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_5);
-    rt::apply_theme_unit(active_theme_units(), 24, 0, &context, &resource_dictionary_0)?;
-    ::core::mem::drop(namespace_scope_6);
-    rt::apply_theme_region(active_theme_units(), &[(26, 0), (30, 0), (32, 0)], &context, &resource_dictionary_0)?;
-    let namespace_scope_7 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_6);
-    rt::apply_theme_unit(active_theme_units(), 33, 0, &context, &resource_dictionary_0)?;
-    ::core::mem::drop(namespace_scope_7);
-    rt::apply_theme_unit(active_theme_units(), 34, 0, &context, &resource_dictionary_0)?;
+    rt::apply_theme_region(active_theme_units(), &[(22, 0), (23, 0), (24, 0), (26, 0), (30, 0), (32, 0), (33, 0), (34, 0)], &context, &resource_dictionary_0)?;
     // Controls/FluentControls.xaml(264,6) ThemeDictionaries
     let theme_dictionaries_collection_0 = ::ferroui_base::controls::ResourceDictionary::__markup_get_ThemeDictionaries(&resource_dictionary_0);
     let value_0 = ::ferroui_base::styling::ThemeVariant::__markup_static_get_Light();
@@ -5155,39 +5104,33 @@ pub fn build_controls_fluentcontrols_xaml(
     <dyn ::ferroui_base::controls::IThemeVariantProvider>::__markup_set_Key(&rt::cast(resource_dictionary_3.clone(), 322, 6)?, rt::cast(::core::clone::Clone::clone(&value_5), 322, 6)?);
     rt::apply_theme_unit(active_theme_units(), 43, 2, &context, &resource_dictionary_3)?;
     rt::invoked(<::ferroui_base::collections::FerroDictionary<::ferroui_base::styling::ThemeVariant,::std::rc::Rc<dyn ::ferroui_base::controls::IThemeVariantProvider>>>::__markup_Add_0(&theme_dictionaries_collection_2, ::core::clone::Clone::clone(&value_4), rt::cast(resource_dictionary_3.clone(), 322, 6)?), 322, 6)?;
-    rt::apply_theme_region(active_theme_units(), &[(43, 3), (45, 0)], &context, &resource_dictionary_0)?;
-    let namespace_scope_8 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1);
-    rt::apply_theme_unit(active_theme_units(), 48, 0, &context, &resource_dictionary_0)?;
+    rt::apply_theme_region(active_theme_units(), &[(43, 3), (45, 0), (48, 0)], &context, &resource_dictionary_0)?;
+    let namespace_scope_3 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2);
+    rt::apply_theme_unit(active_theme_units(), 49, 0, &context, &resource_dictionary_0)?;
+    ::core::mem::drop(namespace_scope_3);
+    rt::apply_theme_region(active_theme_units(), &[(50, 0), (51, 0), (52, 0), (53, 0), (54, 0), (55, 0), (57, 0), (58, 0), (60, 0)], &context, &resource_dictionary_0)?;
+    let namespace_scope_4 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2);
+    rt::apply_theme_unit(active_theme_units(), 61, 0, &context, &resource_dictionary_0)?;
+    ::core::mem::drop(namespace_scope_4);
+    rt::apply_theme_region(active_theme_units(), &[(64, 0), (66, 0)], &context, &resource_dictionary_0)?;
+    let namespace_scope_5 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2);
+    rt::apply_theme_unit(active_theme_units(), 67, 0, &context, &resource_dictionary_0)?;
+    ::core::mem::drop(namespace_scope_5);
+    rt::apply_theme_unit(active_theme_units(), 69, 0, &context, &resource_dictionary_0)?;
+    let namespace_scope_6 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_3);
+    rt::apply_theme_unit(active_theme_units(), 70, 0, &context, &resource_dictionary_0)?;
+    ::core::mem::drop(namespace_scope_6);
+    rt::apply_theme_unit(active_theme_units(), 71, 0, &context, &resource_dictionary_0)?;
+    let namespace_scope_7 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2);
+    rt::apply_theme_region(active_theme_units(), &[(72, 0), (73, 0)], &context, &resource_dictionary_0)?;
+    ::core::mem::drop(namespace_scope_7);
+    rt::apply_theme_unit(active_theme_units(), 74, 0, &context, &resource_dictionary_0)?;
+    let namespace_scope_8 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2);
+    rt::apply_theme_unit(active_theme_units(), 75, 0, &context, &resource_dictionary_0)?;
     ::core::mem::drop(namespace_scope_8);
     let namespace_scope_9 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4);
-    rt::apply_theme_unit(active_theme_units(), 49, 0, &context, &resource_dictionary_0)?;
-    ::core::mem::drop(namespace_scope_9);
-    rt::apply_theme_region(active_theme_units(), &[(50, 0), (51, 0), (52, 0), (53, 0), (54, 0), (55, 0), (57, 0), (58, 0), (60, 0)], &context, &resource_dictionary_0)?;
-    let namespace_scope_10 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4);
-    rt::apply_theme_unit(active_theme_units(), 61, 0, &context, &resource_dictionary_0)?;
-    ::core::mem::drop(namespace_scope_10);
-    let namespace_scope_11 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1);
-    rt::apply_theme_unit(active_theme_units(), 64, 0, &context, &resource_dictionary_0)?;
-    ::core::mem::drop(namespace_scope_11);
-    rt::apply_theme_unit(active_theme_units(), 66, 0, &context, &resource_dictionary_0)?;
-    let namespace_scope_12 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4);
-    rt::apply_theme_unit(active_theme_units(), 67, 0, &context, &resource_dictionary_0)?;
-    ::core::mem::drop(namespace_scope_12);
-    rt::apply_theme_unit(active_theme_units(), 69, 0, &context, &resource_dictionary_0)?;
-    let namespace_scope_13 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_7);
-    rt::apply_theme_unit(active_theme_units(), 70, 0, &context, &resource_dictionary_0)?;
-    ::core::mem::drop(namespace_scope_13);
-    rt::apply_theme_unit(active_theme_units(), 71, 0, &context, &resource_dictionary_0)?;
-    let namespace_scope_14 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4);
-    rt::apply_theme_region(active_theme_units(), &[(72, 0), (73, 0)], &context, &resource_dictionary_0)?;
-    ::core::mem::drop(namespace_scope_14);
-    rt::apply_theme_unit(active_theme_units(), 74, 0, &context, &resource_dictionary_0)?;
-    let namespace_scope_15 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4);
-    rt::apply_theme_unit(active_theme_units(), 75, 0, &context, &resource_dictionary_0)?;
-    ::core::mem::drop(namespace_scope_15);
-    let namespace_scope_16 = rt::push_namespace_scope(&context, BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_8);
     rt::apply_theme_unit(active_theme_units(), 76, 0, &context, &resource_dictionary_0)?;
-    ::core::mem::drop(namespace_scope_16);
+    ::core::mem::drop(namespace_scope_9);
     rt::apply_theme_region(active_theme_units(), &[(77, 0), (80, 0)], &context, &resource_dictionary_0)?;
     context.pop_parent();
     rt::invoked(::ferroui_base::styling::Styles::__markup_set_Resources(&styles_0, rt::cast(resource_dictionary_0.clone(), 7, 10)?), 7, 10)?;
@@ -5359,8 +5302,8 @@ fn build_controls_fluentcontrols_xaml_unit_12(
 ) -> ::core::result::Result<(), ::ferroui_markup_xaml::XamlLoadError> {
     let context = ::core::clone::Clone::clone(context);
     let resource_dictionary_0 = ::core::clone::Clone::clone(dictionary);
-    // Controls/FluentControls.xaml(22,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "FluentMenuScrollViewer", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_26, 22, 4)?;
+    // Controls/FluentControls.xaml(21,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "FluentMenuScrollViewer", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_26, 21, 4)?;
     ::core::result::Result::Ok(())
 }
 
@@ -5842,11 +5785,11 @@ fn build_controls_fluentcontrols_xaml_unit_42(
 ) -> ::core::result::Result<(), ::ferroui_markup_xaml::XamlLoadError> {
     let context = ::core::clone::Clone::clone(context);
     let resource_dictionary_0 = ::core::clone::Clone::clone(dictionary);
-    // Controls/FluentControls.xaml(26,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "StringFormatConverter", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_132, 26, 4)?;
-    // Controls/FluentControls.xaml(28,4) Content (resource)
-    let deferred_74 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_133, 28, 4)?;
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_74) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 28, 4)?;
+    // Controls/FluentControls.xaml(25,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "StringFormatConverter", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_132, 25, 4)?;
+    // Controls/FluentControls.xaml(27,4) Content (resource)
+    let deferred_74 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_133, 27, 4)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_74) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 27, 4)?;
     ::core::result::Result::Ok(())
 }
 
@@ -5857,19 +5800,19 @@ fn build_controls_fluentcontrols_xaml_unit_43(
 ) -> ::core::result::Result<(), ::ferroui_markup_xaml::XamlLoadError> {
     let context = ::core::clone::Clone::clone(context);
     let resource_dictionary_0 = ::core::clone::Clone::clone(dictionary);
+    // Controls/FluentControls.xaml(38,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "ButtonSpinnerLeftThickness", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_135, 38, 4)?;
     // Controls/FluentControls.xaml(39,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "ButtonSpinnerLeftThickness", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_135, 39, 4)?;
-    // Controls/FluentControls.xaml(40,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "ButtonSpinnerRightThickness", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_136, 40, 4)?;
+    rt::add_deferred_resource(&resource_dictionary_0, "ButtonSpinnerRightThickness", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_136, 39, 4)?;
+    // Controls/FluentControls.xaml(40,59) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "ButtonSpinnerIncreaseButtonIcon", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_137, 40, 59)?;
     // Controls/FluentControls.xaml(41,59) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "ButtonSpinnerIncreaseButtonIcon", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_137, 41, 59)?;
-    // Controls/FluentControls.xaml(42,59) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "ButtonSpinnerDecreaseButtonIcon", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_138, 42, 59)?;
-    // Controls/FluentControls.xaml(44,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "FluentButtonSpinnerRepeatButton", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_139, 44, 4)?;
-    // Controls/FluentControls.xaml(73,4) Content (resource)
-    let deferred_80 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_141, 73, 4)?;
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::ButtonSpinner as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_80) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 73, 4)?;
+    rt::add_deferred_resource(&resource_dictionary_0, "ButtonSpinnerDecreaseButtonIcon", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_138, 41, 59)?;
+    // Controls/FluentControls.xaml(43,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "FluentButtonSpinnerRepeatButton", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_139, 43, 4)?;
+    // Controls/FluentControls.xaml(72,4) Content (resource)
+    let deferred_80 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_141, 72, 4)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::ButtonSpinner as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_80) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 72, 4)?;
     ::core::result::Result::Ok(())
 }
 
@@ -5944,11 +5887,11 @@ fn build_controls_fluentcontrols_xaml_unit_48(
 ) -> ::core::result::Result<(), ::ferroui_markup_xaml::XamlLoadError> {
     let context = ::core::clone::Clone::clone(context);
     let resource_dictionary_0 = ::core::clone::Clone::clone(dictionary);
-    // Controls/FluentControls.xaml(10,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "BorderGapMaskConverter", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_157, 10, 4)?;
-    // Controls/FluentControls.xaml(12,4) Content (resource)
-    let deferred_89 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_158, 12, 4)?;
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::GroupBox as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_89) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 12, 4)?;
+    // Controls/FluentControls.xaml(9,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "BorderGapMaskConverter", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_157, 9, 4)?;
+    // Controls/FluentControls.xaml(11,4) Content (resource)
+    let deferred_89 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_158, 11, 4)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::GroupBox as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_89) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 11, 4)?;
     ::core::result::Result::Ok(())
 }
 
@@ -6006,21 +5949,21 @@ fn build_controls_fluentcontrols_xaml_unit_52(
 ) -> ::core::result::Result<(), ::ferroui_markup_xaml::XamlLoadError> {
     let context = ::core::clone::Clone::clone(context);
     let resource_dictionary_0 = ::core::clone::Clone::clone(dictionary);
-    // Controls/FluentControls.xaml(52,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "KeyGestureConverter", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_168, 52, 4)?;
-    // Controls/FluentControls.xaml(53,60) Content (resource)
-    rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&rt::cast(resource_dictionary_0.clone(), 53, 60)?, rt::string_object("MenuFlyoutSubItemPopupHorizontalOffset"), rt::to_object(-4.0_f64)), 53, 60)?;
-    // Controls/FluentControls.xaml(54,46) Content (resource)
+    // Controls/FluentControls.xaml(51,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "KeyGestureConverter", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_168, 51, 4)?;
+    // Controls/FluentControls.xaml(52,60) Content (resource)
+    rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&rt::cast(resource_dictionary_0.clone(), 52, 60)?, rt::string_object("MenuFlyoutSubItemPopupHorizontalOffset"), rt::to_object(-4.0_f64)), 52, 60)?;
+    // Controls/FluentControls.xaml(53,46) Content (resource)
     rt::add_packed_thickness_resources(&resource_dictionary_0, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_ROWS_18)?;
-    // Controls/FluentControls.xaml(56,51) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "MenuItemChevronPathData", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_169, 56, 51)?;
-    // Controls/FluentControls.xaml(58,4) Content (resource)
-    let deferred_96 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_170, 58, 4)?;
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::MenuItem as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_96) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 58, 4)?;
-    // Controls/FluentControls.xaml(239,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "HorizontalMenuItem", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_175, 239, 4)?;
-    // Controls/FluentControls.xaml(244,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "FluentMenuItemIconTheme", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_176, 244, 4)?;
+    // Controls/FluentControls.xaml(55,51) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "MenuItemChevronPathData", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_169, 55, 51)?;
+    // Controls/FluentControls.xaml(57,4) Content (resource)
+    let deferred_96 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_170, 57, 4)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::MenuItem as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_96) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 57, 4)?;
+    // Controls/FluentControls.xaml(238,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "HorizontalMenuItem", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_175, 238, 4)?;
+    // Controls/FluentControls.xaml(243,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "FluentMenuItemIconTheme", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_176, 243, 4)?;
     ::core::result::Result::Ok(())
 }
 
@@ -6134,19 +6077,19 @@ fn build_controls_fluentcontrols_xaml_unit_59(
 ) -> ::core::result::Result<(), ::ferroui_markup_xaml::XamlLoadError> {
     let context = ::core::clone::Clone::clone(context);
     let resource_dictionary_0 = ::core::clone::Clone::clone(dictionary);
-    // Controls/FluentControls.xaml(34,50) Content (resource)
+    // Controls/FluentControls.xaml(33,50) Content (resource)
     rt::add_packed_double_resources(&resource_dictionary_0, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_ROWS_22)?;
+    // Controls/FluentControls.xaml(38,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "PrimaryButtonBorderMultiplier", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_287, 38, 4)?;
     // Controls/FluentControls.xaml(39,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "PrimaryButtonBorderMultiplier", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_287, 39, 4)?;
+    rt::add_deferred_resource(&resource_dictionary_0, "SecondaryButtonBorderMultiplier", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_288, 39, 4)?;
     // Controls/FluentControls.xaml(40,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "SecondaryButtonBorderMultiplier", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_288, 40, 4)?;
-    // Controls/FluentControls.xaml(41,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "SeparatorBorderMultiplier", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_289, 41, 4)?;
-    // Controls/FluentControls.xaml(43,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "FluentSplitButtonComponent", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_290, 43, 4)?;
-    // Controls/FluentControls.xaml(120,4) Content (resource)
-    let deferred_201 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_292, 120, 4)?;
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::SplitButton as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_201) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 120, 4)?;
+    rt::add_deferred_resource(&resource_dictionary_0, "SeparatorBorderMultiplier", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_289, 40, 4)?;
+    // Controls/FluentControls.xaml(42,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "FluentSplitButtonComponent", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_290, 42, 4)?;
+    // Controls/FluentControls.xaml(119,4) Content (resource)
+    let deferred_201 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_292, 119, 4)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::SplitButton as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_201) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 119, 4)?;
     ::core::result::Result::Ok(())
 }
 
@@ -6357,19 +6300,19 @@ fn build_controls_fluentcontrols_xaml_unit_71(
 ) -> ::core::result::Result<(), ::ferroui_markup_xaml::XamlLoadError> {
     let context = ::core::clone::Clone::clone(context);
     let resource_dictionary_0 = ::core::clone::Clone::clone(dictionary);
-    // Controls/FluentControls.xaml(23,40) Content (resource)
+    // Controls/FluentControls.xaml(22,40) Content (resource)
     rt::add_double_resources(&resource_dictionary_0, BUILD_CONTROLS_FLUENTCONTROLS_XAML_ROWS_26)?;
-    // Controls/FluentControls.xaml(25,62) Content (resource)
-    rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&rt::cast(resource_dictionary_0.clone(), 25, 62)?, rt::string_object("TreeViewItemExpandCollapseChevronMargin"), rt::to_object(::ferroui_base::Thickness::__markup_new_3(12.0_f64, 0.0_f64, 12.0_f64, 0.0_f64))), 25, 62)?;
-    // Controls/FluentControls.xaml(26,64) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "TreeViewItemCollapsedChevronPathData", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_336, 26, 64)?;
-    // Controls/FluentControls.xaml(27,63) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "TreeViewItemExpandedChevronPathData", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_337, 27, 63)?;
-    // Controls/FluentControls.xaml(29,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "FluentTreeViewExpandCollapseChevron", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_338, 29, 4)?;
-    // Controls/FluentControls.xaml(55,4) Content (resource)
-    let deferred_227 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_340, 55, 4)?;
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::TreeViewItem as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_227) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 55, 4)?;
+    // Controls/FluentControls.xaml(24,62) Content (resource)
+    rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&rt::cast(resource_dictionary_0.clone(), 24, 62)?, rt::string_object("TreeViewItemExpandCollapseChevronMargin"), rt::to_object(::ferroui_base::Thickness::__markup_new_3(12.0_f64, 0.0_f64, 12.0_f64, 0.0_f64))), 24, 62)?;
+    // Controls/FluentControls.xaml(25,64) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "TreeViewItemCollapsedChevronPathData", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_336, 25, 64)?;
+    // Controls/FluentControls.xaml(26,63) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "TreeViewItemExpandedChevronPathData", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_337, 26, 63)?;
+    // Controls/FluentControls.xaml(28,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "FluentTreeViewExpandCollapseChevron", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_338, 28, 4)?;
+    // Controls/FluentControls.xaml(54,4) Content (resource)
+    let deferred_227 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_340, 54, 4)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::TreeViewItem as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_227) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 54, 4)?;
     ::core::result::Result::Ok(())
 }
 
@@ -6569,17 +6512,17 @@ fn build_controls_fluentcontrols_xaml_unit_81(
 ) -> ::core::result::Result<(), ::ferroui_markup_xaml::XamlLoadError> {
     let context = ::core::clone::Clone::clone(context);
     let resource_dictionary_0 = ::core::clone::Clone::clone(dictionary);
-    // Controls/FluentControls.xaml(7,4) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "ManagedStorageFallback", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_390, 7, 4)?;
-    // Controls/FluentControls.xaml(8,61) Content (resource)
-    let value_9 = rt::invoked(::ferroui_base::media::BoxShadows::__markup_parse(::std::string::String::from("inset -6 0 3 -3 #20000000")), 8, 61)?;
-    rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&rt::cast(resource_dictionary_0.clone(), 8, 61)?, rt::string_object("ManagedFileChooserQuickLinksBoxShadow"), rt::to_object(::core::clone::Clone::clone(&value_9))), 8, 61)?;
-    // Controls/FluentControls.xaml(16,4) Content (resource)
-    let deferred_252 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_391, 16, 4)?;
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_dialogs::ManagedFileChooser as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_252) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 16, 4)?;
-    // Controls/FluentControls.xaml(351,4) Content (resource)
-    let deferred_253 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_402, 351, 4)?;
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_dialogs::ManagedFileChooserOverwritePrompt as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_253) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 351, 4)?;
+    // Controls/FluentControls.xaml(5,4) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "ManagedStorageFallback", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_390, 5, 4)?;
+    // Controls/FluentControls.xaml(6,61) Content (resource)
+    let value_9 = rt::invoked(::ferroui_base::media::BoxShadows::__markup_parse(::std::string::String::from("inset -6 0 3 -3 #20000000")), 6, 61)?;
+    rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&rt::cast(resource_dictionary_0.clone(), 6, 61)?, rt::string_object("ManagedFileChooserQuickLinksBoxShadow"), rt::to_object(::core::clone::Clone::clone(&value_9))), 6, 61)?;
+    // Controls/FluentControls.xaml(14,4) Content (resource)
+    let deferred_252 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_391, 14, 4)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_dialogs::ManagedFileChooser as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_252) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 14, 4)?;
+    // Controls/FluentControls.xaml(349,4) Content (resource)
+    let deferred_253 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_402, 349, 4)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_dialogs::ManagedFileChooserOverwritePrompt as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_253) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 349, 4)?;
     ::core::result::Result::Ok(())
 }
 
@@ -6808,8 +6751,8 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_ROWS_18: rt::PackedValueRows = rt::Pac
     strings: "MenuIconPresenterMarginMenuInputGestureTextMargin",
     numbers: &[0.0_f64, 12.0_f64, 24.0_f64],
     records: &[
-        0, 23, 54, 46, 0, 0, 1, 0,
-        23, 26, 55, 49, 2, 0, 0, 0,
+        0, 23, 53, 46, 0, 0, 1, 0,
+        23, 26, 54, 49, 2, 0, 0, 0,
     ],
 };
 
@@ -6926,10 +6869,10 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_ROWS_22: rt::PackedValueRows = rt::Pac
     strings: "SplitButtonPrimaryButtonSizeSplitButtonSecondaryButtonSizeSplitButtonSeparatorWidthSplitButtonMinHeight",
     numbers: &[32.0_f64, 1.0_f64],
     records: &[
-        0, 28, 34, 50, 0,
-        28, 30, 35, 52, 0,
-        58, 25, 36, 47, 1,
-        83, 20, 37, 42, 0,
+        0, 28, 33, 50, 0,
+        28, 30, 34, 52, 0,
+        58, 25, 35, 47, 1,
+        83, 20, 36, 42, 0,
     ],
 };
 
@@ -6954,8 +6897,8 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_ROWS_25: &[rt::ValueRow<f64>] = &[
 
 /// The numbers of a run of `Controls/FluentControls.xaml`, added in order by `rt::add_double_resources` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_ROWS_26: &[rt::ValueRow<f64>] = &[
-    rt::ValueRow { key: "TreeViewItemIndent", value: 16.0_f64, line: 23, position: 40 },
-    rt::ValueRow { key: "TreeViewItemExpandCollapseChevronSize", value: 12.0_f64, line: 24, position: 59 },
+    rt::ValueRow { key: "TreeViewItemIndent", value: 16.0_f64, line: 22, position: 40 },
+    rt::ValueRow { key: "TreeViewItemExpandCollapseChevronSize", value: 12.0_f64, line: 23, position: 59 },
 ];
 
 /// The numbers of a run of `Controls/FluentControls.xaml`, added in order by `rt::add_double_resources` (#568).
@@ -8346,14 +8289,14 @@ fn build_controls_fluentcontrols_xaml_property_70() -> &'static ::ferroui_base::
 
 /// The dynamic resources of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_RESOURCES_22: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_37, key: "ScrollBarButtonArrowIconFontSize", line: 44, position: 22 },
-    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_70, key: "ScrollBarButtonArrowIconFontSize", line: 45, position: 22 },
+    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_37, key: "ScrollBarButtonArrowIconFontSize", line: 43, position: 22 },
+    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_70, key: "ScrollBarButtonArrowIconFontSize", line: 44, position: 22 },
 ];
 
 /// The dynamic resources of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_RESOURCES_23: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_37, key: "ScrollBarButtonArrowIconFontSize", line: 70, position: 22 },
-    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_70, key: "ScrollBarButtonArrowIconFontSize", line: 71, position: 22 },
+    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_37, key: "ScrollBarButtonArrowIconFontSize", line: 69, position: 22 },
+    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_70, key: "ScrollBarButtonArrowIconFontSize", line: 70, position: 22 },
 ];
 
 /// A selector chain of `Controls/FluentControls.xaml`, built by `rt::build_selector` (#568).
@@ -8371,11 +8314,11 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_26_THEME: rt::ControlThemeTab
         rt::StyleMember::TargetType(<::ferroui_controls::ScrollViewer as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_1, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_fluentcontrols_xaml_deferred_26_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_65, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_27, parent: true, line: 27, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_27, parent: true, line: 26, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_16),
-            line: 89,
+            line: 88,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ScrollBarButtonArrowForegroundPointerOver") }),
@@ -12416,45 +12359,45 @@ fn build_controls_fluentcontrols_xaml_deferred_130_value_15() -> ::ferroui_base:
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_91: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_1, line: 40, position: 13 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_45, source: build_controls_fluentcontrols_xaml_property_3, line: 41, position: 13 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_44, source: build_controls_fluentcontrols_xaml_property_5, line: 42, position: 13 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_1, line: 39, position: 13 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_45, source: build_controls_fluentcontrols_xaml_property_3, line: 40, position: 13 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_44, source: build_controls_fluentcontrols_xaml_property_5, line: 41, position: 13 },
 ];
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_92: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_52, source: build_controls_fluentcontrols_xaml_property_11, line: 54, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_16, line: 55, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 56, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_52, source: build_controls_fluentcontrols_xaml_property_11, line: 53, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_16, line: 54, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 55, position: 19 },
 ];
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_93: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_52, source: build_controls_fluentcontrols_xaml_property_11, line: 66, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_16, line: 67, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 68, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_52, source: build_controls_fluentcontrols_xaml_property_11, line: 65, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_16, line: 66, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 67, position: 19 },
 ];
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_94: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_52, source: build_controls_fluentcontrols_xaml_property_11, line: 71, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_16, line: 72, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 73, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_52, source: build_controls_fluentcontrols_xaml_property_11, line: 70, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_16, line: 71, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 72, position: 19 },
 ];
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_95: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_0, source: build_controls_fluentcontrols_xaml_property_1, line: 49, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_2, source: build_controls_fluentcontrols_xaml_property_3, line: 50, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_4, source: build_controls_fluentcontrols_xaml_property_5, line: 51, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_0, source: build_controls_fluentcontrols_xaml_property_1, line: 48, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_2, source: build_controls_fluentcontrols_xaml_property_3, line: 49, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_4, source: build_controls_fluentcontrols_xaml_property_5, line: 50, position: 27 },
 ];
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_96: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_8, source: build_controls_fluentcontrols_xaml_property_9, line: 53, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_10, source: build_controls_fluentcontrols_xaml_property_11, line: 54, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_12, source: build_controls_fluentcontrols_xaml_property_13, line: 55, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_14, source: build_controls_fluentcontrols_xaml_property_15, line: 56, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_8, source: build_controls_fluentcontrols_xaml_property_9, line: 52, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_10, source: build_controls_fluentcontrols_xaml_property_11, line: 53, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_12, source: build_controls_fluentcontrols_xaml_property_13, line: 54, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_14, source: build_controls_fluentcontrols_xaml_property_15, line: 55, position: 27 },
 ];
 
 /// The control theme built by `build_controls_fluentcontrols_xaml_deferred_139`, interpreted by `rt::build_control_theme` (#568).
@@ -12463,11 +12406,11 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_139_THEME: rt::ControlThemeTa
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::RepeatButton as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_54, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TextControlInnerButtonMinWidth") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_140, parent: false, line: 48, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_140, parent: false, line: 47, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_1),
-            line: 59,
+            line: 58,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_0, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RepeatButtonBackgroundPointerOver") }),
@@ -12476,7 +12419,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_139_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_3),
-            line: 63,
+            line: 62,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_0, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RepeatButtonBackgroundPressed") }),
@@ -12485,7 +12428,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_139_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_4),
-            line: 67,
+            line: 66,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_0, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("RepeatButtonBackgroundDisabled") }),
@@ -12497,30 +12440,30 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_139_THEME: rt::ControlThemeTa
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_97: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_1, line: 88, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_45, source: build_controls_fluentcontrols_xaml_property_3, line: 89, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_44, source: build_controls_fluentcontrols_xaml_property_5, line: 90, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 91, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_55, source: build_controls_fluentcontrols_xaml_property_55, line: 92, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_1, line: 87, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_45, source: build_controls_fluentcontrols_xaml_property_3, line: 88, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_44, source: build_controls_fluentcontrols_xaml_property_5, line: 89, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 90, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_55, source: build_controls_fluentcontrols_xaml_property_55, line: 91, position: 19 },
 ];
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_98: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_1, source: build_controls_fluentcontrols_xaml_property_1, line: 102, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_3, source: build_controls_fluentcontrols_xaml_property_3, line: 103, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_1, source: build_controls_fluentcontrols_xaml_property_1, line: 101, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_3, source: build_controls_fluentcontrols_xaml_property_3, line: 102, position: 31 },
 ];
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_99: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_1, source: build_controls_fluentcontrols_xaml_property_1, line: 117, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_3, source: build_controls_fluentcontrols_xaml_property_3, line: 118, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_1, source: build_controls_fluentcontrols_xaml_property_1, line: 116, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_3, source: build_controls_fluentcontrols_xaml_property_3, line: 117, position: 31 },
 ];
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_100: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_12, source: build_controls_fluentcontrols_xaml_property_13, line: 135, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_14, source: build_controls_fluentcontrols_xaml_property_15, line: 136, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_10, source: build_controls_fluentcontrols_xaml_property_11, line: 137, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_12, source: build_controls_fluentcontrols_xaml_property_13, line: 134, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_14, source: build_controls_fluentcontrols_xaml_property_15, line: 135, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_10, source: build_controls_fluentcontrols_xaml_property_11, line: 136, position: 33 },
 ];
 
 /// A selector chain of `Controls/FluentControls.xaml`, built by `rt::build_selector` (#568).
@@ -12551,17 +12494,17 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_141_THEME: rt::ControlThemeTa
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_13, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_fluentcontrols_xaml_deferred_141_value_0) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_15, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_fluentcontrols_xaml_deferred_141_value_1) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_142, parent: true, line: 87, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_142, parent: true, line: 86, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_125),
-            line: 143,
+            line: 142,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: false,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_126),
-                    line: 144,
+                    line: 143,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_149, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_fluentcontrols_xaml_deferred_141_value_2) }),
@@ -12570,7 +12513,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_141_THEME: rt::ControlThemeTa
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_127),
-                    line: 147,
+                    line: 146,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_5, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_fluentcontrols_xaml_deferred_141_value_3) }),
@@ -12581,7 +12524,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_141_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_128),
-            line: 151,
+            line: 150,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SystemErrorTextColor") }),
@@ -12612,8 +12555,8 @@ fn build_controls_fluentcontrols_xaml_deferred_141_value_3(
     let template_binding_0 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::border_thickness_property()));
     context.push_parent(rt::to_value(template_binding_0.clone()));
     let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("ButtonSpinnerRightThickness"));
-    let provided_8 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 148, 44)?;
-    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_0, rt::exact(rt::cast_checked(provided_8, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 148, 44)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 148, 44)?);
+    let provided_8 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 147, 44)?;
+    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_0, rt::exact(rt::cast_checked(provided_8, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 147, 44)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 147, 44)?);
     context.pop_parent();
     let provided_9 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_0);
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&provided_9)))
@@ -13702,15 +13645,15 @@ fn build_controls_fluentcontrols_xaml_deferred_155_value_3() -> ::ferroui_base::
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_113: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 27, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_44, source: build_controls_fluentcontrols_xaml_property_5, line: 28, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 26, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_44, source: build_controls_fluentcontrols_xaml_property_5, line: 27, position: 19 },
 ];
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_114: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 35, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_44, source: build_controls_fluentcontrols_xaml_property_5, line: 36, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_45, source: build_controls_fluentcontrols_xaml_property_3, line: 37, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 34, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_44, source: build_controls_fluentcontrols_xaml_property_5, line: 35, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_45, source: build_controls_fluentcontrols_xaml_property_3, line: 36, position: 19 },
 ];
 
 /// A property definition of the tables of `Controls/FluentControls.xaml` (#568).
@@ -13720,18 +13663,18 @@ fn build_controls_fluentcontrols_xaml_property_187() -> &'static ::ferroui_base:
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_115: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_8, source: build_controls_fluentcontrols_xaml_property_114, line: 61, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_12, source: build_controls_fluentcontrols_xaml_property_13, line: 62, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_14, source: build_controls_fluentcontrols_xaml_property_15, line: 63, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_187, source: build_controls_fluentcontrols_xaml_property_187, line: 64, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_8, source: build_controls_fluentcontrols_xaml_property_114, line: 60, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_12, source: build_controls_fluentcontrols_xaml_property_13, line: 61, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_14, source: build_controls_fluentcontrols_xaml_property_15, line: 62, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_187, source: build_controls_fluentcontrols_xaml_property_187, line: 63, position: 31 },
 ];
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_116: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_14, source: build_controls_fluentcontrols_xaml_property_15, line: 73, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_12, source: build_controls_fluentcontrols_xaml_property_13, line: 74, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_187, source: build_controls_fluentcontrols_xaml_property_187, line: 75, position: 29 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_52, source: build_controls_fluentcontrols_xaml_property_11, line: 76, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_14, source: build_controls_fluentcontrols_xaml_property_15, line: 72, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_12, source: build_controls_fluentcontrols_xaml_property_13, line: 73, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_187, source: build_controls_fluentcontrols_xaml_property_187, line: 74, position: 29 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_52, source: build_controls_fluentcontrols_xaml_property_11, line: 75, position: 29 },
 ];
 
 /// A property definition of the tables of `Controls/FluentControls.xaml` (#568).
@@ -13741,8 +13684,8 @@ fn build_controls_fluentcontrols_xaml_property_188() -> &'static ::ferroui_base:
 
 /// The dynamic resources of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_RESOURCES_117: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_188, key: "GroupBoxHeaderFontSize", line: 59, position: 31 },
-    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_23, key: "GroupBoxHeaderForeground", line: 60, position: 31 },
+    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_188, key: "GroupBoxHeaderFontSize", line: 58, position: 31 },
+    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_23, key: "GroupBoxHeaderForeground", line: 59, position: 31 },
 ];
 
 /// The control theme built by `build_controls_fluentcontrols_xaml_deferred_158`, interpreted by `rt::build_control_theme` (#568).
@@ -13755,11 +13698,11 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_158_THEME: rt::ControlThemeTa
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_3, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("GroupBoxBorderBrush") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("GroupBoxPadding") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_159, parent: true, line: 21, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_159, parent: true, line: 20, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_0),
-            line: 81,
+            line: 80,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -13768,7 +13711,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_158_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_31),
-            line: 85,
+            line: 84,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -14244,27 +14187,27 @@ fn build_controls_fluentcontrols_xaml_deferred_166_value_0() -> ::ferroui_base::
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_125: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_43, source: build_controls_fluentcontrols_xaml_property_11, line: 67, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_1, line: 68, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_45, source: build_controls_fluentcontrols_xaml_property_3, line: 69, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_44, source: build_controls_fluentcontrols_xaml_property_5, line: 70, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 71, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_43, source: build_controls_fluentcontrols_xaml_property_11, line: 66, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_1, line: 67, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_45, source: build_controls_fluentcontrols_xaml_property_3, line: 68, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_44, source: build_controls_fluentcontrols_xaml_property_5, line: 69, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 70, position: 19 },
 ];
 
 /// The dynamic resources of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_RESOURCES_126: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_71, key: "MenuFlyoutSubItemChevron", line: 116, position: 21 },
-    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_52, key: "MenuFlyoutItemChevronMargin", line: 117, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_71, key: "MenuFlyoutSubItemChevron", line: 115, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_52, key: "MenuFlyoutItemChevronMargin", line: 116, position: 21 },
 ];
 
 /// The dynamic resources of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_RESOURCES_127: &[rt::DynamicResourceRow] = &[
-    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_46, key: "MenuFlyoutPresenterBackground", line: 128, position: 21 },
-    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_45, key: "MenuFlyoutPresenterBorderBrush", line: 129, position: 21 },
-    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_44, key: "MenuFlyoutPresenterBorderThemeThickness", line: 130, position: 21 },
-    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_43, key: "MenuFlyoutPresenterThemePadding", line: 131, position: 21 },
-    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_134, key: "FlyoutThemeMaxWidth", line: 132, position: 21 },
-    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_55, key: "MenuFlyoutThemeMinHeight", line: 133, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_46, key: "MenuFlyoutPresenterBackground", line: 127, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_45, key: "MenuFlyoutPresenterBorderBrush", line: 128, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_44, key: "MenuFlyoutPresenterBorderThemeThickness", line: 129, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_43, key: "MenuFlyoutPresenterThemePadding", line: 130, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_134, key: "FlyoutThemeMaxWidth", line: 131, position: 21 },
+    rt::DynamicResourceRow { property: build_controls_fluentcontrols_xaml_property_55, key: "MenuFlyoutThemeMinHeight", line: 132, position: 21 },
 ];
 
 /// A selector chain of `Controls/FluentControls.xaml`, built by `rt::build_selector` (#568).
@@ -14308,11 +14251,11 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME: rt::ControlThemeTa
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_1, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutItemBackground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_16, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutItemForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutItemThemePaddingNarrow") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_171, parent: true, line: 65, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_171, parent: true, line: 64, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_31),
-            line: 148,
+            line: 147,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -14321,7 +14264,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_150),
-            line: 152,
+            line: 151,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_120, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -14330,13 +14273,13 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_8),
-            line: 155,
+            line: 154,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_147),
-                    line: 156,
+                    line: 155,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_46, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutItemBackgroundPointerOver") }),
@@ -14345,7 +14288,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME: rt::ControlThemeTa
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_31),
-                    line: 159,
+                    line: 158,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_23, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutItemForegroundPointerOver") }),
@@ -14354,7 +14297,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME: rt::ControlThemeTa
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_151),
-                    line: 162,
+                    line: 161,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_118, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver") }),
@@ -14363,7 +14306,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME: rt::ControlThemeTa
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_152),
-                    line: 165,
+                    line: 164,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutSubItemChevronPointerOver") }),
@@ -14374,14 +14317,14 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_148),
-            line: 171,
+            line: 170,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_46, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutItemBackgroundPressed") }),
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_149),
-                    line: 173,
+                    line: 172,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_23, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutItemForegroundPressed") }),
@@ -14390,7 +14333,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME: rt::ControlThemeTa
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_153),
-                    line: 176,
+                    line: 175,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_118, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed") }),
@@ -14399,7 +14342,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME: rt::ControlThemeTa
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_154),
-                    line: 179,
+                    line: 178,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutSubItemChevronPressed") }),
@@ -14410,13 +14353,13 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_131),
-            line: 184,
+            line: 183,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_147),
-                    line: 185,
+                    line: 184,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_46, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutItemBackgroundDisabled") }),
@@ -14425,7 +14368,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME: rt::ControlThemeTa
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_31),
-                    line: 188,
+                    line: 187,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_23, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutItemForegroundDisabled") }),
@@ -14434,7 +14377,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME: rt::ControlThemeTa
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_151),
-                    line: 191,
+                    line: 190,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_118, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled") }),
@@ -14443,7 +14386,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME: rt::ControlThemeTa
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_152),
-                    line: 194,
+                    line: 193,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutSubItemChevronDisabled") }),
@@ -14454,7 +14397,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_155),
-            line: 199,
+            line: 198,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_71, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("MenuFlyoutSubItemChevronSubMenuOpened") }),
@@ -14463,7 +14406,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_156),
-            line: 203,
+            line: 202,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_120, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
@@ -14472,16 +14415,16 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_157),
-            line: 207,
+            line: 206,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_172, parent: false, line: 210, position: 12 }) }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_172, parent: false, line: 209, position: 12 }) }),
             ],
         },
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_158),
-            line: 215,
+            line: 214,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_120, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -14490,7 +14433,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_159),
-            line: 219,
+            line: 218,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_120, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -14500,7 +14443,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_160),
-            line: 229,
+            line: 228,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_120, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -14516,7 +14459,7 @@ fn build_controls_fluentcontrols_xaml_deferred_170_value_0(
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let template_0 = ::ferroui_markup_xaml::templates::Template::__markup_new_0();
     context.push_parent(rt::to_value(template_0.clone()));
-    let deferred_2 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_fluentcontrols_xaml_deferred_173, 223, 12)?;
+    let deferred_2 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_fluentcontrols_xaml_deferred_173, 222, 12)?;
     ::ferroui_markup_xaml::templates::Template::__markup_set_Content(&template_0, rt::to_object(::core::clone::Clone::clone(&deferred_2)));
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&template_0)))
@@ -14528,7 +14471,7 @@ fn build_controls_fluentcontrols_xaml_deferred_170_value_1(
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let template_1 = ::ferroui_markup_xaml::templates::Template::__markup_new_0();
     context.push_parent(rt::to_value(template_1.clone()));
-    let deferred_3 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_fluentcontrols_xaml_deferred_174, 233, 12)?;
+    let deferred_3 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_fluentcontrols_xaml_deferred_174, 232, 12)?;
     ::ferroui_markup_xaml::templates::Template::__markup_set_Content(&template_1, rt::to_object(::core::clone::Clone::clone(&deferred_3)));
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&template_1)))
@@ -14539,7 +14482,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_175_THEME: rt::ControlThemeTa
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::MenuItem as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("FluentTopLevelMenuItem"), line: 239, position: 66 },
+        rt::StyleMember::BasedOn { key: rt::ThemeKey::Text("FluentTopLevelMenuItem"), line: 238, position: 66 },
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HorizontalMenuFlyoutItemThemePaddingNarrow") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_52, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("HorizontalMenuFlyoutItemMargin") }),
     ],
@@ -14552,7 +14495,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_176_THEME: rt::ControlThemeTa
         rt::StyleMember::TargetType(<::ferroui_controls::ContentControl as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_37, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(16.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_70, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(16.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_177, parent: false, line: 252, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_177, parent: false, line: 251, position: 10 }) }),
     ],
 };
 
@@ -15571,18 +15514,18 @@ fn build_controls_fluentcontrols_xaml_deferred_284_value_0(
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_155: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_0, source: build_controls_fluentcontrols_xaml_property_1, line: 47, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_2, source: build_controls_fluentcontrols_xaml_property_3, line: 48, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_4, source: build_controls_fluentcontrols_xaml_property_5, line: 49, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_6, source: build_controls_fluentcontrols_xaml_property_7, line: 50, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_0, source: build_controls_fluentcontrols_xaml_property_1, line: 46, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_2, source: build_controls_fluentcontrols_xaml_property_3, line: 47, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_4, source: build_controls_fluentcontrols_xaml_property_5, line: 48, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_6, source: build_controls_fluentcontrols_xaml_property_7, line: 49, position: 27 },
 ];
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_156: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_8, source: build_controls_fluentcontrols_xaml_property_9, line: 52, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_10, source: build_controls_fluentcontrols_xaml_property_11, line: 53, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_12, source: build_controls_fluentcontrols_xaml_property_13, line: 54, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_14, source: build_controls_fluentcontrols_xaml_property_15, line: 55, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_8, source: build_controls_fluentcontrols_xaml_property_9, line: 51, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_10, source: build_controls_fluentcontrols_xaml_property_11, line: 52, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_12, source: build_controls_fluentcontrols_xaml_property_13, line: 53, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_14, source: build_controls_fluentcontrols_xaml_property_15, line: 54, position: 27 },
 ];
 
 /// The value of a property selector of `Controls/FluentControls.xaml` (#568).
@@ -15614,11 +15557,11 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_290_THEME: rt::ControlThemeTa
     parent: true,
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_291, parent: false, line: 46, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_291, parent: false, line: 45, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_0),
-            line: 59,
+            line: 58,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_22, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
@@ -15627,7 +15570,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_290_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_27),
-            line: 63,
+            line: 62,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_0, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SplitButtonBackgroundPointerOver") }),
@@ -15638,7 +15581,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_290_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_29),
-            line: 69,
+            line: 68,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_0, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SplitButtonBackgroundPressed") }),
@@ -15649,7 +15592,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_290_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_28),
-            line: 75,
+            line: 74,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_0, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SplitButtonBackgroundDisabled") }),
@@ -15660,7 +15603,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_290_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_189),
-            line: 81,
+            line: 80,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_0, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SplitButtonBackgroundPressed") }),
@@ -15671,13 +15614,13 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_290_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_190),
-            line: 87,
+            line: 86,
             position: 6,
             members: &[
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_30),
-                    line: 88,
+                    line: 87,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_0, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SplitButtonBackgroundChecked") }),
@@ -15688,7 +15631,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_290_THEME: rt::ControlThemeTa
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_27),
-                    line: 94,
+                    line: 93,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_0, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SplitButtonBackgroundCheckedPointerOver") }),
@@ -15699,7 +15642,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_290_THEME: rt::ControlThemeTa
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_29),
-                    line: 100,
+                    line: 99,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_0, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SplitButtonBackgroundCheckedPressed") }),
@@ -15710,7 +15653,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_290_THEME: rt::ControlThemeTa
                 rt::StyleMember::Style {
                     parent: true,
                     selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_28),
-                    line: 106,
+                    line: 105,
                     position: 8,
                     members: &[
                         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_0, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SplitButtonBackgroundCheckedDisabled") }),
@@ -15723,7 +15666,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_290_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_191),
-            line: 113,
+            line: 112,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_0, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("SplitButtonBackgroundCheckedPressed") }),
@@ -15736,8 +15679,8 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_290_THEME: rt::ControlThemeTa
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_157: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_16, source: build_controls_fluentcontrols_xaml_property_16, line: 147, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_1, source: build_controls_fluentcontrols_xaml_property_1, line: 148, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_16, source: build_controls_fluentcontrols_xaml_property_16, line: 146, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_1, source: build_controls_fluentcontrols_xaml_property_1, line: 147, position: 19 },
 ];
 
 /// A property definition of the tables of `Controls/FluentControls.xaml` (#568).
@@ -15752,22 +15695,22 @@ fn build_controls_fluentcontrols_xaml_property_213() -> &'static ::ferroui_base:
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_158: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_9, source: build_controls_fluentcontrols_xaml_property_9, line: 152, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_212, source: build_controls_fluentcontrols_xaml_property_213, line: 153, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_9, source: build_controls_fluentcontrols_xaml_property_9, line: 151, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_212, source: build_controls_fluentcontrols_xaml_property_213, line: 152, position: 19 },
 ];
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_159: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_13, source: build_controls_fluentcontrols_xaml_property_13, line: 158, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_15, source: build_controls_fluentcontrols_xaml_property_15, line: 159, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_11, source: build_controls_fluentcontrols_xaml_property_11, line: 160, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_13, source: build_controls_fluentcontrols_xaml_property_13, line: 157, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_15, source: build_controls_fluentcontrols_xaml_property_15, line: 158, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_11, source: build_controls_fluentcontrols_xaml_property_11, line: 159, position: 19 },
 ];
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_160: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_3, source: build_controls_fluentcontrols_xaml_property_3, line: 175, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_16, source: build_controls_fluentcontrols_xaml_property_16, line: 176, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_1, source: build_controls_fluentcontrols_xaml_property_1, line: 177, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_3, source: build_controls_fluentcontrols_xaml_property_3, line: 174, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_16, source: build_controls_fluentcontrols_xaml_property_16, line: 175, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_1, source: build_controls_fluentcontrols_xaml_property_1, line: 176, position: 19 },
 ];
 
 /// A property definition of the tables of `Controls/FluentControls.xaml` (#568).
@@ -15802,11 +15745,11 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_292_THEME: rt::ControlThemeTa
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_59, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(true) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_11, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ButtonPadding") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_7, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ControlCornerRadius") }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_293, parent: true, line: 136, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_293, parent: true, line: 135, position: 10 }) }),
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_192),
-            line: 194,
+            line: 193,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_163, form: rt::SetterForm::Plain, value: rt::ThemeValue::Text("flyout-open") }),
@@ -15815,7 +15758,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_292_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_193),
-            line: 198,
+            line: 197,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_163, form: rt::SetterForm::Plain, value: rt::ThemeValue::Text("checked") }),
@@ -15824,7 +15767,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_292_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_194),
-            line: 202,
+            line: 201,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_163, form: rt::SetterForm::Plain, value: rt::ThemeValue::Text("checked-flyout-open") }),
@@ -19196,8 +19139,8 @@ fn build_controls_fluentcontrols_xaml_deferred_334_value_0(
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_192: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_37, source: build_controls_fluentcontrols_xaml_property_37, line: 36, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_70, source: build_controls_fluentcontrols_xaml_property_70, line: 37, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_37, source: build_controls_fluentcontrols_xaml_property_37, line: 35, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_70, source: build_controls_fluentcontrols_xaml_property_70, line: 36, position: 17 },
 ];
 
 /// A selector chain of `Controls/FluentControls.xaml`, built by `rt::build_selector` (#568).
@@ -19209,16 +19152,16 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_338_THEME: rt::ControlThemeTa
     members: &[
         rt::StyleMember::TargetType(<::ferroui_controls::primitives::ToggleButton as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_52, form: rt::SetterForm::Plain, value: rt::ThemeValue::Thickness([0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64]) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_37, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "TreeViewItemExpandCollapseChevronSize", line: 31, position: 30 } }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_70, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "TreeViewItemExpandCollapseChevronSize", line: 32, position: 31 } }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_339, parent: true, line: 35, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_37, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "TreeViewItemExpandCollapseChevronSize", line: 30, position: 30 } }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_70, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "TreeViewItemExpandCollapseChevronSize", line: 31, position: 31 } }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_339, parent: true, line: 34, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_272),
-            line: 50,
+            line: 49,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_95, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "TreeViewItemExpandedChevronPathData", line: 51, position: 31 } }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_95, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "TreeViewItemExpandedChevronPathData", line: 50, position: 31 } }),
             ],
         },
     ],
@@ -19226,11 +19169,11 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_338_THEME: rt::ControlThemeTa
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_193: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_1, line: 69, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_45, source: build_controls_fluentcontrols_xaml_property_3, line: 70, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_44, source: build_controls_fluentcontrols_xaml_property_5, line: 71, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 72, position: 19 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_55, source: build_controls_fluentcontrols_xaml_property_55, line: 73, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_1, line: 68, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_45, source: build_controls_fluentcontrols_xaml_property_3, line: 69, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_44, source: build_controls_fluentcontrols_xaml_property_5, line: 70, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 71, position: 19 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_55, source: build_controls_fluentcontrols_xaml_property_55, line: 72, position: 19 },
 ];
 
 /// A property definition of the tables of `Controls/FluentControls.xaml` (#568).
@@ -19240,10 +19183,10 @@ fn build_controls_fluentcontrols_xaml_property_258() -> &'static ::ferroui_base:
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_194: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_8, source: build_controls_fluentcontrols_xaml_property_258, line: 95, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_17, source: build_controls_fluentcontrols_xaml_property_17, line: 96, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_18, source: build_controls_fluentcontrols_xaml_property_18, line: 97, position: 33 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_52, source: build_controls_fluentcontrols_xaml_property_11, line: 98, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_8, source: build_controls_fluentcontrols_xaml_property_258, line: 94, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_17, source: build_controls_fluentcontrols_xaml_property_17, line: 95, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_18, source: build_controls_fluentcontrols_xaml_property_18, line: 96, position: 33 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_52, source: build_controls_fluentcontrols_xaml_property_11, line: 97, position: 33 },
 ];
 
 /// A property definition of the tables of `Controls/FluentControls.xaml` (#568).
@@ -19253,8 +19196,8 @@ fn build_controls_fluentcontrols_xaml_property_259() -> &'static ::ferroui_base:
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_195: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_120, source: build_controls_fluentcontrols_xaml_property_259, line: 102, position: 27 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_58, source: build_controls_fluentcontrols_xaml_property_28, line: 103, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_120, source: build_controls_fluentcontrols_xaml_property_259, line: 101, position: 27 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_58, source: build_controls_fluentcontrols_xaml_property_28, line: 102, position: 27 },
 ];
 
 /// A selector chain of `Controls/FluentControls.xaml`, built by `rt::build_selector` (#568).
@@ -19311,11 +19254,11 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTa
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_16, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TreeViewItemForeground") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_55, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TreeViewItemMinHeight") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_18, form: rt::SetterForm::Plain, value: rt::ThemeValue::Expression(build_controls_fluentcontrols_xaml_deferred_340_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_341, parent: true, line: 65, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_341, parent: true, line: 64, position: 10 }) }),
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_273),
-            line: 109,
+            line: 108,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_46, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TreeViewItemBackgroundPointerOver") }),
@@ -19325,7 +19268,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_274),
-            line: 113,
+            line: 112,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_23, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TreeViewItemForegroundPointerOver") }),
@@ -19334,7 +19277,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_148),
-            line: 118,
+            line: 117,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_46, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TreeViewItemBackgroundPressed") }),
@@ -19344,7 +19287,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_275),
-            line: 122,
+            line: 121,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_23, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TreeViewItemForegroundPressed") }),
@@ -19353,7 +19296,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_87),
-            line: 127,
+            line: 126,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_46, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TreeViewItemBackgroundDisabled") }),
@@ -19363,7 +19306,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_276),
-            line: 131,
+            line: 130,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_23, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TreeViewItemForegroundDisabled") }),
@@ -19372,7 +19315,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_277),
-            line: 136,
+            line: 135,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_46, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TreeViewItemBackgroundSelected") }),
@@ -19382,7 +19325,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_278),
-            line: 140,
+            line: 139,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_23, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TreeViewItemForegroundSelected") }),
@@ -19391,7 +19334,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_279),
-            line: 145,
+            line: 144,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_46, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TreeViewItemBackgroundSelectedPointerOver") }),
@@ -19401,7 +19344,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_280),
-            line: 149,
+            line: 148,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_23, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TreeViewItemForegroundSelectedPointerOver") }),
@@ -19410,7 +19353,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_281),
-            line: 154,
+            line: 153,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_46, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TreeViewItemBackgroundSelectedPressed") }),
@@ -19420,7 +19363,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_282),
-            line: 158,
+            line: 157,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_23, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TreeViewItemForegroundSelectedPressed") }),
@@ -19429,7 +19372,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_283),
-            line: 163,
+            line: 162,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_46, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TreeViewItemBackgroundSelectedDisabled") }),
@@ -19439,7 +19382,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_284),
-            line: 167,
+            line: 166,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_23, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("TreeViewItemForegroundSelectedDisabled") }),
@@ -19448,7 +19391,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: false,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_285),
-            line: 171,
+            line: 170,
             position: 6,
             members: &[
                 rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_120, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
@@ -19457,10 +19400,10 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_340_THEME: rt::ControlThemeTa
         rt::StyleMember::Style {
             parent: true,
             selector: ::core::option::Option::Some(BUILD_CONTROLS_FLUENTCONTROLS_XAML_SELECTOR_286),
-            line: 174,
+            line: 173,
             position: 6,
             members: &[
-                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_37, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "TreeViewItemExpandCollapseChevronSize", line: 175, position: 32 } }),
+                rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_37, form: rt::SetterForm::Parented, value: rt::ThemeValue::Static { key: "TreeViewItemExpandCollapseChevronSize", line: 174, position: 32 } }),
             ],
         },
     ],
@@ -21535,46 +21478,46 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_387_THEME: rt::ControlThemeTa
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_236: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_1, line: 144, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_45, source: build_controls_fluentcontrols_xaml_property_3, line: 145, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_44, source: build_controls_fluentcontrols_xaml_property_5, line: 146, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 147, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_43, source: build_controls_fluentcontrols_xaml_property_11, line: 148, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_1, line: 142, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_45, source: build_controls_fluentcontrols_xaml_property_3, line: 143, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_44, source: build_controls_fluentcontrols_xaml_property_5, line: 144, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 145, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_43, source: build_controls_fluentcontrols_xaml_property_11, line: 146, position: 17 },
 ];
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_237: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_1, line: 289, position: 101 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_45, source: build_controls_fluentcontrols_xaml_property_3, line: 289, position: 143 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_44, source: build_controls_fluentcontrols_xaml_property_5, line: 289, position: 187 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_1, line: 287, position: 101 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_45, source: build_controls_fluentcontrols_xaml_property_3, line: 287, position: 143 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_44, source: build_controls_fluentcontrols_xaml_property_5, line: 287, position: 187 },
 ];
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_238: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_63, source: build_controls_fluentcontrols_xaml_property_63, line: 290, position: 52 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_64, source: build_controls_fluentcontrols_xaml_property_64, line: 290, position: 147 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_63, source: build_controls_fluentcontrols_xaml_property_63, line: 288, position: 52 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_64, source: build_controls_fluentcontrols_xaml_property_64, line: 288, position: 147 },
 ];
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_239: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_58, source: build_controls_fluentcontrols_xaml_property_28, line: 292, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_52, source: build_controls_fluentcontrols_xaml_property_11, line: 293, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_58, source: build_controls_fluentcontrols_xaml_property_28, line: 290, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_52, source: build_controls_fluentcontrols_xaml_property_11, line: 291, position: 31 },
 ];
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_240: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_10, source: build_controls_fluentcontrols_xaml_property_11, line: 313, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_14, source: build_controls_fluentcontrols_xaml_property_15, line: 314, position: 31 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_12, source: build_controls_fluentcontrols_xaml_property_13, line: 315, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_10, source: build_controls_fluentcontrols_xaml_property_11, line: 311, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_14, source: build_controls_fluentcontrols_xaml_property_15, line: 312, position: 31 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_12, source: build_controls_fluentcontrols_xaml_property_13, line: 313, position: 31 },
 ];
 
 /// The template bindings of a run of `Controls/FluentControls.xaml`, bound in order by `rt::bind_template_bindings` (#568).
 static BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_241: &[rt::TemplateBindingRow] = &[
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_1, line: 356, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_45, source: build_controls_fluentcontrols_xaml_property_3, line: 357, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_44, source: build_controls_fluentcontrols_xaml_property_5, line: 358, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 359, position: 17 },
-    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_43, source: build_controls_fluentcontrols_xaml_property_11, line: 360, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_46, source: build_controls_fluentcontrols_xaml_property_1, line: 354, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_45, source: build_controls_fluentcontrols_xaml_property_3, line: 355, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_44, source: build_controls_fluentcontrols_xaml_property_5, line: 356, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_47, source: build_controls_fluentcontrols_xaml_property_7, line: 357, position: 17 },
+    rt::TemplateBindingRow { target: build_controls_fluentcontrols_xaml_property_43, source: build_controls_fluentcontrols_xaml_property_11, line: 358, position: 17 },
 ];
 
 /// The control theme built by `build_controls_fluentcontrols_xaml_deferred_402`, interpreted by `rt::build_control_theme` (#568).
@@ -21584,7 +21527,7 @@ static BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_402_THEME: rt::ControlThemeTa
         rt::StyleMember::TargetType(<::ferroui_dialogs::ManagedFileChooserOverwritePrompt as ::ferroui_base::StaticType>::TYPE),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_54, form: rt::SetterForm::Plain, value: rt::ThemeValue::Dynamic("ManagedFileChooserOverwritePromptMinWidth") }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_134, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(400.0_f64) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_403, parent: true, line: 356, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_fluentcontrols_xaml_property_21, form: rt::SetterForm::Parented, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_fluentcontrols_xaml_deferred_403, parent: true, line: 354, position: 10 }) }),
     ],
 };
 
@@ -22559,86 +22502,86 @@ fn build_controls_fluentcontrols_xaml_deferred_25(
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(22,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(21,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_26(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
-    // Controls/FluentControls.xaml(22,4) ControlTheme
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
+    // Controls/FluentControls.xaml(21,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_26_THEME)
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(27,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(26,10)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_27(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/FluentControls.xaml(27,10) DockPanel
+    // Controls/FluentControls.xaml(26,10) DockPanel
     let dock_panel_0 = ::ferroui_controls::DockPanel::new();
     rt::set_intermediate_root(&context, &dock_panel_0);
     dock_panel_0.begin_init();
     rt::push_parent(&context, &dock_panel_0);
-    // Controls/FluentControls.xaml(28,12) Children
+    // Controls/FluentControls.xaml(27,12) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(28,12) RepeatButton
+    // Controls/FluentControls.xaml(27,12) RepeatButton
     let repeat_button_0 = ::ferroui_controls::RepeatButton::new();
     repeat_button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&repeat_button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_0);
-    // Controls/FluentControls.xaml(28,12) Dock
+    // Controls/FluentControls.xaml(27,12) Dock
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_0.set_value_with_priority(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Top, priority_0);
-    // Controls/FluentControls.xaml(28,12) BorderThickness
+    // Controls/FluentControls.xaml(27,12) BorderThickness
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_0.set_value_with_priority(::ferroui_controls::primitives::TemplatedControl::border_thickness_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64), priority_1);
-    // Controls/FluentControls.xaml(28,12) Background
+    // Controls/FluentControls.xaml(27,12) Background
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_0.set_value_with_priority(::ferroui_controls::primitives::TemplatedControl::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>), priority_2);
-    // Controls/FluentControls.xaml(28,12) HorizontalAlignment
+    // Controls/FluentControls.xaml(27,12) HorizontalAlignment
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_0.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch, priority_3);
-    // Controls/FluentControls.xaml(28,12) HorizontalContentAlignment
+    // Controls/FluentControls.xaml(27,12) HorizontalContentAlignment
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_0.set_value_with_priority(::ferroui_controls::ContentControl::horizontal_content_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_4);
-    // Controls/FluentControls.xaml(33,25) RenderTransform
+    // Controls/FluentControls.xaml(32,25) RenderTransform
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_0.set_value_with_priority(::ferroui_base::Visual::render_transform_property(), ::core::option::Option::None, priority_5);
-    // Controls/FluentControls.xaml(34,25) Command
+    // Controls/FluentControls.xaml(33,25) Command
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::ScrollViewer as ::ferroui_base::StaticType>::TYPE), "LineUp", false, false, |this, _arguments| { ::ferroui_controls::ScrollViewer::__markup_LineUp_0(this); ::core::result::Result::Ok(::core::option::Option::None) });
         builder.build()
     };
-    rt::bind_compiled_binding(&context, repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_property(), path_0.clone(), 34, 25)?;
-    // Controls/FluentControls.xaml(36,16) IsVisible
+    rt::bind_compiled_binding(&context, repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_property(), path_0.clone(), 33, 25)?;
+    // Controls/FluentControls.xaml(35,16) IsVisible
     let multi_binding_0 = ::ferroui_base::data::MultiBinding::__markup_new_0();
     context.push_parent(rt::to_value(multi_binding_0.clone()));
-    // Controls/FluentControls.xaml(36,29) Converter
+    // Controls/FluentControls.xaml(35,29) Converter
     let value_0 = ::ferroui_controls::converters::MenuScrollingVisibilityConverter::__markup_field_Instance();
     ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, ::core::option::Option::Some(::core::clone::Clone::clone(&value_0) as ::std::rc::Rc<dyn ::ferroui_base::data::converters::IMultiValueConverter>));
-    // Controls/FluentControls.xaml(37,29) ConverterParameter
+    // Controls/FluentControls.xaml(36,29) ConverterParameter
     ::ferroui_base::data::MultiBinding::__markup_set_ConverterParameter(&multi_binding_0, rt::string_object("0"));
-    // Controls/FluentControls.xaml(38,18) Bindings
+    // Controls/FluentControls.xaml(37,18) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/FluentControls.xaml(38,76) Path
+    // Controls/FluentControls.xaml(37,76) Path
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 38, 76)?, rt::cast(path_1.clone(), 38, 76)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 37, 76)?, rt::cast(path_1.clone(), 37, 76)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_1) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/FluentControls.xaml(39,18) Bindings
+    // Controls/FluentControls.xaml(38,18) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let compiled_binding_extension_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/FluentControls.xaml(39,76) Path
+    // Controls/FluentControls.xaml(38,76) Path
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -22646,15 +22589,15 @@ fn build_controls_fluentcontrols_xaml_deferred_27(
         let builder = rt::typed_path_property(&builder, "Y", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Vector::__markup_get_Y, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 39, 76)?, rt::cast(path_2.clone(), 39, 76)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 38, 76)?, rt::cast(path_2.clone(), 38, 76)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_2, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_2) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/FluentControls.xaml(40,18) Bindings
+    // Controls/FluentControls.xaml(39,18) Bindings
     let bindings_collection_2 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let compiled_binding_extension_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/FluentControls.xaml(40,76) Path
+    // Controls/FluentControls.xaml(39,76) Path
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -22662,15 +22605,15 @@ fn build_controls_fluentcontrols_xaml_deferred_27(
         let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_3), 40, 76)?, rt::cast(path_3.clone(), 40, 76)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_3), 39, 76)?, rt::cast(path_3.clone(), 39, 76)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_3, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_2, ::core::clone::Clone::clone(&provided_3) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/FluentControls.xaml(41,18) Bindings
+    // Controls/FluentControls.xaml(40,18) Bindings
     let bindings_collection_3 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let compiled_binding_extension_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/FluentControls.xaml(41,76) Path
+    // Controls/FluentControls.xaml(40,76) Path
     let path_4 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -22678,108 +22621,108 @@ fn build_controls_fluentcontrols_xaml_deferred_27(
         let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 41, 76)?, rt::cast(path_4.clone(), 41, 76)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 40, 76)?, rt::cast(path_4.clone(), 40, 76)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_3, ::core::clone::Clone::clone(&provided_4) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
-    rt::bind(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), multi_binding_0, 36, 16)?;
-    // Controls/FluentControls.xaml(44,14) Content
-    // Controls/FluentControls.xaml(44,14) Viewbox
+    rt::bind(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), multi_binding_0, 35, 16)?;
+    // Controls/FluentControls.xaml(43,14) Content
+    // Controls/FluentControls.xaml(43,14) Viewbox
     let viewbox_0 = ::ferroui_controls::Viewbox::new();
     viewbox_0.begin_init();
     repeat_button_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&viewbox_0)));
     rt::push_parent(&context, &viewbox_0);
-    // Controls/FluentControls.xaml(44,22) Width
+    // Controls/FluentControls.xaml(43,22) Width
     rt::bind_dynamic_resources(&context, viewbox_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_RESOURCES_22)?;
-    // Controls/FluentControls.xaml(46,16) Child
-    // Controls/FluentControls.xaml(46,16) Path
+    // Controls/FluentControls.xaml(45,16) Child
+    // Controls/FluentControls.xaml(45,16) Path
     let path_5 = ::ferroui_controls::shapes::Path::new();
     path_5.begin_init();
     viewbox_0.set_value(::ferroui_controls::Viewbox::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&path_5).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &path_5);
-    // Controls/FluentControls.xaml(46,16) VerticalAlignment
+    // Controls/FluentControls.xaml(45,16) VerticalAlignment
     let priority_6 = ::ferroui_base::data::BindingPriority::Template;
     path_5.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_6);
-    // Controls/FluentControls.xaml(46,16) HorizontalAlignment
+    // Controls/FluentControls.xaml(45,16) HorizontalAlignment
     let priority_7 = ::ferroui_base::data::BindingPriority::Template;
     path_5.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_7);
-    // Controls/FluentControls.xaml(46,16) Data
+    // Controls/FluentControls.xaml(45,16) Data
     let value_1 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(19.091797_f64, 14.970703_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 5.888672_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(0.908203_f64, 14.970703_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(0.029297_f64, 14.091797_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 4.111328_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(19.970703_f64, 14.091797_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     let priority_8 = ::ferroui_base::data::BindingPriority::Template;
     path_5.set_value_with_priority(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_1)), priority_8);
-    // Controls/FluentControls.xaml(49,21) Fill
-    rt::bind_dynamic_resource(&context, path_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "ScrollBarButtonArrowForeground", 49, 21)?;
-    // Controls/FluentControls.xaml(46,16) Width
+    // Controls/FluentControls.xaml(48,21) Fill
+    rt::bind_dynamic_resource(&context, path_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "ScrollBarButtonArrowForeground", 48, 21)?;
+    // Controls/FluentControls.xaml(45,16) Width
     let priority_9 = ::ferroui_base::data::BindingPriority::Template;
     path_5.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 20.0_f64, priority_9);
-    // Controls/FluentControls.xaml(46,16) Height
+    // Controls/FluentControls.xaml(45,16) Height
     let priority_10 = ::ferroui_base::data::BindingPriority::Template;
     path_5.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 20.0_f64, priority_10);
-    rt::pop_parent_end_init(&context, &path_5, 46, 16)?;
-    rt::pop_parent_end_init(&context, &viewbox_0, 44, 14)?;
-    rt::pop_parent_end_init(&context, &repeat_button_0, 28, 12)?;
-    // Controls/FluentControls.xaml(54,12) Children
+    rt::pop_parent_end_init(&context, &path_5, 45, 16)?;
+    rt::pop_parent_end_init(&context, &viewbox_0, 43, 14)?;
+    rt::pop_parent_end_init(&context, &repeat_button_0, 27, 12)?;
+    // Controls/FluentControls.xaml(53,12) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(54,12) RepeatButton
+    // Controls/FluentControls.xaml(53,12) RepeatButton
     let repeat_button_1 = ::ferroui_controls::RepeatButton::new();
     repeat_button_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&repeat_button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_1);
-    // Controls/FluentControls.xaml(54,12) Dock
+    // Controls/FluentControls.xaml(53,12) Dock
     let priority_11 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_1.set_value_with_priority(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Bottom, priority_11);
-    // Controls/FluentControls.xaml(54,12) BorderThickness
+    // Controls/FluentControls.xaml(53,12) BorderThickness
     let priority_12 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_1.set_value_with_priority(::ferroui_controls::primitives::TemplatedControl::border_thickness_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64), priority_12);
-    // Controls/FluentControls.xaml(54,12) Background
+    // Controls/FluentControls.xaml(53,12) Background
     let priority_13 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_1.set_value_with_priority(::ferroui_controls::primitives::TemplatedControl::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>), priority_13);
-    // Controls/FluentControls.xaml(54,12) HorizontalAlignment
+    // Controls/FluentControls.xaml(53,12) HorizontalAlignment
     let priority_14 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_1.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch, priority_14);
-    // Controls/FluentControls.xaml(54,12) HorizontalContentAlignment
+    // Controls/FluentControls.xaml(53,12) HorizontalContentAlignment
     let priority_15 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_1.set_value_with_priority(::ferroui_controls::ContentControl::horizontal_content_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_15);
-    // Controls/FluentControls.xaml(59,25) RenderTransform
+    // Controls/FluentControls.xaml(58,25) RenderTransform
     let priority_16 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_1.set_value_with_priority(::ferroui_base::Visual::render_transform_property(), ::core::option::Option::None, priority_16);
-    // Controls/FluentControls.xaml(60,25) Command
+    // Controls/FluentControls.xaml(59,25) Command
     let path_6 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::ScrollViewer as ::ferroui_base::StaticType>::TYPE), "LineDown", false, false, |this, _arguments| { ::ferroui_controls::ScrollViewer::__markup_LineDown_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
         builder.build()
     };
-    rt::bind_compiled_binding(&context, repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_property(), path_6.clone(), 60, 25)?;
-    // Controls/FluentControls.xaml(62,16) IsVisible
+    rt::bind_compiled_binding(&context, repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_property(), path_6.clone(), 59, 25)?;
+    // Controls/FluentControls.xaml(61,16) IsVisible
     let multi_binding_1 = ::ferroui_base::data::MultiBinding::__markup_new_0();
     context.push_parent(rt::to_value(multi_binding_1.clone()));
-    // Controls/FluentControls.xaml(62,29) Converter
+    // Controls/FluentControls.xaml(61,29) Converter
     let value_2 = ::ferroui_controls::converters::MenuScrollingVisibilityConverter::__markup_field_Instance();
     ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_1, ::core::option::Option::Some(::core::clone::Clone::clone(&value_2) as ::std::rc::Rc<dyn ::ferroui_base::data::converters::IMultiValueConverter>));
-    // Controls/FluentControls.xaml(63,29) ConverterParameter
+    // Controls/FluentControls.xaml(62,29) ConverterParameter
     ::ferroui_base::data::MultiBinding::__markup_set_ConverterParameter(&multi_binding_1, rt::string_object("100"));
-    // Controls/FluentControls.xaml(64,18) Bindings
+    // Controls/FluentControls.xaml(63,18) Bindings
     let bindings_collection_4 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_1);
     let compiled_binding_extension_6 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/FluentControls.xaml(64,76) Path
+    // Controls/FluentControls.xaml(63,76) Path
     let path_7 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_6), 64, 76)?, rt::cast(path_7.clone(), 64, 76)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_6), 63, 76)?, rt::cast(path_7.clone(), 63, 76)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_9 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_6, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_4, ::core::clone::Clone::clone(&provided_9) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/FluentControls.xaml(65,18) Bindings
+    // Controls/FluentControls.xaml(64,18) Bindings
     let bindings_collection_5 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_1);
     let compiled_binding_extension_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/FluentControls.xaml(65,76) Path
+    // Controls/FluentControls.xaml(64,76) Path
     let path_8 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -22787,15 +22730,15 @@ fn build_controls_fluentcontrols_xaml_deferred_27(
         let builder = rt::typed_path_property(&builder, "Y", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Vector::__markup_get_Y, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_7), 65, 76)?, rt::cast(path_8.clone(), 65, 76)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_7), 64, 76)?, rt::cast(path_8.clone(), 64, 76)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_10 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_7, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_5, ::core::clone::Clone::clone(&provided_10) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/FluentControls.xaml(66,18) Bindings
+    // Controls/FluentControls.xaml(65,18) Bindings
     let bindings_collection_6 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_1);
     let compiled_binding_extension_8 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/FluentControls.xaml(66,76) Path
+    // Controls/FluentControls.xaml(65,76) Path
     let path_9 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -22803,15 +22746,15 @@ fn build_controls_fluentcontrols_xaml_deferred_27(
         let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_8), 66, 76)?, rt::cast(path_9.clone(), 66, 76)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_8), 65, 76)?, rt::cast(path_9.clone(), 65, 76)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_11 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_8, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_6, ::core::clone::Clone::clone(&provided_11) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/FluentControls.xaml(67,18) Bindings
+    // Controls/FluentControls.xaml(66,18) Bindings
     let bindings_collection_7 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_1);
     let compiled_binding_extension_9 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/FluentControls.xaml(67,76) Path
+    // Controls/FluentControls.xaml(66,76) Path
     let path_10 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
@@ -22819,83 +22762,83 @@ fn build_controls_fluentcontrols_xaml_deferred_27(
         let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_9), 67, 76)?, rt::cast(path_10.clone(), 67, 76)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_9), 66, 76)?, rt::cast(path_10.clone(), 66, 76)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_12 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_9, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_7, ::core::clone::Clone::clone(&provided_12) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
-    rt::bind(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), multi_binding_1, 62, 16)?;
-    // Controls/FluentControls.xaml(70,14) Content
-    // Controls/FluentControls.xaml(70,14) Viewbox
+    rt::bind(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), multi_binding_1, 61, 16)?;
+    // Controls/FluentControls.xaml(69,14) Content
+    // Controls/FluentControls.xaml(69,14) Viewbox
     let viewbox_1 = ::ferroui_controls::Viewbox::new();
     viewbox_1.begin_init();
     repeat_button_1.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&viewbox_1)));
     rt::push_parent(&context, &viewbox_1);
-    // Controls/FluentControls.xaml(70,22) Width
+    // Controls/FluentControls.xaml(69,22) Width
     rt::bind_dynamic_resources(&context, viewbox_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_RESOURCES_23)?;
-    // Controls/FluentControls.xaml(72,16) Child
-    // Controls/FluentControls.xaml(72,16) Path
+    // Controls/FluentControls.xaml(71,16) Child
+    // Controls/FluentControls.xaml(71,16) Path
     let path_11 = ::ferroui_controls::shapes::Path::new();
     path_11.begin_init();
     viewbox_1.set_value(::ferroui_controls::Viewbox::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&path_11).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &path_11);
-    // Controls/FluentControls.xaml(72,16) VerticalAlignment
+    // Controls/FluentControls.xaml(71,16) VerticalAlignment
     let priority_17 = ::ferroui_base::data::BindingPriority::Template;
     path_11.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_17);
-    // Controls/FluentControls.xaml(72,16) HorizontalAlignment
+    // Controls/FluentControls.xaml(71,16) HorizontalAlignment
     let priority_18 = ::ferroui_base::data::BindingPriority::Template;
     path_11.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_18);
-    // Controls/FluentControls.xaml(72,16) Data
+    // Controls/FluentControls.xaml(71,16) Data
     let value_3 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(18.935547_f64, 4.560547_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(19.814453_f64, 5.439453_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 15.253906_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(0.185547_f64, 5.439453_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(1.064453_f64, 4.560547_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 13.496094_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     let priority_19 = ::ferroui_base::data::BindingPriority::Template;
     path_11.set_value_with_priority(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_3)), priority_19);
-    // Controls/FluentControls.xaml(75,21) Fill
-    rt::bind_dynamic_resource(&context, path_11.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "ScrollBarButtonArrowForeground", 75, 21)?;
-    // Controls/FluentControls.xaml(72,16) Width
+    // Controls/FluentControls.xaml(74,21) Fill
+    rt::bind_dynamic_resource(&context, path_11.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "ScrollBarButtonArrowForeground", 74, 21)?;
+    // Controls/FluentControls.xaml(71,16) Width
     let priority_20 = ::ferroui_base::data::BindingPriority::Template;
     path_11.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 20.0_f64, priority_20);
-    // Controls/FluentControls.xaml(72,16) Height
+    // Controls/FluentControls.xaml(71,16) Height
     let priority_21 = ::ferroui_base::data::BindingPriority::Template;
     path_11.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 20.0_f64, priority_21);
-    rt::pop_parent_end_init(&context, &path_11, 72, 16)?;
-    rt::pop_parent_end_init(&context, &viewbox_1, 70, 14)?;
-    rt::pop_parent_end_init(&context, &repeat_button_1, 54, 12)?;
-    // Controls/FluentControls.xaml(80,12) Children
+    rt::pop_parent_end_init(&context, &path_11, 71, 16)?;
+    rt::pop_parent_end_init(&context, &viewbox_1, 69, 14)?;
+    rt::pop_parent_end_init(&context, &repeat_button_1, 53, 12)?;
+    // Controls/FluentControls.xaml(79,12) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(80,12) ScrollContentPresenter
+    // Controls/FluentControls.xaml(79,12) ScrollContentPresenter
     let scroll_content_presenter_0 = ::ferroui_controls::presenters::ScrollContentPresenter::new();
     scroll_content_presenter_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&scroll_content_presenter_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &scroll_content_presenter_0);
-    // Controls/FluentControls.xaml(80,35) Name
-    rt::name_element(name_scope.as_ref(), &scroll_content_presenter_0, &scroll_content_presenter_0, "PART_ContentPresenter", 80, 35)?;
-    // Controls/FluentControls.xaml(82,16) GestureRecognizers
+    // Controls/FluentControls.xaml(79,35) Name
+    rt::name_element(name_scope.as_ref(), &scroll_content_presenter_0, &scroll_content_presenter_0, "PART_ContentPresenter", 79, 35)?;
+    // Controls/FluentControls.xaml(81,16) GestureRecognizers
     let gesture_recognizers_collection_0 = ::ferroui_base::input::InputElement::__markup_get_GestureRecognizers(scroll_content_presenter_0.upcast_ref::<::ferroui_base::input::InputElement>());
-    // Controls/FluentControls.xaml(82,16) ScrollGestureRecognizer
+    // Controls/FluentControls.xaml(81,16) ScrollGestureRecognizer
     let scroll_gesture_recognizer_0 = ::ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::new();
     scroll_gesture_recognizer_0.begin_init();
     rt::push_parent(&context, &scroll_gesture_recognizer_0);
-    // Controls/FluentControls.xaml(82,40) CanHorizontallyScroll
+    // Controls/FluentControls.xaml(81,40) CanHorizontallyScroll
     let path_12 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 82, 40)?, "PART_ContentPresenter");
+        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 81, 40)?, "PART_ContentPresenter");
         let builder = builder.ferro_property(rt::property(::ferroui_controls::presenters::ScrollContentPresenter::can_horizontally_scroll_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, scroll_gesture_recognizer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::can_horizontally_scroll_property(), path_12.clone(), 82, 40)?;
-    // Controls/FluentControls.xaml(83,40) CanVerticallyScroll
+    rt::bind_compiled_binding(&context, scroll_gesture_recognizer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::can_horizontally_scroll_property(), path_12.clone(), 81, 40)?;
+    // Controls/FluentControls.xaml(82,40) CanVerticallyScroll
     let path_13 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 83, 40)?, "PART_ContentPresenter");
+        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 82, 40)?, "PART_ContentPresenter");
         let builder = builder.ferro_property(rt::property(::ferroui_controls::presenters::ScrollContentPresenter::can_vertically_scroll_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, scroll_gesture_recognizer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::can_vertically_scroll_property(), path_13.clone(), 83, 40)?;
-    rt::pop_parent_end_init(&context, &scroll_gesture_recognizer_0, 82, 16)?;
+    rt::bind_compiled_binding(&context, scroll_gesture_recognizer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::can_vertically_scroll_property(), path_13.clone(), 82, 40)?;
+    rt::pop_parent_end_init(&context, &scroll_gesture_recognizer_0, 81, 16)?;
     ::ferroui_base::input::gesture_recognizers::GestureRecognizerCollection::__markup_Add_0(&gesture_recognizers_collection_0, ::core::clone::Clone::clone(&scroll_gesture_recognizer_0).upcast::<::ferroui_base::input::gesture_recognizers::GestureRecognizer>());
-    rt::pop_parent_end_init(&context, &scroll_content_presenter_0, 80, 12)?;
-    rt::pop_parent_end_init(&context, &dock_panel_0, 27, 10)?;
+    rt::pop_parent_end_init(&context, &scroll_content_presenter_0, 79, 12)?;
+    rt::pop_parent_end_init(&context, &dock_panel_0, 26, 10)?;
     ::core::result::Result::Ok(rt::to_value(dock_panel_0.clone()))
 }
 
@@ -23346,7 +23289,7 @@ fn build_controls_fluentcontrols_xaml_deferred_29(
 fn build_controls_fluentcontrols_xaml_deferred_30(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
     // Controls/FluentControls.xaml(52,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_30_THEME)
 }
@@ -23355,7 +23298,7 @@ fn build_controls_fluentcontrols_xaml_deferred_30(
 fn build_controls_fluentcontrols_xaml_deferred_31(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(64,10) DataValidationErrors
     let data_validation_errors_0 = ::ferroui_controls::DataValidationErrors::new();
@@ -27804,162 +27747,162 @@ fn build_controls_fluentcontrols_xaml_deferred_131(
     ::core::result::Result::Ok(rt::to_value(dock_panel_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(26,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(25,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_132(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
+    let _context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
     let string_format_converter_0 = ::ferroui_controls::converters::StringFormatConverter::__markup_new_0();
     ::core::result::Result::Ok(rt::to_value(string_format_converter_0))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(28,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(27,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_133(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
-    // Controls/FluentControls.xaml(28,4) ControlTheme
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
+    // Controls/FluentControls.xaml(27,4) ControlTheme
     let control_theme_0 = ::ferroui_base::styling::ControlTheme::new();
     context.push_parent(rt::to_value(control_theme_0.clone()));
-    // Controls/FluentControls.xaml(28,4) TargetType
+    // Controls/FluentControls.xaml(27,4) TargetType
     ::ferroui_base::styling::ControlTheme::__markup_set_TargetType(&control_theme_0, ::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE));
+    // Controls/FluentControls.xaml(28,6) Content
+    // Controls/FluentControls.xaml(28,35) Value
+    rt::add_dynamic_resource_setter_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()), "SystemControlHighlightAccentBrush");
     // Controls/FluentControls.xaml(29,6) Content
     // Controls/FluentControls.xaml(29,35) Value
-    rt::add_dynamic_resource_setter_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()), "SystemControlHighlightAccentBrush");
-    // Controls/FluentControls.xaml(30,6) Content
-    // Controls/FluentControls.xaml(30,35) Value
     rt::add_dynamic_resource_setter_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), "SystemControlBackgroundBaseLowBrush");
-    // Controls/FluentControls.xaml(31,6) Content
-    // Controls/FluentControls.xaml(31,40) Value
+    // Controls/FluentControls.xaml(30,6) Content
+    // Controls/FluentControls.xaml(30,40) Value
     rt::add_dynamic_resource_setter_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::TemplatedControl::border_thickness_property()), "ProgressBarBorderThemeThickness");
-    // Controls/FluentControls.xaml(32,6) Content
-    // Controls/FluentControls.xaml(32,37) Value
+    // Controls/FluentControls.xaml(31,6) Content
+    // Controls/FluentControls.xaml(31,37) Value
     rt::add_dynamic_resource_setter_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), "ControlCornerRadius");
-    // Controls/FluentControls.xaml(33,6) Content
-    // Controls/FluentControls.xaml(33,36) Value
+    // Controls/FluentControls.xaml(32,6) Content
+    // Controls/FluentControls.xaml(32,36) Value
     rt::add_dynamic_resource_setter_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::TemplatedControl::border_brush_property()), "SystemControlHighlightTransparentBrush");
-    // Controls/FluentControls.xaml(34,6) Content
-    // Controls/FluentControls.xaml(34,34) Value
+    // Controls/FluentControls.xaml(33,6) Content
+    // Controls/FluentControls.xaml(33,34) Value
     rt::add_dynamic_resource_setter_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_height_property()), "ProgressBarThemeMinHeight");
-    // Controls/FluentControls.xaml(35,6) Content
+    // Controls/FluentControls.xaml(34,6) Content
     rt::add_setter(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::vertical_alignment_property()), rt::to_object(::ferroui_base::layout::VerticalAlignment::Center));
-    // Controls/FluentControls.xaml(36,6) Content
+    // Controls/FluentControls.xaml(35,6) Content
     let setter_7 = rt::new_setter_with_parent(&context, rt::property(::ferroui_controls::primitives::TemplatedControl::template_property()));
-    // Controls/FluentControls.xaml(37,8) Value
+    // Controls/FluentControls.xaml(36,8) Value
     let control_template_0 = ::ferroui_markup_xaml::templates::ControlTemplate::__markup_new_0();
     context.push_parent(rt::to_value(control_template_0.clone()));
-    // Controls/FluentControls.xaml(37,8) TargetType
+    // Controls/FluentControls.xaml(36,8) TargetType
     ::ferroui_markup_xaml::templates::ControlTemplate::__markup_set_TargetType(&control_template_0, ::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE));
-    // Controls/FluentControls.xaml(38,10) Content
-    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_fluentcontrols_xaml_deferred_134, 38, 10)?;
+    // Controls/FluentControls.xaml(37,10) Content
+    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_fluentcontrols_xaml_deferred_134, 37, 10)?;
     ::ferroui_markup_xaml::templates::ControlTemplate::__markup_set_Content(&control_template_0, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
     context.pop_parent();
     rt::add_setter_value_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_7, rt::to_object(::core::clone::Clone::clone(&control_template_0)));
-    // Controls/FluentControls.xaml(96,6) Content
-    // Controls/FluentControls.xaml(96,6) Style
+    // Controls/FluentControls.xaml(95,6) Content
+    // Controls/FluentControls.xaml(95,6) Style
     let style_0 = ::ferroui_base::styling::Style::new();
-    // Controls/FluentControls.xaml(96,6) Selector
+    // Controls/FluentControls.xaml(95,6) Selector
     let selector_0 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_1 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_0), ":horizontal");
     let selector_2 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_1));
     let selector_3 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_2), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_4 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_3), "PART_Indicator");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_0, ::core::option::Option::Some(selector_4.clone()));
-    // Controls/FluentControls.xaml(97,8) Content
+    // Controls/FluentControls.xaml(96,8) Content
     rt::add_setter(style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::horizontal_alignment_property()), rt::to_object(::ferroui_base::layout::HorizontalAlignment::Left));
-    // Controls/FluentControls.xaml(98,8) Content
+    // Controls/FluentControls.xaml(97,8) Content
     rt::add_setter(style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::vertical_alignment_property()), rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_0.clone(), 96, 6)?);
-    // Controls/FluentControls.xaml(100,6) Content
-    // Controls/FluentControls.xaml(100,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_0.clone(), 95, 6)?);
+    // Controls/FluentControls.xaml(99,6) Content
+    // Controls/FluentControls.xaml(99,6) Style
     let style_1 = ::ferroui_base::styling::Style::new();
-    // Controls/FluentControls.xaml(100,6) Selector
+    // Controls/FluentControls.xaml(99,6) Selector
     let selector_5 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_6 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_5), ":vertical");
     let selector_7 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_6));
     let selector_8 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_7), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_9 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_8), "PART_Indicator");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_1, ::core::option::Option::Some(selector_9.clone()));
-    // Controls/FluentControls.xaml(101,8) Content
+    // Controls/FluentControls.xaml(100,8) Content
     rt::add_setter(style_1.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::horizontal_alignment_property()), rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch));
-    // Controls/FluentControls.xaml(102,8) Content
+    // Controls/FluentControls.xaml(101,8) Content
     rt::add_setter(style_1.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::vertical_alignment_property()), rt::to_object(::ferroui_base::layout::VerticalAlignment::Bottom));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_1.clone(), 100, 6)?);
-    // Controls/FluentControls.xaml(104,6) Content
-    // Controls/FluentControls.xaml(104,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_1.clone(), 99, 6)?);
+    // Controls/FluentControls.xaml(103,6) Content
+    // Controls/FluentControls.xaml(103,6) Style
     let style_2 = ::ferroui_base::styling::Style::new();
-    // Controls/FluentControls.xaml(104,6) Selector
+    // Controls/FluentControls.xaml(103,6) Selector
     let selector_10 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_11 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_10), ":horizontal");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_2, ::core::option::Option::Some(selector_11.clone()));
-    // Controls/FluentControls.xaml(105,8) Content
+    // Controls/FluentControls.xaml(104,8) Content
     rt::add_setter(style_2.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_width_property()), rt::to_object(200.0_f64));
-    // Controls/FluentControls.xaml(106,8) Content
+    // Controls/FluentControls.xaml(105,8) Content
     rt::add_setter(style_2.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_height_property()), rt::to_object(4.0_f64));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_2.clone(), 104, 6)?);
-    // Controls/FluentControls.xaml(108,6) Content
-    // Controls/FluentControls.xaml(108,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_2.clone(), 103, 6)?);
+    // Controls/FluentControls.xaml(107,6) Content
+    // Controls/FluentControls.xaml(107,6) Style
     let style_3 = ::ferroui_base::styling::Style::new();
-    // Controls/FluentControls.xaml(108,6) Selector
+    // Controls/FluentControls.xaml(107,6) Selector
     let selector_12 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_13 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_12), ":vertical");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_3, ::core::option::Option::Some(selector_13.clone()));
-    // Controls/FluentControls.xaml(109,8) Content
+    // Controls/FluentControls.xaml(108,8) Content
     rt::add_setter(style_3.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_width_property()), rt::to_object(4.0_f64));
-    // Controls/FluentControls.xaml(110,8) Content
+    // Controls/FluentControls.xaml(109,8) Content
     rt::add_setter(style_3.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::min_height_property()), rt::to_object(200.0_f64));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_3.clone(), 108, 6)?);
-    // Controls/FluentControls.xaml(112,6) Content
-    // Controls/FluentControls.xaml(112,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_3.clone(), 107, 6)?);
+    // Controls/FluentControls.xaml(111,6) Content
+    // Controls/FluentControls.xaml(111,6) Style
     let style_4 = ::ferroui_base::styling::Style::new();
-    // Controls/FluentControls.xaml(112,6) Selector
+    // Controls/FluentControls.xaml(111,6) Selector
     let selector_14 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_15 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_14), ":vertical");
     let selector_16 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_15));
     let selector_17 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_16), <::ferroui_controls::LayoutTransformControl as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_18 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_17), "PART_LayoutTransformControl");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_4, ::core::option::Option::Some(selector_18.clone()));
-    // Controls/FluentControls.xaml(113,8) Content
+    // Controls/FluentControls.xaml(112,8) Content
     let setter_16 = rt::new_setter(rt::property(::ferroui_controls::LayoutTransformControl::layout_transform_property()));
-    // Controls/FluentControls.xaml(115,12) Value
-    // Controls/FluentControls.xaml(115,12) RotateTransform
+    // Controls/FluentControls.xaml(114,12) Value
+    // Controls/FluentControls.xaml(114,12) RotateTransform
     let rotate_transform_0 = ::ferroui_base::media::RotateTransform::new();
-    // Controls/FluentControls.xaml(115,12) Angle
+    // Controls/FluentControls.xaml(114,12) Angle
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     rotate_transform_0.set_value_with_priority(::ferroui_base::media::RotateTransform::angle_property(), 90.0_f64, priority_0);
     rt::add_setter_value(style_4.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_16, rt::to_object(::core::clone::Clone::clone(&rotate_transform_0)));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_4.clone(), 112, 6)?);
-    // Controls/FluentControls.xaml(119,6) Content
-    // Controls/FluentControls.xaml(119,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_4.clone(), 111, 6)?);
+    // Controls/FluentControls.xaml(118,6) Content
+    // Controls/FluentControls.xaml(118,6) Style
     let style_5 = ::ferroui_base::styling::Style::new();
-    // Controls/FluentControls.xaml(119,6) Selector
+    // Controls/FluentControls.xaml(118,6) Selector
     let selector_19 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_20 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_19), ":indeterminate");
     let selector_21 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_20));
     let selector_22 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_21), <::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_23 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_22), "DeterminateRoot");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_5, ::core::option::Option::Some(selector_23.clone()));
-    // Controls/FluentControls.xaml(120,8) Content
+    // Controls/FluentControls.xaml(119,8) Content
     rt::add_setter(style_5.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::Visual::opacity_property()), rt::to_object(0.0_f64));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_5.clone(), 119, 6)?);
-    // Controls/FluentControls.xaml(122,6) Content
-    // Controls/FluentControls.xaml(122,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_5.clone(), 118, 6)?);
+    // Controls/FluentControls.xaml(121,6) Content
+    // Controls/FluentControls.xaml(121,6) Style
     let style_6 = ::ferroui_base::styling::Style::new();
-    // Controls/FluentControls.xaml(122,6) Selector
+    // Controls/FluentControls.xaml(121,6) Selector
     let selector_24 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_25 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_24), ":indeterminate");
     let selector_26 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_25));
     let selector_27 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_26), <::ferroui_controls::Panel as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_28 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_27), "IndeterminateRoot");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_6, ::core::option::Option::Some(selector_28.clone()));
-    // Controls/FluentControls.xaml(123,8) Content
+    // Controls/FluentControls.xaml(122,8) Content
     rt::add_setter(style_6.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::Visual::opacity_property()), rt::to_object(1.0_f64));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_6.clone(), 122, 6)?);
-    // Controls/FluentControls.xaml(125,6) Content
-    // Controls/FluentControls.xaml(125,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_6.clone(), 121, 6)?);
+    // Controls/FluentControls.xaml(124,6) Content
+    // Controls/FluentControls.xaml(124,6) Style
     let style_7 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_7.clone()));
-    // Controls/FluentControls.xaml(125,6) Selector
+    // Controls/FluentControls.xaml(124,6) Selector
     let selector_29 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_30 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_29), ":horizontal");
     let selector_31 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_30), ":indeterminate");
@@ -27967,35 +27910,35 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let selector_33 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_32), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_34 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_33), "IndeterminateProgressBarIndicator");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_7, ::core::option::Option::Some(selector_34.clone()));
-    // Controls/FluentControls.xaml(127,10) Animations
+    // Controls/FluentControls.xaml(126,10) Animations
     let animations_collection_0 = ::ferroui_base::styling::StyleBase::__markup_get_Animations(style_7.upcast_ref::<::ferroui_base::styling::StyleBase>());
-    // Controls/FluentControls.xaml(127,10) Animation
+    // Controls/FluentControls.xaml(126,10) Animation
     let animation_0 = ::ferroui_base::animation::Animation::new();
     context.push_parent(rt::to_value(animation_0.clone()));
-    // Controls/FluentControls.xaml(127,10) IterationCount
-    let value_0 = rt::invoked(::ferroui_base::animation::IterationCount::__markup_parse(::std::string::String::from("Infinite")), 127, 20)?;
+    // Controls/FluentControls.xaml(126,10) IterationCount
+    let value_0 = rt::invoked(::ferroui_base::animation::IterationCount::__markup_parse(::std::string::String::from("Infinite")), 126, 20)?;
     animation_0.set_direct_value(::ferroui_base::animation::Animation::iteration_count_property(), ::core::clone::Clone::clone(&value_0));
-    // Controls/FluentControls.xaml(127,10) Duration
+    // Controls/FluentControls.xaml(126,10) Duration
     let value_1 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(20000000_i64);
     animation_0.set_direct_value(::ferroui_base::animation::Animation::duration_property(), ::core::clone::Clone::clone(&value_1));
-    // Controls/FluentControls.xaml(128,12) Children
+    // Controls/FluentControls.xaml(127,12) Children
     let children_collection_0 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_0);
-    // Controls/FluentControls.xaml(128,12) KeyFrame
+    // Controls/FluentControls.xaml(127,12) KeyFrame
     let key_frame_0 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_0.clone()));
-    // Controls/FluentControls.xaml(128,12) KeySpline
-    let value_2 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 128, 21)?;
+    // Controls/FluentControls.xaml(127,12) KeySpline
+    let value_2 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 127, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_KeySpline(&key_frame_0, ::core::option::Option::Some(::core::clone::Clone::clone(&value_2)));
-    // Controls/FluentControls.xaml(128,12) KeyTime
+    // Controls/FluentControls.xaml(127,12) KeyTime
     let value_3 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(0_i64);
     ::ferroui_base::animation::KeyFrame::__markup_set_KeyTime(&key_frame_0, ::core::clone::Clone::clone(&value_3));
-    // Controls/FluentControls.xaml(129,14) Setters
+    // Controls/FluentControls.xaml(128,14) Setters
     let setters_collection_0 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_0);
     let setter_19 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_19.clone()));
-    // Controls/FluentControls.xaml(129,21) Property
+    // Controls/FluentControls.xaml(128,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_19, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::x_property())));
-    // Controls/FluentControls.xaml(129,53) Value
+    // Controls/FluentControls.xaml(128,53) Value
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -28012,24 +27955,24 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_0, ::core::clone::Clone::clone(&setter_19) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&key_frame_0));
-    // Controls/FluentControls.xaml(131,12) Children
+    // Controls/FluentControls.xaml(130,12) Children
     let children_collection_1 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_0);
-    // Controls/FluentControls.xaml(131,12) KeyFrame
+    // Controls/FluentControls.xaml(130,12) KeyFrame
     let key_frame_1 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_1.clone()));
-    // Controls/FluentControls.xaml(131,12) KeySpline
-    let value_4 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 131, 21)?;
+    // Controls/FluentControls.xaml(130,12) KeySpline
+    let value_4 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 130, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_KeySpline(&key_frame_1, ::core::option::Option::Some(::core::clone::Clone::clone(&value_4)));
-    // Controls/FluentControls.xaml(131,12) KeyTime
+    // Controls/FluentControls.xaml(130,12) KeyTime
     let value_5 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(15000000_i64);
     ::ferroui_base::animation::KeyFrame::__markup_set_KeyTime(&key_frame_1, ::core::clone::Clone::clone(&value_5));
-    // Controls/FluentControls.xaml(132,14) Setters
+    // Controls/FluentControls.xaml(131,14) Setters
     let setters_collection_1 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_1);
     let setter_20 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_20.clone()));
-    // Controls/FluentControls.xaml(132,21) Property
+    // Controls/FluentControls.xaml(131,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_20, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::x_property())));
-    // Controls/FluentControls.xaml(132,53) Value
+    // Controls/FluentControls.xaml(131,53) Value
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -28046,24 +27989,24 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_1, ::core::clone::Clone::clone(&setter_20) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&key_frame_1));
-    // Controls/FluentControls.xaml(134,12) Children
+    // Controls/FluentControls.xaml(133,12) Children
     let children_collection_2 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_0);
-    // Controls/FluentControls.xaml(134,12) KeyFrame
+    // Controls/FluentControls.xaml(133,12) KeyFrame
     let key_frame_2 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_2.clone()));
-    // Controls/FluentControls.xaml(134,12) KeySpline
-    let value_6 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 134, 21)?;
+    // Controls/FluentControls.xaml(133,12) KeySpline
+    let value_6 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 133, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_KeySpline(&key_frame_2, ::core::option::Option::Some(::core::clone::Clone::clone(&value_6)));
-    // Controls/FluentControls.xaml(134,12) KeyTime
+    // Controls/FluentControls.xaml(133,12) KeyTime
     let value_7 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(20000000_i64);
     ::ferroui_base::animation::KeyFrame::__markup_set_KeyTime(&key_frame_2, ::core::clone::Clone::clone(&value_7));
-    // Controls/FluentControls.xaml(135,14) Setters
+    // Controls/FluentControls.xaml(134,14) Setters
     let setters_collection_2 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_2);
     let setter_21 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_21.clone()));
-    // Controls/FluentControls.xaml(135,21) Property
+    // Controls/FluentControls.xaml(134,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_21, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::x_property())));
-    // Controls/FluentControls.xaml(135,53) Value
+    // Controls/FluentControls.xaml(134,53) Value
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -28081,14 +28024,14 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&key_frame_2));
     context.pop_parent();
-    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimation>>>::__markup_Add_0(&animations_collection_0, rt::cast(animation_0.clone(), 127, 10)?);
+    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimation>>>::__markup_Add_0(&animations_collection_0, rt::cast(animation_0.clone(), 126, 10)?);
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_7.clone(), 125, 6)?);
-    // Controls/FluentControls.xaml(140,6) Content
-    // Controls/FluentControls.xaml(140,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_7.clone(), 124, 6)?);
+    // Controls/FluentControls.xaml(139,6) Content
+    // Controls/FluentControls.xaml(139,6) Style
     let style_8 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_8.clone()));
-    // Controls/FluentControls.xaml(140,6) Selector
+    // Controls/FluentControls.xaml(139,6) Selector
     let selector_35 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_36 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_35), ":horizontal");
     let selector_37 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_36), ":indeterminate");
@@ -28096,35 +28039,35 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let selector_39 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_38), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_40 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_39), "IndeterminateProgressBarIndicator2");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_8, ::core::option::Option::Some(selector_40.clone()));
-    // Controls/FluentControls.xaml(142,10) Animations
+    // Controls/FluentControls.xaml(141,10) Animations
     let animations_collection_1 = ::ferroui_base::styling::StyleBase::__markup_get_Animations(style_8.upcast_ref::<::ferroui_base::styling::StyleBase>());
-    // Controls/FluentControls.xaml(142,10) Animation
+    // Controls/FluentControls.xaml(141,10) Animation
     let animation_1 = ::ferroui_base::animation::Animation::new();
     context.push_parent(rt::to_value(animation_1.clone()));
-    // Controls/FluentControls.xaml(142,10) IterationCount
-    let value_8 = rt::invoked(::ferroui_base::animation::IterationCount::__markup_parse(::std::string::String::from("Infinite")), 142, 20)?;
+    // Controls/FluentControls.xaml(141,10) IterationCount
+    let value_8 = rt::invoked(::ferroui_base::animation::IterationCount::__markup_parse(::std::string::String::from("Infinite")), 141, 20)?;
     animation_1.set_direct_value(::ferroui_base::animation::Animation::iteration_count_property(), ::core::clone::Clone::clone(&value_8));
-    // Controls/FluentControls.xaml(142,10) Duration
+    // Controls/FluentControls.xaml(141,10) Duration
     let value_9 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(20000000_i64);
     animation_1.set_direct_value(::ferroui_base::animation::Animation::duration_property(), ::core::clone::Clone::clone(&value_9));
-    // Controls/FluentControls.xaml(143,12) Children
+    // Controls/FluentControls.xaml(142,12) Children
     let children_collection_3 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_1);
-    // Controls/FluentControls.xaml(143,12) KeyFrame
+    // Controls/FluentControls.xaml(142,12) KeyFrame
     let key_frame_3 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_3.clone()));
-    // Controls/FluentControls.xaml(143,12) KeySpline
-    let value_10 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 143, 21)?;
+    // Controls/FluentControls.xaml(142,12) KeySpline
+    let value_10 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 142, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_KeySpline(&key_frame_3, ::core::option::Option::Some(::core::clone::Clone::clone(&value_10)));
-    // Controls/FluentControls.xaml(143,12) KeyTime
+    // Controls/FluentControls.xaml(142,12) KeyTime
     let value_11 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(0_i64);
     ::ferroui_base::animation::KeyFrame::__markup_set_KeyTime(&key_frame_3, ::core::clone::Clone::clone(&value_11));
-    // Controls/FluentControls.xaml(144,14) Setters
+    // Controls/FluentControls.xaml(143,14) Setters
     let setters_collection_3 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_3);
     let setter_22 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_22.clone()));
-    // Controls/FluentControls.xaml(144,21) Property
+    // Controls/FluentControls.xaml(143,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_22, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::x_property())));
-    // Controls/FluentControls.xaml(144,53) Value
+    // Controls/FluentControls.xaml(143,53) Value
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -28141,24 +28084,24 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_3, ::core::clone::Clone::clone(&setter_22) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&key_frame_3));
-    // Controls/FluentControls.xaml(146,12) Children
+    // Controls/FluentControls.xaml(145,12) Children
     let children_collection_4 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_1);
-    // Controls/FluentControls.xaml(146,12) KeyFrame
+    // Controls/FluentControls.xaml(145,12) KeyFrame
     let key_frame_4 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_4.clone()));
-    // Controls/FluentControls.xaml(146,12) KeySpline
-    let value_12 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 146, 21)?;
+    // Controls/FluentControls.xaml(145,12) KeySpline
+    let value_12 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 145, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_KeySpline(&key_frame_4, ::core::option::Option::Some(::core::clone::Clone::clone(&value_12)));
-    // Controls/FluentControls.xaml(146,12) KeyTime
+    // Controls/FluentControls.xaml(145,12) KeyTime
     let value_13 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(7500000_i64);
     ::ferroui_base::animation::KeyFrame::__markup_set_KeyTime(&key_frame_4, ::core::clone::Clone::clone(&value_13));
-    // Controls/FluentControls.xaml(147,14) Setters
+    // Controls/FluentControls.xaml(146,14) Setters
     let setters_collection_4 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_4);
     let setter_23 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_23.clone()));
-    // Controls/FluentControls.xaml(147,21) Property
+    // Controls/FluentControls.xaml(146,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_23, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::x_property())));
-    // Controls/FluentControls.xaml(147,53) Value
+    // Controls/FluentControls.xaml(146,53) Value
     let path_4 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -28175,24 +28118,24 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_4, ::core::clone::Clone::clone(&setter_23) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&key_frame_4));
-    // Controls/FluentControls.xaml(149,12) Children
+    // Controls/FluentControls.xaml(148,12) Children
     let children_collection_5 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_1);
-    // Controls/FluentControls.xaml(149,12) KeyFrame
+    // Controls/FluentControls.xaml(148,12) KeyFrame
     let key_frame_5 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_5.clone()));
-    // Controls/FluentControls.xaml(149,12) KeySpline
-    let value_14 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 149, 21)?;
+    // Controls/FluentControls.xaml(148,12) KeySpline
+    let value_14 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 148, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_KeySpline(&key_frame_5, ::core::option::Option::Some(::core::clone::Clone::clone(&value_14)));
-    // Controls/FluentControls.xaml(149,12) KeyTime
+    // Controls/FluentControls.xaml(148,12) KeyTime
     let value_15 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(20000000_i64);
     ::ferroui_base::animation::KeyFrame::__markup_set_KeyTime(&key_frame_5, ::core::clone::Clone::clone(&value_15));
-    // Controls/FluentControls.xaml(150,14) Setters
+    // Controls/FluentControls.xaml(149,14) Setters
     let setters_collection_5 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_5);
     let setter_24 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_24.clone()));
-    // Controls/FluentControls.xaml(150,21) Property
+    // Controls/FluentControls.xaml(149,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_24, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::x_property())));
-    // Controls/FluentControls.xaml(150,53) Value
+    // Controls/FluentControls.xaml(149,53) Value
     let path_5 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -28210,14 +28153,14 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_5, ::core::clone::Clone::clone(&key_frame_5));
     context.pop_parent();
-    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimation>>>::__markup_Add_0(&animations_collection_1, rt::cast(animation_1.clone(), 142, 10)?);
+    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimation>>>::__markup_Add_0(&animations_collection_1, rt::cast(animation_1.clone(), 141, 10)?);
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_8.clone(), 140, 6)?);
-    // Controls/FluentControls.xaml(155,6) Content
-    // Controls/FluentControls.xaml(155,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_8.clone(), 139, 6)?);
+    // Controls/FluentControls.xaml(154,6) Content
+    // Controls/FluentControls.xaml(154,6) Style
     let style_9 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_9.clone()));
-    // Controls/FluentControls.xaml(155,6) Selector
+    // Controls/FluentControls.xaml(154,6) Selector
     let selector_41 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_42 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_41), ":vertical");
     let selector_43 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_42), ":indeterminate");
@@ -28225,35 +28168,35 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let selector_45 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_44), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_46 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_45), "IndeterminateProgressBarIndicator");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_9, ::core::option::Option::Some(selector_46.clone()));
-    // Controls/FluentControls.xaml(157,10) Animations
+    // Controls/FluentControls.xaml(156,10) Animations
     let animations_collection_2 = ::ferroui_base::styling::StyleBase::__markup_get_Animations(style_9.upcast_ref::<::ferroui_base::styling::StyleBase>());
-    // Controls/FluentControls.xaml(157,10) Animation
+    // Controls/FluentControls.xaml(156,10) Animation
     let animation_2 = ::ferroui_base::animation::Animation::new();
     context.push_parent(rt::to_value(animation_2.clone()));
-    // Controls/FluentControls.xaml(157,10) IterationCount
-    let value_16 = rt::invoked(::ferroui_base::animation::IterationCount::__markup_parse(::std::string::String::from("Infinite")), 157, 20)?;
+    // Controls/FluentControls.xaml(156,10) IterationCount
+    let value_16 = rt::invoked(::ferroui_base::animation::IterationCount::__markup_parse(::std::string::String::from("Infinite")), 156, 20)?;
     animation_2.set_direct_value(::ferroui_base::animation::Animation::iteration_count_property(), ::core::clone::Clone::clone(&value_16));
-    // Controls/FluentControls.xaml(157,10) Duration
+    // Controls/FluentControls.xaml(156,10) Duration
     let value_17 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(20000000_i64);
     animation_2.set_direct_value(::ferroui_base::animation::Animation::duration_property(), ::core::clone::Clone::clone(&value_17));
-    // Controls/FluentControls.xaml(158,12) Children
+    // Controls/FluentControls.xaml(157,12) Children
     let children_collection_6 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_2);
-    // Controls/FluentControls.xaml(158,12) KeyFrame
+    // Controls/FluentControls.xaml(157,12) KeyFrame
     let key_frame_6 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_6.clone()));
-    // Controls/FluentControls.xaml(158,12) KeySpline
-    let value_18 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 158, 21)?;
+    // Controls/FluentControls.xaml(157,12) KeySpline
+    let value_18 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 157, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_KeySpline(&key_frame_6, ::core::option::Option::Some(::core::clone::Clone::clone(&value_18)));
-    // Controls/FluentControls.xaml(158,12) KeyTime
+    // Controls/FluentControls.xaml(157,12) KeyTime
     let value_19 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(0_i64);
     ::ferroui_base::animation::KeyFrame::__markup_set_KeyTime(&key_frame_6, ::core::clone::Clone::clone(&value_19));
-    // Controls/FluentControls.xaml(159,14) Setters
+    // Controls/FluentControls.xaml(158,14) Setters
     let setters_collection_6 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_6);
     let setter_25 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_25.clone()));
-    // Controls/FluentControls.xaml(159,21) Property
+    // Controls/FluentControls.xaml(158,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_25, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::y_property())));
-    // Controls/FluentControls.xaml(159,53) Value
+    // Controls/FluentControls.xaml(158,53) Value
     let path_6 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -28270,24 +28213,24 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_6, ::core::clone::Clone::clone(&setter_25) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_6, ::core::clone::Clone::clone(&key_frame_6));
-    // Controls/FluentControls.xaml(161,12) Children
+    // Controls/FluentControls.xaml(160,12) Children
     let children_collection_7 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_2);
-    // Controls/FluentControls.xaml(161,12) KeyFrame
+    // Controls/FluentControls.xaml(160,12) KeyFrame
     let key_frame_7 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_7.clone()));
-    // Controls/FluentControls.xaml(161,12) KeySpline
-    let value_20 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 161, 21)?;
+    // Controls/FluentControls.xaml(160,12) KeySpline
+    let value_20 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 160, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_KeySpline(&key_frame_7, ::core::option::Option::Some(::core::clone::Clone::clone(&value_20)));
-    // Controls/FluentControls.xaml(161,12) KeyTime
+    // Controls/FluentControls.xaml(160,12) KeyTime
     let value_21 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(15000000_i64);
     ::ferroui_base::animation::KeyFrame::__markup_set_KeyTime(&key_frame_7, ::core::clone::Clone::clone(&value_21));
-    // Controls/FluentControls.xaml(162,14) Setters
+    // Controls/FluentControls.xaml(161,14) Setters
     let setters_collection_7 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_7);
     let setter_26 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_26.clone()));
-    // Controls/FluentControls.xaml(162,21) Property
+    // Controls/FluentControls.xaml(161,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_26, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::y_property())));
-    // Controls/FluentControls.xaml(162,53) Value
+    // Controls/FluentControls.xaml(161,53) Value
     let path_7 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -28304,24 +28247,24 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_7, ::core::clone::Clone::clone(&setter_26) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_7, ::core::clone::Clone::clone(&key_frame_7));
-    // Controls/FluentControls.xaml(164,12) Children
+    // Controls/FluentControls.xaml(163,12) Children
     let children_collection_8 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_2);
-    // Controls/FluentControls.xaml(164,12) KeyFrame
+    // Controls/FluentControls.xaml(163,12) KeyFrame
     let key_frame_8 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_8.clone()));
-    // Controls/FluentControls.xaml(164,12) KeySpline
-    let value_22 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 164, 21)?;
+    // Controls/FluentControls.xaml(163,12) KeySpline
+    let value_22 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 163, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_KeySpline(&key_frame_8, ::core::option::Option::Some(::core::clone::Clone::clone(&value_22)));
-    // Controls/FluentControls.xaml(164,12) KeyTime
+    // Controls/FluentControls.xaml(163,12) KeyTime
     let value_23 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(20000000_i64);
     ::ferroui_base::animation::KeyFrame::__markup_set_KeyTime(&key_frame_8, ::core::clone::Clone::clone(&value_23));
-    // Controls/FluentControls.xaml(165,14) Setters
+    // Controls/FluentControls.xaml(164,14) Setters
     let setters_collection_8 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_8);
     let setter_27 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_27.clone()));
-    // Controls/FluentControls.xaml(165,21) Property
+    // Controls/FluentControls.xaml(164,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_27, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::y_property())));
-    // Controls/FluentControls.xaml(165,53) Value
+    // Controls/FluentControls.xaml(164,53) Value
     let path_8 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -28339,14 +28282,14 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_8, ::core::clone::Clone::clone(&key_frame_8));
     context.pop_parent();
-    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimation>>>::__markup_Add_0(&animations_collection_2, rt::cast(animation_2.clone(), 157, 10)?);
+    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimation>>>::__markup_Add_0(&animations_collection_2, rt::cast(animation_2.clone(), 156, 10)?);
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_9.clone(), 155, 6)?);
-    // Controls/FluentControls.xaml(170,6) Content
-    // Controls/FluentControls.xaml(170,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_9.clone(), 154, 6)?);
+    // Controls/FluentControls.xaml(169,6) Content
+    // Controls/FluentControls.xaml(169,6) Style
     let style_10 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_10.clone()));
-    // Controls/FluentControls.xaml(170,6) Selector
+    // Controls/FluentControls.xaml(169,6) Selector
     let selector_47 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_48 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_47), ":vertical");
     let selector_49 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_48), ":indeterminate");
@@ -28354,35 +28297,35 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let selector_51 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_50), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_52 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_51), "IndeterminateProgressBarIndicator2");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_10, ::core::option::Option::Some(selector_52.clone()));
-    // Controls/FluentControls.xaml(172,10) Animations
+    // Controls/FluentControls.xaml(171,10) Animations
     let animations_collection_3 = ::ferroui_base::styling::StyleBase::__markup_get_Animations(style_10.upcast_ref::<::ferroui_base::styling::StyleBase>());
-    // Controls/FluentControls.xaml(172,10) Animation
+    // Controls/FluentControls.xaml(171,10) Animation
     let animation_3 = ::ferroui_base::animation::Animation::new();
     context.push_parent(rt::to_value(animation_3.clone()));
-    // Controls/FluentControls.xaml(172,10) IterationCount
-    let value_24 = rt::invoked(::ferroui_base::animation::IterationCount::__markup_parse(::std::string::String::from("Infinite")), 172, 20)?;
+    // Controls/FluentControls.xaml(171,10) IterationCount
+    let value_24 = rt::invoked(::ferroui_base::animation::IterationCount::__markup_parse(::std::string::String::from("Infinite")), 171, 20)?;
     animation_3.set_direct_value(::ferroui_base::animation::Animation::iteration_count_property(), ::core::clone::Clone::clone(&value_24));
-    // Controls/FluentControls.xaml(172,10) Duration
+    // Controls/FluentControls.xaml(171,10) Duration
     let value_25 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(20000000_i64);
     animation_3.set_direct_value(::ferroui_base::animation::Animation::duration_property(), ::core::clone::Clone::clone(&value_25));
-    // Controls/FluentControls.xaml(173,12) Children
+    // Controls/FluentControls.xaml(172,12) Children
     let children_collection_9 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_3);
-    // Controls/FluentControls.xaml(173,12) KeyFrame
+    // Controls/FluentControls.xaml(172,12) KeyFrame
     let key_frame_9 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_9.clone()));
-    // Controls/FluentControls.xaml(173,12) KeySpline
-    let value_26 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 173, 21)?;
+    // Controls/FluentControls.xaml(172,12) KeySpline
+    let value_26 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 172, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_KeySpline(&key_frame_9, ::core::option::Option::Some(::core::clone::Clone::clone(&value_26)));
-    // Controls/FluentControls.xaml(173,12) KeyTime
+    // Controls/FluentControls.xaml(172,12) KeyTime
     let value_27 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(0_i64);
     ::ferroui_base::animation::KeyFrame::__markup_set_KeyTime(&key_frame_9, ::core::clone::Clone::clone(&value_27));
-    // Controls/FluentControls.xaml(174,14) Setters
+    // Controls/FluentControls.xaml(173,14) Setters
     let setters_collection_9 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_9);
     let setter_28 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_28.clone()));
-    // Controls/FluentControls.xaml(174,21) Property
+    // Controls/FluentControls.xaml(173,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_28, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::y_property())));
-    // Controls/FluentControls.xaml(174,53) Value
+    // Controls/FluentControls.xaml(173,53) Value
     let path_9 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -28399,24 +28342,24 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_9, ::core::clone::Clone::clone(&setter_28) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_9, ::core::clone::Clone::clone(&key_frame_9));
-    // Controls/FluentControls.xaml(176,12) Children
+    // Controls/FluentControls.xaml(175,12) Children
     let children_collection_10 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_3);
-    // Controls/FluentControls.xaml(176,12) KeyFrame
+    // Controls/FluentControls.xaml(175,12) KeyFrame
     let key_frame_10 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_10.clone()));
-    // Controls/FluentControls.xaml(176,12) KeySpline
-    let value_28 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 176, 21)?;
+    // Controls/FluentControls.xaml(175,12) KeySpline
+    let value_28 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 175, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_KeySpline(&key_frame_10, ::core::option::Option::Some(::core::clone::Clone::clone(&value_28)));
-    // Controls/FluentControls.xaml(176,12) KeyTime
+    // Controls/FluentControls.xaml(175,12) KeyTime
     let value_29 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(7500000_i64);
     ::ferroui_base::animation::KeyFrame::__markup_set_KeyTime(&key_frame_10, ::core::clone::Clone::clone(&value_29));
-    // Controls/FluentControls.xaml(177,14) Setters
+    // Controls/FluentControls.xaml(176,14) Setters
     let setters_collection_10 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_10);
     let setter_29 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_29.clone()));
-    // Controls/FluentControls.xaml(177,21) Property
+    // Controls/FluentControls.xaml(176,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_29, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::y_property())));
-    // Controls/FluentControls.xaml(177,53) Value
+    // Controls/FluentControls.xaml(176,53) Value
     let path_10 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -28433,24 +28376,24 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_10, ::core::clone::Clone::clone(&setter_29) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_10, ::core::clone::Clone::clone(&key_frame_10));
-    // Controls/FluentControls.xaml(179,12) Children
+    // Controls/FluentControls.xaml(178,12) Children
     let children_collection_11 = ::ferroui_base::animation::Animation::__markup_get_Children(&animation_3);
-    // Controls/FluentControls.xaml(179,12) KeyFrame
+    // Controls/FluentControls.xaml(178,12) KeyFrame
     let key_frame_11 = ::ferroui_base::animation::KeyFrame::new();
     context.push_parent(rt::to_value(key_frame_11.clone()));
-    // Controls/FluentControls.xaml(179,12) KeySpline
-    let value_30 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 179, 21)?;
+    // Controls/FluentControls.xaml(178,12) KeySpline
+    let value_30 = rt::invoked(::ferroui_base::animation::KeySpline::__markup_parse(::std::string::String::from("0.4,0,0.6,1")), 178, 21)?;
     ::ferroui_base::animation::KeyFrame::__markup_set_KeySpline(&key_frame_11, ::core::option::Option::Some(::core::clone::Clone::clone(&value_30)));
-    // Controls/FluentControls.xaml(179,12) KeyTime
+    // Controls/FluentControls.xaml(178,12) KeyTime
     let value_31 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(20000000_i64);
     ::ferroui_base::animation::KeyFrame::__markup_set_KeyTime(&key_frame_11, ::core::clone::Clone::clone(&value_31));
-    // Controls/FluentControls.xaml(180,14) Setters
+    // Controls/FluentControls.xaml(179,14) Setters
     let setters_collection_11 = ::ferroui_base::animation::KeyFrame::__markup_get_Setters(&key_frame_11);
     let setter_30 = ::ferroui_base::styling::Setter::__markup_new_0();
     context.push_parent(rt::to_value(setter_30.clone()));
-    // Controls/FluentControls.xaml(180,21) Property
+    // Controls/FluentControls.xaml(179,21) Property
     ::ferroui_base::styling::Setter::__markup_set_Property(&setter_30, ::core::option::Option::Some(rt::property(::ferroui_base::media::TranslateTransform::y_property())));
-    // Controls/FluentControls.xaml(180,53) Value
+    // Controls/FluentControls.xaml(179,53) Value
     let path_11 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -28468,23 +28411,23 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     context.pop_parent();
     ::ferroui_base::animation::KeyFrames::__markup_Add_0(&children_collection_11, ::core::clone::Clone::clone(&key_frame_11));
     context.pop_parent();
-    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimation>>>::__markup_Add_0(&animations_collection_3, rt::cast(animation_3.clone(), 172, 10)?);
+    <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimation>>>::__markup_Add_0(&animations_collection_3, rt::cast(animation_3.clone(), 171, 10)?);
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_10.clone(), 170, 6)?);
-    // Controls/FluentControls.xaml(185,6) Content
-    // Controls/FluentControls.xaml(185,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_10.clone(), 169, 6)?);
+    // Controls/FluentControls.xaml(184,6) Content
+    // Controls/FluentControls.xaml(184,6) Style
     let style_11 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_11.clone()));
-    // Controls/FluentControls.xaml(185,6) Selector
+    // Controls/FluentControls.xaml(184,6) Selector
     let selector_53 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_54 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_53), ":horizontal");
     let selector_55 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_54));
     let selector_56 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_55), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_57 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_56), "IndeterminateProgressBarIndicator");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_11, ::core::option::Option::Some(selector_57.clone()));
-    // Controls/FluentControls.xaml(186,8) Content
+    // Controls/FluentControls.xaml(185,8) Content
     let setter_31 = rt::new_setter_with_parent(&context, rt::property(::ferroui_base::layout::Layoutable::width_property()));
-    // Controls/FluentControls.xaml(186,32) Value
+    // Controls/FluentControls.xaml(185,32) Value
     let path_12 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -28498,21 +28441,21 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     context.set_target_property(::core::option::Option::None);
     rt::add_setter_value_with_parent(&context, style_11.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_31, rt::to_object(::core::clone::Clone::clone(&provided_18)));
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_11.clone(), 185, 6)?);
-    // Controls/FluentControls.xaml(188,6) Content
-    // Controls/FluentControls.xaml(188,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_11.clone(), 184, 6)?);
+    // Controls/FluentControls.xaml(187,6) Content
+    // Controls/FluentControls.xaml(187,6) Style
     let style_12 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_12.clone()));
-    // Controls/FluentControls.xaml(188,6) Selector
+    // Controls/FluentControls.xaml(187,6) Selector
     let selector_58 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_59 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_58), ":horizontal");
     let selector_60 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_59));
     let selector_61 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_60), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_62 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_61), "IndeterminateProgressBarIndicator2");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_12, ::core::option::Option::Some(selector_62.clone()));
-    // Controls/FluentControls.xaml(189,8) Content
+    // Controls/FluentControls.xaml(188,8) Content
     let setter_32 = rt::new_setter_with_parent(&context, rt::property(::ferroui_base::layout::Layoutable::width_property()));
-    // Controls/FluentControls.xaml(189,32) Value
+    // Controls/FluentControls.xaml(188,32) Value
     let path_13 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -28526,21 +28469,21 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     context.set_target_property(::core::option::Option::None);
     rt::add_setter_value_with_parent(&context, style_12.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_32, rt::to_object(::core::clone::Clone::clone(&provided_19)));
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_12.clone(), 188, 6)?);
-    // Controls/FluentControls.xaml(191,6) Content
-    // Controls/FluentControls.xaml(191,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_12.clone(), 187, 6)?);
+    // Controls/FluentControls.xaml(190,6) Content
+    // Controls/FluentControls.xaml(190,6) Style
     let style_13 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_13.clone()));
-    // Controls/FluentControls.xaml(191,6) Selector
+    // Controls/FluentControls.xaml(190,6) Selector
     let selector_63 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_64 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_63), ":vertical");
     let selector_65 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_64));
     let selector_66 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_65), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_67 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_66), "IndeterminateProgressBarIndicator");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_13, ::core::option::Option::Some(selector_67.clone()));
-    // Controls/FluentControls.xaml(192,8) Content
+    // Controls/FluentControls.xaml(191,8) Content
     let setter_33 = rt::new_setter_with_parent(&context, rt::property(::ferroui_base::layout::Layoutable::height_property()));
-    // Controls/FluentControls.xaml(192,33) Value
+    // Controls/FluentControls.xaml(191,33) Value
     let path_14 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -28554,21 +28497,21 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     context.set_target_property(::core::option::Option::None);
     rt::add_setter_value_with_parent(&context, style_13.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_33, rt::to_object(::core::clone::Clone::clone(&provided_20)));
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_13.clone(), 191, 6)?);
-    // Controls/FluentControls.xaml(194,6) Content
-    // Controls/FluentControls.xaml(194,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_13.clone(), 190, 6)?);
+    // Controls/FluentControls.xaml(193,6) Content
+    // Controls/FluentControls.xaml(193,6) Style
     let style_14 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_14.clone()));
-    // Controls/FluentControls.xaml(194,6) Selector
+    // Controls/FluentControls.xaml(193,6) Selector
     let selector_68 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_69 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_68), ":vertical");
     let selector_70 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_69));
     let selector_71 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_70), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_72 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_71), "IndeterminateProgressBarIndicator2");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_14, ::core::option::Option::Some(selector_72.clone()));
-    // Controls/FluentControls.xaml(195,8) Content
+    // Controls/FluentControls.xaml(194,8) Content
     let setter_34 = rt::new_setter_with_parent(&context, rt::property(::ferroui_base::layout::Layoutable::height_property()));
-    // Controls/FluentControls.xaml(195,33) Value
+    // Controls/FluentControls.xaml(194,33) Value
     let path_15 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
@@ -28582,486 +28525,486 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     context.set_target_property(::core::option::Option::None);
     rt::add_setter_value_with_parent(&context, style_14.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_34, rt::to_object(::core::clone::Clone::clone(&provided_21)));
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_14.clone(), 194, 6)?);
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_14.clone(), 193, 6)?);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(control_theme_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(38,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(37,10)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_134(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/FluentControls.xaml(38,10) Border
+    // Controls/FluentControls.xaml(37,10) Border
     let border_0 = ::ferroui_controls::Border::new();
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
-    // Controls/FluentControls.xaml(39,13) Name
-    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "ProgressBarRoot", 39, 13)?;
-    // Controls/FluentControls.xaml(40,13) Background
+    // Controls/FluentControls.xaml(38,13) Name
+    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "ProgressBarRoot", 38, 13)?;
+    // Controls/FluentControls.xaml(39,13) Background
     rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_91)?;
-    // Controls/FluentControls.xaml(38,10) ClipToBounds
+    // Controls/FluentControls.xaml(37,10) ClipToBounds
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_base::Visual::clip_to_bounds_property(), ::core::clone::Clone::clone(&true), priority_0);
-    // Controls/FluentControls.xaml(44,13) CornerRadius
-    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 44, 13)?;
-    // Controls/FluentControls.xaml(45,12) Child
-    // Controls/FluentControls.xaml(45,12) Panel
+    // Controls/FluentControls.xaml(43,13) CornerRadius
+    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 43, 13)?;
+    // Controls/FluentControls.xaml(44,12) Child
+    // Controls/FluentControls.xaml(44,12) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
     panel_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&panel_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &panel_0);
-    // Controls/FluentControls.xaml(46,14) Children
+    // Controls/FluentControls.xaml(45,14) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // Controls/FluentControls.xaml(46,14) Panel
+    // Controls/FluentControls.xaml(45,14) Panel
     let panel_1 = ::ferroui_controls::Panel::new();
     panel_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&panel_1).upcast::<::ferroui_controls::Control>());
-    // Controls/FluentControls.xaml(46,20) Name
-    rt::name_element(name_scope.as_ref(), &panel_1, &panel_1, "DeterminateRoot", 46, 20)?;
-    // Controls/FluentControls.xaml(46,14) Opacity
+    // Controls/FluentControls.xaml(45,20) Name
+    rt::name_element(name_scope.as_ref(), &panel_1, &panel_1, "DeterminateRoot", 45, 20)?;
+    // Controls/FluentControls.xaml(45,14) Opacity
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     panel_1.set_value_with_priority(::ferroui_base::Visual::opacity_property(), 1.0_f64, priority_1);
-    // Controls/FluentControls.xaml(48,18) Transitions
+    // Controls/FluentControls.xaml(47,18) Transitions
     let transitions_0 = ::ferroui_base::animation::Transitions::__markup_new_0();
-    // Controls/FluentControls.xaml(49,20) Content
-    // Controls/FluentControls.xaml(49,20) DoubleTransition
+    // Controls/FluentControls.xaml(48,20) Content
+    // Controls/FluentControls.xaml(48,20) DoubleTransition
     let double_transition_0 = ::ferroui_base::animation::DoubleTransition::new();
-    // Controls/FluentControls.xaml(49,20) Property
+    // Controls/FluentControls.xaml(48,20) Property
     double_transition_0.set_direct_value(::ferroui_base::animation::TransitionBase::property_property(), ::core::option::Option::Some(rt::property(::ferroui_base::Visual::opacity_property())));
-    // Controls/FluentControls.xaml(49,20) Duration
+    // Controls/FluentControls.xaml(48,20) Duration
     let value_0 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(1970000_i64);
     double_transition_0.set_direct_value(::ferroui_base::animation::TransitionBase::duration_property(), ::core::clone::Clone::clone(&value_0));
-    ::ferroui_base::animation::Transitions::__markup_Add_0(&transitions_0, rt::cast(double_transition_0.clone(), 49, 20)?);
+    ::ferroui_base::animation::Transitions::__markup_Add_0(&transitions_0, rt::cast(double_transition_0.clone(), 48, 20)?);
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
-    panel_1.set_value_with_priority(::ferroui_base::animation::Animatable::transitions_property(), rt::cast(::core::clone::Clone::clone(&transitions_0), 49, 20)?, priority_2);
-    // Controls/FluentControls.xaml(52,16) Children
+    panel_1.set_value_with_priority(::ferroui_base::animation::Animatable::transitions_property(), rt::cast(::core::clone::Clone::clone(&transitions_0), 48, 20)?, priority_2);
+    // Controls/FluentControls.xaml(51,16) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
-    // Controls/FluentControls.xaml(52,16) Border
+    // Controls/FluentControls.xaml(51,16) Border
     let border_1 = ::ferroui_controls::Border::new();
     border_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>());
-    // Controls/FluentControls.xaml(53,19) Name
-    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "PART_Indicator", 53, 19)?;
-    // Controls/FluentControls.xaml(54,19) Margin
+    // Controls/FluentControls.xaml(52,19) Name
+    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "PART_Indicator", 52, 19)?;
+    // Controls/FluentControls.xaml(53,19) Margin
     rt::bind_template_bindings(border_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_92)?;
-    rt::end_init(&border_1, 52, 16)?;
-    rt::end_init(&panel_1, 46, 14)?;
-    // Controls/FluentControls.xaml(58,14) Children
+    rt::end_init(&border_1, 51, 16)?;
+    rt::end_init(&panel_1, 45, 14)?;
+    // Controls/FluentControls.xaml(57,14) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // Controls/FluentControls.xaml(58,14) Panel
+    // Controls/FluentControls.xaml(57,14) Panel
     let panel_2 = ::ferroui_controls::Panel::new();
     panel_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&panel_2).upcast::<::ferroui_controls::Control>());
-    // Controls/FluentControls.xaml(58,20) Name
-    rt::name_element(name_scope.as_ref(), &panel_2, &panel_2, "IndeterminateRoot", 58, 20)?;
-    // Controls/FluentControls.xaml(58,14) Opacity
+    // Controls/FluentControls.xaml(57,20) Name
+    rt::name_element(name_scope.as_ref(), &panel_2, &panel_2, "IndeterminateRoot", 57, 20)?;
+    // Controls/FluentControls.xaml(57,14) Opacity
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
     panel_2.set_value_with_priority(::ferroui_base::Visual::opacity_property(), 0.0_f64, priority_3);
-    // Controls/FluentControls.xaml(60,18) Transitions
+    // Controls/FluentControls.xaml(59,18) Transitions
     let transitions_1 = ::ferroui_base::animation::Transitions::__markup_new_0();
-    // Controls/FluentControls.xaml(61,20) Content
-    // Controls/FluentControls.xaml(61,20) DoubleTransition
+    // Controls/FluentControls.xaml(60,20) Content
+    // Controls/FluentControls.xaml(60,20) DoubleTransition
     let double_transition_1 = ::ferroui_base::animation::DoubleTransition::new();
-    // Controls/FluentControls.xaml(61,20) Property
+    // Controls/FluentControls.xaml(60,20) Property
     double_transition_1.set_direct_value(::ferroui_base::animation::TransitionBase::property_property(), ::core::option::Option::Some(rt::property(::ferroui_base::Visual::opacity_property())));
-    // Controls/FluentControls.xaml(61,20) Duration
+    // Controls/FluentControls.xaml(60,20) Duration
     let value_1 = ::ferroui_base::animation::SignedDuration::__markup_FromTicks_0(1970000_i64);
     double_transition_1.set_direct_value(::ferroui_base::animation::TransitionBase::duration_property(), ::core::clone::Clone::clone(&value_1));
-    ::ferroui_base::animation::Transitions::__markup_Add_0(&transitions_1, rt::cast(double_transition_1.clone(), 61, 20)?);
+    ::ferroui_base::animation::Transitions::__markup_Add_0(&transitions_1, rt::cast(double_transition_1.clone(), 60, 20)?);
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
-    panel_2.set_value_with_priority(::ferroui_base::animation::Animatable::transitions_property(), rt::cast(::core::clone::Clone::clone(&transitions_1), 61, 20)?, priority_4);
-    // Controls/FluentControls.xaml(64,16) Children
+    panel_2.set_value_with_priority(::ferroui_base::animation::Animatable::transitions_property(), rt::cast(::core::clone::Clone::clone(&transitions_1), 60, 20)?, priority_4);
+    // Controls/FluentControls.xaml(63,16) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(&panel_2);
-    // Controls/FluentControls.xaml(64,16) Border
+    // Controls/FluentControls.xaml(63,16) Border
     let border_2 = ::ferroui_controls::Border::new();
     border_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&border_2).upcast::<::ferroui_controls::Control>());
-    // Controls/FluentControls.xaml(65,19) Name
-    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "IndeterminateProgressBarIndicator", 65, 19)?;
-    // Controls/FluentControls.xaml(66,19) Margin
+    // Controls/FluentControls.xaml(64,19) Name
+    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "IndeterminateProgressBarIndicator", 64, 19)?;
+    // Controls/FluentControls.xaml(65,19) Margin
     rt::bind_template_bindings(border_2.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_93)?;
-    rt::end_init(&border_2, 64, 16)?;
-    // Controls/FluentControls.xaml(69,16) Children
+    rt::end_init(&border_2, 63, 16)?;
+    // Controls/FluentControls.xaml(68,16) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(&panel_2);
-    // Controls/FluentControls.xaml(69,16) Border
+    // Controls/FluentControls.xaml(68,16) Border
     let border_3 = ::ferroui_controls::Border::new();
     border_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&border_3).upcast::<::ferroui_controls::Control>());
-    // Controls/FluentControls.xaml(70,19) Name
-    rt::name_element(name_scope.as_ref(), &border_3, &border_3, "IndeterminateProgressBarIndicator2", 70, 19)?;
-    // Controls/FluentControls.xaml(71,19) Margin
+    // Controls/FluentControls.xaml(69,19) Name
+    rt::name_element(name_scope.as_ref(), &border_3, &border_3, "IndeterminateProgressBarIndicator2", 69, 19)?;
+    // Controls/FluentControls.xaml(70,19) Margin
     rt::bind_template_bindings(border_3.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_94)?;
-    rt::end_init(&border_3, 69, 16)?;
-    rt::end_init(&panel_2, 58, 14)?;
-    // Controls/FluentControls.xaml(75,14) Children
+    rt::end_init(&border_3, 68, 16)?;
+    rt::end_init(&panel_2, 57, 14)?;
+    // Controls/FluentControls.xaml(74,14) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // Controls/FluentControls.xaml(75,14) LayoutTransformControl
+    // Controls/FluentControls.xaml(74,14) LayoutTransformControl
     let layout_transform_control_0 = ::ferroui_controls::LayoutTransformControl::new();
     layout_transform_control_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_5, ::core::clone::Clone::clone(&layout_transform_control_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &layout_transform_control_0);
-    // Controls/FluentControls.xaml(76,17) Name
-    rt::name_element(name_scope.as_ref(), &layout_transform_control_0, &layout_transform_control_0, "PART_LayoutTransformControl", 76, 17)?;
-    // Controls/FluentControls.xaml(75,14) HorizontalAlignment
+    // Controls/FluentControls.xaml(75,17) Name
+    rt::name_element(name_scope.as_ref(), &layout_transform_control_0, &layout_transform_control_0, "PART_LayoutTransformControl", 75, 17)?;
+    // Controls/FluentControls.xaml(74,14) HorizontalAlignment
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
     layout_transform_control_0.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_5);
-    // Controls/FluentControls.xaml(75,14) VerticalAlignment
+    // Controls/FluentControls.xaml(74,14) VerticalAlignment
     let priority_6 = ::ferroui_base::data::BindingPriority::Template;
     layout_transform_control_0.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_6);
-    // Controls/FluentControls.xaml(79,17) IsVisible
-    rt::bind_template_binding(layout_transform_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), rt::property(::ferroui_controls::ProgressBar::show_progress_text_property()), 79, 17)?;
-    // Controls/FluentControls.xaml(80,16) Child
-    // Controls/FluentControls.xaml(80,16) TextBlock
+    // Controls/FluentControls.xaml(78,17) IsVisible
+    rt::bind_template_binding(layout_transform_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), rt::property(::ferroui_controls::ProgressBar::show_progress_text_property()), 78, 17)?;
+    // Controls/FluentControls.xaml(79,16) Child
+    // Controls/FluentControls.xaml(79,16) TextBlock
     let text_block_0 = ::ferroui_controls::TextBlock::new();
     text_block_0.begin_init();
     layout_transform_control_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&text_block_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &text_block_0);
-    // Controls/FluentControls.xaml(80,26) Foreground
-    rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::foreground_property(), "SystemControlForegroundBaseHighBrush", 80, 26)?;
-    // Controls/FluentControls.xaml(82,22) Text
+    // Controls/FluentControls.xaml(79,26) Foreground
+    rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::foreground_property(), "SystemControlForegroundBaseHighBrush", 79, 26)?;
+    // Controls/FluentControls.xaml(81,22) Text
     let multi_binding_0 = ::ferroui_base::data::MultiBinding::__markup_new_0();
     context.push_parent(rt::to_value(multi_binding_0.clone()));
-    // Controls/FluentControls.xaml(82,35) Converter
+    // Controls/FluentControls.xaml(81,35) Converter
     let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("StringFormatConverter"));
-    let provided_15 = rt::provide_value_invoked(&context, rt::multi_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 82, 35)?;
-    ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, rt::exact(rt::cast_checked(provided_15, rt::markup_handle(<dyn ::ferroui_base::data::converters::IMultiValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IMultiValueConverter", 82, 35)?, "FerroUI.Data.MultiBinding.set_Converter", 0, 82, 35)?);
-    // Controls/FluentControls.xaml(83,24) Bindings
+    let provided_15 = rt::provide_value_invoked(&context, rt::multi_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 81, 35)?;
+    ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, rt::exact(rt::cast_checked(provided_15, rt::markup_handle(<dyn ::ferroui_base::data::converters::IMultiValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IMultiValueConverter", 81, 35)?, "FerroUI.Data.MultiBinding.set_Converter", 0, 81, 35)?);
+    // Controls/FluentControls.xaml(82,24) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_14 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // Controls/FluentControls.xaml(83,24) Property
+    // Controls/FluentControls.xaml(82,24) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_14, ::core::option::Option::Some(rt::property(::ferroui_controls::ProgressBar::progress_text_format_property())));
     let provided_16 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_14);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_16));
-    // Controls/FluentControls.xaml(84,24) Bindings
+    // Controls/FluentControls.xaml(83,24) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/FluentControls.xaml(84,32) Path
+    // Controls/FluentControls.xaml(83,32) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::RangeBase::value_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 84, 32)?, rt::cast(path_0.clone(), 84, 32)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 83, 32)?, rt::cast(path_0.clone(), 83, 32)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_17 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_17) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/FluentControls.xaml(85,24) Bindings
+    // Controls/FluentControls.xaml(84,24) Bindings
     let bindings_collection_2 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_15 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // Controls/FluentControls.xaml(85,24) Property
+    // Controls/FluentControls.xaml(84,24) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_15, ::core::option::Option::Some(rt::property(::ferroui_controls::ProgressBar::percentage_property())));
     let provided_18 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_15);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_2, ::core::clone::Clone::clone(&provided_18));
-    // Controls/FluentControls.xaml(86,24) Bindings
+    // Controls/FluentControls.xaml(85,24) Bindings
     let bindings_collection_3 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_16 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // Controls/FluentControls.xaml(86,24) Property
+    // Controls/FluentControls.xaml(85,24) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_16, ::core::option::Option::Some(rt::property(::ferroui_controls::primitives::RangeBase::minimum_property())));
     let provided_19 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_16);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_3, ::core::clone::Clone::clone(&provided_19));
-    // Controls/FluentControls.xaml(87,24) Bindings
+    // Controls/FluentControls.xaml(86,24) Bindings
     let bindings_collection_4 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let template_binding_17 = ::ferroui_base::data::TemplateBinding::__markup_new_0();
-    // Controls/FluentControls.xaml(87,24) Property
+    // Controls/FluentControls.xaml(86,24) Property
     ::ferroui_base::data::TemplateBinding::__markup_set_Property(&template_binding_17, ::core::option::Option::Some(rt::property(::ferroui_controls::primitives::RangeBase::maximum_property())));
     let provided_20 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_17);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_4, ::core::clone::Clone::clone(&provided_20));
     context.pop_parent();
-    rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), multi_binding_0, 82, 22)?;
-    rt::pop_parent_end_init(&context, &text_block_0, 80, 16)?;
-    rt::pop_parent_end_init(&context, &layout_transform_control_0, 75, 14)?;
-    rt::pop_parent_end_init(&context, &panel_0, 45, 12)?;
-    rt::pop_parent_end_init(&context, &border_0, 38, 10)?;
+    rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), multi_binding_0, 81, 22)?;
+    rt::pop_parent_end_init(&context, &text_block_0, 79, 16)?;
+    rt::pop_parent_end_init(&context, &layout_transform_control_0, 74, 14)?;
+    rt::pop_parent_end_init(&context, &panel_0, 44, 12)?;
+    rt::pop_parent_end_init(&context, &border_0, 37, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(39,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(38,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_135(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_3 });
+    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let margin_multiplier_converter_0 = ::ferroui_controls::converters::MarginMultiplierConverter::__markup_new_0();
-    // Controls/FluentControls.xaml(39,4) Indent
+    // Controls/FluentControls.xaml(38,4) Indent
     ::ferroui_controls::converters::MarginMultiplierConverter::__markup_set_Indent(&margin_multiplier_converter_0, 1.0_f64);
-    // Controls/FluentControls.xaml(39,4) Left
+    // Controls/FluentControls.xaml(38,4) Left
     ::ferroui_controls::converters::MarginMultiplierConverter::__markup_set_Left(&margin_multiplier_converter_0, ::core::clone::Clone::clone(&true));
     ::core::result::Result::Ok(rt::to_value(margin_multiplier_converter_0))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(40,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(39,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_136(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_3 });
+    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let margin_multiplier_converter_0 = ::ferroui_controls::converters::MarginMultiplierConverter::__markup_new_0();
-    // Controls/FluentControls.xaml(40,4) Indent
+    // Controls/FluentControls.xaml(39,4) Indent
     ::ferroui_controls::converters::MarginMultiplierConverter::__markup_set_Indent(&margin_multiplier_converter_0, 1.0_f64);
-    // Controls/FluentControls.xaml(40,4) Right
+    // Controls/FluentControls.xaml(39,4) Right
     ::ferroui_controls::converters::MarginMultiplierConverter::__markup_set_Right(&margin_multiplier_converter_0, ::core::clone::Clone::clone(&true));
     ::core::result::Result::Ok(rt::to_value(margin_multiplier_converter_0))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(41,59)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(40,59)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_137(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_3 });
+    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let value_0 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(20.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(19.0_f64, 10.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 2.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(1.0_f64, 10.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::StreamGeometry::from_commands(COMMANDS) };
     ::core::result::Result::Ok(rt::to_value(value_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(42,59)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(41,59)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_138(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_3 });
+    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let value_0 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.0_f64, 1.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 10.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(20.0_f64, 1.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(19.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 8.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(1.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::StreamGeometry::from_commands(COMMANDS) };
     ::core::result::Result::Ok(rt::to_value(value_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(44,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(43,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_139(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_3 });
-    // Controls/FluentControls.xaml(44,4) ControlTheme
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
+    // Controls/FluentControls.xaml(43,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_139_THEME)
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(48,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(47,10)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_140(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_3 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
-    // Controls/FluentControls.xaml(48,10) ContentPresenter
+    // Controls/FluentControls.xaml(47,10) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
     rt::set_intermediate_root(&context, &content_presenter_0);
     content_presenter_0.begin_init();
-    // Controls/FluentControls.xaml(48,27) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 48, 27)?;
-    // Controls/FluentControls.xaml(49,27) Background
+    // Controls/FluentControls.xaml(47,27) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 47, 27)?;
+    // Controls/FluentControls.xaml(48,27) Background
     rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_95)?;
-    // Controls/FluentControls.xaml(52,27) Content (setter chosen at run time)
+    // Controls/FluentControls.xaml(51,27) Content (setter chosen at run time)
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     let template_binding_3 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::ContentControl::content_property()));
     let provided_3 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_3);
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_3);
     if value_0.is_some() {
-        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 52, 27)?;
+        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 51, 27)?;
     } else {
-        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 52, 27)?, priority_0);
+        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 51, 27)?, priority_0);
     }
-    // Controls/FluentControls.xaml(53,27) ContentTemplate
+    // Controls/FluentControls.xaml(52,27) ContentTemplate
     rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_96)?;
-    rt::end_init(&content_presenter_0, 48, 10)?;
+    rt::end_init(&content_presenter_0, 47, 10)?;
     ::core::result::Result::Ok(rt::to_value(content_presenter_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(73,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(72,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_141(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_3 });
-    // Controls/FluentControls.xaml(73,4) ControlTheme
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
+    // Controls/FluentControls.xaml(72,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_141_THEME)
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(87,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(86,10)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_142(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_3 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
-    // Controls/FluentControls.xaml(87,10) DataValidationErrors
+    // Controls/FluentControls.xaml(86,10) DataValidationErrors
     let data_validation_errors_0 = ::ferroui_controls::DataValidationErrors::new();
     rt::set_intermediate_root(&context, &data_validation_errors_0);
     data_validation_errors_0.begin_init();
     rt::push_parent(&context, &data_validation_errors_0);
-    // Controls/FluentControls.xaml(88,12) Content
-    // Controls/FluentControls.xaml(88,12) Border
+    // Controls/FluentControls.xaml(87,12) Content
+    // Controls/FluentControls.xaml(87,12) Border
     let border_0 = ::ferroui_controls::Border::new();
     border_0.begin_init();
     data_validation_errors_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&border_0)));
     rt::push_parent(&context, &border_0);
-    // Controls/FluentControls.xaml(88,19) Background
+    // Controls/FluentControls.xaml(87,19) Background
     rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_97)?;
-    // Controls/FluentControls.xaml(93,14) Child
-    // Controls/FluentControls.xaml(93,14) DockPanel
+    // Controls/FluentControls.xaml(92,14) Child
+    // Controls/FluentControls.xaml(92,14) DockPanel
     let dock_panel_0 = ::ferroui_controls::DockPanel::new();
     dock_panel_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&dock_panel_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &dock_panel_0);
-    // Controls/FluentControls.xaml(94,16) Children
+    // Controls/FluentControls.xaml(93,16) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(94,16) StackPanel
+    // Controls/FluentControls.xaml(93,16) StackPanel
     let stack_panel_0 = ::ferroui_controls::StackPanel::new();
     stack_panel_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&stack_panel_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &stack_panel_0);
-    // Controls/FluentControls.xaml(94,27) Name
-    rt::name_element(name_scope.as_ref(), &stack_panel_0, &stack_panel_0, "PART_SpinnerPanel", 94, 27)?;
-    // Controls/FluentControls.xaml(94,16) TabIndex
+    // Controls/FluentControls.xaml(93,27) Name
+    rt::name_element(name_scope.as_ref(), &stack_panel_0, &stack_panel_0, "PART_SpinnerPanel", 93, 27)?;
+    // Controls/FluentControls.xaml(93,16) TabIndex
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     stack_panel_0.set_value_with_priority(::ferroui_base::input::InputElement::tab_index_property(), 2_i32, priority_0);
-    // Controls/FluentControls.xaml(94,16) Dock
+    // Controls/FluentControls.xaml(93,16) Dock
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     stack_panel_0.set_value_with_priority(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Right, priority_1);
-    // Controls/FluentControls.xaml(94,16) Orientation
+    // Controls/FluentControls.xaml(93,16) Orientation
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     stack_panel_0.set_value_with_priority(::ferroui_controls::StackPanel::orientation_property(), ::ferroui_base::layout::Orientation::Horizontal, priority_2);
-    // Controls/FluentControls.xaml(98,27) IsVisible
-    rt::bind_template_binding(stack_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), rt::property(::ferroui_controls::ButtonSpinner::show_button_spinner_property()), 98, 27)?;
-    // Controls/FluentControls.xaml(99,18) Children
+    // Controls/FluentControls.xaml(97,27) IsVisible
+    rt::bind_template_binding(stack_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), rt::property(::ferroui_controls::ButtonSpinner::show_button_spinner_property()), 97, 27)?;
+    // Controls/FluentControls.xaml(98,18) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(99,18) RepeatButton
+    // Controls/FluentControls.xaml(98,18) RepeatButton
     let repeat_button_0 = ::ferroui_controls::RepeatButton::new();
     repeat_button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&repeat_button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_0);
-    // Controls/FluentControls.xaml(99,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_IncreaseButton", 99, 31)?;
-    // Controls/FluentControls.xaml(100,31) IsTabStop
-    rt::bind_template_binding(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_tab_stop_property(), rt::property(::ferroui_base::input::InputElement::is_tab_stop_property()), 100, 31)?;
-    // Controls/FluentControls.xaml(101,31) Theme (setter chosen at run time)
+    // Controls/FluentControls.xaml(98,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_0, &repeat_button_0, "PART_IncreaseButton", 98, 31)?;
+    // Controls/FluentControls.xaml(99,31) IsTabStop
+    rt::bind_template_binding(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_tab_stop_property(), rt::property(::ferroui_base::input::InputElement::is_tab_stop_property()), 99, 31)?;
+    // Controls/FluentControls.xaml(100,31) Theme (setter chosen at run time)
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentButtonSpinnerRepeatButton", 101, 31)?;
-    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 101, position: 31 }, ::core::option::Option::Some(priority_3))?;
-    // Controls/FluentControls.xaml(102,31) Background
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentButtonSpinnerRepeatButton", 100, 31)?;
+    rt::assign_resource_value(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 100, position: 31 }, ::core::option::Option::Some(priority_3))?;
+    // Controls/FluentControls.xaml(101,31) Background
     rt::bind_template_bindings(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_98)?;
-    // Controls/FluentControls.xaml(104,31) BorderThickness
+    // Controls/FluentControls.xaml(103,31) BorderThickness
     let template_binding_9 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::border_thickness_property()));
     context.push_parent(rt::to_value(template_binding_9.clone()));
-    // Controls/FluentControls.xaml(104,31) Converter
+    // Controls/FluentControls.xaml(103,31) Converter
     let static_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("ButtonSpinnerLeftThickness"));
-    let provided_10 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 104, 31)?;
-    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_9, rt::exact(rt::cast_checked(provided_10, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 104, 31)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 104, 31)?);
+    let provided_10 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 103, 31)?;
+    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_9, rt::exact(rt::cast_checked(provided_10, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 103, 31)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 103, 31)?);
     context.pop_parent();
     let provided_11 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_9);
-    rt::bind(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::border_thickness_property(), provided_11, 104, 31)?;
-    // Controls/FluentControls.xaml(99,18) VerticalAlignment
+    rt::bind(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::border_thickness_property(), provided_11, 103, 31)?;
+    // Controls/FluentControls.xaml(98,18) VerticalAlignment
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_0.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch, priority_4);
-    // Controls/FluentControls.xaml(99,18) VerticalContentAlignment
+    // Controls/FluentControls.xaml(98,18) VerticalContentAlignment
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_0.set_value_with_priority(::ferroui_controls::ContentControl::vertical_content_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_5);
-    // Controls/FluentControls.xaml(107,31) Foreground
-    rt::bind_template_binding(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::foreground_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()), 107, 31)?;
-    // Controls/FluentControls.xaml(99,18) MinWidth
+    // Controls/FluentControls.xaml(106,31) Foreground
+    rt::bind_template_binding(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::foreground_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()), 106, 31)?;
+    // Controls/FluentControls.xaml(98,18) MinWidth
     let priority_6 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_0.set_value_with_priority(::ferroui_base::layout::Layoutable::min_width_property(), 34.0_f64, priority_6);
-    // Controls/FluentControls.xaml(109,20) Content
-    // Controls/FluentControls.xaml(109,20) PathIcon
+    // Controls/FluentControls.xaml(108,20) Content
+    // Controls/FluentControls.xaml(108,20) PathIcon
     let path_icon_0 = ::ferroui_controls::PathIcon::new();
     path_icon_0.begin_init();
     repeat_button_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_0)));
     rt::push_parent(&context, &path_icon_0);
-    // Controls/FluentControls.xaml(109,20) Width
+    // Controls/FluentControls.xaml(108,20) Width
     let priority_7 = ::ferroui_base::data::BindingPriority::Template;
     path_icon_0.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 16.0_f64, priority_7);
-    // Controls/FluentControls.xaml(109,20) Height
+    // Controls/FluentControls.xaml(108,20) Height
     let priority_8 = ::ferroui_base::data::BindingPriority::Template;
     path_icon_0.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 8.0_f64, priority_8);
-    // Controls/FluentControls.xaml(111,29) Data (setter chosen at run time)
+    // Controls/FluentControls.xaml(110,29) Data (setter chosen at run time)
     let priority_9 = ::ferroui_base::data::BindingPriority::Template;
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "ButtonSpinnerIncreaseButtonIcon", 111, 29)?;
-    rt::assign_resource_value(path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_1, &rt::ResourceChoice { name: "Data", member: "PathIcon.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 111, position: 29 }, ::core::option::Option::Some(priority_9))?;
-    rt::pop_parent_end_init(&context, &path_icon_0, 109, 20)?;
-    rt::pop_parent_end_init(&context, &repeat_button_0, 99, 18)?;
-    // Controls/FluentControls.xaml(114,18) Children
+    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "ButtonSpinnerIncreaseButtonIcon", 110, 29)?;
+    rt::assign_resource_value(path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_1, &rt::ResourceChoice { name: "Data", member: "PathIcon.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 110, position: 29 }, ::core::option::Option::Some(priority_9))?;
+    rt::pop_parent_end_init(&context, &path_icon_0, 108, 20)?;
+    rt::pop_parent_end_init(&context, &repeat_button_0, 98, 18)?;
+    // Controls/FluentControls.xaml(113,18) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(114,18) RepeatButton
+    // Controls/FluentControls.xaml(113,18) RepeatButton
     let repeat_button_1 = ::ferroui_controls::RepeatButton::new();
     repeat_button_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&repeat_button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &repeat_button_1);
-    // Controls/FluentControls.xaml(114,31) Name
-    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_DecreaseButton", 114, 31)?;
-    // Controls/FluentControls.xaml(115,31) IsTabStop
-    rt::bind_template_binding(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_tab_stop_property(), rt::property(::ferroui_base::input::InputElement::is_tab_stop_property()), 115, 31)?;
-    // Controls/FluentControls.xaml(116,31) Theme (setter chosen at run time)
+    // Controls/FluentControls.xaml(113,31) Name
+    rt::name_element(name_scope.as_ref(), &repeat_button_1, &repeat_button_1, "PART_DecreaseButton", 113, 31)?;
+    // Controls/FluentControls.xaml(114,31) IsTabStop
+    rt::bind_template_binding(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_tab_stop_property(), rt::property(::ferroui_base::input::InputElement::is_tab_stop_property()), 114, 31)?;
+    // Controls/FluentControls.xaml(115,31) Theme (setter chosen at run time)
     let priority_10 = ::ferroui_base::data::BindingPriority::Template;
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentButtonSpinnerRepeatButton", 116, 31)?;
-    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 116, position: 31 }, ::core::option::Option::Some(priority_10))?;
-    // Controls/FluentControls.xaml(117,31) Background
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentButtonSpinnerRepeatButton", 115, 31)?;
+    rt::assign_resource_value(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 115, position: 31 }, ::core::option::Option::Some(priority_10))?;
+    // Controls/FluentControls.xaml(116,31) Background
     rt::bind_template_bindings(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_99)?;
-    // Controls/FluentControls.xaml(119,31) BorderThickness
+    // Controls/FluentControls.xaml(118,31) BorderThickness
     let template_binding_14 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::border_thickness_property()));
     context.push_parent(rt::to_value(template_binding_14.clone()));
-    // Controls/FluentControls.xaml(119,31) Converter
+    // Controls/FluentControls.xaml(118,31) Converter
     let static_resource_extension_4 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("ButtonSpinnerLeftThickness"));
-    let provided_18 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 119, 31)?;
-    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_14, rt::exact(rt::cast_checked(provided_18, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 119, 31)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 119, 31)?);
+    let provided_18 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 118, 31)?;
+    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_14, rt::exact(rt::cast_checked(provided_18, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 118, 31)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 118, 31)?);
     context.pop_parent();
     let provided_19 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_14);
-    rt::bind(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::border_thickness_property(), provided_19, 119, 31)?;
-    // Controls/FluentControls.xaml(114,18) VerticalAlignment
+    rt::bind(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::border_thickness_property(), provided_19, 118, 31)?;
+    // Controls/FluentControls.xaml(113,18) VerticalAlignment
     let priority_11 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_1.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch, priority_11);
-    // Controls/FluentControls.xaml(114,18) VerticalContentAlignment
+    // Controls/FluentControls.xaml(113,18) VerticalContentAlignment
     let priority_12 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_1.set_value_with_priority(::ferroui_controls::ContentControl::vertical_content_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_12);
-    // Controls/FluentControls.xaml(122,31) Foreground
-    rt::bind_template_binding(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::foreground_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()), 122, 31)?;
-    // Controls/FluentControls.xaml(114,18) MinWidth
+    // Controls/FluentControls.xaml(121,31) Foreground
+    rt::bind_template_binding(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::foreground_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()), 121, 31)?;
+    // Controls/FluentControls.xaml(113,18) MinWidth
     let priority_13 = ::ferroui_base::data::BindingPriority::Template;
     repeat_button_1.set_value_with_priority(::ferroui_base::layout::Layoutable::min_width_property(), 34.0_f64, priority_13);
-    // Controls/FluentControls.xaml(124,20) Content
-    // Controls/FluentControls.xaml(124,20) PathIcon
+    // Controls/FluentControls.xaml(123,20) Content
+    // Controls/FluentControls.xaml(123,20) PathIcon
     let path_icon_1 = ::ferroui_controls::PathIcon::new();
     path_icon_1.begin_init();
     repeat_button_1.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_1)));
     rt::push_parent(&context, &path_icon_1);
-    // Controls/FluentControls.xaml(124,20) Width
+    // Controls/FluentControls.xaml(123,20) Width
     let priority_14 = ::ferroui_base::data::BindingPriority::Template;
     path_icon_1.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 16.0_f64, priority_14);
-    // Controls/FluentControls.xaml(124,20) Height
+    // Controls/FluentControls.xaml(123,20) Height
     let priority_15 = ::ferroui_base::data::BindingPriority::Template;
     path_icon_1.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 8.0_f64, priority_15);
-    // Controls/FluentControls.xaml(126,29) Data (setter chosen at run time)
+    // Controls/FluentControls.xaml(125,29) Data (setter chosen at run time)
     let priority_16 = ::ferroui_base::data::BindingPriority::Template;
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "ButtonSpinnerDecreaseButtonIcon", 126, 29)?;
-    rt::assign_resource_value(path_icon_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_3, &rt::ResourceChoice { name: "Data", member: "PathIcon.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 126, position: 29 }, ::core::option::Option::Some(priority_16))?;
-    rt::pop_parent_end_init(&context, &path_icon_1, 124, 20)?;
-    rt::pop_parent_end_init(&context, &repeat_button_1, 114, 18)?;
-    rt::pop_parent_end_init(&context, &stack_panel_0, 94, 16)?;
-    // Controls/FluentControls.xaml(130,16) Children
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::PathIcon::data_property(), "ButtonSpinnerDecreaseButtonIcon", 125, 29)?;
+    rt::assign_resource_value(path_icon_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), value_3, &rt::ResourceChoice { name: "Data", member: "PathIcon.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 125, position: 29 }, ::core::option::Option::Some(priority_16))?;
+    rt::pop_parent_end_init(&context, &path_icon_1, 123, 20)?;
+    rt::pop_parent_end_init(&context, &repeat_button_1, 113, 18)?;
+    rt::pop_parent_end_init(&context, &stack_panel_0, 93, 16)?;
+    // Controls/FluentControls.xaml(129,16) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(130,16) ContentPresenter
+    // Controls/FluentControls.xaml(129,16) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
     content_presenter_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&content_presenter_0).upcast::<::ferroui_controls::Control>());
-    // Controls/FluentControls.xaml(130,33) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 130, 33)?;
-    // Controls/FluentControls.xaml(130,16) Column
+    // Controls/FluentControls.xaml(129,33) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 129, 33)?;
+    // Controls/FluentControls.xaml(129,16) Column
     let priority_17 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_0.set_value_with_priority(::ferroui_controls::Grid::column_property(), 1_i32, priority_17);
-    // Controls/FluentControls.xaml(130,16) TabIndex
+    // Controls/FluentControls.xaml(129,16) TabIndex
     let priority_18 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_0.set_value_with_priority(::ferroui_base::input::InputElement::tab_index_property(), 1_i32, priority_18);
-    // Controls/FluentControls.xaml(133,33) ContentTemplate
-    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_template_property(), rt::property(::ferroui_controls::ContentControl::content_template_property()), 133, 33)?;
-    // Controls/FluentControls.xaml(134,33) Content (setter chosen at run time)
+    // Controls/FluentControls.xaml(132,33) ContentTemplate
+    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_template_property(), rt::property(::ferroui_controls::ContentControl::content_template_property()), 132, 33)?;
+    // Controls/FluentControls.xaml(133,33) Content (setter chosen at run time)
     let priority_19 = ::ferroui_base::data::BindingPriority::Template;
     let template_binding_17 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::ContentControl::content_property()));
     let provided_23 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_17);
     let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_23);
     if value_4.is_some() {
-        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_4.clone(), 134, 33)?;
+        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_4.clone(), 133, 33)?;
     } else {
-        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_4.clone(), "ContentControl.Content", 1, 134, 33)?, priority_19);
+        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_4.clone(), "ContentControl.Content", 1, 133, 33)?, priority_19);
     }
-    // Controls/FluentControls.xaml(135,33) HorizontalContentAlignment
+    // Controls/FluentControls.xaml(134,33) HorizontalContentAlignment
     rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_100)?;
-    rt::end_init(&content_presenter_0, 130, 16)?;
-    rt::pop_parent_end_init(&context, &dock_panel_0, 93, 14)?;
-    rt::pop_parent_end_init(&context, &border_0, 88, 12)?;
-    rt::pop_parent_end_init(&context, &data_validation_errors_0, 87, 10)?;
+    rt::end_init(&content_presenter_0, 129, 16)?;
+    rt::pop_parent_end_init(&context, &dock_panel_0, 92, 14)?;
+    rt::pop_parent_end_init(&context, &border_0, 87, 12)?;
+    rt::pop_parent_end_init(&context, &data_validation_errors_0, 86, 10)?;
     ::core::result::Result::Ok(rt::to_value(data_validation_errors_0.clone()))
 }
 
@@ -29069,7 +29012,7 @@ fn build_controls_fluentcontrols_xaml_deferred_142(
 fn build_controls_fluentcontrols_xaml_deferred_143(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(14,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_143_THEME)
 }
@@ -29078,7 +29021,7 @@ fn build_controls_fluentcontrols_xaml_deferred_143(
 fn build_controls_fluentcontrols_xaml_deferred_144(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(20,10) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
@@ -29269,7 +29212,7 @@ fn build_controls_fluentcontrols_xaml_deferred_144(
 fn build_controls_fluentcontrols_xaml_deferred_145(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(63,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_145_THEME)
 }
@@ -29278,7 +29221,7 @@ fn build_controls_fluentcontrols_xaml_deferred_145(
 fn build_controls_fluentcontrols_xaml_deferred_146(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(78,10) DataValidationErrors
     let data_validation_errors_0 = ::ferroui_controls::DataValidationErrors::new();
@@ -29502,7 +29445,7 @@ fn build_controls_fluentcontrols_xaml_deferred_146(
 fn build_controls_fluentcontrols_xaml_deferred_147(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(27,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_147_THEME)
 }
@@ -29511,7 +29454,7 @@ fn build_controls_fluentcontrols_xaml_deferred_147(
 fn build_controls_fluentcontrols_xaml_deferred_148(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(35,10) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
@@ -29551,7 +29494,7 @@ fn build_controls_fluentcontrols_xaml_deferred_148(
 fn build_controls_fluentcontrols_xaml_deferred_149(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(57,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_149_THEME)
 }
@@ -29560,7 +29503,7 @@ fn build_controls_fluentcontrols_xaml_deferred_149(
 fn build_controls_fluentcontrols_xaml_deferred_150(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(61,10) TextBlock
     let text_block_0 = ::ferroui_controls::TextBlock::new();
     rt::set_intermediate_root(&context, &text_block_0);
@@ -29586,7 +29529,7 @@ fn build_controls_fluentcontrols_xaml_deferred_150(
 fn build_controls_fluentcontrols_xaml_deferred_151(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(70,10) Border
     let border_0 = ::ferroui_controls::Border::new();
@@ -30417,145 +30360,145 @@ fn build_controls_fluentcontrols_xaml_deferred_156(
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(10,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(9,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_157(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_5 });
+    let _context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
     let border_gap_mask_converter_0 = ::ferroui_controls::converters::BorderGapMaskConverter::__markup_new_0();
     ::core::result::Result::Ok(rt::to_value(border_gap_mask_converter_0))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(12,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(11,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_158(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_5 });
-    // Controls/FluentControls.xaml(12,4) ControlTheme
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
+    // Controls/FluentControls.xaml(11,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_158_THEME)
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(21,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(20,10)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_159(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_5 });
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/FluentControls.xaml(21,10) Grid
+    // Controls/FluentControls.xaml(20,10) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     rt::set_intermediate_root(&context, &grid_0);
     grid_0.begin_init();
     rt::push_parent(&context, &grid_0);
-    // Controls/FluentControls.xaml(21,15) Name
-    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "RootGrid", 21, 15)?;
-    // Controls/FluentControls.xaml(21,10) UseLayoutRounding
+    // Controls/FluentControls.xaml(20,15) Name
+    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "RootGrid", 20, 15)?;
+    // Controls/FluentControls.xaml(20,10) UseLayoutRounding
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     grid_0.set_value_with_priority(::ferroui_base::layout::Layoutable::use_layout_rounding_property(), ::core::clone::Clone::clone(&true), priority_0);
-    // Controls/FluentControls.xaml(21,10) ColumnDefinitions
+    // Controls/FluentControls.xaml(20,10) ColumnDefinitions
     let column_definitions_0 = ::ferroui_controls::ColumnDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 4_i32), 21, 58)?;
-    // Controls/FluentControls.xaml(21,58) ColumnDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 4_i32), 20, 58)?;
+    // Controls/FluentControls.xaml(20,58) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(6.0_f64, ::ferroui_controls::GridUnitType::Pixel));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_0));
-    // Controls/FluentControls.xaml(21,58) ColumnDefinition
+    // Controls/FluentControls.xaml(20,58) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_1));
-    // Controls/FluentControls.xaml(21,58) ColumnDefinition
+    // Controls/FluentControls.xaml(20,58) ColumnDefinition
     let column_definition_2 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_2));
-    // Controls/FluentControls.xaml(21,58) ColumnDefinition
+    // Controls/FluentControls.xaml(20,58) ColumnDefinition
     let column_definition_3 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(6.0_f64, ::ferroui_controls::GridUnitType::Pixel));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_3));
     ::ferroui_controls::Grid::__markup_set_ColumnDefinitions(&grid_0, ::core::clone::Clone::clone(&column_definitions_0));
-    // Controls/FluentControls.xaml(21,10) RowDefinitions
+    // Controls/FluentControls.xaml(20,10) RowDefinitions
     let row_definitions_0 = ::ferroui_controls::RowDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 4_i32), 21, 89)?;
-    // Controls/FluentControls.xaml(21,89) RowDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::RowDefinition>>>::__markup_set_Capacity(&row_definitions_0, 4_i32), 20, 89)?;
+    // Controls/FluentControls.xaml(20,89) RowDefinition
     let row_definition_0 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_0));
-    // Controls/FluentControls.xaml(21,89) RowDefinition
+    // Controls/FluentControls.xaml(20,89) RowDefinition
     let row_definition_1 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_1));
-    // Controls/FluentControls.xaml(21,89) RowDefinition
+    // Controls/FluentControls.xaml(20,89) RowDefinition
     let row_definition_2 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_2));
-    // Controls/FluentControls.xaml(21,89) RowDefinition
+    // Controls/FluentControls.xaml(20,89) RowDefinition
     let row_definition_3 = ::ferroui_controls::RowDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(6.0_f64, ::ferroui_controls::GridUnitType::Pixel));
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_0, ::core::clone::Clone::clone(&row_definition_3));
     ::ferroui_controls::Grid::__markup_set_RowDefinitions(&grid_0, ::core::clone::Clone::clone(&row_definitions_0));
-    // Controls/FluentControls.xaml(23,12) Children
+    // Controls/FluentControls.xaml(22,12) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(23,12) Border
+    // Controls/FluentControls.xaml(22,12) Border
     let border_0 = ::ferroui_controls::Border::new();
     border_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&border_0).upcast::<::ferroui_controls::Control>());
-    // Controls/FluentControls.xaml(23,12) Row
+    // Controls/FluentControls.xaml(22,12) Row
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_controls::Grid::row_property(), 1_i32, priority_1);
-    // Controls/FluentControls.xaml(23,12) RowSpan
+    // Controls/FluentControls.xaml(22,12) RowSpan
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_controls::Grid::row_span_property(), 3_i32, priority_2);
-    // Controls/FluentControls.xaml(23,12) Column
+    // Controls/FluentControls.xaml(22,12) Column
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_controls::Grid::column_property(), 0_i32, priority_3);
-    // Controls/FluentControls.xaml(23,12) ColumnSpan
+    // Controls/FluentControls.xaml(22,12) ColumnSpan
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_controls::Grid::column_span_property(), 4_i32, priority_4);
-    // Controls/FluentControls.xaml(27,19) CornerRadius
+    // Controls/FluentControls.xaml(26,19) CornerRadius
     rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_113)?;
-    // Controls/FluentControls.xaml(23,12) BorderBrush
+    // Controls/FluentControls.xaml(22,12) BorderBrush
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_controls::Border::border_brush_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>), priority_5);
-    // Controls/FluentControls.xaml(30,19) Background
-    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 30, 19)?;
-    rt::end_init(&border_0, 23, 12)?;
-    // Controls/FluentControls.xaml(32,12) Children
+    // Controls/FluentControls.xaml(29,19) Background
+    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 29, 19)?;
+    rt::end_init(&border_0, 22, 12)?;
+    // Controls/FluentControls.xaml(31,12) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(32,12) Border
+    // Controls/FluentControls.xaml(31,12) Border
     let border_1 = ::ferroui_controls::Border::new();
     border_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_1);
-    // Controls/FluentControls.xaml(32,12) Row
+    // Controls/FluentControls.xaml(31,12) Row
     let priority_6 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_controls::Grid::row_property(), 1_i32, priority_6);
-    // Controls/FluentControls.xaml(32,12) RowSpan
+    // Controls/FluentControls.xaml(31,12) RowSpan
     let priority_7 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_controls::Grid::row_span_property(), 3_i32, priority_7);
-    // Controls/FluentControls.xaml(32,12) ColumnSpan
+    // Controls/FluentControls.xaml(31,12) ColumnSpan
     let priority_8 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_controls::Grid::column_span_property(), 4_i32, priority_8);
-    // Controls/FluentControls.xaml(35,19) CornerRadius
+    // Controls/FluentControls.xaml(34,19) CornerRadius
     rt::bind_template_bindings(border_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_114)?;
-    // Controls/FluentControls.xaml(39,16) OpacityMask
+    // Controls/FluentControls.xaml(38,16) OpacityMask
     let multi_binding_0 = ::ferroui_base::data::MultiBinding::__markup_new_0();
     context.push_parent(rt::to_value(multi_binding_0.clone()));
-    // Controls/FluentControls.xaml(39,29) Converter
+    // Controls/FluentControls.xaml(38,29) Converter
     let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("BorderGapMaskConverter"));
-    let provided_6 = rt::provide_value_invoked(&context, rt::multi_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 39, 29)?;
-    ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, rt::exact(rt::cast_checked(provided_6, rt::markup_handle(<dyn ::ferroui_base::data::converters::IMultiValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IMultiValueConverter", 39, 29)?, "FerroUI.Data.MultiBinding.set_Converter", 0, 39, 29)?);
-    // Controls/FluentControls.xaml(40,29) ConverterParameter
+    let provided_6 = rt::provide_value_invoked(&context, rt::multi_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 38, 29)?;
+    ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, rt::exact(rt::cast_checked(provided_6, rt::markup_handle(<dyn ::ferroui_base::data::converters::IMultiValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IMultiValueConverter", 38, 29)?, "FerroUI.Data.MultiBinding.set_Converter", 0, 38, 29)?);
+    // Controls/FluentControls.xaml(39,29) ConverterParameter
     ::ferroui_base::data::MultiBinding::__markup_set_ConverterParameter(&multi_binding_0, rt::string_object("6"));
-    // Controls/FluentControls.xaml(41,18) Bindings
+    // Controls/FluentControls.xaml(40,18) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/FluentControls.xaml(42,26) Path
+    // Controls/FluentControls.xaml(41,26) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 42, 26)?, "Header");
+        let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 41, 26)?, "Header");
         let builder = builder.ferro_property(rt::property(::ferroui_base::Visual::bounds_property()));
         let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 42, 26)?, rt::cast(path_0.clone(), 42, 26)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 41, 26)?, rt::cast(path_0.clone(), 41, 26)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_7) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/FluentControls.xaml(43,18) Bindings
+    // Controls/FluentControls.xaml(42,18) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/FluentControls.xaml(44,26) Path
+    // Controls/FluentControls.xaml(43,26) Path
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.self_();
@@ -30563,15 +30506,15 @@ fn build_controls_fluentcontrols_xaml_deferred_159(
         let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 44, 26)?, rt::cast(path_1.clone(), 44, 26)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 43, 26)?, rt::cast(path_1.clone(), 43, 26)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_8 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_8) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/FluentControls.xaml(45,18) Bindings
+    // Controls/FluentControls.xaml(44,18) Bindings
     let bindings_collection_2 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let compiled_binding_extension_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/FluentControls.xaml(46,26) Path
+    // Controls/FluentControls.xaml(45,26) Path
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.self_();
@@ -30579,92 +30522,92 @@ fn build_controls_fluentcontrols_xaml_deferred_159(
         let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 46, 26)?, rt::cast(path_2.clone(), 46, 26)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 45, 26)?, rt::cast(path_2.clone(), 45, 26)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_9 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_2, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_2, ::core::clone::Clone::clone(&provided_9) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
-    rt::bind(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::opacity_mask_property(), multi_binding_0, 39, 16)?;
-    rt::pop_parent_end_init(&context, &border_1, 32, 12)?;
-    // Controls/FluentControls.xaml(52,12) Children
+    rt::bind(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::opacity_mask_property(), multi_binding_0, 38, 16)?;
+    rt::pop_parent_end_init(&context, &border_1, 31, 12)?;
+    // Controls/FluentControls.xaml(51,12) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(52,12) Border
+    // Controls/FluentControls.xaml(51,12) Border
     let border_2 = ::ferroui_controls::Border::new();
     border_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&border_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_2);
-    // Controls/FluentControls.xaml(52,19) Name
-    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "Header", 52, 19)?;
-    // Controls/FluentControls.xaml(52,12) Padding
+    // Controls/FluentControls.xaml(51,19) Name
+    rt::name_element(name_scope.as_ref(), &border_2, &border_2, "Header", 51, 19)?;
+    // Controls/FluentControls.xaml(51,12) Padding
     let priority_9 = ::ferroui_base::data::BindingPriority::Template;
     border_2.set_value_with_priority(::ferroui_controls::Decorator::padding_property(), ::ferroui_base::Thickness::__markup_new_3(3.0_f64, 0.0_f64, 3.0_f64, 0.0_f64), priority_9);
-    // Controls/FluentControls.xaml(52,12) Row
+    // Controls/FluentControls.xaml(51,12) Row
     let priority_10 = ::ferroui_base::data::BindingPriority::Template;
     border_2.set_value_with_priority(::ferroui_controls::Grid::row_property(), 0_i32, priority_10);
-    // Controls/FluentControls.xaml(52,12) RowSpan
+    // Controls/FluentControls.xaml(51,12) RowSpan
     let priority_11 = ::ferroui_base::data::BindingPriority::Template;
     border_2.set_value_with_priority(::ferroui_controls::Grid::row_span_property(), 2_i32, priority_11);
-    // Controls/FluentControls.xaml(52,12) Column
+    // Controls/FluentControls.xaml(51,12) Column
     let priority_12 = ::ferroui_base::data::BindingPriority::Template;
     border_2.set_value_with_priority(::ferroui_controls::Grid::column_property(), 1_i32, priority_12);
-    // Controls/FluentControls.xaml(57,14) Child
-    // Controls/FluentControls.xaml(57,14) ContentPresenter
+    // Controls/FluentControls.xaml(56,14) Child
+    // Controls/FluentControls.xaml(56,14) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
     content_presenter_0.begin_init();
     border_2.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&content_presenter_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &content_presenter_0);
-    // Controls/FluentControls.xaml(57,31) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_HeaderPresenter", 57, 31)?;
-    // Controls/FluentControls.xaml(58,31) Content (setter chosen at run time)
+    // Controls/FluentControls.xaml(56,31) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_HeaderPresenter", 56, 31)?;
+    // Controls/FluentControls.xaml(57,31) Content (setter chosen at run time)
     let priority_13 = ::ferroui_base::data::BindingPriority::Template;
     let template_binding_6 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::HeaderedContentControl::header_property()));
     let provided_10 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_6);
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
     if value_0.is_some() {
-        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 58, 31)?;
+        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 57, 31)?;
     } else {
-        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 58, 31)?, priority_13);
+        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 57, 31)?, priority_13);
     }
-    // Controls/FluentControls.xaml(59,31) FontSize
+    // Controls/FluentControls.xaml(58,31) FontSize
     rt::bind_dynamic_resources(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_RESOURCES_117)?;
-    // Controls/FluentControls.xaml(61,31) ContentTemplate
+    // Controls/FluentControls.xaml(60,31) ContentTemplate
     rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_115)?;
-    rt::pop_parent_end_init(&context, &content_presenter_0, 57, 14)?;
-    rt::pop_parent_end_init(&context, &border_2, 52, 12)?;
-    // Controls/FluentControls.xaml(67,12) Children
+    rt::pop_parent_end_init(&context, &content_presenter_0, 56, 14)?;
+    rt::pop_parent_end_init(&context, &border_2, 51, 12)?;
+    // Controls/FluentControls.xaml(66,12) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(67,12) ContentPresenter
+    // Controls/FluentControls.xaml(66,12) ContentPresenter
     let content_presenter_1 = ::ferroui_controls::presenters::ContentPresenter::new();
     content_presenter_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&content_presenter_1).upcast::<::ferroui_controls::Control>());
-    // Controls/FluentControls.xaml(67,12) Row
+    // Controls/FluentControls.xaml(66,12) Row
     let priority_14 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_1.set_value_with_priority(::ferroui_controls::Grid::row_property(), 2_i32, priority_14);
-    // Controls/FluentControls.xaml(67,12) Column
+    // Controls/FluentControls.xaml(66,12) Column
     let priority_15 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_1.set_value_with_priority(::ferroui_controls::Grid::column_property(), 1_i32, priority_15);
-    // Controls/FluentControls.xaml(67,12) ColumnSpan
+    // Controls/FluentControls.xaml(66,12) ColumnSpan
     let priority_16 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_1.set_value_with_priority(::ferroui_controls::Grid::column_span_property(), 2_i32, priority_16);
-    // Controls/FluentControls.xaml(70,29) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_1, &content_presenter_1, "PART_ContentPresenter", 70, 29)?;
-    // Controls/FluentControls.xaml(71,29) ContentTemplate
-    rt::bind_template_binding(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_template_property(), rt::property(::ferroui_controls::ContentControl::content_template_property()), 71, 29)?;
-    // Controls/FluentControls.xaml(72,29) Content (setter chosen at run time)
+    // Controls/FluentControls.xaml(69,29) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_1, &content_presenter_1, "PART_ContentPresenter", 69, 29)?;
+    // Controls/FluentControls.xaml(70,29) ContentTemplate
+    rt::bind_template_binding(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_template_property(), rt::property(::ferroui_controls::ContentControl::content_template_property()), 70, 29)?;
+    // Controls/FluentControls.xaml(71,29) Content (setter chosen at run time)
     let priority_17 = ::ferroui_base::data::BindingPriority::Template;
     let template_binding_12 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::ContentControl::content_property()));
     let provided_18 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_12);
     let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_18);
     if value_1.is_some() {
-        rt::bind(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_1.clone(), 72, 29)?;
+        rt::bind(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_1.clone(), 71, 29)?;
     } else {
-        content_presenter_1.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_1.clone(), "ContentControl.Content", 1, 72, 29)?, priority_17);
+        content_presenter_1.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_1.clone(), "ContentControl.Content", 1, 71, 29)?, priority_17);
     }
-    // Controls/FluentControls.xaml(73,29) VerticalContentAlignment
+    // Controls/FluentControls.xaml(72,29) VerticalContentAlignment
     rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_116)?;
-    rt::end_init(&content_presenter_1, 67, 12)?;
-    rt::pop_parent_end_init(&context, &grid_0, 21, 10)?;
+    rt::end_init(&content_presenter_1, 66, 12)?;
+    rt::pop_parent_end_init(&context, &grid_0, 20, 10)?;
     ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
 }
 
@@ -30938,464 +30881,464 @@ fn build_controls_fluentcontrols_xaml_deferred_167(
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(52,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(51,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_168(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_6 });
+    let _context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
     let platform_key_gesture_converter_0 = ::ferroui_controls::converters::PlatformKeyGestureConverter::__markup_new_0();
     ::core::result::Result::Ok(rt::to_value(platform_key_gesture_converter_0))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(56,51)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(55,51)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_169(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_6 });
+    let _context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
     let value_0 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(1.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 10.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(1.0_f64, 20.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(0.0_f64, 19.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(8.0_f64, 10.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(-0.0_f64, 1.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::StreamGeometry::from_commands(COMMANDS) };
     ::core::result::Result::Ok(rt::to_value(value_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(58,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(57,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_170(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_6 });
-    // Controls/FluentControls.xaml(58,4) ControlTheme
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
+    // Controls/FluentControls.xaml(57,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_170_THEME)
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(65,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(64,10)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_171(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_6 });
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/FluentControls.xaml(65,10) Panel
+    // Controls/FluentControls.xaml(64,10) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
     rt::set_intermediate_root(&context, &panel_0);
     panel_0.begin_init();
     rt::push_parent(&context, &panel_0);
-    // Controls/FluentControls.xaml(66,12) Children
+    // Controls/FluentControls.xaml(65,12) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // Controls/FluentControls.xaml(66,12) Border
+    // Controls/FluentControls.xaml(65,12) Border
     let border_0 = ::ferroui_controls::Border::new();
     border_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&border_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_0);
-    // Controls/FluentControls.xaml(66,19) Name
-    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "PART_LayoutRoot", 66, 19)?;
-    // Controls/FluentControls.xaml(67,19) Padding
+    // Controls/FluentControls.xaml(65,19) Name
+    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "PART_LayoutRoot", 65, 19)?;
+    // Controls/FluentControls.xaml(66,19) Padding
     rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_125)?;
-    // Controls/FluentControls.xaml(72,14) Child
-    // Controls/FluentControls.xaml(72,14) Grid
+    // Controls/FluentControls.xaml(71,14) Child
+    // Controls/FluentControls.xaml(71,14) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     grid_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &grid_0);
-    // Controls/FluentControls.xaml(74,18) ColumnDefinitions
+    // Controls/FluentControls.xaml(73,18) ColumnDefinitions
     let column_definitions_collection_0 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(74,18) ColumnDefinition
+    // Controls/FluentControls.xaml(73,18) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(74,18) Width
+    // Controls/FluentControls.xaml(73,18) Width
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_0.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto), priority_0);
-    // Controls/FluentControls.xaml(75,35) SharedSizeGroup
+    // Controls/FluentControls.xaml(74,35) SharedSizeGroup
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_0.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("ToggleIcon")), priority_1);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_0, ::core::clone::Clone::clone(&column_definition_0));
-    // Controls/FluentControls.xaml(76,18) ColumnDefinitions
+    // Controls/FluentControls.xaml(75,18) ColumnDefinitions
     let column_definitions_collection_1 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(76,18) ColumnDefinition
+    // Controls/FluentControls.xaml(75,18) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(76,18) Width
+    // Controls/FluentControls.xaml(75,18) Width
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_1.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto), priority_2);
-    // Controls/FluentControls.xaml(77,35) SharedSizeGroup
+    // Controls/FluentControls.xaml(76,35) SharedSizeGroup
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_1.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("MenuItemIcon")), priority_3);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_1, ::core::clone::Clone::clone(&column_definition_1));
-    // Controls/FluentControls.xaml(78,18) ColumnDefinitions
+    // Controls/FluentControls.xaml(77,18) ColumnDefinitions
     let column_definitions_collection_2 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(78,18) ColumnDefinition
+    // Controls/FluentControls.xaml(77,18) ColumnDefinition
     let column_definition_2 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(78,18) Width
+    // Controls/FluentControls.xaml(77,18) Width
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_2.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star), priority_4);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_2, ::core::clone::Clone::clone(&column_definition_2));
-    // Controls/FluentControls.xaml(79,18) ColumnDefinitions
+    // Controls/FluentControls.xaml(78,18) ColumnDefinitions
     let column_definitions_collection_3 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(79,18) ColumnDefinition
+    // Controls/FluentControls.xaml(78,18) ColumnDefinition
     let column_definition_3 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(79,18) Width
+    // Controls/FluentControls.xaml(78,18) Width
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_3.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto), priority_5);
-    // Controls/FluentControls.xaml(80,35) SharedSizeGroup
+    // Controls/FluentControls.xaml(79,35) SharedSizeGroup
     let priority_6 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_3.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("MenuItemIGT")), priority_6);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_3, ::core::clone::Clone::clone(&column_definition_3));
-    // Controls/FluentControls.xaml(81,18) ColumnDefinitions
+    // Controls/FluentControls.xaml(80,18) ColumnDefinitions
     let column_definitions_collection_4 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(81,18) ColumnDefinition
+    // Controls/FluentControls.xaml(80,18) ColumnDefinition
     let column_definition_4 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(81,18) Width
+    // Controls/FluentControls.xaml(80,18) Width
     let priority_7 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_4.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto), priority_7);
-    // Controls/FluentControls.xaml(82,35) SharedSizeGroup
+    // Controls/FluentControls.xaml(81,35) SharedSizeGroup
     let priority_8 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_4.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("MenuItemChevron")), priority_8);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_4, ::core::clone::Clone::clone(&column_definition_4));
-    // Controls/FluentControls.xaml(85,16) Children
+    // Controls/FluentControls.xaml(84,16) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(85,16) ContentControl
+    // Controls/FluentControls.xaml(84,16) ContentControl
     let content_control_0 = ::ferroui_controls::ContentControl::new();
     content_control_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&content_control_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &content_control_0);
-    // Controls/FluentControls.xaml(85,16) Column
+    // Controls/FluentControls.xaml(84,16) Column
     let priority_9 = ::ferroui_base::data::BindingPriority::Template;
     content_control_0.set_value_with_priority(::ferroui_controls::Grid::column_property(), 0_i32, priority_9);
-    // Controls/FluentControls.xaml(86,31) Name
-    rt::name_element(name_scope.as_ref(), &content_control_0, &content_control_0, "PART_ToggleIconPresenter", 86, 31)?;
-    // Controls/FluentControls.xaml(85,16) IsVisible
+    // Controls/FluentControls.xaml(85,31) Name
+    rt::name_element(name_scope.as_ref(), &content_control_0, &content_control_0, "PART_ToggleIconPresenter", 85, 31)?;
+    // Controls/FluentControls.xaml(84,16) IsVisible
     let priority_10 = ::ferroui_base::data::BindingPriority::Template;
     content_control_0.set_value_with_priority(::ferroui_base::Visual::is_visible_property(), ::core::clone::Clone::clone(&false), priority_10);
-    // Controls/FluentControls.xaml(88,31) Theme (setter chosen at run time)
+    // Controls/FluentControls.xaml(87,31) Theme (setter chosen at run time)
     let priority_11 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentMenuItemIconTheme", 88, 31)?;
-    rt::assign_resource_value(content_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 88, position: 31 }, ::core::option::Option::Some(priority_11))?;
-    // Controls/FluentControls.xaml(89,31) Margin
-    rt::bind_dynamic_resource(&context, content_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "MenuIconPresenterMargin", 89, 31)?;
-    rt::pop_parent_end_init(&context, &content_control_0, 85, 16)?;
-    // Controls/FluentControls.xaml(91,16) Children
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentMenuItemIconTheme", 87, 31)?;
+    rt::assign_resource_value(content_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 87, position: 31 }, ::core::option::Option::Some(priority_11))?;
+    // Controls/FluentControls.xaml(88,31) Margin
+    rt::bind_dynamic_resource(&context, content_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "MenuIconPresenterMargin", 88, 31)?;
+    rt::pop_parent_end_init(&context, &content_control_0, 84, 16)?;
+    // Controls/FluentControls.xaml(90,16) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(91,16) ContentControl
+    // Controls/FluentControls.xaml(90,16) ContentControl
     let content_control_1 = ::ferroui_controls::ContentControl::new();
     content_control_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&content_control_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &content_control_1);
-    // Controls/FluentControls.xaml(91,16) Column
+    // Controls/FluentControls.xaml(90,16) Column
     let priority_12 = ::ferroui_base::data::BindingPriority::Template;
     content_control_1.set_value_with_priority(::ferroui_controls::Grid::column_property(), 1_i32, priority_12);
-    // Controls/FluentControls.xaml(92,31) Name
-    rt::name_element(name_scope.as_ref(), &content_control_1, &content_control_1, "PART_IconPresenter", 92, 31)?;
-    // Controls/FluentControls.xaml(91,16) IsVisible
+    // Controls/FluentControls.xaml(91,31) Name
+    rt::name_element(name_scope.as_ref(), &content_control_1, &content_control_1, "PART_IconPresenter", 91, 31)?;
+    // Controls/FluentControls.xaml(90,16) IsVisible
     let priority_13 = ::ferroui_base::data::BindingPriority::Template;
     content_control_1.set_value_with_priority(::ferroui_base::Visual::is_visible_property(), ::core::clone::Clone::clone(&false), priority_13);
-    // Controls/FluentControls.xaml(94,31) Theme (setter chosen at run time)
+    // Controls/FluentControls.xaml(93,31) Theme (setter chosen at run time)
     let priority_14 = ::ferroui_base::data::BindingPriority::Template;
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentMenuItemIconTheme", 94, 31)?;
-    rt::assign_resource_value(content_control_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 94, position: 31 }, ::core::option::Option::Some(priority_14))?;
-    // Controls/FluentControls.xaml(95,31) Content (setter chosen at run time)
+    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentMenuItemIconTheme", 93, 31)?;
+    rt::assign_resource_value(content_control_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_1, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 93, position: 31 }, ::core::option::Option::Some(priority_14))?;
+    // Controls/FluentControls.xaml(94,31) Content (setter chosen at run time)
     let priority_15 = ::ferroui_base::data::BindingPriority::Template;
     let template_binding_5 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::MenuItem::icon_property()));
     let provided_8 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_5);
     let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_8);
     if value_2.is_some() {
-        rt::bind(content_control_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_2.clone(), 95, 31)?;
+        rt::bind(content_control_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_2.clone(), 94, 31)?;
     } else {
-        content_control_1.set_value_with_priority(::ferroui_controls::ContentControl::content_property(), rt::exact(value_2.clone(), "ContentControl.Content", 1, 95, 31)?, priority_15);
+        content_control_1.set_value_with_priority(::ferroui_controls::ContentControl::content_property(), rt::exact(value_2.clone(), "ContentControl.Content", 1, 94, 31)?, priority_15);
     }
-    // Controls/FluentControls.xaml(96,31) Margin
-    rt::bind_dynamic_resource(&context, content_control_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "MenuIconPresenterMargin", 96, 31)?;
-    rt::pop_parent_end_init(&context, &content_control_1, 91, 16)?;
-    // Controls/FluentControls.xaml(98,16) Children
+    // Controls/FluentControls.xaml(95,31) Margin
+    rt::bind_dynamic_resource(&context, content_control_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "MenuIconPresenterMargin", 95, 31)?;
+    rt::pop_parent_end_init(&context, &content_control_1, 90, 16)?;
+    // Controls/FluentControls.xaml(97,16) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(98,16) ContentPresenter
+    // Controls/FluentControls.xaml(97,16) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
     content_presenter_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&content_presenter_0).upcast::<::ferroui_controls::Control>());
-    // Controls/FluentControls.xaml(98,33) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_HeaderPresenter", 98, 33)?;
-    // Controls/FluentControls.xaml(99,33) Content (setter chosen at run time)
+    // Controls/FluentControls.xaml(97,33) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_HeaderPresenter", 97, 33)?;
+    // Controls/FluentControls.xaml(98,33) Content (setter chosen at run time)
     let priority_16 = ::ferroui_base::data::BindingPriority::Template;
     let template_binding_6 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()));
     let provided_10 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_6);
     let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
     if value_3.is_some() {
-        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_3.clone(), 99, 33)?;
+        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_3.clone(), 98, 33)?;
     } else {
-        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_3.clone(), "ContentControl.Content", 1, 99, 33)?, priority_16);
+        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_3.clone(), "ContentControl.Content", 1, 98, 33)?, priority_16);
     }
-    // Controls/FluentControls.xaml(100,33) ContentTemplate
-    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_template_property(), rt::property(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_template_property()), 100, 33)?;
-    // Controls/FluentControls.xaml(98,16) VerticalAlignment
+    // Controls/FluentControls.xaml(99,33) ContentTemplate
+    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_template_property(), rt::property(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_template_property()), 99, 33)?;
+    // Controls/FluentControls.xaml(97,16) VerticalAlignment
     let priority_17 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_0.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_17);
-    // Controls/FluentControls.xaml(98,16) HorizontalAlignment
+    // Controls/FluentControls.xaml(97,16) HorizontalAlignment
     let priority_18 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_0.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch, priority_18);
-    // Controls/FluentControls.xaml(98,16) Column
+    // Controls/FluentControls.xaml(97,16) Column
     let priority_19 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_0.set_value_with_priority(::ferroui_controls::Grid::column_property(), 2_i32, priority_19);
-    rt::end_init(&content_presenter_0, 98, 16)?;
-    // Controls/FluentControls.xaml(104,16) Children
+    rt::end_init(&content_presenter_0, 97, 16)?;
+    // Controls/FluentControls.xaml(103,16) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(104,16) TextBlock
+    // Controls/FluentControls.xaml(103,16) TextBlock
     let text_block_0 = ::ferroui_controls::TextBlock::new();
     text_block_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&text_block_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &text_block_0);
-    // Controls/FluentControls.xaml(104,26) Name
-    rt::name_element(name_scope.as_ref(), &text_block_0, &text_block_0, "PART_InputGestureText", 104, 26)?;
-    // Controls/FluentControls.xaml(104,16) Column
+    // Controls/FluentControls.xaml(103,26) Name
+    rt::name_element(name_scope.as_ref(), &text_block_0, &text_block_0, "PART_InputGestureText", 103, 26)?;
+    // Controls/FluentControls.xaml(103,16) Column
     let priority_20 = ::ferroui_base::data::BindingPriority::Template;
     text_block_0.set_value_with_priority(::ferroui_controls::Grid::column_property(), 3_i32, priority_20);
-    // Controls/FluentControls.xaml(106,26) Margin
-    rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "MenuInputGestureTextMargin", 106, 26)?;
-    // Controls/FluentControls.xaml(107,26) Text
+    // Controls/FluentControls.xaml(105,26) Margin
+    rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "MenuInputGestureTextMargin", 105, 26)?;
+    // Controls/FluentControls.xaml(106,26) Text
     let template_binding_8 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::MenuItem::input_gesture_property()));
     context.push_parent(rt::to_value(template_binding_8.clone()));
-    // Controls/FluentControls.xaml(107,26) Converter
+    // Controls/FluentControls.xaml(106,26) Converter
     let static_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("KeyGestureConverter"));
-    let provided_13 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 107, 26)?;
-    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_8, rt::exact(rt::cast_checked(provided_13, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 107, 26)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 107, 26)?);
+    let provided_13 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 106, 26)?;
+    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_8, rt::exact(rt::cast_checked(provided_13, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 106, 26)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 106, 26)?);
     context.pop_parent();
     let provided_14 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_8);
-    rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), provided_14, 107, 26)?;
-    // Controls/FluentControls.xaml(104,16) HorizontalAlignment
+    rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), provided_14, 106, 26)?;
+    // Controls/FluentControls.xaml(103,16) HorizontalAlignment
     let priority_21 = ::ferroui_base::data::BindingPriority::Template;
     text_block_0.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Right, priority_21);
-    // Controls/FluentControls.xaml(104,16) VerticalAlignment
+    // Controls/FluentControls.xaml(103,16) VerticalAlignment
     let priority_22 = ::ferroui_base::data::BindingPriority::Template;
     text_block_0.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_22);
-    // Controls/FluentControls.xaml(110,26) Foreground
-    rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::foreground_property(), "MenuFlyoutItemKeyboardAcceleratorTextForeground", 110, 26)?;
-    rt::pop_parent_end_init(&context, &text_block_0, 104, 16)?;
-    // Controls/FluentControls.xaml(111,16) Children
+    // Controls/FluentControls.xaml(109,26) Foreground
+    rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::foreground_property(), "MenuFlyoutItemKeyboardAcceleratorTextForeground", 109, 26)?;
+    rt::pop_parent_end_init(&context, &text_block_0, 103, 16)?;
+    // Controls/FluentControls.xaml(110,16) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(111,16) Path
+    // Controls/FluentControls.xaml(110,16) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_5, ::core::clone::Clone::clone(&path_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &path_0);
-    // Controls/FluentControls.xaml(111,21) Name
-    rt::name_element(name_scope.as_ref(), &path_0, &path_0, "PART_ChevronPath", 111, 21)?;
-    // Controls/FluentControls.xaml(111,16) Stretch
+    // Controls/FluentControls.xaml(110,21) Name
+    rt::name_element(name_scope.as_ref(), &path_0, &path_0, "PART_ChevronPath", 110, 21)?;
+    // Controls/FluentControls.xaml(110,16) Stretch
     let priority_23 = ::ferroui_base::data::BindingPriority::Template;
     path_0.set_value_with_priority(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform, priority_23);
-    // Controls/FluentControls.xaml(111,16) Width
+    // Controls/FluentControls.xaml(110,16) Width
     let priority_24 = ::ferroui_base::data::BindingPriority::Template;
     path_0.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 8.0_f64, priority_24);
-    // Controls/FluentControls.xaml(111,16) Height
+    // Controls/FluentControls.xaml(110,16) Height
     let priority_25 = ::ferroui_base::data::BindingPriority::Template;
     path_0.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 16.0_f64, priority_25);
-    // Controls/FluentControls.xaml(115,21) Data (setter chosen at run time)
+    // Controls/FluentControls.xaml(114,21) Data (setter chosen at run time)
     let priority_26 = ::ferroui_base::data::BindingPriority::Template;
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "MenuItemChevronPathData", 115, 21)?;
-    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_4, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 115, position: 21 }, ::core::option::Option::Some(priority_26))?;
-    // Controls/FluentControls.xaml(116,21) Fill
+    let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "MenuItemChevronPathData", 114, 21)?;
+    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_4, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 114, position: 21 }, ::core::option::Option::Some(priority_26))?;
+    // Controls/FluentControls.xaml(115,21) Fill
     rt::bind_dynamic_resources(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_RESOURCES_126)?;
-    // Controls/FluentControls.xaml(111,16) VerticalAlignment
+    // Controls/FluentControls.xaml(110,16) VerticalAlignment
     let priority_27 = ::ferroui_base::data::BindingPriority::Template;
     path_0.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_27);
-    // Controls/FluentControls.xaml(111,16) Column
+    // Controls/FluentControls.xaml(110,16) Column
     let priority_28 = ::ferroui_base::data::BindingPriority::Template;
     path_0.set_value_with_priority(::ferroui_controls::Grid::column_property(), 4_i32, priority_28);
-    rt::pop_parent_end_init(&context, &path_0, 111, 16)?;
-    rt::pop_parent_end_init(&context, &grid_0, 72, 14)?;
-    rt::pop_parent_end_init(&context, &border_0, 66, 12)?;
-    // Controls/FluentControls.xaml(122,12) Children
+    rt::pop_parent_end_init(&context, &path_0, 110, 16)?;
+    rt::pop_parent_end_init(&context, &grid_0, 71, 14)?;
+    rt::pop_parent_end_init(&context, &border_0, 65, 12)?;
+    // Controls/FluentControls.xaml(121,12) Children
     let children_collection_6 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // Controls/FluentControls.xaml(122,12) Popup
+    // Controls/FluentControls.xaml(121,12) Popup
     let popup_0 = ::ferroui_controls::primitives::Popup::new();
     popup_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_6, ::core::clone::Clone::clone(&popup_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &popup_0);
-    // Controls/FluentControls.xaml(122,18) Name
-    rt::name_element(name_scope.as_ref(), &popup_0, &popup_0, "PART_Popup", 122, 18)?;
-    // Controls/FluentControls.xaml(122,12) WindowManagerAddShadowHint
+    // Controls/FluentControls.xaml(121,18) Name
+    rt::name_element(name_scope.as_ref(), &popup_0, &popup_0, "PART_Popup", 121, 18)?;
+    // Controls/FluentControls.xaml(121,12) WindowManagerAddShadowHint
     let priority_29 = ::ferroui_base::data::BindingPriority::Template;
     popup_0.set_value_with_priority(::ferroui_controls::primitives::Popup::window_manager_add_shadow_hint_property(), ::core::clone::Clone::clone(&false), priority_29);
-    // Controls/FluentControls.xaml(122,12) Placement
+    // Controls/FluentControls.xaml(121,12) Placement
     let priority_30 = ::ferroui_base::data::BindingPriority::Template;
     popup_0.set_value_with_priority(::ferroui_controls::primitives::Popup::placement_property(), ::ferroui_controls::PlacementMode::RightEdgeAlignedTop, priority_30);
-    // Controls/FluentControls.xaml(125,18) HorizontalOffset
-    rt::bind_dynamic_resource(&context, popup_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::Popup::horizontal_offset_property(), "MenuFlyoutSubItemPopupHorizontalOffset", 125, 18)?;
-    // Controls/FluentControls.xaml(122,12) IsLightDismissEnabled
+    // Controls/FluentControls.xaml(124,18) HorizontalOffset
+    rt::bind_dynamic_resource(&context, popup_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::Popup::horizontal_offset_property(), "MenuFlyoutSubItemPopupHorizontalOffset", 124, 18)?;
+    // Controls/FluentControls.xaml(121,12) IsLightDismissEnabled
     let priority_31 = ::ferroui_base::data::BindingPriority::Template;
     popup_0.set_value_with_priority(::ferroui_controls::primitives::Popup::is_light_dismiss_enabled_property(), ::core::clone::Clone::clone(&false), priority_31);
-    // Controls/FluentControls.xaml(127,18) IsOpen
+    // Controls/FluentControls.xaml(126,18) IsOpen
     let template_binding_9 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::MenuItem::is_sub_menu_open_property()));
-    // Controls/FluentControls.xaml(127,18) Mode
+    // Controls/FluentControls.xaml(126,18) Mode
     ::ferroui_base::data::TemplateBinding::__markup_set_Mode(&template_binding_9, ::ferroui_base::data::BindingMode::TwoWay);
     let provided_20 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_9);
-    rt::bind(popup_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::Popup::is_open_property(), provided_20, 127, 18)?;
-    // Controls/FluentControls.xaml(128,14) Child
-    // Controls/FluentControls.xaml(128,14) Border
+    rt::bind(popup_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::Popup::is_open_property(), provided_20, 126, 18)?;
+    // Controls/FluentControls.xaml(127,14) Child
+    // Controls/FluentControls.xaml(127,14) Border
     let border_1 = ::ferroui_controls::Border::new();
     border_1.begin_init();
     popup_0.set_value(::ferroui_controls::primitives::Popup::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &border_1);
-    // Controls/FluentControls.xaml(128,21) Background
+    // Controls/FluentControls.xaml(127,21) Background
     rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_RESOURCES_127)?;
-    // Controls/FluentControls.xaml(128,14) HorizontalAlignment
+    // Controls/FluentControls.xaml(127,14) HorizontalAlignment
     let priority_32 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch, priority_32);
-    // Controls/FluentControls.xaml(135,21) CornerRadius
-    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), "OverlayCornerRadius", 135, 21)?;
-    // Controls/FluentControls.xaml(136,16) Child
-    // Controls/FluentControls.xaml(136,16) ScrollViewer
+    // Controls/FluentControls.xaml(134,21) CornerRadius
+    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), "OverlayCornerRadius", 134, 21)?;
+    // Controls/FluentControls.xaml(135,16) Child
+    // Controls/FluentControls.xaml(135,16) ScrollViewer
     let scroll_viewer_0 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_0.begin_init();
     border_1.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&scroll_viewer_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &scroll_viewer_0);
-    // Controls/FluentControls.xaml(136,29) Theme (setter chosen at run time)
+    // Controls/FluentControls.xaml(135,29) Theme (setter chosen at run time)
     let priority_33 = ::ferroui_base::data::BindingPriority::Template;
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentMenuScrollViewer", 136, 29)?;
-    rt::assign_resource_value(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_5, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 136, position: 29 }, ::core::option::Option::Some(priority_33))?;
-    // Controls/FluentControls.xaml(137,18) Content
-    // Controls/FluentControls.xaml(137,18) ItemsPresenter
+    let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentMenuScrollViewer", 135, 29)?;
+    rt::assign_resource_value(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_5, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 135, position: 29 }, ::core::option::Option::Some(priority_33))?;
+    // Controls/FluentControls.xaml(136,18) Content
+    // Controls/FluentControls.xaml(136,18) ItemsPresenter
     let items_presenter_0 = ::ferroui_controls::presenters::ItemsPresenter::new();
     items_presenter_0.begin_init();
     scroll_viewer_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&items_presenter_0)));
     rt::push_parent(&context, &items_presenter_0);
-    // Controls/FluentControls.xaml(137,33) Name
-    rt::name_element(name_scope.as_ref(), &items_presenter_0, &items_presenter_0, "PART_ItemsPresenter", 137, 33)?;
-    // Controls/FluentControls.xaml(138,33) ItemsPanel
-    rt::bind_template_binding(items_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ItemsPresenter::items_panel_property(), rt::property(::ferroui_controls::ItemsControl::items_panel_property()), 138, 33)?;
-    // Controls/FluentControls.xaml(139,33) Margin
-    rt::bind_dynamic_resource(&context, items_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "MenuFlyoutScrollerMargin", 139, 33)?;
-    // Controls/FluentControls.xaml(137,18) IsSharedSizeScope
+    // Controls/FluentControls.xaml(136,33) Name
+    rt::name_element(name_scope.as_ref(), &items_presenter_0, &items_presenter_0, "PART_ItemsPresenter", 136, 33)?;
+    // Controls/FluentControls.xaml(137,33) ItemsPanel
+    rt::bind_template_binding(items_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ItemsPresenter::items_panel_property(), rt::property(::ferroui_controls::ItemsControl::items_panel_property()), 137, 33)?;
+    // Controls/FluentControls.xaml(138,33) Margin
+    rt::bind_dynamic_resource(&context, items_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "MenuFlyoutScrollerMargin", 138, 33)?;
+    // Controls/FluentControls.xaml(136,18) IsSharedSizeScope
     let priority_34 = ::ferroui_base::data::BindingPriority::Template;
     items_presenter_0.set_value_with_priority(::ferroui_controls::Grid::is_shared_size_scope_property(), ::core::clone::Clone::clone(&true), priority_34);
-    rt::pop_parent_end_init(&context, &items_presenter_0, 137, 18)?;
-    rt::pop_parent_end_init(&context, &scroll_viewer_0, 136, 16)?;
-    rt::pop_parent_end_init(&context, &border_1, 128, 14)?;
-    rt::pop_parent_end_init(&context, &popup_0, 122, 12)?;
-    rt::pop_parent_end_init(&context, &panel_0, 65, 10)?;
+    rt::pop_parent_end_init(&context, &items_presenter_0, 136, 18)?;
+    rt::pop_parent_end_init(&context, &scroll_viewer_0, 135, 16)?;
+    rt::pop_parent_end_init(&context, &border_1, 127, 14)?;
+    rt::pop_parent_end_init(&context, &popup_0, 121, 12)?;
+    rt::pop_parent_end_init(&context, &panel_0, 64, 10)?;
     ::core::result::Result::Ok(rt::to_value(panel_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(210,12)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(209,12)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_172(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_6 });
-    // Controls/FluentControls.xaml(210,12) Separator
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
+    // Controls/FluentControls.xaml(209,12) Separator
     let separator_0 = ::ferroui_controls::Separator::new();
     rt::set_intermediate_root(&context, &separator_0);
     separator_0.begin_init();
-    rt::end_init(&separator_0, 210, 12)?;
+    rt::end_init(&separator_0, 209, 12)?;
     ::core::result::Result::Ok(rt::to_value(separator_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(223,12)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(222,12)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_173(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_6 });
-    // Controls/FluentControls.xaml(223,12) Path
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
+    // Controls/FluentControls.xaml(222,12) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     rt::set_intermediate_root(&context, &path_0);
     path_0.begin_init();
     rt::push_parent(&context, &path_0);
-    // Controls/FluentControls.xaml(223,17) Fill
+    // Controls/FluentControls.xaml(222,17) Fill
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::MenuItem as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 223, 17)?;
-    // Controls/FluentControls.xaml(223,12) Width
+    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 222, 17)?;
+    // Controls/FluentControls.xaml(222,12) Width
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     path_0.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 16.0_f64, priority_0);
-    // Controls/FluentControls.xaml(225,17) Data (setter chosen at run time)
+    // Controls/FluentControls.xaml(224,17) Data (setter chosen at run time)
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "CheckMarkPathData", 225, 17)?;
-    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_0, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 225, position: 17 }, ::core::option::Option::Some(priority_1))?;
-    rt::pop_parent_end_init(&context, &path_0, 223, 12)?;
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "CheckMarkPathData", 224, 17)?;
+    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_0, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 224, position: 17 }, ::core::option::Option::Some(priority_1))?;
+    rt::pop_parent_end_init(&context, &path_0, 222, 12)?;
     ::core::result::Result::Ok(rt::to_value(path_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(233,12)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(232,12)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_174(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_6 });
-    // Controls/FluentControls.xaml(233,12) Ellipse
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
+    // Controls/FluentControls.xaml(232,12) Ellipse
     let ellipse_0 = ::ferroui_controls::shapes::Ellipse::new();
     rt::set_intermediate_root(&context, &ellipse_0);
     ellipse_0.begin_init();
     rt::push_parent(&context, &ellipse_0);
-    // Controls/FluentControls.xaml(233,20) Fill
+    // Controls/FluentControls.xaml(232,20) Fill
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::MenuItem as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, ellipse_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_0.clone(), 233, 20)?;
-    // Controls/FluentControls.xaml(233,12) Margin
+    rt::bind_compiled_binding(&context, ellipse_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_0.clone(), 232, 20)?;
+    // Controls/FluentControls.xaml(232,12) Margin
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     ellipse_0.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 4.0_f64, 4.0_f64, 4.0_f64), priority_0);
-    // Controls/FluentControls.xaml(233,12) Width
+    // Controls/FluentControls.xaml(232,12) Width
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     ellipse_0.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 8.0_f64, priority_1);
-    // Controls/FluentControls.xaml(233,12) Height
+    // Controls/FluentControls.xaml(232,12) Height
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     ellipse_0.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 8.0_f64, priority_2);
-    rt::pop_parent_end_init(&context, &ellipse_0, 233, 12)?;
+    rt::pop_parent_end_init(&context, &ellipse_0, 232, 12)?;
     ::core::result::Result::Ok(rt::to_value(ellipse_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(239,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(238,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_175(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_6 });
-    // Controls/FluentControls.xaml(239,4) ControlTheme
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
+    // Controls/FluentControls.xaml(238,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_175_THEME)
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(244,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(243,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_176(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_6 });
-    // Controls/FluentControls.xaml(244,4) ControlTheme
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
+    // Controls/FluentControls.xaml(243,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_176_THEME)
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(252,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(251,10)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_177(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_6 });
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/FluentControls.xaml(252,10) Viewbox
+    // Controls/FluentControls.xaml(251,10) Viewbox
     let viewbox_0 = ::ferroui_controls::Viewbox::new();
     rt::set_intermediate_root(&context, &viewbox_0);
     viewbox_0.begin_init();
-    // Controls/FluentControls.xaml(252,10) StretchDirection
+    // Controls/FluentControls.xaml(251,10) StretchDirection
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     viewbox_0.set_value_with_priority(::ferroui_controls::Viewbox::stretch_direction_property(), ::ferroui_base::media::StretchDirection::DownOnly, priority_0);
-    // Controls/FluentControls.xaml(252,10) HorizontalAlignment
+    // Controls/FluentControls.xaml(251,10) HorizontalAlignment
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     viewbox_0.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_1);
-    // Controls/FluentControls.xaml(252,10) VerticalAlignment
+    // Controls/FluentControls.xaml(251,10) VerticalAlignment
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     viewbox_0.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_2);
-    // Controls/FluentControls.xaml(256,12) Child
-    // Controls/FluentControls.xaml(256,12) ContentPresenter
+    // Controls/FluentControls.xaml(255,12) Child
+    // Controls/FluentControls.xaml(255,12) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
     content_presenter_0.begin_init();
     viewbox_0.set_value(::ferroui_controls::Viewbox::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&content_presenter_0).upcast::<::ferroui_controls::Control>()));
-    // Controls/FluentControls.xaml(256,29) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 256, 29)?;
-    // Controls/FluentControls.xaml(256,60) Content (setter chosen at run time)
+    // Controls/FluentControls.xaml(255,29) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 255, 29)?;
+    // Controls/FluentControls.xaml(255,60) Content (setter chosen at run time)
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
     let template_binding_0 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::ContentControl::content_property()));
     let provided_0 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_0);
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
     if value_0.is_some() {
-        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 256, 60)?;
+        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 255, 60)?;
     } else {
-        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 256, 60)?, priority_3);
+        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 255, 60)?, priority_3);
     }
-    rt::end_init(&content_presenter_0, 256, 12)?;
-    rt::end_init(&viewbox_0, 252, 10)?;
+    rt::end_init(&content_presenter_0, 255, 12)?;
+    rt::end_init(&viewbox_0, 251, 10)?;
     ::core::result::Result::Ok(rt::to_value(viewbox_0.clone()))
 }
 
@@ -32971,14 +32914,31 @@ fn build_controls_fluentcontrols_xaml_deferred_286(
     ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(39,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(38,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_287(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
+    let _context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
     let margin_multiplier_converter_0 = ::ferroui_controls::converters::MarginMultiplierConverter::__markup_new_0();
-    // Controls/FluentControls.xaml(39,4) Left
+    // Controls/FluentControls.xaml(38,4) Left
     ::ferroui_controls::converters::MarginMultiplierConverter::__markup_set_Left(&margin_multiplier_converter_0, ::core::clone::Clone::clone(&true));
+    // Controls/FluentControls.xaml(38,4) Top
+    ::ferroui_controls::converters::MarginMultiplierConverter::__markup_set_Top(&margin_multiplier_converter_0, ::core::clone::Clone::clone(&true));
+    // Controls/FluentControls.xaml(38,4) Bottom
+    ::ferroui_controls::converters::MarginMultiplierConverter::__markup_set_Bottom(&margin_multiplier_converter_0, ::core::clone::Clone::clone(&true));
+    // Controls/FluentControls.xaml(38,4) Indent
+    ::ferroui_controls::converters::MarginMultiplierConverter::__markup_set_Indent(&margin_multiplier_converter_0, 1.0_f64);
+    ::core::result::Result::Ok(rt::to_value(margin_multiplier_converter_0))
+}
+
+/// Builds the deferred content at `Controls/FluentControls.xaml(39,4)` (a template or a deferred resource).
+fn build_controls_fluentcontrols_xaml_deferred_288(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let _context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
+    let margin_multiplier_converter_0 = ::ferroui_controls::converters::MarginMultiplierConverter::__markup_new_0();
+    // Controls/FluentControls.xaml(39,4) Right
+    ::ferroui_controls::converters::MarginMultiplierConverter::__markup_set_Right(&margin_multiplier_converter_0, ::core::clone::Clone::clone(&true));
     // Controls/FluentControls.xaml(39,4) Top
     ::ferroui_controls::converters::MarginMultiplierConverter::__markup_set_Top(&margin_multiplier_converter_0, ::core::clone::Clone::clone(&true));
     // Controls/FluentControls.xaml(39,4) Bottom
@@ -32989,13 +32949,11 @@ fn build_controls_fluentcontrols_xaml_deferred_287(
 }
 
 /// Builds the deferred content at `Controls/FluentControls.xaml(40,4)` (a template or a deferred resource).
-fn build_controls_fluentcontrols_xaml_deferred_288(
+fn build_controls_fluentcontrols_xaml_deferred_289(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
+    let _context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
     let margin_multiplier_converter_0 = ::ferroui_controls::converters::MarginMultiplierConverter::__markup_new_0();
-    // Controls/FluentControls.xaml(40,4) Right
-    ::ferroui_controls::converters::MarginMultiplierConverter::__markup_set_Right(&margin_multiplier_converter_0, ::core::clone::Clone::clone(&true));
     // Controls/FluentControls.xaml(40,4) Top
     ::ferroui_controls::converters::MarginMultiplierConverter::__markup_set_Top(&margin_multiplier_converter_0, ::core::clone::Clone::clone(&true));
     // Controls/FluentControls.xaml(40,4) Bottom
@@ -33005,292 +32963,277 @@ fn build_controls_fluentcontrols_xaml_deferred_288(
     ::core::result::Result::Ok(rt::to_value(margin_multiplier_converter_0))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(41,4)` (a template or a deferred resource).
-fn build_controls_fluentcontrols_xaml_deferred_289(
-    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
-) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
-    let margin_multiplier_converter_0 = ::ferroui_controls::converters::MarginMultiplierConverter::__markup_new_0();
-    // Controls/FluentControls.xaml(41,4) Top
-    ::ferroui_controls::converters::MarginMultiplierConverter::__markup_set_Top(&margin_multiplier_converter_0, ::core::clone::Clone::clone(&true));
-    // Controls/FluentControls.xaml(41,4) Bottom
-    ::ferroui_controls::converters::MarginMultiplierConverter::__markup_set_Bottom(&margin_multiplier_converter_0, ::core::clone::Clone::clone(&true));
-    // Controls/FluentControls.xaml(41,4) Indent
-    ::ferroui_controls::converters::MarginMultiplierConverter::__markup_set_Indent(&margin_multiplier_converter_0, 1.0_f64);
-    ::core::result::Result::Ok(rt::to_value(margin_multiplier_converter_0))
-}
-
-/// Builds the deferred content at `Controls/FluentControls.xaml(43,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(42,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_290(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
-    // Controls/FluentControls.xaml(43,4) ControlTheme
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
+    // Controls/FluentControls.xaml(42,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_290_THEME)
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(46,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(45,10)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_291(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/FluentControls.xaml(46,10) ContentPresenter
+    // Controls/FluentControls.xaml(45,10) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
     rt::set_intermediate_root(&context, &content_presenter_0);
     content_presenter_0.begin_init();
-    // Controls/FluentControls.xaml(46,27) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 46, 27)?;
-    // Controls/FluentControls.xaml(47,27) Background
+    // Controls/FluentControls.xaml(45,27) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 45, 27)?;
+    // Controls/FluentControls.xaml(46,27) Background
     rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_155)?;
-    // Controls/FluentControls.xaml(51,27) Content (setter chosen at run time)
+    // Controls/FluentControls.xaml(50,27) Content (setter chosen at run time)
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     let template_binding_4 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::ContentControl::content_property()));
     let provided_4 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_4);
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_4);
     if value_0.is_some() {
-        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 51, 27)?;
+        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 50, 27)?;
     } else {
-        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 51, 27)?, priority_0);
+        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 50, 27)?, priority_0);
     }
-    // Controls/FluentControls.xaml(52,27) ContentTemplate
+    // Controls/FluentControls.xaml(51,27) ContentTemplate
     rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_156)?;
-    rt::end_init(&content_presenter_0, 46, 10)?;
+    rt::end_init(&content_presenter_0, 45, 10)?;
     ::core::result::Result::Ok(rt::to_value(content_presenter_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(120,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(119,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_292(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
-    // Controls/FluentControls.xaml(120,4) ControlTheme
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
+    // Controls/FluentControls.xaml(119,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_292_THEME)
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(136,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(135,10)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_293(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/FluentControls.xaml(136,10) Grid
+    // Controls/FluentControls.xaml(135,10) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     rt::set_intermediate_root(&context, &grid_0);
     grid_0.begin_init();
     rt::push_parent(&context, &grid_0);
-    // Controls/FluentControls.xaml(138,14) ColumnDefinitions
+    // Controls/FluentControls.xaml(137,14) ColumnDefinitions
     let column_definitions_collection_0 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(138,14) ColumnDefinition
+    // Controls/FluentControls.xaml(137,14) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(138,14) Width
+    // Controls/FluentControls.xaml(137,14) Width
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_0.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star), priority_0);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_0, ::core::clone::Clone::clone(&column_definition_0));
-    // Controls/FluentControls.xaml(139,14) ColumnDefinitions
+    // Controls/FluentControls.xaml(138,14) ColumnDefinitions
     let column_definitions_collection_1 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(139,14) ColumnDefinition
+    // Controls/FluentControls.xaml(138,14) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(139,14) Width
+    // Controls/FluentControls.xaml(138,14) Width
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_1.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto), priority_1);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_1, ::core::clone::Clone::clone(&column_definition_1));
-    // Controls/FluentControls.xaml(140,14) ColumnDefinitions
+    // Controls/FluentControls.xaml(139,14) ColumnDefinitions
     let column_definitions_collection_2 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(140,14) ColumnDefinition
+    // Controls/FluentControls.xaml(139,14) ColumnDefinition
     let column_definition_2 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(140,14) Width
+    // Controls/FluentControls.xaml(139,14) Width
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_2.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto), priority_2);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_2, ::core::clone::Clone::clone(&column_definition_2));
-    // Controls/FluentControls.xaml(143,12) Children
+    // Controls/FluentControls.xaml(142,12) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(143,12) Button
+    // Controls/FluentControls.xaml(142,12) Button
     let button_0 = ::ferroui_controls::Button::new();
     button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_0);
-    // Controls/FluentControls.xaml(143,19) Name
-    rt::name_element(name_scope.as_ref(), &button_0, &button_0, "PART_PrimaryButton", 143, 19)?;
-    // Controls/FluentControls.xaml(143,12) Column
+    // Controls/FluentControls.xaml(142,19) Name
+    rt::name_element(name_scope.as_ref(), &button_0, &button_0, "PART_PrimaryButton", 142, 19)?;
+    // Controls/FluentControls.xaml(142,12) Column
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
     button_0.set_value_with_priority(::ferroui_controls::Grid::column_property(), 0_i32, priority_3);
-    // Controls/FluentControls.xaml(145,19) Theme (setter chosen at run time)
+    // Controls/FluentControls.xaml(144,19) Theme (setter chosen at run time)
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentSplitButtonComponent", 145, 19)?;
-    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 145, position: 19 }, ::core::option::Option::Some(priority_4))?;
-    // Controls/FluentControls.xaml(146,19) MinWidth
-    rt::bind_dynamic_resource(&context, button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_width_property(), "SplitButtonPrimaryButtonSize", 146, 19)?;
-    // Controls/FluentControls.xaml(147,19) Foreground
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentSplitButtonComponent", 144, 19)?;
+    rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 144, position: 19 }, ::core::option::Option::Some(priority_4))?;
+    // Controls/FluentControls.xaml(145,19) MinWidth
+    rt::bind_dynamic_resource(&context, button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_width_property(), "SplitButtonPrimaryButtonSize", 145, 19)?;
+    // Controls/FluentControls.xaml(146,19) Foreground
     rt::bind_template_bindings(button_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_157)?;
-    // Controls/FluentControls.xaml(149,19) BorderThickness
+    // Controls/FluentControls.xaml(148,19) BorderThickness
     let template_binding_2 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::border_thickness_property()));
     context.push_parent(rt::to_value(template_binding_2.clone()));
-    // Controls/FluentControls.xaml(149,19) Converter
+    // Controls/FluentControls.xaml(148,19) Converter
     let static_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("PrimaryButtonBorderMultiplier"));
-    let provided_4 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 149, 19)?;
-    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_2, rt::exact(rt::cast_checked(provided_4, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 149, 19)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 149, 19)?);
+    let provided_4 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 148, 19)?;
+    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_2, rt::exact(rt::cast_checked(provided_4, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 148, 19)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 148, 19)?);
     context.pop_parent();
     let provided_5 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_2);
-    rt::bind(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::border_thickness_property(), provided_5, 149, 19)?;
-    // Controls/FluentControls.xaml(150,19) BorderBrush
-    rt::bind_template_binding(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::border_brush_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::border_brush_property()), 150, 19)?;
-    // Controls/FluentControls.xaml(151,19) Content (setter chosen at run time)
+    rt::bind(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::border_thickness_property(), provided_5, 148, 19)?;
+    // Controls/FluentControls.xaml(149,19) BorderBrush
+    rt::bind_template_binding(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::border_brush_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::border_brush_property()), 149, 19)?;
+    // Controls/FluentControls.xaml(150,19) Content (setter chosen at run time)
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
     let template_binding_4 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::ContentControl::content_property()));
     let provided_7 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_4);
     let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_7);
     if value_1.is_some() {
-        rt::bind(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_1.clone(), 151, 19)?;
+        rt::bind(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_1.clone(), 150, 19)?;
     } else {
-        button_0.set_value_with_priority(::ferroui_controls::ContentControl::content_property(), rt::exact(value_1.clone(), "ContentControl.Content", 1, 151, 19)?, priority_5);
+        button_0.set_value_with_priority(::ferroui_controls::ContentControl::content_property(), rt::exact(value_1.clone(), "ContentControl.Content", 1, 150, 19)?, priority_5);
     }
-    // Controls/FluentControls.xaml(152,19) ContentTemplate
+    // Controls/FluentControls.xaml(151,19) ContentTemplate
     rt::bind_template_bindings(button_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_158)?;
-    // Controls/FluentControls.xaml(154,19) CommandParameter (setter chosen at run time)
+    // Controls/FluentControls.xaml(153,19) CommandParameter (setter chosen at run time)
     let priority_6 = ::ferroui_base::data::BindingPriority::Template;
     let template_binding_7 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::SplitButton::command_parameter_property()));
     let provided_10 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_7);
     let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
     if value_2.is_some() {
-        rt::bind(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_parameter_property(), value_2.clone(), 154, 19)?;
+        rt::bind(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_parameter_property(), value_2.clone(), 153, 19)?;
     } else {
-        button_0.set_value_with_priority(::ferroui_controls::Button::command_parameter_property(), rt::exact(value_2.clone(), "Button.CommandParameter", 1, 154, 19)?, priority_6);
+        button_0.set_value_with_priority(::ferroui_controls::Button::command_parameter_property(), rt::exact(value_2.clone(), "Button.CommandParameter", 1, 153, 19)?, priority_6);
     }
-    // Controls/FluentControls.xaml(155,19) CornerRadius
+    // Controls/FluentControls.xaml(154,19) CornerRadius
     let template_binding_8 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()));
     context.push_parent(rt::to_value(template_binding_8.clone()));
-    // Controls/FluentControls.xaml(155,19) Converter
+    // Controls/FluentControls.xaml(154,19) Converter
     let static_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("LeftCornerRadiusFilterConverter"));
-    let provided_11 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 155, 19)?;
-    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_8, rt::exact(rt::cast_checked(provided_11, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 155, 19)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 155, 19)?);
+    let provided_11 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 154, 19)?;
+    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_8, rt::exact(rt::cast_checked(provided_11, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 154, 19)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 154, 19)?);
     context.pop_parent();
     let provided_12 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_8);
-    rt::bind(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), provided_12, 155, 19)?;
-    // Controls/FluentControls.xaml(143,12) HorizontalAlignment
+    rt::bind(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), provided_12, 154, 19)?;
+    // Controls/FluentControls.xaml(142,12) HorizontalAlignment
     let priority_7 = ::ferroui_base::data::BindingPriority::Template;
     button_0.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch, priority_7);
-    // Controls/FluentControls.xaml(143,12) VerticalAlignment
+    // Controls/FluentControls.xaml(142,12) VerticalAlignment
     let priority_8 = ::ferroui_base::data::BindingPriority::Template;
     button_0.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch, priority_8);
-    // Controls/FluentControls.xaml(158,19) HorizontalContentAlignment
+    // Controls/FluentControls.xaml(157,19) HorizontalContentAlignment
     rt::bind_template_bindings(button_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_159)?;
-    // Controls/FluentControls.xaml(143,12) Focusable
+    // Controls/FluentControls.xaml(142,12) Focusable
     let priority_9 = ::ferroui_base::data::BindingPriority::Template;
     button_0.set_value_with_priority(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false), priority_9);
-    // Controls/FluentControls.xaml(143,12) IsTabStop
+    // Controls/FluentControls.xaml(142,12) IsTabStop
     let priority_10 = ::ferroui_base::data::BindingPriority::Template;
     button_0.set_value_with_priority(::ferroui_base::input::KeyboardNavigation::is_tab_stop_property(), ::core::clone::Clone::clone(&false), priority_10);
-    rt::pop_parent_end_init(&context, &button_0, 143, 12)?;
-    // Controls/FluentControls.xaml(164,12) Children
+    rt::pop_parent_end_init(&context, &button_0, 142, 12)?;
+    // Controls/FluentControls.xaml(163,12) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(164,12) Border
+    // Controls/FluentControls.xaml(163,12) Border
     let border_0 = ::ferroui_controls::Border::new();
     border_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_0);
-    // Controls/FluentControls.xaml(164,19) Name
-    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "SeparatorBorder", 164, 19)?;
-    // Controls/FluentControls.xaml(164,12) Column
+    // Controls/FluentControls.xaml(163,19) Name
+    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "SeparatorBorder", 163, 19)?;
+    // Controls/FluentControls.xaml(163,12) Column
     let priority_11 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_controls::Grid::column_property(), 1_i32, priority_11);
-    // Controls/FluentControls.xaml(164,12) Background
+    // Controls/FluentControls.xaml(163,12) Background
     let priority_12 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_controls::Border::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>), priority_12);
-    // Controls/FluentControls.xaml(167,19) Width
-    rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "SplitButtonSeparatorWidth", 167, 19)?;
-    // Controls/FluentControls.xaml(168,19) BorderThickness
+    // Controls/FluentControls.xaml(166,19) Width
+    rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "SplitButtonSeparatorWidth", 166, 19)?;
+    // Controls/FluentControls.xaml(167,19) BorderThickness
     let template_binding_12 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::border_thickness_property()));
     context.push_parent(rt::to_value(template_binding_12.clone()));
-    // Controls/FluentControls.xaml(168,19) Converter
+    // Controls/FluentControls.xaml(167,19) Converter
     let static_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("SeparatorBorderMultiplier"));
-    let provided_17 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 168, 19)?;
-    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_12, rt::exact(rt::cast_checked(provided_17, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 168, 19)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 168, 19)?);
+    let provided_17 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 167, 19)?;
+    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_12, rt::exact(rt::cast_checked(provided_17, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 167, 19)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 167, 19)?);
     context.pop_parent();
     let provided_18 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_12);
-    rt::bind(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::border_thickness_property(), provided_18, 168, 19)?;
-    // Controls/FluentControls.xaml(169,19) BorderBrush
-    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::border_brush_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::border_brush_property()), 169, 19)?;
-    rt::pop_parent_end_init(&context, &border_0, 164, 12)?;
-    // Controls/FluentControls.xaml(171,12) Children
+    rt::bind(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::border_thickness_property(), provided_18, 167, 19)?;
+    // Controls/FluentControls.xaml(168,19) BorderBrush
+    rt::bind_template_binding(border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::border_brush_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::border_brush_property()), 168, 19)?;
+    rt::pop_parent_end_init(&context, &border_0, 163, 12)?;
+    // Controls/FluentControls.xaml(170,12) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(171,12) Button
+    // Controls/FluentControls.xaml(170,12) Button
     let button_1 = ::ferroui_controls::Button::new();
     button_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_1);
-    // Controls/FluentControls.xaml(171,19) Name
-    rt::name_element(name_scope.as_ref(), &button_1, &button_1, "PART_SecondaryButton", 171, 19)?;
-    // Controls/FluentControls.xaml(171,12) Column
+    // Controls/FluentControls.xaml(170,19) Name
+    rt::name_element(name_scope.as_ref(), &button_1, &button_1, "PART_SecondaryButton", 170, 19)?;
+    // Controls/FluentControls.xaml(170,12) Column
     let priority_13 = ::ferroui_base::data::BindingPriority::Template;
     button_1.set_value_with_priority(::ferroui_controls::Grid::column_property(), 2_i32, priority_13);
-    // Controls/FluentControls.xaml(173,19) Theme (setter chosen at run time)
+    // Controls/FluentControls.xaml(172,19) Theme (setter chosen at run time)
     let priority_14 = ::ferroui_base::data::BindingPriority::Template;
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentSplitButtonComponent", 173, 19)?;
-    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_3, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 173, position: 19 }, ::core::option::Option::Some(priority_14))?;
-    // Controls/FluentControls.xaml(174,19) MinWidth
-    rt::bind_dynamic_resource(&context, button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_width_property(), "SplitButtonSecondaryButtonSize", 174, 19)?;
-    // Controls/FluentControls.xaml(175,19) BorderBrush
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentSplitButtonComponent", 172, 19)?;
+    rt::assign_resource_value(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_3, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 172, position: 19 }, ::core::option::Option::Some(priority_14))?;
+    // Controls/FluentControls.xaml(173,19) MinWidth
+    rt::bind_dynamic_resource(&context, button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_width_property(), "SplitButtonSecondaryButtonSize", 173, 19)?;
+    // Controls/FluentControls.xaml(174,19) BorderBrush
     rt::bind_template_bindings(button_1.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_160)?;
-    // Controls/FluentControls.xaml(178,19) BorderThickness
+    // Controls/FluentControls.xaml(177,19) BorderThickness
     let template_binding_17 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::border_thickness_property()));
     context.push_parent(rt::to_value(template_binding_17.clone()));
-    // Controls/FluentControls.xaml(178,19) Converter
+    // Controls/FluentControls.xaml(177,19) Converter
     let static_resource_extension_5 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("SecondaryButtonBorderMultiplier"));
-    let provided_25 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_5, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 178, 19)?;
-    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_17, rt::exact(rt::cast_checked(provided_25, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 178, 19)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 178, 19)?);
+    let provided_25 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_5, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 177, 19)?;
+    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_17, rt::exact(rt::cast_checked(provided_25, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 177, 19)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 177, 19)?);
     context.pop_parent();
     let provided_26 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_17);
-    rt::bind(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::border_thickness_property(), provided_26, 178, 19)?;
-    // Controls/FluentControls.xaml(179,19) CornerRadius
+    rt::bind(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::border_thickness_property(), provided_26, 177, 19)?;
+    // Controls/FluentControls.xaml(178,19) CornerRadius
     let template_binding_18 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()));
     context.push_parent(rt::to_value(template_binding_18.clone()));
-    // Controls/FluentControls.xaml(179,19) Converter
+    // Controls/FluentControls.xaml(178,19) Converter
     let static_resource_extension_6 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("RightCornerRadiusFilterConverter"));
-    let provided_27 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_6, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 179, 19)?;
-    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_18, rt::exact(rt::cast_checked(provided_27, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 179, 19)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 179, 19)?);
+    let provided_27 = rt::provide_value_invoked(&context, rt::template_binding_converter_property(), &static_resource_extension_6, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 178, 19)?;
+    ::ferroui_base::data::TemplateBinding::__markup_set_Converter(&template_binding_18, rt::exact(rt::cast_checked(provided_27, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 178, 19)?, "FerroUI.Data.TemplateBinding.set_Converter", 0, 178, 19)?);
     context.pop_parent();
     let provided_28 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_18);
-    rt::bind(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), provided_28, 179, 19)?;
-    // Controls/FluentControls.xaml(171,12) Padding
+    rt::bind(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::corner_radius_property(), provided_28, 178, 19)?;
+    // Controls/FluentControls.xaml(170,12) Padding
     let priority_15 = ::ferroui_base::data::BindingPriority::Template;
     button_1.set_value_with_priority(::ferroui_controls::primitives::TemplatedControl::padding_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64), priority_15);
-    // Controls/FluentControls.xaml(171,12) HorizontalContentAlignment
+    // Controls/FluentControls.xaml(170,12) HorizontalContentAlignment
     let priority_16 = ::ferroui_base::data::BindingPriority::Template;
     button_1.set_value_with_priority(::ferroui_controls::ContentControl::horizontal_content_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_16);
-    // Controls/FluentControls.xaml(171,12) VerticalContentAlignment
+    // Controls/FluentControls.xaml(170,12) VerticalContentAlignment
     let priority_17 = ::ferroui_base::data::BindingPriority::Template;
     button_1.set_value_with_priority(::ferroui_controls::ContentControl::vertical_content_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_17);
-    // Controls/FluentControls.xaml(171,12) HorizontalAlignment
+    // Controls/FluentControls.xaml(170,12) HorizontalAlignment
     let priority_18 = ::ferroui_base::data::BindingPriority::Template;
     button_1.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch, priority_18);
-    // Controls/FluentControls.xaml(171,12) VerticalAlignment
+    // Controls/FluentControls.xaml(170,12) VerticalAlignment
     let priority_19 = ::ferroui_base::data::BindingPriority::Template;
     button_1.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch, priority_19);
-    // Controls/FluentControls.xaml(171,12) Focusable
+    // Controls/FluentControls.xaml(170,12) Focusable
     let priority_20 = ::ferroui_base::data::BindingPriority::Template;
     button_1.set_value_with_priority(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false), priority_20);
-    // Controls/FluentControls.xaml(171,12) IsTabStop
+    // Controls/FluentControls.xaml(170,12) IsTabStop
     let priority_21 = ::ferroui_base::data::BindingPriority::Template;
     button_1.set_value_with_priority(::ferroui_base::input::KeyboardNavigation::is_tab_stop_property(), ::core::clone::Clone::clone(&false), priority_21);
-    // Controls/FluentControls.xaml(187,14) Content
-    // Controls/FluentControls.xaml(187,14) PathIcon
+    // Controls/FluentControls.xaml(186,14) Content
+    // Controls/FluentControls.xaml(186,14) PathIcon
     let path_icon_0 = ::ferroui_controls::PathIcon::new();
     path_icon_0.begin_init();
     button_1.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_icon_0)));
-    // Controls/FluentControls.xaml(187,14) Height
+    // Controls/FluentControls.xaml(186,14) Height
     let priority_22 = ::ferroui_base::data::BindingPriority::Template;
     path_icon_0.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 12.0_f64, priority_22);
-    // Controls/FluentControls.xaml(187,14) Width
+    // Controls/FluentControls.xaml(186,14) Width
     let priority_23 = ::ferroui_base::data::BindingPriority::Template;
     path_icon_0.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 12.0_f64, priority_23);
-    // Controls/FluentControls.xaml(187,14) Data
+    // Controls/FluentControls.xaml(186,14) Data
     let value_4 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(1939.0_f64, 486.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(2029.0_f64, 576.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(1024.0_f64, 1581.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(19.0_f64, 576.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(109.0_f64, 486.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(1024.0_f64, 1401.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(1939.0_f64, 486.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     let priority_24 = ::ferroui_base::data::BindingPriority::Template;
     path_icon_0.set_value_with_priority(::ferroui_controls::PathIcon::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_4)), priority_24);
-    rt::end_init(&path_icon_0, 187, 14)?;
-    rt::pop_parent_end_init(&context, &button_1, 171, 12)?;
-    rt::pop_parent_end_init(&context, &grid_0, 136, 10)?;
+    rt::end_init(&path_icon_0, 186, 14)?;
+    rt::pop_parent_end_init(&context, &button_1, 170, 12)?;
+    rt::pop_parent_end_init(&context, &grid_0, 135, 10)?;
     ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
 }
 
@@ -33298,7 +33241,7 @@ fn build_controls_fluentcontrols_xaml_deferred_293(
 fn build_controls_fluentcontrols_xaml_deferred_294(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let value_0 = rt::invoked(::ferroui_base::animation::easings::Easing::__markup_parse(::std::string::String::from("0.1,0.9,0.2,1.0")), 23, 48)?;
     ::core::result::Result::Ok(rt::to_value(value_0))
 }
@@ -33307,7 +33250,7 @@ fn build_controls_fluentcontrols_xaml_deferred_294(
 fn build_controls_fluentcontrols_xaml_deferred_295(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(25,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_295_THEME)
 }
@@ -33316,7 +33259,7 @@ fn build_controls_fluentcontrols_xaml_deferred_295(
 fn build_controls_fluentcontrols_xaml_deferred_296(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(33,12) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
@@ -33473,7 +33416,7 @@ fn build_controls_fluentcontrols_xaml_deferred_296(
 fn build_controls_fluentcontrols_xaml_deferred_297(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(123,12) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
@@ -33630,7 +33573,7 @@ fn build_controls_fluentcontrols_xaml_deferred_297(
 fn build_controls_fluentcontrols_xaml_deferred_298(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(209,12) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
@@ -33787,7 +33730,7 @@ fn build_controls_fluentcontrols_xaml_deferred_298(
 fn build_controls_fluentcontrols_xaml_deferred_299(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(299,12) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
@@ -35892,7 +35835,7 @@ fn build_controls_fluentcontrols_xaml_deferred_333(
 fn build_controls_fluentcontrols_xaml_deferred_334(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(22,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_334_THEME)
 }
@@ -35901,7 +35844,7 @@ fn build_controls_fluentcontrols_xaml_deferred_334(
 fn build_controls_fluentcontrols_xaml_deferred_335(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(39,10) Border
     let border_0 = ::ferroui_controls::Border::new();
@@ -35940,252 +35883,252 @@ fn build_controls_fluentcontrols_xaml_deferred_335(
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(26,64)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(25,64)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_336(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
+    let _context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
     let value_0 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(1.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 10.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(1.0_f64, 20.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(0.0_f64, 19.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(8.0_f64, 10.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(-0.0_f64, 1.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::StreamGeometry::from_commands(COMMANDS) };
     ::core::result::Result::Ok(rt::to_value(value_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(27,63)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(26,63)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_337(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
+    let _context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
     let value_0 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.0_f64, 1.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 10.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(20.0_f64, 1.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(19.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 8.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(1.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::StreamGeometry::from_commands(COMMANDS) };
     ::core::result::Result::Ok(rt::to_value(value_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(29,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(28,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_338(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
-    // Controls/FluentControls.xaml(29,4) ControlTheme
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
+    // Controls/FluentControls.xaml(28,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_338_THEME)
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(35,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(34,10)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_339(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/FluentControls.xaml(35,10) Border
+    // Controls/FluentControls.xaml(34,10) Border
     let border_0 = ::ferroui_controls::Border::new();
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
-    // Controls/FluentControls.xaml(35,10) Background
+    // Controls/FluentControls.xaml(34,10) Background
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_controls::Border::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>), priority_0);
-    // Controls/FluentControls.xaml(36,17) Width
+    // Controls/FluentControls.xaml(35,17) Width
     rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_192)?;
-    // Controls/FluentControls.xaml(35,10) HorizontalAlignment
+    // Controls/FluentControls.xaml(34,10) HorizontalAlignment
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_1);
-    // Controls/FluentControls.xaml(35,10) VerticalAlignment
+    // Controls/FluentControls.xaml(34,10) VerticalAlignment
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_2);
-    // Controls/FluentControls.xaml(40,12) Child
-    // Controls/FluentControls.xaml(40,12) Path
+    // Controls/FluentControls.xaml(39,12) Child
+    // Controls/FluentControls.xaml(39,12) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&path_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &path_0);
-    // Controls/FluentControls.xaml(40,17) Name
-    rt::name_element(name_scope.as_ref(), &path_0, &path_0, "ChevronPath", 40, 17)?;
-    // Controls/FluentControls.xaml(41,17) Data (setter chosen at run time)
+    // Controls/FluentControls.xaml(39,17) Name
+    rt::name_element(name_scope.as_ref(), &path_0, &path_0, "ChevronPath", 39, 17)?;
+    // Controls/FluentControls.xaml(40,17) Data (setter chosen at run time)
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "TreeViewItemCollapsedChevronPathData", 41, 17)?;
-    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_0, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 41, position: 17 }, ::core::option::Option::Some(priority_3))?;
-    // Controls/FluentControls.xaml(42,17) Fill
-    rt::bind_dynamic_resource(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TreeViewItemForeground", 42, 17)?;
-    // Controls/FluentControls.xaml(40,12) Stretch
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "TreeViewItemCollapsedChevronPathData", 40, 17)?;
+    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_0, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 40, position: 17 }, ::core::option::Option::Some(priority_3))?;
+    // Controls/FluentControls.xaml(41,17) Fill
+    rt::bind_dynamic_resource(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "TreeViewItemForeground", 41, 17)?;
+    // Controls/FluentControls.xaml(39,12) Stretch
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
     path_0.set_value_with_priority(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform, priority_4);
-    // Controls/FluentControls.xaml(40,12) HorizontalAlignment
+    // Controls/FluentControls.xaml(39,12) HorizontalAlignment
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
     path_0.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_5);
-    // Controls/FluentControls.xaml(40,12) VerticalAlignment
+    // Controls/FluentControls.xaml(39,12) VerticalAlignment
     let priority_6 = ::ferroui_base::data::BindingPriority::Template;
     path_0.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_6);
-    rt::pop_parent_end_init(&context, &path_0, 40, 12)?;
-    rt::pop_parent_end_init(&context, &border_0, 35, 10)?;
+    rt::pop_parent_end_init(&context, &path_0, 39, 12)?;
+    rt::pop_parent_end_init(&context, &border_0, 34, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(55,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(54,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_340(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
-    // Controls/FluentControls.xaml(55,4) ControlTheme
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
+    // Controls/FluentControls.xaml(54,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_340_THEME)
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(65,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(64,10)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_341(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_1 });
+    let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/FluentControls.xaml(65,10) StackPanel
+    // Controls/FluentControls.xaml(64,10) StackPanel
     let stack_panel_0 = ::ferroui_controls::StackPanel::new();
     rt::set_intermediate_root(&context, &stack_panel_0);
     stack_panel_0.begin_init();
     rt::push_parent(&context, &stack_panel_0);
-    // Controls/FluentControls.xaml(66,12) Children
+    // Controls/FluentControls.xaml(65,12) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(66,12) Border
+    // Controls/FluentControls.xaml(65,12) Border
     let border_0 = ::ferroui_controls::Border::new();
     border_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&border_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_0);
-    // Controls/FluentControls.xaml(66,19) Name
-    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "PART_LayoutRoot", 66, 19)?;
-    // Controls/FluentControls.xaml(66,12) Classes
+    // Controls/FluentControls.xaml(65,19) Name
+    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "PART_LayoutRoot", 65, 19)?;
+    // Controls/FluentControls.xaml(65,12) Classes
     let classes_collection_0 = ::ferroui_base::StyledElement::__markup_get_Classes(border_0.upcast_ref::<::ferroui_base::StyledElement>());
     ::ferroui_base::controls::Classes::__markup_Add_0(&classes_collection_0, ::std::string::String::from("TreeViewItemLayoutRoot"));
-    // Controls/FluentControls.xaml(66,12) Focusable
+    // Controls/FluentControls.xaml(65,12) Focusable
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&true), priority_0);
-    // Controls/FluentControls.xaml(69,19) Background
+    // Controls/FluentControls.xaml(68,19) Background
     rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_193)?;
-    // Controls/FluentControls.xaml(66,12) IsTemplateFocusTarget
+    // Controls/FluentControls.xaml(65,12) IsTemplateFocusTarget
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_controls::primitives::TemplatedControl::is_template_focus_target_property(), ::core::clone::Clone::clone(&true), priority_1);
-    // Controls/FluentControls.xaml(75,14) Child
-    // Controls/FluentControls.xaml(75,14) Grid
+    // Controls/FluentControls.xaml(74,14) Child
+    // Controls/FluentControls.xaml(74,14) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     grid_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&grid_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &grid_0);
-    // Controls/FluentControls.xaml(75,19) Name
-    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "PART_Header", 75, 19)?;
-    // Controls/FluentControls.xaml(75,14) ColumnDefinitions
+    // Controls/FluentControls.xaml(74,19) Name
+    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "PART_Header", 74, 19)?;
+    // Controls/FluentControls.xaml(74,14) ColumnDefinitions
     let column_definitions_0 = ::ferroui_controls::ColumnDefinitions::__markup_new_0();
-    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 2_i32), 76, 19)?;
-    // Controls/FluentControls.xaml(76,19) ColumnDefinition
+    rt::invoked(<::ferroui_controls::FerroListOf<::ferroui_base::Ref<::ferroui_controls::ColumnDefinition>>>::__markup_set_Capacity(&column_definitions_0, 2_i32), 75, 19)?;
+    // Controls/FluentControls.xaml(75,19) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(0.0_f64, ::ferroui_controls::GridUnitType::Auto));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_0));
-    // Controls/FluentControls.xaml(76,19) ColumnDefinition
+    // Controls/FluentControls.xaml(75,19) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::__markup_new_1(::ferroui_controls::GridLength::__markup_new_2(1.0_f64, ::ferroui_controls::GridUnitType::Star));
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_0, ::core::clone::Clone::clone(&column_definition_1));
     ::ferroui_controls::Grid::__markup_set_ColumnDefinitions(&grid_0, ::core::clone::Clone::clone(&column_definitions_0));
-    // Controls/FluentControls.xaml(78,18) Margin
+    // Controls/FluentControls.xaml(77,18) Margin
     let multi_binding_0 = ::ferroui_base::data::MultiBinding::__markup_new_0();
     context.push_parent(rt::to_value(multi_binding_0.clone()));
-    // Controls/FluentControls.xaml(78,31) Converter
+    // Controls/FluentControls.xaml(77,31) Converter
     let value_0 = ::ferroui_controls::converters::TreeViewItemIndentConverter::__markup_field_Instance();
     ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, ::core::option::Option::Some(::core::clone::Clone::clone(&value_0) as ::std::rc::Rc<dyn ::ferroui_base::data::converters::IMultiValueConverter>));
-    // Controls/FluentControls.xaml(79,20) Bindings
+    // Controls/FluentControls.xaml(78,20) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/FluentControls.xaml(79,28) Path
+    // Controls/FluentControls.xaml(78,28) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::TreeViewItem::level_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 79, 28)?, rt::cast(path_0.clone(), 79, 28)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 78, 28)?, rt::cast(path_0.clone(), 78, 28)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_5 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_5) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/FluentControls.xaml(80,20) Bindings
+    // Controls/FluentControls.xaml(79,20) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_0();
-    // Controls/FluentControls.xaml(80,36) ResourceKey
+    // Controls/FluentControls.xaml(79,36) ResourceKey
     ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_set_ResourceKey(&dynamic_resource_extension_0, rt::string_object("TreeViewItemIndent"));
     let provided_6 = rt::provide_value(&context, rt::multi_binding_bindings_property(), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_6) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
-    rt::bind(grid_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), multi_binding_0, 78, 18)?;
-    // Controls/FluentControls.xaml(83,16) Children
+    rt::bind(grid_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), multi_binding_0, 77, 18)?;
+    // Controls/FluentControls.xaml(82,16) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(83,16) Panel
+    // Controls/FluentControls.xaml(82,16) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
     panel_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&panel_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &panel_0);
-    // Controls/FluentControls.xaml(83,22) Name
-    rt::name_element(name_scope.as_ref(), &panel_0, &panel_0, "PART_ExpandCollapseChevronContainer", 83, 22)?;
-    // Controls/FluentControls.xaml(84,22) Margin (setter chosen at run time)
+    // Controls/FluentControls.xaml(82,22) Name
+    rt::name_element(name_scope.as_ref(), &panel_0, &panel_0, "PART_ExpandCollapseChevronContainer", 82, 22)?;
+    // Controls/FluentControls.xaml(83,22) Margin (setter chosen at run time)
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "TreeViewItemExpandCollapseChevronMargin", 84, 22)?;
-    rt::assign_resource_value(panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_1, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 84, position: 22 }, ::core::option::Option::Some(priority_2))?;
-    // Controls/FluentControls.xaml(85,18) Children
+    let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::layout::Layoutable::margin_property(), "TreeViewItemExpandCollapseChevronMargin", 83, 22)?;
+    rt::assign_resource_value(panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), value_1, &rt::ResourceChoice { name: "Margin", member: "Layoutable.Margin", index: 1, unset: false, instance: rt::ValueHandle::Markup(<::ferroui_base::Thickness as ::ferroui_base::metadata::MarkupTyped>::MARKUP), null: false, line: 83, position: 22 }, ::core::option::Option::Some(priority_2))?;
+    // Controls/FluentControls.xaml(84,18) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // Controls/FluentControls.xaml(85,18) ToggleButton
+    // Controls/FluentControls.xaml(84,18) ToggleButton
     let toggle_button_0 = ::ferroui_controls::primitives::ToggleButton::new();
     toggle_button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&toggle_button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &toggle_button_0);
-    // Controls/FluentControls.xaml(85,31) Name
-    rt::name_element(name_scope.as_ref(), &toggle_button_0, &toggle_button_0, "PART_ExpandCollapseChevron", 85, 31)?;
-    // Controls/FluentControls.xaml(86,31) Theme (setter chosen at run time)
+    // Controls/FluentControls.xaml(84,31) Name
+    rt::name_element(name_scope.as_ref(), &toggle_button_0, &toggle_button_0, "PART_ExpandCollapseChevron", 84, 31)?;
+    // Controls/FluentControls.xaml(85,31) Theme (setter chosen at run time)
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentTreeViewExpandCollapseChevron", 86, 31)?;
-    rt::assign_resource_value(toggle_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 86, position: 31 }, ::core::option::Option::Some(priority_3))?;
-    // Controls/FluentControls.xaml(85,18) Focusable
+    let value_2: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentTreeViewExpandCollapseChevron", 85, 31)?;
+    rt::assign_resource_value(toggle_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_2, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 85, position: 31 }, ::core::option::Option::Some(priority_3))?;
+    // Controls/FluentControls.xaml(84,18) Focusable
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
     toggle_button_0.set_value_with_priority(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false), priority_4);
-    // Controls/FluentControls.xaml(88,31) IsChecked
+    // Controls/FluentControls.xaml(87,31) IsChecked
     let template_binding_5 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::TreeViewItem::is_expanded_property()));
-    // Controls/FluentControls.xaml(88,31) Mode
+    // Controls/FluentControls.xaml(87,31) Mode
     ::ferroui_base::data::TemplateBinding::__markup_set_Mode(&template_binding_5, ::ferroui_base::data::BindingMode::TwoWay);
     let provided_9 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_5);
-    rt::bind(toggle_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::ToggleButton::is_checked_property(), provided_9, 88, 31)?;
-    rt::pop_parent_end_init(&context, &toggle_button_0, 85, 18)?;
-    rt::pop_parent_end_init(&context, &panel_0, 83, 16)?;
-    // Controls/FluentControls.xaml(90,16) Children
+    rt::bind(toggle_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::ToggleButton::is_checked_property(), provided_9, 87, 31)?;
+    rt::pop_parent_end_init(&context, &toggle_button_0, 84, 18)?;
+    rt::pop_parent_end_init(&context, &panel_0, 82, 16)?;
+    // Controls/FluentControls.xaml(89,16) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(90,16) ContentPresenter
+    // Controls/FluentControls.xaml(89,16) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
     content_presenter_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&content_presenter_0).upcast::<::ferroui_controls::Control>());
-    // Controls/FluentControls.xaml(90,33) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_HeaderPresenter", 90, 33)?;
-    // Controls/FluentControls.xaml(90,16) Column
+    // Controls/FluentControls.xaml(89,33) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_HeaderPresenter", 89, 33)?;
+    // Controls/FluentControls.xaml(89,16) Column
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_0.set_value_with_priority(::ferroui_controls::Grid::column_property(), 1_i32, priority_5);
-    // Controls/FluentControls.xaml(90,16) Focusable
+    // Controls/FluentControls.xaml(89,16) Focusable
     let priority_6 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_0.set_value_with_priority(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false), priority_6);
-    // Controls/FluentControls.xaml(90,16) Background
+    // Controls/FluentControls.xaml(89,16) Background
     let priority_7 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>), priority_7);
-    // Controls/FluentControls.xaml(94,33) Content (setter chosen at run time)
+    // Controls/FluentControls.xaml(93,33) Content (setter chosen at run time)
     let priority_8 = ::ferroui_base::data::BindingPriority::Template;
     let template_binding_6 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::HeaderedItemsControl::header_property()));
     let provided_10 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_6);
     let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
     if value_3.is_some() {
-        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_3.clone(), 94, 33)?;
+        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_3.clone(), 93, 33)?;
     } else {
-        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_3.clone(), "ContentControl.Content", 1, 94, 33)?, priority_8);
+        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_3.clone(), "ContentControl.Content", 1, 93, 33)?, priority_8);
     }
-    // Controls/FluentControls.xaml(95,33) ContentTemplate
+    // Controls/FluentControls.xaml(94,33) ContentTemplate
     rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_194)?;
-    rt::end_init(&content_presenter_0, 90, 16)?;
-    rt::pop_parent_end_init(&context, &grid_0, 75, 14)?;
-    rt::pop_parent_end_init(&context, &border_0, 66, 12)?;
-    // Controls/FluentControls.xaml(101,12) Children
+    rt::end_init(&content_presenter_0, 89, 16)?;
+    rt::pop_parent_end_init(&context, &grid_0, 74, 14)?;
+    rt::pop_parent_end_init(&context, &border_0, 65, 12)?;
+    // Controls/FluentControls.xaml(100,12) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(101,12) ItemsPresenter
+    // Controls/FluentControls.xaml(100,12) ItemsPresenter
     let items_presenter_0 = ::ferroui_controls::presenters::ItemsPresenter::new();
     items_presenter_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&items_presenter_0).upcast::<::ferroui_controls::Control>());
-    // Controls/FluentControls.xaml(101,27) Name
-    rt::name_element(name_scope.as_ref(), &items_presenter_0, &items_presenter_0, "PART_ItemsPresenter", 101, 27)?;
-    // Controls/FluentControls.xaml(102,27) IsVisible
+    // Controls/FluentControls.xaml(100,27) Name
+    rt::name_element(name_scope.as_ref(), &items_presenter_0, &items_presenter_0, "PART_ItemsPresenter", 100, 27)?;
+    // Controls/FluentControls.xaml(101,27) IsVisible
     rt::bind_template_bindings(items_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_195)?;
-    rt::end_init(&items_presenter_0, 101, 12)?;
-    rt::pop_parent_end_init(&context, &stack_panel_0, 65, 10)?;
+    rt::end_init(&items_presenter_0, 100, 12)?;
+    rt::pop_parent_end_init(&context, &stack_panel_0, 64, 10)?;
     ::core::result::Result::Ok(rt::to_value(stack_panel_0.clone()))
 }
 
@@ -36727,7 +36670,7 @@ fn build_controls_fluentcontrols_xaml_deferred_347(
 fn build_controls_fluentcontrols_xaml_deferred_348(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(61,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_348_THEME)
 }
@@ -36736,7 +36679,7 @@ fn build_controls_fluentcontrols_xaml_deferred_348(
 fn build_controls_fluentcontrols_xaml_deferred_349(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(80,10) DataValidationErrors
     let data_validation_errors_0 = ::ferroui_controls::DataValidationErrors::new();
@@ -37101,7 +37044,7 @@ fn build_controls_fluentcontrols_xaml_deferred_349(
 fn build_controls_fluentcontrols_xaml_deferred_350(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     ::core::result::Result::Ok(rt::to_value(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32)))
 }
 
@@ -37109,7 +37052,7 @@ fn build_controls_fluentcontrols_xaml_deferred_350(
 fn build_controls_fluentcontrols_xaml_deferred_351(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     ::core::result::Result::Ok(rt::to_value(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32)))
 }
 
@@ -37173,7 +37116,7 @@ fn build_controls_fluentcontrols_xaml_deferred_353(
 fn build_controls_fluentcontrols_xaml_deferred_354(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_7 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_3 });
     // Controls/FluentControls.xaml(28,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_354_THEME)
 }
@@ -37182,7 +37125,7 @@ fn build_controls_fluentcontrols_xaml_deferred_354(
 fn build_controls_fluentcontrols_xaml_deferred_355(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_7 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_3 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(32,10) DockPanel
     let dock_panel_0 = ::ferroui_controls::DockPanel::new();
@@ -37275,7 +37218,7 @@ fn build_controls_fluentcontrols_xaml_deferred_355(
 fn build_controls_fluentcontrols_xaml_deferred_356(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_7 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_3 });
     // Controls/FluentControls.xaml(52,10) ItemsControl
     let items_control_0 = ::ferroui_controls::ItemsControl::new();
     rt::set_intermediate_root(&context, &items_control_0);
@@ -37307,7 +37250,7 @@ fn build_controls_fluentcontrols_xaml_deferred_356(
 fn build_controls_fluentcontrols_xaml_deferred_357(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_7 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_3 });
     // Controls/FluentControls.xaml(65,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_357_THEME)
 }
@@ -37316,7 +37259,7 @@ fn build_controls_fluentcontrols_xaml_deferred_357(
 fn build_controls_fluentcontrols_xaml_deferred_358(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_7 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_3 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(69,10) DockPanel
     let dock_panel_0 = ::ferroui_controls::DockPanel::new();
@@ -37404,7 +37347,7 @@ fn build_controls_fluentcontrols_xaml_deferred_358(
 fn build_controls_fluentcontrols_xaml_deferred_359(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_7 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_3 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(88,10) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
@@ -37673,7 +37616,7 @@ fn build_controls_fluentcontrols_xaml_deferred_366(
 fn build_controls_fluentcontrols_xaml_deferred_367(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(42,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_367_THEME)
 }
@@ -37682,7 +37625,7 @@ fn build_controls_fluentcontrols_xaml_deferred_367(
 fn build_controls_fluentcontrols_xaml_deferred_368(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(46,10) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
@@ -37720,7 +37663,7 @@ fn build_controls_fluentcontrols_xaml_deferred_368(
 fn build_controls_fluentcontrols_xaml_deferred_369(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(74,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_369_THEME)
 }
@@ -37729,7 +37672,7 @@ fn build_controls_fluentcontrols_xaml_deferred_369(
 fn build_controls_fluentcontrols_xaml_deferred_370(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(86,10) DataValidationErrors
     let data_validation_errors_0 = ::ferroui_controls::DataValidationErrors::new();
@@ -37931,7 +37874,7 @@ fn build_controls_fluentcontrols_xaml_deferred_370(
 fn build_controls_fluentcontrols_xaml_deferred_371(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(151,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_371_THEME)
 }
@@ -37940,7 +37883,7 @@ fn build_controls_fluentcontrols_xaml_deferred_371(
 fn build_controls_fluentcontrols_xaml_deferred_372(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(161,10) Border
     let border_0 = ::ferroui_controls::Border::new();
@@ -38430,7 +38373,7 @@ fn build_controls_fluentcontrols_xaml_deferred_372(
 fn build_controls_fluentcontrols_xaml_deferred_373(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(41,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_373_THEME)
 }
@@ -38439,7 +38382,7 @@ fn build_controls_fluentcontrols_xaml_deferred_373(
 fn build_controls_fluentcontrols_xaml_deferred_374(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(45,10) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
@@ -38477,7 +38420,7 @@ fn build_controls_fluentcontrols_xaml_deferred_374(
 fn build_controls_fluentcontrols_xaml_deferred_375(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(73,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_375_THEME)
 }
@@ -38486,7 +38429,7 @@ fn build_controls_fluentcontrols_xaml_deferred_375(
 fn build_controls_fluentcontrols_xaml_deferred_376(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(85,10) DataValidationErrors
     let data_validation_errors_0 = ::ferroui_controls::DataValidationErrors::new();
@@ -38771,7 +38714,7 @@ fn build_controls_fluentcontrols_xaml_deferred_376(
 fn build_controls_fluentcontrols_xaml_deferred_377(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(191,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_377_THEME)
 }
@@ -38780,7 +38723,7 @@ fn build_controls_fluentcontrols_xaml_deferred_377(
 fn build_controls_fluentcontrols_xaml_deferred_378(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(201,10) Border
     let border_0 = ::ferroui_controls::Border::new();
@@ -39489,7 +39432,7 @@ fn build_controls_fluentcontrols_xaml_deferred_380(
 fn build_controls_fluentcontrols_xaml_deferred_381(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(48,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_381_THEME)
 }
@@ -39498,7 +39441,7 @@ fn build_controls_fluentcontrols_xaml_deferred_381(
 fn build_controls_fluentcontrols_xaml_deferred_382(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(51,10) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
@@ -39545,7 +39488,7 @@ fn build_controls_fluentcontrols_xaml_deferred_382(
 fn build_controls_fluentcontrols_xaml_deferred_383(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(63,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_383_THEME)
 }
@@ -39554,7 +39497,7 @@ fn build_controls_fluentcontrols_xaml_deferred_383(
 fn build_controls_fluentcontrols_xaml_deferred_384(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(66,10) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
@@ -39601,7 +39544,7 @@ fn build_controls_fluentcontrols_xaml_deferred_384(
 fn build_controls_fluentcontrols_xaml_deferred_385(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(78,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_385_THEME)
 }
@@ -39610,7 +39553,7 @@ fn build_controls_fluentcontrols_xaml_deferred_385(
 fn build_controls_fluentcontrols_xaml_deferred_386(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(81,10) Border
     let border_0 = ::ferroui_controls::Border::new();
     rt::set_intermediate_root(&context, &border_0);
@@ -39628,7 +39571,7 @@ fn build_controls_fluentcontrols_xaml_deferred_386(
 fn build_controls_fluentcontrols_xaml_deferred_387(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     // Controls/FluentControls.xaml(90,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_387_THEME)
 }
@@ -39637,7 +39580,7 @@ fn build_controls_fluentcontrols_xaml_deferred_387(
 fn build_controls_fluentcontrols_xaml_deferred_388(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(97,12) DataValidationErrors
     let data_validation_errors_0 = ::ferroui_controls::DataValidationErrors::new();
@@ -39922,7 +39865,7 @@ fn build_controls_fluentcontrols_xaml_deferred_388(
 fn build_controls_fluentcontrols_xaml_deferred_389(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_2 });
     let name_scope = context.name_scope_field();
     // Controls/FluentControls.xaml(194,12) DataValidationErrors
     let data_validation_errors_0 = ::ferroui_controls::DataValidationErrors::new();
@@ -40209,153 +40152,153 @@ fn build_controls_fluentcontrols_xaml_deferred_389(
     ::core::result::Result::Ok(rt::to_value(data_validation_errors_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(7,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(5,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_390(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_8 });
+    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
     let managed_storage_fallback_0 = ::ferroui_dialogs::internal::ManagedStorageFallback::__markup_new_0();
     ::core::result::Result::Ok(rt::to_value(managed_storage_fallback_0))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(16,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(14,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_391(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_8 });
-    // Controls/FluentControls.xaml(16,4) ControlTheme
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    // Controls/FluentControls.xaml(14,4) ControlTheme
     let control_theme_0 = ::ferroui_base::styling::ControlTheme::new();
     context.push_parent(rt::to_value(control_theme_0.clone()));
-    // Controls/FluentControls.xaml(16,4) TargetType
+    // Controls/FluentControls.xaml(14,4) TargetType
     ::ferroui_base::styling::ControlTheme::__markup_set_TargetType(&control_theme_0, ::core::option::Option::Some(<::ferroui_dialogs::ManagedFileChooser as ::ferroui_base::StaticType>::TYPE));
-    // Controls/FluentControls.xaml(18,8) Resources
-    // Controls/FluentControls.xaml(18,8) ResourceDictionary
+    // Controls/FluentControls.xaml(16,8) Resources
+    // Controls/FluentControls.xaml(16,8) ResourceDictionary
     let resource_dictionary_0 = ::ferroui_base::controls::ResourceDictionary::new();
     let resources_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(resource_dictionary_0.clone());
     if rt::is_instance(&resources_0, rt::class_handle(<::ferroui_base::controls::ResourceDictionary as ::ferroui_base::StaticType>::TYPE)) {
-        let count_0: i32 = ::ferroui_base::controls::ResourceDictionary::__markup_get_Count(&rt::exact(resources_0.clone(), "FerroUI.Controls.ResourceDictionary.get_Count", 0, 18, 8)?);
-        ::ferroui_base::controls::ResourceDictionary::__markup_EnsureCapacity_3(&rt::exact(resources_0.clone(), "FerroUI.Controls.ResourceDictionary.EnsureCapacity", 0, 18, 8)?, count_0.wrapping_add(4_i32));
+        let count_0: i32 = ::ferroui_base::controls::ResourceDictionary::__markup_get_Count(&rt::exact(resources_0.clone(), "FerroUI.Controls.ResourceDictionary.get_Count", 0, 16, 8)?);
+        ::ferroui_base::controls::ResourceDictionary::__markup_EnsureCapacity_3(&rt::exact(resources_0.clone(), "FerroUI.Controls.ResourceDictionary.EnsureCapacity", 0, 16, 8)?, count_0.wrapping_add(4_i32));
     }
+    // Controls/FluentControls.xaml(17,10) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "IconRes.FolderBackGradientStops", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_392, 17, 10)?;
     // Controls/FluentControls.xaml(19,10) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "IconRes.FolderBackGradientStops", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_392, 19, 10)?;
-    // Controls/FluentControls.xaml(21,10) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "IconRes.FolderFrontGradientStops", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_393, 21, 10)?;
-    // Controls/FluentControls.xaml(25,10) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "LevelUp", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_394, 25, 10)?;
-    // Controls/FluentControls.xaml(32,10) Content (resource)
-    rt::add_deferred_resource(&resource_dictionary_0, "Icons", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_395, 32, 10)?;
-    rt::invoked(::ferroui_base::styling::StyleBase::__markup_set_Resources(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(resource_dictionary_0.clone(), 18, 8)?), 18, 8)?;
-    // Controls/FluentControls.xaml(140,6) Content
-    // Controls/FluentControls.xaml(140,35) Value
+    rt::add_deferred_resource(&resource_dictionary_0, "IconRes.FolderFrontGradientStops", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_393, 19, 10)?;
+    // Controls/FluentControls.xaml(23,10) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "LevelUp", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_394, 23, 10)?;
+    // Controls/FluentControls.xaml(30,10) Content (resource)
+    rt::add_deferred_resource(&resource_dictionary_0, "Icons", ::ferroui_base::data::core::ValueType::object(), &context, build_controls_fluentcontrols_xaml_deferred_395, 30, 10)?;
+    rt::invoked(::ferroui_base::styling::StyleBase::__markup_set_Resources(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(resource_dictionary_0.clone(), 16, 8)?), 16, 8)?;
+    // Controls/FluentControls.xaml(138,6) Content
+    // Controls/FluentControls.xaml(138,35) Value
     rt::add_dynamic_resource_setter_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), "SystemRegionBrush");
-    // Controls/FluentControls.xaml(141,6) Content
+    // Controls/FluentControls.xaml(139,6) Content
     let setter_1 = rt::new_setter_with_parent(&context, rt::property(::ferroui_controls::primitives::TemplatedControl::template_property()));
-    // Controls/FluentControls.xaml(143,8) Value
+    // Controls/FluentControls.xaml(141,8) Value
     let control_template_0 = ::ferroui_markup_xaml::templates::ControlTemplate::__markup_new_0();
     context.push_parent(rt::to_value(control_template_0.clone()));
-    // Controls/FluentControls.xaml(144,10) Content
-    let deferred_4 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_fluentcontrols_xaml_deferred_396, 144, 10)?;
+    // Controls/FluentControls.xaml(142,10) Content
+    let deferred_4 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_fluentcontrols_xaml_deferred_396, 142, 10)?;
     ::ferroui_markup_xaml::templates::ControlTemplate::__markup_set_Content(&control_template_0, rt::to_object(::core::clone::Clone::clone(&deferred_4)));
     context.pop_parent();
     rt::add_setter_value_with_parent(&context, control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_1, rt::to_object(::core::clone::Clone::clone(&control_template_0)));
-    // Controls/FluentControls.xaml(281,6) Content
-    // Controls/FluentControls.xaml(281,6) Style
+    // Controls/FluentControls.xaml(279,6) Content
+    // Controls/FluentControls.xaml(279,6) Style
     let style_0 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_0.clone()));
-    // Controls/FluentControls.xaml(281,6) Selector
+    // Controls/FluentControls.xaml(279,6) Selector
     let selector_0 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_1 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_0));
     let selector_2 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_1), <::ferroui_controls::ListBox as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_3 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_2), "QuickLinks");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_0, ::core::option::Option::Some(selector_3.clone()));
-    // Controls/FluentControls.xaml(282,8) Content
+    // Controls/FluentControls.xaml(280,8) Content
     rt::add_setter(style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::margin_property()), rt::to_object(::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64)));
-    // Controls/FluentControls.xaml(283,8) Content
-    // Controls/FluentControls.xaml(283,37) Value
+    // Controls/FluentControls.xaml(281,8) Content
+    // Controls/FluentControls.xaml(281,37) Value
     rt::add_dynamic_resource_setter_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), "SystemControlBackgroundChromeMediumBrush");
-    // Controls/FluentControls.xaml(284,8) Content
+    // Controls/FluentControls.xaml(282,8) Content
     rt::add_setter(style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::TemplatedControl::border_thickness_property()), rt::to_object(::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64)));
-    // Controls/FluentControls.xaml(285,8) Content
-    // Controls/FluentControls.xaml(285,32) Value
+    // Controls/FluentControls.xaml(283,8) Content
+    // Controls/FluentControls.xaml(283,32) Value
     rt::add_dynamic_resource_setter_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::width_property()), "ManagedFileChooserQuickLinksWidth");
-    // Controls/FluentControls.xaml(286,8) Content
-    // Controls/FluentControls.xaml(286,34) Value
+    // Controls/FluentControls.xaml(284,8) Content
+    // Controls/FluentControls.xaml(284,34) Value
     rt::add_dynamic_resource_setter_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::TemplatedControl::padding_property()), "ManagedFileChooserQuickLinksPadding");
-    // Controls/FluentControls.xaml(287,8) Content
+    // Controls/FluentControls.xaml(285,8) Content
     let setter_7 = rt::new_setter_with_parent(&context, rt::property(::ferroui_controls::primitives::TemplatedControl::template_property()));
-    // Controls/FluentControls.xaml(288,10) Value
+    // Controls/FluentControls.xaml(286,10) Value
     let control_template_1 = ::ferroui_markup_xaml::templates::ControlTemplate::__markup_new_0();
     context.push_parent(rt::to_value(control_template_1.clone()));
-    // Controls/FluentControls.xaml(289,12) Content
-    let deferred_5 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_fluentcontrols_xaml_deferred_400, 289, 12)?;
+    // Controls/FluentControls.xaml(287,12) Content
+    let deferred_5 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_fluentcontrols_xaml_deferred_400, 287, 12)?;
     ::ferroui_markup_xaml::templates::ControlTemplate::__markup_set_Content(&control_template_1, rt::to_object(::core::clone::Clone::clone(&deferred_5)));
     context.pop_parent();
     rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_7, rt::to_object(::core::clone::Clone::clone(&control_template_1)));
-    // Controls/FluentControls.xaml(298,8) Content
+    // Controls/FluentControls.xaml(296,8) Content
     let setter_8 = rt::new_setter_with_parent(&context, rt::property(::ferroui_controls::ItemsControl::item_container_theme_property()));
-    // Controls/FluentControls.xaml(299,10) Value
-    // Controls/FluentControls.xaml(299,10) ControlTheme
+    // Controls/FluentControls.xaml(297,10) Value
+    // Controls/FluentControls.xaml(297,10) ControlTheme
     let control_theme_1 = ::ferroui_base::styling::ControlTheme::new();
     context.push_parent(rt::to_value(control_theme_1.clone()));
-    // Controls/FluentControls.xaml(299,10) TargetType
+    // Controls/FluentControls.xaml(297,10) TargetType
     ::ferroui_base::styling::ControlTheme::__markup_set_TargetType(&control_theme_1, ::core::option::Option::Some(<::ferroui_controls::ListBoxItem as ::ferroui_base::StaticType>::TYPE));
-    // Controls/FluentControls.xaml(300,12) Content
-    // Controls/FluentControls.xaml(300,37) Value
+    // Controls/FluentControls.xaml(298,12) Content
+    // Controls/FluentControls.xaml(298,37) Value
     rt::add_dynamic_resource_setter_with_parent(&context, control_theme_1.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::height_property()), "ManagedFileChooserQuickLinksItemHeight");
-    // Controls/FluentControls.xaml(301,12) Content
-    // Controls/FluentControls.xaml(301,38) Value
+    // Controls/FluentControls.xaml(299,12) Content
+    // Controls/FluentControls.xaml(299,38) Value
     rt::add_dynamic_resource_setter_with_parent(&context, control_theme_1.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::TemplatedControl::padding_property()), "ManagedFileChooserQuickLinksItemPadding");
-    // Controls/FluentControls.xaml(302,12) Content
+    // Controls/FluentControls.xaml(300,12) Content
     let setter_11 = rt::new_setter_with_parent(&context, rt::property(::ferroui_controls::primitives::TemplatedControl::template_property()));
-    // Controls/FluentControls.xaml(303,14) Value
+    // Controls/FluentControls.xaml(301,14) Value
     let control_template_2 = ::ferroui_markup_xaml::templates::ControlTemplate::__markup_new_0();
     context.push_parent(rt::to_value(control_template_2.clone()));
-    // Controls/FluentControls.xaml(304,16) Content
-    let deferred_6 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_fluentcontrols_xaml_deferred_401, 304, 16)?;
+    // Controls/FluentControls.xaml(302,16) Content
+    let deferred_6 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_fluentcontrols_xaml_deferred_401, 302, 16)?;
     ::ferroui_markup_xaml::templates::ControlTemplate::__markup_set_Content(&control_template_2, rt::to_object(::core::clone::Clone::clone(&deferred_6)));
     context.pop_parent();
     rt::add_setter_value_with_parent(&context, control_theme_1.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_11, rt::to_object(::core::clone::Clone::clone(&control_template_2)));
-    // Controls/FluentControls.xaml(322,12) Content
-    // Controls/FluentControls.xaml(322,12) Style
+    // Controls/FluentControls.xaml(320,12) Content
+    // Controls/FluentControls.xaml(320,12) Style
     let style_1 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_1.clone()));
-    // Controls/FluentControls.xaml(322,12) Selector
+    // Controls/FluentControls.xaml(320,12) Selector
     let selector_4 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_5 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_4), ":pointerover");
     let selector_6 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_5));
     let selector_7 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_6), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_8 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_7), "LayoutRoot");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_1, ::core::option::Option::Some(selector_8.clone()));
-    // Controls/FluentControls.xaml(323,14) Content
-    // Controls/FluentControls.xaml(323,43) Value
+    // Controls/FluentControls.xaml(321,14) Content
+    // Controls/FluentControls.xaml(321,43) Value
     rt::add_dynamic_resource_setter_with_parent(&context, style_1.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::Border::background_property()), "SystemControlBackgroundAltMediumBrush");
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_1.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_1.clone(), 322, 12)?);
-    // Controls/FluentControls.xaml(325,12) Content
-    // Controls/FluentControls.xaml(325,12) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_1.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_1.clone(), 320, 12)?);
+    // Controls/FluentControls.xaml(323,12) Content
+    // Controls/FluentControls.xaml(323,12) Style
     let style_2 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_2.clone()));
-    // Controls/FluentControls.xaml(325,12) Selector
+    // Controls/FluentControls.xaml(323,12) Selector
     let selector_9 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_10 = ::ferroui_base::styling::Selectors::class(::core::option::Option::Some(selector_9), ":selected");
     let selector_11 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_10));
     let selector_12 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_11), <::ferroui_controls::Border as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_13 = ::ferroui_base::styling::Selectors::name(::core::option::Option::Some(selector_12), "LayoutRoot");
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_2, ::core::option::Option::Some(selector_13.clone()));
-    // Controls/FluentControls.xaml(326,14) Content
-    // Controls/FluentControls.xaml(326,43) Value
+    // Controls/FluentControls.xaml(324,14) Content
+    // Controls/FluentControls.xaml(324,43) Value
     rt::add_dynamic_resource_setter_with_parent(&context, style_2.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::Border::background_property()), "SystemControlBackgroundAltMediumHighBrush");
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_1.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_2.clone(), 325, 12)?);
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_1.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_2.clone(), 323, 12)?);
     context.pop_parent();
     rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_8, rt::to_object(::core::clone::Clone::clone(&control_theme_1)));
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_0.clone(), 281, 6)?);
-    // Controls/FluentControls.xaml(332,6) Content
-    // Controls/FluentControls.xaml(332,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_0.clone(), 279, 6)?);
+    // Controls/FluentControls.xaml(330,6) Content
+    // Controls/FluentControls.xaml(330,6) Style
     let style_3 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_3.clone()));
-    // Controls/FluentControls.xaml(332,6) Selector
+    // Controls/FluentControls.xaml(330,6) Selector
     let selector_14 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_15 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_14));
     let selector_16 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_15), <::ferroui_controls::DockPanel as ::ferroui_base::ObjectType>::IDENTITY);
@@ -40370,16 +40313,16 @@ fn build_controls_fluentcontrols_xaml_deferred_391(
     let selector_25 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_24), <::ferroui_controls::TextBox as ::ferroui_base::ObjectType>::IDENTITY);
     let selector_26 = ::ferroui_base::styling::Selectors::or([selector_19, selector_25]);
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_3, ::core::option::Option::Some(selector_26.clone()));
-    // Controls/FluentControls.xaml(333,8) Content
-    // Controls/FluentControls.xaml(333,33) Value
+    // Controls/FluentControls.xaml(331,8) Content
+    // Controls/FluentControls.xaml(331,33) Value
     rt::add_dynamic_resource_setter_with_parent(&context, style_3.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::height_property()), "ManagedFileChooserNavBarControlHeight");
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_3.clone(), 332, 6)?);
-    // Controls/FluentControls.xaml(335,6) Content
-    // Controls/FluentControls.xaml(335,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_3.clone(), 330, 6)?);
+    // Controls/FluentControls.xaml(333,6) Content
+    // Controls/FluentControls.xaml(333,6) Style
     let style_4 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_4.clone()));
-    // Controls/FluentControls.xaml(335,6) Selector
+    // Controls/FluentControls.xaml(333,6) Selector
     let selector_27 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_28 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_27));
     let selector_29 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_28), <::ferroui_controls::DockPanel as ::ferroui_base::ObjectType>::IDENTITY);
@@ -40387,19 +40330,19 @@ fn build_controls_fluentcontrols_xaml_deferred_391(
     let selector_31 = ::ferroui_base::styling::Selectors::descendant(::core::option::Option::Some(selector_30));
     let selector_32 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_31), <::ferroui_controls::Button as ::ferroui_base::ObjectType>::IDENTITY);
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_4, ::core::option::Option::Some(selector_32.clone()));
-    // Controls/FluentControls.xaml(336,8) Content
+    // Controls/FluentControls.xaml(334,8) Content
     rt::add_setter(style_4.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::vertical_alignment_property()), rt::to_object(::ferroui_base::layout::VerticalAlignment::Stretch));
-    // Controls/FluentControls.xaml(337,8) Content
-    // Controls/FluentControls.xaml(337,32) Value
+    // Controls/FluentControls.xaml(335,8) Content
+    // Controls/FluentControls.xaml(335,32) Value
     rt::add_dynamic_resource_setter_with_parent(&context, style_4.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::width_property()), "ManagedFileChooserNavBarButtonWidth");
-    // Controls/FluentControls.xaml(338,8) Content
+    // Controls/FluentControls.xaml(336,8) Content
     rt::add_setter(style_4.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::TemplatedControl::border_thickness_property()), rt::to_object(::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64)));
     context.pop_parent();
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_4.clone(), 335, 6)?);
-    // Controls/FluentControls.xaml(340,6) Content
-    // Controls/FluentControls.xaml(340,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_4.clone(), 333, 6)?);
+    // Controls/FluentControls.xaml(338,6) Content
+    // Controls/FluentControls.xaml(338,6) Style
     let style_5 = ::ferroui_base::styling::Style::new();
-    // Controls/FluentControls.xaml(340,6) Selector
+    // Controls/FluentControls.xaml(338,6) Selector
     let selector_33 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_34 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_33));
     let selector_35 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_34), <::ferroui_controls::DockPanel as ::ferroui_base::ObjectType>::IDENTITY);
@@ -40411,13 +40354,13 @@ fn build_controls_fluentcontrols_xaml_deferred_391(
     let selector_41 = ::ferroui_base::styling::Selectors::class(::core::option::Option::None, ":pressed");
     let selector_42 = ::ferroui_base::styling::Selectors::not(::core::option::Option::Some(selector_40), selector_41);
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_5, ::core::option::Option::Some(selector_42.clone()));
-    // Controls/FluentControls.xaml(341,8) Content
+    // Controls/FluentControls.xaml(339,8) Content
     rt::add_setter(style_5.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), rt::to_object(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32)));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_5.clone(), 340, 6)?);
-    // Controls/FluentControls.xaml(344,6) Content
-    // Controls/FluentControls.xaml(344,6) Style
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_5.clone(), 338, 6)?);
+    // Controls/FluentControls.xaml(342,6) Content
+    // Controls/FluentControls.xaml(342,6) Style
     let style_6 = ::ferroui_base::styling::Style::new();
-    // Controls/FluentControls.xaml(344,6) Selector
+    // Controls/FluentControls.xaml(342,6) Selector
     let selector_43 = ::ferroui_base::styling::Selectors::nesting(::core::option::Option::None);
     let selector_44 = ::ferroui_base::styling::Selectors::template(::core::option::Option::Some(selector_43));
     let selector_45 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_44), <::ferroui_controls::primitives::UniformGrid as ::ferroui_base::ObjectType>::IDENTITY);
@@ -40425,879 +40368,879 @@ fn build_controls_fluentcontrols_xaml_deferred_391(
     let selector_47 = ::ferroui_base::styling::Selectors::child(::core::option::Option::Some(selector_46));
     let selector_48 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::Some(selector_47), <::ferroui_controls::Button as ::ferroui_base::ObjectType>::IDENTITY);
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_6, ::core::option::Option::Some(selector_48.clone()));
-    // Controls/FluentControls.xaml(345,8) Content
+    // Controls/FluentControls.xaml(343,8) Content
     rt::add_setter(style_6.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::ContentControl::horizontal_content_alignment_property()), rt::to_object(::ferroui_base::layout::HorizontalAlignment::Center));
-    // Controls/FluentControls.xaml(346,8) Content
+    // Controls/FluentControls.xaml(344,8) Content
     rt::add_setter(style_6.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::horizontal_alignment_property()), rt::to_object(::ferroui_base::layout::HorizontalAlignment::Stretch));
-    // Controls/FluentControls.xaml(347,8) Content
+    // Controls/FluentControls.xaml(345,8) Content
     rt::add_setter(style_6.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_base::layout::Layoutable::margin_property()), rt::to_object(::ferroui_base::Thickness::__markup_new_3(4.0_f64, 0.0_f64, 0.0_f64, 0.0_f64)));
-    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_6.clone(), 344, 6)?);
+    ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_6.clone(), 342, 6)?);
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(control_theme_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(19,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(17,10)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_392(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_8 });
+    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
     let gradient_stops_0 = ::ferroui_base::media::GradientStops::__markup_new_0();
     ::core::result::Result::Ok(rt::to_value(gradient_stops_0))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(21,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(19,10)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_393(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_8 });
+    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
     let gradient_stops_0 = ::ferroui_base::media::GradientStops::__markup_new_0();
-    // Controls/FluentControls.xaml(22,12) Content
-    // Controls/FluentControls.xaml(22,12) GradientStop
+    // Controls/FluentControls.xaml(20,12) Content
+    // Controls/FluentControls.xaml(20,12) GradientStop
     let gradient_stop_0 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(22,12) Offset
+    // Controls/FluentControls.xaml(20,12) Offset
     gradient_stop_0.set_value(::ferroui_base::media::GradientStop::offset_property(), 0.0_f64);
-    // Controls/FluentControls.xaml(22,12) Color
+    // Controls/FluentControls.xaml(20,12) Color
     let value_0 = ::ferroui_base::media::Color::__markup_FromUInt32_2(4294957679_u32);
     gradient_stop_0.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_0));
     ::ferroui_base::media::GradientStops::__markup_Add_0(&gradient_stops_0, ::core::clone::Clone::clone(&gradient_stop_0));
-    // Controls/FluentControls.xaml(23,12) Content
-    // Controls/FluentControls.xaml(23,12) GradientStop
+    // Controls/FluentControls.xaml(21,12) Content
+    // Controls/FluentControls.xaml(21,12) GradientStop
     let gradient_stop_1 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(23,12) Offset
+    // Controls/FluentControls.xaml(21,12) Offset
     gradient_stop_1.set_value(::ferroui_base::media::GradientStop::offset_property(), 1.0_f64);
-    // Controls/FluentControls.xaml(23,12) Color
+    // Controls/FluentControls.xaml(21,12) Color
     let value_1 = ::ferroui_base::media::Color::__markup_FromUInt32_2(4294886182_u32);
     gradient_stop_1.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_1));
     ::ferroui_base::media::GradientStops::__markup_Add_0(&gradient_stops_0, ::core::clone::Clone::clone(&gradient_stop_1));
     ::core::result::Result::Ok(rt::to_value(gradient_stops_0))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(25,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(23,10)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_394(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_8 });
-    // Controls/FluentControls.xaml(25,10) DrawingGroup
+    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    // Controls/FluentControls.xaml(23,10) DrawingGroup
     let drawing_group_0 = ::ferroui_base::media::DrawingGroup::new();
-    // Controls/FluentControls.xaml(26,12) Children
+    // Controls/FluentControls.xaml(24,12) Children
     let children_collection_0 = drawing_group_0.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(26,12) GeometryDrawing
+    // Controls/FluentControls.xaml(24,12) GeometryDrawing
     let geometry_drawing_0 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(26,12) Brush
+    // Controls/FluentControls.xaml(24,12) Brush
     geometry_drawing_0.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
-    // Controls/FluentControls.xaml(26,12) Geometry
+    // Controls/FluentControls.xaml(24,12) Geometry
     let value_0 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::SetFillRule(::ferroui_base::media::FillRule::NonZero), ::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(16.0_f64, 16.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(0.0_f64, 16.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(0.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(16.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_0.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_0)));
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&geometry_drawing_0).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(27,12) Children
+    // Controls/FluentControls.xaml(25,12) Children
     let children_collection_1 = drawing_group_0.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(27,12) GeometryDrawing
+    // Controls/FluentControls.xaml(25,12) GeometryDrawing
     let geometry_drawing_1 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(27,12) Brush
+    // Controls/FluentControls.xaml(25,12) Brush
     geometry_drawing_1.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(4294375158_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
-    // Controls/FluentControls.xaml(27,12) Geometry
+    // Controls/FluentControls.xaml(25,12) Geometry
     let value_1 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::SetFillRule(::ferroui_base::media::FillRule::NonZero), ::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(14.5_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(6.39_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(5.39_f64, 2.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(2.504_f64, 2.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(1.677_f64, 2.0_f64), ::ferroui_base::Point::new(1.0_f64, 2.673_f64), ::ferroui_base::Point::new(1.0_f64, 3.5_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(1.0_f64, 10.582_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(1.0_f64, 10.586_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(1.0_f64, 15.414_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(3.0_f64, 13.414_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(3.0_f64, 16.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(7.0_f64, 16.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(7.0_f64, 13.414_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(9.0_f64, 15.414_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(9.0_f64, 13.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.5_f64, 13.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(15.327_f64, 13.0_f64), ::ferroui_base::Point::new(16.0_f64, 12.327_f64), ::ferroui_base::Point::new(16.0_f64, 11.5_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(16.0_f64, 1.5_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(16.0_f64, 0.673_f64), ::ferroui_base::Point::new(15.327_f64, 0.0_f64), ::ferroui_base::Point::new(14.5_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_1.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_1)));
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&geometry_drawing_1).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(28,12) Children
+    // Controls/FluentControls.xaml(26,12) Children
     let children_collection_2 = drawing_group_0.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(28,12) GeometryDrawing
+    // Controls/FluentControls.xaml(26,12) GeometryDrawing
     let geometry_drawing_2 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(28,12) Brush
+    // Controls/FluentControls.xaml(26,12) Brush
     geometry_drawing_2.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(4292654713_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
-    // Controls/FluentControls.xaml(28,12) Geometry
+    // Controls/FluentControls.xaml(26,12) Geometry
     let value_2 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::SetFillRule(::ferroui_base::media::FillRule::NonZero), ::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(14.0_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(7.508_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(8.008_f64, 2.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(8.012_f64, 2.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 2.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true), ::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(14.5_f64, 1.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(7.008_f64, 1.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(6.008_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(2.504_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(2.227_f64, 3.0_f64), ::ferroui_base::Point::new(2.0_f64, 3.224_f64), ::ferroui_base::Point::new(2.0_f64, 3.5_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(2.0_f64, 9.582_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(4.998_f64, 6.586_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(9.0_f64, 10.586_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(9.0_f64, 12.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.5_f64, 12.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(14.775_f64, 12.0_f64), ::ferroui_base::Point::new(15.0_f64, 11.776_f64), ::ferroui_base::Point::new(15.0_f64, 11.5_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(15.0_f64, 1.5_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(15.0_f64, 1.224_f64), ::ferroui_base::Point::new(14.775_f64, 1.0_f64), ::ferroui_base::Point::new(14.5_f64, 1.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_2.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_2)));
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&geometry_drawing_2).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(29,12) Children
+    // Controls/FluentControls.xaml(27,12) Children
     let children_collection_3 = drawing_group_0.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(29,12) GeometryDrawing
+    // Controls/FluentControls.xaml(27,12) GeometryDrawing
     let geometry_drawing_3 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(29,12) Brush
+    // Controls/FluentControls.xaml(27,12) Brush
     geometry_drawing_3.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(4278211228_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
-    // Controls/FluentControls.xaml(29,12) Geometry
+    // Controls/FluentControls.xaml(27,12) Geometry
     let value_3 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::SetFillRule(::ferroui_base::media::FillRule::NonZero), ::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(8.0_f64, 11.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(5.0_f64, 8.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(2.0_f64, 11.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(2.0_f64, 13.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(4.0_f64, 11.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(4.0_f64, 15.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(6.0_f64, 15.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(6.0_f64, 11.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(8.0_f64, 13.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_3.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_3)));
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&geometry_drawing_3).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(30,12) Children
+    // Controls/FluentControls.xaml(28,12) Children
     let children_collection_4 = drawing_group_0.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(30,12) GeometryDrawing
+    // Controls/FluentControls.xaml(28,12) GeometryDrawing
     let geometry_drawing_4 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(30,12) Brush
+    // Controls/FluentControls.xaml(28,12) Brush
     geometry_drawing_4.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(4293980145_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
-    // Controls/FluentControls.xaml(30,12) Geometry
+    // Controls/FluentControls.xaml(28,12) Geometry
     let value_4 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::SetFillRule(::ferroui_base::media::FillRule::NonZero), ::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(8.0001_f64, 1.9996_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(7.5001_f64, 3.0006_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0001_f64, 3.0006_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0001_f64, 1.9996_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_4.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_4)));
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&geometry_drawing_4).upcast::<::ferroui_base::media::Drawing>());
     ::core::result::Result::Ok(rt::to_value(drawing_group_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(32,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(30,10)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_395(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_8 });
-    // Controls/FluentControls.xaml(32,10) ResourceSelectorConverter
+    let _context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    // Controls/FluentControls.xaml(30,10) ResourceSelectorConverter
     let resource_selector_converter_0 = ::ferroui_dialogs::internal::ResourceSelectorConverter::new();
-    // Controls/FluentControls.xaml(33,12) Content
-    // Controls/FluentControls.xaml(33,12) DrawingGroup
+    // Controls/FluentControls.xaml(31,12) Content
+    // Controls/FluentControls.xaml(31,12) DrawingGroup
     let drawing_group_0 = ::ferroui_base::media::DrawingGroup::new();
-    // Controls/FluentControls.xaml(34,14) Children
+    // Controls/FluentControls.xaml(32,14) Children
     let children_collection_0 = drawing_group_0.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(34,14) GeometryDrawing
+    // Controls/FluentControls.xaml(32,14) GeometryDrawing
     let geometry_drawing_0 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(34,14) Geometry
+    // Controls/FluentControls.xaml(32,14) Geometry
     let value_0 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(16.0_f64, 16.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_0.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_0)));
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&geometry_drawing_0).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(35,14) Children
+    // Controls/FluentControls.xaml(33,14) Children
     let children_collection_1 = drawing_group_0.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(35,14) GeometryDrawing
+    // Controls/FluentControls.xaml(33,14) GeometryDrawing
     let geometry_drawing_1 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(35,14) Geometry
+    // Controls/FluentControls.xaml(33,14) Geometry
     let value_1 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.0_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(0.0_f64, 1.0_f64), ::ferroui_base::Point::new(0.0_f64, 1.0_f64), ::ferroui_base::Point::new(2.0_f64, 1.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(5.0_f64, 1.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(5.5_f64, 1.0_f64), ::ferroui_base::Point::new(6.0_f64, 1.0_f64), ::ferroui_base::Point::new(6.5_f64, 1.5_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(8.0_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(16.0_f64, 3.0_f64), ::ferroui_base::Point::new(16.0_f64, 3.0_f64), ::ferroui_base::Point::new(16.0_f64, 5.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(16.0_f64, 12.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(16.0_f64, 14.0_f64), ::ferroui_base::Point::new(16.0_f64, 14.0_f64), ::ferroui_base::Point::new(14.0_f64, 14.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(2.0_f64, 14.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(0.0_f64, 14.0_f64), ::ferroui_base::Point::new(0.0_f64, 14.0_f64), ::ferroui_base::Point::new(0.0_f64, 12.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_1.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_1)));
-    // Controls/FluentControls.xaml(39,18) Brush
-    // Controls/FluentControls.xaml(39,18) LinearGradientBrush
+    // Controls/FluentControls.xaml(37,18) Brush
+    // Controls/FluentControls.xaml(37,18) LinearGradientBrush
     let linear_gradient_brush_0 = ::ferroui_base::media::LinearGradientBrush::new();
-    // Controls/FluentControls.xaml(39,18) StartPoint
+    // Controls/FluentControls.xaml(37,18) StartPoint
     linear_gradient_brush_0.set_value(::ferroui_base::media::LinearGradientBrush::start_point_property(), ::ferroui_base::RelativePoint::__markup_new_1(1.0_f64, 4.0_f64, ::ferroui_base::RelativeUnit::Absolute));
-    // Controls/FluentControls.xaml(39,18) EndPoint
+    // Controls/FluentControls.xaml(37,18) EndPoint
     linear_gradient_brush_0.set_value(::ferroui_base::media::LinearGradientBrush::end_point_property(), ::ferroui_base::RelativePoint::__markup_new_1(23.0_f64, 20.0_f64, ::ferroui_base::RelativeUnit::Absolute));
-    // Controls/FluentControls.xaml(40,20) GradientStops
+    // Controls/FluentControls.xaml(38,20) GradientStops
     let gradient_stops_collection_0 = linear_gradient_brush_0.get_value(::ferroui_base::media::GradientBrush::gradient_stops_property());
-    // Controls/FluentControls.xaml(40,20) GradientStop
+    // Controls/FluentControls.xaml(38,20) GradientStop
     let gradient_stop_0 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(40,20) Offset
+    // Controls/FluentControls.xaml(38,20) Offset
     gradient_stop_0.set_value(::ferroui_base::media::GradientStop::offset_property(), 0.0_f64);
-    // Controls/FluentControls.xaml(40,20) Color
+    // Controls/FluentControls.xaml(38,20) Color
     let value_2 = ::ferroui_base::media::Color::__markup_FromUInt32_2(4294950936_u32);
     gradient_stop_0.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_2));
-    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_0, "FerroUI.Media.GradientStops.Add", 40, 20)?, ::core::clone::Clone::clone(&gradient_stop_0));
-    // Controls/FluentControls.xaml(41,20) GradientStops
+    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_0, "FerroUI.Media.GradientStops.Add", 38, 20)?, ::core::clone::Clone::clone(&gradient_stop_0));
+    // Controls/FluentControls.xaml(39,20) GradientStops
     let gradient_stops_collection_1 = linear_gradient_brush_0.get_value(::ferroui_base::media::GradientBrush::gradient_stops_property());
-    // Controls/FluentControls.xaml(41,20) GradientStop
+    // Controls/FluentControls.xaml(39,20) GradientStop
     let gradient_stop_1 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(41,20) Offset
+    // Controls/FluentControls.xaml(39,20) Offset
     gradient_stop_1.set_value(::ferroui_base::media::GradientStop::offset_property(), 1.0_f64);
-    // Controls/FluentControls.xaml(41,20) Color
+    // Controls/FluentControls.xaml(39,20) Color
     let value_3 = ::ferroui_base::media::Color::__markup_FromUInt32_2(4292846381_u32);
     gradient_stop_1.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_3));
-    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_1, "FerroUI.Media.GradientStops.Add", 41, 20)?, ::core::clone::Clone::clone(&gradient_stop_1));
-    geometry_drawing_1.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), rt::cast(linear_gradient_brush_0.clone(), 41, 20)?);
+    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_1, "FerroUI.Media.GradientStops.Add", 39, 20)?, ::core::clone::Clone::clone(&gradient_stop_1));
+    geometry_drawing_1.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), rt::cast(linear_gradient_brush_0.clone(), 39, 20)?);
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&geometry_drawing_1).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(45,14) Children
+    // Controls/FluentControls.xaml(43,14) Children
     let children_collection_2 = drawing_group_0.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(45,14) GeometryDrawing
+    // Controls/FluentControls.xaml(43,14) GeometryDrawing
     let geometry_drawing_2 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(45,14) Geometry
+    // Controls/FluentControls.xaml(43,14) Geometry
     let value_4 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.0_f64, 4.5_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(8.0_f64, 4.5_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(8.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(0.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_2.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_4)));
-    // Controls/FluentControls.xaml(47,18) Brush
-    // Controls/FluentControls.xaml(47,18) LinearGradientBrush
+    // Controls/FluentControls.xaml(45,18) Brush
+    // Controls/FluentControls.xaml(45,18) LinearGradientBrush
     let linear_gradient_brush_1 = ::ferroui_base::media::LinearGradientBrush::new();
-    // Controls/FluentControls.xaml(47,18) StartPoint
+    // Controls/FluentControls.xaml(45,18) StartPoint
     linear_gradient_brush_1.set_value(::ferroui_base::media::LinearGradientBrush::start_point_property(), ::ferroui_base::RelativePoint::__markup_new_1(0.0_f64, 4.5_f64, ::ferroui_base::RelativeUnit::Absolute));
-    // Controls/FluentControls.xaml(47,18) EndPoint
+    // Controls/FluentControls.xaml(45,18) EndPoint
     linear_gradient_brush_1.set_value(::ferroui_base::media::LinearGradientBrush::end_point_property(), ::ferroui_base::RelativePoint::__markup_new_1(0.0_f64, 5.0_f64, ::ferroui_base::RelativeUnit::Absolute));
-    // Controls/FluentControls.xaml(48,20) GradientStops
+    // Controls/FluentControls.xaml(46,20) GradientStops
     let gradient_stops_collection_2 = linear_gradient_brush_1.get_value(::ferroui_base::media::GradientBrush::gradient_stops_property());
-    // Controls/FluentControls.xaml(48,20) GradientStop
+    // Controls/FluentControls.xaml(46,20) GradientStop
     let gradient_stop_2 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(48,20) Offset
+    // Controls/FluentControls.xaml(46,20) Offset
     gradient_stop_2.set_value(::ferroui_base::media::GradientStop::offset_property(), 0.0_f64);
-    // Controls/FluentControls.xaml(48,20) Color
+    // Controls/FluentControls.xaml(46,20) Color
     let value_5 = ::ferroui_base::media::Color::__markup_FromUInt32_2(14131224_u32);
     gradient_stop_2.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_5));
-    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_2, "FerroUI.Media.GradientStops.Add", 48, 20)?, ::core::clone::Clone::clone(&gradient_stop_2));
-    // Controls/FluentControls.xaml(49,20) GradientStops
+    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_2, "FerroUI.Media.GradientStops.Add", 46, 20)?, ::core::clone::Clone::clone(&gradient_stop_2));
+    // Controls/FluentControls.xaml(47,20) GradientStops
     let gradient_stops_collection_3 = linear_gradient_brush_1.get_value(::ferroui_base::media::GradientBrush::gradient_stops_property());
-    // Controls/FluentControls.xaml(49,20) GradientStop
+    // Controls/FluentControls.xaml(47,20) GradientStop
     let gradient_stop_3 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(49,20) Offset
+    // Controls/FluentControls.xaml(47,20) Offset
     gradient_stop_3.set_value(::ferroui_base::media::GradientStop::offset_property(), 1.0_f64);
-    // Controls/FluentControls.xaml(49,20) Color
+    // Controls/FluentControls.xaml(47,20) Color
     let value_6 = ::ferroui_base::media::Color::__markup_FromUInt32_2(2144837656_u32);
     gradient_stop_3.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_6));
-    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_3, "FerroUI.Media.GradientStops.Add", 49, 20)?, ::core::clone::Clone::clone(&gradient_stop_3));
-    geometry_drawing_2.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), rt::cast(linear_gradient_brush_1.clone(), 49, 20)?);
+    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_3, "FerroUI.Media.GradientStops.Add", 47, 20)?, ::core::clone::Clone::clone(&gradient_stop_3));
+    geometry_drawing_2.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), rt::cast(linear_gradient_brush_1.clone(), 47, 20)?);
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&geometry_drawing_2).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(53,14) Children
+    // Controls/FluentControls.xaml(51,14) Children
     let children_collection_3 = drawing_group_0.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(53,14) GeometryDrawing
+    // Controls/FluentControls.xaml(51,14) GeometryDrawing
     let geometry_drawing_3 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(53,14) Geometry
+    // Controls/FluentControls.xaml(51,14) Geometry
     let value_7 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(0.0_f64, 5.0_f64), ::ferroui_base::Point::new(0.0_f64, 5.0_f64), ::ferroui_base::Point::new(2.0_f64, 5.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(5.0_f64, 5.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(5.5_f64, 5.0_f64), ::ferroui_base::Point::new(6.0_f64, 5.0_f64), ::ferroui_base::Point::new(6.5_f64, 4.75_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(8.0_f64, 4.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 4.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(16.0_f64, 4.0_f64), ::ferroui_base::Point::new(16.0_f64, 4.0_f64), ::ferroui_base::Point::new(16.0_f64, 6.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(16.0_f64, 11.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(16.0_f64, 13.0_f64), ::ferroui_base::Point::new(16.0_f64, 13.0_f64), ::ferroui_base::Point::new(14.0_f64, 13.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(2.0_f64, 13.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(0.0_f64, 13.0_f64), ::ferroui_base::Point::new(0.0_f64, 13.0_f64), ::ferroui_base::Point::new(0.0_f64, 11.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_3.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_7)));
-    // Controls/FluentControls.xaml(57,18) Brush
-    // Controls/FluentControls.xaml(57,18) LinearGradientBrush
+    // Controls/FluentControls.xaml(55,18) Brush
+    // Controls/FluentControls.xaml(55,18) LinearGradientBrush
     let linear_gradient_brush_2 = ::ferroui_base::media::LinearGradientBrush::new();
-    // Controls/FluentControls.xaml(57,18) StartPoint
+    // Controls/FluentControls.xaml(55,18) StartPoint
     linear_gradient_brush_2.set_value(::ferroui_base::media::LinearGradientBrush::start_point_property(), ::ferroui_base::RelativePoint::__markup_new_1(1.0_f64, 6.0_f64, ::ferroui_base::RelativeUnit::Absolute));
-    // Controls/FluentControls.xaml(57,18) EndPoint
+    // Controls/FluentControls.xaml(55,18) EndPoint
     linear_gradient_brush_2.set_value(::ferroui_base::media::LinearGradientBrush::end_point_property(), ::ferroui_base::RelativePoint::__markup_new_1(23.0_f64, 19.0_f64, ::ferroui_base::RelativeUnit::Absolute));
-    // Controls/FluentControls.xaml(58,20) GradientStops
+    // Controls/FluentControls.xaml(56,20) GradientStops
     let gradient_stops_collection_4 = linear_gradient_brush_2.get_value(::ferroui_base::media::GradientBrush::gradient_stops_property());
-    // Controls/FluentControls.xaml(58,20) GradientStop
+    // Controls/FluentControls.xaml(56,20) GradientStop
     let gradient_stop_4 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(58,20) Offset
+    // Controls/FluentControls.xaml(56,20) Offset
     gradient_stop_4.set_value(::ferroui_base::media::GradientStop::offset_property(), 0.0_f64);
-    // Controls/FluentControls.xaml(58,20) Color
+    // Controls/FluentControls.xaml(56,20) Color
     let value_8 = ::ferroui_base::media::Color::__markup_FromUInt32_2(4294960797_u32);
     gradient_stop_4.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_8));
-    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_4, "FerroUI.Media.GradientStops.Add", 58, 20)?, ::core::clone::Clone::clone(&gradient_stop_4));
-    // Controls/FluentControls.xaml(59,20) GradientStops
+    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_4, "FerroUI.Media.GradientStops.Add", 56, 20)?, ::core::clone::Clone::clone(&gradient_stop_4));
+    // Controls/FluentControls.xaml(57,20) GradientStops
     let gradient_stops_collection_5 = linear_gradient_brush_2.get_value(::ferroui_base::media::GradientBrush::gradient_stops_property());
-    // Controls/FluentControls.xaml(59,20) GradientStop
+    // Controls/FluentControls.xaml(57,20) GradientStop
     let gradient_stop_5 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(59,20) Offset
+    // Controls/FluentControls.xaml(57,20) Offset
     gradient_stop_5.set_value(::ferroui_base::media::GradientStop::offset_property(), 1.0_f64);
-    // Controls/FluentControls.xaml(59,20) Color
+    // Controls/FluentControls.xaml(57,20) Color
     let value_9 = ::ferroui_base::media::Color::__markup_FromUInt32_2(4294953271_u32);
     gradient_stop_5.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_9));
-    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_5, "FerroUI.Media.GradientStops.Add", 59, 20)?, ::core::clone::Clone::clone(&gradient_stop_5));
-    geometry_drawing_3.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), rt::cast(linear_gradient_brush_2.clone(), 59, 20)?);
+    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_5, "FerroUI.Media.GradientStops.Add", 57, 20)?, ::core::clone::Clone::clone(&gradient_stop_5));
+    geometry_drawing_3.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), rt::cast(linear_gradient_brush_2.clone(), 57, 20)?);
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&geometry_drawing_3).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(63,14) Children
+    // Controls/FluentControls.xaml(61,14) Children
     let children_collection_4 = drawing_group_0.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(63,14) GeometryDrawing
+    // Controls/FluentControls.xaml(61,14) GeometryDrawing
     let geometry_drawing_4 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(63,14) Geometry
+    // Controls/FluentControls.xaml(61,14) Geometry
     let value_10 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(0.0_f64, 5.0_f64), ::ferroui_base::Point::new(0.0_f64, 5.0_f64), ::ferroui_base::Point::new(2.0_f64, 5.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(5.0_f64, 5.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(5.5_f64, 5.0_f64), ::ferroui_base::Point::new(6.0_f64, 5.0_f64), ::ferroui_base::Point::new(6.5_f64, 4.75_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(8.0_f64, 4.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 4.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(8.0_f64, 4.25_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(6.0_f64, 5.25_f64), ::ferroui_base::Point::new(5.5_f64, 5.25_f64), ::ferroui_base::Point::new(5.125_f64, 5.25_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(2.0_f64, 5.25_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(0.0_f64, 5.25_f64), ::ferroui_base::Point::new(0.0_f64, 5.25_f64), ::ferroui_base::Point::new(0.0_f64, 9.25_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_4.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_10)));
-    // Controls/FluentControls.xaml(63,14) Brush
+    // Controls/FluentControls.xaml(61,14) Brush
     geometry_drawing_4.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(2147483647_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&geometry_drawing_4).upcast::<::ferroui_base::media::Drawing>());
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_Add_0(resource_selector_converter_0.upcast_ref::<::ferroui_base::controls::ResourceDictionary>(), rt::string_object("Icon_Folder"), rt::to_object(::core::clone::Clone::clone(&drawing_group_0))), 33, 12)?;
-    // Controls/FluentControls.xaml(66,12) Content
-    // Controls/FluentControls.xaml(66,12) DrawingGroup
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_Add_0(resource_selector_converter_0.upcast_ref::<::ferroui_base::controls::ResourceDictionary>(), rt::string_object("Icon_Folder"), rt::to_object(::core::clone::Clone::clone(&drawing_group_0))), 31, 12)?;
+    // Controls/FluentControls.xaml(64,12) Content
+    // Controls/FluentControls.xaml(64,12) DrawingGroup
     let drawing_group_1 = ::ferroui_base::media::DrawingGroup::new();
-    // Controls/FluentControls.xaml(67,14) Children
+    // Controls/FluentControls.xaml(65,14) Children
     let children_collection_5 = drawing_group_1.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(67,14) GeometryDrawing
+    // Controls/FluentControls.xaml(65,14) GeometryDrawing
     let geometry_drawing_5 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(67,14) Geometry
+    // Controls/FluentControls.xaml(65,14) Geometry
     let value_11 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(16.0_f64, 16.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_5.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_11)));
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_5, ::core::clone::Clone::clone(&geometry_drawing_5).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(68,14) Children
+    // Controls/FluentControls.xaml(66,14) Children
     let children_collection_6 = drawing_group_1.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(68,14) GeometryDrawing
+    // Controls/FluentControls.xaml(66,14) GeometryDrawing
     let geometry_drawing_6 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(68,14) Geometry
+    // Controls/FluentControls.xaml(66,14) Geometry
     let value_12 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(2.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 4.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 16.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(2.0_f64, 16.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_6.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_12)));
-    // Controls/FluentControls.xaml(68,14) Brush
+    // Controls/FluentControls.xaml(66,14) Brush
     geometry_drawing_6.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(4286150516_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_6, ::core::clone::Clone::clone(&geometry_drawing_6).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(69,14) Children
+    // Controls/FluentControls.xaml(67,14) Children
     let children_collection_7 = drawing_group_1.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(69,14) GeometryDrawing
+    // Controls/FluentControls.xaml(67,14) GeometryDrawing
     let geometry_drawing_7 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(69,14) Geometry
+    // Controls/FluentControls.xaml(67,14) Geometry
     let value_13 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(3.0_f64, 1.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(9.7_f64, 1.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(13.0_f64, 4.3_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(13.0_f64, 15.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(3.0_f64, 15.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_7.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_13)));
-    // Controls/FluentControls.xaml(69,14) Brush
+    // Controls/FluentControls.xaml(67,14) Brush
     geometry_drawing_7.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(4294638330_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_7, ::core::clone::Clone::clone(&geometry_drawing_7).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(70,14) Children
+    // Controls/FluentControls.xaml(68,14) Children
     let children_collection_8 = drawing_group_1.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(70,14) GeometryDrawing
+    // Controls/FluentControls.xaml(68,14) GeometryDrawing
     let geometry_drawing_8 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(70,14) Geometry
+    // Controls/FluentControls.xaml(68,14) Geometry
     let value_14 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(9.0_f64, 1.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(9.0_f64, 5.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 5.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 4.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 4.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 1.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_8.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_14)));
-    // Controls/FluentControls.xaml(70,14) Brush
+    // Controls/FluentControls.xaml(68,14) Brush
     geometry_drawing_8.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(4286150516_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_8, ::core::clone::Clone::clone(&geometry_drawing_8).upcast::<::ferroui_base::media::Drawing>());
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_Add_0(resource_selector_converter_0.upcast_ref::<::ferroui_base::controls::ResourceDictionary>(), rt::string_object("Icon_File"), rt::to_object(::core::clone::Clone::clone(&drawing_group_1))), 66, 12)?;
-    // Controls/FluentControls.xaml(72,12) Content
-    // Controls/FluentControls.xaml(72,12) DrawingGroup
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_Add_0(resource_selector_converter_0.upcast_ref::<::ferroui_base::controls::ResourceDictionary>(), rt::string_object("Icon_File"), rt::to_object(::core::clone::Clone::clone(&drawing_group_1))), 64, 12)?;
+    // Controls/FluentControls.xaml(70,12) Content
+    // Controls/FluentControls.xaml(70,12) DrawingGroup
     let drawing_group_2 = ::ferroui_base::media::DrawingGroup::new();
-    // Controls/FluentControls.xaml(73,14) Children
+    // Controls/FluentControls.xaml(71,14) Children
     let children_collection_9 = drawing_group_2.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(73,14) GeometryDrawing
+    // Controls/FluentControls.xaml(71,14) GeometryDrawing
     let geometry_drawing_9 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(73,14) Geometry
+    // Controls/FluentControls.xaml(71,14) Geometry
     let value_15 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(16.0_f64, 16.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_9.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_15)));
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_9, ::core::clone::Clone::clone(&geometry_drawing_9).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(74,14) Children
+    // Controls/FluentControls.xaml(72,14) Children
     let children_collection_10 = drawing_group_2.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(74,14) GeometryDrawing
+    // Controls/FluentControls.xaml(72,14) GeometryDrawing
     let geometry_drawing_10 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(74,14) Geometry
+    // Controls/FluentControls.xaml(72,14) Geometry
     let value_16 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(4.0_f64, 5.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(12.0_f64, 5.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.5_f64, 7.5_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(15.0_f64, 8.0_f64), ::ferroui_base::Point::new(15.0_f64, 8.0_f64), ::ferroui_base::Point::new(15.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(1.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(1.0_f64, 8.0_f64), ::ferroui_base::Point::new(1.0_f64, 8.0_f64), ::ferroui_base::Point::new(1.5_f64, 7.5_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_10.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_16)));
-    // Controls/FluentControls.xaml(74,14) Brush
+    // Controls/FluentControls.xaml(72,14) Brush
     geometry_drawing_10.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(4292994022_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_10, ::core::clone::Clone::clone(&geometry_drawing_10).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(75,14) Children
+    // Controls/FluentControls.xaml(73,14) Children
     let children_collection_11 = drawing_group_2.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(75,14) GeometryDrawing
+    // Controls/FluentControls.xaml(73,14) GeometryDrawing
     let geometry_drawing_11 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(75,14) Geometry
+    // Controls/FluentControls.xaml(73,14) Geometry
     let value_17 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(12.0_f64, 5.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.5_f64, 7.5_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(15.0_f64, 8.0_f64), ::ferroui_base::Point::new(15.0_f64, 8.0_f64), ::ferroui_base::Point::new(15.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 5.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_11.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_17)));
-    // Controls/FluentControls.xaml(77,18) Brush
-    // Controls/FluentControls.xaml(77,18) LinearGradientBrush
+    // Controls/FluentControls.xaml(75,18) Brush
+    // Controls/FluentControls.xaml(75,18) LinearGradientBrush
     let linear_gradient_brush_3 = ::ferroui_base::media::LinearGradientBrush::new();
-    // Controls/FluentControls.xaml(77,18) StartPoint
+    // Controls/FluentControls.xaml(75,18) StartPoint
     linear_gradient_brush_3.set_value(::ferroui_base::media::LinearGradientBrush::start_point_property(), ::ferroui_base::RelativePoint::__markup_new_1(12.0_f64, 5.0_f64, ::ferroui_base::RelativeUnit::Absolute));
-    // Controls/FluentControls.xaml(77,18) EndPoint
+    // Controls/FluentControls.xaml(75,18) EndPoint
     linear_gradient_brush_3.set_value(::ferroui_base::media::LinearGradientBrush::end_point_property(), ::ferroui_base::RelativePoint::__markup_new_1(11.5_f64, 5.5_f64, ::ferroui_base::RelativeUnit::Absolute));
-    // Controls/FluentControls.xaml(78,20) GradientStops
+    // Controls/FluentControls.xaml(76,20) GradientStops
     let gradient_stops_collection_6 = linear_gradient_brush_3.get_value(::ferroui_base::media::GradientBrush::gradient_stops_property());
-    // Controls/FluentControls.xaml(78,20) GradientStop
+    // Controls/FluentControls.xaml(76,20) GradientStop
     let gradient_stop_6 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(78,20) Offset
+    // Controls/FluentControls.xaml(76,20) Offset
     gradient_stop_6.set_value(::ferroui_base::media::GradientStop::offset_property(), 0.0_f64);
-    // Controls/FluentControls.xaml(78,20) Color
+    // Controls/FluentControls.xaml(76,20) Color
     let value_18 = ::ferroui_base::media::Color::__markup_FromUInt32_2(4291678161_u32);
     gradient_stop_6.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_18));
-    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_6, "FerroUI.Media.GradientStops.Add", 78, 20)?, ::core::clone::Clone::clone(&gradient_stop_6));
-    // Controls/FluentControls.xaml(79,20) GradientStops
+    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_6, "FerroUI.Media.GradientStops.Add", 76, 20)?, ::core::clone::Clone::clone(&gradient_stop_6));
+    // Controls/FluentControls.xaml(77,20) GradientStops
     let gradient_stops_collection_7 = linear_gradient_brush_3.get_value(::ferroui_base::media::GradientBrush::gradient_stops_property());
-    // Controls/FluentControls.xaml(79,20) GradientStop
+    // Controls/FluentControls.xaml(77,20) GradientStop
     let gradient_stop_7 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(79,20) Offset
+    // Controls/FluentControls.xaml(77,20) Offset
     gradient_stop_7.set_value(::ferroui_base::media::GradientStop::offset_property(), 1.0_f64);
-    // Controls/FluentControls.xaml(79,20) Color
+    // Controls/FluentControls.xaml(77,20) Color
     let value_19 = ::ferroui_base::media::Color::__markup_FromUInt32_2(13488081_u32);
     gradient_stop_7.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_19));
-    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_7, "FerroUI.Media.GradientStops.Add", 79, 20)?, ::core::clone::Clone::clone(&gradient_stop_7));
-    geometry_drawing_11.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), rt::cast(linear_gradient_brush_3.clone(), 79, 20)?);
+    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_7, "FerroUI.Media.GradientStops.Add", 77, 20)?, ::core::clone::Clone::clone(&gradient_stop_7));
+    geometry_drawing_11.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), rt::cast(linear_gradient_brush_3.clone(), 77, 20)?);
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_11, ::core::clone::Clone::clone(&geometry_drawing_11).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(83,14) Children
+    // Controls/FluentControls.xaml(81,14) Children
     let children_collection_12 = drawing_group_2.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(83,14) GeometryDrawing
+    // Controls/FluentControls.xaml(81,14) GeometryDrawing
     let geometry_drawing_12 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(83,14) Geometry
+    // Controls/FluentControls.xaml(81,14) Geometry
     let value_20 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(4.0_f64, 5.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(1.5_f64, 7.5_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(1.0_f64, 8.0_f64), ::ferroui_base::Point::new(1.0_f64, 8.0_f64), ::ferroui_base::Point::new(1.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(4.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(6.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(6.0_f64, 5.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_12.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_20)));
-    // Controls/FluentControls.xaml(85,18) Brush
-    // Controls/FluentControls.xaml(85,18) LinearGradientBrush
+    // Controls/FluentControls.xaml(83,18) Brush
+    // Controls/FluentControls.xaml(83,18) LinearGradientBrush
     let linear_gradient_brush_4 = ::ferroui_base::media::LinearGradientBrush::new();
-    // Controls/FluentControls.xaml(85,18) StartPoint
+    // Controls/FluentControls.xaml(83,18) StartPoint
     linear_gradient_brush_4.set_value(::ferroui_base::media::LinearGradientBrush::start_point_property(), ::ferroui_base::RelativePoint::__markup_new_1(4.0_f64, 5.0_f64, ::ferroui_base::RelativeUnit::Absolute));
-    // Controls/FluentControls.xaml(85,18) EndPoint
+    // Controls/FluentControls.xaml(83,18) EndPoint
     linear_gradient_brush_4.set_value(::ferroui_base::media::LinearGradientBrush::end_point_property(), ::ferroui_base::RelativePoint::__markup_new_1(4.5_f64, 5.5_f64, ::ferroui_base::RelativeUnit::Absolute));
-    // Controls/FluentControls.xaml(86,20) GradientStops
+    // Controls/FluentControls.xaml(84,20) GradientStops
     let gradient_stops_collection_8 = linear_gradient_brush_4.get_value(::ferroui_base::media::GradientBrush::gradient_stops_property());
-    // Controls/FluentControls.xaml(86,20) GradientStop
+    // Controls/FluentControls.xaml(84,20) GradientStop
     let gradient_stop_8 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(86,20) Offset
+    // Controls/FluentControls.xaml(84,20) Offset
     gradient_stop_8.set_value(::ferroui_base::media::GradientStop::offset_property(), 0.0_f64);
-    // Controls/FluentControls.xaml(86,20) Color
+    // Controls/FluentControls.xaml(84,20) Color
     let value_21 = ::ferroui_base::media::Color::__markup_FromUInt32_2(4291678161_u32);
     gradient_stop_8.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_21));
-    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_8, "FerroUI.Media.GradientStops.Add", 86, 20)?, ::core::clone::Clone::clone(&gradient_stop_8));
-    // Controls/FluentControls.xaml(87,20) GradientStops
+    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_8, "FerroUI.Media.GradientStops.Add", 84, 20)?, ::core::clone::Clone::clone(&gradient_stop_8));
+    // Controls/FluentControls.xaml(85,20) GradientStops
     let gradient_stops_collection_9 = linear_gradient_brush_4.get_value(::ferroui_base::media::GradientBrush::gradient_stops_property());
-    // Controls/FluentControls.xaml(87,20) GradientStop
+    // Controls/FluentControls.xaml(85,20) GradientStop
     let gradient_stop_9 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(87,20) Offset
+    // Controls/FluentControls.xaml(85,20) Offset
     gradient_stop_9.set_value(::ferroui_base::media::GradientStop::offset_property(), 1.0_f64);
-    // Controls/FluentControls.xaml(87,20) Color
+    // Controls/FluentControls.xaml(85,20) Color
     let value_22 = ::ferroui_base::media::Color::__markup_FromUInt32_2(13488081_u32);
     gradient_stop_9.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_22));
-    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_9, "FerroUI.Media.GradientStops.Add", 87, 20)?, ::core::clone::Clone::clone(&gradient_stop_9));
-    geometry_drawing_12.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), rt::cast(linear_gradient_brush_4.clone(), 87, 20)?);
+    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_9, "FerroUI.Media.GradientStops.Add", 85, 20)?, ::core::clone::Clone::clone(&gradient_stop_9));
+    geometry_drawing_12.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), rt::cast(linear_gradient_brush_4.clone(), 85, 20)?);
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_12, ::core::clone::Clone::clone(&geometry_drawing_12).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(91,14) Children
+    // Controls/FluentControls.xaml(89,14) Children
     let children_collection_13 = drawing_group_2.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(91,14) GeometryDrawing
+    // Controls/FluentControls.xaml(89,14) GeometryDrawing
     let geometry_drawing_13 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(91,14) Geometry
+    // Controls/FluentControls.xaml(89,14) Geometry
     let value_23 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(1.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(1.0_f64, 8.0_f64), ::ferroui_base::Point::new(1.0_f64, 8.0_f64), ::ferroui_base::Point::new(2.0_f64, 8.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 8.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(15.0_f64, 8.0_f64), ::ferroui_base::Point::new(15.0_f64, 8.0_f64), ::ferroui_base::Point::new(15.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(15.0_f64, 11.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(15.0_f64, 12.0_f64), ::ferroui_base::Point::new(15.0_f64, 12.0_f64), ::ferroui_base::Point::new(14.0_f64, 12.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(2.0_f64, 12.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(1.0_f64, 12.0_f64), ::ferroui_base::Point::new(1.0_f64, 12.0_f64), ::ferroui_base::Point::new(1.0_f64, 11.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_13.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_23)));
-    // Controls/FluentControls.xaml(96,18) Brush
-    // Controls/FluentControls.xaml(96,18) LinearGradientBrush
+    // Controls/FluentControls.xaml(94,18) Brush
+    // Controls/FluentControls.xaml(94,18) LinearGradientBrush
     let linear_gradient_brush_5 = ::ferroui_base::media::LinearGradientBrush::new();
-    // Controls/FluentControls.xaml(96,18) StartPoint
+    // Controls/FluentControls.xaml(94,18) StartPoint
     linear_gradient_brush_5.set_value(::ferroui_base::media::LinearGradientBrush::start_point_property(), ::ferroui_base::RelativePoint::__markup_new_1(0.0_f64, 8.0_f64, ::ferroui_base::RelativeUnit::Absolute));
-    // Controls/FluentControls.xaml(96,18) EndPoint
+    // Controls/FluentControls.xaml(94,18) EndPoint
     linear_gradient_brush_5.set_value(::ferroui_base::media::LinearGradientBrush::end_point_property(), ::ferroui_base::RelativePoint::__markup_new_1(0.0_f64, 12.0_f64, ::ferroui_base::RelativeUnit::Absolute));
-    // Controls/FluentControls.xaml(97,20) GradientStops
+    // Controls/FluentControls.xaml(95,20) GradientStops
     let gradient_stops_collection_10 = linear_gradient_brush_5.get_value(::ferroui_base::media::GradientBrush::gradient_stops_property());
-    // Controls/FluentControls.xaml(97,20) GradientStop
+    // Controls/FluentControls.xaml(95,20) GradientStop
     let gradient_stop_10 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(97,20) Offset
+    // Controls/FluentControls.xaml(95,20) Offset
     gradient_stop_10.set_value(::ferroui_base::media::GradientStop::offset_property(), 0.0_f64);
-    // Controls/FluentControls.xaml(97,20) Color
+    // Controls/FluentControls.xaml(95,20) Color
     let value_24 = ::ferroui_base::media::Color::__markup_FromUInt32_2(4285756276_u32);
     gradient_stop_10.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_24));
-    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_10, "FerroUI.Media.GradientStops.Add", 97, 20)?, ::core::clone::Clone::clone(&gradient_stop_10));
-    // Controls/FluentControls.xaml(98,20) GradientStops
+    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_10, "FerroUI.Media.GradientStops.Add", 95, 20)?, ::core::clone::Clone::clone(&gradient_stop_10));
+    // Controls/FluentControls.xaml(96,20) GradientStops
     let gradient_stops_collection_11 = linear_gradient_brush_5.get_value(::ferroui_base::media::GradientBrush::gradient_stops_property());
-    // Controls/FluentControls.xaml(98,20) GradientStop
+    // Controls/FluentControls.xaml(96,20) GradientStop
     let gradient_stop_11 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(98,20) Offset
+    // Controls/FluentControls.xaml(96,20) Offset
     gradient_stop_11.set_value(::ferroui_base::media::GradientStop::offset_property(), 1.0_f64);
-    // Controls/FluentControls.xaml(98,20) Color
+    // Controls/FluentControls.xaml(96,20) Color
     let value_25 = ::ferroui_base::media::Color::__markup_FromUInt32_2(4289243304_u32);
     gradient_stop_11.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_25));
-    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_11, "FerroUI.Media.GradientStops.Add", 98, 20)?, ::core::clone::Clone::clone(&gradient_stop_11));
-    geometry_drawing_13.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), rt::cast(linear_gradient_brush_5.clone(), 98, 20)?);
+    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_11, "FerroUI.Media.GradientStops.Add", 96, 20)?, ::core::clone::Clone::clone(&gradient_stop_11));
+    geometry_drawing_13.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), rt::cast(linear_gradient_brush_5.clone(), 96, 20)?);
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_13, ::core::clone::Clone::clone(&geometry_drawing_13).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(102,14) Children
+    // Controls/FluentControls.xaml(100,14) Children
     let children_collection_14 = drawing_group_2.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(102,14) GeometryDrawing
+    // Controls/FluentControls.xaml(100,14) GeometryDrawing
     let geometry_drawing_14 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(102,14) Geometry
+    // Controls/FluentControls.xaml(100,14) Geometry
     let value_26 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(2.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(2.0_f64, 8.0_f64), ::ferroui_base::Point::new(2.0_f64, 8.0_f64), ::ferroui_base::Point::new(3.0_f64, 8.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(13.0_f64, 8.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(14.0_f64, 8.0_f64), ::ferroui_base::Point::new(14.0_f64, 8.0_f64), ::ferroui_base::Point::new(14.0_f64, 9.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 10.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(14.0_f64, 11.0_f64), ::ferroui_base::Point::new(14.0_f64, 11.0_f64), ::ferroui_base::Point::new(13.0_f64, 11.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(3.0_f64, 11.0_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(2.0_f64, 11.0_f64), ::ferroui_base::Point::new(2.0_f64, 11.0_f64), ::ferroui_base::Point::new(2.0_f64, 10.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_14.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_26)));
-    // Controls/FluentControls.xaml(107,18) Brush
-    // Controls/FluentControls.xaml(107,18) LinearGradientBrush
+    // Controls/FluentControls.xaml(105,18) Brush
+    // Controls/FluentControls.xaml(105,18) LinearGradientBrush
     let linear_gradient_brush_6 = ::ferroui_base::media::LinearGradientBrush::new();
-    // Controls/FluentControls.xaml(107,18) StartPoint
+    // Controls/FluentControls.xaml(105,18) StartPoint
     linear_gradient_brush_6.set_value(::ferroui_base::media::LinearGradientBrush::start_point_property(), ::ferroui_base::RelativePoint::__markup_new_1(0.0_f64, 8.0_f64, ::ferroui_base::RelativeUnit::Absolute));
-    // Controls/FluentControls.xaml(107,18) EndPoint
+    // Controls/FluentControls.xaml(105,18) EndPoint
     linear_gradient_brush_6.set_value(::ferroui_base::media::LinearGradientBrush::end_point_property(), ::ferroui_base::RelativePoint::__markup_new_1(0.0_f64, 11.0_f64, ::ferroui_base::RelativeUnit::Absolute));
-    // Controls/FluentControls.xaml(108,20) GradientStops
+    // Controls/FluentControls.xaml(106,20) GradientStops
     let gradient_stops_collection_12 = linear_gradient_brush_6.get_value(::ferroui_base::media::GradientBrush::gradient_stops_property());
-    // Controls/FluentControls.xaml(108,20) GradientStop
+    // Controls/FluentControls.xaml(106,20) GradientStop
     let gradient_stop_12 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(108,20) Offset
+    // Controls/FluentControls.xaml(106,20) Offset
     gradient_stop_12.set_value(::ferroui_base::media::GradientStop::offset_property(), 0.0_f64);
-    // Controls/FluentControls.xaml(108,20) Color
+    // Controls/FluentControls.xaml(106,20) Color
     let value_27 = ::ferroui_base::media::Color::__markup_FromUInt32_2(4281545523_u32);
     gradient_stop_12.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_27));
-    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_12, "FerroUI.Media.GradientStops.Add", 108, 20)?, ::core::clone::Clone::clone(&gradient_stop_12));
-    // Controls/FluentControls.xaml(109,20) GradientStops
+    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_12, "FerroUI.Media.GradientStops.Add", 106, 20)?, ::core::clone::Clone::clone(&gradient_stop_12));
+    // Controls/FluentControls.xaml(107,20) GradientStops
     let gradient_stops_collection_13 = linear_gradient_brush_6.get_value(::ferroui_base::media::GradientBrush::gradient_stops_property());
-    // Controls/FluentControls.xaml(109,20) GradientStop
+    // Controls/FluentControls.xaml(107,20) GradientStop
     let gradient_stop_13 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(109,20) Offset
+    // Controls/FluentControls.xaml(107,20) Offset
     gradient_stop_13.set_value(::ferroui_base::media::GradientStop::offset_property(), 1.0_f64);
-    // Controls/FluentControls.xaml(109,20) Color
+    // Controls/FluentControls.xaml(107,20) Color
     let value_28 = ::ferroui_base::media::Color::__markup_FromUInt32_2(4284111450_u32);
     gradient_stop_13.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_28));
-    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_13, "FerroUI.Media.GradientStops.Add", 109, 20)?, ::core::clone::Clone::clone(&gradient_stop_13));
-    geometry_drawing_14.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), rt::cast(linear_gradient_brush_6.clone(), 109, 20)?);
+    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_13, "FerroUI.Media.GradientStops.Add", 107, 20)?, ::core::clone::Clone::clone(&gradient_stop_13));
+    geometry_drawing_14.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), rt::cast(linear_gradient_brush_6.clone(), 107, 20)?);
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_14, ::core::clone::Clone::clone(&geometry_drawing_14).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(113,14) Children
+    // Controls/FluentControls.xaml(111,14) Children
     let children_collection_15 = drawing_group_2.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(113,14) GeometryDrawing
+    // Controls/FluentControls.xaml(111,14) GeometryDrawing
     let geometry_drawing_15 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(115,18) Geometry
-    // Controls/FluentControls.xaml(115,18) EllipseGeometry
+    // Controls/FluentControls.xaml(113,18) Geometry
+    // Controls/FluentControls.xaml(113,18) EllipseGeometry
     let ellipse_geometry_0 = ::ferroui_base::media::EllipseGeometry::new();
-    // Controls/FluentControls.xaml(115,18) Rect
-    let value_29 = rt::invoked(::ferroui_base::Rect::__markup_parse(::std::string::String::from("2.5,8.5,2,2")), 115, 34)?;
+    // Controls/FluentControls.xaml(113,18) Rect
+    let value_29 = rt::invoked(::ferroui_base::Rect::__markup_parse(::std::string::String::from("2.5,8.5,2,2")), 113, 34)?;
     ellipse_geometry_0.set_value(::ferroui_base::media::EllipseGeometry::rect_property(), ::core::clone::Clone::clone(&value_29));
     geometry_drawing_15.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&ellipse_geometry_0).upcast::<::ferroui_base::media::Geometry>()));
-    // Controls/FluentControls.xaml(118,18) Brush
-    // Controls/FluentControls.xaml(118,18) RadialGradientBrush
+    // Controls/FluentControls.xaml(116,18) Brush
+    // Controls/FluentControls.xaml(116,18) RadialGradientBrush
     let radial_gradient_brush_0 = ::ferroui_base::media::RadialGradientBrush::new();
-    // Controls/FluentControls.xaml(118,18) GradientOrigin
+    // Controls/FluentControls.xaml(116,18) GradientOrigin
     radial_gradient_brush_0.set_value(::ferroui_base::media::RadialGradientBrush::gradient_origin_property(), ::ferroui_base::RelativePoint::__markup_new_1(3.5_f64, 9.5_f64, ::ferroui_base::RelativeUnit::Absolute));
-    // Controls/FluentControls.xaml(118,18) Center
+    // Controls/FluentControls.xaml(116,18) Center
     radial_gradient_brush_0.set_value(::ferroui_base::media::RadialGradientBrush::center_property(), ::ferroui_base::RelativePoint::__markup_new_1(3.5_f64, 9.5_f64, ::ferroui_base::RelativeUnit::Absolute));
-    // Controls/FluentControls.xaml(119,20) GradientStops
+    // Controls/FluentControls.xaml(117,20) GradientStops
     let gradient_stops_collection_14 = radial_gradient_brush_0.get_value(::ferroui_base::media::GradientBrush::gradient_stops_property());
-    // Controls/FluentControls.xaml(119,20) GradientStop
+    // Controls/FluentControls.xaml(117,20) GradientStop
     let gradient_stop_14 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(119,20) Offset
+    // Controls/FluentControls.xaml(117,20) Offset
     gradient_stop_14.set_value(::ferroui_base::media::GradientStop::offset_property(), 0.8_f64);
-    // Controls/FluentControls.xaml(119,20) Color
+    // Controls/FluentControls.xaml(117,20) Color
     let value_30 = ::ferroui_base::media::Color::__markup_FromUInt32_2(1073872641_u32);
     gradient_stop_14.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_30));
-    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_14, "FerroUI.Media.GradientStops.Add", 119, 20)?, ::core::clone::Clone::clone(&gradient_stop_14));
-    // Controls/FluentControls.xaml(120,20) GradientStops
+    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_14, "FerroUI.Media.GradientStops.Add", 117, 20)?, ::core::clone::Clone::clone(&gradient_stop_14));
+    // Controls/FluentControls.xaml(118,20) GradientStops
     let gradient_stops_collection_15 = radial_gradient_brush_0.get_value(::ferroui_base::media::GradientBrush::gradient_stops_property());
-    // Controls/FluentControls.xaml(120,20) GradientStop
+    // Controls/FluentControls.xaml(118,20) GradientStop
     let gradient_stop_15 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(120,20) Offset
+    // Controls/FluentControls.xaml(118,20) Offset
     gradient_stop_15.set_value(::ferroui_base::media::GradientStop::offset_property(), 1.0_f64);
-    // Controls/FluentControls.xaml(120,20) Color
+    // Controls/FluentControls.xaml(118,20) Color
     let value_31 = ::ferroui_base::media::Color::__markup_FromUInt32_2(130817_u32);
     gradient_stop_15.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_31));
-    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_15, "FerroUI.Media.GradientStops.Add", 120, 20)?, ::core::clone::Clone::clone(&gradient_stop_15));
-    geometry_drawing_15.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), rt::cast(radial_gradient_brush_0.clone(), 120, 20)?);
+    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_15, "FerroUI.Media.GradientStops.Add", 118, 20)?, ::core::clone::Clone::clone(&gradient_stop_15));
+    geometry_drawing_15.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), rt::cast(radial_gradient_brush_0.clone(), 118, 20)?);
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_15, ::core::clone::Clone::clone(&geometry_drawing_15).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(124,14) Children
+    // Controls/FluentControls.xaml(122,14) Children
     let children_collection_16 = drawing_group_2.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(124,14) GeometryDrawing
+    // Controls/FluentControls.xaml(122,14) GeometryDrawing
     let geometry_drawing_16 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(126,18) Geometry
-    // Controls/FluentControls.xaml(126,18) EllipseGeometry
+    // Controls/FluentControls.xaml(124,18) Geometry
+    // Controls/FluentControls.xaml(124,18) EllipseGeometry
     let ellipse_geometry_1 = ::ferroui_base::media::EllipseGeometry::new();
-    // Controls/FluentControls.xaml(126,18) Rect
-    let value_32 = rt::invoked(::ferroui_base::Rect::__markup_parse(::std::string::String::from("3,9,1,1")), 126, 34)?;
+    // Controls/FluentControls.xaml(124,18) Rect
+    let value_32 = rt::invoked(::ferroui_base::Rect::__markup_parse(::std::string::String::from("3,9,1,1")), 124, 34)?;
     ellipse_geometry_1.set_value(::ferroui_base::media::EllipseGeometry::rect_property(), ::core::clone::Clone::clone(&value_32));
     geometry_drawing_16.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&ellipse_geometry_1).upcast::<::ferroui_base::media::Geometry>()));
-    // Controls/FluentControls.xaml(129,18) Brush
-    // Controls/FluentControls.xaml(129,18) RadialGradientBrush
+    // Controls/FluentControls.xaml(127,18) Brush
+    // Controls/FluentControls.xaml(127,18) RadialGradientBrush
     let radial_gradient_brush_1 = ::ferroui_base::media::RadialGradientBrush::new();
-    // Controls/FluentControls.xaml(129,18) GradientOrigin
+    // Controls/FluentControls.xaml(127,18) GradientOrigin
     radial_gradient_brush_1.set_value(::ferroui_base::media::RadialGradientBrush::gradient_origin_property(), ::ferroui_base::RelativePoint::__markup_new_1(3.5_f64, 9.5_f64, ::ferroui_base::RelativeUnit::Absolute));
-    // Controls/FluentControls.xaml(129,18) Center
+    // Controls/FluentControls.xaml(127,18) Center
     radial_gradient_brush_1.set_value(::ferroui_base::media::RadialGradientBrush::center_property(), ::ferroui_base::RelativePoint::__markup_new_1(3.25_f64, 9.75_f64, ::ferroui_base::RelativeUnit::Absolute));
-    // Controls/FluentControls.xaml(130,20) GradientStops
+    // Controls/FluentControls.xaml(128,20) GradientStops
     let gradient_stops_collection_16 = radial_gradient_brush_1.get_value(::ferroui_base::media::GradientBrush::gradient_stops_property());
-    // Controls/FluentControls.xaml(130,20) GradientStop
+    // Controls/FluentControls.xaml(128,20) GradientStop
     let gradient_stop_16 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(130,20) Offset
+    // Controls/FluentControls.xaml(128,20) Offset
     gradient_stop_16.set_value(::ferroui_base::media::GradientStop::offset_property(), 0.0_f64);
-    // Controls/FluentControls.xaml(130,20) Color
+    // Controls/FluentControls.xaml(128,20) Color
     let value_33 = ::ferroui_base::media::Color::__markup_FromUInt32_2(4290183094_u32);
     gradient_stop_16.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_33));
-    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_16, "FerroUI.Media.GradientStops.Add", 130, 20)?, ::core::clone::Clone::clone(&gradient_stop_16));
-    // Controls/FluentControls.xaml(131,20) GradientStops
+    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_16, "FerroUI.Media.GradientStops.Add", 128, 20)?, ::core::clone::Clone::clone(&gradient_stop_16));
+    // Controls/FluentControls.xaml(129,20) GradientStops
     let gradient_stops_collection_17 = radial_gradient_brush_1.get_value(::ferroui_base::media::GradientBrush::gradient_stops_property());
-    // Controls/FluentControls.xaml(131,20) GradientStop
+    // Controls/FluentControls.xaml(129,20) GradientStop
     let gradient_stop_17 = ::ferroui_base::media::GradientStop::new();
-    // Controls/FluentControls.xaml(131,20) Offset
+    // Controls/FluentControls.xaml(129,20) Offset
     gradient_stop_17.set_value(::ferroui_base::media::GradientStop::offset_property(), 1.0_f64);
-    // Controls/FluentControls.xaml(131,20) Color
+    // Controls/FluentControls.xaml(129,20) Color
     let value_34 = ::ferroui_base::media::Color::__markup_FromUInt32_2(4278320897_u32);
     gradient_stop_17.set_value(::ferroui_base::media::GradientStop::color_property(), ::core::clone::Clone::clone(&value_34));
-    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_17, "FerroUI.Media.GradientStops.Add", 131, 20)?, ::core::clone::Clone::clone(&gradient_stop_17));
-    geometry_drawing_16.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), rt::cast(radial_gradient_brush_1.clone(), 131, 20)?);
+    ::ferroui_base::media::GradientStops::__markup_Add_0(rt::instance(&gradient_stops_collection_17, "FerroUI.Media.GradientStops.Add", 129, 20)?, ::core::clone::Clone::clone(&gradient_stop_17));
+    geometry_drawing_16.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), rt::cast(radial_gradient_brush_1.clone(), 129, 20)?);
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_16, ::core::clone::Clone::clone(&geometry_drawing_16).upcast::<::ferroui_base::media::Drawing>());
-    // Controls/FluentControls.xaml(135,14) Children
+    // Controls/FluentControls.xaml(133,14) Children
     let children_collection_17 = drawing_group_2.get_direct_value(::ferroui_base::media::DrawingGroup::children_property());
-    // Controls/FluentControls.xaml(135,14) GeometryDrawing
+    // Controls/FluentControls.xaml(133,14) GeometryDrawing
     let geometry_drawing_17 = ::ferroui_base::media::GeometryDrawing::new();
-    // Controls/FluentControls.xaml(135,14) Geometry
+    // Controls/FluentControls.xaml(133,14) Geometry
     let value_35 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(3.23483495705_f64, 9.76516504295_f64), true), ::ferroui_base::media::PathCommand::ArcTo(::ferroui_base::Point::new(3.76516504295_f64, 9.23483495705_f64), ::ferroui_base::Size::new(0.375_f64, 0.375_f64), 180.0_f64, true, ::ferroui_base::media::SweepDirection::CounterClockwise, true), ::ferroui_base::media::PathCommand::ArcTo(::ferroui_base::Point::new(3.23483495705_f64, 9.76516504295_f64), ::ferroui_base::Size::new(0.4375_f64, 0.4375_f64), 135.0_f64, false, ::ferroui_base::media::SweepDirection::Clockwise, true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     geometry_drawing_17.set_value(::ferroui_base::media::GeometryDrawing::geometry_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_35)));
-    // Controls/FluentControls.xaml(135,14) Brush
+    // Controls/FluentControls.xaml(133,14) Brush
     geometry_drawing_17.set_value(::ferroui_base::media::GeometryDrawing::brush_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(4278235904_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
     ::ferroui_base::media::DrawingCollection::__markup_Add_0(&children_collection_17, ::core::clone::Clone::clone(&geometry_drawing_17).upcast::<::ferroui_base::media::Drawing>());
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_Add_0(resource_selector_converter_0.upcast_ref::<::ferroui_base::controls::ResourceDictionary>(), rt::string_object("Icon_Volume"), rt::to_object(::core::clone::Clone::clone(&drawing_group_2))), 72, 12)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_Add_0(resource_selector_converter_0.upcast_ref::<::ferroui_base::controls::ResourceDictionary>(), rt::string_object("Icon_Volume"), rt::to_object(::core::clone::Clone::clone(&drawing_group_2))), 70, 12)?;
     ::core::result::Result::Ok(rt::to_value(resource_selector_converter_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(144,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(142,10)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_396(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_8 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
     let name_scope = context.name_scope_field();
-    // Controls/FluentControls.xaml(144,10) Border
+    // Controls/FluentControls.xaml(142,10) Border
     let border_0 = ::ferroui_controls::Border::new();
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
-    // Controls/FluentControls.xaml(144,17) Background
+    // Controls/FluentControls.xaml(142,17) Background
     rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_236)?;
-    // Controls/FluentControls.xaml(149,12) Child
-    // Controls/FluentControls.xaml(149,12) DockPanel
+    // Controls/FluentControls.xaml(147,12) Child
+    // Controls/FluentControls.xaml(147,12) DockPanel
     let dock_panel_0 = ::ferroui_controls::DockPanel::new();
     dock_panel_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&dock_panel_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &dock_panel_0);
-    // Controls/FluentControls.xaml(150,14) Children
+    // Controls/FluentControls.xaml(148,14) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(150,14) ListBox
+    // Controls/FluentControls.xaml(148,14) ListBox
     let list_box_0 = ::ferroui_controls::ListBox::new();
     list_box_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&list_box_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &list_box_0);
-    // Controls/FluentControls.xaml(150,22) Name
-    rt::name_element(name_scope.as_ref(), &list_box_0, &list_box_0, "PART_QuickLinks", 150, 22)?;
-    // Controls/FluentControls.xaml(150,14) Dock
+    // Controls/FluentControls.xaml(148,22) Name
+    rt::name_element(name_scope.as_ref(), &list_box_0, &list_box_0, "PART_QuickLinks", 148, 22)?;
+    // Controls/FluentControls.xaml(148,14) Dock
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     list_box_0.set_value_with_priority(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Left, priority_0);
-    // Controls/FluentControls.xaml(150,69) ItemsSource
+    // Controls/FluentControls.xaml(148,69) ItemsSource
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_QuickLinks, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "QuickLinks", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "QuickLinks", ::core::option::Option::None, false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_QuickLinks, ::core::option::Option::None) } };
         builder.build()
     };
-    rt::bind_compiled_binding(&context, list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), path_0.clone(), 150, 69)?;
-    // Controls/FluentControls.xaml(150,104) SelectedIndex
+    rt::bind_compiled_binding(&context, list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), path_0.clone(), 148, 69)?;
+    // Controls/FluentControls.xaml(148,104) SelectedIndex
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_QuickLinksSelectedIndex, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_QuickLinksSelectedIndex)); let probe = &&probe; match probe.typed_path_element(&builder, false, "QuickLinksSelectedIndex", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "QuickLinksSelectedIndex", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<i32>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_QuickLinksSelectedIndex, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_QuickLinksSelectedIndex)) } };
         builder.build()
     };
-    rt::bind_compiled_binding(&context, list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selected_index_property(), path_1.clone(), 150, 104)?;
-    // Controls/FluentControls.xaml(150,14) Focusable
+    rt::bind_compiled_binding(&context, list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selected_index_property(), path_1.clone(), 148, 104)?;
+    // Controls/FluentControls.xaml(148,14) Focusable
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     list_box_0.set_value_with_priority(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false), priority_1);
-    // Controls/FluentControls.xaml(150,14) MaxWidth
+    // Controls/FluentControls.xaml(148,14) MaxWidth
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     list_box_0.set_value_with_priority(::ferroui_base::layout::Layoutable::max_width_property(), 200.0_f64, priority_2);
-    // Controls/FluentControls.xaml(153,18) ItemTemplate
+    // Controls/FluentControls.xaml(151,18) ItemTemplate
     let data_template_0 = ::ferroui_markup_xaml::templates::DataTemplate::__markup_new_0();
     context.push_parent(rt::to_value(data_template_0.clone()));
-    // Controls/FluentControls.xaml(153,18) DataType
+    // Controls/FluentControls.xaml(151,18) DataType
     ::ferroui_markup_xaml::templates::DataTemplate::__markup_set_DataType(&data_template_0, ::core::option::Option::Some(rt::markup_handle(<::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)));
-    // Controls/FluentControls.xaml(154,20) Content
-    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_fluentcontrols_xaml_deferred_397, 154, 20)?;
+    // Controls/FluentControls.xaml(152,20) Content
+    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_fluentcontrols_xaml_deferred_397, 152, 20)?;
     ::ferroui_markup_xaml::templates::DataTemplate::__markup_set_Content(&data_template_0, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
     context.pop_parent();
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
     list_box_0.set_value_with_priority(::ferroui_controls::ItemsControl::item_template_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&data_template_0) as ::std::rc::Rc<dyn ::ferroui_controls::templates::IDataTemplate>), priority_3);
-    rt::pop_parent_end_init(&context, &list_box_0, 150, 14)?;
-    // Controls/FluentControls.xaml(165,14) Children
+    rt::pop_parent_end_init(&context, &list_box_0, 148, 14)?;
+    // Controls/FluentControls.xaml(163,14) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(165,14) DockPanel
+    // Controls/FluentControls.xaml(163,14) DockPanel
     let dock_panel_1 = ::ferroui_controls::DockPanel::new();
     dock_panel_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&dock_panel_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &dock_panel_1);
-    // Controls/FluentControls.xaml(165,24) Name
-    rt::name_element(name_scope.as_ref(), &dock_panel_1, &dock_panel_1, "NavBar", 165, 24)?;
-    // Controls/FluentControls.xaml(165,14) Dock
+    // Controls/FluentControls.xaml(163,24) Name
+    rt::name_element(name_scope.as_ref(), &dock_panel_1, &dock_panel_1, "NavBar", 163, 24)?;
+    // Controls/FluentControls.xaml(163,14) Dock
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
     dock_panel_1.set_value_with_priority(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Top, priority_4);
-    // Controls/FluentControls.xaml(165,14) Margin
+    // Controls/FluentControls.xaml(163,14) Margin
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
     dock_panel_1.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(8.0_f64, 5.0_f64, 8.0_f64, 0.0_f64), priority_5);
-    // Controls/FluentControls.xaml(165,14) VerticalAlignment
+    // Controls/FluentControls.xaml(163,14) VerticalAlignment
     let priority_6 = ::ferroui_base::data::BindingPriority::Template;
     dock_panel_1.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_6);
-    // Controls/FluentControls.xaml(166,16) Children
+    // Controls/FluentControls.xaml(164,16) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(166,16) Rectangle
+    // Controls/FluentControls.xaml(164,16) Rectangle
     let rectangle_0 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&rectangle_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_0);
-    // Controls/FluentControls.xaml(166,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "SystemControlHighlightAltBaseMediumLowBrush", 166, 26)?;
-    // Controls/FluentControls.xaml(166,16) Height
+    // Controls/FluentControls.xaml(164,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "SystemControlHighlightAltBaseMediumLowBrush", 164, 26)?;
+    // Controls/FluentControls.xaml(164,16) Height
     let priority_7 = ::ferroui_base::data::BindingPriority::Template;
     rectangle_0.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 1.0_f64, priority_7);
-    // Controls/FluentControls.xaml(166,16) Margin
+    // Controls/FluentControls.xaml(164,16) Margin
     let priority_8 = ::ferroui_base::data::BindingPriority::Template;
     rectangle_0.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 5.0_f64, 0.0_f64, 0.0_f64), priority_8);
-    // Controls/FluentControls.xaml(166,16) Dock
+    // Controls/FluentControls.xaml(164,16) Dock
     let priority_9 = ::ferroui_base::data::BindingPriority::Template;
     rectangle_0.set_value_with_priority(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Bottom, priority_9);
-    rt::pop_parent_end_init(&context, &rectangle_0, 166, 16)?;
-    // Controls/FluentControls.xaml(167,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_0, 164, 16)?;
+    // Controls/FluentControls.xaml(165,16) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(167,16) DockPanel
+    // Controls/FluentControls.xaml(165,16) DockPanel
     let dock_panel_2 = ::ferroui_controls::DockPanel::new();
     dock_panel_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&dock_panel_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &dock_panel_2);
-    // Controls/FluentControls.xaml(167,16) Margin
+    // Controls/FluentControls.xaml(165,16) Margin
     let priority_10 = ::ferroui_base::data::BindingPriority::Template;
     dock_panel_2.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 0.0_f64, 4.0_f64, 0.0_f64), priority_10);
-    // Controls/FluentControls.xaml(168,18) Children
+    // Controls/FluentControls.xaml(166,18) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(168,18) Button
+    // Controls/FluentControls.xaml(166,18) Button
     let button_0 = ::ferroui_controls::Button::new();
     button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_0);
-    // Controls/FluentControls.xaml(168,25) Command
+    // Controls/FluentControls.xaml(166,25) Command
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = rt::path_command(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "GoUp", false, false, |this, _arguments| { ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_GoUp_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
         builder.build()
     };
-    rt::bind_compiled_binding(&context, button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_property(), path_2.clone(), 168, 25)?;
-    // Controls/FluentControls.xaml(168,18) Dock
+    rt::bind_compiled_binding(&context, button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_property(), path_2.clone(), 166, 25)?;
+    // Controls/FluentControls.xaml(166,18) Dock
     let priority_11 = ::ferroui_base::data::BindingPriority::Template;
     button_0.set_value_with_priority(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Left, priority_11);
-    // Controls/FluentControls.xaml(168,18) Margin
+    // Controls/FluentControls.xaml(166,18) Margin
     let priority_12 = ::ferroui_base::data::BindingPriority::Template;
     button_0.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 8.0_f64, 0.0_f64), priority_12);
-    // Controls/FluentControls.xaml(169,20) Content
-    // Controls/FluentControls.xaml(169,20) Path
+    // Controls/FluentControls.xaml(167,20) Content
+    // Controls/FluentControls.xaml(167,20) Path
     let path_3 = ::ferroui_controls::shapes::Path::new();
     path_3.begin_init();
     button_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_3)));
     rt::push_parent(&context, &path_3);
-    // Controls/FluentControls.xaml(169,20) Data
+    // Controls/FluentControls.xaml(167,20) Data
     let value_0 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(0.0_f64, 7.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(7.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 7.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false), ::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(7.0_f64, 0.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(7.0_f64, 16.0_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     let priority_13 = ::ferroui_base::data::BindingPriority::Template;
     path_3.set_value_with_priority(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_0)), priority_13);
-    // Controls/FluentControls.xaml(169,64) Stroke
+    // Controls/FluentControls.xaml(167,64) Stroke
     let path_4 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), path_4.clone(), 169, 64)?;
-    // Controls/FluentControls.xaml(169,20) StrokeThickness
+    rt::bind_compiled_binding(&context, path_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), path_4.clone(), 167, 64)?;
+    // Controls/FluentControls.xaml(167,20) StrokeThickness
     let priority_14 = ::ferroui_base::data::BindingPriority::Template;
     path_3.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 1.0_f64, priority_14);
-    // Controls/FluentControls.xaml(169,20) HorizontalAlignment
+    // Controls/FluentControls.xaml(167,20) HorizontalAlignment
     let priority_15 = ::ferroui_base::data::BindingPriority::Template;
     path_3.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_15);
-    // Controls/FluentControls.xaml(169,20) VerticalAlignment
+    // Controls/FluentControls.xaml(167,20) VerticalAlignment
     let priority_16 = ::ferroui_base::data::BindingPriority::Template;
     path_3.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_16);
-    // Controls/FluentControls.xaml(169,20) Margin
+    // Controls/FluentControls.xaml(167,20) Margin
     let priority_17 = ::ferroui_base::data::BindingPriority::Template;
     path_3.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 1.0_f64, 0.0_f64, -1.0_f64), priority_17);
-    rt::pop_parent_end_init(&context, &path_3, 169, 20)?;
-    rt::pop_parent_end_init(&context, &button_0, 168, 18)?;
-    // Controls/FluentControls.xaml(171,18) Children
+    rt::pop_parent_end_init(&context, &path_3, 167, 20)?;
+    rt::pop_parent_end_init(&context, &button_0, 166, 18)?;
+    // Controls/FluentControls.xaml(169,18) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(171,18) Button
+    // Controls/FluentControls.xaml(169,18) Button
     let button_1 = ::ferroui_controls::Button::new();
     button_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_5, ::core::clone::Clone::clone(&button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_1);
-    // Controls/FluentControls.xaml(171,25) Command
+    // Controls/FluentControls.xaml(169,25) Command
     let path_5 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = rt::path_command(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Refresh", false, false, |this, _arguments| { ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_Refresh_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
         builder.build()
     };
-    rt::bind_compiled_binding(&context, button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_property(), path_5.clone(), 171, 25)?;
-    // Controls/FluentControls.xaml(171,18) Dock
+    rt::bind_compiled_binding(&context, button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_property(), path_5.clone(), 169, 25)?;
+    // Controls/FluentControls.xaml(169,18) Dock
     let priority_18 = ::ferroui_base::data::BindingPriority::Template;
     button_1.set_value_with_priority(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Right, priority_18);
-    // Controls/FluentControls.xaml(171,18) Margin
+    // Controls/FluentControls.xaml(169,18) Margin
     let priority_19 = ::ferroui_base::data::BindingPriority::Template;
     button_1.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(8.0_f64, 0.0_f64, 0.0_f64, 0.0_f64), priority_19);
-    // Controls/FluentControls.xaml(172,20) Content
-    // Controls/FluentControls.xaml(172,20) Path
+    // Controls/FluentControls.xaml(170,20) Content
+    // Controls/FluentControls.xaml(170,20) Path
     let path_6 = ::ferroui_controls::shapes::Path::new();
     path_6.begin_init();
     button_1.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&path_6)));
     rt::push_parent(&context, &path_6);
-    // Controls/FluentControls.xaml(172,20) Data
+    // Controls/FluentControls.xaml(170,20) Data
     let value_1 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(18.62_f64, 3.32_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(19.01_f64, 3.32_f64), ::ferroui_base::Point::new(19.32_f64, 3.61_f64), ::ferroui_base::Point::new(19.380000000000003_f64, 3.98_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(19.380000000000003_f64, 6.98_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(19.380000000000003_f64, 7.37_f64), ::ferroui_base::Point::new(19.1_f64, 7.680000000000001_f64), ::ferroui_base::Point::new(18.720000000000002_f64, 7.74_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(15.720000000000002_f64, 7.74_f64), true), ::ferroui_base::media::PathCommand::ArcTo(::ferroui_base::Point::new(15.620000000000003_f64, 6.220000000000001_f64), ::ferroui_base::Size::new(0.77_f64, 0.77_f64), 0.0_f64, false, ::ferroui_base::media::SweepDirection::Clockwise, true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(16.700000000000003_f64, 6.220000000000001_f64), true), ::ferroui_base::media::PathCommand::ArcTo(::ferroui_base::Point::new(19.35_f64, 10.59_f64), ::ferroui_base::Size::new(7.42_f64, 7.42_f64), 0.0_f64, true, ::ferroui_base::media::SweepDirection::CounterClockwise, true), ::ferroui_base::media::PathCommand::ArcTo(::ferroui_base::Point::new(20.85_f64, 10.29_f64), ::ferroui_base::Size::new(0.77_f64, 0.77_f64), 0.0_f64, true, ::ferroui_base::media::SweepDirection::Clockwise, true), ::ferroui_base::media::PathCommand::ArcTo(::ferroui_base::Point::new(17.85_f64, 5.169999999999999_f64), ::ferroui_base::Size::new(8.94_f64, 8.94_f64), 0.0_f64, true, ::ferroui_base::media::SweepDirection::Clockwise, true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(17.85_f64, 4.09_f64), true), ::ferroui_base::media::PathCommand::CubicBezierTo(::ferroui_base::Point::new(17.85_f64, 3.6599999999999997_f64), ::ferroui_base::Point::new(18.200000000000003_f64, 3.32_f64), ::ferroui_base::Point::new(18.62_f64, 3.32_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     let priority_20 = ::ferroui_base::data::BindingPriority::Template;
     path_6.set_value_with_priority(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_1)), priority_20);
-    // Controls/FluentControls.xaml(173,25) Fill
+    // Controls/FluentControls.xaml(171,25) Fill
     let path_7 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::Button as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_7.clone(), 173, 25)?;
-    // Controls/FluentControls.xaml(172,20) HorizontalAlignment
+    rt::bind_compiled_binding(&context, path_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_7.clone(), 171, 25)?;
+    // Controls/FluentControls.xaml(170,20) HorizontalAlignment
     let priority_21 = ::ferroui_base::data::BindingPriority::Template;
     path_6.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_21);
-    // Controls/FluentControls.xaml(172,20) VerticalAlignment
+    // Controls/FluentControls.xaml(170,20) VerticalAlignment
     let priority_22 = ::ferroui_base::data::BindingPriority::Template;
     path_6.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_22);
-    // Controls/FluentControls.xaml(172,20) Margin
+    // Controls/FluentControls.xaml(170,20) Margin
     let priority_23 = ::ferroui_base::data::BindingPriority::Template;
     path_6.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(-2.0_f64, -4.0_f64, 0.0_f64, 0.0_f64), priority_23);
-    rt::pop_parent_end_init(&context, &path_6, 172, 20)?;
-    rt::pop_parent_end_init(&context, &button_1, 171, 18)?;
-    // Controls/FluentControls.xaml(175,18) Children
+    rt::pop_parent_end_init(&context, &path_6, 170, 20)?;
+    rt::pop_parent_end_init(&context, &button_1, 169, 18)?;
+    // Controls/FluentControls.xaml(173,18) Children
     let children_collection_6 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_2.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(175,18) TextBox
+    // Controls/FluentControls.xaml(173,18) TextBox
     let text_box_0 = ::ferroui_controls::TextBox::new();
     text_box_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_6, ::core::clone::Clone::clone(&text_box_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &text_box_0);
-    // Controls/FluentControls.xaml(175,26) Name
-    rt::name_element(name_scope.as_ref(), &text_box_0, &text_box_0, "Location", 175, 26)?;
-    // Controls/FluentControls.xaml(175,44) Text
+    // Controls/FluentControls.xaml(173,26) Name
+    rt::name_element(name_scope.as_ref(), &text_box_0, &text_box_0, "Location", 173, 26)?;
+    // Controls/FluentControls.xaml(173,44) Text
     let path_8 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_Location, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_Location)); let probe = &&probe; match probe.typed_path_element(&builder, false, "Location", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Location", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_Location, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_Location)) } };
         builder.build()
     };
-    rt::bind_compiled_binding(&context, text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::text_property(), path_8.clone(), 175, 44)?;
-    // Controls/FluentControls.xaml(177,22) KeyBindings
+    rt::bind_compiled_binding(&context, text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::text_property(), path_8.clone(), 173, 44)?;
+    // Controls/FluentControls.xaml(175,22) KeyBindings
     let key_bindings_collection_0 = ::ferroui_base::input::InputElement::__markup_get_KeyBindings(text_box_0.upcast_ref::<::ferroui_base::input::InputElement>());
-    // Controls/FluentControls.xaml(177,22) KeyBinding
+    // Controls/FluentControls.xaml(175,22) KeyBinding
     let key_binding_0 = ::ferroui_base::input::KeyBinding::new();
     context.push_parent(rt::to_value(key_binding_0.clone()));
-    // Controls/FluentControls.xaml(177,33) Command
+    // Controls/FluentControls.xaml(175,33) Command
     let path_9 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = rt::path_command(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "EnterPressed", false, false, |this, _arguments| { ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_EnterPressed_0(this); ::core::result::Result::Ok(::core::option::Option::None) });
         builder.build()
     };
-    rt::bind_compiled_binding(&context, key_binding_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::KeyBinding::command_property(), path_9.clone(), 177, 33)?;
-    // Controls/FluentControls.xaml(177,22) Gesture
-    let value_2 = rt::invoked(::ferroui_base::input::KeyGesture::__markup_parse(::std::string::String::from("Enter")), 177, 66)?;
+    rt::bind_compiled_binding(&context, key_binding_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::KeyBinding::command_property(), path_9.clone(), 175, 33)?;
+    // Controls/FluentControls.xaml(175,22) Gesture
+    let value_2 = rt::invoked(::ferroui_base::input::KeyGesture::__markup_parse(::std::string::String::from("Enter")), 175, 66)?;
     let priority_24 = ::ferroui_base::data::BindingPriority::Template;
-    key_binding_0.set_value_with_priority(::ferroui_base::input::KeyBinding::gesture_property(), rt::cast(::core::clone::Clone::clone(&value_2), 177, 66)?, priority_24);
+    key_binding_0.set_value_with_priority(::ferroui_base::input::KeyBinding::gesture_property(), rt::cast(::core::clone::Clone::clone(&value_2), 175, 66)?, priority_24);
     context.pop_parent();
     <::ferroui_base::collections::FerroList<::ferroui_base::Ref<::ferroui_base::input::KeyBinding>>>::__markup_Add_0(&key_bindings_collection_0, ::core::clone::Clone::clone(&key_binding_0));
-    rt::pop_parent_end_init(&context, &text_box_0, 175, 18)?;
-    rt::pop_parent_end_init(&context, &dock_panel_2, 167, 16)?;
-    rt::pop_parent_end_init(&context, &dock_panel_1, 165, 14)?;
-    // Controls/FluentControls.xaml(182,14) Children
+    rt::pop_parent_end_init(&context, &text_box_0, 173, 18)?;
+    rt::pop_parent_end_init(&context, &dock_panel_2, 165, 16)?;
+    rt::pop_parent_end_init(&context, &dock_panel_1, 163, 14)?;
+    // Controls/FluentControls.xaml(180,14) Children
     let children_collection_7 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(182,14) DockPanel
+    // Controls/FluentControls.xaml(180,14) DockPanel
     let dock_panel_3 = ::ferroui_controls::DockPanel::new();
     dock_panel_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_7, ::core::clone::Clone::clone(&dock_panel_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &dock_panel_3);
-    // Controls/FluentControls.xaml(182,14) Margin
+    // Controls/FluentControls.xaml(180,14) Margin
     let priority_25 = ::ferroui_base::data::BindingPriority::Template;
     dock_panel_3.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(8.0_f64, 0.0_f64, 8.0_f64, 5.0_f64), priority_25);
-    // Controls/FluentControls.xaml(182,14) Dock
+    // Controls/FluentControls.xaml(180,14) Dock
     let priority_26 = ::ferroui_base::data::BindingPriority::Template;
     dock_panel_3.set_value_with_priority(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Bottom, priority_26);
-    // Controls/FluentControls.xaml(183,16) Children
+    // Controls/FluentControls.xaml(181,16) Children
     let children_collection_8 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_3.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(183,16) Rectangle
+    // Controls/FluentControls.xaml(181,16) Rectangle
     let rectangle_1 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_8, ::core::clone::Clone::clone(&rectangle_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &rectangle_1);
-    // Controls/FluentControls.xaml(183,26) Fill
-    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "SystemControlHighlightAltBaseMediumLowBrush", 183, 26)?;
-    // Controls/FluentControls.xaml(183,16) Height
+    // Controls/FluentControls.xaml(181,26) Fill
+    rt::bind_dynamic_resource(&context, rectangle_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), "SystemControlHighlightAltBaseMediumLowBrush", 181, 26)?;
+    // Controls/FluentControls.xaml(181,16) Height
     let priority_27 = ::ferroui_base::data::BindingPriority::Template;
     rectangle_1.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 1.0_f64, priority_27);
-    // Controls/FluentControls.xaml(183,16) Margin
+    // Controls/FluentControls.xaml(181,16) Margin
     let priority_28 = ::ferroui_base::data::BindingPriority::Template;
     rectangle_1.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 0.0_f64, 5.0_f64), priority_28);
-    // Controls/FluentControls.xaml(183,16) Dock
+    // Controls/FluentControls.xaml(181,16) Dock
     let priority_29 = ::ferroui_base::data::BindingPriority::Template;
     rectangle_1.set_value_with_priority(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Top, priority_29);
-    rt::pop_parent_end_init(&context, &rectangle_1, 183, 16)?;
-    // Controls/FluentControls.xaml(184,16) Children
+    rt::pop_parent_end_init(&context, &rectangle_1, 181, 16)?;
+    // Controls/FluentControls.xaml(182,16) Children
     let children_collection_9 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_3.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(184,16) DockPanel
+    // Controls/FluentControls.xaml(182,16) DockPanel
     let dock_panel_4 = ::ferroui_controls::DockPanel::new();
     dock_panel_4.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_9, ::core::clone::Clone::clone(&dock_panel_4).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &dock_panel_4);
-    // Controls/FluentControls.xaml(184,16) Margin
+    // Controls/FluentControls.xaml(182,16) Margin
     let priority_30 = ::ferroui_base::data::BindingPriority::Template;
     dock_panel_4.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(4.0_f64, 0.0_f64, 4.0_f64, 0.0_f64), priority_30);
-    // Controls/FluentControls.xaml(185,18) Children
+    // Controls/FluentControls.xaml(183,18) Children
     let children_collection_10 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_4.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(185,18) DockPanel
+    // Controls/FluentControls.xaml(183,18) DockPanel
     let dock_panel_5 = ::ferroui_controls::DockPanel::new();
     dock_panel_5.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_10, ::core::clone::Clone::clone(&dock_panel_5).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &dock_panel_5);
-    // Controls/FluentControls.xaml(185,18) Dock
+    // Controls/FluentControls.xaml(183,18) Dock
     let priority_31 = ::ferroui_base::data::BindingPriority::Template;
     dock_panel_5.set_value_with_priority(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Top, priority_31);
-    // Controls/FluentControls.xaml(185,18) Margin
+    // Controls/FluentControls.xaml(183,18) Margin
     let priority_32 = ::ferroui_base::data::BindingPriority::Template;
     dock_panel_5.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 0.0_f64, 4.0_f64), priority_32);
-    // Controls/FluentControls.xaml(186,20) Children
+    // Controls/FluentControls.xaml(184,20) Children
     let children_collection_11 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_5.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(186,20) ComboBox
+    // Controls/FluentControls.xaml(184,20) ComboBox
     let combo_box_0 = ::ferroui_controls::ComboBox::new();
     combo_box_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_11, ::core::clone::Clone::clone(&combo_box_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &combo_box_0);
-    // Controls/FluentControls.xaml(186,20) Dock
+    // Controls/FluentControls.xaml(184,20) Dock
     let priority_33 = ::ferroui_base::data::BindingPriority::Template;
     combo_box_0.set_value_with_priority(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Right, priority_33);
-    // Controls/FluentControls.xaml(187,23) IsVisible
+    // Controls/FluentControls.xaml(185,23) IsVisible
     let path_10 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_ShowFilters, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "ShowFilters", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "ShowFilters", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<bool>()), true, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_ShowFilters, ::core::option::Option::None) } };
         builder.build()
     };
-    rt::bind_compiled_binding(&context, combo_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_10.clone(), 187, 23)?;
-    // Controls/FluentControls.xaml(188,23) ItemsSource
+    rt::bind_compiled_binding(&context, combo_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_10.clone(), 185, 23)?;
+    // Controls/FluentControls.xaml(186,23) ItemsSource
     let path_11 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_Filters, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "Filters", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Filters", ::core::option::Option::None, false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_Filters, ::core::option::Option::None) } };
         builder.build()
     };
-    rt::bind_compiled_binding(&context, combo_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), path_11.clone(), 188, 23)?;
-    // Controls/FluentControls.xaml(189,23) SelectedItem (setter chosen at run time)
+    rt::bind_compiled_binding(&context, combo_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), path_11.clone(), 186, 23)?;
+    // Controls/FluentControls.xaml(187,23) SelectedItem (setter chosen at run time)
     let path_12 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectedFilter, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_SelectedFilter)); let probe = &&probe; match probe.typed_path_element(&builder, false, "SelectedFilter", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "SelectedFilter", ::core::option::Option::Some(rt::markup_handle(<::ferroui_dialogs::internal::ManagedFileChooserFilterViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectedFilter, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_SelectedFilter)) } };
@@ -41309,472 +41252,472 @@ fn build_controls_fluentcontrols_xaml_deferred_396(
     context.set_target_property(::core::option::Option::None);
     let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_17);
     if value_3.is_some() {
-        rt::bind(combo_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selected_item_property(), value_3.clone(), 189, 23)?;
+        rt::bind(combo_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selected_item_property(), value_3.clone(), 187, 23)?;
     } else {
-        combo_box_0.set_direct_value(::ferroui_controls::primitives::SelectingItemsControl::selected_item_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.SelectingItemsControl.set_SelectedItem", 0, 189, 23)?);
+        combo_box_0.set_direct_value(::ferroui_controls::primitives::SelectingItemsControl::selected_item_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.SelectingItemsControl.set_SelectedItem", 0, 187, 23)?);
     }
-    rt::pop_parent_end_init(&context, &combo_box_0, 186, 20)?;
-    // Controls/FluentControls.xaml(190,20) Children
+    rt::pop_parent_end_init(&context, &combo_box_0, 184, 20)?;
+    // Controls/FluentControls.xaml(188,20) Children
     let children_collection_12 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_5.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(190,20) TextBox
+    // Controls/FluentControls.xaml(188,20) TextBox
     let text_box_1 = ::ferroui_controls::TextBox::new();
     text_box_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_12, ::core::clone::Clone::clone(&text_box_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &text_box_1);
-    // Controls/FluentControls.xaml(190,28) Text
+    // Controls/FluentControls.xaml(188,28) Text
     let path_13 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_FileName, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_FileName)); let probe = &&probe; match probe.typed_path_element(&builder, false, "FileName", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "FileName", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_FileName, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_FileName)) } };
         builder.build()
     };
-    rt::bind_compiled_binding(&context, text_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::text_property(), path_13.clone(), 190, 28)?;
-    // Controls/FluentControls.xaml(190,54) PlaceholderText
-    rt::bind_dynamic_resource(&context, text_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::placeholder_text_property(), "StringManagedFileChooserFileNamePlaceholder", 190, 54)?;
-    // Controls/FluentControls.xaml(190,134) IsVisible
+    rt::bind_compiled_binding(&context, text_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::text_property(), path_13.clone(), 188, 28)?;
+    // Controls/FluentControls.xaml(188,54) PlaceholderText
+    rt::bind_dynamic_resource(&context, text_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::placeholder_text_property(), "StringManagedFileChooserFileNamePlaceholder", 188, 54)?;
+    // Controls/FluentControls.xaml(188,134) IsVisible
     let path_14 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.not();
         let builder = rt::typed_path_property(&builder, "SelectingFolder", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<bool>()), true, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectingFolder, ::core::option::Option::None);
         builder.build()
     };
-    rt::bind_compiled_binding(&context, text_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_14.clone(), 190, 134)?;
-    rt::pop_parent_end_init(&context, &text_box_1, 190, 20)?;
-    rt::pop_parent_end_init(&context, &dock_panel_5, 185, 18)?;
-    // Controls/FluentControls.xaml(192,18) Children
+    rt::bind_compiled_binding(&context, text_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_14.clone(), 188, 134)?;
+    rt::pop_parent_end_init(&context, &text_box_1, 188, 20)?;
+    rt::pop_parent_end_init(&context, &dock_panel_5, 183, 18)?;
+    // Controls/FluentControls.xaml(190,18) Children
     let children_collection_13 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_4.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(192,18) CheckBox
+    // Controls/FluentControls.xaml(190,18) CheckBox
     let check_box_0 = ::ferroui_controls::CheckBox::new();
     check_box_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_13, ::core::clone::Clone::clone(&check_box_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &check_box_0);
-    // Controls/FluentControls.xaml(192,27) IsChecked
+    // Controls/FluentControls.xaml(190,27) IsChecked
     let path_15 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_ShowHiddenFiles, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_ShowHiddenFiles)); let probe = &&probe; match probe.typed_path_element(&builder, false, "ShowHiddenFiles", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "ShowHiddenFiles", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<bool>()), true, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_ShowHiddenFiles, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_ShowHiddenFiles)) } };
         builder.build()
     };
-    rt::bind_compiled_binding(&context, check_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::ToggleButton::is_checked_property(), path_15.clone(), 192, 27)?;
-    // Controls/FluentControls.xaml(192,65) Content (setter chosen at run time)
+    rt::bind_compiled_binding(&context, check_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::ToggleButton::is_checked_property(), path_15.clone(), 190, 27)?;
+    // Controls/FluentControls.xaml(190,65) Content (setter chosen at run time)
     let priority_34 = ::ferroui_base::data::BindingPriority::Template;
     let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringManagedFileChooserShowHiddenFilesText"));
     let provided_22 = rt::provide_value(&context, rt::property_value(::ferroui_controls::ContentControl::content_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
     let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_22);
     if value_4.is_some() {
-        rt::bind(check_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_4.clone(), 192, 65)?;
+        rt::bind(check_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_4.clone(), 190, 65)?;
     } else {
-        check_box_0.set_value_with_priority(::ferroui_controls::ContentControl::content_property(), rt::exact(value_4.clone(), "ContentControl.Content", 1, 192, 65)?, priority_34);
+        check_box_0.set_value_with_priority(::ferroui_controls::ContentControl::content_property(), rt::exact(value_4.clone(), "ContentControl.Content", 1, 190, 65)?, priority_34);
     }
-    // Controls/FluentControls.xaml(192,18) Dock
+    // Controls/FluentControls.xaml(190,18) Dock
     let priority_35 = ::ferroui_base::data::BindingPriority::Template;
     check_box_0.set_value_with_priority(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Left, priority_35);
-    rt::pop_parent_end_init(&context, &check_box_0, 192, 18)?;
-    // Controls/FluentControls.xaml(193,18) Children
+    rt::pop_parent_end_init(&context, &check_box_0, 190, 18)?;
+    // Controls/FluentControls.xaml(191,18) Children
     let children_collection_14 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_4.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(193,18) UniformGrid
+    // Controls/FluentControls.xaml(191,18) UniformGrid
     let uniform_grid_0 = ::ferroui_controls::primitives::UniformGrid::new();
     uniform_grid_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_14, ::core::clone::Clone::clone(&uniform_grid_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &uniform_grid_0);
-    // Controls/FluentControls.xaml(193,30) Name
-    rt::name_element(name_scope.as_ref(), &uniform_grid_0, &uniform_grid_0, "Finalize", 193, 30)?;
-    // Controls/FluentControls.xaml(193,18) HorizontalAlignment
+    // Controls/FluentControls.xaml(191,30) Name
+    rt::name_element(name_scope.as_ref(), &uniform_grid_0, &uniform_grid_0, "Finalize", 191, 30)?;
+    // Controls/FluentControls.xaml(191,18) HorizontalAlignment
     let priority_36 = ::ferroui_base::data::BindingPriority::Template;
     uniform_grid_0.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Right, priority_36);
-    // Controls/FluentControls.xaml(193,18) Rows
+    // Controls/FluentControls.xaml(191,18) Rows
     let priority_37 = ::ferroui_base::data::BindingPriority::Template;
     uniform_grid_0.set_value_with_priority(::ferroui_controls::primitives::UniformGrid::rows_property(), 1_i32, priority_37);
-    // Controls/FluentControls.xaml(194,20) Children
+    // Controls/FluentControls.xaml(192,20) Children
     let children_collection_15 = ::ferroui_controls::Panel::__markup_get_Children(uniform_grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(194,20) Button
+    // Controls/FluentControls.xaml(192,20) Button
     let button_2 = ::ferroui_controls::Button::new();
     button_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_15, ::core::clone::Clone::clone(&button_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_2);
-    // Controls/FluentControls.xaml(194,27) Command
+    // Controls/FluentControls.xaml(192,27) Command
     let path_16 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = rt::path_command_with_can_execute(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Ok", false, false, |this, _arguments| { ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_Ok_5(this); ::core::result::Result::Ok(::core::option::Option::None) }, |this, arguments| ::core::result::Result::Ok(rt::delegate_result(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_CanOk_4(this, arguments.next()?))), &["FileName", "Location", "SelectedItems"]);
         builder.build()
     };
-    rt::bind_compiled_binding(&context, button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_property(), path_16.clone(), 194, 27)?;
-    // Controls/FluentControls.xaml(194,20) MinWidth
+    rt::bind_compiled_binding(&context, button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_property(), path_16.clone(), 192, 27)?;
+    // Controls/FluentControls.xaml(192,20) MinWidth
     let priority_38 = ::ferroui_base::data::BindingPriority::Template;
     button_2.set_value_with_priority(::ferroui_base::layout::Layoutable::min_width_property(), 80.0_f64, priority_38);
-    // Controls/FluentControls.xaml(194,64) Content (setter chosen at run time)
+    // Controls/FluentControls.xaml(192,64) Content (setter chosen at run time)
     let priority_39 = ::ferroui_base::data::BindingPriority::Template;
     let dynamic_resource_extension_4 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringManagedFileChooserOkText"));
     let provided_24 = rt::provide_value(&context, rt::property_value(::ferroui_controls::ContentControl::content_property()), &dynamic_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
     let value_5: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_24);
     if value_5.is_some() {
-        rt::bind(button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_5.clone(), 194, 64)?;
+        rt::bind(button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_5.clone(), 192, 64)?;
     } else {
-        button_2.set_value_with_priority(::ferroui_controls::ContentControl::content_property(), rt::exact(value_5.clone(), "ContentControl.Content", 1, 194, 64)?, priority_39);
+        button_2.set_value_with_priority(::ferroui_controls::ContentControl::content_property(), rt::exact(value_5.clone(), "ContentControl.Content", 1, 192, 64)?, priority_39);
     }
-    rt::pop_parent_end_init(&context, &button_2, 194, 20)?;
-    // Controls/FluentControls.xaml(195,20) Children
+    rt::pop_parent_end_init(&context, &button_2, 192, 20)?;
+    // Controls/FluentControls.xaml(193,20) Children
     let children_collection_16 = ::ferroui_controls::Panel::__markup_get_Children(uniform_grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(195,20) Button
+    // Controls/FluentControls.xaml(193,20) Button
     let button_3 = ::ferroui_controls::Button::new();
     button_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_16, ::core::clone::Clone::clone(&button_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_3);
-    // Controls/FluentControls.xaml(195,27) Command
+    // Controls/FluentControls.xaml(193,27) Command
     let path_17 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = rt::path_command(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Cancel", false, false, |this, _arguments| { ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_Cancel_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
         builder.build()
     };
-    rt::bind_compiled_binding(&context, button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_property(), path_17.clone(), 195, 27)?;
-    // Controls/FluentControls.xaml(195,20) MinWidth
+    rt::bind_compiled_binding(&context, button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_property(), path_17.clone(), 193, 27)?;
+    // Controls/FluentControls.xaml(193,20) MinWidth
     let priority_40 = ::ferroui_base::data::BindingPriority::Template;
     button_3.set_value_with_priority(::ferroui_base::layout::Layoutable::min_width_property(), 80.0_f64, priority_40);
-    // Controls/FluentControls.xaml(195,68) Content (setter chosen at run time)
+    // Controls/FluentControls.xaml(193,68) Content (setter chosen at run time)
     let priority_41 = ::ferroui_base::data::BindingPriority::Template;
     let dynamic_resource_extension_5 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringManagedFileChooserCancelText"));
     let provided_26 = rt::provide_value(&context, rt::property_value(::ferroui_controls::ContentControl::content_property()), &dynamic_resource_extension_5, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
     let value_6: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_26);
     if value_6.is_some() {
-        rt::bind(button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_6.clone(), 195, 68)?;
+        rt::bind(button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_6.clone(), 193, 68)?;
     } else {
-        button_3.set_value_with_priority(::ferroui_controls::ContentControl::content_property(), rt::exact(value_6.clone(), "ContentControl.Content", 1, 195, 68)?, priority_41);
+        button_3.set_value_with_priority(::ferroui_controls::ContentControl::content_property(), rt::exact(value_6.clone(), "ContentControl.Content", 1, 193, 68)?, priority_41);
     }
-    rt::pop_parent_end_init(&context, &button_3, 195, 20)?;
-    rt::pop_parent_end_init(&context, &uniform_grid_0, 193, 18)?;
-    rt::pop_parent_end_init(&context, &dock_panel_4, 184, 16)?;
-    rt::pop_parent_end_init(&context, &dock_panel_3, 182, 14)?;
-    // Controls/FluentControls.xaml(200,14) Children
+    rt::pop_parent_end_init(&context, &button_3, 193, 20)?;
+    rt::pop_parent_end_init(&context, &uniform_grid_0, 191, 18)?;
+    rt::pop_parent_end_init(&context, &dock_panel_4, 182, 16)?;
+    rt::pop_parent_end_init(&context, &dock_panel_3, 180, 14)?;
+    // Controls/FluentControls.xaml(198,14) Children
     let children_collection_17 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(200,14) DockPanel
+    // Controls/FluentControls.xaml(198,14) DockPanel
     let dock_panel_6 = ::ferroui_controls::DockPanel::new();
     dock_panel_6.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_17, ::core::clone::Clone::clone(&dock_panel_6).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &dock_panel_6);
-    // Controls/FluentControls.xaml(200,14) IsSharedSizeScope
+    // Controls/FluentControls.xaml(198,14) IsSharedSizeScope
     let priority_42 = ::ferroui_base::data::BindingPriority::Template;
     dock_panel_6.set_value_with_priority(::ferroui_controls::Grid::is_shared_size_scope_property(), ::core::clone::Clone::clone(&true), priority_42);
-    // Controls/FluentControls.xaml(201,16) Children
+    // Controls/FluentControls.xaml(199,16) Children
     let children_collection_18 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_6.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(201,16) Grid
+    // Controls/FluentControls.xaml(199,16) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     grid_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_18, ::core::clone::Clone::clone(&grid_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &grid_0);
-    // Controls/FluentControls.xaml(201,16) Dock
+    // Controls/FluentControls.xaml(199,16) Dock
     let priority_43 = ::ferroui_base::data::BindingPriority::Template;
     grid_0.set_value_with_priority(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Top, priority_43);
-    // Controls/FluentControls.xaml(201,16) Margin
+    // Controls/FluentControls.xaml(199,16) Margin
     let priority_44 = ::ferroui_base::data::BindingPriority::Template;
     grid_0.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(15.0_f64, 5.0_f64, 0.0_f64, 0.0_f64), priority_44);
-    // Controls/FluentControls.xaml(201,16) HorizontalAlignment
+    // Controls/FluentControls.xaml(199,16) HorizontalAlignment
     let priority_45 = ::ferroui_base::data::BindingPriority::Template;
     grid_0.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch, priority_45);
-    // Controls/FluentControls.xaml(203,20) ColumnDefinitions
+    // Controls/FluentControls.xaml(201,20) ColumnDefinitions
     let column_definitions_collection_0 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(203,20) ColumnDefinition
+    // Controls/FluentControls.xaml(201,20) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(203,20) Width
+    // Controls/FluentControls.xaml(201,20) Width
     let priority_46 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_0.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(20.0_f64, ::ferroui_controls::GridUnitType::Pixel), priority_46);
-    // Controls/FluentControls.xaml(203,48) SharedSizeGroup
+    // Controls/FluentControls.xaml(201,48) SharedSizeGroup
     let priority_47 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_0.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("Icon")), priority_47);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_0, ::core::clone::Clone::clone(&column_definition_0));
-    // Controls/FluentControls.xaml(204,20) ColumnDefinitions
+    // Controls/FluentControls.xaml(202,20) ColumnDefinitions
     let column_definitions_collection_1 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(204,20) ColumnDefinition
+    // Controls/FluentControls.xaml(202,20) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(204,20) Width
+    // Controls/FluentControls.xaml(202,20) Width
     let priority_48 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_1.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(275.0_f64, ::ferroui_controls::GridUnitType::Pixel), priority_48);
-    // Controls/FluentControls.xaml(204,49) SharedSizeGroup
+    // Controls/FluentControls.xaml(202,49) SharedSizeGroup
     let priority_49 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_1.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("Name")), priority_49);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_1, ::core::clone::Clone::clone(&column_definition_1));
-    // Controls/FluentControls.xaml(205,20) ColumnDefinitions
+    // Controls/FluentControls.xaml(203,20) ColumnDefinitions
     let column_definitions_collection_2 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(205,20) ColumnDefinition
+    // Controls/FluentControls.xaml(203,20) ColumnDefinition
     let column_definition_2 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(205,20) Width
+    // Controls/FluentControls.xaml(203,20) Width
     let priority_50 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_2.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(16.0_f64, ::ferroui_controls::GridUnitType::Pixel), priority_50);
-    // Controls/FluentControls.xaml(205,48) SharedSizeGroup
+    // Controls/FluentControls.xaml(203,48) SharedSizeGroup
     let priority_51 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_2.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("Splitter")), priority_51);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_2, ::core::clone::Clone::clone(&column_definition_2));
-    // Controls/FluentControls.xaml(206,20) ColumnDefinitions
+    // Controls/FluentControls.xaml(204,20) ColumnDefinitions
     let column_definitions_collection_3 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(206,20) ColumnDefinition
+    // Controls/FluentControls.xaml(204,20) ColumnDefinition
     let column_definition_3 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(206,20) Width
+    // Controls/FluentControls.xaml(204,20) Width
     let priority_52 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_3.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(200.0_f64, ::ferroui_controls::GridUnitType::Pixel), priority_52);
-    // Controls/FluentControls.xaml(206,49) SharedSizeGroup
+    // Controls/FluentControls.xaml(204,49) SharedSizeGroup
     let priority_53 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_3.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("Modified")), priority_53);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_3, ::core::clone::Clone::clone(&column_definition_3));
-    // Controls/FluentControls.xaml(207,20) ColumnDefinitions
+    // Controls/FluentControls.xaml(205,20) ColumnDefinitions
     let column_definitions_collection_4 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(207,20) ColumnDefinition
+    // Controls/FluentControls.xaml(205,20) ColumnDefinition
     let column_definition_4 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(207,20) Width
+    // Controls/FluentControls.xaml(205,20) Width
     let priority_54 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_4.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(16.0_f64, ::ferroui_controls::GridUnitType::Pixel), priority_54);
-    // Controls/FluentControls.xaml(207,48) SharedSizeGroup
+    // Controls/FluentControls.xaml(205,48) SharedSizeGroup
     let priority_55 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_4.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("Splitter")), priority_55);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_4, ::core::clone::Clone::clone(&column_definition_4));
-    // Controls/FluentControls.xaml(208,20) ColumnDefinitions
+    // Controls/FluentControls.xaml(206,20) ColumnDefinitions
     let column_definitions_collection_5 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(208,20) ColumnDefinition
+    // Controls/FluentControls.xaml(206,20) ColumnDefinition
     let column_definition_5 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(208,20) Width
+    // Controls/FluentControls.xaml(206,20) Width
     let priority_56 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_5.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(150.0_f64, ::ferroui_controls::GridUnitType::Pixel), priority_56);
-    // Controls/FluentControls.xaml(208,49) SharedSizeGroup
+    // Controls/FluentControls.xaml(206,49) SharedSizeGroup
     let priority_57 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_5.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("Type")), priority_57);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_5, ::core::clone::Clone::clone(&column_definition_5));
-    // Controls/FluentControls.xaml(209,20) ColumnDefinitions
+    // Controls/FluentControls.xaml(207,20) ColumnDefinitions
     let column_definitions_collection_6 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(209,20) ColumnDefinition
+    // Controls/FluentControls.xaml(207,20) ColumnDefinition
     let column_definition_6 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(209,20) Width
+    // Controls/FluentControls.xaml(207,20) Width
     let priority_58 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_6.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(16.0_f64, ::ferroui_controls::GridUnitType::Pixel), priority_58);
-    // Controls/FluentControls.xaml(209,48) SharedSizeGroup
+    // Controls/FluentControls.xaml(207,48) SharedSizeGroup
     let priority_59 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_6.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("Splitter")), priority_59);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_6, ::core::clone::Clone::clone(&column_definition_6));
-    // Controls/FluentControls.xaml(210,20) ColumnDefinitions
+    // Controls/FluentControls.xaml(208,20) ColumnDefinitions
     let column_definitions_collection_7 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(210,20) ColumnDefinition
+    // Controls/FluentControls.xaml(208,20) ColumnDefinition
     let column_definition_7 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(210,20) Width
+    // Controls/FluentControls.xaml(208,20) Width
     let priority_60 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_7.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(200.0_f64, ::ferroui_controls::GridUnitType::Pixel), priority_60);
-    // Controls/FluentControls.xaml(210,49) SharedSizeGroup
+    // Controls/FluentControls.xaml(208,49) SharedSizeGroup
     let priority_61 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_7.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("Size")), priority_61);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_7, ::core::clone::Clone::clone(&column_definition_7));
-    // Controls/FluentControls.xaml(211,20) ColumnDefinitions
+    // Controls/FluentControls.xaml(209,20) ColumnDefinitions
     let column_definitions_collection_8 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(211,20) ColumnDefinition
+    // Controls/FluentControls.xaml(209,20) ColumnDefinition
     let column_definition_8 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(211,20) Width
+    // Controls/FluentControls.xaml(209,20) Width
     let priority_62 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_8.set_value_with_priority(::ferroui_controls::ColumnDefinition::width_property(), ::ferroui_controls::GridLength::__markup_new_2(16.0_f64, ::ferroui_controls::GridUnitType::Pixel), priority_62);
-    // Controls/FluentControls.xaml(211,48) SharedSizeGroup
+    // Controls/FluentControls.xaml(209,48) SharedSizeGroup
     let priority_63 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_8.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("Splitter")), priority_63);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_8, ::core::clone::Clone::clone(&column_definition_8));
-    // Controls/FluentControls.xaml(214,20) Styles
+    // Controls/FluentControls.xaml(212,20) Styles
     let styles_collection_0 = ::ferroui_base::StyledElement::__markup_get_Styles(grid_0.upcast_ref::<::ferroui_base::StyledElement>());
-    // Controls/FluentControls.xaml(214,20) Style
+    // Controls/FluentControls.xaml(212,20) Style
     let style_0 = ::ferroui_base::styling::Style::new();
     context.push_parent(rt::to_value(style_0.clone()));
-    // Controls/FluentControls.xaml(214,20) Selector
+    // Controls/FluentControls.xaml(212,20) Selector
     let selector_0 = ::ferroui_base::styling::Selectors::of_type_identity(::core::option::Option::None, <::ferroui_controls::GridSplitter as ::ferroui_base::ObjectType>::IDENTITY);
     ::ferroui_base::styling::Style::__markup_set_Selector(&style_0, ::core::option::Option::Some(selector_0.clone()));
-    // Controls/FluentControls.xaml(215,22) Content
-    // Controls/FluentControls.xaml(215,51) Value
+    // Controls/FluentControls.xaml(213,22) Content
+    // Controls/FluentControls.xaml(213,51) Value
     rt::add_dynamic_resource_setter_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), "SystemControlHighlightAltBaseMediumLowBrush");
-    // Controls/FluentControls.xaml(216,22) Content
+    // Controls/FluentControls.xaml(214,22) Content
     let setter_1 = rt::new_setter(rt::property(::ferroui_controls::primitives::TemplatedControl::template_property()));
-    // Controls/FluentControls.xaml(217,24) Value
+    // Controls/FluentControls.xaml(215,24) Value
     let control_template_0 = ::ferroui_markup_xaml::templates::ControlTemplate::__markup_new_0();
-    // Controls/FluentControls.xaml(218,26) Content
-    let deferred_1 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_fluentcontrols_xaml_deferred_398, 218, 26)?;
+    // Controls/FluentControls.xaml(216,26) Content
+    let deferred_1 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_fluentcontrols_xaml_deferred_398, 216, 26)?;
     ::ferroui_markup_xaml::templates::ControlTemplate::__markup_set_Content(&control_template_0, rt::to_object(::core::clone::Clone::clone(&deferred_1)));
     rt::add_setter_value(style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_1, rt::to_object(::core::clone::Clone::clone(&control_template_0)));
     context.pop_parent();
-    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 214, 20)?), 214, 20)?;
-    // Controls/FluentControls.xaml(225,18) Children
+    rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 212, 20)?), 212, 20)?;
+    // Controls/FluentControls.xaml(223,18) Children
     let children_collection_19 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(225,18) TextBlock
+    // Controls/FluentControls.xaml(223,18) TextBlock
     let text_block_0 = ::ferroui_controls::TextBlock::new();
     text_block_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_19, ::core::clone::Clone::clone(&text_block_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &text_block_0);
-    // Controls/FluentControls.xaml(225,18) Column
+    // Controls/FluentControls.xaml(223,18) Column
     let priority_64 = ::ferroui_base::data::BindingPriority::Template;
     text_block_0.set_value_with_priority(::ferroui_controls::Grid::column_property(), 1_i32, priority_64);
-    // Controls/FluentControls.xaml(225,44) Text
-    rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), "StringManagedFileChooserNameColumn", 225, 44)?;
-    rt::pop_parent_end_init(&context, &text_block_0, 225, 18)?;
-    // Controls/FluentControls.xaml(226,18) Children
+    // Controls/FluentControls.xaml(223,44) Text
+    rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), "StringManagedFileChooserNameColumn", 223, 44)?;
+    rt::pop_parent_end_init(&context, &text_block_0, 223, 18)?;
+    // Controls/FluentControls.xaml(224,18) Children
     let children_collection_20 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(226,18) GridSplitter
+    // Controls/FluentControls.xaml(224,18) GridSplitter
     let grid_splitter_0 = ::ferroui_controls::GridSplitter::new();
     grid_splitter_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_20, ::core::clone::Clone::clone(&grid_splitter_0).upcast::<::ferroui_controls::Control>());
-    // Controls/FluentControls.xaml(226,18) Column
+    // Controls/FluentControls.xaml(224,18) Column
     let priority_65 = ::ferroui_base::data::BindingPriority::Template;
     grid_splitter_0.set_value_with_priority(::ferroui_controls::Grid::column_property(), 2_i32, priority_65);
-    rt::end_init(&grid_splitter_0, 226, 18)?;
-    // Controls/FluentControls.xaml(227,18) Children
+    rt::end_init(&grid_splitter_0, 224, 18)?;
+    // Controls/FluentControls.xaml(225,18) Children
     let children_collection_21 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(227,18) TextBlock
+    // Controls/FluentControls.xaml(225,18) TextBlock
     let text_block_1 = ::ferroui_controls::TextBlock::new();
     text_block_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_21, ::core::clone::Clone::clone(&text_block_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &text_block_1);
-    // Controls/FluentControls.xaml(227,18) Column
+    // Controls/FluentControls.xaml(225,18) Column
     let priority_66 = ::ferroui_base::data::BindingPriority::Template;
     text_block_1.set_value_with_priority(::ferroui_controls::Grid::column_property(), 3_i32, priority_66);
-    // Controls/FluentControls.xaml(227,44) Text
-    rt::bind_dynamic_resource(&context, text_block_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), "StringManagedFileChooserDateModifiedColumn", 227, 44)?;
-    rt::pop_parent_end_init(&context, &text_block_1, 227, 18)?;
-    // Controls/FluentControls.xaml(228,18) Children
+    // Controls/FluentControls.xaml(225,44) Text
+    rt::bind_dynamic_resource(&context, text_block_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), "StringManagedFileChooserDateModifiedColumn", 225, 44)?;
+    rt::pop_parent_end_init(&context, &text_block_1, 225, 18)?;
+    // Controls/FluentControls.xaml(226,18) Children
     let children_collection_22 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(228,18) GridSplitter
+    // Controls/FluentControls.xaml(226,18) GridSplitter
     let grid_splitter_1 = ::ferroui_controls::GridSplitter::new();
     grid_splitter_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_22, ::core::clone::Clone::clone(&grid_splitter_1).upcast::<::ferroui_controls::Control>());
-    // Controls/FluentControls.xaml(228,18) Column
+    // Controls/FluentControls.xaml(226,18) Column
     let priority_67 = ::ferroui_base::data::BindingPriority::Template;
     grid_splitter_1.set_value_with_priority(::ferroui_controls::Grid::column_property(), 4_i32, priority_67);
-    rt::end_init(&grid_splitter_1, 228, 18)?;
-    // Controls/FluentControls.xaml(229,18) Children
+    rt::end_init(&grid_splitter_1, 226, 18)?;
+    // Controls/FluentControls.xaml(227,18) Children
     let children_collection_23 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(229,18) TextBlock
+    // Controls/FluentControls.xaml(227,18) TextBlock
     let text_block_2 = ::ferroui_controls::TextBlock::new();
     text_block_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_23, ::core::clone::Clone::clone(&text_block_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &text_block_2);
-    // Controls/FluentControls.xaml(229,18) Column
+    // Controls/FluentControls.xaml(227,18) Column
     let priority_68 = ::ferroui_base::data::BindingPriority::Template;
     text_block_2.set_value_with_priority(::ferroui_controls::Grid::column_property(), 5_i32, priority_68);
-    // Controls/FluentControls.xaml(229,44) Text
-    rt::bind_dynamic_resource(&context, text_block_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), "StringManagedFileChooserTypeColumn", 229, 44)?;
-    rt::pop_parent_end_init(&context, &text_block_2, 229, 18)?;
-    // Controls/FluentControls.xaml(230,18) Children
+    // Controls/FluentControls.xaml(227,44) Text
+    rt::bind_dynamic_resource(&context, text_block_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), "StringManagedFileChooserTypeColumn", 227, 44)?;
+    rt::pop_parent_end_init(&context, &text_block_2, 227, 18)?;
+    // Controls/FluentControls.xaml(228,18) Children
     let children_collection_24 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(230,18) GridSplitter
+    // Controls/FluentControls.xaml(228,18) GridSplitter
     let grid_splitter_2 = ::ferroui_controls::GridSplitter::new();
     grid_splitter_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_24, ::core::clone::Clone::clone(&grid_splitter_2).upcast::<::ferroui_controls::Control>());
-    // Controls/FluentControls.xaml(230,18) Column
+    // Controls/FluentControls.xaml(228,18) Column
     let priority_69 = ::ferroui_base::data::BindingPriority::Template;
     grid_splitter_2.set_value_with_priority(::ferroui_controls::Grid::column_property(), 6_i32, priority_69);
-    rt::end_init(&grid_splitter_2, 230, 18)?;
-    // Controls/FluentControls.xaml(231,18) Children
+    rt::end_init(&grid_splitter_2, 228, 18)?;
+    // Controls/FluentControls.xaml(229,18) Children
     let children_collection_25 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(231,18) TextBlock
+    // Controls/FluentControls.xaml(229,18) TextBlock
     let text_block_3 = ::ferroui_controls::TextBlock::new();
     text_block_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_25, ::core::clone::Clone::clone(&text_block_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &text_block_3);
-    // Controls/FluentControls.xaml(231,18) Column
+    // Controls/FluentControls.xaml(229,18) Column
     let priority_70 = ::ferroui_base::data::BindingPriority::Template;
     text_block_3.set_value_with_priority(::ferroui_controls::Grid::column_property(), 7_i32, priority_70);
-    // Controls/FluentControls.xaml(231,44) Text
-    rt::bind_dynamic_resource(&context, text_block_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), "StringManagedFileChooserSizeColumn", 231, 44)?;
-    rt::pop_parent_end_init(&context, &text_block_3, 231, 18)?;
-    // Controls/FluentControls.xaml(232,18) Children
+    // Controls/FluentControls.xaml(229,44) Text
+    rt::bind_dynamic_resource(&context, text_block_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), "StringManagedFileChooserSizeColumn", 229, 44)?;
+    rt::pop_parent_end_init(&context, &text_block_3, 229, 18)?;
+    // Controls/FluentControls.xaml(230,18) Children
     let children_collection_26 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(232,18) GridSplitter
+    // Controls/FluentControls.xaml(230,18) GridSplitter
     let grid_splitter_3 = ::ferroui_controls::GridSplitter::new();
     grid_splitter_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_26, ::core::clone::Clone::clone(&grid_splitter_3).upcast::<::ferroui_controls::Control>());
-    // Controls/FluentControls.xaml(232,18) Column
+    // Controls/FluentControls.xaml(230,18) Column
     let priority_71 = ::ferroui_base::data::BindingPriority::Template;
     grid_splitter_3.set_value_with_priority(::ferroui_controls::Grid::column_property(), 8_i32, priority_71);
-    rt::end_init(&grid_splitter_3, 232, 18)?;
-    rt::pop_parent_end_init(&context, &grid_0, 201, 16)?;
-    // Controls/FluentControls.xaml(234,16) Children
+    rt::end_init(&grid_splitter_3, 230, 18)?;
+    rt::pop_parent_end_init(&context, &grid_0, 199, 16)?;
+    // Controls/FluentControls.xaml(232,16) Children
     let children_collection_27 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_6.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(234,16) ListBox
+    // Controls/FluentControls.xaml(232,16) ListBox
     let list_box_1 = ::ferroui_controls::ListBox::new();
     list_box_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_27, ::core::clone::Clone::clone(&list_box_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &list_box_1);
-    // Controls/FluentControls.xaml(234,24) Name
-    rt::name_element(name_scope.as_ref(), &list_box_1, &list_box_1, "PART_Files", 234, 24)?;
-    // Controls/FluentControls.xaml(235,19) ItemsSource
+    // Controls/FluentControls.xaml(232,24) Name
+    rt::name_element(name_scope.as_ref(), &list_box_1, &list_box_1, "PART_Files", 232, 24)?;
+    // Controls/FluentControls.xaml(233,19) ItemsSource
     let path_18 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_Items, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "Items", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Items", ::core::option::Option::None, false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_Items, ::core::option::Option::None) } };
         builder.build()
     };
-    rt::bind_compiled_binding(&context, list_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), path_18.clone(), 235, 19)?;
-    // Controls/FluentControls.xaml(234,16) Margin
+    rt::bind_compiled_binding(&context, list_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), path_18.clone(), 233, 19)?;
+    // Controls/FluentControls.xaml(232,16) Margin
     let priority_72 = ::ferroui_base::data::BindingPriority::Template;
     list_box_1.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 5.0_f64, 0.0_f64, 5.0_f64), priority_72);
-    // Controls/FluentControls.xaml(237,19) SelectionMode
+    // Controls/FluentControls.xaml(235,19) SelectionMode
     let path_19 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectionMode, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "SelectionMode", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "SelectionMode", ::core::option::Option::Some(rt::markup_handle(<::ferroui_controls::SelectionMode as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectionMode, ::core::option::Option::None) } };
         builder.build()
     };
-    rt::bind_compiled_binding(&context, list_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selection_mode_property(), path_19.clone(), 237, 19)?;
-    // Controls/FluentControls.xaml(238,19) SelectedItems
+    rt::bind_compiled_binding(&context, list_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selection_mode_property(), path_19.clone(), 235, 19)?;
+    // Controls/FluentControls.xaml(236,19) SelectedItems
     let path_20 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectedItems, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "SelectedItems", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "SelectedItems", ::core::option::Option::None, false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectedItems, ::core::option::Option::None) } };
         builder.build()
     };
-    rt::bind_compiled_binding(&context, list_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selected_items_property(), path_20.clone(), 238, 19)?;
-    // Controls/FluentControls.xaml(234,16) Background
+    rt::bind_compiled_binding(&context, list_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selected_items_property(), path_20.clone(), 236, 19)?;
+    // Controls/FluentControls.xaml(232,16) Background
     let priority_73 = ::ferroui_base::data::BindingPriority::Template;
     list_box_1.set_value_with_priority(::ferroui_controls::primitives::TemplatedControl::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>), priority_73);
-    // Controls/FluentControls.xaml(234,16) HorizontalScrollBarVisibility
+    // Controls/FluentControls.xaml(232,16) HorizontalScrollBarVisibility
     let priority_74 = ::ferroui_base::data::BindingPriority::Template;
     list_box_1.set_value_with_priority(::ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility_property(), ::ferroui_controls::primitives::ScrollBarVisibility::Disabled, priority_74);
-    // Controls/FluentControls.xaml(242,20) ItemTemplate
+    // Controls/FluentControls.xaml(240,20) ItemTemplate
     let data_template_1 = ::ferroui_markup_xaml::templates::DataTemplate::__markup_new_0();
     context.push_parent(rt::to_value(data_template_1.clone()));
-    // Controls/FluentControls.xaml(242,20) DataType
+    // Controls/FluentControls.xaml(240,20) DataType
     ::ferroui_markup_xaml::templates::DataTemplate::__markup_set_DataType(&data_template_1, ::core::option::Option::Some(rt::markup_handle(<::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)));
-    // Controls/FluentControls.xaml(243,22) Content
-    let deferred_2 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_fluentcontrols_xaml_deferred_399, 243, 22)?;
+    // Controls/FluentControls.xaml(241,22) Content
+    let deferred_2 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_fluentcontrols_xaml_deferred_399, 241, 22)?;
     ::ferroui_markup_xaml::templates::DataTemplate::__markup_set_Content(&data_template_1, rt::to_object(::core::clone::Clone::clone(&deferred_2)));
     context.pop_parent();
     let priority_75 = ::ferroui_base::data::BindingPriority::Template;
     list_box_1.set_value_with_priority(::ferroui_controls::ItemsControl::item_template_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&data_template_1) as ::std::rc::Rc<dyn ::ferroui_controls::templates::IDataTemplate>), priority_75);
-    rt::pop_parent_end_init(&context, &list_box_1, 234, 16)?;
-    rt::pop_parent_end_init(&context, &dock_panel_6, 200, 14)?;
-    rt::pop_parent_end_init(&context, &dock_panel_0, 149, 12)?;
-    rt::pop_parent_end_init(&context, &border_0, 144, 10)?;
+    rt::pop_parent_end_init(&context, &list_box_1, 232, 16)?;
+    rt::pop_parent_end_init(&context, &dock_panel_6, 198, 14)?;
+    rt::pop_parent_end_init(&context, &dock_panel_0, 147, 12)?;
+    rt::pop_parent_end_init(&context, &border_0, 142, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(154,20)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(152,20)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_397(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_8 });
-    // Controls/FluentControls.xaml(154,20) StackPanel
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    // Controls/FluentControls.xaml(152,20) StackPanel
     let stack_panel_0 = ::ferroui_controls::StackPanel::new();
     rt::set_intermediate_root(&context, &stack_panel_0);
     stack_panel_0.begin_init();
     rt::push_parent(&context, &stack_panel_0);
-    // Controls/FluentControls.xaml(154,20) Spacing
+    // Controls/FluentControls.xaml(152,20) Spacing
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     stack_panel_0.set_value_with_priority(::ferroui_controls::StackPanel::spacing_property(), 4.0_f64, priority_0);
-    // Controls/FluentControls.xaml(154,20) Orientation
+    // Controls/FluentControls.xaml(152,20) Orientation
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     stack_panel_0.set_value_with_priority(::ferroui_controls::StackPanel::orientation_property(), ::ferroui_base::layout::Orientation::Horizontal, priority_1);
-    // Controls/FluentControls.xaml(154,20) Background
+    // Controls/FluentControls.xaml(152,20) Background
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     stack_panel_0.set_value_with_priority(::ferroui_controls::Panel::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>), priority_2);
-    // Controls/FluentControls.xaml(155,22) Children
+    // Controls/FluentControls.xaml(153,22) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(155,22) Image
+    // Controls/FluentControls.xaml(153,22) Image
     let image_0 = ::ferroui_controls::Image::new();
     image_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&image_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &image_0);
-    // Controls/FluentControls.xaml(155,22) Width
+    // Controls/FluentControls.xaml(153,22) Width
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
     image_0.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 16.0_f64, priority_3);
-    // Controls/FluentControls.xaml(155,22) Height
+    // Controls/FluentControls.xaml(153,22) Height
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
     image_0.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 16.0_f64, priority_4);
-    // Controls/FluentControls.xaml(157,26) Source
-    // Controls/FluentControls.xaml(157,26) DrawingImage
+    // Controls/FluentControls.xaml(155,26) Source
+    // Controls/FluentControls.xaml(155,26) DrawingImage
     let drawing_image_0 = ::ferroui_base::media::DrawingImage::new();
     context.push_parent(rt::to_value(drawing_image_0.clone()));
-    // Controls/FluentControls.xaml(157,39) Drawing
+    // Controls/FluentControls.xaml(155,39) Drawing
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "IconKey", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "IconKey", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None) } };
@@ -41782,177 +41725,177 @@ fn build_controls_fluentcontrols_xaml_deferred_397(
     };
     let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
     context.push_parent(rt::to_value(compiled_binding_extension_0.clone()));
-    // Controls/FluentControls.xaml(157,39) Converter
+    // Controls/FluentControls.xaml(155,39) Converter
     let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("Icons"));
-    let provided_0 = rt::provide_value_invoked(&context, rt::compiled_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 157, 39)?;
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 157, 39)?, rt::exact(rt::cast_checked(provided_0, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 157, 39)?, "FerroUI.Data.CompiledBinding.set_Converter", 0, 157, 39)?);
+    let provided_0 = rt::provide_value_invoked(&context, rt::compiled_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 155, 39)?;
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 155, 39)?, rt::exact(rt::cast_checked(provided_0, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 155, 39)?, "FerroUI.Data.CompiledBinding.set_Converter", 0, 155, 39)?);
     context.pop_parent();
     context.set_target_property(rt::property_value(::ferroui_base::media::DrawingImage::drawing_property()));
     let provided_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
-    rt::bind(drawing_image_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::DrawingImage::drawing_property(), provided_1, 157, 39)?;
+    rt::bind(drawing_image_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::DrawingImage::drawing_property(), provided_1, 155, 39)?;
     context.pop_parent();
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
-    image_0.set_value_with_priority(::ferroui_controls::Image::source_property(), rt::cast(drawing_image_0.clone(), 157, 39)?, priority_5);
-    rt::pop_parent_end_init(&context, &image_0, 155, 22)?;
-    // Controls/FluentControls.xaml(160,22) Children
+    image_0.set_value_with_priority(::ferroui_controls::Image::source_property(), rt::cast(drawing_image_0.clone(), 155, 39)?, priority_5);
+    rt::pop_parent_end_init(&context, &image_0, 153, 22)?;
+    // Controls/FluentControls.xaml(158,22) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(160,22) TextBlock
+    // Controls/FluentControls.xaml(158,22) TextBlock
     let text_block_0 = ::ferroui_controls::TextBlock::new();
     text_block_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&text_block_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &text_block_0);
-    // Controls/FluentControls.xaml(160,32) Text
+    // Controls/FluentControls.xaml(158,32) Text
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_DisplayName, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_DisplayName)); let probe = &&probe; match probe.typed_path_element(&builder, false, "DisplayName", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "DisplayName", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_DisplayName, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_DisplayName)) } };
         builder.build()
     };
-    rt::bind_compiled_binding(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_1.clone(), 160, 32)?;
-    rt::pop_parent_end_init(&context, &text_block_0, 160, 22)?;
-    rt::pop_parent_end_init(&context, &stack_panel_0, 154, 20)?;
+    rt::bind_compiled_binding(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_1.clone(), 158, 32)?;
+    rt::pop_parent_end_init(&context, &text_block_0, 158, 22)?;
+    rt::pop_parent_end_init(&context, &stack_panel_0, 152, 20)?;
     ::core::result::Result::Ok(rt::to_value(stack_panel_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(218,26)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(216,26)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_398(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_8 });
-    // Controls/FluentControls.xaml(218,26) Border
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    // Controls/FluentControls.xaml(216,26) Border
     let border_0 = ::ferroui_controls::Border::new();
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
-    // Controls/FluentControls.xaml(218,26) VerticalAlignment
+    // Controls/FluentControls.xaml(216,26) VerticalAlignment
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch, priority_0);
-    // Controls/FluentControls.xaml(218,26) BorderThickness
+    // Controls/FluentControls.xaml(216,26) BorderThickness
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_controls::Border::border_thickness_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64), priority_1);
-    // Controls/FluentControls.xaml(218,26) Background
+    // Controls/FluentControls.xaml(216,26) Background
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_controls::Border::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777216_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>), priority_2);
-    // Controls/FluentControls.xaml(219,28) Child
-    // Controls/FluentControls.xaml(219,28) Rectangle
+    // Controls/FluentControls.xaml(217,28) Child
+    // Controls/FluentControls.xaml(217,28) Rectangle
     let rectangle_0 = ::ferroui_controls::shapes::Rectangle::new();
     rectangle_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&rectangle_0).upcast::<::ferroui_controls::Control>()));
-    // Controls/FluentControls.xaml(219,28) Width
+    // Controls/FluentControls.xaml(217,28) Width
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
     rectangle_0.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 1.0_f64, priority_3);
-    // Controls/FluentControls.xaml(219,28) VerticalAlignment
+    // Controls/FluentControls.xaml(217,28) VerticalAlignment
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
     rectangle_0.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch, priority_4);
-    // Controls/FluentControls.xaml(219,76) Fill
-    rt::bind_template_binding(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 219, 76)?;
-    rt::end_init(&rectangle_0, 219, 28)?;
-    rt::end_init(&border_0, 218, 26)?;
+    // Controls/FluentControls.xaml(217,76) Fill
+    rt::bind_template_binding(rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 217, 76)?;
+    rt::end_init(&rectangle_0, 217, 28)?;
+    rt::end_init(&border_0, 216, 26)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(243,22)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(241,22)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_399(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_8 });
-    // Controls/FluentControls.xaml(243,22) Grid
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    // Controls/FluentControls.xaml(241,22) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     rt::set_intermediate_root(&context, &grid_0);
     grid_0.begin_init();
     rt::push_parent(&context, &grid_0);
-    // Controls/FluentControls.xaml(243,22) Background
+    // Controls/FluentControls.xaml(241,22) Background
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     grid_0.set_value_with_priority(::ferroui_controls::Panel::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>), priority_0);
-    // Controls/FluentControls.xaml(245,26) ColumnDefinitions
+    // Controls/FluentControls.xaml(243,26) ColumnDefinitions
     let column_definitions_collection_0 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(245,26) ColumnDefinition
+    // Controls/FluentControls.xaml(243,26) ColumnDefinition
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(245,43) SharedSizeGroup
+    // Controls/FluentControls.xaml(243,43) SharedSizeGroup
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_0.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("Icon")), priority_1);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_0, ::core::clone::Clone::clone(&column_definition_0));
-    // Controls/FluentControls.xaml(246,26) ColumnDefinitions
+    // Controls/FluentControls.xaml(244,26) ColumnDefinitions
     let column_definitions_collection_1 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(246,26) ColumnDefinition
+    // Controls/FluentControls.xaml(244,26) ColumnDefinition
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(246,43) SharedSizeGroup
+    // Controls/FluentControls.xaml(244,43) SharedSizeGroup
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_1.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("Name")), priority_2);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_1, ::core::clone::Clone::clone(&column_definition_1));
-    // Controls/FluentControls.xaml(247,26) ColumnDefinitions
+    // Controls/FluentControls.xaml(245,26) ColumnDefinitions
     let column_definitions_collection_2 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(247,26) ColumnDefinition
+    // Controls/FluentControls.xaml(245,26) ColumnDefinition
     let column_definition_2 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(247,43) SharedSizeGroup
+    // Controls/FluentControls.xaml(245,43) SharedSizeGroup
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_2.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("Splitter")), priority_3);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_2, ::core::clone::Clone::clone(&column_definition_2));
-    // Controls/FluentControls.xaml(248,26) ColumnDefinitions
+    // Controls/FluentControls.xaml(246,26) ColumnDefinitions
     let column_definitions_collection_3 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(248,26) ColumnDefinition
+    // Controls/FluentControls.xaml(246,26) ColumnDefinition
     let column_definition_3 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(248,43) SharedSizeGroup
+    // Controls/FluentControls.xaml(246,43) SharedSizeGroup
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_3.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("Modified")), priority_4);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_3, ::core::clone::Clone::clone(&column_definition_3));
-    // Controls/FluentControls.xaml(249,26) ColumnDefinitions
+    // Controls/FluentControls.xaml(247,26) ColumnDefinitions
     let column_definitions_collection_4 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(249,26) ColumnDefinition
+    // Controls/FluentControls.xaml(247,26) ColumnDefinition
     let column_definition_4 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(249,43) SharedSizeGroup
+    // Controls/FluentControls.xaml(247,43) SharedSizeGroup
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_4.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("Splitter")), priority_5);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_4, ::core::clone::Clone::clone(&column_definition_4));
-    // Controls/FluentControls.xaml(250,26) ColumnDefinitions
+    // Controls/FluentControls.xaml(248,26) ColumnDefinitions
     let column_definitions_collection_5 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(250,26) ColumnDefinition
+    // Controls/FluentControls.xaml(248,26) ColumnDefinition
     let column_definition_5 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(250,43) SharedSizeGroup
+    // Controls/FluentControls.xaml(248,43) SharedSizeGroup
     let priority_6 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_5.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("Type")), priority_6);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_5, ::core::clone::Clone::clone(&column_definition_5));
-    // Controls/FluentControls.xaml(251,26) ColumnDefinitions
+    // Controls/FluentControls.xaml(249,26) ColumnDefinitions
     let column_definitions_collection_6 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(251,26) ColumnDefinition
+    // Controls/FluentControls.xaml(249,26) ColumnDefinition
     let column_definition_6 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(251,43) SharedSizeGroup
+    // Controls/FluentControls.xaml(249,43) SharedSizeGroup
     let priority_7 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_6.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("Splitter")), priority_7);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_6, ::core::clone::Clone::clone(&column_definition_6));
-    // Controls/FluentControls.xaml(252,26) ColumnDefinitions
+    // Controls/FluentControls.xaml(250,26) ColumnDefinitions
     let column_definitions_collection_7 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(252,26) ColumnDefinition
+    // Controls/FluentControls.xaml(250,26) ColumnDefinition
     let column_definition_7 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(252,43) SharedSizeGroup
+    // Controls/FluentControls.xaml(250,43) SharedSizeGroup
     let priority_8 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_7.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("Size")), priority_8);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_7, ::core::clone::Clone::clone(&column_definition_7));
-    // Controls/FluentControls.xaml(253,26) ColumnDefinitions
+    // Controls/FluentControls.xaml(251,26) ColumnDefinitions
     let column_definitions_collection_8 = ::ferroui_controls::Grid::__markup_get_ColumnDefinitions(&grid_0);
-    // Controls/FluentControls.xaml(253,26) ColumnDefinition
+    // Controls/FluentControls.xaml(251,26) ColumnDefinition
     let column_definition_8 = ::ferroui_controls::ColumnDefinition::new();
-    // Controls/FluentControls.xaml(253,43) SharedSizeGroup
+    // Controls/FluentControls.xaml(251,43) SharedSizeGroup
     let priority_9 = ::ferroui_base::data::BindingPriority::Template;
     column_definition_8.set_value_with_priority(::ferroui_controls::DefinitionBase::shared_size_group_property(), ::core::option::Option::Some(::std::string::String::from("Splitter")), priority_9);
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_8, ::core::clone::Clone::clone(&column_definition_8));
-    // Controls/FluentControls.xaml(255,24) Children
+    // Controls/FluentControls.xaml(253,24) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(255,24) Image
+    // Controls/FluentControls.xaml(253,24) Image
     let image_0 = ::ferroui_controls::Image::new();
     image_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&image_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &image_0);
-    // Controls/FluentControls.xaml(255,24) Width
+    // Controls/FluentControls.xaml(253,24) Width
     let priority_10 = ::ferroui_base::data::BindingPriority::Template;
     image_0.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 16.0_f64, priority_10);
-    // Controls/FluentControls.xaml(255,24) Height
+    // Controls/FluentControls.xaml(253,24) Height
     let priority_11 = ::ferroui_base::data::BindingPriority::Template;
     image_0.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 16.0_f64, priority_11);
-    // Controls/FluentControls.xaml(257,28) Source
-    // Controls/FluentControls.xaml(257,28) DrawingImage
+    // Controls/FluentControls.xaml(255,28) Source
+    // Controls/FluentControls.xaml(255,28) DrawingImage
     let drawing_image_0 = ::ferroui_base::media::DrawingImage::new();
     context.push_parent(rt::to_value(drawing_image_0.clone()));
-    // Controls/FluentControls.xaml(257,41) Drawing
+    // Controls/FluentControls.xaml(255,41) Drawing
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "IconKey", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "IconKey", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None) } };
@@ -41960,399 +41903,399 @@ fn build_controls_fluentcontrols_xaml_deferred_399(
     };
     let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
     context.push_parent(rt::to_value(compiled_binding_extension_0.clone()));
-    // Controls/FluentControls.xaml(257,41) Converter
+    // Controls/FluentControls.xaml(255,41) Converter
     let static_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_new_1(rt::string_object("Icons"));
-    let provided_0 = rt::provide_value_invoked(&context, rt::compiled_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 257, 41)?;
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 257, 41)?, rt::exact(rt::cast_checked(provided_0, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 257, 41)?, "FerroUI.Data.CompiledBinding.set_Converter", 0, 257, 41)?);
+    let provided_0 = rt::provide_value_invoked(&context, rt::compiled_binding_converter_property(), &static_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::StaticResourceExtension::__markup_ProvideValue_0, 255, 41)?;
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 255, 41)?, rt::exact(rt::cast_checked(provided_0, rt::markup_handle(<dyn ::ferroui_base::data::converters::IValueConverter as ::ferroui_base::metadata::MarkupTyped>::MARKUP), "FerroUI.Data.Converters.IValueConverter", 255, 41)?, "FerroUI.Data.CompiledBinding.set_Converter", 0, 255, 41)?);
     context.pop_parent();
     context.set_target_property(rt::property_value(::ferroui_base::media::DrawingImage::drawing_property()));
     let provided_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
-    rt::bind(drawing_image_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::DrawingImage::drawing_property(), provided_1, 257, 41)?;
+    rt::bind(drawing_image_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::media::DrawingImage::drawing_property(), provided_1, 255, 41)?;
     context.pop_parent();
     let priority_12 = ::ferroui_base::data::BindingPriority::Template;
-    image_0.set_value_with_priority(::ferroui_controls::Image::source_property(), rt::cast(drawing_image_0.clone(), 257, 41)?, priority_12);
-    rt::pop_parent_end_init(&context, &image_0, 255, 24)?;
-    // Controls/FluentControls.xaml(260,24) Children
+    image_0.set_value_with_priority(::ferroui_controls::Image::source_property(), rt::cast(drawing_image_0.clone(), 255, 41)?, priority_12);
+    rt::pop_parent_end_init(&context, &image_0, 253, 24)?;
+    // Controls/FluentControls.xaml(258,24) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(260,24) TextBlock
+    // Controls/FluentControls.xaml(258,24) TextBlock
     let text_block_0 = ::ferroui_controls::TextBlock::new();
     text_block_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&text_block_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &text_block_0);
-    // Controls/FluentControls.xaml(260,24) Column
+    // Controls/FluentControls.xaml(258,24) Column
     let priority_13 = ::ferroui_base::data::BindingPriority::Template;
     text_block_0.set_value_with_priority(::ferroui_controls::Grid::column_property(), 1_i32, priority_13);
-    // Controls/FluentControls.xaml(260,50) Text
+    // Controls/FluentControls.xaml(258,50) Text
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_DisplayName, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_DisplayName)); let probe = &&probe; match probe.typed_path_element(&builder, false, "DisplayName", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "DisplayName", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_DisplayName, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_DisplayName)) } };
         builder.build()
     };
-    rt::bind_compiled_binding(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_1.clone(), 260, 50)?;
-    rt::pop_parent_end_init(&context, &text_block_0, 260, 24)?;
-    // Controls/FluentControls.xaml(261,24) Children
+    rt::bind_compiled_binding(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_1.clone(), 258, 50)?;
+    rt::pop_parent_end_init(&context, &text_block_0, 258, 24)?;
+    // Controls/FluentControls.xaml(259,24) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(261,24) TextBlock
+    // Controls/FluentControls.xaml(259,24) TextBlock
     let text_block_1 = ::ferroui_controls::TextBlock::new();
     text_block_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&text_block_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &text_block_1);
-    // Controls/FluentControls.xaml(261,24) Column
+    // Controls/FluentControls.xaml(259,24) Column
     let priority_14 = ::ferroui_base::data::BindingPriority::Template;
     text_block_1.set_value_with_priority(::ferroui_controls::Grid::column_property(), 3_i32, priority_14);
-    // Controls/FluentControls.xaml(261,50) Text
+    // Controls/FluentControls.xaml(259,50) Text
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Modified, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Modified)); let probe = &&probe; match probe.typed_path_element(&builder, false, "Modified", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Modified", ::core::option::Option::Some(rt::markup_handle(<::ferroui_base::utilities::DateTime as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Modified, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Modified)) } };
         builder.build()
     };
-    rt::bind_compiled_binding(&context, text_block_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_2.clone(), 261, 50)?;
-    rt::pop_parent_end_init(&context, &text_block_1, 261, 24)?;
-    // Controls/FluentControls.xaml(262,24) Children
+    rt::bind_compiled_binding(&context, text_block_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_2.clone(), 259, 50)?;
+    rt::pop_parent_end_init(&context, &text_block_1, 259, 24)?;
+    // Controls/FluentControls.xaml(260,24) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(262,24) TextBlock
+    // Controls/FluentControls.xaml(260,24) TextBlock
     let text_block_2 = ::ferroui_controls::TextBlock::new();
     text_block_2.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&text_block_2).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &text_block_2);
-    // Controls/FluentControls.xaml(262,24) Column
+    // Controls/FluentControls.xaml(260,24) Column
     let priority_15 = ::ferroui_base::data::BindingPriority::Template;
     text_block_2.set_value_with_priority(::ferroui_controls::Grid::column_property(), 5_i32, priority_15);
-    // Controls/FluentControls.xaml(262,50) Text
+    // Controls/FluentControls.xaml(260,50) Text
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Type, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Type)); let probe = &&probe; match probe.typed_path_element(&builder, false, "Type", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Type", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Type, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Type)) } };
         builder.build()
     };
-    rt::bind_compiled_binding(&context, text_block_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_3.clone(), 262, 50)?;
-    rt::pop_parent_end_init(&context, &text_block_2, 262, 24)?;
-    // Controls/FluentControls.xaml(263,24) Children
+    rt::bind_compiled_binding(&context, text_block_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_3.clone(), 260, 50)?;
+    rt::pop_parent_end_init(&context, &text_block_2, 260, 24)?;
+    // Controls/FluentControls.xaml(261,24) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(263,24) TextBlock
+    // Controls/FluentControls.xaml(261,24) TextBlock
     let text_block_3 = ::ferroui_controls::TextBlock::new();
     text_block_3.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&text_block_3).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &text_block_3);
-    // Controls/FluentControls.xaml(263,24) Column
+    // Controls/FluentControls.xaml(261,24) Column
     let priority_16 = ::ferroui_base::data::BindingPriority::Template;
     text_block_3.set_value_with_priority(::ferroui_controls::Grid::column_property(), 7_i32, priority_16);
-    // Controls/FluentControls.xaml(263,24) HorizontalAlignment
+    // Controls/FluentControls.xaml(261,24) HorizontalAlignment
     let priority_17 = ::ferroui_base::data::BindingPriority::Template;
     text_block_3.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Right, priority_17);
-    // Controls/FluentControls.xaml(265,28) Text
+    // Controls/FluentControls.xaml(263,28) Text
     let compiled_binding_extension_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/FluentControls.xaml(265,36) Path
+    // Controls/FluentControls.xaml(263,36) Path
     let path_4 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Size, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Size)); let probe = &&probe; match probe.typed_path_element(&builder, false, "Size", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Size", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<i64>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Size, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Size)) } };
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 265, 36)?, rt::cast(path_4.clone(), 265, 36)?);
-    // Controls/FluentControls.xaml(267,32) Converter
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 263, 36)?, rt::cast(path_4.clone(), 263, 36)?);
+    // Controls/FluentControls.xaml(265,32) Converter
     let file_size_string_converter_0 = ::ferroui_dialogs::internal::FileSizeStringConverter::__markup_new_0();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 267, 32)?, ::core::option::Option::Some(::core::clone::Clone::clone(&file_size_string_converter_0) as ::std::rc::Rc<dyn ::ferroui_base::data::converters::IValueConverter>));
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 265, 32)?, ::core::option::Option::Some(::core::clone::Clone::clone(&file_size_string_converter_0) as ::std::rc::Rc<dyn ::ferroui_base::data::converters::IValueConverter>));
     context.set_target_property(rt::property_value(::ferroui_controls::TextBlock::text_property()));
     let provided_5 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
-    rt::bind(text_block_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), provided_5, 265, 28)?;
-    rt::pop_parent_end_init(&context, &text_block_3, 263, 24)?;
-    rt::pop_parent_end_init(&context, &grid_0, 243, 22)?;
+    rt::bind(text_block_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), provided_5, 263, 28)?;
+    rt::pop_parent_end_init(&context, &text_block_3, 261, 24)?;
+    rt::pop_parent_end_init(&context, &grid_0, 241, 22)?;
     ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(289,12)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(287,12)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_400(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_8 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
     let name_scope = context.name_scope_field();
-    // Controls/FluentControls.xaml(289,12) Border
+    // Controls/FluentControls.xaml(287,12) Border
     let border_0 = ::ferroui_controls::Border::new();
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
-    // Controls/FluentControls.xaml(289,19) Name
-    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "border", 289, 19)?;
-    // Controls/FluentControls.xaml(289,33) BoxShadow
-    rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::box_shadow_property(), "ManagedFileChooserQuickLinksBoxShadow", 289, 33)?;
-    // Controls/FluentControls.xaml(289,101) Background
+    // Controls/FluentControls.xaml(287,19) Name
+    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "border", 287, 19)?;
+    // Controls/FluentControls.xaml(287,33) BoxShadow
+    rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::box_shadow_property(), "ManagedFileChooserQuickLinksBoxShadow", 287, 33)?;
+    // Controls/FluentControls.xaml(287,101) Background
     rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_237)?;
-    // Controls/FluentControls.xaml(290,14) Child
-    // Controls/FluentControls.xaml(290,14) ScrollViewer
+    // Controls/FluentControls.xaml(288,14) Child
+    // Controls/FluentControls.xaml(288,14) ScrollViewer
     let scroll_viewer_0 = ::ferroui_controls::ScrollViewer::new();
     scroll_viewer_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&scroll_viewer_0).upcast::<::ferroui_controls::Control>()));
-    // Controls/FluentControls.xaml(290,27) Name
-    rt::name_element(name_scope.as_ref(), &scroll_viewer_0, &scroll_viewer_0, "PART_ScrollViewer", 290, 27)?;
-    // Controls/FluentControls.xaml(290,52) HorizontalScrollBarVisibility
+    // Controls/FluentControls.xaml(288,27) Name
+    rt::name_element(name_scope.as_ref(), &scroll_viewer_0, &scroll_viewer_0, "PART_ScrollViewer", 288, 27)?;
+    // Controls/FluentControls.xaml(288,52) HorizontalScrollBarVisibility
     rt::bind_template_bindings(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_238)?;
-    // Controls/FluentControls.xaml(291,16) Content
-    // Controls/FluentControls.xaml(291,16) ItemsPresenter
+    // Controls/FluentControls.xaml(289,16) Content
+    // Controls/FluentControls.xaml(289,16) ItemsPresenter
     let items_presenter_0 = ::ferroui_controls::presenters::ItemsPresenter::new();
     items_presenter_0.begin_init();
     scroll_viewer_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&items_presenter_0)));
-    // Controls/FluentControls.xaml(291,31) Name
-    rt::name_element(name_scope.as_ref(), &items_presenter_0, &items_presenter_0, "PART_ItemsPresenter", 291, 31)?;
-    // Controls/FluentControls.xaml(292,31) ItemsPanel
+    // Controls/FluentControls.xaml(289,31) Name
+    rt::name_element(name_scope.as_ref(), &items_presenter_0, &items_presenter_0, "PART_ItemsPresenter", 289, 31)?;
+    // Controls/FluentControls.xaml(290,31) ItemsPanel
     rt::bind_template_bindings(items_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_239)?;
-    rt::end_init(&items_presenter_0, 291, 16)?;
-    rt::end_init(&scroll_viewer_0, 290, 14)?;
-    rt::pop_parent_end_init(&context, &border_0, 289, 12)?;
+    rt::end_init(&items_presenter_0, 289, 16)?;
+    rt::end_init(&scroll_viewer_0, 288, 14)?;
+    rt::pop_parent_end_init(&context, &border_0, 287, 12)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(304,16)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(302,16)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_401(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_8 });
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
     let name_scope = context.name_scope_field();
-    // Controls/FluentControls.xaml(304,16) Border
+    // Controls/FluentControls.xaml(302,16) Border
     let border_0 = ::ferroui_controls::Border::new();
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
-    // Controls/FluentControls.xaml(304,23) Name
-    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "LayoutRoot", 304, 23)?;
-    // Controls/FluentControls.xaml(304,16) CornerRadius
+    // Controls/FluentControls.xaml(302,23) Name
+    rt::name_element(name_scope.as_ref(), &border_0, &border_0, "LayoutRoot", 302, 23)?;
+    // Controls/FluentControls.xaml(302,16) CornerRadius
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_controls::Border::corner_radius_property(), ::ferroui_base::CornerRadius::__markup_new_3(2.0_f64, 2.0_f64, 2.0_f64, 2.0_f64), priority_0);
-    // Controls/FluentControls.xaml(304,16) Margin
+    // Controls/FluentControls.xaml(302,16) Margin
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     border_0.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(10.0_f64, 0.0_f64, 10.0_f64, 0.0_f64), priority_1);
-    // Controls/FluentControls.xaml(305,18) Child
-    // Controls/FluentControls.xaml(305,18) Panel
+    // Controls/FluentControls.xaml(303,18) Child
+    // Controls/FluentControls.xaml(303,18) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
     panel_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&panel_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &panel_0);
-    // Controls/FluentControls.xaml(306,20) Children
+    // Controls/FluentControls.xaml(304,20) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // Controls/FluentControls.xaml(306,20) Border
+    // Controls/FluentControls.xaml(304,20) Border
     let border_1 = ::ferroui_controls::Border::new();
     border_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_1);
-    // Controls/FluentControls.xaml(306,27) Name
-    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "SelectedLine", 306, 27)?;
-    // Controls/FluentControls.xaml(306,20) HorizontalAlignment
+    // Controls/FluentControls.xaml(304,27) Name
+    rt::name_element(name_scope.as_ref(), &border_1, &border_1, "SelectedLine", 304, 27)?;
+    // Controls/FluentControls.xaml(304,20) HorizontalAlignment
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Left, priority_2);
-    // Controls/FluentControls.xaml(306,20) Margin
+    // Controls/FluentControls.xaml(304,20) Margin
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(2.0_f64, 6.0_f64, 2.0_f64, 6.0_f64), priority_3);
-    // Controls/FluentControls.xaml(306,20) CornerRadius
+    // Controls/FluentControls.xaml(304,20) CornerRadius
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_controls::Border::corner_radius_property(), ::ferroui_base::CornerRadius::__markup_new_3(0.5_f64, 0.5_f64, 0.5_f64, 0.5_f64), priority_4);
-    // Controls/FluentControls.xaml(306,20) Width
+    // Controls/FluentControls.xaml(304,20) Width
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
     border_1.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 3.0_f64, priority_5);
-    // Controls/FluentControls.xaml(306,118) Background
-    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "SystemControlHighlightAccentBrush", 306, 118)?;
-    // Controls/FluentControls.xaml(306,183) IsVisible
-    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), rt::property(::ferroui_controls::ListBoxItem::is_selected_property()), 306, 183)?;
-    rt::pop_parent_end_init(&context, &border_1, 306, 20)?;
-    // Controls/FluentControls.xaml(307,20) Children
+    // Controls/FluentControls.xaml(304,118) Background
+    rt::bind_dynamic_resource(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "SystemControlHighlightAccentBrush", 304, 118)?;
+    // Controls/FluentControls.xaml(304,183) IsVisible
+    rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), rt::property(::ferroui_controls::ListBoxItem::is_selected_property()), 304, 183)?;
+    rt::pop_parent_end_init(&context, &border_1, 304, 20)?;
+    // Controls/FluentControls.xaml(305,20) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
-    // Controls/FluentControls.xaml(307,20) ContentPresenter
+    // Controls/FluentControls.xaml(305,20) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
     content_presenter_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&content_presenter_0).upcast::<::ferroui_controls::Control>());
-    // Controls/FluentControls.xaml(307,37) Name
-    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 307, 37)?;
-    // Controls/FluentControls.xaml(307,20) Background
+    // Controls/FluentControls.xaml(305,37) Name
+    rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 305, 37)?;
+    // Controls/FluentControls.xaml(305,20) Background
     let priority_6 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>), priority_6);
-    // Controls/FluentControls.xaml(307,20) BorderBrush
+    // Controls/FluentControls.xaml(305,20) BorderBrush
     let priority_7 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::border_brush_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>), priority_7);
-    // Controls/FluentControls.xaml(307,20) BorderThickness
+    // Controls/FluentControls.xaml(305,20) BorderThickness
     let priority_8 = ::ferroui_base::data::BindingPriority::Template;
     content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::border_thickness_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64), priority_8);
-    // Controls/FluentControls.xaml(311,31) ContentTemplate
-    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_template_property(), rt::property(::ferroui_controls::ContentControl::content_template_property()), 311, 31)?;
-    // Controls/FluentControls.xaml(312,31) Content (setter chosen at run time)
+    // Controls/FluentControls.xaml(309,31) ContentTemplate
+    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_template_property(), rt::property(::ferroui_controls::ContentControl::content_template_property()), 309, 31)?;
+    // Controls/FluentControls.xaml(310,31) Content (setter chosen at run time)
     let priority_9 = ::ferroui_base::data::BindingPriority::Template;
     let template_binding_2 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::ContentControl::content_property()));
     let provided_3 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_2);
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_3);
     if value_0.is_some() {
-        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 312, 31)?;
+        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 310, 31)?;
     } else {
-        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 312, 31)?, priority_9);
+        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 310, 31)?, priority_9);
     }
-    // Controls/FluentControls.xaml(313,31) Padding
+    // Controls/FluentControls.xaml(311,31) Padding
     rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_240)?;
-    rt::end_init(&content_presenter_0, 307, 20)?;
-    rt::pop_parent_end_init(&context, &panel_0, 305, 18)?;
-    rt::pop_parent_end_init(&context, &border_0, 304, 16)?;
+    rt::end_init(&content_presenter_0, 305, 20)?;
+    rt::pop_parent_end_init(&context, &panel_0, 303, 18)?;
+    rt::pop_parent_end_init(&context, &border_0, 302, 16)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(351,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(349,4)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_402(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_8 });
-    // Controls/FluentControls.xaml(351,4) ControlTheme
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    // Controls/FluentControls.xaml(349,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_FLUENTCONTROLS_XAML_DEFERRED_402_THEME)
 }
 
-/// Builds the deferred content at `Controls/FluentControls.xaml(356,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/FluentControls.xaml(354,10)` (a template or a deferred resource).
 fn build_controls_fluentcontrols_xaml_deferred_403(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
-    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_8 });
-    // Controls/FluentControls.xaml(356,10) Border
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: BUILD_CONTROLS_FLUENTCONTROLS_XAML_DOCUMENT.base_uri, namespaces: BUILD_CONTROLS_FLUENTCONTROLS_XAML_XML_NAMESPACES_4 });
+    // Controls/FluentControls.xaml(354,10) Border
     let border_0 = ::ferroui_controls::Border::new();
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
-    // Controls/FluentControls.xaml(356,17) Background
+    // Controls/FluentControls.xaml(354,17) Background
     rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), BUILD_CONTROLS_FLUENTCONTROLS_XAML_BINDINGS_241)?;
-    // Controls/FluentControls.xaml(361,12) Child
-    // Controls/FluentControls.xaml(361,12) StackPanel
+    // Controls/FluentControls.xaml(359,12) Child
+    // Controls/FluentControls.xaml(359,12) StackPanel
     let stack_panel_0 = ::ferroui_controls::StackPanel::new();
     stack_panel_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&stack_panel_0).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &stack_panel_0);
-    // Controls/FluentControls.xaml(361,12) Spacing
+    // Controls/FluentControls.xaml(359,12) Spacing
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     stack_panel_0.set_value_with_priority(::ferroui_controls::StackPanel::spacing_property(), 10.0_f64, priority_0);
-    // Controls/FluentControls.xaml(362,14) Children
+    // Controls/FluentControls.xaml(360,14) Children
     let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(362,14) TextBlock
+    // Controls/FluentControls.xaml(360,14) TextBlock
     let text_block_0 = ::ferroui_controls::TextBlock::new();
     text_block_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&text_block_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &text_block_0);
-    // Controls/FluentControls.xaml(362,14) TextWrapping
+    // Controls/FluentControls.xaml(360,14) TextWrapping
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
     text_block_0.set_value_with_priority(::ferroui_controls::TextBlock::text_wrapping_property(), ::ferroui_base::media::TextWrapping::Wrap, priority_1);
-    // Controls/FluentControls.xaml(364,18) Text
+    // Controls/FluentControls.xaml(362,18) Text
     let multi_binding_0 = ::ferroui_base::data::MultiBinding::__markup_new_0();
     context.push_parent(rt::to_value(multi_binding_0.clone()));
-    // Controls/FluentControls.xaml(366,22) Converter
+    // Controls/FluentControls.xaml(364,22) Converter
     let string_format_converter_0 = ::ferroui_controls::converters::StringFormatConverter::__markup_new_0();
     ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, ::core::option::Option::Some(::core::clone::Clone::clone(&string_format_converter_0) as ::std::rc::Rc<dyn ::ferroui_base::data::converters::IMultiValueConverter>));
-    // Controls/FluentControls.xaml(368,20) Bindings
+    // Controls/FluentControls.xaml(366,20) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_0();
-    // Controls/FluentControls.xaml(368,36) ResourceKey
+    // Controls/FluentControls.xaml(366,36) ResourceKey
     ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_set_ResourceKey(&dynamic_resource_extension_0, rt::string_object("StringManagedFileChooserOverwritePromptFileAlreadyExistsText"));
     let provided_5 = rt::provide_value(&context, rt::multi_binding_bindings_property(), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_5) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
-    // Controls/FluentControls.xaml(369,20) Bindings
+    // Controls/FluentControls.xaml(367,20) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
     let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    // Controls/FluentControls.xaml(369,28) Path
+    // Controls/FluentControls.xaml(367,28) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_dialogs::ManagedFileChooserOverwritePrompt::file_name_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 369, 28)?, rt::cast(path_0.clone(), 369, 28)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 367, 28)?, rt::cast(path_0.clone(), 367, 28)?);
     context.set_target_property(rt::multi_binding_bindings_property());
     let provided_6 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_6) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
-    rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), multi_binding_0, 364, 18)?;
-    rt::pop_parent_end_init(&context, &text_block_0, 362, 14)?;
-    // Controls/FluentControls.xaml(373,14) Children
+    rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), multi_binding_0, 362, 18)?;
+    rt::pop_parent_end_init(&context, &text_block_0, 360, 14)?;
+    // Controls/FluentControls.xaml(371,14) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(373,14) StackPanel
+    // Controls/FluentControls.xaml(371,14) StackPanel
     let stack_panel_1 = ::ferroui_controls::StackPanel::new();
     stack_panel_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&stack_panel_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &stack_panel_1);
-    // Controls/FluentControls.xaml(373,14) HorizontalAlignment
+    // Controls/FluentControls.xaml(371,14) HorizontalAlignment
     let priority_2 = ::ferroui_base::data::BindingPriority::Template;
     stack_panel_1.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Right, priority_2);
-    // Controls/FluentControls.xaml(373,14) Spacing
+    // Controls/FluentControls.xaml(371,14) Spacing
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
     stack_panel_1.set_value_with_priority(::ferroui_controls::StackPanel::spacing_property(), 10.0_f64, priority_3);
-    // Controls/FluentControls.xaml(373,14) Orientation
+    // Controls/FluentControls.xaml(371,14) Orientation
     let priority_4 = ::ferroui_base::data::BindingPriority::Template;
     stack_panel_1.set_value_with_priority(::ferroui_controls::StackPanel::orientation_property(), ::ferroui_base::layout::Orientation::Horizontal, priority_4);
-    // Controls/FluentControls.xaml(376,16) Children
+    // Controls/FluentControls.xaml(374,16) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(376,16) Button
+    // Controls/FluentControls.xaml(374,16) Button
     let button_0 = ::ferroui_controls::Button::new();
     button_0.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&button_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_0);
-    // Controls/FluentControls.xaml(376,16) Classes
+    // Controls/FluentControls.xaml(374,16) Classes
     let classes_collection_0 = ::ferroui_base::StyledElement::__markup_get_Classes(button_0.upcast_ref::<::ferroui_base::StyledElement>());
     ::ferroui_base::controls::Classes::__markup_Add_0(&classes_collection_0, ::std::string::String::from("accent"));
-    // Controls/FluentControls.xaml(376,40) Content (setter chosen at run time)
+    // Controls/FluentControls.xaml(374,40) Content (setter chosen at run time)
     let priority_5 = ::ferroui_base::data::BindingPriority::Template;
     let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringManagedFileChooserOverwritePromptConfirmText"));
     let provided_7 = rt::provide_value(&context, rt::property_value(::ferroui_controls::ContentControl::content_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_7);
     if value_0.is_some() {
-        rt::bind(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_0.clone(), 376, 40)?;
+        rt::bind(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_0.clone(), 374, 40)?;
     } else {
-        button_0.set_value_with_priority(::ferroui_controls::ContentControl::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 376, 40)?, priority_5);
+        button_0.set_value_with_priority(::ferroui_controls::ContentControl::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 374, 40)?, priority_5);
     }
-    // Controls/FluentControls.xaml(376,16) MinWidth
+    // Controls/FluentControls.xaml(374,16) MinWidth
     let priority_6 = ::ferroui_base::data::BindingPriority::Template;
     button_0.set_value_with_priority(::ferroui_base::layout::Layoutable::min_width_property(), 80.0_f64, priority_6);
-    // Controls/FluentControls.xaml(376,16) HorizontalContentAlignment
+    // Controls/FluentControls.xaml(374,16) HorizontalContentAlignment
     let priority_7 = ::ferroui_base::data::BindingPriority::Template;
     button_0.set_value_with_priority(::ferroui_controls::ContentControl::horizontal_content_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_7);
-    // Controls/FluentControls.xaml(376,16) IsDefault
+    // Controls/FluentControls.xaml(374,16) IsDefault
     let priority_8 = ::ferroui_base::data::BindingPriority::Template;
     button_0.set_value_with_priority(::ferroui_controls::Button::is_default_property(), ::core::clone::Clone::clone(&true), priority_8);
-    // Controls/FluentControls.xaml(380,23) Command
+    // Controls/FluentControls.xaml(378,23) Command
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_dialogs::ManagedFileChooserOverwritePrompt as ::ferroui_base::StaticType>::TYPE), "Confirm", false, false, |this, _arguments| { ::ferroui_dialogs::ManagedFileChooserOverwritePrompt::__markup_Confirm_0(this); ::core::result::Result::Ok(::core::option::Option::None) });
         builder.build()
     };
-    rt::bind_compiled_binding(&context, button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_property(), path_1.clone(), 380, 23)?;
-    rt::pop_parent_end_init(&context, &button_0, 376, 16)?;
-    // Controls/FluentControls.xaml(381,16) Children
+    rt::bind_compiled_binding(&context, button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_property(), path_1.clone(), 378, 23)?;
+    rt::pop_parent_end_init(&context, &button_0, 374, 16)?;
+    // Controls/FluentControls.xaml(379,16) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_1.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/FluentControls.xaml(381,16) Button
+    // Controls/FluentControls.xaml(379,16) Button
     let button_1 = ::ferroui_controls::Button::new();
     button_1.begin_init();
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_1);
-    // Controls/FluentControls.xaml(381,23) Content (setter chosen at run time)
+    // Controls/FluentControls.xaml(379,23) Content (setter chosen at run time)
     let priority_9 = ::ferroui_base::data::BindingPriority::Template;
     let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringManagedFileChooserOverwritePromptCancelText"));
     let provided_9 = rt::provide_value(&context, rt::property_value(::ferroui_controls::ContentControl::content_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
     let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_9);
     if value_1.is_some() {
-        rt::bind(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_1.clone(), 381, 23)?;
+        rt::bind(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_1.clone(), 379, 23)?;
     } else {
-        button_1.set_value_with_priority(::ferroui_controls::ContentControl::content_property(), rt::exact(value_1.clone(), "ContentControl.Content", 1, 381, 23)?, priority_9);
+        button_1.set_value_with_priority(::ferroui_controls::ContentControl::content_property(), rt::exact(value_1.clone(), "ContentControl.Content", 1, 379, 23)?, priority_9);
     }
-    // Controls/FluentControls.xaml(381,16) MinWidth
+    // Controls/FluentControls.xaml(379,16) MinWidth
     let priority_10 = ::ferroui_base::data::BindingPriority::Template;
     button_1.set_value_with_priority(::ferroui_base::layout::Layoutable::min_width_property(), 80.0_f64, priority_10);
-    // Controls/FluentControls.xaml(381,16) IsCancel
+    // Controls/FluentControls.xaml(379,16) IsCancel
     let priority_11 = ::ferroui_base::data::BindingPriority::Template;
     button_1.set_value_with_priority(::ferroui_controls::Button::is_cancel_property(), ::core::clone::Clone::clone(&true), priority_11);
-    // Controls/FluentControls.xaml(381,16) HorizontalContentAlignment
+    // Controls/FluentControls.xaml(379,16) HorizontalContentAlignment
     let priority_12 = ::ferroui_base::data::BindingPriority::Template;
     button_1.set_value_with_priority(::ferroui_controls::ContentControl::horizontal_content_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_12);
-    // Controls/FluentControls.xaml(385,23) Command
+    // Controls/FluentControls.xaml(383,23) Command
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_dialogs::ManagedFileChooserOverwritePrompt as ::ferroui_base::StaticType>::TYPE), "Cancel", false, false, |this, _arguments| { ::ferroui_dialogs::ManagedFileChooserOverwritePrompt::__markup_Cancel_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
         builder.build()
     };
-    rt::bind_compiled_binding(&context, button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_property(), path_2.clone(), 385, 23)?;
-    rt::pop_parent_end_init(&context, &button_1, 381, 16)?;
-    rt::pop_parent_end_init(&context, &stack_panel_1, 373, 14)?;
-    rt::pop_parent_end_init(&context, &stack_panel_0, 361, 12)?;
-    rt::pop_parent_end_init(&context, &border_0, 356, 10)?;
+    rt::bind_compiled_binding(&context, button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Button::command_property(), path_2.clone(), 383, 23)?;
+    rt::pop_parent_end_init(&context, &button_1, 379, 16)?;
+    rt::pop_parent_end_init(&context, &stack_panel_1, 371, 14)?;
+    rt::pop_parent_end_init(&context, &stack_panel_0, 359, 12)?;
+    rt::pop_parent_end_init(&context, &border_0, 354, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
 

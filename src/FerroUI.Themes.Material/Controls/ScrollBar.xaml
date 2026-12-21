@@ -37,7 +37,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:converters="using:FerroUI.Controls.Converters"
                     x:ClassModifier="internal">
   <Design.PreviewWith>
     <Border Padding="20">
@@ -50,7 +49,7 @@
 
   <!-- RadiusX/RadiusY of the track rectangles: the corner radius with
        TopLeftCornerRadiusDoubleValueConverter2x and BottomRightCornerRadiusDoubleValueConverter2x. -->
-  <converters:CornerRadiusFilterConverter x:Key="ScrollBarTrackCornerRadiusConverter"
+  <CornerRadiusFilterConverter x:Key="ScrollBarTrackCornerRadiusConverter"
                                           Filter="TopLeft, TopRight, BottomRight, BottomLeft"
                                           Scale="2" />
 
