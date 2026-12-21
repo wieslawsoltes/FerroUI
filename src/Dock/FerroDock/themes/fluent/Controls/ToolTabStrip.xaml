@@ -1,25 +1,22 @@
-<ResourceDictionary xmlns:fd="using:FerroDock.Ferro.Controls"
-                    xmlns:pc="using:FerroDock.Ferro.Converters"
-                    xmlns:settingsp="using:FerroDock.Settings" xmlns="https://github.com/ferroui"
+<ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:dmc="using:FerroDock.Model.Controls"
-                    x:DataType="dmc:IToolDock"
+                    x:DataType="IToolDock"
                     x:CompileBindings="True">
   <Design.PreviewWith>
     <Border Padding="20">
-      <fd:ToolTabStrip>
-        <fd:ToolTabStripItem>Item 1</fd:ToolTabStripItem>
-        <fd:ToolTabStripItem>Item 2</fd:ToolTabStripItem>
-        <fd:ToolTabStripItem IsEnabled="False">Disabled</fd:ToolTabStripItem>
-      </fd:ToolTabStrip>
+      <ToolTabStrip>
+        <ToolTabStripItem>Item 1</ToolTabStripItem>
+        <ToolTabStripItem>Item 2</ToolTabStripItem>
+        <ToolTabStripItem IsEnabled="False">Disabled</ToolTabStripItem>
+      </ToolTabStrip>
     </Border>
   </Design.PreviewWith>
 
-  <ControlTheme x:Key="{x:Type fd:ToolTabStrip}" TargetType="fd:ToolTabStrip">
+  <ControlTheme x:Key="{x:Type ToolTabStrip}" TargetType="ToolTabStrip">
 
-    <Setter Property="(settingsp:DockProperties.IsDragEnabled)" Value="{Binding CanDrag}" />
-    <Setter Property="(settingsp:DockProperties.IsDropEnabled)" Value="{Binding CanDrop}" />
-    <Setter Property="(settingsp:DockProperties.DockGroup)" Value="{Binding DockGroup}" />
+    <Setter Property="(DockProperties.IsDragEnabled)" Value="{Binding CanDrag}" />
+    <Setter Property="(DockProperties.IsDropEnabled)" Value="{Binding CanDrop}" />
+    <Setter Property="(DockProperties.DockGroup)" Value="{Binding DockGroup}" />
 
     <Setter Property="Background" Value="{DynamicResource DockTabBackgroundBrush}" />
     <Setter Property="Focusable" Value="False" />
@@ -46,12 +43,12 @@
           <Border Name="PART_BorderRightFill"
                   IsHitTestVisible="False" />
           <Border Name="PART_BorderFill"
-                  settingsp:DockProperties.IsDropArea="True"
-                  settingsp:DockProperties.IsDockTarget="True"
-                  settingsp:DockProperties.ShowDockIndicatorOnly="True"
-                  settingsp:DockProperties.IndicatorDockOperation="Fill">
+                  DockProperties.IsDropArea="True"
+                  DockProperties.IsDockTarget="True"
+                  DockProperties.ShowDockIndicatorOnly="True"
+                  DockProperties.IndicatorDockOperation="Fill">
             <Border.Margin>
-              <MultiBinding Converter="{x:Static pc:BorderFillMarginConverter.Instance}">
+              <MultiBinding Converter="{x:Static BorderFillMarginConverter.Instance}">
                 <Binding Path="#PART_ItemsPresenter.Bounds.Width" />
                 <Binding Path="#PART_ItemsPresenter.Bounds.Height" />
                 <Binding Path="#PART_ItemsPresenter.IsVisible" />

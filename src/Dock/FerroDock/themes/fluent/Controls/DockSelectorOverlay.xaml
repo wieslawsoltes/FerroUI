@@ -1,10 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/ferroui"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:controls="using:FerroDock.Ferro.Controls"
-                    xmlns:selectors="using:FerroDock.Ferro.Selectors" x:CompileBindings="True">
-  <ControlTheme x:Key="{x:Type controls:DockSelectorOverlay}" TargetType="controls:DockSelectorOverlay" x:DataType="controls:DockSelectorOverlay">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:CompileBindings="True">
+  <ControlTheme x:Key="{x:Type DockSelectorOverlay}" TargetType="DockSelectorOverlay" x:DataType="DockSelectorOverlay">
     <Setter Property="Template">
-      <ControlTemplate x:DataType="controls:DockSelectorOverlay">
+      <ControlTemplate x:DataType="DockSelectorOverlay">
         <Border Background="{DynamicResource DockSelectorOverlayBackdropBrush}"
                 IsVisible="{TemplateBinding IsOpen}"
                 IsHitTestVisible="{TemplateBinding IsOpen}">
@@ -28,7 +26,7 @@
                        MinHeight="{DynamicResource DockSelectorOverlayListMinHeight}"
                        MaxHeight="{DynamicResource DockSelectorOverlayListMaxHeight}">
                 <ListBox.ItemTemplate>
-                  <DataTemplate DataType="selectors:DockSelectorItem" x:DataType="selectors:DockSelectorItem">
+                  <DataTemplate DataType="DockSelectorItem" x:DataType="DockSelectorItem">
                     <Border Background="Transparent"
                             Padding="{DynamicResource DockSelectorOverlayItemPadding}"
                             CornerRadius="{DynamicResource DockSelectorOverlayItemCornerRadius}">

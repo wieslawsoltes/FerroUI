@@ -1,6 +1,5 @@
 <UserControl xmlns="https://github.com/ferroui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:material="using:FerroUI.Themes.Material"
              x:Class="MaterialThemeGallery.Pages.AppBarsPage">
   <StackPanel Margin="24" Spacing="16">
     <StackPanel Spacing="4">
@@ -15,19 +14,19 @@
     </WrapPanel>
     <Border Height="640" BorderThickness="1" BorderBrush="{DynamicResource MaterialOutlineVariantBrush}" CornerRadius="24" ClipToBounds="True">
       <Grid x:Name="DemoSurface" RowDefinitions="Auto,*">
-        <material:MaterialAppBar x:Name="DemoBar" Title="Your library" Subtitle="Stories to return to"
+        <MaterialAppBar x:Name="DemoBar" Title="Your library" Subtitle="Stories to return to"
                                 SizeVariant="LargeFlexible" ScrollBehavior="ExitUntilCollapsed">
-          <material:MaterialAppBar.Navigation>
+          <MaterialAppBar.Navigation>
             <Button x:Name="BackToTop" Theme="{StaticResource MaterialIconButton}" AutomationProperties.Name="Back to top" ToolTip.Tip="Back to top">
               <PathIcon Theme="{StaticResource MaterialSymbolIcon}" Width="24" Height="24" Data="M20,11 L7.8,11 L13.4,5.4 L12,4 L4,12 L12,20 L13.4,18.6 L7.8,13 L20,13 Z"/>
             </Button>
-          </material:MaterialAppBar.Navigation>
-          <material:MaterialAppBar.Actions>
+          </MaterialAppBar.Navigation>
+          <MaterialAppBar.Actions>
             <Button x:Name="ExpandBar" Theme="{StaticResource MaterialIconButton}" AutomationProperties.Name="Expand app bar" ToolTip.Tip="Expand app bar">
               <PathIcon Theme="{StaticResource MaterialSymbolIcon}" Width="24" Height="24" Data="M6,8 L12,14 L18,8 L19.4,9.4 L12,16.8 L4.6,9.4 Z"/>
             </Button>
-          </material:MaterialAppBar.Actions>
-        </material:MaterialAppBar>
+          </MaterialAppBar.Actions>
+        </MaterialAppBar>
         <ScrollViewer x:Name="LibraryScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
           <StackPanel Margin="16" Spacing="12">
             <ContentControl Theme="{StaticResource MaterialFilledCard}"><StackPanel Spacing="8"><TextBlock Text="Small discoveries" Theme="{StaticResource MaterialTitleLarge}"/><TextBlock Text="A collection of good ideas found in everyday places." TextWrapping="Wrap" Theme="{StaticResource MaterialBodyLarge}"/><TextBlock Text="8 stories · Updated today" Theme="{StaticResource MaterialLabelMedium}"/></StackPanel></ContentControl>
