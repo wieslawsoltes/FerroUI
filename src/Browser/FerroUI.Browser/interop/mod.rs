@@ -27,6 +27,8 @@ pub mod image_decoding_helper;
 pub mod input_helper;
 pub mod native_control_host_helper;
 pub mod navigation_helper;
+#[cfg(feature = "printing")]
+pub mod printing_helper;
 #[cfg(feature = "passkeys")]
 pub mod passkeys_helper;
 #[cfg(feature = "system-pickers")]
