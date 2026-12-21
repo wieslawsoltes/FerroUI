@@ -63099,6 +63099,24 @@
       "law": "FerroLean.Src.FerroUIBase.StyleTurns.one_activator_is_the_activators_of_the_original"
     },
     {
+      "id": "src.ferro_ui_base.style_turns_class_not_named",
+      "file": "src/FerroUI.Base/styling/activators/style_class_activator.rs",
+      "pattern": "if\\ change\\.name\\(\\)\\.is_some_and\\(\\|name\\|\\ !self\\.match_\\.names_class\\(name\\)\\)",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.a_class_not_named_leaves_the_match"
+    },
+    {
+      "id": "src.ferro_ui_base.style_turns_above_class_not_named",
+      "file": "src/FerroUI.Base/styling/engine/above.rs",
+      "pattern": "change\\.name\\(\\)\\.is_none_or\\(\\|name\\|\\ activator\\.test\\.names_class\\(name\\)\\)",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.a_class_not_named_leaves_the_match"
+    },
+    {
+      "id": "src.ferro_ui_base.style_turns_parent_class_not_asked",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "change\\.bit\\(\\)\\.is_some_and\\(\\|bit\\|\\ bit\\ !=\\ 0\\ \\&\\&\\ set\\.parent\\ \\&\\ bit\\ ==\\ 0\\)",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.a_class_the_rules_do_not_ask_leaves_the_key"
+    },
+    {
       "id": "src.ferro_ui_base.style_turns_above_order",
       "file": "src/FerroUI.Base/styling/engine/above.rs",
       "pattern": "below\\.push\\(activator\\);\\s*below\\.len\\(\\) - 1",
