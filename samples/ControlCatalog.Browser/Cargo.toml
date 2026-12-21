@@ -38,7 +38,7 @@ wasm-bindgen = { workspace = true }
 ferroui-progpu = { workspace = true, optional = true }
 # Optional Skia backend (`--no-default-features --features skia` or `--features skia`): named to
 # turn on its 3D scenes (`media3d`) on WebGL2.
-ferroui-skia = { workspace = true, optional = true, features = ["media3d"] }
+ferroui-skia = { workspace = true, optional = true, features = ["media3d", "printing"] }
 # Optional Vello backend (`--features vello`): named to turn on its 3D scenes (`media3d`) on WebGL2.
 ferroui-vello = { workspace = true, optional = true, features = ["media3d"] }
 ferroui-render3d = { workspace = true }
