@@ -23,6 +23,7 @@ pub mod clipboard;
 pub mod combined_span3;
 pub mod extensions;
 pub mod ferro_app_delegate;
+pub mod image_fetcher;
 pub mod input_handler;
 pub mod ios_back_gesture;
 pub mod insets_manager;
