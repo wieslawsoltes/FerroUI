@@ -1931,6 +1931,36 @@
     ]
   },
   {
+    "name": "Autofill",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::Autofill",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "IsEnabled": {
+        "name": "IsEnabled",
+        "type_name": "bool",
+        "documentation": "Autofill.IsEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
+      },
+      "Group": {
+        "name": "Group",
+        "type_name": "Option<String>",
+        "documentation": "Autofill.Group: Option<String>",
+        "values": [],
+        "attached": true
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
     "name": "AutomationNameBehavior",
     "namespace": "https://github.com/ferroui",
     "documentation": "AutomationNameBehavior",
@@ -38581,7 +38611,21 @@
           "Name",
           "Password",
           "Social",
-          "Search"
+          "Search",
+          "UserName",
+          "NewPassword",
+          "OneTimeCode",
+          "TelephoneNumber",
+          "GivenName",
+          "MiddleName",
+          "FamilyName",
+          "StreetAddress",
+          "AddressLine1",
+          "AddressLine2",
+          "AddressCity",
+          "AddressState",
+          "PostalCode",
+          "CountryName"
         ],
         "attached": true
       },
