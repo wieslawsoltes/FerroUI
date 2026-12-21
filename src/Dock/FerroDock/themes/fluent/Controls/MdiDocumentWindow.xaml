@@ -1,17 +1,9 @@
-<ResourceDictionary xmlns:fd="using:FerroDock.Ferro.Controls"
-                    xmlns:ov="using:FerroDock.Ferro.Controls.Overlays"
-                    xmlns:bh="using:FerroDock.Ferro.Behaviors"
-                    xmlns:pc="using:FerroDock.Ferro.Converters"
-                    xmlns:sp="using:FerroDock.Settings" xmlns="https://github.com/ferroui"
+<ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:controls="using:FerroDock.Ferro.Controls"
-                    xmlns:converters="using:FerroDock.Ferro.Converters"
-                    xmlns:core="using:FerroDock.Model.Core"
-                    xmlns:dmc="using:FerroDock.Model.Controls"
-                    x:DataType="core:IDockable"
+                    x:DataType="IDockable"
                     x:CompileBindings="True">
   <Design.PreviewWith>
-    <controls:MdiDocumentWindow Width="280" Height="200" />
+    <MdiDocumentWindow Width="280" Height="200" />
   </Design.PreviewWith>
 
   <ContextMenu x:Key="MdiDocumentWindowContextMenu">
@@ -20,15 +12,15 @@
               CommandParameter="{Binding}">
       <MenuItem.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
-          <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanFloatMultiConverter}">
+          <MultiBinding Converter="{x:Static DockCapabilityConverters.CanFloatMultiConverter}">
             <Binding />
             <Binding Path="CanFloat" />
             <Binding Path="DockCapabilityOverrides.CanFloat" />
-            <Binding Path="((core:IDock)Owner).DockCapabilityPolicy.CanFloat" />
+            <Binding Path="((IDock)Owner).DockCapabilityPolicy.CanFloat" />
           </MultiBinding>
-          <MultiBinding Converter="{x:Static converters:CanRemoveDockableConverter.Instance}">
-            <Binding Path="((core:IDock)Owner).CanCloseLastDockable" FallbackValue="{x:True}" />
-            <Binding Path="((core:IDock)Owner).VisibleDockables.Count" FallbackValue="0" />
+          <MultiBinding Converter="{x:Static CanRemoveDockableConverter.Instance}">
+            <Binding Path="((IDock)Owner).CanCloseLastDockable" FallbackValue="{x:True}" />
+            <Binding Path="((IDock)Owner).VisibleDockables.Count" FallbackValue="0" />
           </MultiBinding>
         </MultiBinding>
       </MenuItem.IsVisible>
@@ -38,15 +30,15 @@
               CommandParameter="{Binding}">
       <MenuItem.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
-          <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanFloatMultiConverter}">
+          <MultiBinding Converter="{x:Static DockCapabilityConverters.CanFloatMultiConverter}">
             <Binding />
             <Binding Path="CanFloat" />
             <Binding Path="DockCapabilityOverrides.CanFloat" />
-            <Binding Path="((core:IDock)Owner).DockCapabilityPolicy.CanFloat" />
+            <Binding Path="((IDock)Owner).DockCapabilityPolicy.CanFloat" />
           </MultiBinding>
-          <MultiBinding Converter="{x:Static converters:CanRemoveDockableConverter.Instance}">
-            <Binding Path="((core:IDock)Owner).CanCloseLastDockable" FallbackValue="{x:True}" />
-            <Binding Path="((core:IDock)Owner).VisibleDockables.Count" FallbackValue="0" />
+          <MultiBinding Converter="{x:Static CanRemoveDockableConverter.Instance}">
+            <Binding Path="((IDock)Owner).CanCloseLastDockable" FallbackValue="{x:True}" />
+            <Binding Path="((IDock)Owner).VisibleDockables.Count" FallbackValue="0" />
           </MultiBinding>
         </MultiBinding>
       </MenuItem.IsVisible>
@@ -54,15 +46,15 @@
     <Separator>
       <Separator.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
-          <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanFloatMultiConverter}">
+          <MultiBinding Converter="{x:Static DockCapabilityConverters.CanFloatMultiConverter}">
             <Binding />
             <Binding Path="CanFloat" />
             <Binding Path="DockCapabilityOverrides.CanFloat" />
-            <Binding Path="((core:IDock)Owner).DockCapabilityPolicy.CanFloat" />
+            <Binding Path="((IDock)Owner).DockCapabilityPolicy.CanFloat" />
           </MultiBinding>
-          <MultiBinding Converter="{x:Static converters:CanRemoveDockableConverter.Instance}">
-            <Binding Path="((core:IDock)Owner).CanCloseLastDockable" FallbackValue="{x:True}" />
-            <Binding Path="((core:IDock)Owner).VisibleDockables.Count" FallbackValue="0" />
+          <MultiBinding Converter="{x:Static CanRemoveDockableConverter.Instance}">
+            <Binding Path="((IDock)Owner).CanCloseLastDockable" FallbackValue="{x:True}" />
+            <Binding Path="((IDock)Owner).VisibleDockables.Count" FallbackValue="0" />
           </MultiBinding>
         </MultiBinding>
       </Separator.IsVisible>
@@ -72,15 +64,15 @@
               CommandParameter="{Binding}">
       <MenuItem.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
-          <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanCloseMultiConverter}">
+          <MultiBinding Converter="{x:Static DockCapabilityConverters.CanCloseMultiConverter}">
             <Binding />
             <Binding Path="CanClose" />
             <Binding Path="DockCapabilityOverrides.CanClose" />
-            <Binding Path="((core:IDock)Owner).DockCapabilityPolicy.CanClose" />
+            <Binding Path="((IDock)Owner).DockCapabilityPolicy.CanClose" />
           </MultiBinding>
-          <MultiBinding Converter="{x:Static converters:CanRemoveDockableConverter.Instance}">
-            <Binding Path="((core:IDock)Owner).CanCloseLastDockable" FallbackValue="{x:True}" />
-            <Binding Path="((core:IDock)Owner).VisibleDockables.Count" FallbackValue="0" />
+          <MultiBinding Converter="{x:Static CanRemoveDockableConverter.Instance}">
+            <Binding Path="((IDock)Owner).CanCloseLastDockable" FallbackValue="{x:True}" />
+            <Binding Path="((IDock)Owner).VisibleDockables.Count" FallbackValue="0" />
           </MultiBinding>
         </MultiBinding>
       </MenuItem.IsVisible>
@@ -90,15 +82,15 @@
               CommandParameter="{Binding}">
       <MenuItem.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
-          <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanCloseMultiConverter}">
+          <MultiBinding Converter="{x:Static DockCapabilityConverters.CanCloseMultiConverter}">
             <Binding />
             <Binding Path="CanClose" />
             <Binding Path="DockCapabilityOverrides.CanClose" />
-            <Binding Path="((core:IDock)Owner).DockCapabilityPolicy.CanClose" />
+            <Binding Path="((IDock)Owner).DockCapabilityPolicy.CanClose" />
           </MultiBinding>
-          <MultiBinding Converter="{x:Static converters:CanRemoveDockableConverter.Instance}">
-            <Binding Path="((core:IDock)Owner).CanCloseLastDockable" FallbackValue="{x:True}" />
-            <Binding Path="((core:IDock)Owner).VisibleDockables.Count" FallbackValue="0" />
+          <MultiBinding Converter="{x:Static CanRemoveDockableConverter.Instance}">
+            <Binding Path="((IDock)Owner).CanCloseLastDockable" FallbackValue="{x:True}" />
+            <Binding Path="((IDock)Owner).VisibleDockables.Count" FallbackValue="0" />
           </MultiBinding>
         </MultiBinding>
       </MenuItem.IsVisible>
@@ -108,15 +100,15 @@
               CommandParameter="{Binding}">
       <MenuItem.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
-          <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanCloseMultiConverter}">
+          <MultiBinding Converter="{x:Static DockCapabilityConverters.CanCloseMultiConverter}">
             <Binding />
             <Binding Path="CanClose" />
             <Binding Path="DockCapabilityOverrides.CanClose" />
-            <Binding Path="((core:IDock)Owner).DockCapabilityPolicy.CanClose" />
+            <Binding Path="((IDock)Owner).DockCapabilityPolicy.CanClose" />
           </MultiBinding>
-          <MultiBinding Converter="{x:Static converters:CanRemoveDockableConverter.Instance}">
-            <Binding Path="((core:IDock)Owner).CanCloseLastDockable" FallbackValue="{x:True}" />
-            <Binding Path="((core:IDock)Owner).VisibleDockables.Count" FallbackValue="0" />
+          <MultiBinding Converter="{x:Static CanRemoveDockableConverter.Instance}">
+            <Binding Path="((IDock)Owner).CanCloseLastDockable" FallbackValue="{x:True}" />
+            <Binding Path="((IDock)Owner).VisibleDockables.Count" FallbackValue="0" />
           </MultiBinding>
         </MultiBinding>
       </MenuItem.IsVisible>
@@ -127,17 +119,17 @@
               CommandParameter="{Binding}">
       <MenuItem.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
-          <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanDragMultiConverter}">
+          <MultiBinding Converter="{x:Static DockCapabilityConverters.CanDragMultiConverter}">
             <Binding />
             <Binding Path="CanDrag" />
             <Binding Path="DockCapabilityOverrides.CanDrag" />
-            <Binding Path="((core:IDock)Owner).DockCapabilityPolicy.CanDrag" />
+            <Binding Path="((IDock)Owner).DockCapabilityPolicy.CanDrag" />
           </MultiBinding>
-          <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanDropMultiConverter}">
+          <MultiBinding Converter="{x:Static DockCapabilityConverters.CanDropMultiConverter}">
             <Binding />
             <Binding Path="CanDrop" />
             <Binding Path="DockCapabilityOverrides.CanDrop" />
-            <Binding Path="((core:IDock)Owner).DockCapabilityPolicy.CanDrop" />
+            <Binding Path="((IDock)Owner).DockCapabilityPolicy.CanDrop" />
           </MultiBinding>
         </MultiBinding>
       </MenuItem.IsVisible>
@@ -147,30 +139,30 @@
               CommandParameter="{Binding}">
       <MenuItem.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
-          <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanDragMultiConverter}">
+          <MultiBinding Converter="{x:Static DockCapabilityConverters.CanDragMultiConverter}">
             <Binding />
             <Binding Path="CanDrag" />
             <Binding Path="DockCapabilityOverrides.CanDrag" />
-            <Binding Path="((core:IDock)Owner).DockCapabilityPolicy.CanDrag" />
+            <Binding Path="((IDock)Owner).DockCapabilityPolicy.CanDrag" />
           </MultiBinding>
-          <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanDropMultiConverter}">
+          <MultiBinding Converter="{x:Static DockCapabilityConverters.CanDropMultiConverter}">
             <Binding />
             <Binding Path="CanDrop" />
             <Binding Path="DockCapabilityOverrides.CanDrop" />
-            <Binding Path="((core:IDock)Owner).DockCapabilityPolicy.CanDrop" />
+            <Binding Path="((IDock)Owner).DockCapabilityPolicy.CanDrop" />
           </MultiBinding>
         </MultiBinding>
       </MenuItem.IsVisible>
     </MenuItem>
     <Separator />
     <MenuItem Header="Cascade"
-              Command="{Binding ((dmc:IDocumentDock)Owner).CascadeDocuments}" />
+              Command="{Binding ((IDocumentDock)Owner).CascadeDocuments}" />
     <MenuItem Header="Tile Horizontal"
-              Command="{Binding ((dmc:IDocumentDock)Owner).TileDocumentsHorizontal}" />
+              Command="{Binding ((IDocumentDock)Owner).TileDocumentsHorizontal}" />
     <MenuItem Header="Tile Vertical"
-              Command="{Binding ((dmc:IDocumentDock)Owner).TileDocumentsVertical}" />
+              Command="{Binding ((IDocumentDock)Owner).TileDocumentsVertical}" />
     <MenuItem Header="Restore"
-              Command="{Binding ((dmc:IDocumentDock)Owner).RestoreDocuments}" />
+              Command="{Binding ((IDocumentDock)Owner).RestoreDocuments}" />
     <Separator />
     <MenuItem Header="{DynamicResource DocumentTabStripItemLayoutModeString}">
       <MenuItem Header="{DynamicResource DocumentTabStripItemLayoutModeTabbedString}"
@@ -182,29 +174,29 @@
     </MenuItem>
   </ContextMenu>
 
-  <ControlTheme x:Key="{x:Type controls:MdiDocumentWindow}" TargetType="controls:MdiDocumentWindow" x:DataType="core:IDockable">
+  <ControlTheme x:Key="{x:Type MdiDocumentWindow}" TargetType="MdiDocumentWindow" x:DataType="IDockable">
 
-    <Setter Property="(sp:DockProperties.IsDragEnabled)">
+    <Setter Property="(DockProperties.IsDragEnabled)">
       <Setter.Value>
-        <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanDragMultiConverter}">
+        <MultiBinding Converter="{x:Static DockCapabilityConverters.CanDragMultiConverter}">
           <Binding />
           <Binding Path="CanDrag" />
           <Binding Path="DockCapabilityOverrides.CanDrag" />
-          <Binding Path="((core:IDock)Owner).DockCapabilityPolicy.CanDrag" />
+          <Binding Path="((IDock)Owner).DockCapabilityPolicy.CanDrag" />
         </MultiBinding>
       </Setter.Value>
     </Setter>
-    <Setter Property="(sp:DockProperties.IsDropEnabled)">
+    <Setter Property="(DockProperties.IsDropEnabled)">
       <Setter.Value>
-        <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanDropMultiConverter}">
+        <MultiBinding Converter="{x:Static DockCapabilityConverters.CanDropMultiConverter}">
           <Binding />
           <Binding Path="CanDrop" />
           <Binding Path="DockCapabilityOverrides.CanDrop" />
-          <Binding Path="((core:IDock)Owner).DockCapabilityPolicy.CanDrop" />
+          <Binding Path="((IDock)Owner).DockCapabilityPolicy.CanDrop" />
         </MultiBinding>
       </Setter.Value>
     </Setter>
-    <Setter Property="(sp:DockProperties.DockGroup)" Value="{Binding DockGroup}" />
+    <Setter Property="(DockProperties.DockGroup)" Value="{Binding DockGroup}" />
     <Setter Property="CloseButtonTheme" Value="{DynamicResource ChromeButton}" />
     <Setter Property="DocumentContextMenu" Value="{DynamicResource MdiDocumentWindowContextMenu}" />
     <Setter Property="Background" Value="{DynamicResource DockSurfaceEditorBrush}" />
@@ -212,13 +204,13 @@
     <Setter Property="BorderThickness" Value="1" />
 
     <Setter Property="IconTemplate">
-      <DataTemplate DataType="core:IDockable" x:DataType="core:IDockable">
+      <DataTemplate DataType="IDockable" x:DataType="IDockable">
         <Panel />
       </DataTemplate>
     </Setter>
 
     <Setter Property="HeaderTemplate">
-      <DataTemplate DataType="core:IDockable" x:DataType="core:IDockable">
+      <DataTemplate DataType="IDockable" x:DataType="IDockable">
         <TextBlock Text="{Binding Title}"
                    VerticalAlignment="Center"
                    Padding="{DynamicResource DockHeaderContentPadding}"
@@ -228,7 +220,7 @@
     </Setter>
 
     <Setter Property="ModifiedTemplate">
-      <DataTemplate DataType="core:IDockable" x:DataType="core:IDockable">
+      <DataTemplate DataType="IDockable" x:DataType="IDockable">
         <TextBlock VerticalAlignment="Center"
                    Text="*"
                    Margin="{DynamicResource DockModifiedIndicatorMargin}" />
@@ -236,12 +228,12 @@
     </Setter>
 
     <Setter Property="CloseTemplate">
-      <DataTemplate DataType="core:IDockable" x:DataType="core:IDockable">
+      <DataTemplate DataType="IDockable" x:DataType="IDockable">
         <Viewbox Width="{DynamicResource DockMdiTitleIconSize}" Height="{DynamicResource DockMdiTitleIconSize}">
           <Path x:Name="PART_ClosePath"
                 Data="{DynamicResource DockToolIconCloseGeometry}"
                 UseLayoutRounding="False"
-                Classes.active="{Binding $parent[controls:MdiDocumentWindow].IsActive}">
+                Classes.active="{Binding $parent[MdiDocumentWindow].IsActive}">
             <Path.Styles>
               <Style Selector="Path">
                 <Setter Property="Stretch" Value="UniformToFill" />
@@ -258,7 +250,7 @@
 
     <Setter Property="Template">
       <ControlTemplate>
-        <fd:DockableControl TrackingMode="Visible">
+        <DockableControl TrackingMode="Visible">
           <Border x:Name="PART_OuterBorder"
                   Background="{TemplateBinding Background}"
                   BorderBrush="{TemplateBinding BorderBrush}"
@@ -273,14 +265,14 @@
                     <DockPanel Grid.Column="0" LastChildFill="True">
                       <Border x:Name="PART_DragHandle"
                               DockPanel.Dock="Left"
-                              sp:DockProperties.IsDragArea="True"
+                              DockProperties.IsDragArea="True"
                               Padding="{DynamicResource DockMdiHeaderDragPadding}"
                               Background="Transparent">
                         <Grid>
                           <Grid x:Name="PART_DocumentHeader"
                                 ColumnDefinitions="Auto,*,Auto"
                                 ColumnSpacing="{DynamicResource DockMdiHeaderColumnSpacing}"
-                                IsVisible="{Binding $parent[controls:MdiDocumentWindow].DataContext, Converter={x:Static converters:ManagedDockableIsToolWindowConverter.Instance}, ConverterParameter=Not, FallbackValue=True}">
+                                IsVisible="{Binding $parent[MdiDocumentWindow].DataContext, Converter={x:Static ManagedDockableIsToolWindowConverter.Instance}, ConverterParameter=Not, FallbackValue=True}">
                             <ContentPresenter Grid.Column="0"
                                               ContentTemplate="{TemplateBinding IconTemplate}"
                                               Content="{Binding}" />
@@ -295,9 +287,9 @@
                                               IsVisible="{Binding IsModified}" />
                           </Grid>
                           <DockPanel x:Name="PART_ToolHeader"
-                                     x:DataType="dmc:IToolDock"
-                                     DataContext="{Binding $parent[controls:MdiDocumentWindow].DataContext, Converter={x:Static converters:ManagedDockableToolDockConverter.Instance}}"
-                                     IsVisible="{Binding $parent[controls:MdiDocumentWindow].DataContext, Converter={x:Static converters:ManagedDockableIsToolWindowConverter.Instance}, FallbackValue=False}"
+                                     x:DataType="IToolDock"
+                                     DataContext="{Binding $parent[MdiDocumentWindow].DataContext, Converter={x:Static ManagedDockableToolDockConverter.Instance}}"
+                                     IsVisible="{Binding $parent[MdiDocumentWindow].DataContext, Converter={x:Static ManagedDockableIsToolWindowConverter.Instance}, FallbackValue=False}"
                                      LastChildFill="True">
                             <TextBlock Text="{Binding ActiveDockable.Title, FallbackValue=TITLE}"
                                        VerticalAlignment="Center"
@@ -313,7 +305,7 @@
                                 Orientation="Horizontal"
                                 Spacing="{DynamicResource DockMdiButtonStripSpacing}"
                                 Margin="{DynamicResource DockMdiButtonStripMargin}"
-                                IsVisible="{Binding $parent[controls:MdiDocumentWindow].DataContext, Converter={x:Static converters:ManagedDockableIsToolWindowConverter.Instance}, ConverterParameter=Not, FallbackValue=True}">
+                                IsVisible="{Binding $parent[MdiDocumentWindow].DataContext, Converter={x:Static ManagedDockableIsToolWindowConverter.Instance}, ConverterParameter=Not, FallbackValue=True}">
                       <Button x:Name="PART_MinimizeButton"
                               Theme="{TemplateBinding CloseButtonTheme}">
                         <Viewbox Width="{DynamicResource DockMdiTitleIconSize}" Height="{DynamicResource DockMdiTitleIconSize}">
@@ -332,19 +324,19 @@
                               Theme="{TemplateBinding CloseButtonTheme}">
                         <Button.IsVisible>
                           <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanCloseMultiConverter}">
+                            <MultiBinding Converter="{x:Static DockCapabilityConverters.CanCloseMultiConverter}">
                               <Binding />
                               <Binding Path="CanClose" />
                               <Binding Path="DockCapabilityOverrides.CanClose" />
-                              <Binding Path="((core:IDock)Owner).DockCapabilityPolicy.CanClose" />
+                              <Binding Path="((IDock)Owner).DockCapabilityPolicy.CanClose" />
                             </MultiBinding>
-                            <MultiBinding Converter="{x:Static converters:CanRemoveDockableConverter.Instance}">
-                              <Binding Path="((core:IDock)Owner).CanCloseLastDockable" FallbackValue="{x:True}" />
-                              <Binding Path="((core:IDock)Owner).VisibleDockables.Count" FallbackValue="0" />
+                            <MultiBinding Converter="{x:Static CanRemoveDockableConverter.Instance}">
+                              <Binding Path="((IDock)Owner).CanCloseLastDockable" FallbackValue="{x:True}" />
+                              <Binding Path="((IDock)Owner).VisibleDockables.Count" FallbackValue="0" />
                             </MultiBinding>
-                            <MultiBinding Converter="{x:Static converters:DocumentCloseButtonVisibilityConverter.Instance}">
-                              <Binding Path="((dmc:IDocumentDock)Owner).CloseButtonShowMode" FallbackValue="Always" />
-                              <Binding Path="$parent[controls:MdiDocumentWindow].IsActive" />
+                            <MultiBinding Converter="{x:Static DocumentCloseButtonVisibilityConverter.Instance}">
+                              <Binding Path="((IDocumentDock)Owner).CloseButtonShowMode" FallbackValue="Always" />
+                              <Binding Path="$parent[MdiDocumentWindow].IsActive" />
                             </MultiBinding>
                           </MultiBinding>
                         </Button.IsVisible>
@@ -357,9 +349,9 @@
                                 Orientation="Horizontal"
                                 Spacing="{DynamicResource DockMdiButtonStripSpacing}"
                                 Margin="{DynamicResource DockMdiButtonStripMargin}"
-                                x:DataType="dmc:IToolDock"
-                                DataContext="{Binding $parent[controls:MdiDocumentWindow].DataContext, Converter={x:Static converters:ManagedDockableToolDockConverter.Instance}}"
-                                IsVisible="{Binding $parent[controls:MdiDocumentWindow].DataContext, Converter={x:Static converters:ManagedDockableIsToolWindowConverter.Instance}, FallbackValue=False}">
+                                x:DataType="IToolDock"
+                                DataContext="{Binding $parent[MdiDocumentWindow].DataContext, Converter={x:Static ManagedDockableToolDockConverter.Instance}}"
+                                IsVisible="{Binding $parent[MdiDocumentWindow].DataContext, Converter={x:Static ManagedDockableIsToolWindowConverter.Instance}, FallbackValue=False}">
                       <Button x:Name="PART_ToolMenuButton"
                               Theme="{TemplateBinding CloseButtonTheme}"
                               Flyout="{DynamicResource ToolChromeControlContextMenu}">
@@ -374,11 +366,11 @@
                               Theme="{TemplateBinding CloseButtonTheme}">
                         <Button.IsVisible>
                           <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanPinMultiConverter}">
+                            <MultiBinding Converter="{x:Static DockCapabilityConverters.CanPinMultiConverter}">
                               <Binding Path="ActiveDockable" />
                               <Binding Path="ActiveDockable.CanPin" />
                               <Binding Path="ActiveDockable.DockCapabilityOverrides.CanPin" />
-                              <Binding Path="(core:IDock).DockCapabilityPolicy.CanPin" />
+                              <Binding Path="(IDock).DockCapabilityPolicy.CanPin" />
                             </MultiBinding>
                           </MultiBinding>
                         </Button.IsVisible>
@@ -394,15 +386,15 @@
                               Theme="{TemplateBinding CloseButtonTheme}">
                         <Button.IsVisible>
                           <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanCloseMultiConverter}">
+                            <MultiBinding Converter="{x:Static DockCapabilityConverters.CanCloseMultiConverter}">
                               <Binding Path="ActiveDockable" />
                               <Binding Path="ActiveDockable.CanClose" />
                               <Binding Path="ActiveDockable.DockCapabilityOverrides.CanClose" />
-                              <Binding Path="(core:IDock).DockCapabilityPolicy.CanClose" />
+                              <Binding Path="(IDock).DockCapabilityPolicy.CanClose" />
                             </MultiBinding>
-                            <MultiBinding Converter="{x:Static converters:CanRemoveDockableConverter.Instance}">
-                              <Binding Path="(core:IDock).CanCloseLastDockable" FallbackValue="{x:True}" />
-                              <Binding Path="(core:IDock).VisibleDockables.Count" FallbackValue="0" />
+                            <MultiBinding Converter="{x:Static CanRemoveDockableConverter.Instance}">
+                              <Binding Path="(IDock).CanCloseLastDockable" FallbackValue="{x:True}" />
+                              <Binding Path="(IDock).VisibleDockables.Count" FallbackValue="0" />
                             </MultiBinding>
                           </MultiBinding>
                         </Button.IsVisible>
@@ -478,7 +470,7 @@
               </Panel>
             </Grid>
           </Border>
-        </fd:DockableControl>
+        </DockableControl>
       </ControlTemplate>
     </Setter>
 
