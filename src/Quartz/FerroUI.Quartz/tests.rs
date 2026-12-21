@@ -131,6 +131,64 @@ fn imageio_roundtrips_png_and_dpi_rendering_scales() {
     assert_eq!(decoded.pixels(), pixels);
 }
 #[test]
+fn the_decoder_decodes_at_the_decode_size_on_a_worker() {
+    // A 40 x 20 PNG: red on the left half, opaque blue on the right.
+    let bitmap = Bitmap::new(PixelSize::new(40, 20), Vector::new(96., 96.));
+    let mut draw = bitmap.drawing(false, None);
+    draw.clear(Colors::BLUE);
+    draw.draw_rectangle(
+        Some(&ImmutableSolidColorBrush::new(Colors::RED)),
+        None,
+        RoundedRect::from_rect(Rect::new(0., 0., 20., 20.)),
+        &Default::default(),
+    );
+    draw.dispose();
+    let mut png = Vec::new();
+    bitmap
+        .save(
+            &mut png,
+            &ferroui_base::media::imaging::PngBitmapEncoderOptions::default().into(),
+        )
+        .unwrap();
+    let decoder = QuartzRenderInterface.bitmap_decoder().expect("a decoder");
+    let mode = BitmapInterpolationMode::HighQuality;
+    let sizes = std::thread::spawn(move || {
+        let natural = decoder.decode(&png, 0, 0, mode).unwrap();
+        let to_width = decoder.decode(&png, 10, 0, mode).unwrap();
+        let to_height = decoder.decode(&png, 0, 5, mode).unwrap();
+        let exact = decoder.decode(&png, 8, 8, mode).unwrap();
+        let larger = decoder.decode(&png, 80, 0, mode).unwrap();
+        assert!(decoder.decode(b"not an image", 0, 0, mode).is_err());
+        let left = Bitmap::from_impl(&*to_width).unwrap().pixels();
+        // Premultiplied BGRA: the left half stays red, the right half blue.
+        assert!(left[2] > 200 && left[0] < 50, "{:?}", &left[..4]);
+        let right = &left[(9 * 4)..][..4];
+        assert!(right[0] > 200 && right[2] < 50, "{right:?}");
+        [natural, to_width, to_height, exact, larger].map(|bitmap| bitmap.pixel_size())
+    })
+    .join()
+    .unwrap();
+    assert_eq!(
+        sizes,
+        [
+            PixelSize::new(40, 20),
+            PixelSize::new(10, 5),
+            PixelSize::new(10, 5),
+            PixelSize::new(8, 8),
+            PixelSize::new(80, 40),
+        ]
+    );
+}
+#[test]
+fn interpolation_modes_map_to_core_graphics_qualities() {
+    use bitmap::interpolation_quality;
+    assert_eq!(interpolation_quality(BitmapInterpolationMode::Unspecified), 0);
+    assert_eq!(interpolation_quality(BitmapInterpolationMode::None), 1);
+    assert_eq!(interpolation_quality(BitmapInterpolationMode::LowQuality), 2);
+    assert_eq!(interpolation_quality(BitmapInterpolationMode::HighQuality), 3);
+    assert_eq!(interpolation_quality(BitmapInterpolationMode::MediumQuality), 4);
+}
+#[test]
 fn core_text_glyphs_draw_visible_pixels() {
     let face = face();
     let text = ReadOnlyMemory::from_str("Hello Ferro");

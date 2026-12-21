@@ -33,7 +33,7 @@ default = ["desktop", "type-tables", "areas", "headless", "capture"]
 # mode, docs/c-abi.md, section 16) a class is known once it is registered by its entry
 # (`ferro_type_<class>()`, which the generated bindings of a selection call) or used, and the
 # linker of an application removes every class the application does not reach.
-type-tables = ["ferroui-base/full-reflection"]
+type-tables = ["ferroui-base/full-reflection", "ferroui-desktop?/image-fetcher", "ferroui-native?/image-fetcher", "ferroui-skia?/async-bitmap-decode"]
 # The areas of the ABI beyond the core (docs/c-abi.md, section 17; #2081): each a feature, all of
 # them on by default. A library built by use (`--no-default-features --features desktop`) names
 # the areas it needs, so that a C program that does not use an area links nothing of it.
@@ -177,13 +177,13 @@ ferroui-controls = { workspace = true }
 # `services`), and the asset loader the library wraps takes URLs (feature `assets`); the framework
 # already depends on it.
 url = { workspace = true, optional = true }
-ferroui-desktop = { workspace = true, optional = true }
+ferroui-desktop = { path = "../FerroUI.Desktop", version = "=0.7.0-preview.1", optional = true, default-features = false, features = ["skia"] }
 # The developer tools (feature `devtools`).
 ferroui-diagnostics = { workspace = true, optional = true }
 # `FERROUI_HEADLESS=1`: `ferro_app_run` on the headless platform, which renders with Skia on the CPU and the
 # embedded Inter family, and `ferro_window_capture_png` (docs/c-abi.md, section 37).
 ferroui-headless = { workspace = true, optional = true }
-ferroui-skia = { workspace = true, optional = true }
+ferroui-skia = { path = "../Skia/FerroUI.Skia", version = "=0.7.0-preview.1", optional = true, default-features = false, features = ["opengl", "metal", "vulkan-interop"] }
 ferroui-fonts-inter = { workspace = true, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }
 # The units of the Fluent theme the class entries name (`api_types.rs`), and the parts table the
