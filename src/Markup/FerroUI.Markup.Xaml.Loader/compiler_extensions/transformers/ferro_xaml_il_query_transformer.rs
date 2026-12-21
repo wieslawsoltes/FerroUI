@@ -627,6 +627,7 @@ fn common_target_type(queries: &[Rc<dyn XamlIlQueryNode>]) -> Option<Rc<dyn IXam
                     }
                     result = current.base_type();
                 }
+                result.as_ref()?;
             }
         }
     }

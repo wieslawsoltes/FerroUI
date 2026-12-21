@@ -1,5 +1,5 @@
 use crate::primitives::TemplatedControlImpl;
-use crate::{Button, ButtonImpl, ContentControlImpl, ControlImpl};
+use crate::{Button, ButtonImpl, ButtonImplExt, ContentControlImpl, ControlImpl};
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
@@ -25,9 +25,23 @@ ferro_impl_classes!(
     InputElementImpl,
     ControlImpl,
     TemplatedControlImpl,
-    ContentControlImpl,
-    ButtonImpl
+    ContentControlImpl
 );
+
+ferroui_base::ferro_overrides! { impl ButtonImpl for DropDownButton {
+    // A flyout whose content is a drawn picker, or a menu of radio items of one group, shows the
+    // picker of the platform in place of the flyout (#1852). Kept on `DropDownButton` (and
+    // `SplitButton`) so plain `Button` and `TextBox` (which references `MenuFlyout`) link none of
+    // the picker path.
+    fn open_flyout(this: &Self) {
+        if let Some(flyout) = this.flyout() {
+            if crate::PlatformPicker::try_show_for_button_flyout(this, &flyout) {
+                return;
+            }
+        }
+        Self::parent_open_flyout(this);
+    }
+} }
 
 impl DropDownButton {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
