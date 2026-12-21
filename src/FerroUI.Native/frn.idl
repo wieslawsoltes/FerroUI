@@ -938,6 +938,8 @@ interface IFrnTextInputMethod : IUnknown
     void SetSelectionInSurroundingText(int start, int end);
 }
 
+// From FrnTextInputContentUsername on: the fields of the autofill of the platform (a FerroUI
+// addition, #1819). The password kinds are secure entries too.
 enum FrnTextInputContentType
 {
     FrnTextInputContentNone = 0,
@@ -945,7 +947,21 @@ enum FrnTextInputContentType
     FrnTextInputContentEmailAddress = 2,
     FrnTextInputContentName = 3,
     FrnTextInputContentTelephoneNumber = 4,
-    FrnTextInputContentSecure = 5
+    FrnTextInputContentSecure = 5,
+    FrnTextInputContentUsername = 6,
+    FrnTextInputContentPassword = 7,
+    FrnTextInputContentNewPassword = 8,
+    FrnTextInputContentOneTimeCode = 9,
+    FrnTextInputContentGivenName = 10,
+    FrnTextInputContentMiddleName = 11,
+    FrnTextInputContentFamilyName = 12,
+    FrnTextInputContentFullStreetAddress = 13,
+    FrnTextInputContentStreetAddressLine1 = 14,
+    FrnTextInputContentStreetAddressLine2 = 15,
+    FrnTextInputContentAddressCity = 16,
+    FrnTextInputContentAddressState = 17,
+    FrnTextInputContentPostalCode = 18,
+    FrnTextInputContentCountryName = 19
 }
 
 // Optional extension of the text input method, as IFrnAccessibilitySettings: the vtable and IID of
@@ -1643,6 +1659,50 @@ interface IFrnPrinting : IUnknown
     HRESULT RunPrintOperation(IFrnTopLevel* topLevel, [const] void* pdf, int length, FrnPrintSettings settings,
                               [const] char* printerName, [const] char* jobName, bool showPanel,
                               IFrnPrintEvents* events);
+}
+
+// Why a passkey request of IFrnPasskeys did not complete (CredentialError of the framework).
+enum FrnPasskeyError
+{
+    FrnPasskeyErrorNotSupported = 0,
+    FrnPasskeyErrorCancelled = 1,
+    FrnPasskeyErrorNoCredentials = 2,
+    FrnPasskeyErrorAlreadyRegistered = 3,
+    FrnPasskeyErrorInvalidOptions = 4,
+    FrnPasskeyErrorPlatform = 5
+}
+
+// What a passkey request of IFrnPasskeys reports, on the main thread: one of Completed or Failed.
+[uuid(35418a91-33a0-4567-b0e5-18ed898a60e5)]
+interface IFrnPasskeyEvents : IUnknown
+{
+    // The credential: its id and user handle (null for none) in base64url, and the WebAuthn JSON of
+    // the result (RegistrationResponseJSON or AuthenticationResponseJSON).
+    void Completed([const] char* credentialId, [const] char* userHandle, [const] char* responseJson);
+    void Failed(FrnPasskeyError error, [const] char* message);
+}
+
+// A passkey request that runs.
+[uuid(1c50b49a-a36f-428e-bbf9-74ebb7a9278e)]
+interface IFrnPasskeyRequest : IUnknown
+{
+    // Cancels the request (ASAuthorizationController cancel, macOS 13); Failed is not sent.
+    void Cancel();
+}
+
+// Optional extension of the factory (IFerroNativeFactory), queried from it: passkeys through
+// AuthenticationServices (#1821, docs/porting/native-os-integration.md). The options are the
+// WebAuthn JSON (PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON);
+// the sheet of the system is anchored to the window of `topLevel`. AuthenticationServices is loaded
+// by the first call. A FerroUI addition.
+[uuid(cc6e1e26-a4f3-4327-80fd-98a9dd9461d3)]
+interface IFrnPasskeys : IUnknown
+{
+    bool IsPasskeySupported();
+    HRESULT CreatePasskey(IFrnTopLevel* topLevel, [const] char* optionsJson, IFrnPasskeyEvents* events,
+                          IFrnPasskeyRequest** ppv);
+    HRESULT GetPasskey(IFrnTopLevel* topLevel, [const] char* optionsJson, IFrnPasskeyEvents* events,
+                       IFrnPasskeyRequest** ppv);
 }
 
 // The patterns of NSHapticFeedbackManager (NSHapticFeedbackPattern) that IFrnHapticFeedback plays.
