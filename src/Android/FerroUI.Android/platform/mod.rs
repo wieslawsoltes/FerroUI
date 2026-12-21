@@ -17,6 +17,7 @@ pub(crate) mod android_native_control_host_impl;
 #[cfg(feature = "alerts")]
 pub(crate) mod android_platform_dialog;
 pub(crate) mod android_platform_feedback;
+pub(crate) mod android_platform_menu;
 #[cfg(feature = "system-pickers")]
 pub(crate) mod android_platform_pickers;
 pub(crate) mod android_text_magnifier;

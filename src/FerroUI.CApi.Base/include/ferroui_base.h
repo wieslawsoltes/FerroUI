@@ -1633,6 +1633,15 @@ FerroStatus ferro_opaque_release(FerroHandle handle);
 #define FERRO_BASE_PLATFORM_GRAPHICS_EXTERNAL_IMAGE_FORMAT_R8_G8_B8_A8_U_NORM 0
 #define FERRO_BASE_PLATFORM_GRAPHICS_EXTERNAL_IMAGE_FORMAT_B8_G8_R8_A8_U_NORM 1
 
+/* The members of `ferroui_base::platform::PlatformMenuKind`. */
+#define FERRO_BASE_PLATFORM_MENU_KIND_POINTER 0
+#define FERRO_BASE_PLATFORM_MENU_KIND_TOUCH 1
+
+/* The members of `ferroui_base::platform::PlatformMenuToggleType`. */
+#define FERRO_BASE_PLATFORM_MENU_TOGGLE_TYPE_NONE 0
+#define FERRO_BASE_PLATFORM_MENU_TOGGLE_TYPE_CHECK_BOX 1
+#define FERRO_BASE_PLATFORM_MENU_TOGGLE_TYPE_RADIO 2
+
 /* The members of `ferroui_base::platform::PlatformPickerKind`. */
 #define FERRO_BASE_PLATFORM_PICKER_KIND_DATE 0
 #define FERRO_BASE_PLATFORM_PICKER_KIND_TIME 1
@@ -6631,6 +6640,26 @@ FerroStatus ferro_i_font_manager_impl_try_create_glyph_typeface(FerroHandle this
 // Calls `ferroui_base::platform::IFontManagerImpl::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_font_manager_impl_dispose(FerroHandle this);
+
+// Calls `ferroui_base::platform::IPlatformMenuIcon::size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_menu_icon_size(FerroHandle this, FerroBaseSize* out);
+
+// Calls `ferroui_base::platform::IPlatformMenuIcon::is_template`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_menu_icon_is_template(FerroHandle this, bool* out);
+
+// Calls `ferroui_base::platform::IPlatformMenuImpl::show`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_menu_impl_show(FerroHandle this, FerroHandle request, bool* out);
+
+// Calls `ferroui_base::platform::IPlatformMenuImpl::hide`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_menu_impl_hide(FerroHandle this);
+
+// Calls `ferroui_base::platform::IPlatformMenuImpl::is_open`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_platform_menu_impl_is_open(FerroHandle this, bool* out);
 
 // Calls `ferroui_base::platform::ITextMenuImpl::show`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -27805,6 +27834,10 @@ FerroStatus ferro_standard_runtime_platform_new(FerroHandle* out);
 // Calls `ferroui_base::platform::StandardRuntimePlatformServices::register`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_standard_runtime_platform_services_register(FerroHandle assembly);
+
+// Calls `ferroui_base::platform::PlatformMenuItem::has_sub_menu`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_menu_item_has_sub_menu(FerroHandle this, bool* out);
 
 // Returns the constant `ferroui_base::platform::TextMenuCommands::NONE` (generated; see `include/ferroui_base.h`). Any thread.
 //
