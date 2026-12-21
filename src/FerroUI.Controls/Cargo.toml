@@ -41,7 +41,15 @@ icu_datetime = { workspace = true, optional = true }
 [features]
 # Test doubles (mock windowing platform, unit-test application) for the tests
 # of this crate and of the crates built on it.
-testing = ["ferroui-base/testing"]
+testing = ["ferroui-base/testing", "text-menu", "autofill"]
+# Native platform text menus and touch selection magnifiers in text controls (`TextBox`,
+# `SelectableTextBlock`, `RichEditBox`, `RichTextBlock`; #1792, #1794). Opt-in on desktop
+# (forwarded by `ferroui-desktop/text-menu`) and always enabled on Android and iOS.
+text-menu = []
+# Platform autofill session tracking in `TextBox`, `Button`, and `TopLevel` (#1817).
+# Opt-in on desktop and browser (forwarded by `ferroui-desktop/autofill` and
+# `ferroui-browser/autofill`) and enabled by default on Android and iOS.
+autofill = []
 # The performance counters of the base crate, which the counting sites of this crate (container
 # recycling, the child of a content presenter) count into.
 perf-counters = ["ferroui-base/perf-counters"]

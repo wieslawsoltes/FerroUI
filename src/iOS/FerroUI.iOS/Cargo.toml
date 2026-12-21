@@ -16,7 +16,7 @@ path = "lib.rs"
 
 [dependencies]
 ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-controls = { workspace = true, features = ["text-menu"] }
 # The Metal contracts the platform implements.
 ferroui-metal.workspace = true
 # The OpenGL contracts the platform implements (OpenGL ES over EAGL).
@@ -137,15 +137,26 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIAccessibility",
     "UIAccessibilityConstants",
     "UIAccessibilityElement",
+    "UIAction",
     "UIActivity",
     "UIActivityViewController",
     "UIAlertController",
     "UIApplication",
+    "UIBezierPath",
     "UIColor",
     "UIColorPickerViewController",
     "UICommand",
+    "UIEditMenuInteraction",
+    "UIInteraction",
+    "UIMenu",
+    "UIMenuController",
+    "UIMenuBuilder",
+    "UIMenuElement",
+    "UIMenuSystem",
     "UIConfigurationColorTransformer",
     "UIContentSizeCategory",
+    "UIContextMenuConfiguration",
+    "UIContextMenuInteraction",
     "UIControl",
     "UIDatePicker",
     "UIDevice",
@@ -170,6 +181,7 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIInteraction",
     "UIInterface",
     "UIKey",
+    "UIKeyCommand",
     "UIKeyConstants",
     "UILayoutGuide",
     "UINavigationController",
@@ -184,8 +196,10 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIPointerStyle",
     "UIPopoverPresentationController",
     "UIPresentationController",
+    "UIPreviewParameters",
     "UIPress",
     "UIPressesEvent",
+    "UIReferenceLibraryViewController",
     "UIResponder",
     "UIScene",
     "UISceneConfiguration",
@@ -196,6 +210,7 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIScreenEdgePanGestureRecognizer",
     "UIScrollView",
     "UISelectionFeedbackGenerator",
+    "UITargetedPreview",
     "UITextChecker",
     "UITextInput",
     "UITextInputTraits",
@@ -211,13 +226,24 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
 ] }
 
 [features]
-default = ["skia", "alerts", "share", "system-pickers"]
+default = ["skia", "alerts", "autofill", "passkeys", "share", "system-pickers"]
 # The alerts and action sheets of the platform (UIAlertController) for a text-only ContentDialog
 # (#1864, docs/porting/native-os-integration.md, section 3.9): the dialog feature of the top level.
 # On by default, as users of a phone expect the alerts of the platform; an application built
 # without it (`default-features = false` without `alerts`) links none of it, and its dialogs are
 # drawn by the framework.
 alerts = []
+# The password AutoFill of the system for the text boxes of the framework (#1819,
+# docs/porting/native-os-integration.md, section 3.1): the autofill feature of the top level and the
+# text content type of the focused field of a form. On by default, as users of a phone expect their
+# saved passwords and one-time codes; an application built without it (`default-features = false`
+# without `autofill`) links none of it, and its text boxes take part in no autofill.
+autofill = ["ferroui-controls/autofill"]
+# Passkeys through AuthenticationServices (#1821, docs/porting/native-os-integration.md, section
+# 3.1): the credential feature of the top level for `CredentialManager`. On by default, as users of
+# a phone expect their passkeys; an application built without it (`default-features = false`
+# without `passkeys`) links none of it, and `CredentialManager` answers `NotSupported`.
+passkeys = []
 # The share sheet for `DataTransferManager` (#1847, docs/porting/native-os-integration.md, section
 # 3.6). On by default, as the share UI users of a phone expect; an application built without it
 # (`default-features = false` without `share`) links none of it, and

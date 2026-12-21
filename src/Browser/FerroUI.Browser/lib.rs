@@ -26,8 +26,12 @@ mod browser_app_builder;
 mod browser_app_notification_manager;
 mod browser_app_state;
 mod browser_badge_notification_manager;
+#[cfg(feature = "autofill")]
+mod browser_autofill;
 mod browser_bitmap_decoder;
 mod browser_clipboard_data_transfer;
+#[cfg(feature = "passkeys")]
+mod browser_credential_impl;
 mod browser_clipboard_data_transfer_item;
 mod browser_data_format_helper;
 mod browser_data_transfer_helper;
@@ -80,6 +84,8 @@ pub use browser_app_notification_manager::BrowserAppNotificationManager;
 pub use browser_badge_notification_manager::BrowserBadgeNotificationManager;
 pub use browser_image_fetcher::BrowserImageFetcher;
 pub use browser_bitmap_decoder::BrowserBitmapDecoder;
+#[cfg(feature = "passkeys")]
+pub use browser_credential_impl::BrowserCredentialImpl;
 pub use browser_element_bridge::{
     BrowserElement, BrowserElementAction, BrowserElementBridge, BrowserElementCompletion, BrowserElementError,
     BrowserElementEvent, BrowserElementKind, BrowserElementOptions, BrowserElementRequestState,

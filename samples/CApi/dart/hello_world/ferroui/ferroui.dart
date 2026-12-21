@@ -462,8 +462,8 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = 7131071923592322362;
-const int _selectionFingerprint = -656874192591848501;
+const int _apiFingerprint = -7582793884368408517;
+const int _selectionFingerprint = 634352179988322223;
 
 /// An asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21).
 class FerroOperation {
@@ -1279,6 +1279,12 @@ extension type TopLevel._(int handle) implements ContentControl {
   String get clientSize => _getString(handle, 154);
   /// FrameSize. Defines the `FrameSize` property.
   String get frameSize => _getString(handle, 336);
+  /// TopLevel.AutoInputPanePadding (attached). Defines the AutoInputPanePadding attached
+  /// property: whether the main view of the top-level gets bottom padding for the part of it
+  /// the input pane (the soft keyboard) covers, so that the focused element can be scrolled
+  /// above it (#1810). Not in the original.
+  static bool getAutoInputPanePadding(FerroObject target) => _getBool(target.handle, 1172);
+  static void setAutoInputPanePadding(FerroObject target, bool value) => _setBool(target.handle, 1172, value);
   /// TopLevel.AutoSafeAreaPadding (attached). Defines the AutoSafeAreaPadding attached
   /// property.
   static bool getAutoSafeAreaPadding(FerroObject target) => _getBool(target.handle, 1031);

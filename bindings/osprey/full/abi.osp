@@ -10,7 +10,7 @@
 namespace ferroui;
 
 // apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 2.
-fn apiFingerprint() = 7131071923592322362
+fn apiFingerprint() = -7582793884368408517
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
 fn selectionFingerprint() = 0
@@ -1736,6 +1736,11 @@ fn decodePixelHeightPropertyId() = 1167
 fn decodePixelTypePropertyId() = 1168
 fn decodePixelWidthPropertyId() = 1169
 fn uriSourcePropertyId() = 1170
+fn textMenuUseSystemMenuPropertyId() = 1171
+fn topLevelAutoInputPanePaddingPropertyId() = 1172
+fn platformMenuUseSystemMenuPropertyId() = 1173
+fn autofillGroupPropertyId() = 1174
+fn autofillIsEnabledPropertyId() = 1175
 fn accessKeyEventId() = 1
 fn accessKeyPressedEventId() = 2
 fn backRequestedEventId() = 3
@@ -6108,8 +6113,12 @@ fn textDecorationUnitName(value) = match value {
 }
 
 // The kind of content a text input expects, which lets the platform show an appropriate
-// (on-screen) keyboard.
-type TextInputContentType = TextInputContentTypeNormal | TextInputContentTypeAlpha | TextInputContentTypeDigits | TextInputContentTypePin | TextInputContentTypeNumber | TextInputContentTypeEmail | TextInputContentTypeUrl | TextInputContentTypeName | TextInputContentTypePassword | TextInputContentTypeSocial | TextInputContentTypeSearch
+// (on-screen) keyboard and tells the autofill of the platform what the input holds
+// (docs/porting/native-os-integration.md, #1817). The values from `UserName` on are the
+// autofill kinds the platforms share (Android's autofill hints, the text content types of iOS
+// and macOS, the `autocomplete` tokens of the browser); each also chooses a keyboard, the one
+// of [`keyboard_content_type`](Self::keyboard_content_type).
+type TextInputContentType = TextInputContentTypeNormal | TextInputContentTypeAlpha | TextInputContentTypeDigits | TextInputContentTypePin | TextInputContentTypeNumber | TextInputContentTypeEmail | TextInputContentTypeUrl | TextInputContentTypeName | TextInputContentTypePassword | TextInputContentTypeSocial | TextInputContentTypeSearch | TextInputContentTypeUserName | TextInputContentTypeNewPassword | TextInputContentTypeOneTimeCode | TextInputContentTypeTelephoneNumber | TextInputContentTypeGivenName | TextInputContentTypeMiddleName | TextInputContentTypeFamilyName | TextInputContentTypeStreetAddress | TextInputContentTypeAddressLine1 | TextInputContentTypeAddressLine2 | TextInputContentTypeAddressCity | TextInputContentTypeAddressState | TextInputContentTypePostalCode | TextInputContentTypeCountryName
 // textInputContentTypeName(value: TextInputContentType) -> string: the name of a member, which the ABI sets by name.
 fn textInputContentTypeName(value) = match value {
     TextInputContentTypeNormal => "Normal"
@@ -6123,6 +6132,20 @@ fn textInputContentTypeName(value) = match value {
     TextInputContentTypePassword => "Password"
     TextInputContentTypeSocial => "Social"
     TextInputContentTypeSearch => "Search"
+    TextInputContentTypeUserName => "UserName"
+    TextInputContentTypeNewPassword => "NewPassword"
+    TextInputContentTypeOneTimeCode => "OneTimeCode"
+    TextInputContentTypeTelephoneNumber => "TelephoneNumber"
+    TextInputContentTypeGivenName => "GivenName"
+    TextInputContentTypeMiddleName => "MiddleName"
+    TextInputContentTypeFamilyName => "FamilyName"
+    TextInputContentTypeStreetAddress => "StreetAddress"
+    TextInputContentTypeAddressLine1 => "AddressLine1"
+    TextInputContentTypeAddressLine2 => "AddressLine2"
+    TextInputContentTypeAddressCity => "AddressCity"
+    TextInputContentTypeAddressState => "AddressState"
+    TextInputContentTypePostalCode => "PostalCode"
+    TextInputContentTypeCountryName => "CountryName"
 }
 
 // The label of the return key of an on-screen keyboard.

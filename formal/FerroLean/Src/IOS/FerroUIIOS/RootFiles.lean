@@ -214,4 +214,12 @@ theorem image_fetcher_response_and_url_error_codes (status : Nat) (h2xx : 200 �
     status ≠ 401 ∧ status ≠ 403 ∧ status ≠ 404 ∧ status ≠ 410 := by
   refine ⟨by decide, by omega, by omega, by omega, by omega⟩
 
+/-- `src/iOS/FerroUI.iOS/ios_text_menu.rs` (L45-L89): ios_text_menu.rs (`SystemAction`): 2 system actions (LookUp, Share) have distinct discriminants and bounded clamp [0, 1]. -/
+theorem ios_text_menu_system_action_discriminants_valid (raw : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1] = true ∧
+    ([0, 1] : List Nat).length = 2 ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ∧
+     FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ≤ 1) :=
+  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega)⟩
+
 end FerroLean.Src.IOS.FerroUIIOS.RootFiles

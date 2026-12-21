@@ -1931,6 +1931,36 @@
     ]
   },
   {
+    "name": "Autofill",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::Autofill",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "IsEnabled": {
+        "name": "IsEnabled",
+        "type_name": "bool",
+        "documentation": "Autofill.IsEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
+      },
+      "Group": {
+        "name": "Group",
+        "type_name": "Option<String>",
+        "documentation": "Autofill.Group: Option<String>",
+        "values": [],
+        "attached": true
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
     "name": "AutomationNameBehavior",
     "namespace": "https://github.com/ferroui",
     "documentation": "AutomationNameBehavior",
@@ -25367,6 +25397,29 @@
     ]
   },
   {
+    "name": "PlatformMenu",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::PlatformMenu",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "UseSystemMenu": {
+        "name": "UseSystemMenu",
+        "type_name": "bool",
+        "documentation": "PlatformMenu.UseSystemMenu: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
     "name": "PlatformPicker",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::PlatformPicker",
@@ -38549,7 +38602,21 @@
           "Name",
           "Password",
           "Social",
-          "Search"
+          "Search",
+          "UserName",
+          "NewPassword",
+          "OneTimeCode",
+          "TelephoneNumber",
+          "GivenName",
+          "MiddleName",
+          "FamilyName",
+          "StreetAddress",
+          "AddressLine1",
+          "AddressLine2",
+          "AddressCity",
+          "AddressState",
+          "PostalCode",
+          "CountryName"
         ],
         "attached": true
       },
@@ -38657,6 +38724,29 @@
     "namespace_aliases": [
       "using:FerroUI.Xaml.Interactions.Custom",
       "clr-namespace:FerroUI.Xaml.Interactions.Custom;assembly=FerroUI.Xaml.Interactions.Custom"
+    ]
+  },
+  {
+    "name": "TextMenu",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::TextMenu",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "UseSystemMenu": {
+        "name": "UseSystemMenu",
+        "type_name": "bool",
+        "documentation": "TextMenu.UseSystemMenu: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
     ]
   },
   {
@@ -40285,6 +40375,16 @@
         "type_name": "Option<Ref<SolidColorBrush>>",
         "documentation": "TopLevel.SystemBarColor: Option<Ref<SolidColorBrush>>",
         "values": [],
+        "attached": true
+      },
+      "AutoInputPanePadding": {
+        "name": "AutoInputPanePadding",
+        "type_name": "bool",
+        "documentation": "TopLevel.AutoInputPanePadding: bool",
+        "values": [
+          "True",
+          "False"
+        ],
         "attached": true
       },
       "AutoSafeAreaPadding": {

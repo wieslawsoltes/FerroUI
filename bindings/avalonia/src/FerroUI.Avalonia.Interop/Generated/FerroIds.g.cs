@@ -11,7 +11,7 @@ public enum FerroPropKind : byte { Bool = 1, Number = 2, Integer = 3, String = 4
 public static class FerroIds
 {
     public const int AbiVersion = 1;
-    public const long Fingerprint = 7131071923592322362L;
+    public const long Fingerprint = -7582793884368408517L;
 
     public static class Types
     {
@@ -1733,6 +1733,11 @@ public static class FerroIds
         public const long DecodePixelType = 1168L;
         public const long DecodePixelWidth = 1169L;
         public const long UriSource = 1170L;
+        public const long TextMenu_UseSystemMenu = 1171L;
+        public const long TopLevel_AutoInputPanePadding = 1172L;
+        public const long PlatformMenu_UseSystemMenu = 1173L;
+        public const long Autofill_Group = 1174L;
+        public const long Autofill_IsEnabled = 1175L;
     }
 
     public static class Events
@@ -2440,6 +2445,8 @@ public static class FerroIds
         ["AutoReverse"] = (42L, FerroPropKind.Bool),
         ["AutoScrollToSelectedItem"] = (43L, FerroPropKind.Bool),
         ["AutoSuggestBox"] = (44L, FerroPropKind.Object),
+        ["Autofill.Group"] = (1174L, FerroPropKind.String),
+        ["Autofill.IsEnabled"] = (1175L, FerroPropKind.Bool),
         ["AutomaticallyApplySafeAreaPadding"] = (45L, FerroPropKind.Bool),
         ["AutomationProperties.AcceleratorKey"] = (46L, FerroPropKind.String),
         ["AutomationProperties.AccessKey"] = (47L, FerroPropKind.String),
@@ -3122,6 +3129,7 @@ public static class FerroIds
         ["PlatformDialog.DestructiveButton"] = (717L, FerroPropKind.Enum),
         ["PlatformDialog.UseSystemDialog"] = (718L, FerroPropKind.Bool),
         ["PlatformFeedback.FeedbackType"] = (719L, FerroPropKind.Enum),
+        ["PlatformMenu.UseSystemMenu"] = (1173L, FerroPropKind.Bool),
         ["PlatformPicker.UseSystemPicker"] = (1165L, FerroPropKind.Bool),
         ["PlatformTransparencyCompensationLevel"] = (720L, FerroPropKind.Number),
         ["Point"] = (721L, FerroPropKind.Parsed),
@@ -3391,6 +3399,7 @@ public static class FerroIds
         ["TextInputOptions.Uppercase"] = (980L, FerroPropKind.Bool),
         ["TextLineBounds"] = (981L, FerroPropKind.Enum),
         ["TextMemberPath"] = (982L, FerroPropKind.String),
+        ["TextMenu.UseSystemMenu"] = (1171L, FerroPropKind.Bool),
         ["TextParagraphStyles"] = (983L, FerroPropKind.Parsed),
         ["TextPresenter.LetterSpacing"] = (984L, FerroPropKind.Number),
         ["TextPresenter.LineHeight"] = (985L, FerroPropKind.Number),
@@ -3439,6 +3448,7 @@ public static class FerroIds
         ["ToolTipText"] = (1028L, FerroPropKind.String),
         ["TopCommandBar"] = (1029L, FerroPropKind.Content),
         ["TopItems"] = (1030L, FerroPropKind.Object),
+        ["TopLevel.AutoInputPanePadding"] = (1172L, FerroPropKind.Bool),
         ["TopLevel.AutoSafeAreaPadding"] = (1031L, FerroPropKind.Bool),
         ["TopLevel.SystemBarColor"] = (1032L, FerroPropKind.Object),
         ["TopPadding"] = (1033L, FerroPropKind.Number),

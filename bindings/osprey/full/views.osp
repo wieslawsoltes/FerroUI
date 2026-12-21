@@ -3553,6 +3553,18 @@ fn decodePixelType(value) = AttrText { attrTextProperty: 1168, attrTextValue: de
 fn decodePixelWidth(value) = AttrInteger { attrIntegerProperty: 1169, attrIntegerValue: value }
 // uriSource(value: string) -> Attr<M>: sets UriSource (BitmapImage).
 fn uriSource(value) = AttrText { attrTextProperty: 1170, attrTextValue: value }
+// textMenuUseSystemMenu(value: bool) -> Attr<M>: sets TextMenu.UseSystemMenu (TextMenu).
+fn textMenuUseSystemMenu(value) = AttrBool { attrBoolProperty: 1171, attrBoolValue: value }
+// topLevelAutoInputPanePadding(value: bool) -> Attr<M>: sets TopLevel.AutoInputPanePadding
+// (TopLevel).
+fn topLevelAutoInputPanePadding(value) = AttrBool { attrBoolProperty: 1172, attrBoolValue: value }
+// platformMenuUseSystemMenu(value: bool) -> Attr<M>: sets PlatformMenu.UseSystemMenu
+// (PlatformMenu).
+fn platformMenuUseSystemMenu(value) = AttrBool { attrBoolProperty: 1173, attrBoolValue: value }
+// autofillGroup(value: string) -> Attr<M>: sets Autofill.Group (Autofill).
+fn autofillGroup(value) = AttrText { attrTextProperty: 1174, attrTextValue: value }
+// autofillIsEnabled(value: bool) -> Attr<M>: sets Autofill.IsEnabled (Autofill).
+fn autofillIsEnabled(value) = AttrBool { attrBoolProperty: 1175, attrBoolValue: value }
 
 // ---- attributes of events ------------------------------------------------------------------
 

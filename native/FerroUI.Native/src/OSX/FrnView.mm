@@ -7,6 +7,10 @@
 #include "FrnTextInputDispatch.h"
 #endif
 #include "FrnView.h"
+// The context menu of a text view: the `text-menu` feature of ferroui-native (FRN_TEXT_MENU).
+#if FRN_TEXT_MENU
+#include "FrnTextMenu.h"
+#endif
 #include "automation.h"
 #import "WindowInterfaces.h"
 #import "WindowImpl.h"
@@ -165,6 +169,22 @@
 {
     return true;
 }
+
+#if FRN_TEXT_MENU
+// The Services of the selected text of an open text menu (FrnTextMenu, #1797): the menu is the
+// requestor, for the context menu and the application's Services menu alike.
+- (id)validRequestorForSendType:(NSPasteboardType)sendType returnType:(NSPasteboardType)returnType
+{
+    auto parent = _parent.tryGet();
+    if (parent != nullptr)
+    {
+        id requestor = [parent->TextMenu validRequestorForSendType:sendType returnType:returnType];
+        if (requestor != nil)
+            return requestor;
+    }
+    return [super validRequestorForSendType:sendType returnType:returnType];
+}
+#endif
 
 - (BOOL)acceptsFirstMouse:(NSEvent *)event
 {
@@ -1370,11 +1390,34 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
 - (void)setInputContentType:(FrnTextInputContentType)contentType
 {
     // A secure entry offers only Roman input sources, as NSSecureTextField does, so
-    // that no composing input method sees its keys.
+    // that no composing input method sees its keys. A password field of the autofill
+    // is one too (the `autofill` feature of ferroui-native, FRN_AUTOFILL).
+#if FRN_AUTOFILL
+    bool secure = contentType == FrnTextInputContentSecure || contentType == FrnTextInputContentPassword ||
+        contentType == FrnTextInputContentNewPassword;
+    [self inputContext].allowedInputSourceLocales =
+        secure ? @[ NSAllRomanInputSourcesLocaleIdentifier ] : nil;
+#else
     [self inputContext].allowedInputSourceLocales =
         contentType == FrnTextInputContentSecure ? @[ NSAllRomanInputSourcesLocaleIdentifier ] : nil;
+#endif
 
     NSTextContentType nativeType = nil;
+#if FRN_AUTOFILL
+    // The types of the password AutoFill came with macOS 11.
+    if (@available(macOS 11.0, *))
+    {
+        switch (contentType)
+        {
+            case FrnTextInputContentUsername: nativeType = NSTextContentTypeUsername; break;
+            case FrnTextInputContentPassword: nativeType = NSTextContentTypePassword; break;
+            case FrnTextInputContentOneTimeCode: nativeType = NSTextContentTypeOneTimeCode; break;
+            // Before macOS 14 a new password is offered the saved ones, as a password.
+            case FrnTextInputContentNewPassword: nativeType = NSTextContentTypePassword; break;
+            default: break;
+        }
+    }
+#endif
     // These public semantic types were added in macOS 14. Earlier supported
     // systems retain the default; no private string constants are invented.
     if (@available(macOS 14.0, *))
@@ -1385,6 +1428,19 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
             case FrnTextInputContentEmailAddress: nativeType = NSTextContentTypeEmailAddress; break;
             case FrnTextInputContentName: nativeType = NSTextContentTypeName; break;
             case FrnTextInputContentTelephoneNumber: nativeType = NSTextContentTypeTelephoneNumber; break;
+#if FRN_AUTOFILL
+            case FrnTextInputContentNewPassword: nativeType = NSTextContentTypeNewPassword; break;
+            case FrnTextInputContentGivenName: nativeType = NSTextContentTypeGivenName; break;
+            case FrnTextInputContentMiddleName: nativeType = NSTextContentTypeMiddleName; break;
+            case FrnTextInputContentFamilyName: nativeType = NSTextContentTypeFamilyName; break;
+            case FrnTextInputContentFullStreetAddress: nativeType = NSTextContentTypeFullStreetAddress; break;
+            case FrnTextInputContentStreetAddressLine1: nativeType = NSTextContentTypeStreetAddressLine1; break;
+            case FrnTextInputContentStreetAddressLine2: nativeType = NSTextContentTypeStreetAddressLine2; break;
+            case FrnTextInputContentAddressCity: nativeType = NSTextContentTypeAddressCity; break;
+            case FrnTextInputContentAddressState: nativeType = NSTextContentTypeAddressState; break;
+            case FrnTextInputContentPostalCode: nativeType = NSTextContentTypePostalCode; break;
+            case FrnTextInputContentCountryName: nativeType = NSTextContentTypeCountryName; break;
+#endif
             default: break;
         }
     }

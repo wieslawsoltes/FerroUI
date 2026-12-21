@@ -16,10 +16,13 @@
 
 @class FrnAlerts;
 @class FrnSharePicker;
+@class FrnTextMenu;
+@class FrnPlatformMenu;
 
 // IFrnAlerts with the `alerts` feature of ferroui-native (FRN_ALERTS) only, IFrnHapticFeedback with
 // its `haptics` feature (FRN_HAPTICS) only, IFrnSharePicker with its `share` feature (FRN_SHARE)
-// only, IFrnPickerPanels with its `system-pickers` feature (FRN_SYSTEM_PICKERS) only.
+// only, IFrnPickerPanels with its `system-pickers` feature (FRN_SYSTEM_PICKERS) only, IFrnTextMenu
+// with its `text-menu` feature (FRN_TEXT_MENU) only.
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
 #if FRN_ALERTS
@@ -33,6 +36,12 @@ class TopLevelImpl : public virtual ComObject,
 #endif
 #if FRN_SYSTEM_PICKERS
                      public virtual IFrnPickerPanels,
+#endif
+#if FRN_TEXT_MENU
+                     public virtual IFrnTextMenu,
+#endif
+#if FRN_PLATFORM_MENU
+                     public virtual IFrnPlatformMenu,
 #endif
                      public INSViewHolder{
     
@@ -51,6 +60,12 @@ public:
 #endif
 #if FRN_SYSTEM_PICKERS
     INTERFACE_MAP_ENTRY(IFrnPickerPanels, IID_IFrnPickerPanels)
+#endif
+#if FRN_TEXT_MENU
+    INTERFACE_MAP_ENTRY(IFrnTextMenu, IID_IFrnTextMenu)
+#endif
+#if FRN_PLATFORM_MENU
+    INTERFACE_MAP_ENTRY(IFrnPlatformMenu, IID_IFrnPlatformMenu)
 #endif
     END_INTERFACE_MAP()
     
@@ -123,6 +138,24 @@ public:
     virtual HRESULT ShowFontPanel(const char* familyName, double size, IFrnPickerPanelEvents* events) override;
     virtual void ClosePickerPanel() override;
 #endif
+#if FRN_TEXT_MENU
+    // IFrnTextMenu: the context menu of a text view (FrnTextMenu.mm, #1797).
+    virtual HRESULT ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
+                                 IFrnTextMenuEvents* events) override;
+    virtual void MoveTextMenu(FrnRect anchor) override;
+    virtual void HideTextMenu() override;
+#endif
+#if FRN_PLATFORM_MENU
+    // IFrnPlatformMenu: the NSMenu of a MenuFlyout or a ContextMenu (FrnPlatformMenu.mm, #1858).
+    virtual HRESULT BeginPlatformMenu() override;
+    virtual HRESULT AddPlatformMenuItem(int parent, int id, const char* title, int flags, FrnKey key,
+                                        FrnInputModifiers modifiers) override;
+    virtual HRESULT AddPlatformMenuSeparator(int parent) override;
+    virtual HRESULT SetPlatformMenuItemImage(int id, int pixelWidth, int pixelHeight, double width, double height,
+                                             bool isTemplate, void* pixels, int length) override;
+    virtual HRESULT ShowPlatformMenu(FrnRect anchor, IFrnPlatformMenuEvents* events) override;
+    virtual void HidePlatformMenu() override;
+#endif
 
 protected:
     NSCursor *cursor;
@@ -140,6 +173,14 @@ public:
 #if FRN_SHARE
     // The sharing service picker, made by the first BeginShare.
     FrnSharePicker *SharePicker;
+#endif
+#if FRN_TEXT_MENU
+    // The context menu of a text view, made by the first ShowTextMenu.
+    FrnTextMenu *TextMenu;
+#endif
+#if FRN_PLATFORM_MENU
+    // The menu of a MenuFlyout or a ContextMenu, made by the first BeginPlatformMenu.
+    FrnPlatformMenu *PlatformMenu;
 #endif
                          
     void UpdateCursor();

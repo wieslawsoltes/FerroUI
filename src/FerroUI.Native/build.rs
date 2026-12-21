@@ -144,6 +144,16 @@ fn main() {
         if env::var_os("CARGO_FEATURE_ALERTS").is_some() {
             b.define("FRN_ALERTS", "1");
         }
+        // The content types of the password AutoFill and the contacts of the `autofill` feature
+        // (FrnView.mm).
+        if env::var_os("CARGO_FEATURE_AUTOFILL").is_some() {
+            b.define("FRN_AUTOFILL", "1");
+        }
+        // The passkeys of the `passkeys` feature (FrnPasskeys.mm and the IFrnPasskeys extension of
+        // the factory in main.mm).
+        if env::var_os("CARGO_FEATURE_PASSKEYS").is_some() {
+            b.define("FRN_PASSKEYS", "1");
+        }
         // The haptic feedback of the trackpad of the `haptics` feature (TopLevelImpl.mm).
         if env::var_os("CARGO_FEATURE_HAPTICS").is_some() {
             b.define("FRN_HAPTICS", "1");
@@ -157,6 +167,16 @@ fn main() {
         // IFrnPickerPanels of the top-level).
         if env::var_os("CARGO_FEATURE_SYSTEM_PICKERS").is_some() {
             b.define("FRN_SYSTEM_PICKERS", "1");
+        }
+        // The context menu of a text view of the `text-menu` feature (FrnTextMenu.mm, the
+        // IFrnTextMenu of the top-level and the Services requestor of the view).
+        if env::var_os("CARGO_FEATURE_TEXT_MENU").is_some() {
+            b.define("FRN_TEXT_MENU", "1");
+        }
+        // The NSMenus of MenuFlyout and ContextMenu of the `platform-menu` feature
+        // (FrnPlatformMenu.mm and the IFrnPlatformMenu of the top-level).
+        if env::var_os("CARGO_FEATURE_PLATFORM_MENU").is_some() {
+            b.define("FRN_PLATFORM_MENU", "1");
         }
         // The phases of a trackpad gesture of the `trackpad-scroll` feature (FrnView.mm).
         if env::var_os("CARGO_FEATURE_TRACKPAD_SCROLL").is_some() {

@@ -948,6 +948,8 @@ impl RichTextBlock {
             RoutingStrategies::BUBBLE,
             false,
         ).detach();
+        #[cfg(any(feature = "text-menu", test))]
+        crate::TextMenu::register_text_control(Self::show_text_menu_for, None);
         // Trimmed line boxes deliberately exclude some glyph ink, just as the
         // shared TextBlock formatter does. Overflow uses the document owner's
         // bounds policy even when it is not in the owner's logical tree.

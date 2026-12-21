@@ -212,6 +212,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::automation::peers::UserControlAutomationPeer,
     // FerroUI.Controls
     crate::auto_suggest_box::AutoSuggestBox,
+    crate::autofill::Autofill,
     crate::back_navigation::SystemNavigationManager,
     crate::border::Border,
     crate::button::Button,
@@ -319,6 +320,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::path_icon::PathIcon,
     crate::icon_source::PathIconSource,
     crate::platform::PlatformFeedback,
+    crate::platform_menu::PlatformMenu,
     crate::grid_splitter::PreviewAdorner,
     crate::progress_bar::ProgressBar,
     crate::progress_bar::ProgressBarTemplateSettings,
@@ -363,6 +365,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::automation::peers::RichEditBoxTextPresenterAutomationPeer,
     crate::automation::peers::HyperlinkAutomationPeer,
     crate::text_box::TextBox,
+    crate::text_menu::TextMenu,
     crate::tick_bar::TickBar,
     crate::split_button::ToggleSplitButton,
     crate::tool_tip::ToolTip,

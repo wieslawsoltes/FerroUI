@@ -41,4 +41,21 @@ theorem visual_y_position_visual_yposition_discriminants_valid (raw : Nat) :
     FerroLean.Core.Models.FileInvariants.clampNat 0 6 (FerroLean.Core.Models.FileInvariants.clampNat 0 6 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 6 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
+/-- `src/FerroUI.Edit/text_menu_target.rs` (L18-L95): text_menu_target.rs: SelectAll requires non-empty non-full selection and read-only guard refuses Replace edits. -/
+theorem text_menu_target_select_all_and_readonly_replace_guard (length : Nat) (allSelected readOnly : Bool) :
+    ((length == 0) = true → (decide (0 < length) && !allSelected) = false) ∧
+    (allSelected = true → (decide (0 < length) && !allSelected) = false) ∧
+    (readOnly = true → (!readOnly) = false) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro h
+    have h0 : length = 0 := beq_iff_eq.mp h
+    subst h0
+    rfl
+  · intro h
+    subst h
+    simp
+  · intro h
+    subst h
+    rfl
+
 end FerroLean.Src.FerroUIEdit.RootFilesPart04

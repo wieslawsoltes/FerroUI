@@ -36,6 +36,7 @@ pub mod enums {
             1 => Ok(::ferroui_browser::BrowserElementAction::Click),
             2 => Ok(::ferroui_browser::BrowserElementAction::Focus),
             3 => Ok(::ferroui_browser::BrowserElementAction::Arm),
+            4 => Ok(::ferroui_browser::BrowserElementAction::Observe),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -47,6 +48,7 @@ pub mod enums {
             ::ferroui_browser::BrowserElementAction::Click => 1,
             ::ferroui_browser::BrowserElementAction::Focus => 2,
             ::ferroui_browser::BrowserElementAction::Arm => 3,
+            ::ferroui_browser::BrowserElementAction::Observe => 4,
         }
     }
 

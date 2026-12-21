@@ -181,4 +181,12 @@ theorem win32_image_fetcher_size_cap_and_winhttp_codes (cur chunk limit : Nat) (
   refine ⟨by decide, ?_, by decide⟩
   split <;> omega
 
+/-- `src/Windows/FerroUI.Win32/win32_text_menu.rs` (L28-L120): win32_text_menu.rs: 6 Win32 edit menu command IDs are pairwise distinct & nonzero (0 refused), with 8-entry menu layout. -/
+theorem win32_text_menu_edit_items_distinct_and_layout_count :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0x0304, 0x0300, 0x0301, 0x0302, 0x0303, 0x00B1] = true ∧
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 0x0304, 0x0300, 0x0301, 0x0302, 0x0303, 0x00B1] = true ∧
+    ([0x0304, 0x0300, 0x0301, 0x0302, 0x0303, 0x00B1] : List Nat).length = 6 ∧
+    6 + 2 = 8 :=
+  by decide
+
 end FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02

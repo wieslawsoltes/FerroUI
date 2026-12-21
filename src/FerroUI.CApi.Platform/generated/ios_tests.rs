@@ -86,6 +86,13 @@ fn generated_functions_0() {
 #[test]
 fn generated_functions_1() {
     assert!(unsafe { ferro_ios_feedback_to_haptic(0, std::ptr::null_mut()) } < 0, "ferro_ios_feedback_to_haptic");
+    assert!(unsafe { ferro_ios_key_input(0, std::ptr::null_mut()) } < 0, "ferro_ios_key_input");
+    assert!(unsafe { ferro_ios_modifier_flags(0, std::ptr::null_mut()) } < 0, "ferro_ios_modifier_flags");
+    assert!(unsafe { ferro_ios_is_reserved_shortcut(0, 0, std::ptr::null_mut()) } < 0, "ferro_ios_is_reserved_shortcut");
+    assert!(unsafe { ferro_ios_menu_title(std::ptr::null(), 1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ios_menu_title");
+    assert!(unsafe { ferro_ios_action_identifier(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ios_action_identifier");
+    assert!(unsafe { ferro_ios_item_of_action_identifier(std::ptr::null(), 1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_ios_item_of_action_identifier");
+    assert!(unsafe { ferro_ios_adoption_grace(std::ptr::null_mut()) } < 0, "ferro_ios_adoption_grace");
     assert!(unsafe { ferro_ios_kind_of_cursor(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_ios_kind_of_cursor");
     assert!(unsafe { ferro_ios_default_corner_radius(std::ptr::null_mut()) } < 0, "ferro_ios_default_corner_radius");
     assert!(unsafe { ferro_ios_line_height_factor(std::ptr::null_mut()) } < 0, "ferro_ios_line_height_factor");
@@ -113,6 +120,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_ios_character_range_by_extending(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_ios_character_range_by_extending");
     assert!(unsafe { ferro_ios_keyboard_type_of(0, std::ptr::null_mut()) } < 0, "ferro_ios_keyboard_type_of");
     assert!(unsafe { ferro_ios_keyboard_type_with_scope(0, false, 0, std::ptr::null_mut()) } < 0, "ferro_ios_keyboard_type_with_scope");
+    assert!(unsafe { ferro_ios_autofill_text_content_type(0, false, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_ios_autofill_text_content_type");
     assert!(unsafe { ferro_ios_return_key_type_of(0, std::ptr::null_mut()) } < 0, "ferro_ios_return_key_type_of");
     assert!(unsafe { ferro_ios_is_secure_entry(0, std::ptr::null_mut()) } < 0, "ferro_ios_is_secure_entry");
     assert!(unsafe { ferro_ios_suggestions_trait_of(0, std::ptr::null_mut()) } < 0, "ferro_ios_suggestions_trait_of");
@@ -141,6 +149,10 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_ios_done(std::ptr::null_mut()) } < 0, "ferro_ios_done");
     assert!(unsafe { ferro_ios_no(std::ptr::null_mut()) } < 0, "ferro_ios_no");
     assert!(unsafe { ferro_ios_yes(std::ptr::null_mut()) } < 0, "ferro_ios_yes");
+}
+
+#[test]
+fn generated_functions_2() {
     assert!(unsafe { ferro_ios_easing_of_curve(0, std::ptr::null_mut()) } < 0, "ferro_ios_easing_of_curve");
     assert!(unsafe { ferro_ios_curve_ease_in_out(std::ptr::null_mut()) } < 0, "ferro_ios_curve_ease_in_out");
     assert!(unsafe { ferro_ios_curve_ease_in(std::ptr::null_mut()) } < 0, "ferro_ios_curve_ease_in");
@@ -149,14 +161,15 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_i_ferro_view_controller_preferred_status_bar_style(0, std::ptr::null_mut()) } < 0, "ferro_i_ferro_view_controller_preferred_status_bar_style");
     assert!(ferro_i_ferro_view_controller_set_preferred_status_bar_style(0, 0) < 0, "ferro_i_ferro_view_controller_set_preferred_status_bar_style");
     assert!(unsafe { ferro_i_ferro_view_controller_prefers_status_bar_hidden(0, std::ptr::null_mut()) } < 0, "ferro_i_ferro_view_controller_prefers_status_bar_hidden");
-}
-
-#[test]
-fn generated_functions_2() {
     assert!(ferro_i_ferro_view_controller_set_prefers_status_bar_hidden(0, false) < 0, "ferro_i_ferro_view_controller_set_prefers_status_bar_hidden");
     assert!(unsafe { ferro_i_ferro_view_controller_safe_area_padding(0, std::ptr::null_mut()) } < 0, "ferro_i_ferro_view_controller_safe_area_padding");
     assert!(unsafe { ferro_i_ferro_view_controller_safe_area_padding_changed(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_i_ferro_view_controller_safe_area_padding_changed");
     assert!(unsafe { ferro_ios_safe_area_padding_of(zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_ios_safe_area_padding_of");
+    assert!(unsafe { ferro_ios_base64url_encode(std::ptr::null(), 0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ios_base64url_encode");
+    assert!(unsafe { ferro_ios_attachment_name(false, 0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_ios_attachment_name");
+    assert!(unsafe { ferro_ios_registration(std::ptr::null(), 0, std::ptr::null(), 0, std::ptr::null(), 0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_ios_registration");
+    assert!(unsafe { ferro_ios_authorization_error_domain(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ios_authorization_error_domain");
+    assert!(unsafe { ferro_ios_credential_error(std::ptr::null(), 1, 0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_ios_credential_error");
     assert!(unsafe { ferro_activatable_lifetime_new(0, std::ptr::null_mut()) } < 0, "ferro_activatable_lifetime_new");
     assert!(unsafe { ferro_accessibility_scroll_direction_from_native(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_accessibility_scroll_direction_from_native");
     assert!(unsafe { ferro_app_delegate_events_new(std::ptr::null_mut()) } < 0, "ferro_app_delegate_events_new");
@@ -177,6 +190,16 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_insets_manager_new(std::ptr::null_mut()) } < 0, "ferro_insets_manager_new");
     assert!(unsafe { ferro_insets_manager_display_edge_to_edge_changed(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_insets_manager_display_edge_to_edge_changed");
     assert!(unsafe { ferro_impact_style_all(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_impact_style_all");
+    assert!(unsafe { ferro_menu_state_presentation(0, std::ptr::null_mut()) } < 0, "ferro_menu_state_presentation");
+    assert!(unsafe { ferro_menu_state_is_open(0, std::ptr::null_mut()) } < 0, "ferro_menu_state_is_open");
+    assert!(unsafe { ferro_menu_state_generation(0, std::ptr::null_mut()) } < 0, "ferro_menu_state_generation");
+    assert!(unsafe { ferro_menu_state_request(0, std::ptr::null_mut()) } < 0, "ferro_menu_state_request");
+    assert!(unsafe { ferro_menu_state_capture(0, None, std::ptr::null_mut(), None) } < 0, "ferro_menu_state_capture");
+    assert!(unsafe { ferro_menu_state_show(0, 0, false, std::ptr::null_mut()) } < 0, "ferro_menu_state_show");
+    assert!(ferro_menu_state_abandon(0) < 0, "ferro_menu_state_abandon");
+    assert!(unsafe { ferro_menu_state_adopt(0, std::ptr::null_mut()) } < 0, "ferro_menu_state_adopt");
+    assert!(unsafe { ferro_menu_state_await_elapsed(0, 0, std::ptr::null_mut()) } < 0, "ferro_menu_state_await_elapsed");
+    assert!(unsafe { ferro_menu_state_hide(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_menu_state_hide");
     assert!(unsafe { ferro_ios_rendering_mode_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ios_rendering_mode_to_string");
     assert!(unsafe { ferro_text_scale_curve_is_identity(0, std::ptr::null_mut()) } < 0, "ferro_text_scale_curve_is_identity");
     assert!(unsafe { ferro_text_scale_curve_scale(0, 0.0, std::ptr::null_mut()) } < 0, "ferro_text_scale_curve_scale");
@@ -194,5 +217,14 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_view_controller_state_preferred_status_bar_style_override(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_view_controller_state_preferred_status_bar_style_override");
     assert!(unsafe { ferro_view_controller_state_prefers_status_bar_hidden_or(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_view_controller_state_prefers_status_bar_hidden_or");
     assert!(ferro_view_controller_state_view_did_layout_subviews(0, zeroed(), zeroed()) < 0, "ferro_view_controller_state_view_did_layout_subviews");
+}
+
+#[test]
+fn generated_functions_3() {
+    assert!(unsafe { ferro_json_parse(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_json_parse");
+    assert!(unsafe { ferro_json_get(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_json_get");
+    assert!(unsafe { ferro_json_as_str(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_json_as_str");
+    assert!(unsafe { ferro_creation_request_from_json(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_creation_request_from_json");
+    assert!(unsafe { ferro_assertion_request_from_json(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_assertion_request_from_json");
 }
 

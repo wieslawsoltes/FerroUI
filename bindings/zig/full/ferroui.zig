@@ -289,7 +289,7 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = 7131071923592322362;
+const api_fingerprint: i64 = -7582793884368408517;
 const selection_fingerprint: i64 = 0;
 
 /// The fields of the event being handled (docs/c-abi.md, section 34).
@@ -4874,6 +4874,11 @@ pub const props = struct {
     pub const decode_pixel_width = Property(i64, .integer, 1169, &.{"BitmapImage"}, false, false);
     /// UriSource. Defines the `UriSource` property.
     pub const uri_source = Property([]const u8, .text, 1170, &.{"BitmapImage"}, false, false);
+    /// TopLevel.AutoInputPanePadding. Defines the AutoInputPanePadding attached property: whether
+    /// the main view of the top-level gets bottom padding for the part of it the input pane (the
+    /// soft keyboard) covers, so that the focused element can be scrolled above it (#1810). Not in
+    /// the original.
+    pub const top_level_auto_input_pane_padding = Property(bool, .boolean, 1172, &.{"TopLevel"}, true, false);
 };
 
 /// The events of the selection, by name.

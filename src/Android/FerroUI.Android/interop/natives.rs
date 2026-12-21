@@ -51,6 +51,7 @@ pub(crate) const FERRO_APPLICATION: &str = "org/ferroui/android/FerroApplication
 pub(crate) const FERRO_ACTIVITY: &str = "org/ferroui/android/FerroActivity";
 pub(crate) const FERRO_VIEW: &str = "org/ferroui/android/FerroView";
 pub(crate) const FERRO_ACCESS_HELPER: &str = "org/ferroui/android/FerroAccessHelper";
+pub(crate) const FERRO_TEXT_MENU: &str = "org/ferroui/android/FerroTextMenu";
 pub(crate) const FERRO_SURFACE_VIEW: &str = "org/ferroui/android/FerroSurfaceView";
 pub(crate) const MAIN_LOOPER_BRIDGE: &str = "org/ferroui/android/MainLooperBridge";
 pub(crate) const FERRO_INPUT_CONNECTION: &str = "org/ferroui/android/FerroInputConnection";
@@ -212,6 +213,11 @@ fn register_all() {
                     activity_handle_on_back_pressed as unsafe extern "system" fn(_, _, _) -> _
                 ),
                 native!(
+                    c"nativeGetKeyboardShortcuts",
+                    c"(J)[Ljava/lang/String;",
+                    activity_get_keyboard_shortcuts as unsafe extern "system" fn(_, _, _) -> _
+                ),
+                native!(
                     c"nativeOnBackStarted",
                     c"(JFFFI)V",
                     activity_on_back_started as unsafe extern "system" fn(_, _, _, _, _, _, _)
@@ -278,6 +284,35 @@ fn register_all() {
                     c"nativeMotionEvent",
                     c"(JJIIIIII[I[FFF)I",
                     view_motion_event as unsafe extern "system" fn(_, _, _, _, _, _, _, _, _, _, _, _, _, _) -> _
+                ),
+                // The autofill natives are on the view, whose class is registered anyway: the
+                // autofill adds no class to the start-up (#1818). With the `autofill` feature
+                // only; without it the view never makes its autofill, which calls them.
+                #[cfg(feature = "autofill")]
+                native!(
+                    c"nativeAutofillStructure",
+                    c"(JLorg/ferroui/android/FerroAutofill;)V",
+                    view_autofill_structure as unsafe extern "system" fn(_, _, _, _)
+                ),
+                #[cfg(feature = "autofill")]
+                native!(
+                    c"nativeAutofillFill",
+                    c"(JILjava/lang/String;)Z",
+                    view_autofill_fill as unsafe extern "system" fn(_, _, _, _, _) -> _
+                ),
+            ],
+        );
+    }
+    unsafe {
+        register_natives(
+            &JavaClass::find(FERRO_TEXT_MENU),
+            &[
+                native!(c"nativeTextMenuItem", c"(JI)V", text_menu_item as unsafe extern "system" fn(_, _, _, _)),
+                native!(c"nativeTextMenuClosed", c"(J)V", text_menu_closed as unsafe extern "system" fn(_, _, _)),
+                native!(
+                    c"nativeTextMenuProcessText",
+                    c"(J)I",
+                    text_menu_process_text as unsafe extern "system" fn(_, _, _) -> _
                 ),
             ],
         );
@@ -561,6 +596,19 @@ unsafe extern "system" fn activity_on_back_pressed(_env: *mut JNIEnv, _class: jo
     })
 }
 
+/// The keyboard shortcuts of the activity of `handle` for the shortcuts helper of the system
+/// (#1860): a line of the key code, the meta state and the label for each.
+unsafe extern "system" fn activity_get_keyboard_shortcuts(
+    _env: *mut JNIEnv,
+    _class: jobject,
+    handle: jlong,
+) -> jobject {
+    guard(ptr::null_mut(), || match FerroActivity::from_handle(handle) {
+        Some(activity) => super::java::new_string_array(&activity.keyboard_shortcuts()).into_raw(),
+        None => ptr::null_mut(),
+    })
+}
+
 unsafe extern "system" fn activity_handle_on_back_pressed(
     _env: *mut JNIEnv,
     _class: jobject,
@@ -685,6 +733,65 @@ unsafe extern "system" fn view_global_layout(_env: *mut JNIEnv, _class: jobject,
     guard((), || {
         if let Some(view) = FerroView::from_handle(handle) {
             view.on_global_layout();
+        }
+    });
+}
+
+/// An item of the floating text toolbar was clicked (#1793).
+unsafe extern "system" fn text_menu_item(_env: *mut JNIEnv, _class: jobject, handle: jlong, item: jint) {
+    guard((), || {
+        if let Some(view) = FerroView::from_handle(handle) {
+            view.top_level_impl().text_menu().item_clicked(item);
+        }
+    });
+}
+
+/// The autofill framework asks for the virtual structure of the view (#1818): the fields of the
+/// active form go to `sink`, the `FerroAutofill` that builds the `ViewStructure`.
+#[cfg(feature = "autofill")]
+unsafe extern "system" fn view_autofill_structure(_env: *mut JNIEnv, _class: jobject, handle: jlong, sink: jobject) {
+    guard((), || {
+        // SAFETY: `sink` is the argument of the method, a reference or null.
+        let sink = unsafe { JavaObject::from_raw(sink) };
+        let (Some(view), Some(sink)) = (FerroView::from_handle(handle), sink) else {
+            return;
+        };
+        if let Some(autofill) = view.top_level_impl().autofill_if_created() {
+            crate::platform::android_autofill::write_structure(autofill, &sink);
+        }
+    });
+}
+
+/// The autofill service fills a virtual child of the view (#1818).
+#[cfg(feature = "autofill")]
+unsafe extern "system" fn view_autofill_fill(
+    _env: *mut JNIEnv,
+    _class: jobject,
+    handle: jlong,
+    virtual_id: jint,
+    value: jobject,
+) -> JBoolean {
+    guard(0, || {
+        // SAFETY: `value` is the `String` of the signature, or null.
+        let Some(value) = (unsafe { read_string(value) }) else {
+            return 0;
+        };
+        let autofill = FerroView::from_handle(handle).and_then(|view| view.top_level_impl().autofill_if_created().cloned());
+        autofill.is_some_and(|autofill| autofill.fill(virtual_id, &value)) as JBoolean
+    })
+}
+
+/// A text action of another application starts from the floating text toolbar (#1808): the
+/// request code to start it for a result with, or `0` to start it read-only.
+unsafe extern "system" fn text_menu_process_text(_env: *mut JNIEnv, _class: jobject, handle: jlong) -> jint {
+    guard(0, || FerroView::from_handle(handle).map_or(0, |view| view.top_level_impl().begin_process_text()))
+}
+
+/// The floating text toolbar ended (#1793).
+unsafe extern "system" fn text_menu_closed(_env: *mut JNIEnv, _class: jobject, handle: jlong) {
+    guard((), || {
+        if let Some(view) = FerroView::from_handle(handle) {
+            view.top_level_impl().text_menu().closed();
         }
     });
 }

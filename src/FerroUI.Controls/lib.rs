@@ -36,6 +36,7 @@ mod content_control;
 mod control;
 mod control_extensions;
 mod controls;
+mod credential_manager;
 mod decorator;
 mod definition_base;
 mod definition_list;
@@ -87,6 +88,7 @@ pub use column_definitions::ColumnDefinitions;
 pub use content_control::{ContentControl, ContentControlImpl, ContentControlImplExt, ContentControlVTable};
 pub use control::{Control, ControlImpl, ControlImplExt, ControlVTable};
 pub use controls::Controls;
+pub use credential_manager::CredentialManager;
 pub use decorator::Decorator;
 pub use definition_base::{DefinitionBase, DefinitionBaseImpl, DefinitionBaseImplExt, DefinitionBaseVTable};
 pub use definition_list::DefinitionList;
@@ -697,12 +699,25 @@ pub use flyouts::{Flyout, FlyoutPresenter, FlyoutShowMode, MenuFlyout, MenuFlyou
 #[cfg(test)]
 mod button_flyout_tests;
 
+mod autofill;
+pub use autofill::Autofill;
 mod text_box;
+mod text_menu;
+pub use text_menu::{ITextMenuTarget, TextMenu};
+mod menu_request;
+mod platform_menu;
+pub use platform_menu::PlatformMenu;
+#[cfg(test)]
+mod platform_menu_tests;
 mod text_box_text_input_method_client;
 pub use text_box::*;
 pub use text_box_text_input_method_client::TextBoxTextInputMethodClient;
 #[cfg(test)]
 mod text_box_tests;
+#[cfg(test)]
+mod text_menu_tests;
+#[cfg(test)]
+mod autofill_tests;
 #[cfg(test)]
 mod text_box_spell_check_tests;
 

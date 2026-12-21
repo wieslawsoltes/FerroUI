@@ -1169,3 +1169,8 @@
 1168	DecodePixelType
 1169	DecodePixelWidth
 1170	UriSource
+1171	TextMenu.UseSystemMenu
+1172	TopLevel.AutoInputPanePadding
+1173	PlatformMenu.UseSystemMenu
+1174	Autofill.Group
+1175	Autofill.IsEnabled
