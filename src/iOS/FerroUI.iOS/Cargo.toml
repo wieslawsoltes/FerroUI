@@ -16,7 +16,7 @@ path = "lib.rs"
 
 [dependencies]
 ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-controls = { workspace = true, features = ["text-menu"] }
 # The Metal contracts the platform implements.
 ferroui-metal.workspace = true
 # The OpenGL contracts the platform implements (OpenGL ES over EAGL).
@@ -61,6 +61,7 @@ objc2-foundation = { version = "=0.3.2", default-features = false, features = [
     "NSArray",
     "NSAttributedString",
     "NSBundle",
+    "NSCalendar",
     "NSData",
     "NSDictionary",
     "NSEnumerator",
@@ -81,8 +82,14 @@ objc2-foundation = { version = "=0.3.2", default-features = false, features = [
     "NSSet",
     "NSString",
     "NSThread",
+    "NSTimeZone",
     "NSURL",
+    "NSURLError",
+    "NSURLRequest",
+    "NSURLResponse",
+    "NSURLSession",
     "NSUserActivity",
+    "NSUserDefaults",
     "NSUUID",
     "NSValue",
     "NSZone",
@@ -130,20 +137,33 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIAccessibility",
     "UIAccessibilityConstants",
     "UIAccessibilityElement",
+    "UIAction",
+    "UIActivity",
+    "UIActivityViewController",
     "UIAlertController",
     "UIApplication",
     "UIColor",
+    "UIColorPickerViewController",
     "UICommand",
     "UIEditMenuInteraction",
     "UIInteraction",
+    "UIMenu",
     "UIMenuController",
+    "UIMenuElement",
     "UIConfigurationColorTransformer",
+    "UIContentSizeCategory",
+    "UIControl",
+    "UIDatePicker",
     "UIDevice",
     "UIDocument",
     "UIDocumentInteractionController",
     "UIDocumentPickerViewController",
     "UIEvent",
     "UIFeedbackGenerator",
+    "UIFontDescriptor",
+    "UIFontMetrics",
+    "UIFontPickerViewController",
+    "UIFontPickerViewControllerConfiguration",
     "UIGeometry",
     "UIGestureRecognizer",
     "UIGraphics",
@@ -159,10 +179,12 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIKeyConstants",
     "UILayoutGuide",
     "UINavigationController",
+    "UINotificationFeedbackGenerator",
     "UIOpenURLContext",
     "UIOrientation",
     "UIPanGestureRecognizer",
     "UIPasteboard",
+    "UIPickerView",
     "UIPointerInteraction",
     "UIPointerRegion",
     "UIPointerStyle",
@@ -170,6 +192,7 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIPresentationController",
     "UIPress",
     "UIPressesEvent",
+    "UIReferenceLibraryViewController",
     "UIResponder",
     "UIScene",
     "UISceneConfiguration",
@@ -177,7 +200,9 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UISceneOptions",
     "UISceneSession",
     "UIScreen",
+    "UIScreenEdgePanGestureRecognizer",
     "UIScrollView",
+    "UISelectionFeedbackGenerator",
     "UITextChecker",
     "UITextInput",
     "UITextInputTraits",
@@ -193,7 +218,7 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
 ] }
 
 [features]
-default = ["skia", "alerts", "autofill"]
+default = ["skia", "alerts", "autofill", "share", "system-pickers"]
 # The alerts and action sheets of the platform (UIAlertController) for a text-only ContentDialog
 # (#1864, docs/porting/native-os-integration.md, section 3.9): the dialog feature of the top level.
 # On by default, as users of a phone expect the alerts of the platform; an application built
@@ -206,6 +231,16 @@ alerts = []
 # saved passwords and one-time codes; an application built without it (`default-features = false`
 # without `autofill`) links none of it, and its text boxes take part in no autofill.
 autofill = []
+# The share sheet for `DataTransferManager` (#1847, docs/porting/native-os-integration.md, section
+# 3.6). On by default, as the share UI users of a phone expect; an application built without it
+# (`default-features = false` without `share`) links none of it, and
+# `DataTransferManager::is_supported` is then `false`.
+share = []
+# The date, time, color, font and item pickers of UIKit for the picker controls (#1854,
+# docs/porting/native-os-integration.md, section 3.7). On by default, as users of a phone expect
+# the system pickers; an application built without it (`default-features = false` without
+# `system-pickers`) links none of it, and the picker controls show their drawn flyouts.
+system-pickers = []
 skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz"]
 # Opt in with --no-default-features to exclude Skia and HarfBuzz entirely.
 quartz-metal = ["dep:ferroui-quartz", "ferroui-quartz/metal"]
