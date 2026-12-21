@@ -2427,6 +2427,12 @@
       "pattern": "\\(radius\\ >=\\ 0\\.0\\ \\&\\&\\ radius\\ <=\\ min_edge\\ /\\ 3\\.0\\)\\.then_some\\(radius\\)"
     },
     {
+      "id": "src.ferro_ui_vello.vello_box_shadow_offset_scales_in_local_space",
+      "file": "src/Vello/FerroUI.Vello/drawing_context_impl/box_shadows.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.DrawingContextImpl.vello_box_shadow_offset_scales_in_local_space",
+      "pattern": "self\\.current_transform\\ =\\ Matrix::create_translation\\(shadow\\.offset_x,\\ shadow\\.offset_y\\)\\ \\*\\ old_transform;"
+    },
+    {
       "id": "native.ferro_ui_native.macos_autofit_titlebar_geometry_and_underline",
       "file": "native/FerroUI.Native/src/OSX/AutoFitContentView.mm",
       "law": "FerroLean.Native.FerroUINative.OSX.macos_autofit_titlebar_geometry_and_underline",
