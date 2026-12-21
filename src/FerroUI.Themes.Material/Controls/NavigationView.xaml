@@ -88,7 +88,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:material="using:FerroUI.Themes.Material"
                     x:ClassModifier="internal">
   <Design.PreviewWith>
     <Border Width="640" Height="400">
@@ -164,7 +163,7 @@
           <Border x:Name="RootGrid" Margin="4" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" TemplatedControl.IsTemplateFocusTarget="True">
             <Panel>
               <Border x:Name="StateLayer" Background="Transparent" CornerRadius="{TemplateBinding CornerRadius}" IsHitTestVisible="False" />
-              <material:MaterialRipple Fill="{TemplateBinding Foreground}" CornerRadius="{TemplateBinding CornerRadius}" ReducedMotion="{DynamicResource MaterialReducedMotion}" />
+              <MaterialRipple Fill="{TemplateBinding Foreground}" CornerRadius="{TemplateBinding CornerRadius}" ReducedMotion="{DynamicResource MaterialReducedMotion}" />
               <Path x:Name="Content" Data="M3 6H21V8H3ZM3 11H21V13H3ZM3 16H21V18H3Z" Fill="{TemplateBinding Foreground}" Stretch="None" Width="24" Height="24" Margin="8,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" />
               <ContentPresenter x:Name="PART_ContentPresenter" Margin="44,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}" />
             </Panel>

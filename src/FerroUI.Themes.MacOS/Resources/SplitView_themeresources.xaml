@@ -8,7 +8,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.MacOS"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -33,7 +32,7 @@
       <x:String x:Key="SplitViewPaneAnimationCloseDuration">00:00:00.1</x:String>
       <CornerRadius x:Key="SplitViewPaneRootCornerRadius">0</CornerRadius>
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:MacOSTheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static MacOSTheme.HighContrast}">
       <x:Double x:Key="SplitViewOpenPaneThemeLength">320</x:Double>
       <x:Double x:Key="SplitViewCompactPaneThemeLength">48</x:Double>
       <Thickness x:Key="SplitViewLeftBorderThemeThickness">0,0,1,0</Thickness>
