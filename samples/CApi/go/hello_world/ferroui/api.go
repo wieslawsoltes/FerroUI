@@ -2,8 +2,8 @@
 
 package ferroui
 
-const apiFingerprint int64 = -899287299476857910
-const selectionFingerprint int64 = 611614007339757340
+const apiFingerprint int64 = 6047541553785843756
+const selectionFingerprint int64 = -8750882915089152810
 
 // BackgroundSizing: Defines how a background is drawn relative to its border.
 type BackgroundSizing int64
@@ -769,6 +769,15 @@ func (o TemplatedControl) Foreground() string { return getString(o.h, 333) }
 // SetForeground writes Foreground.
 func (o TemplatedControl) SetForeground(value string) error { return setString(o.h, 333, value) }
 
+// IsTextScaleFactorEnabled reads IsTextScaleFactorEnabled. Defines the
+// `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text
+// settings of the system (WinUI's `Control.IsTextScaleFactorEnabled`,
+// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+// with the class where the build looks properties up by name.
+func (o TemplatedControl) IsTextScaleFactorEnabled() bool { return getBool(o.h, 1162) }
+// SetIsTextScaleFactorEnabled writes IsTextScaleFactorEnabled.
+func (o TemplatedControl) SetIsTextScaleFactorEnabled(value bool) error { return setBool(o.h, 1162, value) }
+
 // LetterSpacing reads LetterSpacing. Defines the `LetterSpacing` property.
 func (o TemplatedControl) LetterSpacing() float64 { return getF64(o.h, 568) }
 // SetLetterSpacing writes LetterSpacing.
@@ -987,6 +996,15 @@ func (o TextBlock) Inlines() string { return getString(o.h, 415) }
 // SetInlines writes Inlines.
 func (o TextBlock) SetInlines(value string) error { return setString(o.h, 415, value) }
 
+// IsTextScaleFactorEnabled reads IsTextScaleFactorEnabled. Defines the
+// `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text
+// settings of the system (WinUI's `TextBlock.IsTextScaleFactorEnabled`,
+// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+// with the class where the build looks properties up by name.
+func (o TextBlock) IsTextScaleFactorEnabled() bool { return getBool(o.h, 1162) }
+// SetIsTextScaleFactorEnabled writes IsTextScaleFactorEnabled.
+func (o TextBlock) SetIsTextScaleFactorEnabled(value bool) error { return setBool(o.h, 1162, value) }
+
 // IsTextTrimmed reads IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout
 // trimmed the text, read only.
 func (o TextBlock) IsTextTrimmed() bool { return getBool(o.h, 503) }
@@ -1086,6 +1104,14 @@ func (o TopLevel) ClientSize() string { return getString(o.h, 154) }
 // FrameSize reads FrameSize. Defines the `FrameSize` property.
 func (o TopLevel) FrameSize() string { return getString(o.h, 336) }
 
+// TopLevelAutoInputPanePadding reads the attached property TopLevel.AutoInputPanePadding.
+// Defines the AutoInputPanePadding attached property: whether the main view of the top-level
+// gets bottom padding for the part of it the input pane (the soft keyboard) covers, so that
+// the focused element can be scrolled above it (#1810). Not in the original.
+func TopLevelAutoInputPanePadding(target Wrapper) bool { return getBool(target.Handle(), 1172) }
+// TopLevelSetAutoInputPanePadding writes the attached property TopLevel.AutoInputPanePadding.
+func TopLevelSetAutoInputPanePadding(target Wrapper, value bool) error { return setBool(target.Handle(), 1172, value) }
+
 // TopLevelAutoSafeAreaPadding reads the attached property TopLevel.AutoSafeAreaPadding.
 // Defines the AutoSafeAreaPadding attached property.
 func TopLevelAutoSafeAreaPadding(target Wrapper) bool { return getBool(target.Handle(), 1031) }
@@ -1109,6 +1135,24 @@ func (o TopLevel) SetTransparencyBackgroundFallback(value string) error { return
 func (o TopLevel) TransparencyLevelHint() string { return getString(o.h, 1041) }
 // SetTransparencyLevelHint writes TransparencyLevelHint.
 func (o TopLevel) SetTransparencyLevelHint(value string) error { return setString(o.h, 1041, value) }
+
+// OnBackGestureCancelled subscribes to BackGestureCancelled; the sender is valid for the call.
+// Defines the `BackGestureCancelled` event: a running back gesture is cancelled.
+func (o TopLevel) OnBackGestureCancelled(handler func(TopLevel)) (Subscription, error) {
+	return subscribe(o.h, 105, func(sender Object) { handler(As[TopLevel](sender)) })
+}
+
+// OnBackGestureProgressed subscribes to BackGestureProgressed; the sender is valid for the
+// call. Defines the `BackGestureProgressed` event: a running back gesture moves.
+func (o TopLevel) OnBackGestureProgressed(handler func(TopLevel)) (Subscription, error) {
+	return subscribe(o.h, 106, func(sender Object) { handler(As[TopLevel](sender)) })
+}
+
+// OnBackGestureStarted subscribes to BackGestureStarted; the sender is valid for the call.
+// Defines the `BackGestureStarted` event: a back gesture of the platform starts.
+func (o TopLevel) OnBackGestureStarted(handler func(TopLevel)) (Subscription, error) {
+	return subscribe(o.h, 107, func(sender Object) { handler(As[TopLevel](sender)) })
+}
 
 // OnBackRequested subscribes to BackRequested; the sender is valid for the call. Defines the
 // `BackRequested` event.

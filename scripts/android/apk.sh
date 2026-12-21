@@ -130,8 +130,10 @@ case "$app" in
         library_dir=""
         application_id="org.ferroui.controlcatalog"
         label="ControlCatalog"
-        # The web view of the embed page loads a page of the network.
+        # The web view of the embed page loads a page of the network; the notification samples
+        # post notifications (API 33).
         permissions='    <uses-permission android:name="android.permission.INTERNET" />'
+        permissions+=$'\n''    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
         extra_java_sources+=("$repo/src/FerroUI.Controls.WebView/java")
         ;;
     safearea)
@@ -291,8 +293,14 @@ $permissions
         android:name="org.ferroui.android.FerroApplication"
         android:label="$label"
         android:hasCode="true"
-        android:extractNativeLibs="true">
+        android:extractNativeLibs="true"
+        android:enableOnBackInvokedCallback="true">
         <meta-data android:name="org.ferroui.android.library" android:value="$library" />
+        <provider
+            android:name="org.ferroui.android.FerroShareProvider"
+            android:authorities="$application_id.ferroui.share"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <activity
             android:name="org.ferroui.android.FerroMainActivity"
             android:exported="true"
