@@ -45,13 +45,13 @@
     {
       "path": "native/FerroUI.Native",
       "domain": "platformOs",
-      "fileCount": 65,
+      "fileCount": 69,
       "primaryLaw": "FerroLean.Native.FerroUINative.Inc.native_com_weak_never_resurrects_zero"
     },
     {
       "path": "src/Android/FerroUI.Android",
       "domain": "platformOs",
-      "fileCount": 87,
+      "fileCount": 89,
       "primaryLaw": "FerroLean.Src.Android.FerroUIAndroid.RootPart01.android_buffer_stride_exact"
     },
     {
@@ -75,7 +75,7 @@
     {
       "path": "src/Behaviors/FerroUI.Xaml.Interactions.Custom",
       "domain": "controlsAndThemes",
-      "fileCount": 428,
+      "fileCount": 430,
       "primaryLaw": "FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.RootPart01.behaviors_custom_range_rule_empty_and_monotone"
     },
     {
@@ -117,7 +117,7 @@
     {
       "path": "src/Browser/FerroUI.Browser",
       "domain": "platformOs",
-      "fileCount": 140,
+      "fileCount": 155,
       "primaryLaw": "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even"
     },
     {
@@ -249,7 +249,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1821,
+      "fileCount": 1825,
       "primaryLaw": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"
     },
     {
@@ -309,7 +309,7 @@
     {
       "path": "src/FerroUI.Controls",
       "domain": "controlsAndThemes",
-      "fileCount": 1228,
+      "fileCount": 1237,
       "primaryLaw": "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"
     },
     {
@@ -795,7 +795,7 @@
     {
       "path": "src/FerroUI.Native",
       "domain": "platformOs",
-      "fileCount": 66,
+      "fileCount": 70,
       "primaryLaw": "FerroLean.Src.FerroUINative.Root.native_deferred_framebuffer_bgra8_aligned4"
     },
     {
@@ -1143,7 +1143,7 @@
     {
       "path": "src/Windows/FerroUI.Win32",
       "domain": "platformOs",
-      "fileCount": 165,
+      "fileCount": 166,
       "primaryLaw": "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"
     },
     {
@@ -1155,7 +1155,7 @@
     {
       "path": "src/iOS/FerroUI.iOS",
       "domain": "platformOs",
-      "fileCount": 52,
+      "fileCount": 55,
       "primaryLaw": "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area"
     },
     {
