@@ -69,7 +69,9 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUINative.MacOsMenus.mac_menu_root_distinct_from_items" "platformOs" "src/FerroUI.Native/mac_os_platform_menu.rs" "L24-L28" "macOS platform menu ROOT sentinel (-1) is distinct from all non-negative item IDs.",
   LawEntry.mk "FerroLean.Src.FerroUINative.MacOsMenus.mac_text_menu_command_bits_distinct" "platformOs" "src/FerroUI.Native/mac_os_text_menu.rs" "L29-L52" "macOS text menu maps all 7 edit commands to distinct bitmask positions.",
   LawEntry.mk "FerroLean.Native.FerroUINative.OSXMenus.osx_menu_presenter_anchor_classification" "platformOs" "native/FerroUI.Native/src/OSX/FrnMenuPresenter.h" "L10-L19" "FrnPopUpMenu distinguishes zero-size point anchors from positive-size rect anchors.",
-  LawEntry.mk "FerroLean.Native.FerroUINative.OSXMenus.osx_native_menu_slot_begin_and_hide" "platformOs" "native/FerroUI.Native/src/OSX/FrnPlatformMenu.h" "L10-L27" "FrnPlatformMenu and FrnTextMenu begin/hide transitions cleanly track active native menu slots."
+  LawEntry.mk "FerroLean.Native.FerroUINative.OSXMenus.osx_menu_presenter_impl_anchor_iff" "platformOs" "native/FerroUI.Native/src/OSX/FrnMenuPresenter.mm" "L1-L40" "FrnMenuPresenter.mm point-anchor predicate holds iff both width and height are zero.",
+  LawEntry.mk "FerroLean.Native.FerroUINative.OSXMenus.osx_native_menu_slot_begin_and_hide" "platformOs" "native/FerroUI.Native/src/OSX/FrnPlatformMenu.h" "L10-L27" "FrnPlatformMenu and FrnTextMenu begin/hide transitions cleanly track active native menu slots.",
+  LawEntry.mk "FerroLean.Native.FerroUINative.OSXMenus.osx_platform_menu_impl_hide_and_distinct" "platformOs" "native/FerroUI.Native/src/OSX/FrnPlatformMenu.mm" "L1-L60" "FrnPlatformMenu.mm hide clears the active slot and distinct menu IDs yield distinct slots."
 ]
 
 end FerroLean.Registry.PlatformOsPart04
