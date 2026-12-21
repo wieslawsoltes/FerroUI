@@ -4393,6 +4393,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-microcom",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-skia",
  "ferroui-vello",
  "ferroui-vulkan",
@@ -4400,6 +4401,8 @@ dependencies = [
  "mozangle",
  "serde_json",
  "url",
+ "windows 0.62.2",
+ "windows-future 0.3.2",
  "windows-sys 0.61.2",
 ]
 

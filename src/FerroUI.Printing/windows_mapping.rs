@@ -36,19 +36,19 @@ const PAPERS: &[(i16, PageMediaSizeName)] = &[
 ];
 
 /// The `DM_*` field flags of a `DEVMODE`.
-pub(crate) const DM_ORIENTATION: u32 = 0x1;
-pub(crate) const DM_PAPERSIZE: u32 = 0x2;
-pub(crate) const DM_PAPERLENGTH: u32 = 0x4;
-pub(crate) const DM_PAPERWIDTH: u32 = 0x8;
-pub(crate) const DM_COPIES: u32 = 0x100;
-pub(crate) const DM_PRINTQUALITY: u32 = 0x400;
-pub(crate) const DM_COLOR: u32 = 0x800;
-pub(crate) const DM_DUPLEX: u32 = 0x1000;
-pub(crate) const DM_YRESOLUTION: u32 = 0x2000;
-pub(crate) const DM_COLLATE: u32 = 0x8000;
+pub const DM_ORIENTATION: u32 = 0x1;
+pub const DM_PAPERSIZE: u32 = 0x2;
+pub const DM_PAPERLENGTH: u32 = 0x4;
+pub const DM_PAPERWIDTH: u32 = 0x8;
+pub const DM_COPIES: u32 = 0x100;
+pub const DM_PRINTQUALITY: u32 = 0x400;
+pub const DM_COLOR: u32 = 0x800;
+pub const DM_DUPLEX: u32 = 0x1000;
+pub const DM_YRESOLUTION: u32 = 0x2000;
+pub const DM_COLLATE: u32 = 0x8000;
 
 /// The media size of a `DMPAPER_*` id.
-pub(crate) fn media_of_paper(id: i16) -> Option<PageMediaSizeName> {
+pub fn media_of_paper(id: i16) -> Option<PageMediaSizeName> {
     PAPERS.iter().find(|(paper, _)| *paper == id).map(|(_, name)| *name)
 }
 
@@ -78,7 +78,7 @@ pub(crate) fn printer_status(bits: u32) -> PrinterStatus {
 
 /// The printer fields of a `DEVMODE` for a ticket.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct DevModeSettings {
+pub struct DevModeSettings {
     pub fields: u32,
     pub orientation: i16,
     pub paper_size: i16,
@@ -94,7 +94,7 @@ pub(crate) struct DevModeSettings {
 }
 
 /// The `DEVMODE` fields of `ticket`.
-pub(crate) fn devmode_settings(ticket: &PrintTicket) -> DevModeSettings {
+pub fn devmode_settings(ticket: &PrintTicket) -> DevModeSettings {
     let mut settings = DevModeSettings {
         fields: DM_ORIENTATION | DM_COPIES | DM_COLLATE | DM_DUPLEX | DM_COLOR | DM_PRINTQUALITY | DM_YRESOLUTION,
         // DMORIENT_PORTRAIT and DMORIENT_LANDSCAPE: the reversed orientations are turned by the
