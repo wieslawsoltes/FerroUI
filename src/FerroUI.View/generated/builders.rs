@@ -12052,6 +12052,16 @@ pub trait AttachedProps: ElementBuilder {
         self.prop(<ferroui_controls::primitives::AdornerLayer>::adorner_property(), value)
     }
 
+    /// Sets the attached [`Autofill::is_enabled_property`](ferroui_controls::Autofill::is_enabled_property).
+    fn autofill_is_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::Autofill>::is_enabled_property(), value)
+    }
+
+    /// Sets the attached [`Autofill::group_property`](ferroui_controls::Autofill::group_property).
+    fn autofill_group<M>(self, value: impl IntoProp<Option<String>, M>) -> Self {
+        self.prop(<ferroui_controls::Autofill>::group_property(), value)
+    }
+
     /// Sets the attached [`AutomationProperties::accelerator_key_property`](ferroui_controls::automation::AutomationProperties::accelerator_key_property).
     fn automation_properties_accelerator_key<M>(self, value: impl IntoProp<Option<String>, M>) -> Self {
         self.prop(<ferroui_controls::automation::AutomationProperties>::accelerator_key_property(), value)
@@ -12426,6 +12436,11 @@ pub trait AttachedProps: ElementBuilder {
     /// Sets the attached [`PlatformFeedback::feedback_type_property`](ferroui_controls::PlatformFeedback::feedback_type_property).
     fn platform_feedback_feedback_type<M>(self, value: impl IntoProp<ferroui_controls::FeedbackType, M>) -> Self {
         self.prop(<ferroui_controls::PlatformFeedback>::feedback_type_property(), value)
+    }
+
+    /// Sets the attached [`PlatformMenu::use_system_menu_property`](ferroui_controls::PlatformMenu::use_system_menu_property).
+    fn platform_menu_use_system_menu<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::PlatformMenu>::use_system_menu_property(), value)
     }
 
     /// Sets the attached [`PlatformPicker::use_system_picker_property`](ferroui_controls::PlatformPicker::use_system_picker_property).

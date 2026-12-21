@@ -2,7 +2,7 @@
  "format": 2,
  "generated_by": "scripts/generate_api_model.py",
  "abi_version": 1,
- "fingerprint": 6047541553785843756,
+ "fingerprint": -7582793884368408517,
  "naming": "Names are the names of the framework; `words` are their words in lower case, for each backend to apply the casing of its language.",
  "abi": {
   "functions": [
@@ -56905,6 +56905,76 @@
      "doc": "Defines the AutoInputPanePadding attached property: whether the main view of the top-level gets bottom padding for the part of it the input pane (the soft keyboard) covers, so that the focused element can be scrolled above it (#1810). Not in the original."
     }
    ]
+  },
+  {
+   "id": 1173,
+   "name": "PlatformMenu.UseSystemMenu",
+   "words": [
+    "platform",
+    "menu",
+    "use",
+    "system",
+    "menu"
+   ],
+   "declarations": [
+    {
+     "owner": "PlatformMenu",
+     "kind": "attached",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "true",
+     "read_only": false,
+     "doc": "Defines the `UseSystemMenu` attached property."
+    }
+   ]
+  },
+  {
+   "id": 1174,
+   "name": "Autofill.Group",
+   "words": [
+    "autofill",
+    "group"
+   ],
+   "declarations": [
+    {
+     "owner": "Autofill",
+     "kind": "attached",
+     "value": {
+      "rust": "Option<String>",
+      "nullable": true,
+      "kind": "string"
+     },
+     "default": "None",
+     "read_only": false,
+     "doc": "Defines the `Group` attached property."
+    }
+   ]
+  },
+  {
+   "id": 1175,
+   "name": "Autofill.IsEnabled",
+   "words": [
+    "autofill",
+    "is",
+    "enabled"
+   ],
+   "declarations": [
+    {
+     "owner": "Autofill",
+     "kind": "attached",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "true",
+     "read_only": false,
+     "doc": "Defines the `IsEnabled` attached property."
+    }
+   ]
   }
  ],
  "events": [
@@ -70019,9 +70089,136 @@
      ],
      "value": 10,
      "doc": "Display a keyboard for entering a search keyword."
+    },
+    {
+     "name": "UserName",
+     "words": [
+      "user",
+      "name"
+     ],
+     "value": 11,
+     "doc": "The user name or account of a sign-in form."
+    },
+    {
+     "name": "NewPassword",
+     "words": [
+      "new",
+      "password"
+     ],
+     "value": 12,
+     "doc": "A new password, for a sign-up form or a password change: the platform can suggest a strong one and offer to save it."
+    },
+    {
+     "name": "OneTimeCode",
+     "words": [
+      "one",
+      "time",
+      "code"
+     ],
+     "value": 13,
+     "doc": "A one-time code, as received in a message or an email."
+    },
+    {
+     "name": "TelephoneNumber",
+     "words": [
+      "telephone",
+      "number"
+     ],
+     "value": 14,
+     "doc": "A whole telephone number."
+    },
+    {
+     "name": "GivenName",
+     "words": [
+      "given",
+      "name"
+     ],
+     "value": 15,
+     "doc": "The given (first) name of a person."
+    },
+    {
+     "name": "MiddleName",
+     "words": [
+      "middle",
+      "name"
+     ],
+     "value": 16,
+     "doc": "The middle name of a person."
+    },
+    {
+     "name": "FamilyName",
+     "words": [
+      "family",
+      "name"
+     ],
+     "value": 17,
+     "doc": "The family (last) name of a person."
+    },
+    {
+     "name": "StreetAddress",
+     "words": [
+      "street",
+      "address"
+     ],
+     "value": 18,
+     "doc": "The whole street address, in one (multiline) input."
+    },
+    {
+     "name": "AddressLine1",
+     "words": [
+      "address",
+      "line1"
+     ],
+     "value": 19,
+     "doc": "The first line of the street address."
+    },
+    {
+     "name": "AddressLine2",
+     "words": [
+      "address",
+      "line2"
+     ],
+     "value": 20,
+     "doc": "The second line of the street address."
+    },
+    {
+     "name": "AddressCity",
+     "words": [
+      "address",
+      "city"
+     ],
+     "value": 21,
+     "doc": "The city or town of an address."
+    },
+    {
+     "name": "AddressState",
+     "words": [
+      "address",
+      "state"
+     ],
+     "value": 22,
+     "doc": "The state, province or region of an address."
+    },
+    {
+     "name": "PostalCode",
+     "words": [
+      "postal",
+      "code"
+     ],
+     "value": 23,
+     "doc": "The postal code of an address."
+    },
+    {
+     "name": "CountryName",
+     "words": [
+      "country",
+      "name"
+     ],
+     "value": 24,
+     "doc": "The name of the country of an address."
     }
    ],
-   "doc": "The kind of content a text input expects, which lets the platform show an appropriate (on-screen) keyboard."
+   "doc": "The kind of content a text input expects, which lets the platform show an appropriate (on-screen) keyboard and tells the autofill of the platform what the input holds (docs/porting/native-os-integration.md, #1817). The values from `UserName` on are the autofill kinds the platforms share (Android's autofill hints, the text content types of iOS and macOS, the `autocomplete` tokens of the browser); each also chooses a keyboard, the one of [`keyboard_content_type`](Self::keyboard_content_type)."
   },
   {
    "name": "TextInputReturnKeyType",
@@ -71145,7 +71342,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 1856339992980416388,
+ "model_fingerprint": -7845499465404227236,
  "generated_areas": [
   {
    "name": "base",
@@ -71263,6 +71460,8 @@
     "FerroBaseVector3",
     "FerroBaseVector4",
     "FerroBaseAccentColorShades",
+    "FerroBaseAutofillFieldId",
+    "FerroBaseAutofillSessionId",
     "FerroBaseEffectRasterRegion",
     "FerroBaseLtrbPixelRect",
     "FerroBaseLtrbRect",
@@ -71865,6 +72064,7 @@
     "ferro_i_readable_bitmap_impl_lock",
     "ferro_i_readable_bitmap_impl_lock_buffer",
     "ferro_i_render_target_bitmap_impl_create_drawing_context",
+    "ferro_i_credential_impl_is_supported",
     "ferro_i_drawing_context_impl_transform",
     "ferro_i_drawing_context_impl_set_transform",
     "ferro_i_drawing_context_impl_clear",
@@ -72080,10 +72280,21 @@
     "ferro_i_platform_picker_impl_pick_item",
     "ferro_i_platform_picker_impl_dismiss",
     "ferro_i_platform_picker_impl_is_open",
+    "ferro_i_autofill_impl_begin_session",
+    "ferro_i_autofill_impl_focus_changed",
+    "ferro_i_autofill_impl_value_changed",
+    "ferro_i_autofill_impl_commit",
+    "ferro_i_autofill_impl_cancel",
+    "ferro_i_autofill_impl_is_password_service",
     "ferro_i_font_manager_impl_get_default_font_family_name",
     "ferro_i_font_manager_impl_is_family_alias",
     "ferro_i_font_manager_impl_try_create_glyph_typeface",
     "ferro_i_font_manager_impl_dispose",
+    "ferro_i_platform_menu_icon_size",
+    "ferro_i_platform_menu_icon_is_template",
+    "ferro_i_platform_menu_impl_show",
+    "ferro_i_platform_menu_impl_hide",
+    "ferro_i_platform_menu_impl_is_open",
     "ferro_i_text_menu_impl_show",
     "ferro_i_text_menu_impl_update_anchor",
     "ferro_i_text_menu_impl_hide",
@@ -74036,6 +74247,8 @@
     "ferro_raw_text_input_event_args_with_input_method_origin",
     "ferro_raw_text_input_event_args_is_from_input_method",
     "ferro_raw_text_input_event_args_text",
+    "ferro_text_input_content_type_keyboard_content_type",
+    "ferro_text_input_content_type_is_password",
     "ferro_text_selection_new",
     "ferro_text_input_method_client_events_new",
     "ferro_text_input_method_connection_owner",
@@ -76823,6 +77036,14 @@
     "ferro_vector4_transform_vector3",
     "ferro_vector4_transform_vector2",
     "ferro_decoded_image_new",
+    "ferro_passkey_creation_options_from_json",
+    "ferro_passkey_creation_options_json",
+    "ferro_passkey_creation_options_validate",
+    "ferro_passkey_request_options_from_json",
+    "ferro_passkey_request_options_json",
+    "ferro_passkey_request_options_validate",
+    "ferro_passkey_registration_validate",
+    "ferro_passkey_assertion_validate",
     "ferro_platform_render_target_state_ready",
     "ferro_platform_render_target_state_not_ready_try_later",
     "ferro_platform_render_target_state_corrupted",
@@ -76983,6 +77204,7 @@
     "ferro_standard_asset_loader_new",
     "ferro_standard_runtime_platform_new",
     "ferro_standard_runtime_platform_services_register",
+    "ferro_platform_menu_item_has_sub_menu",
     "ferro_text_menu_commands_none",
     "ferro_text_menu_commands_cut",
     "ferro_text_menu_commands_copy",
@@ -83125,6 +83347,7 @@
     "ferro_control_bring_into_view",
     "ferro_control_bring_into_view_rect",
     "ferro_controls_new",
+    "ferro_credential_manager_is_supported",
     "ferro_decorator_new",
     "ferro_decorator_child",
     "ferro_decorator_padding",
@@ -85510,6 +85733,12 @@
     "ferro_popup_flyout_base_overlay_input_pass_through_element",
     "ferro_popup_flyout_base_to_popup_host_provider",
     "ferro_popup_flyout_base_show_at_with",
+    "ferro_autofill_get_is_enabled",
+    "ferro_autofill_set_is_enabled",
+    "ferro_autofill_get_group",
+    "ferro_autofill_set_group",
+    "ferro_autofill_commit",
+    "ferro_autofill_cancel",
     "ferro_text_box_cut_gesture",
     "ferro_text_box_copy_gesture",
     "ferro_text_box_paste_gesture",
@@ -85606,6 +85835,9 @@
     "ferro_text_menu_is_open_for",
     "ferro_text_menu_update_anchor_for",
     "ferro_text_menu_hide_for",
+    "ferro_platform_menu_enable",
+    "ferro_platform_menu_get_use_system_menu",
+    "ferro_platform_menu_set_use_system_menu",
     "ferro_masked_text_box_new",
     "ferro_masked_text_box_with_provider",
     "ferro_masked_text_box_ascii_only",
@@ -108994,6 +109226,11 @@
     "ferro_ios_feedback_plan",
     "ferro_ios_feedback_haptic_plan",
     "ferro_ios_feedback_to_haptic",
+    "ferro_ios_key_input",
+    "ferro_ios_menu_title",
+    "ferro_ios_action_identifier",
+    "ferro_ios_item_of_action_identifier",
+    "ferro_ios_adoption_grace",
     "ferro_ios_kind_of_cursor",
     "ferro_ios_default_corner_radius",
     "ferro_ios_line_height_factor",
@@ -109021,6 +109258,7 @@
     "ferro_ios_character_range_by_extending",
     "ferro_ios_keyboard_type_of",
     "ferro_ios_keyboard_type_with_scope",
+    "ferro_ios_autofill_text_content_type",
     "ferro_ios_return_key_type_of",
     "ferro_ios_is_secure_entry",
     "ferro_ios_suggestions_trait_of",
@@ -109061,6 +109299,11 @@
     "ferro_i_ferro_view_controller_safe_area_padding",
     "ferro_i_ferro_view_controller_safe_area_padding_changed",
     "ferro_ios_safe_area_padding_of",
+    "ferro_ios_base64url_encode",
+    "ferro_ios_attachment_name",
+    "ferro_ios_registration",
+    "ferro_ios_authorization_error_domain",
+    "ferro_ios_credential_error",
     "ferro_activatable_lifetime_new",
     "ferro_accessibility_scroll_direction_from_native",
     "ferro_app_delegate_events_new",
@@ -109080,6 +109323,16 @@
     "ferro_ios_system_navigation_manager_end",
     "ferro_insets_manager_new",
     "ferro_insets_manager_display_edge_to_edge_changed",
+    "ferro_menu_state_presentation",
+    "ferro_menu_state_is_open",
+    "ferro_menu_state_generation",
+    "ferro_menu_state_request",
+    "ferro_menu_state_capture",
+    "ferro_menu_state_show",
+    "ferro_menu_state_abandon",
+    "ferro_menu_state_adopt",
+    "ferro_menu_state_await_elapsed",
+    "ferro_menu_state_hide",
     "ferro_text_scale_curve_is_identity",
     "ferro_text_scale_curve_scale",
     "ferro_text_scale_curve_factor",
@@ -109095,7 +109348,12 @@
     "ferro_view_controller_state_new",
     "ferro_view_controller_state_preferred_status_bar_style_override",
     "ferro_view_controller_state_prefers_status_bar_hidden_or",
-    "ferro_view_controller_state_view_did_layout_subviews"
+    "ferro_view_controller_state_view_did_layout_subviews",
+    "ferro_json_parse",
+    "ferro_json_get",
+    "ferro_json_as_str",
+    "ferro_creation_request_from_json",
+    "ferro_assertion_request_from_json"
    ]
   },
   {
