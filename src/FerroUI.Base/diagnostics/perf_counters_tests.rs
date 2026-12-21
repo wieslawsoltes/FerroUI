@@ -9,7 +9,6 @@ use super::perf_counters::{self, PerfCounter, PerfCountersSnapshot};
 use crate::media::text_formatting::testing::TextTestScope;
 use crate::media::text_formatting::{TextLayout, TextLayoutOptions, TextRunCache};
 use crate::media::Typeface;
-use crate::reactive::IDisposable;
 use crate::styling::test_support::{boxed, Class1, Class3};
 use crate::styling::testing::try_attach;
 use crate::styling::{Selectors, Setter, Style};
@@ -38,7 +37,7 @@ fn a_property_change_is_counted_with_and_without_a_listener_of_the_object() {
     assert_eq!(1, without.get(PerfCounter::PropertyChangesEffective));
     assert_eq!(0, without.get(PerfCounter::PropertyChangesWithObjectListeners));
 
-    let subscription = target.property_changed(|_| {});
+    let subscription = target.property_changed(|_| {}).detach();
     let with = counted(|| target.set_foo("second"));
     assert_eq!(1, with.get(PerfCounter::PropertyChangesRaised));
     assert_eq!(1, with.get(PerfCounter::PropertyChangesEffective));

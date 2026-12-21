@@ -35,6 +35,7 @@ use ferroui_base::media::{
     TextLineBounds, TextTrimming, TextWrapping,
 };
 use ferroui_base::metadata::{into_markup_value, MarkupDelegate, MarkupType};
+use ferroui_base::platform::BackGestureEventArgs;
 use ferroui_base::styling::*;
 use ferroui_base::utilities::{CancelEventArgs, EventArgs};
 use ferroui_base::{ferro_class_info, BoxedValue, FerroObject, IFerroDependencyResolver, PixelPoint, Rect, Ref, Size};
@@ -1396,6 +1397,13 @@ ferro_class_info!(ScrollablePullGestureRecognizer {
 /// Carries the metadata of `RoutedEvent<TEventArgs>` for the arguments of this crate.
 pub(crate) struct RoutedEventOf<TEventArgs>(std::marker::PhantomData<TEventArgs>);
 
+ferro_markup_type!(class RoutedEventOf<BackGestureEventArgs> as "RoutedEvent`1" {
+    namespace: "FerroUI.Interactivity",
+    handles: [RoutedEvent<BackGestureEventArgs>, Option<RoutedEvent<BackGestureEventArgs>>],
+    base: RoutedEvent,
+    generic: "RoutedEvent`1" [BackGestureEventArgs],
+});
+
 ferro_markup_type!(class RoutedEventOf<CancelRoutedEventArgs> as "RoutedEvent`1" {
     namespace: "FerroUI.Interactivity",
     handles: [RoutedEvent<CancelRoutedEventArgs>, Option<RoutedEvent<CancelRoutedEventArgs>>],
@@ -1646,11 +1654,18 @@ pub(super) fn register_value_types() {
     ValueTypes::register_cast::<RoutedEvent<VectorEventArgs>, RoutedEvent>(|event| event.as_routed_event());
 }
 
+/// Registers the typed routed event casts that are only needed with the tables of types
+/// (`full-reflection`), keeping applications without back navigation at +0 bytes.
+pub(super) fn register_value_type_table() {
+    ValueTypes::register_cast::<RoutedEvent<BackGestureEventArgs>, RoutedEvent>(|event| event.as_routed_event());
+}
+
 /// The types declared in this file that are not classes: the types that own static
 /// members only and the typed routed events. (The metadata of a class is reached
 /// from its runtime type and needs no registration.)
 pub(super) const TYPES: &[&MarkupType] = &[
     <Design as MarkupTyped>::MARKUP,
+    <RoutedEventOf<BackGestureEventArgs> as MarkupTyped>::MARKUP,
     <RoutedEventOf<CancelRoutedEventArgs> as MarkupTyped>::MARKUP,
     <RoutedEventOf<ImageFailedEventArgs> as MarkupTyped>::MARKUP,
     <RoutedEventOf<PageSelectionChangedEventArgs> as MarkupTyped>::MARKUP,

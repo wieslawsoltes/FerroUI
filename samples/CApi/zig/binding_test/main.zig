@@ -6,6 +6,7 @@
 
 const std = @import("std");
 const ui = @import("ferroui");
+const build_options = @import("build_options");
 const props = ui.props;
 
 comptime {
@@ -101,6 +102,71 @@ fn testErrors() !void {
     try border.release();
 }
 
+// Bitmaps belong to the renderer of an application: without one (these tests) they fail with their
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 32).
+fn testImages() !void {
+    const not_supported: i32 = -12;
+    if (ui.Bitmap.create(8, 8, ui.pixel_bgra8888, ui.alpha_premul)) |bitmap| {
+        var lock = try bitmap.lock(ui.buffer_write);
+        check(lock.buffer.width == 8 and lock.buffer.stride >= 32, "the memory of a lock");
+        lock.memory()[0] = 7;
+        try lock.release();
+        check(try bitmap.generation() == 2, "a release after a write raises the generation");
+        var pixel: [4]u8 = undefined;
+        try bitmap.readPixels(0, 0, 1, 1, &pixel, 4);
+        check(pixel[0] == 7, "read back");
+        try bitmap.release();
+    } else |_| {
+        check(ui.lastErrorCode() == not_supported, "a bitmap needs a renderer");
+    }
+    const button = try ui.Button.create();
+    check(if (ui.BufferLock.init(button, ui.buffer_read)) |_| false else |_| true, "a button has no memory to lock");
+    check(ui.lastErrorCode() == not_supported, "with its status");
+    try button.release();
+}
+
+var event_handled: f64 = -1;
+
+fn readsTheEvent(_: ?*anyopaque, sender: ui.Handle, _: i64) callconv(.c) i64 {
+    event_handled = ui.eventValue(ui.event_handled);
+    const source = ui.eventSource();
+    if (source.handle != sender) event_handled = -2;
+    source.release() catch {};
+    ui.eventSetHandled(true) catch {};
+    return 0;
+}
+
+// The data of the event being handled, from a handler (docs/c-abi.md, section 34).
+fn testEventData() !void {
+    const button = try ui.Button.create();
+    _ = try button.on(ui.events.click, readsTheEvent, null);
+    try ui.raiseEvent(button, ui.events.click);
+    check(event_handled == 0, "the data of the event from a handler");
+    check(std.math.isNan(ui.eventValue(ui.event_key)), "no event outside a handler");
+    try button.release();
+}
+
+// An animation on the manual clock (docs/c-abi.md, section 36).
+fn testAnimations() !void {
+    try ui.animationClockManual(true);
+    const text = try ui.TextBlock.create();
+    const opacity = ui.propertyId("Opacity");
+    const fade = try ui.KeyFrameAnimation.create(1);
+    try fade.keyFrame(0, opacity, 0);
+    try fade.keyFrame(1, opacity, 1);
+    try fade.easing("LinearEasing");
+    const run = try fade.start(text);
+    try ui.animationClockAdvance(0);
+    try ui.animationClockAdvance(0.5);
+    const midway = ui.c.ferro_get_f64_or(text.handle, opacity, -1);
+    check(@abs(midway - 0.5) < 1e-6, "an animation on the manual clock");
+    try run.stop();
+    check(ui.c.ferro_get_f64_or(text.handle, opacity, -1) == 1.0, "a stopped run gives the value back");
+    try ui.animationClockManual(false);
+    try fade.release();
+    try text.release();
+}
+
 fn testMarkup() !void {
     const root = try ui.loadMarkup(
         "<StackPanel xmlns=\"https://github.com/ferroui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">" ++
@@ -114,6 +180,49 @@ fn testMarkup() !void {
     try root.release();
 }
 
+fn testModelV2AndTrimmed() !void {
+    check(ui.hasSymbol("ferro_init"), "hasSymbol finds core export");
+    check(!ui.hasSymbol("ferro_nonexistent_trimmed_symbol"), "hasSymbol rejects absent export");
+    check(ui.generated.FERRO_CONTROLS_CLICK_MODE_PRESS == 1, "model v2 enum constant");
+    const thickness = ui.generated.FerroBaseThickness{ .left = 1.0, .top = 2.0, .right = 3.0, .bottom = 4.0 };
+    check(thickness.left == 1.0 and thickness.bottom == 4.0, "model v2 struct fields");
+
+    if (build_options.trimmed) {
+        check(!ui.hasSymbol("ferro_operation_new"), "trimmed library omits operations");
+    }
+
+    if (ui.hasSymbol("ferro_operation_new")) {
+        var op = try ui.Operation.create();
+        check((try op.status()) == ui.ferro_pending, "operation starts pending");
+        try op.setProgress(0.5);
+        const p = try op.progress();
+        check(p > 0.49 and p < 0.51, "operation progress round-trip");
+        try op.setValue(42);
+        try op.complete(ui.ferro_ok, "");
+        check((try op.status()) == ui.ferro_ok, "operation completed");
+        check((try op.value()) == 42, "operation value round-trip");
+        try op.release();
+    } else {
+        if (ui.Operation.create()) |_| {
+            check(false, "trimmed library must fail missing operation symbol");
+        } else |err| {
+            check(err == ui.Error.NotSupported and std.mem.indexOf(u8, ui.lastNotSupportedMessage(), "ferroui.json") != null, "trimmed library reports NotSupported naming ferroui.json");
+        }
+    }
+
+    var empty_slice = ui.SliceView(f32){ .data = null, .count = 0, .item_size = @sizeOf(f32), .token = 0 };
+    check(empty_slice.slice().len == 0, "SliceView Zig slice");
+    try empty_slice.release();
+
+    if (!ui.hasSymbol("ferro_border_set_border_thickness")) {
+        if (ui.generated.ferro_border_set_border_thickness(0, thickness)) |_| {
+            check(false, "absent generated symbol must fail NotSupported");
+        } else |err| {
+            check(err == ui.Error.NotSupported and std.mem.indexOf(u8, ui.lastNotSupportedMessage(), "ferroui.json") != null, "absent generated symbol reports NotSupported naming ferroui.json");
+        }
+    }
+}
+
 pub fn main() !void {
     try ui.init();
     try ui.checkLibrary();
@@ -122,8 +231,16 @@ pub fn main() !void {
     try testWrappers();
     try testEvents();
     try testErrors();
-    if (std.c.getenv("FERROUI_MARKUP")) |markup| {
-        if (std.mem.eql(u8, std.mem.span(markup), "1")) try testMarkup();
+    if (!build_options.trimmed) {
+        try testImages();
+        try testEventData();
+        try testAnimations();
+    }
+    try testModelV2AndTrimmed();
+    if (!build_options.trimmed) {
+        if (std.c.getenv("FERROUI_MARKUP")) |markup| {
+            if (std.mem.eql(u8, std.mem.span(markup), "1")) try testMarkup();
+        }
     }
     std.debug.print("ok: {d} checks\n", .{checks});
 }

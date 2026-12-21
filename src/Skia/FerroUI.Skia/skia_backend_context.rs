@@ -9,6 +9,7 @@ use ferroui_base::platform::{
     IPlatformRenderInterfaceContext, IRenderTarget,
 };
 use ferroui_base::{PixelSize, Vector};
+#[cfg(feature = "opengl")]
 use ferroui_opengl::IOpenGlTextureSharingRenderInterfaceContextFeature;
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
@@ -22,7 +23,7 @@ pub struct SkiaContext {
     /// The features of the GPU that callers of the compositor may ask for,
     /// by the type they are asked for; each is held as the GPU announces it
     /// (an `Rc` of the trait object).
-    public_features: HashMap<TypeId, Rc<dyn Any>>,
+    public_features: RefCell<HashMap<TypeId, Rc<dyn Any>>>,
 }
 
 impl SkiaContext {
@@ -37,6 +38,7 @@ impl SkiaContext {
                     public_features.insert(feature_type, feature);
                 }
             };
+            #[cfg(feature = "opengl")]
             try_feature(TypeId::of::<dyn IOpenGlTextureSharingRenderInterfaceContextFeature>());
             try_feature(TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>());
             if let Some(gr) = gpu.try_get_gr_context() {
@@ -48,7 +50,11 @@ impl SkiaContext {
             }
         }
 
-        Self { gpu: RefCell::new(gpu), max_offscreen_render_target_pixel_size, public_features }
+        Self {
+            gpu: RefCell::new(gpu),
+            max_offscreen_render_target_pixel_size,
+            public_features: RefCell::new(public_features),
+        }
     }
 
     fn gpu(&self) -> Option<Rc<dyn ISkiaGpu>> {
@@ -114,7 +120,7 @@ impl IPlatformRenderInterfaceContext for SkiaContext {
             use_scaled_drawing: false,
         };
 
-        let render_target = SurfaceRenderTarget::new(create_info);
+        let render_target = SurfaceRenderTarget::new(create_info).with_flush_on_frame_end(true);
 
         if let Some(gr) = gr {
             gr.dispose();
@@ -132,7 +138,7 @@ impl IPlatformRenderInterfaceContext for SkiaContext {
     }
 
     fn public_features(&self) -> HashMap<TypeId, Rc<dyn Any>> {
-        self.public_features.clone()
+        self.public_features.borrow().clone()
     }
 
     fn is_ready_to_create_render_target(&self, surfaces: &[std::sync::Arc<dyn IPlatformRenderSurface>]) -> bool {
@@ -149,7 +155,25 @@ impl IPlatformRenderInterfaceContext for SkiaContext {
         false
     }
 
+    fn trim_memory(&self, level: ferroui_base::platform::MemoryTrimLevel) {
+        if matches!(
+            level,
+            ferroui_base::platform::MemoryTrimLevel::Background | ferroui_base::platform::MemoryTrimLevel::Critical
+        ) {
+            crate::custom_shader_effects::clear_effect_images();
+            crate::runtime_effects::trim_cache();
+            #[cfg(feature = "media3d")]
+            crate::scene3d::clear_outputs();
+        } else {
+            crate::custom_shader_effects::release_dropped_images();
+        }
+        if let Some(gpu) = self.gpu() {
+            gpu.trim_memory(level);
+        }
+    }
+
     fn dispose(&self) {
+        self.public_features.borrow_mut().clear();
         if let Some(gpu) = self.gpu.borrow_mut().take() {
             gpu.dispose();
         }

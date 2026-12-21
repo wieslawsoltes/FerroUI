@@ -372,14 +372,18 @@ mod imp {
             // The signal comes from another thread, as a post does.
             let handle = dispatcher.signal_handle();
             thread::spawn(move || handle.signal()).join().unwrap();
-            dispatcher.update_timer(Some(dispatcher.now() + 30));
+            // The timer is due well after the loop starts: the input that is already pending is
+            // processed in the first iteration, before the timer. With a short timer a runner that
+            // stalls before that iteration finds the timer due too and raises it first, which is
+            // the dispatcher's order when both are due, not a fault of the loop.
+            dispatcher.update_timer(Some(dispatcher.now() + 200));
             assert!(dispatcher.has_pending_input());
 
             let started = Instant::now();
             dispatcher.run_loop(cts.clone());
 
             assert_eq!(*log.borrow(), ["signaled", "input", "timer", "background"]);
-            assert!(started.elapsed() >= Duration::from_millis(25), "the timer was raised early");
+            assert!(started.elapsed() >= Duration::from_millis(190), "the timer was raised early");
             assert!(started.elapsed() < Duration::from_secs(5));
             assert!(!dispatcher.has_pending_input());
         }

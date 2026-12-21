@@ -12,7 +12,9 @@ old header must be in the new one unchanged:
 - a `typedef` (of a scalar, of a function pointer, of a structure with its fields in order);
 - a function with its return type and parameters.
 
-A declaration that is only in the new header is an addition, which keeps the ABI version. A
+A declaration that is only in the new header is an addition, which keeps the ABI version, and so
+are fields appended at the end of the function table `FerroApi` (`APPEND_ONLY`: size-prefixed, a
+program reads only the fields of its own header). A
 declaration that is gone or changed breaks the ABI, which needs `FERRO_ABI_VERSION` of the new header
 to be the old one plus one. The check is strict (#2109):
 - a break without the version raised fails;
@@ -192,10 +194,32 @@ def verdict(breaks, old_version, new_version):
     return None
 
 
-def compare(old_text, new_text):
-    """(additions, breaks, old version, new version)."""
-    old, new = declarations(old_text), declarations(new_text)
-    additions = sorted(name for name in new if name not in old and name != VERSION)
+# Structures that grow at their end without a break: the function table `FerroApi` (#2111,
+# docs/c-abi.md, section 28) starts with its size and its version, and a program reads only the
+# fields its own header has, at the same offsets, so a field appended after all the others is an
+# addition. A field that is removed, changed, reordered or inserted before the end is still a break,
+# and so is a structure without the size first.
+APPEND_ONLY = {"FerroApi"}
+
+
+def fields(signature):
+    return [field for field in signature.split(";") if field]
+
+
+def appended(name, kind, old_signature, new_signature):
+    """The fields appended to the end of a structure of `APPEND_ONLY`, or None when the change is
+    not an append (or the structure is not one of them)."""
+    if name not in APPEND_ONLY or kind != "struct":
+        return None
+    old, new = fields(old_signature), fields(new_signature)
+    if not old or old[0] != "uint32_t size" or len(new) <= len(old) or new[: len(old)] != old:
+        return None
+    return new[len(old):]
+
+
+def differences(old, new):
+    """(additions, breaks) between two sets of declarations, {name: (kind, signature)}."""
+    additions = [name for name in new if name not in old and name != VERSION]
     breaks = []
     for name, (kind, signature) in sorted(old.items()):
         if name == VERSION:
@@ -203,8 +227,18 @@ def compare(old_text, new_text):
         if name not in new:
             breaks.append(f"removed {kind} {name}")
         elif new[name] != (kind, signature):
-            breaks.append(f"changed {kind} {name}: {signature} -> {new[name][1]}")
-    return additions, breaks, version(old), version(new)
+            grown = appended(name, kind, signature, new[name][1]) if new[name][0] == kind else None
+            if grown:
+                additions.append(f"{name} (+{len(grown)} fields at its end)")
+            else:
+                breaks.append(f"changed {kind} {name}: {signature} -> {new[name][1]}")
+    return sorted(additions), breaks
+
+
+def compare(old_text, new_text):
+    """(additions, breaks, old version, new version)."""
+    old, new = declarations(old_text), declarations(new_text)
+    return (*differences(old, new), version(old), version(new))
 
 
 # The headers of the generated areas, beside `HEADER` (#2107).
@@ -248,16 +282,7 @@ def merged(texts):
 def compare_headers(old, new):
     """`compare` over every header: `old` and `new` are {path: text}, a header missing on a side
     has no declarations there. (additions, breaks, old version, new version)."""
-    old_found, new_found = merged(old.values()), merged(new.values())
-    additions = sorted(name for name in new_found if name not in old_found and name != VERSION)
-    breaks = []
-    for name, (kind, signature) in sorted(old_found.items()):
-        if name == VERSION:
-            continue
-        if name not in new_found:
-            breaks.append(f"removed {kind} {name}")
-        elif new_found[name] != (kind, signature):
-            breaks.append(f"changed {kind} {name}: {signature} -> {new_found[name][1]}")
+    additions, breaks = differences(merged(old.values()), merged(new.values()))
     return additions, breaks, version(declarations(old.get(HEADER, ""))), version(declarations(new.get(HEADER, "")))
 
 

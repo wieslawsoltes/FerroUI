@@ -103,13 +103,15 @@ mod uikit {
     use crate::display_link_timer::DisplayLinkTimer;
     use crate::eagl::EaglPlatformGraphics;
     use crate::ferro_app_delegate::IFerroAppDelegate;
+    use crate::image_fetcher::IosImageFetcher;
     use crate::ios_screens::IosScreens;
     use crate::metal::MetalPlatformGraphics;
     use crate::platform_settings::PlatformSettings;
     use crate::stubs::{CursorFactoryStub, PlatformIconLoaderStub, WindowingPlatformStub};
     use ferroui_base::input::platform::{KeyGestureFormatInfo, PlatformHotkeyConfiguration};
     use ferroui_base::input::{IKeyboardDevice, Key, KeyModifiers, KeyboardDevice};
-    use ferroui_base::platform::{ICursorFactory, IPlatformGraphics, IPlatformSettings};
+    use ferroui_base::media::imaging::{set_platform_image_fetcher, IImageFetcher};
+    use ferroui_base::platform::{ICursorFactory, IPlatformAccessibilitySettings, IPlatformGraphics, IPlatformSettings};
     use ferroui_base::rendering::composition::Compositor;
     use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop};
     use ferroui_base::threading::Dispatcher;
@@ -162,9 +164,15 @@ mod uikit {
     }
 
     fn use_ios(builder: &AppBuilder, app_delegate: Option<Rc<dyn IFerroAppDelegate>>) -> AppBuilder {
+        // Text follows Dynamic Type and Bold Text (#1831), as users of a phone expect of every
+        // application.
         let builder = builder
             .use_standard_runtime_platform_subsystem()
-            .use_windowing_subsystem(move || Platform::register(app_delegate.clone()), "iOS");
+            .use_windowing_subsystem(move || Platform::register(app_delegate.clone()), "iOS")
+            // The edge swipe back of the platform reaches the application through the back
+            // navigation of the top levels (#1827), so it is in use from the start.
+            .with_back_navigation()
+            .with_controls_text_scaling();
         #[cfg(all(not(ferroui_docsrs), feature = "quartz-metal"))]
         let builder = {
             use ferroui_quartz::QuartzApplicationExtensions;
@@ -337,6 +345,10 @@ mod uikit {
                 .to_constant(windowing_platform)
                 .bind::<dyn IPlatformSettings>()
                 .to_lazy(|| Platform::settings().map(|settings| settings as Rc<dyn IPlatformSettings>))
+                // The accessibility settings of the system, for text scaling, which every iOS
+                // application has (`use_ios`), and the scroll bars (#1831).
+                .bind::<dyn IPlatformAccessibilitySettings>()
+                .to_lazy(|| Platform::settings().map(|settings| settings as Rc<dyn IPlatformAccessibilitySettings>))
                 .bind::<dyn IPlatformIconLoader>()
                 .to_constant(icon_loader)
                 .bind::<dyn IScreenImpl>()
@@ -353,6 +365,10 @@ mod uikit {
                 .to_constant(Rc::new(render_loop))
                 .bind::<dyn IKeyboardDevice>()
                 .to_constant(keyboard);
+            // The session of the `http:` and `https:` images, made by the first one (#1906): a hook
+            // only the loading of a bitmap image reads, so that an application that loads none
+            // keeps none of it (docs/binary-size.md, section 4.36).
+            set_platform_image_fetcher(|| Some(Rc::new(IosImageFetcher::new()) as Rc<dyn IImageFetcher>));
 
             if let Some(app_delegate) = app_delegate {
                 let lifetime: Rc<dyn IActivatableLifetime> = ActivatableLifetime::new(&*app_delegate);
@@ -370,6 +386,40 @@ mod uikit {
             }
             STATE.with(|state| state.borrow_mut().compositor = Some(compositor.clone()));
             locator.bind_to_self(compositor);
+
+            // Observe iOS memory warnings & background transitions globally so embedded `FerroView`
+            // apps (without `FerroAppDelegate`) still reclaim GPU/text caches under memory pressure.
+            static MEMORY_OBSERVERS: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+            MEMORY_OBSERVERS.get_or_init(|| {
+                use block2::RcBlock;
+                use objc2_foundation::{NSNotification, NSNotificationCenter};
+                use objc2_ui_kit::{
+                    UIApplicationDidEnterBackgroundNotification, UIApplicationDidReceiveMemoryWarningNotification,
+                };
+                let center = NSNotificationCenter::defaultCenter();
+                // SAFETY: notification name constants come from UIKit; the blocks live for the
+                // process lifetime and only trigger thread-safe compositor trim requests.
+                unsafe {
+                    let mem_block = RcBlock::new(|_note: std::ptr::NonNull<NSNotification>| {
+                        Compositor::request_memory_trim(ferroui_base::platform::MemoryTrimLevel::Critical);
+                    });
+                    let _ = center.addObserverForName_object_queue_usingBlock(
+                        Some(UIApplicationDidReceiveMemoryWarningNotification),
+                        None,
+                        None,
+                        &mem_block,
+                    );
+                    let bg_block = RcBlock::new(|_note: std::ptr::NonNull<NSNotification>| {
+                        Compositor::request_memory_trim(ferroui_base::platform::MemoryTrimLevel::Background);
+                    });
+                    let _ = center.addObserverForName_object_queue_usingBlock(
+                        Some(UIApplicationDidEnterBackgroundNotification),
+                        None,
+                        None,
+                        &bg_block,
+                    );
+                }
+            });
         }
 
         /// The graphics of the first mode of the options that can be

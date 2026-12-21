@@ -1,5 +1,5 @@
 use super::IServerObject;
-use crate::platform::{IBitmapImpl, IDrawingContextImpl};
+use crate::platform::IDrawingContextImpl;
 use crate::{Rect, Size};
 use std::cell::RefCell;
 use std::rc::Rc;

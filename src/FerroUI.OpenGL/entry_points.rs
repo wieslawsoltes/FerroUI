@@ -119,6 +119,9 @@ macro_rules! gl_entry_points {
 
         ::ferroui_base::__paste! {
             #[doc = concat!("Whether the context has the entry point behind `", stringify!($name), "`.")]
+            // Generated for every optional entry point: a table whose caller knows from an
+            // extension that the entry point is there never asks, so the check may be unused.
+            #[allow(dead_code)]
             $vis fn [<is_ $name _available>](&self) -> bool {
                 self.$field.$name.is_some()
             }

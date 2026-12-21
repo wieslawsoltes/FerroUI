@@ -1,6 +1,6 @@
 //! Consumer-only event owner using the actual source factory and event arguments.
 use ferrodock_model::core::events::DockableClosingEventArgs;
-use ferrodock_model_reactiveui_ferro::reactive_metadata::FactoryReference;
+use ferrodock::reactiveui::reactive_metadata::FactoryReference;
 use ferroui_base::BoxedValue;
 use std::{
     cell::{Cell, RefCell},
