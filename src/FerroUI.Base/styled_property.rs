@@ -7,7 +7,7 @@ use crate::ferro_property_metadata::MetadataTable;
 use crate::property_store::{EffectiveValueDyn, IValueEntry};
 use crate::reactive::{IDisposable, IObservable};
 use crate::{
-    BoxedValue, ObjectType, DoNothingType, FerroObject, FerroProperty, FerroPropertyMetadata,
+    AnyValue, BoxedValue, ObjectType, DoNothingType, FerroObject, FerroProperty, FerroPropertyMetadata,
     EnumValue, FerroPropertyRegistry, PropertyValue, StyledPropertyMetadata, StyledValue, TypeInfo,
     UnsetValueType,
 };
@@ -348,6 +348,8 @@ pub(crate) trait StyledCodec {
     fn set_current_value(&'static self, o: &FerroObject, value: &dyn Any) -> bool;
     /// The value of the property on `o` in a box of its own.
     fn get_value_boxed(&'static self, o: &FerroObject) -> BoxedValue;
+    /// The value of the property, lent to `f` without a box.
+    fn with_value(&'static self, o: &FerroObject, f: &mut dyn FnMut(&dyn AnyValue));
     /// The local value from a box of a value of the value type (the value of a binding).
     fn set_local_boxed(&'static self, o: &FerroObject, value: BoxedValue);
     /// A new effective value of the property on `o`.
@@ -422,6 +424,10 @@ impl<T: StyledValue> StyledCodec for StyledProperty<T> {
 
     fn get_value_boxed(&'static self, o: &FerroObject) -> BoxedValue {
         Rc::new(o.values().get_value_outlined(o, self))
+    }
+
+    fn with_value(&'static self, o: &FerroObject, f: &mut dyn FnMut(&dyn AnyValue)) {
+        f(&o.values().get_value_outlined(o, self))
     }
 
     fn set_local_boxed(&'static self, o: &FerroObject, value: BoxedValue) {

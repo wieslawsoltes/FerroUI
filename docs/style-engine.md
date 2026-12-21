@@ -130,6 +130,14 @@ animated rules, and the values it looked up by key.
   each activator keeps its place in the list, which is shortened when half is empty.
 - **Class tests** of activators compare bits (`ClassMatch`, shared by a selector): one mask test instead
   of comparing names, with the name comparison kept where a class is named twice.
+- **Property tests** of activators (`[Property=value]`) compare the value the store lends
+  (`FerroObject::with_value_untyped`, the codec's `with_value`) instead of a boxed copy: no allocation
+  for each test.
+- **Changes of one class** (`ClassChange`): the classes tell their listeners which class was added or
+  removed, with its bit where the element's rules ask for classes. A class activator, or an activator of
+  classes above, whose names do not have the class keeps its answer without a look; a part whose rules
+  do not ask for that class of its templated parent and have none open keeps its state. Both serve the
+  original's engine as well, which runs everything through class activators.
 - **Values looked up by key** (`ResourceEntry`): the element resolves a `DynamicResource` setter itself,
   with the lookup and the conversion of the expression it replaces, and keeps where the value was
   found, as the expression does. The element tells its store when its resources or theme variant
@@ -161,13 +169,14 @@ An element below more than five style hosts is not applied with frames; its list
 - **Both engines side by side** (`styling/differential_tests.rs`): random trees, styles and histories,
   with handlers that change the element while it is told; every told change (value, priority, order),
   what handlers read, and every value after each step are compared. 400 histories run with the tests;
-  `FERROUI_STYLE_SEEDS=1..3000` runs more. Of 3,000, five differ in the order of notifications (never in
-  values); the analysis is in the work notes of the pull request and they are open.
+  `FERROUI_STYLE_SEEDS=1..3000` runs more. Of 3,000, four differ in the order of notifications (never in
+  values): one subject that feeds two setters is subscribed in another order, and two rules turned by one
+  change of classes are told in another order. They are open.
 - **Specification vectors** (`formal/style_vectors.txt`, `formal/style_handler_vectors.txt`, run by
   `styling/spec_tests.rs`): cases written down from the original, replayed on both engines.
 - **Lean laws**: `formal/FerroLean/Src/FerroUIBase/Style*.lean` (the sets, states, edges, telling, the
   order of batches and places, handlers, current values, rules that ask for classes above, values looked
-  up by key, animations of rules), registered with the lines they cover and pinned by source contracts
+  up by key, animations of rules, changes of one class), registered with the lines they cover and pinned by source contracts
   (`formal/contracts.json`); `python3 formal/tools/verify.py`.
 - **Deviations** are rows of `docs/porting/DEVIATIONS.md` (sections Styling and Property system).
 
@@ -184,7 +193,10 @@ build (`scripts/perf/style-engine.py`, 190 cases on real controls of three theme
 | Animated styles as rules | a style with an animation | 49,731 | 25,833 | 1.9x faster |
 | Class above: one activator, one listener | descendant of a class, 50 levels | 98,800 | 51,984 | 1.9x faster |
 | Class above, has-rules without activators | descendant of a class, 10 levels | 28,034 | 18,251 | 1.5x faster |
-| Class bits in activators; current values kept | focus the next text box | 83,176 | 79,767 | 1.04x faster |
+| Class bits in activators; current values kept | focus the next text box (before the next row) | 83,176 | 79,767 | 1.04x faster |
+| Listeners told which class changed: this engine before and after (the original's engine gains 12%, 82,815 to 72,937) | focus the next text box | 79,818 | 76,797 | 1.04x faster |
+| Property values lent to selectors, not boxed (both engines) | focus the next text box | 71,072 | 66,512 | 1.1x faster |
+| Property values lent to selectors, not boxed (both engines) | a property selector, changed | 5,690 | 4,138 | 1.4x faster |
 | Values looked up by key kept by the element | four values looked up by key | 26,555 | 22,045 | 1.2x faster |
 | Values looked up by key kept by the element | one changed under 1,000 elements | 3,562 | 2,972 | 1.2x faster |
 | Rules resolved once per styling | nth-child, attach | 20,526 | 14,748 | 1.4x faster |
@@ -196,9 +208,11 @@ activators by flags of the set, constant-time stopping of activators above, the 
 single frame's rank decides.
 
 **Still slower than the original:** the first window of a theme (0.88 to 0.93x), a value by a
-binding or a template in a style (0.80 to 0.83x), attaching a single plain element (0.93x). The value
-itself costs the same in both engines; the difference is the machinery around a value an element
-makes for itself (section 10).
+binding or a template in a style (0.80 to 0.83x), attaching a single plain element (0.93x), and
+attaching an element with a property selector (0.87x: the element makes the activator of its open rule
+and the place to keep it). The value itself costs the same in both engines; the difference is the
+machinery around a value an element makes for itself, and the parts of a template restyled one by one
+(section 10).
 
 ## 10. Where the time goes, and what comes next
 

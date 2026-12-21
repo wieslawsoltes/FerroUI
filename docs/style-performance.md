@@ -14,7 +14,7 @@ state, and a change of classes is one edge for all of them. What breaks sharing 
 | Selectors of a type, a class, a name, a pseudo-class, a part of a template (`/template/`) | shared: a mask test, decided once for a kind of element | |
 | A plain value in a setter (a number, a brush, an enum) | shared: elements read it from the state | |
 | `.dark TextBlock`, `Border.card > TextBlock` | one small activator for each element | |
-| `:nth-child`, `[Property=value]`, container queries, `:not(...)` and `:is(...)` around those | an activator for each element and rule, read again when the element's rules turn | a class the control sets itself, where the control knows the state |
+| `:nth-child`, `[Property=value]`, container queries, `:not(...)` and `:is(...)` around those | an activator for each element and rule, read again when the element's rules turn (a property test compares the stored value in place, without an allocation) | a class the control sets itself, where the control knows the state |
 | `{Binding}` or a template in a setter | an entry and an effective value for each element | a plain value, or a binding at the element itself where only it needs one |
 | `{DynamicResource}` in a setter | a small entry for each element, looked up again on a change of resources or theme variant | `{StaticResource}` where the value does not change at run time |
 | Changing `Setter.Value` after the style is in use | the elements that have the style look at every property | a new style, or a class that turns another rule on |

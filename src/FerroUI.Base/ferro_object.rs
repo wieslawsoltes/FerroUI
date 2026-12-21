@@ -5,7 +5,7 @@ use crate::threading::Dispatcher;
 use crate::type_system::{__forwards_to_parent, cast_this, parent_vtable};
 use crate::utilities::{HandlerList, OptionCell};
 use crate::{
-    BoxedValue, DirectPropertyBase, FerroProperty, FerroPropertyChangedEventArgs, FerroPropertyRegistry,
+    AnyValue, BoxedValue, DirectPropertyBase, FerroProperty, FerroPropertyChangedEventArgs, FerroPropertyRegistry,
     Nullable, ObjectType, PropertyValue, Ref, StaticType, StyledProperty, Subclassable, TypeIdentity, TypeInfo, Upcast, WeakRef,
 };
 use std::any::{Any, TypeId};
@@ -1189,6 +1189,20 @@ impl FerroObject {
         match property.styled_codec_if_any() {
             Some(codec) => codec.get_value_boxed(self),
             None => property.routes().route_get_value(self),
+        }
+    }
+
+    /// Lends a property value to `f` as an untyped value: a styled property without a box.
+    #[inline]
+    pub(crate) fn with_value_untyped<R>(&self, property: &'static FerroProperty, f: impl FnOnce(&dyn AnyValue) -> R) -> R {
+        match property.styled_codec_if_any() {
+            Some(codec) => {
+                let mut f = Some(f);
+                let mut result = None;
+                codec.with_value(self, &mut |value| result = f.take().map(|f| f(value)));
+                result.expect("a codec lends the value once")
+            }
+            None => f(&*property.routes().route_get_value(self)),
         }
     }
 

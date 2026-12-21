@@ -25,7 +25,7 @@ pub(crate) enum ExpectedValue {
 impl ExpectedValue {
     pub fn is_match(&self, element: &StyledElement, property: &'static FerroProperty) -> bool {
         match self {
-            Self::Value(value) => PropertyEqualsSelector::compare(&element.get_value_untyped(property), value),
+            Self::Value(value) => element.with_value_untyped(property, |actual| PropertyEqualsSelector::compare_value(actual, value)),
             Self::Test(test) => test.is_match(element),
         }
     }
@@ -57,19 +57,24 @@ impl PropertyEqualsSelector {
     /// converted to it by the type converter of the property type, which
     /// converts from text (with the invariant culture).
     pub(crate) fn compare(property_value: &BoxedValue, value: &BoxedValue) -> bool {
+        Self::compare_value(&**property_value, value)
+    }
+
+    /// `compare`, with the property value lent.
+    pub(crate) fn compare_value(property_value: &dyn AnyValue, value: &BoxedValue) -> bool {
         let selector_value: &dyn AnyValue = &**value;
 
         // The value the comparison is made with: the content of an untyped
         // property value.
-        let actual: &dyn AnyValue = match (**property_value).downcast_ref::<Option<BoxedValue>>() {
+        let actual: &dyn AnyValue = match property_value.downcast_ref::<Option<BoxedValue>>() {
             Some(Some(inner)) => {
-                if (**property_value).value_eq(selector_value) {
+                if property_value.value_eq(selector_value) {
                     return true;
                 }
                 &**inner
             }
-            Some(None) => return (**property_value).value_eq(selector_value),
-            None => &**property_value,
+            Some(None) => return property_value.value_eq(selector_value),
+            None => property_value,
         };
 
         if actual.value_eq(selector_value) {
