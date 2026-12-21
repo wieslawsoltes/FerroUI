@@ -1373,6 +1373,11 @@
       "path": "ferroui_browser::interop::passkeys_helper::is_conditional_mediation_available",
       "kind": "function",
       "reason": "Browser WebAuthn JS bridge returning `PromiseFuture` (#1994); internal Emscripten bridge."
+    },
+    {
+      "path": "ferroui_browser::BrowserCredentialImpl",
+      "kind": "struct",
+      "reason": "Browser-only WebAuthn passkeys backend (`#[cfg(feature = \"passkeys\")]`) implementing `ICredentialImpl` via JS interop; C callers use `CredentialManager`."
     }
   ]
 }

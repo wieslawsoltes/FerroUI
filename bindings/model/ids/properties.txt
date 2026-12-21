@@ -1172,5 +1172,5 @@
 1171	TextMenu.UseSystemMenu
 1172	TopLevel.AutoInputPanePadding
 1173	PlatformMenu.UseSystemMenu
-1173	Autofill.Group
-1174	Autofill.IsEnabled
+1174	Autofill.Group
+1175	Autofill.IsEnabled
