@@ -115,6 +115,13 @@ impl<T: ?Sized + 'static> RefCounted<T> {
         self.item.lock().unwrap().is_some()
     }
 
+    /// Stable identity of the underlying counted resource shared across all
+    /// clones of this reference.
+    #[inline]
+    pub fn counter_ptr(&self) -> usize {
+        Arc::as_ptr(&self.counter) as usize
+    }
+
     /// The number of live references to the resource. Panics if this
     /// reference has been disposed.
     pub fn ref_count(&self) -> i32 {
