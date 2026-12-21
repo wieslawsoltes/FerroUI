@@ -5,16 +5,19 @@
 
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <exception>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
+#include <vector>
 #if defined(_WIN32)
 #include <windows.h>
 #else
@@ -78,17 +81,22 @@ inline void set_string(FerroHandle object, std::int64_t property, std::string_vi
 }
 
 inline std::string get_string(FerroHandle object, std::int64_t property) {
-    // The capacity counts the NUL the library writes after the text.
-    std::string text(64, '\0');
+    // Fast path: read into a 256-byte stack buffer first to avoid initial heap allocation/zeroing.
+    char stack_buf[256];
     std::int64_t length = 0;
-    FerroStatus status = ferro_get_str(object, property, text.data(), static_cast<std::int64_t>(text.size()), &length);
-    if (status == FERRO_BUFFER_TOO_SMALL) {
-        text.resize(static_cast<std::size_t>(length) + 1);
-        status = ferro_get_str(object, property, text.data(), length + 1, &length);
+    FerroStatus status = ferro_get_str(
+        object, property, stack_buf, static_cast<std::int64_t>(sizeof(stack_buf)), &length);
+    if (status == FERRO_OK) {
+        return std::string(stack_buf, static_cast<std::size_t>(length));
     }
-    check(status);
-    text.resize(static_cast<std::size_t>(length));
-    return text;
+    if (status == FERRO_BUFFER_TOO_SMALL) {
+        std::string text(static_cast<std::size_t>(length) + 1, '\0');
+        status = ferro_get_str(object, property, text.data(), length + 1, &length);
+        check(status);
+        text.resize(static_cast<std::size_t>(length));
+        return text;
+    }
+    fail(status);
 }
 
 inline double get_f64(FerroHandle object, std::int64_t property) {
@@ -236,254 +244,6 @@ protected:
 inline constexpr std::int64_t api_fingerprint = -7582793884368408517;
 inline constexpr std::int64_t selection_fingerprint = 0;
 
-/// The event being handled (docs/c-abi.md, section 34): call these from inside a handler. The
-/// fields are the `FERRO_EVENT_*` constants of the C header.
-namespace current_event {
-
-/// One field of the event; NaN when it has none.
-inline double value(std::int32_t field) noexcept { return ferro_event_value(field); }
-
-/// The text of the event (text input, a composition, the character of a key), empty when none.
-inline std::string text() {
-    const char* text = ferro_event_text();
-    return text != nullptr ? std::string(text) : std::string();
-}
-
-inline void set_handled(bool handled = true) { detail::check(ferro_event_set_handled(handled)); }
-
-/// The element the event was raised on first.
-inline Object source() { return Object(detail::Adopt{}, ferro_event_source()); }
-
-/// Captures the pointer of the event to `target` (an empty object releases it).
-inline void capture(const Object& target) { detail::check(ferro_event_capture(target.handle())); }
-
-}  // namespace current_event
-
-/// Moves the focus of the window of `element` (`FERRO_NAVIGATE_*`: the tab order or XY navigation).
-inline void focus_move(const Object& element, std::int32_t direction) {
-    detail::check(ferro_focus_move(element.handle(), direction));
-}
-
-/// The memory of an object locked for `access` (docs/c-abi.md, section 32): the rows are read and
-/// written in place through `buffer()` and `row(y)`; the destructor (or `release`) gives the memory
-/// back, which raises the generation of the content after a write and shows the new pixels.
-class BufferLock {
-public:
-    BufferLock(const Object& object, std::int32_t access = FERRO_BUFFER_WRITE) {
-        lock_ = ferro_buffer_lock(object.handle(), access, &buffer_);
-        if (lock_ <= 0) {
-            detail::fail(static_cast<FerroStatus>(lock_));
-        }
-    }
-    BufferLock(const BufferLock&) = delete;
-    BufferLock& operator=(const BufferLock&) = delete;
-    BufferLock(BufferLock&& other) noexcept : lock_(std::exchange(other.lock_, 0)), buffer_(other.buffer_) {}
-    ~BufferLock() {
-        if (lock_ != 0) {
-            ferro_buffer_release(lock_);
-        }
-    }
-
-    const FerroBuffer& buffer() const noexcept { return buffer_; }
-    std::uint8_t* row(std::int32_t y) const noexcept {
-        return buffer_.data + static_cast<std::ptrdiff_t>(y) * buffer_.stride;
-    }
-#if defined(__cplusplus) && __cplusplus >= 202002L
-    std::span<std::uint8_t> span() const noexcept {
-        return {buffer_.data, static_cast<std::size_t>(buffer_.length > 0 ? buffer_.length : 0)};
-    }
-#endif
-    /// Gives the memory back now; the pointers of `buffer()` are no longer valid.
-    void release() { detail::check(ferro_buffer_release(std::exchange(lock_, 0))); }
-
-private:
-    std::int64_t lock_ = 0;
-    FerroBuffer buffer_{};
-};
-
-/// A bitmap (docs/c-abi.md, section 32): the `Source` of an `Image` or an `ImageBrush`. A
-/// writeable one is written in place through a `BufferLock`.
-class Bitmap final : public ObjectApi<Bitmap> {
-public:
-    using ObjectApi<Bitmap>::ObjectApi;
-
-    /// A writeable bitmap, transparent.
-    static Bitmap create(std::int32_t width, std::int32_t height, std::int32_t format = FERRO_PIXEL_BGRA8888,
-                         std::int32_t alpha = FERRO_ALPHA_PREMUL) {
-        return issued(ferro_bitmap_create(width, height, format, alpha));
-    }
-    /// A bitmap with a copy of `pixels` (`size` bytes), rows `stride` bytes apart.
-    static Bitmap from_pixels(std::int32_t width, std::int32_t height, const void* pixels, std::size_t size,
-                              std::int32_t stride, std::int32_t format = FERRO_PIXEL_BGRA8888,
-                              std::int32_t alpha = FERRO_ALPHA_PREMUL) {
-        return issued(ferro_bitmap_from_pixels(width, height, format, alpha, stride,
-                                               static_cast<const std::uint8_t*>(pixels), static_cast<std::int64_t>(size)));
-    }
-    /// A bitmap decoded from the bytes of a PNG, a JPEG or a WebP.
-    static Bitmap decode(const void* data, std::size_t length, bool writeable = false) {
-        return issued(ferro_bitmap_decode(static_cast<const std::uint8_t*>(data), static_cast<std::int64_t>(length),
-                                          writeable ? FERRO_BITMAP_WRITEABLE : 0));
-    }
-    /// The pixel format the renderer keeps without a conversion.
-    static std::int32_t native_format() { return static_cast<std::int32_t>(value(ferro_bitmap_native_format())); }
-
-    std::int32_t pixel_width() const { return static_cast<std::int32_t>(value(ferro_bitmap_pixel_width(handle()))); }
-    std::int32_t pixel_height() const { return static_cast<std::int32_t>(value(ferro_bitmap_pixel_height(handle()))); }
-    /// Raised by every release of a lock that wrote.
-    std::uint64_t generation() const { return static_cast<std::uint64_t>(value(ferro_buffer_generation(handle()))); }
-    BufferLock lock(std::int32_t access = FERRO_BUFFER_WRITE) const { return BufferLock(*this, access); }
-    /// Copies `pixels` (`size` bytes) into a rectangle (one copy, a lock and a release).
-    void write_pixels(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height, const void* pixels,
-                      std::size_t size, std::int32_t stride) {
-        detail::check(ferro_buffer_write(handle(), x, y, width, height, stride, static_cast<const std::uint8_t*>(pixels),
-                                         static_cast<std::int64_t>(size)));
-    }
-    /// Copies the pixels of a rectangle into `pixels` (`size` bytes), rows `stride` bytes apart.
-    void read_pixels(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height, void* pixels,
-                     std::size_t size, std::int32_t stride) const {
-        detail::check(ferro_buffer_read(handle(), x, y, width, height, stride, static_cast<std::uint8_t*>(pixels),
-                                        static_cast<std::int64_t>(size)));
-    }
-
-private:
-    static Bitmap issued(FerroHandle handle) {
-        if (handle == 0) {
-            detail::fail(ferro_last_error_code());
-        }
-        return Bitmap(detail::Adopt{}, handle);
-    }
-    static std::int64_t value(std::int64_t result) {
-        if (result < 0) {
-            detail::fail(static_cast<FerroStatus>(result));
-        }
-        return result;
-    }
-};
-
-/// A run of an animation on an element: paused, resumed, sought and stopped.
-class AnimationRun {
-public:
-    explicit AnimationRun(std::int64_t id) noexcept : id_(id) {}
-    void pause() { detail::check(ferro_animation_pause(id_)); }
-    void resume() { detail::check(ferro_animation_resume(id_)); }
-    void seek(double seconds) { detail::check(ferro_animation_seek(id_, seconds)); }
-    void stop() { detail::check(ferro_animation_stop(id_)); }
-    std::int64_t id() const noexcept { return id_; }
-
-private:
-    std::int64_t id_;
-};
-
-/// A key-frame animation (docs/c-abi.md, section 36).
-class KeyFrameAnimation final : public ObjectApi<KeyFrameAnimation> {
-public:
-    using ObjectApi<KeyFrameAnimation>::ObjectApi;
-
-    static KeyFrameAnimation create(double duration) {
-        FerroHandle handle = ferro_animation_create(duration);
-        if (handle == 0) {
-            detail::fail(ferro_last_error_code());
-        }
-        return KeyFrameAnimation(detail::Adopt{}, handle);
-    }
-    /// At `cue` (0 to 1) the property (an ID of `ferro_property_id`) is `value`.
-    KeyFrameAnimation& key_frame(double cue, std::int64_t property, double value) {
-        detail::check(ferro_animation_key_frame(handle(), cue, property, value));
-        return *this;
-    }
-    /// An easing of the framework by name (`CubicEaseOut`) or a spline (`0.25,0.1,0.25,1`).
-    KeyFrameAnimation& easing(std::string_view name) {
-        detail::check(ferro_animation_set_easing(handle(), name.data(), static_cast<std::int64_t>(name.size())));
-        return *this;
-    }
-    KeyFrameAnimation& timing(double delay, std::int64_t iterations, std::int32_t direction = FERRO_DIRECTION_NORMAL,
-                      std::int32_t fill = FERRO_ANIMATION_FILL_NONE, double speed = 1.0) {
-        detail::check(ferro_animation_set_timing(handle(), delay, iterations, direction, fill, speed));
-        return *this;
-    }
-    AnimationRun start(const Object& target) const {
-        std::int64_t run = ferro_animation_start(handle(), target.handle(), nullptr, 0);
-        if (run <= 0) {
-            detail::fail(static_cast<FerroStatus>(run));
-        }
-        return AnimationRun(run);
-    }
-};
-
-/// The headless API (docs/c-abi.md, section 37): deterministic rendering without a window server,
-/// frames shared without a copy, simulated input and comparison with goldens.
-namespace headless {
-
-/// Sets the framework up on this thread on the headless platform; no loop runs.
-inline void init(std::int32_t theme = FERRO_THEME_LIGHT, std::int64_t accent = 0) {
-    detail::check(ferro_headless_init(theme, accent));
-}
-inline void resize(const Object& window, double width, double height, double scale = 1.0) {
-    detail::check(ferro_headless_resize(window.handle(), width, height, scale));
-}
-/// Runs the queued work and renders; the number of the last frame of `window`.
-inline std::int64_t render(const Object& window) {
-    std::int64_t frame = ferro_headless_render(window.handle());
-    if (frame < 0) {
-        detail::fail(static_cast<FerroStatus>(frame));
-    }
-    return frame;
-}
-inline void advance(double seconds) { detail::check(ferro_headless_advance(seconds)); }
-inline void pointer(const Object& window, std::int32_t action, double x, double y, std::int64_t button = 0,
-                    std::int64_t modifiers = 0) {
-    detail::check(ferro_headless_pointer(window.handle(), action, x, y, button, modifiers));
-}
-/// A move, a press and a release of the left button at `x`, `y`.
-inline void click(const Object& window, double x, double y) {
-    pointer(window, FERRO_HEADLESS_MOVE, x, y);
-    pointer(window, FERRO_HEADLESS_PRESS, x, y, FERRO_BUTTON_LEFT);
-    pointer(window, FERRO_HEADLESS_RELEASE, x, y, FERRO_BUTTON_LEFT);
-}
-inline void key(const Object& window, std::int32_t action, std::int64_t key, std::int64_t physical_key = 0,
-                std::int64_t modifiers = 0, std::int64_t device = FERRO_KEY_DEVICE_KEYBOARD) {
-    detail::check(ferro_headless_key(window.handle(), action, key, physical_key, modifiers, device));
-}
-inline void text(const Object& window, std::string_view text) {
-    detail::check(ferro_headless_text(window.handle(), text.data(), static_cast<std::int64_t>(text.size())));
-}
-/// The accessibility tree of `window` as JSON, the same bytes for the same state.
-inline std::string accessibility(const Object& window) {
-    std::int64_t length = 0;
-    FerroStatus status = ferro_headless_accessibility(window.handle(), nullptr, 0, &length);
-    if (status != FERRO_BUFFER_TOO_SMALL) {
-        detail::check(status);
-    }
-    std::string json(static_cast<std::size_t>(length) + 1, '\0');
-    detail::check(ferro_headless_accessibility(window.handle(), json.data(), length + 1, &length));
-    json.resize(static_cast<std::size_t>(length));
-    return json;
-}
-/// Writes the frame of a window, or a bitmap, as a PNG file.
-inline void png_write(const Object& target, std::string_view path) {
-    detail::check(ferro_headless_png_write(target.handle(), path.data(), static_cast<std::int64_t>(path.size())));
-}
-/// A bitmap of an image file (a golden), or an empty object when the file cannot be read.
-inline Bitmap png_read(std::string_view path) {
-    return Bitmap(detail::Adopt{}, ferro_headless_png_read(path.data(), static_cast<std::int64_t>(path.size())));
-}
-/// The pixels that differ by more than `tolerance` in a channel (0 is a match); `diff`, when given,
-/// receives the image of the differences.
-inline std::int64_t compare(const Object& actual, const Object& expected, std::int32_t tolerance = 0,
-                            Bitmap* diff = nullptr) {
-    FerroHandle image = 0;
-    std::int64_t count = ferro_headless_compare(actual.handle(), expected.handle(), tolerance, diff ? &image : nullptr);
-    if (count < 0) {
-        detail::fail(static_cast<FerroStatus>(count));
-    }
-    if (diff != nullptr) {
-        *diff = Bitmap(detail::Adopt{}, image);
-    }
-    return count;
-}
-
-}  // namespace headless
-
 namespace detail {
 
 inline void* resolve_raw_symbol(const char* name) noexcept {
@@ -523,12 +283,349 @@ inline Fn require_symbol(const char* name) {
     return reinterpret_cast<Fn>(sym);
 }
 
+/// Per-function lazy symbol cache (docs/c-abi-guidelines.md, section 3): zero global roots,
+/// resolved once on first call, ~1 ns acquire load on repeat calls, and FERRO_NOT_SUPPORTED when
+/// omitted from a trimmed library.
+template <class Fn>
+inline Fn resolve_cached(std::atomic<void*>& slot, const char* name) {
+    void* sym = slot.load(std::memory_order_acquire);
+    if (!sym) {
+        sym = resolve_raw_symbol(name);
+        if (!sym) {
+            throw Error(
+                FERRO_NOT_SUPPORTED,
+                std::string("symbol '") + name +
+                    "' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library");
+        }
+        slot.store(sym, std::memory_order_release);
+    }
+    return reinterpret_cast<Fn>(sym);
+}
+
+inline std::uint64_t atomic_load_u64(const std::uint64_t* ptr) noexcept {
+#if defined(_MSC_VER)
+    return static_cast<std::uint64_t>(InterlockedCompareExchange64(
+        reinterpret_cast<volatile LONG64*>(const_cast<std::uint64_t*>(ptr)), 0, 0));
+#else
+    return __atomic_load_n(ptr, __ATOMIC_ACQUIRE);
+#endif
+}
+
+inline void atomic_store_u64(std::uint64_t* ptr, std::uint64_t value) noexcept {
+#if defined(_MSC_VER)
+    InterlockedExchange64(reinterpret_cast<volatile LONG64*>(ptr), static_cast<LONG64>(value));
+#else
+    __atomic_store_n(ptr, value, __ATOMIC_RELEASE);
+#endif
+}
+
+inline void atomic_or_u64(std::uint64_t* ptr, std::uint64_t mask) noexcept {
+#if defined(_MSC_VER)
+    InterlockedOr64(reinterpret_cast<volatile LONG64*>(ptr), static_cast<LONG64>(mask));
+#else
+    __atomic_fetch_or(ptr, mask, __ATOMIC_RELEASE);
+#endif
+}
+
+inline int& batch_depth() noexcept {
+    thread_local int depth = 0;
+    return depth;
+}
+
 }  // namespace detail
 
 /// Returns true when `name` is exported by the loaded FerroUI library (#2105, #2118).
 inline bool has_symbol(const char* name) noexcept {
     return detail::resolve_raw_symbol(name) != nullptr;
 }
+
+/// Coalesces signal writes inside a scope so `ferro_signals_apply` flushes once on outermost exit
+/// (docs/c-abi-guidelines.md, section 4.3).
+class BatchScope {
+public:
+    BatchScope() noexcept { detail::batch_depth() += 1; }
+    BatchScope(const BatchScope&) = delete;
+    BatchScope& operator=(const BatchScope&) = delete;
+    ~BatchScope() {
+        int& depth = detail::batch_depth();
+        depth -= 1;
+        if (depth == 0) {
+            ferro_signals_apply();
+        }
+    }
+};
+
+/// Shared-memory lock-free signal slot (docs/c-abi.md, section 14; docs/c-abi-guidelines.md §4.1).
+/// Reads and writes shared memory directly without FFI crossings per write; `set_if_changed`
+/// short-circuits identical writes with zero invalidation.
+template <class T>
+class Signal {
+public:
+    Signal() noexcept = default;
+    Signal(const FerroSignalTable* table, std::int64_t slot) noexcept : table_(table), slot_(slot) {}
+
+    std::int64_t slot() const noexcept { return slot_; }
+    explicit operator bool() const noexcept { return table_ != nullptr && slot_ >= 0; }
+
+    T get() const noexcept {
+        const std::uint64_t bits = detail::atomic_load_u64(&table_->values[slot_]);
+        if constexpr (std::is_same_v<T, double>) {
+            double out = 0.0;
+            std::memcpy(&out, &bits, sizeof(out));
+            return out;
+        } else if constexpr (std::is_same_v<T, bool>) {
+            return bits != 0;
+        } else {
+            return static_cast<T>(bits);
+        }
+    }
+
+    void set(T value) const noexcept {
+        std::uint64_t bits = 0;
+        if constexpr (std::is_same_v<T, double>) {
+            std::memcpy(&bits, &value, sizeof(bits));
+        } else if constexpr (std::is_same_v<T, bool>) {
+            bits = value ? 1ULL : 0ULL;
+        } else {
+            bits = static_cast<std::uint64_t>(value);
+        }
+        detail::atomic_store_u64(&table_->values[slot_], bits);
+        const std::size_t idx = static_cast<std::size_t>(slot_);
+        detail::atomic_or_u64(&table_->dirty[idx >> 6], std::uint64_t{1} << (idx & 63U));
+    }
+
+    /// Writes `value` only when its bit representation differs from the current slot value.
+    bool set_if_changed(T value) const noexcept {
+        std::uint64_t bits = 0;
+        if constexpr (std::is_same_v<T, double>) {
+            std::memcpy(&bits, &value, sizeof(bits));
+        } else if constexpr (std::is_same_v<T, bool>) {
+            bits = value ? 1ULL : 0ULL;
+        } else {
+            bits = static_cast<std::uint64_t>(value);
+        }
+        if (detail::atomic_load_u64(&table_->values[slot_]) == bits) {
+            return false;
+        }
+        detail::atomic_store_u64(&table_->values[slot_], bits);
+        const std::size_t idx = static_cast<std::size_t>(slot_);
+        detail::atomic_or_u64(&table_->dirty[idx >> 6], std::uint64_t{1} << (idx & 63U));
+        return true;
+    }
+
+    std::int64_t bind(const Object& element, std::int64_t property) const {
+        const std::int64_t binding = ferro_signal_bind(slot_, element.handle(), property);
+        if (binding <= 0) {
+            detail::fail(static_cast<FerroStatus>(binding));
+        }
+        return binding;
+    }
+
+    static void unbind(std::int64_t binding) {
+        if (binding > 0) {
+            detail::check(ferro_signal_unbind(binding));
+        }
+    }
+
+    void free() noexcept {
+        if (slot_ >= 0) {
+            ferro_signal_free(std::exchange(slot_, -1));
+        }
+    }
+
+private:
+    const FerroSignalTable* table_ = nullptr;
+    std::int64_t slot_ = -1;
+};
+
+/// Process-wide shared-memory signal table handle.
+class SignalTable {
+public:
+    explicit SignalTable(std::int64_t capacity = 256) : table_(ferro_signal_table(capacity)) {
+        if (!table_) {
+            detail::fail(ferro_last_error_code());
+        }
+    }
+
+    const FerroSignalTable* raw() const noexcept { return table_; }
+    std::uint32_t capacity() const noexcept { return table_->capacity; }
+
+    Signal<double> create_f64(double initial = 0.0) const {
+        const std::int64_t slot = ferro_signal_new(FERRO_SIGNAL_F64);
+        if (slot < 0) {
+            detail::fail(static_cast<FerroStatus>(slot));
+        }
+        Signal<double> sig(table_, slot);
+        sig.set(initial);
+        return sig;
+    }
+
+    Signal<std::int64_t> create_i64(std::int64_t initial = 0) const {
+        const std::int64_t slot = ferro_signal_new(FERRO_SIGNAL_I64);
+        if (slot < 0) {
+            detail::fail(static_cast<FerroStatus>(slot));
+        }
+        Signal<std::int64_t> sig(table_, slot);
+        sig.set(initial);
+        return sig;
+    }
+
+    Signal<bool> create_bool(bool initial = false) const {
+        const std::int64_t slot = ferro_signal_new(FERRO_SIGNAL_BOOL);
+        if (slot < 0) {
+            detail::fail(static_cast<FerroStatus>(slot));
+        }
+        Signal<bool> sig(table_, slot);
+        sig.set(initial);
+        return sig;
+    }
+
+    std::int64_t apply() const {
+        if (detail::batch_depth() == 0) {
+            const std::int64_t applied = ferro_signals_apply();
+            if (applied < 0) {
+                detail::fail(static_cast<FerroStatus>(applied));
+            }
+            return applied;
+        }
+        return 0;
+    }
+
+private:
+    const FerroSignalTable* table_ = nullptr;
+};
+
+/// Reusable 8-byte aligned binary frame encoder (`ferro_frame_commit_bytes`, docs/bindings-design.md §4).
+class FrameEncoder {
+public:
+    explicit FrameEncoder(std::size_t initial_capacity = 4096) { buf_.reserve(initial_capacity); }
+
+    void reset() noexcept { buf_.clear(); }
+    const std::uint8_t* data() const noexcept { return buf_.data(); }
+    std::size_t size() const noexcept { return buf_.size(); }
+
+    FrameEncoder& open(std::int64_t type_id, std::int64_t key = 0) {
+        append_header(1, 24);
+        append_i64(type_id);
+        append_i64(key);
+        return *this;
+    }
+
+    FrameEncoder& close() {
+        append_header(2, 8);
+        return *this;
+    }
+
+    FrameEncoder& str(std::int64_t property, std::string_view value) {
+        const std::size_t padded = (value.size() + 7U) & ~std::size_t{7U};
+        append_header(3, static_cast<std::uint32_t>(24U + padded));
+        append_i64(property);
+        append_i64(static_cast<std::int64_t>(value.size()));
+        const std::size_t pos = buf_.size();
+        buf_.resize(pos + padded, 0);
+        if (!value.empty()) {
+            std::memcpy(buf_.data() + pos, value.data(), value.size());
+        }
+        return *this;
+    }
+
+    FrameEncoder& f64(std::int64_t property, double value) {
+        append_header(4, 24);
+        append_i64(property);
+        std::uint64_t bits = 0;
+        std::memcpy(&bits, &value, sizeof(bits));
+        append_u64(bits);
+        return *this;
+    }
+
+    FrameEncoder& i64(std::int64_t property, std::int64_t value) {
+        append_header(5, 24);
+        append_i64(property);
+        append_i64(value);
+        return *this;
+    }
+
+    FrameEncoder& bool_(std::int64_t property, bool value) {
+        append_header(6, 24);
+        append_i64(property);
+        append_i64(value ? 1 : 0);
+        return *this;
+    }
+
+    FrameEncoder& on(std::int64_t event_id, std::int64_t tag, std::int64_t value_property = 0) {
+        append_header(7, 32);
+        append_i64(event_id);
+        append_i64(tag);
+        append_i64(value_property);
+        return *this;
+    }
+
+    FrameEncoder& key_str(std::string_view key) {
+        const std::size_t padded = (key.size() + 7U) & ~std::size_t{7U};
+        append_header(9, static_cast<std::uint32_t>(16U + padded));
+        append_i64(static_cast<std::int64_t>(key.size()));
+        const std::size_t pos = buf_.size();
+        buf_.resize(pos + padded, 0);
+        if (!key.empty()) {
+            std::memcpy(buf_.data() + pos, key.data(), key.size());
+        }
+        return *this;
+    }
+
+    FrameEncoder& memo(std::int64_t version, std::int64_t tag_base = 0) {
+        append_header(10, 24);
+        append_i64(version);
+        append_i64(tag_base);
+        return *this;
+    }
+
+    FrameEncoder& reuse(std::int64_t key, std::int64_t version, std::int64_t tag_base = 0) {
+        append_header(11, 32);
+        append_i64(key);
+        append_i64(version);
+        append_i64(tag_base);
+        return *this;
+    }
+
+    FrameEncoder& bind(std::int64_t property, std::int64_t slot) {
+        append_header(12, 24);
+        append_i64(property);
+        append_i64(slot);
+        return *this;
+    }
+
+    void commit(const Object& root) const {
+        detail::check(ferro_frame_commit_bytes(
+            root.handle(), buf_.data(), static_cast<std::int64_t>(buf_.size())));
+    }
+
+    static Object find(const Object& root, std::int64_t key) {
+        return Object(detail::Adopt{}, ferro_frame_find(root.handle(), key));
+    }
+
+    static void clear(const Object& root) {
+        detail::check(ferro_frame_clear(root.handle()));
+    }
+
+private:
+    void append_u32(std::uint32_t v) {
+        const std::size_t pos = buf_.size();
+        buf_.resize(pos + 4);
+        std::memcpy(buf_.data() + pos, &v, 4);
+    }
+    void append_u64(std::uint64_t v) {
+        const std::size_t pos = buf_.size();
+        buf_.resize(pos + 8);
+        std::memcpy(buf_.data() + pos, &v, 8);
+    }
+    void append_i64(std::int64_t v) { append_u64(static_cast<std::uint64_t>(v)); }
+    void append_header(std::uint32_t op, std::uint32_t byte_size) {
+        append_u32(op);
+        append_u32(byte_size);
+    }
+
+    std::vector<std::uint8_t> buf_;
+};
 
 /// Non-owning typed view matching `std::span<T>` in C++20 and usable under C++17 as well.
 #if defined(__cplusplus) && __cplusplus >= 202002L
@@ -569,7 +666,8 @@ public:
     ~Operation() { release_nothrow(); }
 
     static Operation create() {
-        auto fn = detail::require_symbol<std::int64_t (*)()>("ferro_operation_new");
+        static std::atomic<void*> sym_{nullptr};
+        auto fn = detail::resolve_cached<std::int64_t (*)()>(sym_, "ferro_operation_new");
         std::int64_t op = fn();
         if (op <= 0) {
             detail::fail(static_cast<FerroStatus>(op));
@@ -580,42 +678,51 @@ public:
     std::int64_t id() const noexcept { return id_; }
 
     FerroStatus status() const {
-        return detail::require_symbol<FerroStatus (*)(std::int64_t)>("ferro_operation_status")(id_);
+        static std::atomic<void*> sym_{nullptr};
+        return detail::resolve_cached<FerroStatus (*)(std::int64_t)>(sym_, "ferro_operation_status")(id_);
     }
 
     double progress() const {
-        return detail::require_symbol<double (*)(std::int64_t)>("ferro_operation_progress")(id_);
+        static std::atomic<void*> sym_{nullptr};
+        return detail::resolve_cached<double (*)(std::int64_t)>(sym_, "ferro_operation_progress")(id_);
     }
 
     void set_progress(double value) {
-        detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t, double)>("ferro_operation_set_progress")(id_, value));
+        static std::atomic<void*> sym_{nullptr};
+        detail::check(detail::resolve_cached<FerroStatus (*)(std::int64_t, double)>(sym_, "ferro_operation_set_progress")(id_, value));
     }
 
     std::int64_t value() const {
-        return detail::require_symbol<std::int64_t (*)(std::int64_t)>("ferro_operation_value")(id_);
+        static std::atomic<void*> sym_{nullptr};
+        return detail::resolve_cached<std::int64_t (*)(std::int64_t)>(sym_, "ferro_operation_value")(id_);
     }
 
     void set_value(std::int64_t value) {
-        detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t, std::int64_t)>("ferro_operation_set_value")(id_, value));
+        static std::atomic<void*> sym_{nullptr};
+        detail::check(detail::resolve_cached<FerroStatus (*)(std::int64_t, std::int64_t)>(sym_, "ferro_operation_set_value")(id_, value));
     }
 
     std::string error() const {
-        const char* msg = detail::require_symbol<const char* (*)(std::int64_t)>("ferro_operation_error")(id_);
+        static std::atomic<void*> sym_{nullptr};
+        const char* msg = detail::resolve_cached<const char* (*)(std::int64_t)>(sym_, "ferro_operation_error")(id_);
         return msg ? std::string(msg) : std::string();
     }
 
     void complete(FerroStatus status = FERRO_OK, std::string_view message = {}) {
-        auto fn = detail::require_symbol<FerroStatus (*)(std::int64_t, FerroStatus, const char*, std::int64_t)>("ferro_operation_complete");
+        static std::atomic<void*> sym_{nullptr};
+        auto fn = detail::resolve_cached<FerroStatus (*)(std::int64_t, FerroStatus, const char*, std::int64_t)>(sym_, "ferro_operation_complete");
         detail::check(fn(id_, status, message.empty() ? nullptr : message.data(), static_cast<std::int64_t>(message.size())));
     }
 
     void cancel() {
-        detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t)>("ferro_operation_cancel")(id_));
+        static std::atomic<void*> sym_{nullptr};
+        detail::check(detail::resolve_cached<FerroStatus (*)(std::int64_t)>(sym_, "ferro_operation_cancel")(id_));
     }
 
     void release() {
         if (std::int64_t cur = std::exchange(id_, 0); cur != 0) {
-            detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t)>("ferro_operation_release")(cur));
+            static std::atomic<void*> sym_{nullptr};
+            detail::check(detail::resolve_cached<FerroStatus (*)(std::int64_t)>(sym_, "ferro_operation_release")(cur));
         }
     }
 
@@ -659,7 +766,8 @@ public:
         if (std::int64_t cur = std::exchange(token_, 0); cur != 0) {
             data_ = nullptr;
             count_ = 0;
-            detail::check(detail::require_symbol<FerroStatus (*)(std::int64_t)>("ferro_slice_release")(cur));
+            static std::atomic<void*> sym_{nullptr};
+            detail::check(detail::resolve_cached<FerroStatus (*)(std::int64_t)>(sym_, "ferro_slice_release")(cur));
         }
     }
 
@@ -684,16 +792,274 @@ public:
     explicit OpaqueHandle(FerroHandle handle = 0) noexcept : handle_(handle) {}
     FerroHandle handle() const noexcept { return handle_; }
     void retain() const {
-        detail::check(detail::require_symbol<FerroStatus (*)(FerroHandle)>("ferro_opaque_retain")(handle_));
+        static std::atomic<void*> sym_{nullptr};
+        detail::check(detail::resolve_cached<FerroStatus (*)(FerroHandle)>(sym_, "ferro_opaque_retain")(handle_));
     }
     void release() {
         if (FerroHandle cur = std::exchange(handle_, 0); cur != 0) {
-            detail::check(detail::require_symbol<FerroStatus (*)(FerroHandle)>("ferro_opaque_release")(cur));
+            static std::atomic<void*> sym_{nullptr};
+            detail::check(detail::resolve_cached<FerroStatus (*)(FerroHandle)>(sym_, "ferro_opaque_release")(cur));
         }
     }
 private:
     FerroHandle handle_ = 0;
 };
+
+/// The event being handled (docs/c-abi.md, section 34): call these from inside a handler. The
+/// fields are the `FERRO_EVENT_*` constants of the C header.
+#define FERRO_CPP_LAZY_CALL(fn_name, ...) \
+    ([&]() { \
+        static std::atomic<void*> ferro_sym_{nullptr}; \
+        return ::ferroui::detail::resolve_cached<decltype(&::fn_name)>(ferro_sym_, #fn_name)(__VA_ARGS__); \
+    }())
+
+namespace current_event {
+
+/// One field of the event; NaN when it has none.
+inline double value(std::int32_t field) { return FERRO_CPP_LAZY_CALL(ferro_event_value, field); }
+
+/// The text of the event (text input, a composition, the character of a key), empty when none.
+inline std::string text() {
+    const char* text = FERRO_CPP_LAZY_CALL(ferro_event_text);
+    return text != nullptr ? std::string(text) : std::string();
+}
+
+inline void set_handled(bool handled = true) { detail::check(FERRO_CPP_LAZY_CALL(ferro_event_set_handled, handled)); }
+
+/// The element the event was raised on first.
+inline Object source() { return Object(detail::Adopt{}, FERRO_CPP_LAZY_CALL(ferro_event_source)); }
+
+/// Captures the pointer of the event to `target` (an empty object releases it).
+inline void capture(const Object& target) { detail::check(FERRO_CPP_LAZY_CALL(ferro_event_capture, target.handle())); }
+
+}  // namespace current_event
+
+/// Moves the focus of the window of `element` (`FERRO_NAVIGATE_*`: the tab order or XY navigation).
+inline void focus_move(const Object& element, std::int32_t direction) {
+    detail::check(FERRO_CPP_LAZY_CALL(ferro_focus_move, element.handle(), direction));
+}
+
+/// The memory of an object locked for `access` (docs/c-abi.md, section 32): the rows are read and
+/// written in place through `buffer()` and `row(y)`; the destructor (or `release`) gives the memory
+/// back, which raises the generation of the content after a write and shows the new pixels.
+class BufferLock {
+public:
+    BufferLock(const Object& object, std::int32_t access = FERRO_BUFFER_WRITE) {
+        lock_ = FERRO_CPP_LAZY_CALL(ferro_buffer_lock, object.handle(), access, &buffer_);
+        if (lock_ <= 0) {
+            detail::fail(static_cast<FerroStatus>(lock_));
+        }
+    }
+    BufferLock(const BufferLock&) = delete;
+    BufferLock& operator=(const BufferLock&) = delete;
+    BufferLock(BufferLock&& other) noexcept : lock_(std::exchange(other.lock_, 0)), buffer_(other.buffer_) {}
+    ~BufferLock() {
+        if (std::int64_t cur = std::exchange(lock_, 0); cur != 0) {
+            if (auto* raw = detail::resolve_raw_symbol("ferro_buffer_release")) {
+                reinterpret_cast<decltype(&::ferro_buffer_release)>(raw)(cur);
+            }
+        }
+    }
+
+    const FerroBuffer& buffer() const noexcept { return buffer_; }
+    std::uint8_t* row(std::int32_t y) const noexcept {
+        return buffer_.data + static_cast<std::ptrdiff_t>(y) * buffer_.stride;
+    }
+#if defined(__cplusplus) && __cplusplus >= 202002L
+    std::span<std::uint8_t> span() const noexcept {
+        return {buffer_.data, static_cast<std::size_t>(buffer_.length > 0 ? buffer_.length : 0)};
+    }
+#endif
+    /// Gives the memory back now; the pointers of `buffer()` are no longer valid.
+    void release() { detail::check(FERRO_CPP_LAZY_CALL(ferro_buffer_release, std::exchange(lock_, 0))); }
+
+private:
+    std::int64_t lock_ = 0;
+    FerroBuffer buffer_{};
+};
+
+/// A bitmap (docs/c-abi.md, section 32): the `Source` of an `Image` or an `ImageBrush`. A
+/// writeable one is written in place through a `BufferLock`.
+class Bitmap final : public ObjectApi<Bitmap> {
+public:
+    using ObjectApi<Bitmap>::ObjectApi;
+
+    /// A writeable bitmap, transparent.
+    static Bitmap create(std::int32_t width, std::int32_t height, std::int32_t format = FERRO_PIXEL_BGRA8888,
+                         std::int32_t alpha = FERRO_ALPHA_PREMUL) {
+        return issued(FERRO_CPP_LAZY_CALL(ferro_bitmap_create, width, height, format, alpha));
+    }
+    /// A bitmap with a copy of `pixels` (`size` bytes), rows `stride` bytes apart.
+    static Bitmap from_pixels(std::int32_t width, std::int32_t height, const void* pixels, std::size_t size,
+                              std::int32_t stride, std::int32_t format = FERRO_PIXEL_BGRA8888,
+                              std::int32_t alpha = FERRO_ALPHA_PREMUL) {
+        return issued(FERRO_CPP_LAZY_CALL(ferro_bitmap_from_pixels, width, height, format, alpha, stride,
+                                          static_cast<const std::uint8_t*>(pixels), static_cast<std::int64_t>(size)));
+    }
+    /// A bitmap decoded from the bytes of a PNG, a JPEG or a WebP.
+    static Bitmap decode(const void* data, std::size_t length, bool writeable = false) {
+        return issued(FERRO_CPP_LAZY_CALL(ferro_bitmap_decode, static_cast<const std::uint8_t*>(data), static_cast<std::int64_t>(length),
+                                          writeable ? FERRO_BITMAP_WRITEABLE : 0));
+    }
+    /// The pixel format the renderer keeps without a conversion.
+    static std::int32_t native_format() { return static_cast<std::int32_t>(value(FERRO_CPP_LAZY_CALL(ferro_bitmap_native_format))); }
+
+    std::int32_t pixel_width() const { return static_cast<std::int32_t>(value(FERRO_CPP_LAZY_CALL(ferro_bitmap_pixel_width, handle()))); }
+    std::int32_t pixel_height() const { return static_cast<std::int32_t>(value(FERRO_CPP_LAZY_CALL(ferro_bitmap_pixel_height, handle()))); }
+    /// Raised by every release of a lock that wrote.
+    std::uint64_t generation() const { return static_cast<std::uint64_t>(value(FERRO_CPP_LAZY_CALL(ferro_buffer_generation, handle()))); }
+    BufferLock lock(std::int32_t access = FERRO_BUFFER_WRITE) const { return BufferLock(*this, access); }
+    /// Copies `pixels` (`size` bytes) into a rectangle (one copy, a lock and a release).
+    void write_pixels(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height, const void* pixels,
+                      std::size_t size, std::int32_t stride) {
+        detail::check(FERRO_CPP_LAZY_CALL(ferro_buffer_write, handle(), x, y, width, height, stride, static_cast<const std::uint8_t*>(pixels),
+                                          static_cast<std::int64_t>(size)));
+    }
+    /// Copies the pixels of a rectangle into `pixels` (`size` bytes), rows `stride` bytes apart.
+    void read_pixels(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height, void* pixels,
+                     std::size_t size, std::int32_t stride) const {
+        detail::check(FERRO_CPP_LAZY_CALL(ferro_buffer_read, handle(), x, y, width, height, stride, static_cast<std::uint8_t*>(pixels),
+                                          static_cast<std::int64_t>(size)));
+    }
+
+private:
+    static Bitmap issued(FerroHandle handle) {
+        if (handle == 0) {
+            detail::fail(ferro_last_error_code());
+        }
+        return Bitmap(detail::Adopt{}, handle);
+    }
+    static std::int64_t value(std::int64_t result) {
+        if (result < 0) {
+            detail::fail(static_cast<FerroStatus>(result));
+        }
+        return result;
+    }
+};
+
+/// A run of an animation on an element: paused, resumed, sought and stopped.
+class AnimationRun {
+public:
+    explicit AnimationRun(std::int64_t id) noexcept : id_(id) {}
+    void pause() { detail::check(FERRO_CPP_LAZY_CALL(ferro_animation_pause, id_)); }
+    void resume() { detail::check(FERRO_CPP_LAZY_CALL(ferro_animation_resume, id_)); }
+    void seek(double seconds) { detail::check(FERRO_CPP_LAZY_CALL(ferro_animation_seek, id_, seconds)); }
+    void stop() { detail::check(FERRO_CPP_LAZY_CALL(ferro_animation_stop, id_)); }
+    std::int64_t id() const noexcept { return id_; }
+
+private:
+    std::int64_t id_;
+};
+
+/// A key-frame animation (docs/c-abi.md, section 36).
+class KeyFrameAnimation final : public ObjectApi<KeyFrameAnimation> {
+public:
+    using ObjectApi<KeyFrameAnimation>::ObjectApi;
+
+    static KeyFrameAnimation create(double duration) {
+        FerroHandle handle = FERRO_CPP_LAZY_CALL(ferro_animation_create, duration);
+        if (handle == 0) {
+            detail::fail(ferro_last_error_code());
+        }
+        return KeyFrameAnimation(detail::Adopt{}, handle);
+    }
+    /// At `cue` (0 to 1) the property (an ID of `ferro_property_id`) is `value`.
+    KeyFrameAnimation& key_frame(double cue, std::int64_t property, double value) {
+        detail::check(FERRO_CPP_LAZY_CALL(ferro_animation_key_frame, handle(), cue, property, value));
+        return *this;
+    }
+    /// An easing of the framework by name (`CubicEaseOut`) or a spline (`0.25,0.1,0.25,1`).
+    KeyFrameAnimation& easing(std::string_view name) {
+        detail::check(FERRO_CPP_LAZY_CALL(ferro_animation_set_easing, handle(), name.data(), static_cast<std::int64_t>(name.size())));
+        return *this;
+    }
+    KeyFrameAnimation& timing(double delay, std::int64_t iterations, std::int32_t direction = FERRO_DIRECTION_NORMAL,
+                      std::int32_t fill = FERRO_ANIMATION_FILL_NONE, double speed = 1.0) {
+        detail::check(FERRO_CPP_LAZY_CALL(ferro_animation_set_timing, handle(), delay, iterations, direction, fill, speed));
+        return *this;
+    }
+    AnimationRun start(const Object& target) const {
+        std::int64_t run = FERRO_CPP_LAZY_CALL(ferro_animation_start, handle(), target.handle(), nullptr, 0);
+        if (run <= 0) {
+            detail::fail(static_cast<FerroStatus>(run));
+        }
+        return AnimationRun(run);
+    }
+};
+
+/// The headless API (docs/c-abi.md, section 37): deterministic rendering without a window server,
+/// frames shared without a copy, simulated input and comparison with goldens.
+namespace headless {
+
+/// Sets the framework up on this thread on the headless platform; no loop runs.
+inline void init(std::int32_t theme = FERRO_THEME_LIGHT, std::int64_t accent = 0) {
+    detail::check(FERRO_CPP_LAZY_CALL(ferro_headless_init, theme, accent));
+}
+inline void resize(const Object& window, double width, double height, double scale = 1.0) {
+    detail::check(FERRO_CPP_LAZY_CALL(ferro_headless_resize, window.handle(), width, height, scale));
+}
+/// Runs the queued work and renders; the number of the last frame of `window`.
+inline std::int64_t render(const Object& window) {
+    std::int64_t frame = FERRO_CPP_LAZY_CALL(ferro_headless_render, window.handle());
+    if (frame < 0) {
+        detail::fail(static_cast<FerroStatus>(frame));
+    }
+    return frame;
+}
+inline void advance(double seconds) { detail::check(FERRO_CPP_LAZY_CALL(ferro_headless_advance, seconds)); }
+inline void pointer(const Object& window, std::int32_t action, double x, double y, std::int64_t button = 0,
+                    std::int64_t modifiers = 0) {
+    detail::check(FERRO_CPP_LAZY_CALL(ferro_headless_pointer, window.handle(), action, x, y, button, modifiers));
+}
+/// A move, a press and a release of the left button at `x`, `y`.
+inline void click(const Object& window, double x, double y) {
+    pointer(window, FERRO_HEADLESS_MOVE, x, y);
+    pointer(window, FERRO_HEADLESS_PRESS, x, y, FERRO_BUTTON_LEFT);
+    pointer(window, FERRO_HEADLESS_RELEASE, x, y, FERRO_BUTTON_LEFT);
+}
+inline void key(const Object& window, std::int32_t action, std::int64_t key, std::int64_t physical_key = 0,
+                std::int64_t modifiers = 0, std::int64_t device = FERRO_KEY_DEVICE_KEYBOARD) {
+    detail::check(FERRO_CPP_LAZY_CALL(ferro_headless_key, window.handle(), action, key, physical_key, modifiers, device));
+}
+inline void text(const Object& window, std::string_view text) {
+    detail::check(FERRO_CPP_LAZY_CALL(ferro_headless_text, window.handle(), text.data(), static_cast<std::int64_t>(text.size())));
+}
+/// The accessibility tree of `window` as JSON, the same bytes for the same state.
+inline std::string accessibility(const Object& window) {
+    std::int64_t length = 0;
+    FerroStatus status = FERRO_CPP_LAZY_CALL(ferro_headless_accessibility, window.handle(), nullptr, 0, &length);
+    if (status != FERRO_BUFFER_TOO_SMALL) {
+        detail::check(status);
+    }
+    std::string json(static_cast<std::size_t>(length) + 1, '\0');
+    detail::check(FERRO_CPP_LAZY_CALL(ferro_headless_accessibility, window.handle(), json.data(), length + 1, &length));
+    json.resize(static_cast<std::size_t>(length));
+    return json;
+}
+/// Writes the frame of a window, or a bitmap, as a PNG file.
+inline void png_write(const Object& target, std::string_view path) {
+    detail::check(FERRO_CPP_LAZY_CALL(ferro_headless_png_write, target.handle(), path.data(), static_cast<std::int64_t>(path.size())));
+}
+/// A bitmap of an image file (a golden), or an empty object when the file cannot be read.
+inline Bitmap png_read(std::string_view path) {
+    return Bitmap(detail::Adopt{}, FERRO_CPP_LAZY_CALL(ferro_headless_png_read, path.data(), static_cast<std::int64_t>(path.size())));
+}
+/// The pixels that differ by more than `tolerance` in a channel (0 is a match); `diff`, when given,
+/// receives the image of the differences.
+inline std::int64_t compare(const Object& actual, const Object& expected, std::int32_t tolerance = 0,
+                            Bitmap* diff = nullptr) {
+    FerroHandle image = 0;
+    std::int64_t count = FERRO_CPP_LAZY_CALL(ferro_headless_compare, actual.handle(), expected.handle(), tolerance, diff ? &image : nullptr);
+    if (count < 0) {
+        detail::fail(static_cast<FerroStatus>(count));
+    }
+    if (diff != nullptr) {
+        *diff = Bitmap(detail::Adopt{}, image);
+    }
+    return count;
+}
+
+}  // namespace headless
 
 // ---- model format 2: generated structs, constants and lazy area functions (#2105) ----
 namespace generated {
@@ -759,67 +1125,80 @@ struct FerroSlice {
 };
 
 inline FerroStatus ferro_slice_release(int64_t token) {
-    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(int64_t)>("ferro_slice_release");
+    static std::atomic<void*> sym_{nullptr};
+    auto fn = ::ferroui::detail::resolve_cached<FerroStatus (*)(int64_t)>(sym_, "ferro_slice_release");
     return fn(token);
 }
 
 inline FerroStatus ferro_opaque_retain(FerroHandle handle_) {
-    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(FerroHandle)>("ferro_opaque_retain");
+    static std::atomic<void*> sym_{nullptr};
+    auto fn = ::ferroui::detail::resolve_cached<FerroStatus (*)(FerroHandle)>(sym_, "ferro_opaque_retain");
     return fn(handle_);
 }
 
 inline FerroStatus ferro_opaque_release(FerroHandle handle_) {
-    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(FerroHandle)>("ferro_opaque_release");
+    static std::atomic<void*> sym_{nullptr};
+    auto fn = ::ferroui::detail::resolve_cached<FerroStatus (*)(FerroHandle)>(sym_, "ferro_opaque_release");
     return fn(handle_);
 }
 
 inline FerroStatus ferro_bidi_algorithm_is_left_to_right_text(const uint16_t* text, int64_t text_count, bool* out) {
-    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(const uint16_t*, int64_t, bool*)>("ferro_bidi_algorithm_is_left_to_right_text");
+    static std::atomic<void*> sym_{nullptr};
+    auto fn = ::ferroui::detail::resolve_cached<FerroStatus (*)(const uint16_t*, int64_t, bool*)>(sym_, "ferro_bidi_algorithm_is_left_to_right_text");
     return fn(text, text_count, out);
 }
 
 inline FerroStatus ferro_color_matrix_apply_to_rgba8(const FerroBaseColorMatrix* this_, int32_t mode, uint8_t* pixels, int64_t pixels_count) {
-    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(const FerroBaseColorMatrix*, int32_t, uint8_t*, int64_t)>("ferro_color_matrix_apply_to_rgba8");
+    static std::atomic<void*> sym_{nullptr};
+    auto fn = ::ferroui::detail::resolve_cached<FerroStatus (*)(const FerroBaseColorMatrix*, int32_t, uint8_t*, int64_t)>(sym_, "ferro_color_matrix_apply_to_rgba8");
     return fn(this_, mode, pixels, pixels_count);
 }
 
 inline FerroStatus ferro_sharpen_effect_kernel(const FerroBaseSharpenEffect* this_, float* buffer, int64_t capacity, int64_t* count) {
-    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(const FerroBaseSharpenEffect*, float*, int64_t, int64_t*)>("ferro_sharpen_effect_kernel");
+    static std::atomic<void*> sym_{nullptr};
+    auto fn = ::ferroui::detail::resolve_cached<FerroStatus (*)(const FerroBaseSharpenEffect*, float*, int64_t, int64_t*)>(sym_, "ferro_sharpen_effect_kernel");
     return fn(this_, buffer, capacity, count);
 }
 
 inline FerroStatus ferro_sharpen_effect_kernel_view(const FerroBaseSharpenEffect* this_, FerroSlice* out) {
-    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(const FerroBaseSharpenEffect*, FerroSlice*)>("ferro_sharpen_effect_kernel_view");
+    static std::atomic<void*> sym_{nullptr};
+    auto fn = ::ferroui::detail::resolve_cached<FerroStatus (*)(const FerroBaseSharpenEffect*, FerroSlice*)>(sym_, "ferro_sharpen_effect_kernel_view");
     return fn(this_, out);
 }
 
 inline FerroStatus ferro_border_set_border_thickness(FerroHandle object, FerroBaseThickness value) {
-    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(FerroHandle, FerroBaseThickness)>("ferro_border_set_border_thickness");
+    static std::atomic<void*> sym_{nullptr};
+    auto fn = ::ferroui::detail::resolve_cached<FerroStatus (*)(FerroHandle, FerroBaseThickness)>(sym_, "ferro_border_set_border_thickness");
     return fn(object, value);
 }
 
 inline FerroStatus ferro_border_border_thickness(FerroHandle object, FerroBaseThickness* out) {
-    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(FerroHandle, FerroBaseThickness*)>("ferro_border_border_thickness");
+    static std::atomic<void*> sym_{nullptr};
+    auto fn = ::ferroui::detail::resolve_cached<FerroStatus (*)(FerroHandle, FerroBaseThickness*)>(sym_, "ferro_border_border_thickness");
     return fn(object, out);
 }
 
 inline FerroStatus ferro_button_set_click_mode(FerroHandle object, int32_t value) {
-    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(FerroHandle, int32_t)>("ferro_button_set_click_mode");
+    static std::atomic<void*> sym_{nullptr};
+    auto fn = ::ferroui::detail::resolve_cached<FerroStatus (*)(FerroHandle, int32_t)>(sym_, "ferro_button_set_click_mode");
     return fn(object, value);
 }
 
 inline FerroStatus ferro_button_click_mode(FerroHandle object, int32_t* out) {
-    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(FerroHandle, int32_t*)>("ferro_button_click_mode");
+    static std::atomic<void*> sym_{nullptr};
+    auto fn = ::ferroui::detail::resolve_cached<FerroStatus (*)(FerroHandle, int32_t*)>(sym_, "ferro_button_click_mode");
     return fn(object, out);
 }
 
 inline FerroStatus ferro_button_subscribe_click(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription) {
-    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(FerroHandle, FerroEventDataFn, void*, FerroReleaseFn, int64_t*)>("ferro_button_subscribe_click");
+    static std::atomic<void*> sym_{nullptr};
+    auto fn = ::ferroui::detail::resolve_cached<FerroStatus (*)(FerroHandle, FerroEventDataFn, void*, FerroReleaseFn, int64_t*)>(sym_, "ferro_button_subscribe_click");
     return fn(object, function, user_data, release, subscription);
 }
 
 inline FerroStatus ferro_text_block_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present) {
-    auto fn = ::ferroui::detail::require_symbol<FerroStatus (*)(FerroHandle, char*, int64_t, int64_t*, bool*)>("ferro_text_block_text");
+    static std::atomic<void*> sym_{nullptr};
+    auto fn = ::ferroui::detail::resolve_cached<FerroStatus (*)(FerroHandle, char*, int64_t, int64_t*, bool*)>(sym_, "ferro_text_block_text");
     return fn(object, buffer, capacity, length, present);
 }
 
@@ -2398,6 +2777,1842 @@ enum class ZoomMode : std::int64_t {
     Disabled = 0,
     Enabled = 1,
 };
+
+// ---- compile-time raw ID tables (0 runtime lookups, 0 bytes when unused) ----
+namespace types {
+inline constexpr std::int64_t Animatable = 7;
+inline constexpr std::int64_t StyledElement = 417;
+inline constexpr std::int64_t Visual = 525;
+inline constexpr std::int64_t Layoutable = 202;
+inline constexpr std::int64_t Interactive = 180;
+inline constexpr std::int64_t InputElement = 176;
+inline constexpr std::int64_t Control = 81;
+inline constexpr std::int64_t TextBlock = 463;
+inline constexpr std::int64_t AccessText = 1;
+inline constexpr std::int64_t Brush = 32;
+inline constexpr std::int64_t XamlCompositionBrushBase = 541;
+inline constexpr std::int64_t AcrylicBrush = 2;
+inline constexpr std::int64_t StateTriggerBase = 411;
+inline constexpr std::int64_t AdaptiveTrigger = 3;
+inline constexpr std::int64_t Panel = 276;
+inline constexpr std::int64_t Canvas = 45;
+inline constexpr std::int64_t AdornerLayer = 4;
+inline constexpr std::int64_t TemplatedControl = 452;
+inline constexpr std::int64_t ItemsControl = 187;
+inline constexpr std::int64_t SelectingItemsControl = 383;
+inline constexpr std::int64_t AlwaysSelectedTestSelectorDisablingFirstContainers = 5;
+inline constexpr std::int64_t AlwaysSelectedTestSelectorHidingFirstContainers = 6;
+inline constexpr std::int64_t Animation = 8;
+inline constexpr std::int64_t AnimatorKeyFrame = 9;
+inline constexpr std::int64_t AnnotatedScrollBar = 10;
+inline constexpr std::int64_t Application = 11;
+inline constexpr std::int64_t Shape = 393;
+inline constexpr std::int64_t Arc = 12;
+inline constexpr std::int64_t PathSegment = 283;
+inline constexpr std::int64_t ArcSegment = 13;
+inline constexpr std::int64_t AutoCompleteBox = 14;
+inline constexpr std::int64_t AutomationPeer = 18;
+inline constexpr std::int64_t ControlAutomationPeer = 82;
+inline constexpr std::int64_t AutoCompleteBoxAutomationPeer = 15;
+inline constexpr std::int64_t HeaderedItemsControl = 156;
+inline constexpr std::int64_t AutoSuggestBox = 16;
+inline constexpr std::int64_t AutoSuggestBoxAutomationPeer = 17;
+inline constexpr std::int64_t EasingFunctionBase = 117;
+inline constexpr std::int64_t BackEase = 19;
+inline constexpr std::int64_t BezierSegment = 20;
+inline constexpr std::int64_t BindingEvaluator = 21;
+inline constexpr std::int64_t CacheMode = 36;
+inline constexpr std::int64_t BitmapCache = 22;
+inline constexpr std::int64_t TextElement = 468;
+inline constexpr std::int64_t Block = 23;
+inline constexpr std::int64_t Effect = 119;
+inline constexpr std::int64_t BlurEffect = 24;
+inline constexpr std::int64_t Inline = 174;
+inline constexpr std::int64_t Span = 399;
+inline constexpr std::int64_t Bold = 25;
+inline constexpr std::int64_t Decorator = 94;
+inline constexpr std::int64_t Border = 26;
+inline constexpr std::int64_t BounceEase = 27;
+inline constexpr std::int64_t BreadcrumbBar = 28;
+inline constexpr std::int64_t ContentControl = 74;
+inline constexpr std::int64_t BreadcrumbBarItem = 29;
+inline constexpr std::int64_t BreadcrumbBarItemAutomationPeer = 30;
+inline constexpr std::int64_t BreadcrumbBarPanel = 31;
+inline constexpr std::int64_t Button = 33;
+inline constexpr std::int64_t ContentControlAutomationPeer = 75;
+inline constexpr std::int64_t ButtonAutomationPeer = 34;
+inline constexpr std::int64_t Spinner = 400;
+inline constexpr std::int64_t ButtonSpinner = 35;
+inline constexpr std::int64_t Calendar = 37;
+inline constexpr std::int64_t CalendarAutomationPeer = 38;
+inline constexpr std::int64_t CalendarButton = 39;
+inline constexpr std::int64_t CalendarDatePicker = 40;
+inline constexpr std::int64_t CalendarDatePickerAutomationPeer = 41;
+inline constexpr std::int64_t CalendarDayButton = 42;
+inline constexpr std::int64_t CalendarDayButtonAutomationPeer = 43;
+inline constexpr std::int64_t CalendarItem = 44;
+inline constexpr std::int64_t Carousel = 46;
+inline constexpr std::int64_t Page = 269;
+inline constexpr std::int64_t MultiPage = 237;
+inline constexpr std::int64_t SelectingMultiPage = 385;
+inline constexpr std::int64_t CarouselPage = 47;
+inline constexpr std::int64_t CarouselPageAutomationPeer = 48;
+inline constexpr std::int64_t ToggleButton = 489;
+inline constexpr std::int64_t CheckBox = 49;
+inline constexpr std::int64_t CircleEase = 50;
+inline constexpr std::int64_t Class1 = 51;
+inline constexpr std::int64_t Class2 = 52;
+inline constexpr std::int64_t Class3 = 53;
+inline constexpr std::int64_t CollectionViewSource = 54;
+inline constexpr std::int64_t Timeline = 485;
+inline constexpr std::int64_t ColorAnimation = 55;
+inline constexpr std::int64_t ColorAnimationUsingKeyFrames = 56;
+inline constexpr std::int64_t ColorKeyFrame = 57;
+inline constexpr std::int64_t DefinitionBase = 95;
+inline constexpr std::int64_t ColumnDefinition = 58;
+inline constexpr std::int64_t Geometry = 138;
+inline constexpr std::int64_t CombinedGeometry = 59;
+inline constexpr std::int64_t ComboBox = 60;
+inline constexpr std::int64_t ItemsControlAutomationPeer = 188;
+inline constexpr std::int64_t SelectingItemsControlAutomationPeer = 384;
+inline constexpr std::int64_t ComboBoxAutomationPeer = 61;
+inline constexpr std::int64_t ListBoxItem = 214;
+inline constexpr std::int64_t ComboBoxItem = 62;
+inline constexpr std::int64_t CommandBar = 63;
+inline constexpr std::int64_t CommandBarButton = 64;
+inline constexpr std::int64_t FlyoutBase = 132;
+inline constexpr std::int64_t PopupFlyoutBase = 311;
+inline constexpr std::int64_t CommandBarFlyout = 65;
+inline constexpr std::int64_t CommandBarFlyoutCommandBar = 66;
+inline constexpr std::int64_t Separator = 391;
+inline constexpr std::int64_t CommandBarSeparator = 67;
+inline constexpr std::int64_t CommandBarToggleButton = 68;
+inline constexpr std::int64_t GradientBrush = 143;
+inline constexpr std::int64_t ConicGradientBrush = 69;
+inline constexpr std::int64_t ConnectedAnimationProxy = 70;
+inline constexpr std::int64_t ConnectedAnimationService = 71;
+inline constexpr std::int64_t Contact = 72;
+inline constexpr std::int64_t StyleBase = 415;
+inline constexpr std::int64_t ContainerQuery = 73;
+inline constexpr std::int64_t ContentDialog = 76;
+inline constexpr std::int64_t ContentPage = 77;
+inline constexpr std::int64_t ContentPageAutomationPeer = 78;
+inline constexpr std::int64_t ContentPresenter = 79;
+inline constexpr std::int64_t MenuBase = 229;
+inline constexpr std::int64_t ContextMenu = 80;
+inline constexpr std::int64_t ControlTheme = 83;
+inline constexpr std::int64_t CroppedBitmap = 84;
+inline constexpr std::int64_t CubicEase = 85;
+inline constexpr std::int64_t DashStyle = 86;
+inline constexpr std::int64_t DataTemplateSelector = 87;
+inline constexpr std::int64_t DataValidationErrors = 88;
+inline constexpr std::int64_t DatePicker = 89;
+inline constexpr std::int64_t DatePickerAutomationPeer = 90;
+inline constexpr std::int64_t PickerPresenterBase = 288;
+inline constexpr std::int64_t DatePickerPresenter = 91;
+inline constexpr std::int64_t DateTimePickerPanel = 92;
+inline constexpr std::int64_t DecorationsOverlaysAutomationPeer = 93;
+inline constexpr std::int64_t SystemBackdrop = 425;
+inline constexpr std::int64_t DesktopAcrylicBackdrop = 96;
+inline constexpr std::int64_t DiscreteColorKeyFrame = 97;
+inline constexpr std::int64_t DoubleKeyFrame = 104;
+inline constexpr std::int64_t DiscreteDoubleKeyFrame = 98;
+inline constexpr std::int64_t ObjectKeyFrame = 265;
+inline constexpr std::int64_t DiscreteObjectKeyFrame = 99;
+inline constexpr std::int64_t PointKeyFrame = 303;
+inline constexpr std::int64_t DiscretePointKeyFrame = 100;
+inline constexpr std::int64_t DockPanel = 101;
+inline constexpr std::int64_t DoubleAnimation = 102;
+inline constexpr std::int64_t DoubleAnimationUsingKeyFrames = 103;
+inline constexpr std::int64_t DrawerPage = 105;
+inline constexpr std::int64_t DrawerPageAutomationPeer = 106;
+inline constexpr std::int64_t Drawing = 107;
+inline constexpr std::int64_t TileBrush = 481;
+inline constexpr std::int64_t DrawingBrush = 108;
+inline constexpr std::int64_t DrawingGroup = 109;
+inline constexpr std::int64_t DrawingImage = 110;
+inline constexpr std::int64_t DropDownButton = 111;
+inline constexpr std::int64_t DropShadowEffectBase = 114;
+inline constexpr std::int64_t DropShadowDirectionEffect = 112;
+inline constexpr std::int64_t DropShadowEffect = 113;
+inline constexpr std::int64_t EasingColorKeyFrame = 115;
+inline constexpr std::int64_t EasingDoubleKeyFrame = 116;
+inline constexpr std::int64_t EasingPointKeyFrame = 118;
+inline constexpr std::int64_t ElasticEase = 120;
+inline constexpr std::int64_t Ellipse = 121;
+inline constexpr std::int64_t EllipseGeometry = 122;
+inline constexpr std::int64_t TopLevel = 496;
+inline constexpr std::int64_t EmbeddableControlRoot = 123;
+inline constexpr std::int64_t EmbeddableControlRootAutomationPeer = 124;
+inline constexpr std::int64_t HeaderedContentControl = 155;
+inline constexpr std::int64_t Expander = 125;
+inline constexpr std::int64_t ExpanderAutomationPeer = 126;
+inline constexpr std::int64_t ExperimentalAcrylicBorder = 127;
+inline constexpr std::int64_t ExperimentalAcrylicMaterial = 128;
+inline constexpr std::int64_t ExponentialEase = 129;
+inline constexpr std::int64_t FlexPanel = 130;
+inline constexpr std::int64_t Flyout = 131;
+inline constexpr std::int64_t FlyoutPresenter = 133;
+inline constexpr std::int64_t IconElement = 161;
+inline constexpr std::int64_t FontIcon = 134;
+inline constexpr std::int64_t IconSource = 162;
+inline constexpr std::int64_t FontIconSource = 135;
+inline constexpr std::int64_t Frame = 136;
+inline constexpr std::int64_t UserControl = 516;
+inline constexpr std::int64_t FramePage = 137;
+inline constexpr std::int64_t GeometryDrawing = 139;
+inline constexpr std::int64_t GeometryGroup = 140;
+inline constexpr std::int64_t GestureRecognizer = 141;
+inline constexpr std::int64_t GlyphRunDrawing = 142;
+inline constexpr std::int64_t GradientStop = 144;
+inline constexpr std::int64_t Grid = 145;
+inline constexpr std::int64_t GridLinesRenderer = 146;
+inline constexpr std::int64_t Thumb = 478;
+inline constexpr std::int64_t GridSplitter = 147;
+inline constexpr std::int64_t ListViewBase = 218;
+inline constexpr std::int64_t GridView = 148;
+inline constexpr std::int64_t ListViewBaseAutomationPeer = 219;
+inline constexpr std::int64_t GridViewAutomationPeer = 149;
+inline constexpr std::int64_t ListViewBaseHeaderItem = 220;
+inline constexpr std::int64_t GridViewHeaderItem = 150;
+inline constexpr std::int64_t ListViewBaseItem = 221;
+inline constexpr std::int64_t GridViewItem = 151;
+inline constexpr std::int64_t ListItemAutomationPeer = 215;
+inline constexpr std::int64_t ListViewBaseItemAutomationPeer = 222;
+inline constexpr std::int64_t GridViewItemAutomationPeer = 152;
+inline constexpr std::int64_t GroupBox = 153;
+inline constexpr std::int64_t GroupStyle = 154;
+inline constexpr std::int64_t HeaderedSelectingItemsControl = 157;
+inline constexpr std::int64_t Hyperlink = 158;
+inline constexpr std::int64_t HyperlinkAutomationPeer = 159;
+inline constexpr std::int64_t HyperlinkButton = 160;
+inline constexpr std::int64_t Image = 163;
+inline constexpr std::int64_t ImageAutomationPeer = 164;
+inline constexpr std::int64_t ImageBrush = 165;
+inline constexpr std::int64_t ImageDrawing = 166;
+inline constexpr std::int64_t ImmutableGeometry = 167;
+inline constexpr std::int64_t InfoBadge = 168;
+inline constexpr std::int64_t InfoBadgeTemplateSettings = 169;
+inline constexpr std::int64_t InfoBar = 170;
+inline constexpr std::int64_t InfoBarAutomationPeer = 171;
+inline constexpr std::int64_t InfoBarPanel = 172;
+inline constexpr std::int64_t InfoBarTemplateSettings = 173;
+inline constexpr std::int64_t InlineUIContainer = 175;
+inline constexpr std::int64_t InputPaneAwareDecorator = 177;
+inline constexpr std::int64_t InputScope = 178;
+inline constexpr std::int64_t InputScopeName = 179;
+inline constexpr std::int64_t InteractiveBurningFlameEffect = 181;
+inline constexpr std::int64_t InteractivePointerSpotlightEffect = 182;
+inline constexpr std::int64_t InteractiveReactiveGridEffect = 183;
+inline constexpr std::int64_t InteractiveWaterRippleEffect = 184;
+inline constexpr std::int64_t InteropAutomationPeer = 185;
+inline constexpr std::int64_t Italic = 186;
+inline constexpr std::int64_t ItemsPresenter = 189;
+inline constexpr std::int64_t VirtualizingPanel = 522;
+inline constexpr std::int64_t VirtualizingStackPanel = 523;
+inline constexpr std::int64_t ItemsStackPanel = 190;
+inline constexpr std::int64_t WrapPanel = 539;
+inline constexpr std::int64_t ItemsWrapGrid = 191;
+inline constexpr std::int64_t KeyBinding = 192;
+inline constexpr std::int64_t KeyFrame = 193;
+inline constexpr std::int64_t KeySpline = 194;
+inline constexpr std::int64_t KeyboardAccelerator = 195;
+inline constexpr std::int64_t Label = 196;
+inline constexpr std::int64_t LabelAutomationPeer = 197;
+inline constexpr std::int64_t LayerWrapper = 198;
+inline constexpr std::int64_t LayoutTestControl = 199;
+inline constexpr std::int64_t TestRoot = 459;
+inline constexpr std::int64_t LayoutTestRoot = 200;
+inline constexpr std::int64_t LayoutTransformControl = 201;
+inline constexpr std::int64_t LightDismissOverlayLayer = 203;
+inline constexpr std::int64_t Line = 204;
+inline constexpr std::int64_t LineBreak = 205;
+inline constexpr std::int64_t LineGeometry = 206;
+inline constexpr std::int64_t LineSegment = 207;
+inline constexpr std::int64_t LinearColorKeyFrame = 208;
+inline constexpr std::int64_t LinearDoubleKeyFrame = 209;
+inline constexpr std::int64_t LinearGradientBrush = 210;
+inline constexpr std::int64_t LinearPointKeyFrame = 211;
+inline constexpr std::int64_t ListBox = 212;
+inline constexpr std::int64_t ListBoxAutomationPeer = 213;
+inline constexpr std::int64_t ListView = 216;
+inline constexpr std::int64_t ListViewAutomationPeer = 217;
+inline constexpr std::int64_t ListViewHeaderItem = 223;
+inline constexpr std::int64_t ListViewItem = 224;
+inline constexpr std::int64_t ListViewItemAutomationPeer = 225;
+inline constexpr std::int64_t TextBox = 465;
+inline constexpr std::int64_t MaskedTextBox = 226;
+inline constexpr std::int64_t Transform = 501;
+inline constexpr std::int64_t MatrixTransform = 227;
+inline constexpr std::int64_t Menu = 228;
+inline constexpr std::int64_t MenuFlyout = 230;
+inline constexpr std::int64_t MenuFlyoutPresenter = 231;
+inline constexpr std::int64_t MenuItem = 232;
+inline constexpr std::int64_t MenuItemAutomationPeer = 233;
+inline constexpr std::int64_t MicaBackdrop = 234;
+inline constexpr std::int64_t MockHostParent = 235;
+inline constexpr std::int64_t MockParent = 236;
+inline constexpr std::int64_t NativeControlHost = 238;
+inline constexpr std::int64_t NativeControlHostPeer = 239;
+inline constexpr std::int64_t NativeMenu = 240;
+inline constexpr std::int64_t NativeMenuBar = 241;
+inline constexpr std::int64_t NativeMenuBarAutomationPeer = 242;
+inline constexpr std::int64_t NativeMenuBarPresenter = 243;
+inline constexpr std::int64_t NativeMenuItemBase = 245;
+inline constexpr std::int64_t NativeMenuItem = 244;
+inline constexpr std::int64_t NativeMenuItemPresenter = 246;
+inline constexpr std::int64_t NativeMenuItemSeparator = 247;
+inline constexpr std::int64_t NavigationPage = 248;
+inline constexpr std::int64_t NavigationPageAutomationPeer = 249;
+inline constexpr std::int64_t NavigationView = 250;
+inline constexpr std::int64_t NavigationViewAutomationPeer = 251;
+inline constexpr std::int64_t NavigationViewItemBase = 254;
+inline constexpr std::int64_t NavigationViewItem = 252;
+inline constexpr std::int64_t NavigationViewItemAutomationPeer = 253;
+inline constexpr std::int64_t NavigationViewItemHeader = 255;
+inline constexpr std::int64_t NavigationViewItemSeparator = 256;
+inline constexpr std::int64_t NavigationViewTemplateSettings = 257;
+inline constexpr std::int64_t NoneAutomationPeer = 258;
+inline constexpr std::int64_t NotificationCard = 259;
+inline constexpr std::int64_t NumberBox = 260;
+inline constexpr std::int64_t NumberBoxAutomationPeer = 261;
+inline constexpr std::int64_t NumericUpDown = 262;
+inline constexpr std::int64_t NumericUpDownAutomationPeer = 263;
+inline constexpr std::int64_t ObjectAnimationUsingKeyFrames = 264;
+inline constexpr std::int64_t OffscreenTopLevel = 266;
+inline constexpr std::int64_t OverlayLayer = 267;
+inline constexpr std::int64_t OverlayPopupHost = 268;
+inline constexpr std::int64_t PageNavigationHost = 270;
+inline constexpr std::int64_t PageStackEntry = 271;
+inline constexpr std::int64_t PagerControl = 272;
+inline constexpr std::int64_t PagerControlAutomationPeer = 273;
+inline constexpr std::int64_t PagerControlTemplateSettings = 274;
+inline constexpr std::int64_t Painted = 275;
+inline constexpr std::int64_t Paragraph = 277;
+inline constexpr std::int64_t Path = 278;
+inline constexpr std::int64_t PathFigure = 279;
+inline constexpr std::int64_t StreamGeometry = 413;
+inline constexpr std::int64_t PathGeometry = 280;
+inline constexpr std::int64_t PathIcon = 281;
+inline constexpr std::int64_t PathIconSource = 282;
+inline constexpr std::int64_t Pen = 284;
+inline constexpr std::int64_t PersonPicture = 285;
+inline constexpr std::int64_t PersonPictureAutomationPeer = 286;
+inline constexpr std::int64_t PersonPictureTemplateSettings = 287;
+inline constexpr std::int64_t PinchGestureRecognizer = 289;
+inline constexpr std::int64_t PipsPager = 290;
+inline constexpr std::int64_t PipsPagerAutomationPeer = 291;
+inline constexpr std::int64_t PipsPagerTemplateSettings = 292;
+inline constexpr std::int64_t Pivot = 293;
+inline constexpr std::int64_t PivotAutomationPeer = 294;
+inline constexpr std::int64_t PivotHeaderItem = 295;
+inline constexpr std::int64_t PivotHeaderPanel = 296;
+inline constexpr std::int64_t PivotItem = 297;
+inline constexpr std::int64_t PivotItemAutomationPeer = 298;
+inline constexpr std::int64_t PivotPanel = 299;
+inline constexpr std::int64_t PlatformGeometry = 300;
+inline constexpr std::int64_t PointAnimation = 301;
+inline constexpr std::int64_t PointAnimationUsingKeyFrames = 302;
+inline constexpr std::int64_t PolyBezierSegment = 304;
+inline constexpr std::int64_t PolyLineSegment = 305;
+inline constexpr std::int64_t Polygon = 306;
+inline constexpr std::int64_t Polyline = 307;
+inline constexpr std::int64_t PolylineGeometry = 308;
+inline constexpr std::int64_t Popup = 309;
+inline constexpr std::int64_t PopupAutomationPeer = 310;
+inline constexpr std::int64_t PopupItemsControl = 312;
+inline constexpr std::int64_t PopupOverlayLayer = 313;
+inline constexpr std::int64_t WindowBase = 534;
+inline constexpr std::int64_t PopupRoot = 314;
+inline constexpr std::int64_t WindowBaseAutomationPeer = 535;
+inline constexpr std::int64_t PopupRootAutomationPeer = 315;
+inline constexpr std::int64_t PowerEase = 316;
+inline constexpr std::int64_t PreviewAdorner = 317;
+inline constexpr std::int64_t RangeBase = 335;
+inline constexpr std::int64_t ProgressBar = 318;
+inline constexpr std::int64_t RangeBaseAutomationPeer = 336;
+inline constexpr std::int64_t ProgressBarAutomationPeer = 319;
+inline constexpr std::int64_t ProgressBarTemplateSettings = 320;
+inline constexpr std::int64_t ProgressRing = 321;
+inline constexpr std::int64_t ProgressRingAutomationPeer = 322;
+inline constexpr std::int64_t ProgressRingTemplateSettings = 323;
+inline constexpr std::int64_t PullGestureRecognizer = 324;
+inline constexpr std::int64_t QuadraticBezierSegment = 325;
+inline constexpr std::int64_t QuadraticEase = 326;
+inline constexpr std::int64_t QuarticEase = 327;
+inline constexpr std::int64_t QuinticEase = 328;
+inline constexpr std::int64_t RadialGradientBrush = 329;
+inline constexpr std::int64_t RadioButton = 330;
+inline constexpr std::int64_t ToggleButtonAutomationPeer = 490;
+inline constexpr std::int64_t RadioButtonAutomationPeer = 331;
+inline constexpr std::int64_t RadioButtons = 332;
+inline constexpr std::int64_t RadioButtonsAutomationPeer = 333;
+inline constexpr std::int64_t RadioButtonsPanel = 334;
+inline constexpr std::int64_t RatingControl = 337;
+inline constexpr std::int64_t RatingControlAutomationPeer = 338;
+inline constexpr std::int64_t RatingItemInfo = 341;
+inline constexpr std::int64_t RatingItemFontInfo = 339;
+inline constexpr std::int64_t RatingItemImageInfo = 340;
+inline constexpr std::int64_t Rectangle = 342;
+inline constexpr std::int64_t RectangleGeometry = 343;
+inline constexpr std::int64_t RefreshContainer = 344;
+inline constexpr std::int64_t RefreshInfoProvider = 345;
+inline constexpr std::int64_t RefreshVisualizer = 346;
+inline constexpr std::int64_t RelativePanel = 347;
+inline constexpr std::int64_t RemoteWidget = 348;
+inline constexpr std::int64_t RepeatButton = 349;
+inline constexpr std::int64_t ResizeGripLayer = 350;
+inline constexpr std::int64_t ResourceProvider = 352;
+inline constexpr std::int64_t ResourceDictionary = 351;
+inline constexpr std::int64_t RevealBrush = 356;
+inline constexpr std::int64_t RevealBackgroundBrush = 353;
+inline constexpr std::int64_t RevealBorderBrush = 354;
+inline constexpr std::int64_t XamlLight = 542;
+inline constexpr std::int64_t RevealBorderLight = 355;
+inline constexpr std::int64_t RevealHoverLight = 357;
+inline constexpr std::int64_t StackPanel = 408;
+inline constexpr std::int64_t ReversibleStackPanel = 358;
+inline constexpr std::int64_t RichEditBox = 359;
+inline constexpr std::int64_t RichEditBoxAutomationPeer = 360;
+inline constexpr std::int64_t RichTextBlock = 363;
+inline constexpr std::int64_t RichEditBoxTextPresenter = 361;
+inline constexpr std::int64_t RichEditBoxTextPresenterAutomationPeer = 362;
+inline constexpr std::int64_t RichTextBlockAutomationPeer = 364;
+inline constexpr std::int64_t RichTextBlockOverflow = 365;
+inline constexpr std::int64_t Rotate3DTransform = 366;
+inline constexpr std::int64_t RotateTransform = 367;
+inline constexpr std::int64_t RowDefinition = 368;
+inline constexpr std::int64_t Run = 369;
+inline constexpr std::int64_t SampleApplication = 370;
+inline constexpr std::int64_t ScaleTransform = 371;
+inline constexpr std::int64_t ScrollBar = 372;
+inline constexpr std::int64_t ScrollBarAutomationPeer = 373;
+inline constexpr std::int64_t ScrollContentPresenter = 374;
+inline constexpr std::int64_t ScrollGestureRecognizer = 375;
+inline constexpr std::int64_t ScrollPresenter = 376;
+inline constexpr std::int64_t ScrollView = 377;
+inline constexpr std::int64_t ScrollViewer = 378;
+inline constexpr std::int64_t ScrollViewerAutomationPeer = 379;
+inline constexpr std::int64_t ScrollablePullGestureRecognizer = 380;
+inline constexpr std::int64_t Sector = 381;
+inline constexpr std::int64_t SelectableTextBlock = 382;
+inline constexpr std::int64_t SelectionIndicator = 386;
+inline constexpr std::int64_t TabStrip = 430;
+inline constexpr std::int64_t SelectorBar = 387;
+inline constexpr std::int64_t TabStripItem = 431;
+inline constexpr std::int64_t SelectorBarItem = 388;
+inline constexpr std::int64_t SemanticZoom = 389;
+inline constexpr std::int64_t SemanticZoomAutomationPeer = 390;
+inline constexpr std::int64_t Shadow = 392;
+inline constexpr std::int64_t SineEase = 394;
+inline constexpr std::int64_t SkewTransform = 395;
+inline constexpr std::int64_t Slider = 396;
+inline constexpr std::int64_t SliderAutomationPeer = 397;
+inline constexpr std::int64_t SolidColorBrush = 398;
+inline constexpr std::int64_t SplineColorKeyFrame = 401;
+inline constexpr std::int64_t SplineDoubleKeyFrame = 402;
+inline constexpr std::int64_t SplinePointKeyFrame = 403;
+inline constexpr std::int64_t SplitButton = 404;
+inline constexpr std::int64_t SplitButtonAutomationPeer = 405;
+inline constexpr std::int64_t SplitView = 406;
+inline constexpr std::int64_t SplitViewTemplateSettings = 407;
+inline constexpr std::int64_t XamlUICommand = 543;
+inline constexpr std::int64_t StandardUICommand = 409;
+inline constexpr std::int64_t StateTrigger = 410;
+inline constexpr std::int64_t Storyboard = 412;
+inline constexpr std::int64_t Style = 414;
+inline constexpr std::int64_t StyledAsClass1 = 416;
+inline constexpr std::int64_t Styles = 418;
+inline constexpr std::int64_t SwipeControl = 419;
+inline constexpr std::int64_t SwipeGestureRecognizer = 420;
+inline constexpr std::int64_t SwipeItem = 421;
+inline constexpr std::int64_t SwipeItems = 422;
+inline constexpr std::int64_t SymbolIcon = 423;
+inline constexpr std::int64_t SymbolIconSource = 424;
+inline constexpr std::int64_t SystemBackdropElement = 426;
+inline constexpr std::int64_t SystemBackdropHostBrush = 427;
+inline constexpr std::int64_t TabControl = 428;
+inline constexpr std::int64_t TabItem = 429;
+inline constexpr std::int64_t TabView = 432;
+inline constexpr std::int64_t TabViewAutomationPeer = 433;
+inline constexpr std::int64_t TabViewItem = 434;
+inline constexpr std::int64_t TabViewItemAutomationPeer = 435;
+inline constexpr std::int64_t TabViewItemTemplateSettings = 436;
+inline constexpr std::int64_t TabViewListView = 437;
+inline constexpr std::int64_t TabbedPage = 438;
+inline constexpr std::int64_t TabbedPageAutomationPeer = 439;
+inline constexpr std::int64_t TableView = 440;
+inline constexpr std::int64_t TableViewBindingProbe = 441;
+inline constexpr std::int64_t TableViewCell = 442;
+inline constexpr std::int64_t TableViewCellsPresenter = 443;
+inline constexpr std::int64_t TableViewColumn = 444;
+inline constexpr std::int64_t TableViewColumnHeader = 445;
+inline constexpr std::int64_t TableViewColumnHeadersPresenter = 446;
+inline constexpr std::int64_t TableViewGroupHeader = 447;
+inline constexpr std::int64_t TableViewGroupInfo = 448;
+inline constexpr std::int64_t TableViewRow = 449;
+inline constexpr std::int64_t TableViewTemplateColumn = 450;
+inline constexpr std::int64_t TableViewTextColumn = 451;
+inline constexpr std::int64_t TestCanvas = 453;
+inline constexpr std::int64_t TestContainer = 454;
+inline constexpr std::int64_t TestControl = 455;
+inline constexpr std::int64_t TestGeometry = 456;
+inline constexpr std::int64_t TestLayoutable = 457;
+inline constexpr std::int64_t TestPanel = 458;
+inline constexpr std::int64_t TestScrollable = 460;
+inline constexpr std::int64_t TestSelector = 461;
+inline constexpr std::int64_t TestSelectorWithContainers = 462;
+inline constexpr std::int64_t TextBlockAutomationPeer = 464;
+inline constexpr std::int64_t TextBoxAutomationPeer = 466;
+inline constexpr std::int64_t TextDecoration = 467;
+inline constexpr std::int64_t TextHighlighter = 469;
+inline constexpr std::int64_t TextPresenter = 470;
+inline constexpr std::int64_t TextSelectionHandle = 471;
+inline constexpr std::int64_t TextSelectionHandleCanvas = 472;
+inline constexpr std::int64_t TextSelectorLayer = 473;
+inline constexpr std::int64_t ThemeShadow = 474;
+inline constexpr std::int64_t ThemeVariantScope = 475;
+inline constexpr std::int64_t ThemedControl = 476;
+inline constexpr std::int64_t ThemedControl2 = 477;
+inline constexpr std::int64_t ThumbAutomationPeer = 479;
+inline constexpr std::int64_t TickBar = 480;
+inline constexpr std::int64_t TimePicker = 482;
+inline constexpr std::int64_t TimePickerAutomationPeer = 483;
+inline constexpr std::int64_t TimePickerPresenter = 484;
+inline constexpr std::int64_t TitleBar = 486;
+inline constexpr std::int64_t TitleBarAutomationPeer = 487;
+inline constexpr std::int64_t TitleBarTemplateSettings = 488;
+inline constexpr std::int64_t ToggleSplitButton = 491;
+inline constexpr std::int64_t ToggleSplitButtonAutomationPeer = 492;
+inline constexpr std::int64_t ToggleSwitch = 493;
+inline constexpr std::int64_t ToolTip = 494;
+inline constexpr std::int64_t ToolTipAutomationPeer = 495;
+inline constexpr std::int64_t TopLevelHost = 497;
+inline constexpr std::int64_t TopLevelHostAutomationPeer = 498;
+inline constexpr std::int64_t Track = 499;
+inline constexpr std::int64_t TrackingPage = 500;
+inline constexpr std::int64_t TransformGroup = 502;
+inline constexpr std::int64_t TransitionBase = 503;
+inline constexpr std::int64_t TransitioningContentControl = 504;
+inline constexpr std::int64_t TranslateTransform = 505;
+inline constexpr std::int64_t TrayIcon = 506;
+inline constexpr std::int64_t TreeView = 507;
+inline constexpr std::int64_t TreeViewAutomationPeer = 508;
+inline constexpr std::int64_t TreeViewItem = 509;
+inline constexpr std::int64_t TreeViewItemAutomationPeer = 510;
+inline constexpr std::int64_t Underline = 511;
+inline constexpr std::int64_t UniformGrid = 512;
+inline constexpr std::int64_t UnitTestApplication = 513;
+inline constexpr std::int64_t UnrealizedElementAutomationPeer = 514;
+inline constexpr std::int64_t UnrealizedSelectionPeer = 515;
+inline constexpr std::int64_t UserControlAutomationPeer = 517;
+inline constexpr std::int64_t VariableSizedWrapGrid = 518;
+inline constexpr std::int64_t Viewbox = 519;
+inline constexpr std::int64_t ViewboxContainer = 520;
+inline constexpr std::int64_t VirtualizingCarouselPanel = 521;
+inline constexpr std::int64_t VisibilityChangingCommandBarButton = 524;
+inline constexpr std::int64_t VisualBrush = 526;
+inline constexpr std::int64_t VisualLayerManager = 527;
+inline constexpr std::int64_t VisualState = 528;
+inline constexpr std::int64_t VisualStateGroup = 529;
+inline constexpr std::int64_t VisualStateManager = 530;
+inline constexpr std::int64_t VisualTransition = 531;
+inline constexpr std::int64_t Window = 532;
+inline constexpr std::int64_t WindowAutomationPeer = 533;
+inline constexpr std::int64_t WindowDrawnDecorations = 536;
+inline constexpr std::int64_t WindowDrawnDecorationsContent = 537;
+inline constexpr std::int64_t WindowNotificationManager = 538;
+inline constexpr std::int64_t XamlAmbientLight = 540;
+inline constexpr std::int64_t BitmapImage = 544;
+}  // namespace types
+
+namespace props {
+inline constexpr std::int64_t accepts_expression = 1;
+inline constexpr std::int64_t accepts_return = 2;
+inline constexpr std::int64_t accepts_tab = 3;
+inline constexpr std::int64_t access_key = 4;
+inline constexpr std::int64_t access_key_handler_show_access_key = 5;
+inline constexpr std::int64_t access_text_show_access_key = 6;
+inline constexpr std::int64_t action_button = 7;
+inline constexpr std::int64_t actual_image_brush = 8;
+inline constexpr std::int64_t actual_initials = 9;
+inline constexpr std::int64_t actual_theme_variant = 10;
+inline constexpr std::int64_t actual_transparency_level = 11;
+inline constexpr std::int64_t actual_width = 12;
+inline constexpr std::int64_t add_tab_button_command = 13;
+inline constexpr std::int64_t add_tab_button_command_parameter = 14;
+inline constexpr std::int64_t adorner_layer_adorned_element = 15;
+inline constexpr std::int64_t adorner_layer_adorner = 16;
+inline constexpr std::int64_t adorner_layer_is_clip_enabled = 17;
+inline constexpr std::int64_t align_content = 18;
+inline constexpr std::int64_t align_items = 19;
+inline constexpr std::int64_t alignment_x = 20;
+inline constexpr std::int64_t alignment_y = 21;
+inline constexpr std::int64_t allow_auto_hide = 22;
+inline constexpr std::int64_t allow_drop_tabs = 23;
+inline constexpr std::int64_t allow_focus_on_interaction = 24;
+inline constexpr std::int64_t allow_spin = 25;
+inline constexpr std::int64_t allow_tap_range_selection = 26;
+inline constexpr std::int64_t alternating_row_background = 27;
+inline constexpr std::int64_t always_expanded = 28;
+inline constexpr std::int64_t always_show_header = 29;
+inline constexpr std::int64_t always_use_fallback = 30;
+inline constexpr std::int64_t amplitude = 31;
+inline constexpr std::int64_t angle = 32;
+inline constexpr std::int64_t angle_x = 33;
+inline constexpr std::int64_t angle_y = 34;
+inline constexpr std::int64_t angle_z = 35;
+inline constexpr std::int64_t are_horizontal_snap_points_regular = 36;
+inline constexpr std::int64_t are_sticky_group_headers_enabled = 37;
+inline constexpr std::int64_t are_vertical_snap_points_regular = 38;
+inline constexpr std::int64_t ascii_only = 39;
+inline constexpr std::int64_t async_populator = 40;
+inline constexpr std::int64_t auto_refresh_drag_regions = 41;
+inline constexpr std::int64_t auto_reverse = 42;
+inline constexpr std::int64_t auto_scroll_to_selected_item = 43;
+inline constexpr std::int64_t auto_suggest_box = 44;
+inline constexpr std::int64_t automatically_apply_safe_area_padding = 45;
+inline constexpr std::int64_t automation_properties_accelerator_key = 46;
+inline constexpr std::int64_t automation_properties_access_key = 47;
+inline constexpr std::int64_t automation_properties_accessibility_view = 48;
+inline constexpr std::int64_t automation_properties_automation_id = 49;
+inline constexpr std::int64_t automation_properties_class_name_override = 50;
+inline constexpr std::int64_t automation_properties_control_type_override = 51;
+inline constexpr std::int64_t automation_properties_full_description = 52;
+inline constexpr std::int64_t automation_properties_heading_level = 53;
+inline constexpr std::int64_t automation_properties_help_text = 54;
+inline constexpr std::int64_t automation_properties_is_column_header = 55;
+inline constexpr std::int64_t automation_properties_is_control_element_override = 56;
+inline constexpr std::int64_t automation_properties_is_dialog = 57;
+inline constexpr std::int64_t automation_properties_is_offscreen_behavior = 58;
+inline constexpr std::int64_t automation_properties_is_required_for_form = 59;
+inline constexpr std::int64_t automation_properties_is_row_header = 60;
+inline constexpr std::int64_t automation_properties_item_status = 61;
+inline constexpr std::int64_t automation_properties_item_type = 62;
+inline constexpr std::int64_t automation_properties_labeled_by = 63;
+inline constexpr std::int64_t automation_properties_landmark_type = 64;
+inline constexpr std::int64_t automation_properties_live_setting = 65;
+inline constexpr std::int64_t automation_properties_localized_landmark_type = 66;
+inline constexpr std::int64_t automation_properties_name = 67;
+inline constexpr std::int64_t automation_properties_position_in_set = 68;
+inline constexpr std::int64_t automation_properties_size_of_set = 69;
+inline constexpr std::int64_t back_button_visibility = 70;
+inline constexpr std::int64_t back_stack_depth = 71;
+inline constexpr std::int64_t backdrop_brush = 72;
+inline constexpr std::int64_t background = 73;
+inline constexpr std::int64_t background_sizing = 74;
+inline constexpr std::int64_t background_source = 75;
+inline constexpr std::int64_t badge_glyph = 76;
+inline constexpr std::int64_t badge_image_source = 77;
+inline constexpr std::int64_t badge_number = 78;
+inline constexpr std::int64_t badge_text = 79;
+inline constexpr std::int64_t bar_height = 80;
+inline constexpr std::int64_t baseline_alignment = 81;
+inline constexpr std::int64_t baseline_offset = 82;
+inline constexpr std::int64_t begin_time = 83;
+inline constexpr std::int64_t behavior = 84;
+inline constexpr std::int64_t behavior_on_invoked = 85;
+inline constexpr std::int64_t binding = 86;
+inline constexpr std::int64_t blend_mode = 87;
+inline constexpr std::int64_t blur_radius = 88;
+inline constexpr std::int64_t bold_state = 89;
+inline constexpr std::int64_t border_brush = 90;
+inline constexpr std::int64_t border_thickness = 91;
+inline constexpr std::int64_t bottom_command_bar = 92;
+inline constexpr std::int64_t bottom_items = 93;
+inline constexpr std::int64_t bounces = 94;
+inline constexpr std::int64_t bounciness = 95;
+inline constexpr std::int64_t bounds = 96;
+inline constexpr std::int64_t box_shadow = 97;
+inline constexpr std::int64_t brush = 98;
+inline constexpr std::int64_t button_panel_always_show_first_last_page_index = 99;
+inline constexpr std::int64_t button_spinner_location = 100;
+inline constexpr std::int64_t by = 101;
+inline constexpr std::int64_t cache_length = 102;
+inline constexpr std::int64_t cache_mode = 103;
+inline constexpr std::int64_t cache_size = 104;
+inline constexpr std::int64_t calendar_identifier = 105;
+inline constexpr std::int64_t can_change_views = 106;
+inline constexpr std::int64_t can_copy = 107;
+inline constexpr std::int64_t can_cut = 108;
+inline constexpr std::int64_t can_drag_items = 109;
+inline constexpr std::int64_t can_drag_tabs = 110;
+inline constexpr std::int64_t can_format = 111;
+inline constexpr std::int64_t can_go_back = 112;
+inline constexpr std::int64_t can_go_forward = 113;
+inline constexpr std::int64_t can_horizontally_scroll = 114;
+inline constexpr std::int64_t can_horizontally_swipe = 115;
+inline constexpr std::int64_t can_maximize = 116;
+inline constexpr std::int64_t can_minimize = 117;
+inline constexpr std::int64_t can_paste = 118;
+inline constexpr std::int64_t can_redo = 119;
+inline constexpr std::int64_t can_reorder_items = 120;
+inline constexpr std::int64_t can_reorder_tabs = 121;
+inline constexpr std::int64_t can_resize = 122;
+inline constexpr std::int64_t can_sort = 123;
+inline constexpr std::int64_t can_tear_out_tabs = 124;
+inline constexpr std::int64_t can_undo = 125;
+inline constexpr std::int64_t can_user_effectively_resize = 126;
+inline constexpr std::int64_t can_user_effectively_sort = 127;
+inline constexpr std::int64_t can_user_resize = 128;
+inline constexpr std::int64_t can_user_resize_columns = 129;
+inline constexpr std::int64_t can_user_sort_columns = 130;
+inline constexpr std::int64_t can_vertically_scroll = 131;
+inline constexpr std::int64_t can_vertically_swipe = 132;
+inline constexpr std::int64_t canvas_bottom = 133;
+inline constexpr std::int64_t canvas_left = 134;
+inline constexpr std::int64_t canvas_right = 135;
+inline constexpr std::int64_t canvas_top = 136;
+inline constexpr std::int64_t caption = 137;
+inline constexpr std::int64_t caret_blink_interval = 138;
+inline constexpr std::int64_t caret_brush = 139;
+inline constexpr std::int64_t caret_index = 140;
+inline constexpr std::int64_t cell_editing_template = 141;
+inline constexpr std::int64_t cell_template = 142;
+inline constexpr std::int64_t cell_theme = 143;
+inline constexpr std::int64_t cell_tool_tip_binding = 144;
+inline constexpr std::int64_t center = 145;
+inline constexpr std::int64_t center_x = 146;
+inline constexpr std::int64_t center_y = 147;
+inline constexpr std::int64_t center_z = 148;
+inline constexpr std::int64_t character_casing = 149;
+inline constexpr std::int64_t child = 150;
+inline constexpr std::int64_t children = 151;
+inline constexpr std::int64_t clear_selection_on_lost_focus = 152;
+inline constexpr std::int64_t click_mode = 153;
+inline constexpr std::int64_t client_size = 154;
+inline constexpr std::int64_t clip = 155;
+inline constexpr std::int64_t clip_geometry = 156;
+inline constexpr std::int64_t clip_to_bounds = 157;
+inline constexpr std::int64_t clip_value_to_min_max = 158;
+inline constexpr std::int64_t clipboard_copy_format = 159;
+inline constexpr std::int64_t clock = 160;
+inline constexpr std::int64_t clock_identifier = 161;
+inline constexpr std::int64_t close_button_command = 162;
+inline constexpr std::int64_t close_button_command_parameter = 163;
+inline constexpr std::int64_t close_button_overlay_mode = 164;
+inline constexpr std::int64_t close_button_style = 165;
+inline constexpr std::int64_t close_button_text = 166;
+inline constexpr std::int64_t closed_pane_height = 167;
+inline constexpr std::int64_t closed_pane_width = 168;
+inline constexpr std::int64_t closing_behavior = 169;
+inline constexpr std::int64_t color = 170;
+inline constexpr std::int64_t column = 171;
+inline constexpr std::int64_t column_spacing = 172;
+inline constexpr std::int64_t columns = 173;
+inline constexpr std::int64_t command = 174;
+inline constexpr std::int64_t command_parameter = 175;
+inline constexpr std::int64_t compact_drawer_length = 176;
+inline constexpr std::int64_t compact_mode_threshold_width = 177;
+inline constexpr std::int64_t compact_pane_length = 178;
+inline constexpr std::int64_t computed_horizontal_scroll_bar_visibility = 179;
+inline constexpr std::int64_t computed_horizontal_scroll_mode = 180;
+inline constexpr std::int64_t computed_vertical_scroll_bar_visibility = 181;
+inline constexpr std::int64_t computed_vertical_scroll_mode = 182;
+inline constexpr std::int64_t contact = 183;
+inline constexpr std::int64_t container_name = 184;
+inline constexpr std::int64_t container_sizing = 185;
+inline constexpr std::int64_t container2_animation_end_position = 186;
+inline constexpr std::int64_t container2_animation_start_position = 187;
+inline constexpr std::int64_t container2_width = 188;
+inline constexpr std::int64_t container_animation_end_position = 189;
+inline constexpr std::int64_t container_animation_start_position = 190;
+inline constexpr std::int64_t container_width = 191;
+inline constexpr std::int64_t content = 192;
+inline constexpr std::int64_t content_orientation = 193;
+inline constexpr std::int64_t content_overlay = 194;
+inline constexpr std::int64_t content_source = 195;
+inline constexpr std::int64_t content_template = 196;
+inline constexpr std::int64_t content_template_selector = 197;
+inline constexpr std::int64_t content_transition = 198;
+inline constexpr std::int64_t context_flyout = 199;
+inline constexpr std::int64_t context_menu = 200;
+inline constexpr std::int64_t corner_radius = 201;
+inline constexpr std::int64_t culture = 202;
+inline constexpr std::int64_t current_page = 203;
+inline constexpr std::int64_t current_source_page_type = 204;
+inline constexpr std::int64_t cursor = 205;
+inline constexpr std::int64_t custom_date_format_string = 206;
+inline constexpr std::int64_t custom_popup_placement_callback = 207;
+inline constexpr std::int64_t dash_style = 208;
+inline constexpr std::int64_t dashes = 209;
+inline constexpr std::int64_t data = 210;
+inline constexpr std::int64_t data_context = 211;
+inline constexpr std::int64_t data_fetch_size = 212;
+inline constexpr std::int64_t data_validation_errors_error_converter = 213;
+inline constexpr std::int64_t data_validation_errors_errors = 214;
+inline constexpr std::int64_t data_validation_errors_has_errors = 215;
+inline constexpr std::int64_t date = 216;
+inline constexpr std::int64_t day_format = 217;
+inline constexpr std::int64_t day_title_template = 218;
+inline constexpr std::int64_t day_visible = 219;
+inline constexpr std::int64_t decrease_button = 220;
+inline constexpr std::int64_t default_button = 221;
+inline constexpr std::int64_t default_focus_adorner = 222;
+inline constexpr std::int64_t default_frame_thickness = 223;
+inline constexpr std::int64_t default_label_position = 224;
+inline constexpr std::int64_t default_shadow_thickness = 225;
+inline constexpr std::int64_t default_tab_stop = 226;
+inline constexpr std::int64_t default_title_bar_height = 227;
+inline constexpr std::int64_t defer_thumb_drag = 228;
+inline constexpr std::int64_t definition_base_shared_size_group = 229;
+inline constexpr std::int64_t delay = 230;
+inline constexpr std::int64_t density = 231;
+inline constexpr std::int64_t depth = 232;
+inline constexpr std::int64_t description = 233;
+inline constexpr std::int64_t design_data_context = 234;
+inline constexpr std::int64_t design_design_style = 235;
+inline constexpr std::int64_t design_height = 236;
+inline constexpr std::int64_t design_preview_with = 237;
+inline constexpr std::int64_t design_width = 238;
+inline constexpr std::int64_t desired_size = 239;
+inline constexpr std::int64_t destination_rect = 240;
+inline constexpr std::int64_t detail_label_template = 241;
+inline constexpr std::int64_t direct = 242;
+inline constexpr std::int64_t direction = 243;
+inline constexpr std::int64_t disabled_formatting_accelerators = 244;
+inline constexpr std::int64_t disabled_glyph = 245;
+inline constexpr std::int64_t disabled_image = 246;
+inline constexpr std::int64_t display_date = 247;
+inline constexpr std::int64_t display_date_end = 248;
+inline constexpr std::int64_t display_date_start = 249;
+inline constexpr std::int64_t display_member_binding = 250;
+inline constexpr std::int64_t display_mode = 251;
+inline constexpr std::int64_t display_name = 252;
+inline constexpr std::int64_t display_name_override = 253;
+inline constexpr std::int64_t dock_panel_dock = 254;
+inline constexpr std::int64_t double_ = 255;
+inline constexpr std::int64_t drag_drop_allow_drop = 256;
+inline constexpr std::int64_t drag_increment = 257;
+inline constexpr std::int64_t drag_start_policy = 258;
+inline constexpr std::int64_t drawer = 259;
+inline constexpr std::int64_t drawer_background = 260;
+inline constexpr std::int64_t drawer_behavior = 261;
+inline constexpr std::int64_t drawer_breakpoint_length = 262;
+inline constexpr std::int64_t drawer_footer = 263;
+inline constexpr std::int64_t drawer_footer_background = 264;
+inline constexpr std::int64_t drawer_footer_foreground = 265;
+inline constexpr std::int64_t drawer_footer_template = 266;
+inline constexpr std::int64_t drawer_header = 267;
+inline constexpr std::int64_t drawer_header_background = 268;
+inline constexpr std::int64_t drawer_header_foreground = 269;
+inline constexpr std::int64_t drawer_header_template = 270;
+inline constexpr std::int64_t drawer_icon = 271;
+inline constexpr std::int64_t drawer_icon_template = 272;
+inline constexpr std::int64_t drawer_layout_behavior = 273;
+inline constexpr std::int64_t drawer_length = 274;
+inline constexpr std::int64_t drawer_placement = 275;
+inline constexpr std::int64_t drawer_template = 276;
+inline constexpr std::int64_t drawing = 277;
+inline constexpr std::int64_t duration = 278;
+inline constexpr std::int64_t dynamic_overflow_order = 279;
+inline constexpr std::int64_t easing = 280;
+inline constexpr std::int64_t easing_function = 281;
+inline constexpr std::int64_t easing_mode = 282;
+inline constexpr std::int64_t effect = 283;
+inline constexpr std::int64_t effective_bar_height = 284;
+inline constexpr std::int64_t ellipse_diameter = 285;
+inline constexpr std::int64_t ellipse_offset = 286;
+inline constexpr std::int64_t empty_template = 287;
+inline constexpr std::int64_t enable_clear_type = 288;
+inline constexpr std::int64_t enable_dependent_animation = 289;
+inline constexpr std::int64_t end_point = 290;
+inline constexpr std::int64_t error_template = 291;
+inline constexpr std::int64_t execution_ratio = 292;
+inline constexpr std::int64_t expand_direction = 293;
+inline constexpr std::int64_t expanded_mode_threshold_width = 294;
+inline constexpr std::int64_t exponent = 295;
+inline constexpr std::int64_t extend_client_area_title_bar_height_hint = 296;
+inline constexpr std::int64_t extend_client_area_to_decorations_hint = 297;
+inline constexpr std::int64_t extent = 298;
+inline constexpr std::int64_t fallback_color = 299;
+inline constexpr std::int64_t figures = 300;
+inline constexpr std::int64_t fill = 301;
+inline constexpr std::int64_t fill_behavior = 302;
+inline constexpr std::int64_t fill_rule = 303;
+inline constexpr std::int64_t filter_mode = 304;
+inline constexpr std::int64_t first_button_command = 305;
+inline constexpr std::int64_t first_button_style = 306;
+inline constexpr std::int64_t first_button_visibility = 307;
+inline constexpr std::int64_t first_column = 308;
+inline constexpr std::int64_t first_day_of_week = 309;
+inline constexpr std::int64_t first_name = 310;
+inline constexpr std::int64_t flex_align_self = 311;
+inline constexpr std::int64_t flex_basis = 312;
+inline constexpr std::int64_t flex_grow = 313;
+inline constexpr std::int64_t flex_order = 314;
+inline constexpr std::int64_t flex_shrink = 315;
+inline constexpr std::int64_t flow_direction = 316;
+inline constexpr std::int64_t flyout = 317;
+inline constexpr std::int64_t flyout_base_attached_flyout = 318;
+inline constexpr std::int64_t flyout_presenter_theme = 319;
+inline constexpr std::int64_t focus_adorner = 320;
+inline constexpr std::int64_t focusable = 321;
+inline constexpr std::int64_t font_family = 322;
+inline constexpr std::int64_t font_features = 323;
+inline constexpr std::int64_t font_size = 324;
+inline constexpr std::int64_t font_stretch = 325;
+inline constexpr std::int64_t font_style = 326;
+inline constexpr std::int64_t font_weight = 327;
+inline constexpr std::int64_t foo = 328;
+inline constexpr std::int64_t footer = 329;
+inline constexpr std::int64_t footer_menu_items = 330;
+inline constexpr std::int64_t footer_menu_items_source = 331;
+inline constexpr std::int64_t footer_template = 332;
+inline constexpr std::int64_t foreground = 333;
+inline constexpr std::int64_t format_string = 334;
+inline constexpr std::int64_t frame = 335;
+inline constexpr std::int64_t frame_size = 336;
+inline constexpr std::int64_t frame_thickness = 337;
+inline constexpr std::int64_t from = 338;
+inline constexpr std::int64_t frozen_edge = 339;
+inline constexpr std::int64_t full_size_desired = 340;
+inline constexpr std::int64_t geometry = 341;
+inline constexpr std::int64_t geometry1 = 342;
+inline constexpr std::int64_t geometry2 = 343;
+inline constexpr std::int64_t geometry_combine_mode = 344;
+inline constexpr std::int64_t gesture = 345;
+inline constexpr std::int64_t glyph = 346;
+inline constexpr std::int64_t glyph_run = 347;
+inline constexpr std::int64_t gradient_origin = 348;
+inline constexpr std::int64_t gradient_stops = 349;
+inline constexpr std::int64_t grid_column = 350;
+inline constexpr std::int64_t grid_column_span = 351;
+inline constexpr std::int64_t grid_is_shared_size_scope = 352;
+inline constexpr std::int64_t grid_row = 353;
+inline constexpr std::int64_t grid_row_span = 354;
+inline constexpr std::int64_t grid_lines_visibility = 355;
+inline constexpr std::int64_t group_header_placement = 356;
+inline constexpr std::int64_t group_header_template = 357;
+inline constexpr std::int64_t group_name = 358;
+inline constexpr std::int64_t group_padding = 359;
+inline constexpr std::int64_t has_border = 360;
+inline constexpr std::int64_t has_mirror_transform = 361;
+inline constexpr std::int64_t has_overflow_content = 362;
+inline constexpr std::int64_t has_secondary_commands = 363;
+inline constexpr std::int64_t has_shadow = 364;
+inline constexpr std::int64_t has_title_bar = 365;
+inline constexpr std::int64_t has_unrealized_children = 366;
+inline constexpr std::int64_t header = 367;
+inline constexpr std::int64_t header_background = 368;
+inline constexpr std::int64_t header_container_style = 369;
+inline constexpr std::int64_t header_focus_visual_placement = 370;
+inline constexpr std::int64_t header_template = 371;
+inline constexpr std::int64_t header_theme = 372;
+inline constexpr std::int64_t header_tool_tip = 373;
+inline constexpr std::int64_t height = 374;
+inline constexpr std::int64_t hide_delay = 375;
+inline constexpr std::int64_t hide_prompt_on_leave = 376;
+inline constexpr std::int64_t hides_if_empty = 377;
+inline constexpr std::int64_t horizontal_alignment = 378;
+inline constexpr std::int64_t horizontal_anchor_ratio = 379;
+inline constexpr std::int64_t horizontal_children_alignment = 380;
+inline constexpr std::int64_t horizontal_content_alignment = 381;
+inline constexpr std::int64_t horizontal_offset = 382;
+inline constexpr std::int64_t horizontal_orientation_padding = 383;
+inline constexpr std::int64_t horizontal_scroll_bar_visibility = 384;
+inline constexpr std::int64_t horizontal_scroll_chain_mode = 385;
+inline constexpr std::int64_t horizontal_scroll_mode = 386;
+inline constexpr std::int64_t horizontal_scroll_rail_mode = 387;
+inline constexpr std::int64_t horizontal_spacing = 388;
+inline constexpr std::int64_t hot_key = 389;
+inline constexpr std::int64_t hot_key_manager_hot_key = 390;
+inline constexpr std::int64_t icon = 391;
+inline constexpr std::int64_t icon_element = 392;
+inline constexpr std::int64_t icon_source = 393;
+inline constexpr std::int64_t icon_template = 394;
+inline constexpr std::int64_t id = 395;
+inline constexpr std::int64_t ignore_thumb_drag = 396;
+inline constexpr std::int64_t ignored_input_kinds = 397;
+inline constexpr std::int64_t image = 398;
+inline constexpr std::int64_t image_source = 399;
+inline constexpr std::int64_t increase_button = 400;
+inline constexpr std::int64_t increment = 401;
+inline constexpr std::int64_t incremental_loading_threshold = 402;
+inline constexpr std::int64_t incremental_loading_trigger = 403;
+inline constexpr std::int64_t indeterminate_ending_offset = 404;
+inline constexpr std::int64_t indeterminate_starting_offset = 405;
+inline constexpr std::int64_t indicator_template = 406;
+inline constexpr std::int64_t info_badge = 407;
+inline constexpr std::int64_t info_badge_corner_radius = 408;
+inline constexpr std::int64_t info_bar_panel_horizontal_orientation_margin = 409;
+inline constexpr std::int64_t info_bar_panel_vertical_orientation_margin = 410;
+inline constexpr std::int64_t inherits_transform = 411;
+inline constexpr std::int64_t initial_set_value = 412;
+inline constexpr std::int64_t initials = 413;
+inline constexpr std::int64_t inline_text_decorations = 414;
+inline constexpr std::int64_t inlines = 415;
+inline constexpr std::int64_t inner_left_content = 416;
+inline constexpr std::int64_t inner_right_content = 417;
+inline constexpr std::int64_t input_gesture = 418;
+inline constexpr std::int64_t input_method_is_input_method_enabled = 419;
+inline constexpr std::int64_t input_scope = 420;
+inline constexpr std::int64_t interaction_ratio = 421;
+inline constexpr std::int64_t interval = 422;
+inline constexpr std::int64_t is_active = 423;
+inline constexpr std::int64_t is_add_tab_button_visible = 424;
+inline constexpr std::int64_t is_back_button_effectively_visible = 425;
+inline constexpr std::int64_t is_back_button_enabled = 426;
+inline constexpr std::int64_t is_back_button_visible = 427;
+inline constexpr std::int64_t is_back_enabled = 428;
+inline constexpr std::int64_t is_bold = 429;
+inline constexpr std::int64_t is_cancel = 430;
+inline constexpr std::int64_t is_checked = 431;
+inline constexpr std::int64_t is_child_selected = 432;
+inline constexpr std::int64_t is_clear_enabled = 433;
+inline constexpr std::int64_t is_closable = 434;
+inline constexpr std::int64_t is_closed = 435;
+inline constexpr std::int64_t is_closing = 436;
+inline constexpr std::int64_t is_compact = 437;
+inline constexpr std::int64_t is_default = 438;
+inline constexpr std::int64_t is_direction_reversed = 439;
+inline constexpr std::int64_t is_drop_down_open = 440;
+inline constexpr std::int64_t is_dynamic_overflow_enabled = 441;
+inline constexpr std::int64_t is_editable = 442;
+inline constexpr std::int64_t is_editing = 443;
+inline constexpr std::int64_t is_effectively_enabled = 444;
+inline constexpr std::int64_t is_enabled = 445;
+inline constexpr std::int64_t is_expandable = 446;
+inline constexpr std::int64_t is_expanded = 447;
+inline constexpr std::int64_t is_extended_into_window_decorations = 448;
+inline constexpr std::int64_t is_filled = 449;
+inline constexpr std::int64_t is_focused = 450;
+inline constexpr std::int64_t is_gesture_enabled = 451;
+inline constexpr std::int64_t is_group = 452;
+inline constexpr std::int64_t is_group_label_visible = 453;
+inline constexpr std::int64_t is_header_items_carousel_enabled = 454;
+inline constexpr std::int64_t is_hit_test_visible = 455;
+inline constexpr std::int64_t is_icon_visible = 456;
+inline constexpr std::int64_t is_in_navigation_page = 457;
+inline constexpr std::int64_t is_in_overflow = 458;
+inline constexpr std::int64_t is_inactive_selection_highlight_enabled = 459;
+inline constexpr std::int64_t is_indeterminate = 460;
+inline constexpr std::int64_t is_interacting_for_refresh = 461;
+inline constexpr std::int64_t is_italic = 462;
+inline constexpr std::int64_t is_item_click_enabled = 463;
+inline constexpr std::int64_t is_keyboard_focus_within = 464;
+inline constexpr std::int64_t is_keyboard_navigation_enabled = 465;
+inline constexpr std::int64_t is_large_arc = 466;
+inline constexpr std::int64_t is_light_dismiss_enabled = 467;
+inline constexpr std::int64_t is_locked = 468;
+inline constexpr std::int64_t is_mouse_enabled = 469;
+inline constexpr std::int64_t is_multi_select_check_box_enabled = 470;
+inline constexpr std::int64_t is_navigating = 471;
+inline constexpr std::int64_t is_navigation_stack_enabled = 472;
+inline constexpr std::int64_t is_next_button_visible = 473;
+inline constexpr std::int64_t is_open = 474;
+inline constexpr std::int64_t is_out_of_scope_enabled = 475;
+inline constexpr std::int64_t is_overflow_button_visible = 476;
+inline constexpr std::int64_t is_pane_open = 477;
+inline constexpr std::int64_t is_pane_toggle_button_visible = 478;
+inline constexpr std::int64_t is_pane_visible = 479;
+inline constexpr std::int64_t is_pointer_over = 480;
+inline constexpr std::int64_t is_pressed = 481;
+inline constexpr std::int64_t is_previous_button_visible = 482;
+inline constexpr std::int64_t is_primary_button_enabled = 483;
+inline constexpr std::int64_t is_read_only = 484;
+inline constexpr std::int64_t is_scroll_inertia_enabled = 485;
+inline constexpr std::int64_t is_secondary_button_enabled = 486;
+inline constexpr std::int64_t is_selected = 487;
+inline constexpr std::int64_t is_settings_visible = 488;
+inline constexpr std::int64_t is_snap_to_tick_enabled = 489;
+inline constexpr std::int64_t is_source_grouped = 490;
+inline constexpr std::int64_t is_spell_check_enabled = 491;
+inline constexpr std::int64_t is_sticky = 492;
+inline constexpr std::int64_t is_stroked = 493;
+inline constexpr std::int64_t is_sub_menu_open = 494;
+inline constexpr std::int64_t is_suggestion_list_open = 495;
+inline constexpr std::int64_t is_swipe_enabled = 496;
+inline constexpr std::int64_t is_swiping = 497;
+inline constexpr std::int64_t is_tab_stop = 498;
+inline constexpr std::int64_t is_text_completion_enabled = 499;
+inline constexpr std::int64_t is_text_prediction_enabled = 500;
+inline constexpr std::int64_t is_text_search_enabled = 501;
+inline constexpr std::int64_t is_text_selection_enabled = 502;
+inline constexpr std::int64_t is_text_trimmed = 503;
+inline constexpr std::int64_t is_three_state = 504;
+inline constexpr std::int64_t is_today_highlighted = 505;
+inline constexpr std::int64_t is_transition_reversed = 506;
+inline constexpr std::int64_t is_underlined = 507;
+inline constexpr std::int64_t is_undo_enabled = 508;
+inline constexpr std::int64_t is_using_overlay_layer = 509;
+inline constexpr std::int64_t is_visible = 510;
+inline constexpr std::int64_t is_visited = 511;
+inline constexpr std::int64_t is_week_number_visible = 512;
+inline constexpr std::int64_t is_wrap_enabled = 513;
+inline constexpr std::int64_t is_zoom_out_button_enabled = 514;
+inline constexpr std::int64_t is_zoomed_in_view_active = 515;
+inline constexpr std::int64_t italic_state = 516;
+inline constexpr std::int64_t item_container_theme = 517;
+inline constexpr std::int64_t item_count = 518;
+inline constexpr std::int64_t item_count_text = 519;
+inline constexpr std::int64_t item_filter = 520;
+inline constexpr std::int64_t item_format = 521;
+inline constexpr std::int64_t item_height = 522;
+inline constexpr std::int64_t item_info = 523;
+inline constexpr std::int64_t item_selector = 524;
+inline constexpr std::int64_t item_spacing = 525;
+inline constexpr std::int64_t item_template = 526;
+inline constexpr std::int64_t item_template_selector = 527;
+inline constexpr std::int64_t item_width = 528;
+inline constexpr std::int64_t item_width_bottom = 529;
+inline constexpr std::int64_t item_width_collapsed = 530;
+inline constexpr std::int64_t item_width_right = 531;
+inline constexpr std::int64_t items_alignment = 532;
+inline constexpr std::int64_t items_panel = 533;
+inline constexpr std::int64_t items_path = 534;
+inline constexpr std::int64_t items_source = 535;
+inline constexpr std::int64_t items_stretch = 536;
+inline constexpr std::int64_t items_updating_scroll_mode = 537;
+inline constexpr std::int64_t justify_content = 538;
+inline constexpr std::int64_t key = 539;
+inline constexpr std::int64_t key_spline = 540;
+inline constexpr std::int64_t key_text = 541;
+inline constexpr std::int64_t key_time = 542;
+inline constexpr std::int64_t keyboard_increment = 543;
+inline constexpr std::int64_t keyboard_navigation_is_tab_stop = 544;
+inline constexpr std::int64_t keyboard_navigation_tab_index = 545;
+inline constexpr std::int64_t keyboard_navigation_tab_navigation = 546;
+inline constexpr std::int64_t keyboard_navigation_tab_once_active_element = 547;
+inline constexpr std::int64_t kind = 548;
+inline constexpr std::int64_t knob_transitions = 549;
+inline constexpr std::int64_t label = 550;
+inline constexpr std::int64_t label_position = 551;
+inline constexpr std::int64_t label_template = 552;
+inline constexpr std::int64_t labels = 553;
+inline constexpr std::int64_t language = 554;
+inline constexpr std::int64_t large_change = 555;
+inline constexpr std::int64_t large_display_picture = 556;
+inline constexpr std::int64_t last_button_command = 557;
+inline constexpr std::int64_t last_button_style = 558;
+inline constexpr std::int64_t last_button_visibility = 559;
+inline constexpr std::int64_t last_child_fill = 560;
+inline constexpr std::int64_t last_name = 561;
+inline constexpr std::int64_t layout_transform = 562;
+inline constexpr std::int64_t left_header = 563;
+inline constexpr std::int64_t left_header_template = 564;
+inline constexpr std::int64_t left_indent = 565;
+inline constexpr std::int64_t left_items = 566;
+inline constexpr std::int64_t left_pane_visibility = 567;
+inline constexpr std::int64_t letter_spacing = 568;
+inline constexpr std::int64_t level = 569;
+inline constexpr std::int64_t line_cap = 570;
+inline constexpr std::int64_t line_height = 571;
+inline constexpr std::int64_t line_join = 572;
+inline constexpr std::int64_t line_spacing = 573;
+inline constexpr std::int64_t line_spacing_rule = 574;
+inline constexpr std::int64_t line_stacking_strategy = 575;
+inline constexpr std::int64_t list_alignment = 576;
+inline constexpr std::int64_t list_level_index = 577;
+inline constexpr std::int64_t list_start = 578;
+inline constexpr std::int64_t list_style = 579;
+inline constexpr std::int64_t list_tab = 580;
+inline constexpr std::int64_t list_type = 581;
+inline constexpr std::int64_t location = 582;
+inline constexpr std::int64_t mac_os_properties_is_template_icon = 583;
+inline constexpr std::int64_t margin = 584;
+inline constexpr std::int64_t mask = 585;
+inline constexpr std::int64_t mask_completed = 586;
+inline constexpr std::int64_t mask_full = 587;
+inline constexpr std::int64_t material = 588;
+inline constexpr std::int64_t material_opacity = 589;
+inline constexpr std::int64_t matrix = 590;
+inline constexpr std::int64_t max_columns = 591;
+inline constexpr std::int64_t max_drop_down_height = 592;
+inline constexpr std::int64_t max_height = 593;
+inline constexpr std::int64_t max_items = 594;
+inline constexpr std::int64_t max_length = 595;
+inline constexpr std::int64_t max_lines = 596;
+inline constexpr std::int64_t max_rating = 597;
+inline constexpr std::int64_t max_side_length = 598;
+inline constexpr std::int64_t max_suggestion_list_height = 599;
+inline constexpr std::int64_t max_visible_pips = 600;
+inline constexpr std::int64_t max_width = 601;
+inline constexpr std::int64_t max_year = 602;
+inline constexpr std::int64_t max_zoom_factor = 603;
+inline constexpr std::int64_t maximum = 604;
+inline constexpr std::int64_t maximum_rows_or_columns = 605;
+inline constexpr std::int64_t menu = 606;
+inline constexpr std::int64_t menu_item_container_style = 607;
+inline constexpr std::int64_t menu_item_template = 608;
+inline constexpr std::int64_t menu_item_template_selector = 609;
+inline constexpr std::int64_t menu_items = 610;
+inline constexpr std::int64_t menu_items_source = 611;
+inline constexpr std::int64_t message = 612;
+inline constexpr std::int64_t min_height = 613;
+inline constexpr std::int64_t min_lines = 614;
+inline constexpr std::int64_t min_width = 615;
+inline constexpr std::int64_t min_window_height = 616;
+inline constexpr std::int64_t min_window_width = 617;
+inline constexpr std::int64_t min_year = 618;
+inline constexpr std::int64_t min_zoom_factor = 619;
+inline constexpr std::int64_t minimum = 620;
+inline constexpr std::int64_t minimum_populate_delay = 621;
+inline constexpr std::int64_t minimum_prefix_length = 622;
+inline constexpr std::int64_t minute_increment = 623;
+inline constexpr std::int64_t mirrored_when_right_to_left = 624;
+inline constexpr std::int64_t miter_limit = 625;
+inline constexpr std::int64_t modal_transition = 626;
+inline constexpr std::int64_t mode = 627;
+inline constexpr std::int64_t modifiers = 628;
+inline constexpr std::int64_t month_format = 629;
+inline constexpr std::int64_t month_visible = 630;
+inline constexpr std::int64_t name = 631;
+inline constexpr std::int64_t name_scope_name_scope = 632;
+inline constexpr std::int64_t name_value = 633;
+inline constexpr std::int64_t native_dock_menu = 634;
+inline constexpr std::int64_t native_menu_info_is_native_menu_exported = 635;
+inline constexpr std::int64_t native_menu_info_menu = 636;
+inline constexpr std::int64_t navigate_uri = 637;
+inline constexpr std::int64_t navigation = 638;
+inline constexpr std::int64_t navigation_cache_mode = 639;
+inline constexpr std::int64_t navigation_page_back_button_content = 640;
+inline constexpr std::int64_t navigation_page_bar_height_override = 641;
+inline constexpr std::int64_t navigation_page_bar_layout_behavior = 642;
+inline constexpr std::int64_t navigation_page_bottom_command_bar = 643;
+inline constexpr std::int64_t navigation_page_has_back_button = 644;
+inline constexpr std::int64_t navigation_page_has_navigation_bar = 645;
+inline constexpr std::int64_t navigation_page_is_back_button_enabled = 646;
+inline constexpr std::int64_t navigation_page_top_command_bar = 647;
+inline constexpr std::int64_t new_line = 648;
+inline constexpr std::int64_t next_button_command = 649;
+inline constexpr std::int64_t next_button_style = 650;
+inline constexpr std::int64_t next_button_theme = 651;
+inline constexpr std::int64_t next_button_visibility = 652;
+inline constexpr std::int64_t notification_card_close_on_click = 653;
+inline constexpr std::int64_t notification_type = 654;
+inline constexpr std::int64_t number_format = 655;
+inline constexpr std::int64_t number_formatter = 656;
+inline constexpr std::int64_t number_of_pages = 657;
+inline constexpr std::int64_t number_panel_items = 658;
+inline constexpr std::int64_t numeric_up_down_text_alignment = 659;
+inline constexpr std::int64_t off = 660;
+inline constexpr std::int64_t off_content_template = 661;
+inline constexpr std::int64_t off_screen_margin = 662;
+inline constexpr std::int64_t offset = 663;
+inline constexpr std::int64_t offset_x = 664;
+inline constexpr std::int64_t offset_y = 665;
+inline constexpr std::int64_t on = 666;
+inline constexpr std::int64_t on_content_template = 667;
+inline constexpr std::int64_t opacity = 668;
+inline constexpr std::int64_t opacity_mask = 669;
+inline constexpr std::int64_t open_pane_length = 670;
+inline constexpr std::int64_t orientation = 671;
+inline constexpr std::int64_t oscillations = 672;
+inline constexpr std::int64_t overflow_button_visibility = 673;
+inline constexpr std::int64_t overflow_content_target = 674;
+inline constexpr std::int64_t overlay_dismiss_event_pass_through = 675;
+inline constexpr std::int64_t overlay_input_pass_through_element = 676;
+inline constexpr std::int64_t owner = 677;
+inline constexpr std::int64_t padding = 678;
+inline constexpr std::int64_t page = 679;
+inline constexpr std::int64_t page_template = 680;
+inline constexpr std::int64_t page_transition = 681;
+inline constexpr std::int64_t pager_input_command = 682;
+inline constexpr std::int64_t pages = 683;
+inline constexpr std::int64_t pane = 684;
+inline constexpr std::int64_t pane_background = 685;
+inline constexpr std::int64_t pane_column_grid_length = 686;
+inline constexpr std::int64_t pane_custom_content = 687;
+inline constexpr std::int64_t pane_display_mode = 688;
+inline constexpr std::int64_t pane_footer = 689;
+inline constexpr std::int64_t pane_header = 690;
+inline constexpr std::int64_t pane_placement = 691;
+inline constexpr std::int64_t pane_row_grid_length = 692;
+inline constexpr std::int64_t pane_template = 693;
+inline constexpr std::int64_t pane_title = 694;
+inline constexpr std::int64_t pane_toggle_button_style = 695;
+inline constexpr std::int64_t pane_toggle_button_visibility = 696;
+inline constexpr std::int64_t pane_toggle_button_width = 697;
+inline constexpr std::int64_t panel_type = 698;
+inline constexpr std::int64_t parent = 699;
+inline constexpr std::int64_t parsing_number_style = 700;
+inline constexpr std::int64_t password_char = 701;
+inline constexpr std::int64_t pen = 702;
+inline constexpr std::int64_t percentage = 703;
+inline constexpr std::int64_t pips = 704;
+inline constexpr std::int64_t pivot_slide_in_animation_group = 705;
+inline constexpr std::int64_t placeholder_foreground = 706;
+inline constexpr std::int64_t placeholder_glyph = 707;
+inline constexpr std::int64_t placeholder_image = 708;
+inline constexpr std::int64_t placeholder_text = 709;
+inline constexpr std::int64_t placeholder_value = 710;
+inline constexpr std::int64_t placement = 711;
+inline constexpr std::int64_t placement_anchor = 712;
+inline constexpr std::int64_t placement_constraint_adjustment = 713;
+inline constexpr std::int64_t placement_gravity = 714;
+inline constexpr std::int64_t placement_rect = 715;
+inline constexpr std::int64_t placement_target = 716;
+inline constexpr std::int64_t platform_dialog_destructive_button = 717;
+inline constexpr std::int64_t platform_dialog_use_system_dialog = 718;
+inline constexpr std::int64_t platform_feedback_feedback_type = 719;
+inline constexpr std::int64_t platform_transparency_compensation_level = 720;
+inline constexpr std::int64_t point = 721;
+inline constexpr std::int64_t point1 = 722;
+inline constexpr std::int64_t point2 = 723;
+inline constexpr std::int64_t point3 = 724;
+inline constexpr std::int64_t pointer_over_glyph = 725;
+inline constexpr std::int64_t pointer_over_image = 726;
+inline constexpr std::int64_t pointer_over_placeholder_glyph = 727;
+inline constexpr std::int64_t pointer_over_placeholder_image = 728;
+inline constexpr std::int64_t points = 729;
+inline constexpr std::int64_t popup_takes_focus_from_native_control = 730;
+inline constexpr std::int64_t position = 731;
+inline constexpr std::int64_t power = 732;
+inline constexpr std::int64_t preedit_text = 733;
+inline constexpr std::int64_t preedit_text_cursor_position = 734;
+inline constexpr std::int64_t prefer_small_image = 735;
+inline constexpr std::int64_t prefix_text = 736;
+inline constexpr std::int64_t preview_content = 737;
+inline constexpr std::int64_t previous_button_command = 738;
+inline constexpr std::int64_t previous_button_style = 739;
+inline constexpr std::int64_t previous_button_theme = 740;
+inline constexpr std::int64_t previous_button_visibility = 741;
+inline constexpr std::int64_t primary_button_command = 742;
+inline constexpr std::int64_t primary_button_command_parameter = 743;
+inline constexpr std::int64_t primary_button_text = 744;
+inline constexpr std::int64_t primary_commands = 745;
+inline constexpr std::int64_t profile_picture = 746;
+inline constexpr std::int64_t progress = 747;
+inline constexpr std::int64_t progress_text_format = 748;
+inline constexpr std::int64_t prompt_char = 749;
+inline constexpr std::int64_t property = 750;
+inline constexpr std::int64_t pull_direction = 751;
+inline constexpr std::int64_t query_icon = 752;
+inline constexpr std::int64_t radius = 753;
+inline constexpr std::int64_t radius_x = 754;
+inline constexpr std::int64_t radius_y = 755;
+inline constexpr std::int64_t recognizes_access_key = 756;
+inline constexpr std::int64_t rect = 757;
+inline constexpr std::int64_t refresh_visualizer_size = 758;
+inline constexpr std::int64_t refresh_visualizer_state = 759;
+inline constexpr std::int64_t relative_panel_above = 760;
+inline constexpr std::int64_t relative_panel_align_bottom_with = 761;
+inline constexpr std::int64_t relative_panel_align_bottom_with_panel = 762;
+inline constexpr std::int64_t relative_panel_align_horizontal_center_with = 763;
+inline constexpr std::int64_t relative_panel_align_horizontal_center_with_panel = 764;
+inline constexpr std::int64_t relative_panel_align_left_with = 765;
+inline constexpr std::int64_t relative_panel_align_left_with_panel = 766;
+inline constexpr std::int64_t relative_panel_align_right_with = 767;
+inline constexpr std::int64_t relative_panel_align_right_with_panel = 768;
+inline constexpr std::int64_t relative_panel_align_top_with = 769;
+inline constexpr std::int64_t relative_panel_align_top_with_panel = 770;
+inline constexpr std::int64_t relative_panel_align_vertical_center_with = 771;
+inline constexpr std::int64_t relative_panel_align_vertical_center_with_panel = 772;
+inline constexpr std::int64_t relative_panel_below = 773;
+inline constexpr std::int64_t relative_panel_left_of = 774;
+inline constexpr std::int64_t relative_panel_right_of = 775;
+inline constexpr std::int64_t relative_transform = 776;
+inline constexpr std::int64_t render_at_scale = 777;
+inline constexpr std::int64_t render_transform = 778;
+inline constexpr std::int64_t render_transform_origin = 779;
+inline constexpr std::int64_t reorder_mode = 780;
+inline constexpr std::int64_t repeat_behavior = 781;
+inline constexpr std::int64_t requested_theme_variant = 782;
+inline constexpr std::int64_t reserved_space = 783;
+inline constexpr std::int64_t reset_on_prompt = 784;
+inline constexpr std::int64_t reset_on_space = 785;
+inline constexpr std::int64_t resize_behavior = 786;
+inline constexpr std::int64_t resize_direction = 787;
+inline constexpr std::int64_t reveal_brush_is_container = 788;
+inline constexpr std::int64_t reveal_brush_state = 789;
+inline constexpr std::int64_t reveal_password = 790;
+inline constexpr std::int64_t reverse_order = 791;
+inline constexpr std::int64_t rich_document = 792;
+inline constexpr std::int64_t right_header = 793;
+inline constexpr std::int64_t right_header_template = 794;
+inline constexpr std::int64_t right_indent = 795;
+inline constexpr std::int64_t right_items = 796;
+inline constexpr std::int64_t rotation_angle = 797;
+inline constexpr std::int64_t row_background = 798;
+inline constexpr std::int64_t row_spacing = 799;
+inline constexpr std::int64_t rows = 800;
+inline constexpr std::int64_t safe_area_padding = 801;
+inline constexpr std::int64_t scale_x = 802;
+inline constexpr std::int64_t scale_y = 803;
+inline constexpr std::int64_t scroll = 804;
+inline constexpr std::int64_t scroll_bar_maximum = 805;
+inline constexpr std::int64_t scroll_content_presenter_horizontal_snap_points_alignment = 806;
+inline constexpr std::int64_t scroll_content_presenter_horizontal_snap_points_type = 807;
+inline constexpr std::int64_t scroll_content_presenter_is_scroll_chaining_enabled = 808;
+inline constexpr std::int64_t scroll_content_presenter_vertical_snap_points_alignment = 809;
+inline constexpr std::int64_t scroll_content_presenter_vertical_snap_points_type = 810;
+inline constexpr std::int64_t scroll_start_distance = 811;
+inline constexpr std::int64_t scroll_viewer_allow_auto_hide = 812;
+inline constexpr std::int64_t scroll_viewer_bring_into_view_on_focus_change = 813;
+inline constexpr std::int64_t scroll_viewer_horizontal_scroll_bar_visibility = 814;
+inline constexpr std::int64_t scroll_viewer_horizontal_snap_points_alignment = 815;
+inline constexpr std::int64_t scroll_viewer_horizontal_snap_points_type = 816;
+inline constexpr std::int64_t scroll_viewer_is_deferred_scrolling_enabled = 817;
+inline constexpr std::int64_t scroll_viewer_is_scroll_chaining_enabled = 818;
+inline constexpr std::int64_t scroll_viewer_is_scroll_inertia_enabled = 819;
+inline constexpr std::int64_t scroll_viewer_vertical_scroll_bar_visibility = 820;
+inline constexpr std::int64_t scroll_viewer_vertical_snap_points_alignment = 821;
+inline constexpr std::int64_t scroll_viewer_vertical_snap_points_type = 822;
+inline constexpr std::int64_t search_text = 823;
+inline constexpr std::int64_t second_increment = 824;
+inline constexpr std::int64_t secondary_button_command = 825;
+inline constexpr std::int64_t secondary_button_command_parameter = 826;
+inline constexpr std::int64_t secondary_button_text = 827;
+inline constexpr std::int64_t secondary_commands = 828;
+inline constexpr std::int64_t segments = 829;
+inline constexpr std::int64_t selected_content = 830;
+inline constexpr std::int64_t selected_content_template = 831;
+inline constexpr std::int64_t selected_date = 832;
+inline constexpr std::int64_t selected_date_format = 833;
+inline constexpr std::int64_t selected_index = 834;
+inline constexpr std::int64_t selected_item = 835;
+inline constexpr std::int64_t selected_items = 836;
+inline constexpr std::int64_t selected_page = 837;
+inline constexpr std::int64_t selected_page_index = 838;
+inline constexpr std::int64_t selected_text = 839;
+inline constexpr std::int64_t selected_time = 840;
+inline constexpr std::int64_t selected_value = 841;
+inline constexpr std::int64_t selected_value_binding = 842;
+inline constexpr std::int64_t selecting_items_control_is_selected = 843;
+inline constexpr std::int64_t selection = 844;
+inline constexpr std::int64_t selection_box_item = 845;
+inline constexpr std::int64_t selection_box_item_template = 846;
+inline constexpr std::int64_t selection_brush = 847;
+inline constexpr std::int64_t selection_end = 848;
+inline constexpr std::int64_t selection_follows_focus = 849;
+inline constexpr std::int64_t selection_foreground_brush = 850;
+inline constexpr std::int64_t selection_highlight_color = 851;
+inline constexpr std::int64_t selection_highlight_color_when_not_focused = 852;
+inline constexpr std::int64_t selection_mode = 853;
+inline constexpr std::int64_t selection_start = 854;
+inline constexpr std::int64_t selects_on_invoked = 855;
+inline constexpr std::int64_t settings_item = 856;
+inline constexpr std::int64_t severity = 857;
+inline constexpr std::int64_t shadow = 858;
+inline constexpr std::int64_t shadow_depth = 859;
+inline constexpr std::int64_t shadow_thickness = 860;
+inline constexpr std::int64_t should_loop = 861;
+inline constexpr std::int64_t should_use_overlay_layer = 862;
+inline constexpr std::int64_t show_activated = 863;
+inline constexpr std::int64_t show_button_spinner = 864;
+inline constexpr std::int64_t show_delay = 865;
+inline constexpr std::int64_t show_error = 866;
+inline constexpr std::int64_t show_grid_lines = 867;
+inline constexpr std::int64_t show_in_taskbar = 868;
+inline constexpr std::int64_t show_mode = 869;
+inline constexpr std::int64_t show_paused = 870;
+inline constexpr std::int64_t show_progress_text = 871;
+inline constexpr std::int64_t show_selection_highlight = 872;
+inline constexpr std::int64_t shows_preview = 873;
+inline constexpr std::int64_t shows_scrolling_placeholders = 874;
+inline constexpr std::int64_t single_selection_follows_focus = 875;
+inline constexpr std::int64_t size = 876;
+inline constexpr std::int64_t size_to_content = 877;
+inline constexpr std::int64_t small_change = 878;
+inline constexpr std::int64_t small_display_picture = 879;
+inline constexpr std::int64_t smaller_pane_toggle_button_width = 880;
+inline constexpr std::int64_t snaps_to = 881;
+inline constexpr std::int64_t snaps_to_device_pixels = 882;
+inline constexpr std::int64_t sort_cycle = 883;
+inline constexpr std::int64_t sort_direction = 884;
+inline constexpr std::int64_t sort_member_path = 885;
+inline constexpr std::int64_t source = 886;
+inline constexpr std::int64_t source_display_picture = 887;
+inline constexpr std::int64_t source_page_type = 888;
+inline constexpr std::int64_t source_rect = 889;
+inline constexpr std::int64_t spacing = 890;
+inline constexpr std::int64_t speed_ratio = 891;
+inline constexpr std::int64_t spin_button_placement_mode = 892;
+inline constexpr std::int64_t spread_method = 893;
+inline constexpr std::int64_t springiness = 894;
+inline constexpr std::int64_t start_angle = 895;
+inline constexpr std::int64_t start_point = 896;
+inline constexpr std::int64_t state = 897;
+inline constexpr std::int64_t stays_open_on_click = 898;
+inline constexpr std::int64_t step_frequency = 899;
+inline constexpr std::int64_t storyboard_target_name = 900;
+inline constexpr std::int64_t storyboard_target_property = 901;
+inline constexpr std::int64_t stretch = 902;
+inline constexpr std::int64_t stretch_direction = 903;
+inline constexpr std::int64_t stroke = 904;
+inline constexpr std::int64_t stroke_dash_array = 905;
+inline constexpr std::int64_t stroke_dash_offset = 906;
+inline constexpr std::int64_t stroke_join = 907;
+inline constexpr std::int64_t stroke_line_cap = 908;
+inline constexpr std::int64_t stroke_miter_limit = 909;
+inline constexpr std::int64_t stroke_offset = 910;
+inline constexpr std::int64_t stroke_offset_unit = 911;
+inline constexpr std::int64_t stroke_thickness = 912;
+inline constexpr std::int64_t stroke_thickness_unit = 913;
+inline constexpr std::int64_t subtitle = 914;
+inline constexpr std::int64_t suffix_text = 915;
+inline constexpr std::int64_t sweep_angle = 916;
+inline constexpr std::int64_t sweep_direction = 917;
+inline constexpr std::int64_t symbol = 918;
+inline constexpr std::int64_t system_backdrop = 919;
+inline constexpr std::int64_t tab_geometry = 920;
+inline constexpr std::int64_t tab_index = 921;
+inline constexpr std::int64_t tab_item_template = 922;
+inline constexpr std::int64_t tab_items = 923;
+inline constexpr std::int64_t tab_items_source = 924;
+inline constexpr std::int64_t tab_placement = 925;
+inline constexpr std::int64_t tab_stops = 926;
+inline constexpr std::int64_t tab_strip_footer = 927;
+inline constexpr std::int64_t tab_strip_footer_template = 928;
+inline constexpr std::int64_t tab_strip_header = 929;
+inline constexpr std::int64_t tab_strip_header_template = 930;
+inline constexpr std::int64_t tab_strip_placement = 931;
+inline constexpr std::int64_t tab_view_template_settings = 932;
+inline constexpr std::int64_t tab_width_mode = 933;
+inline constexpr std::int64_t tabbed_page_is_tab_enabled = 934;
+inline constexpr std::int64_t table_view = 935;
+inline constexpr std::int64_t tag = 936;
+inline constexpr std::int64_t target = 937;
+inline constexpr std::int64_t target_name = 938;
+inline constexpr std::int64_t target_theme = 939;
+inline constexpr std::int64_t template_ = 940;
+inline constexpr std::int64_t template_settings = 941;
+inline constexpr std::int64_t templated_control_is_template_focus_target = 942;
+inline constexpr std::int64_t templated_parent = 943;
+inline constexpr std::int64_t text = 944;
+inline constexpr std::int64_t text_alignment = 945;
+inline constexpr std::int64_t text_block_baseline_offset = 946;
+inline constexpr std::int64_t text_block_layout_rounding_placement = 947;
+inline constexpr std::int64_t text_block_line_height = 948;
+inline constexpr std::int64_t text_block_line_spacing = 949;
+inline constexpr std::int64_t text_block_max_lines = 950;
+inline constexpr std::int64_t text_block_text_alignment = 951;
+inline constexpr std::int64_t text_block_text_line_bounds = 952;
+inline constexpr std::int64_t text_block_text_trimming = 953;
+inline constexpr std::int64_t text_block_text_wrapping = 954;
+inline constexpr std::int64_t text_box_line_height = 955;
+inline constexpr std::int64_t text_box_text_alignment = 956;
+inline constexpr std::int64_t text_box_text_wrapping = 957;
+inline constexpr std::int64_t text_converter = 958;
+inline constexpr std::int64_t text_decorations = 959;
+inline constexpr std::int64_t text_element_font_family = 960;
+inline constexpr std::int64_t text_element_font_features = 961;
+inline constexpr std::int64_t text_element_font_size = 962;
+inline constexpr std::int64_t text_element_font_stretch = 963;
+inline constexpr std::int64_t text_element_font_style = 964;
+inline constexpr std::int64_t text_element_font_weight = 965;
+inline constexpr std::int64_t text_element_foreground = 966;
+inline constexpr std::int64_t text_element_language = 967;
+inline constexpr std::int64_t text_element_letter_spacing = 968;
+inline constexpr std::int64_t text_filter = 969;
+inline constexpr std::int64_t text_indent = 970;
+inline constexpr std::int64_t text_input_options_auto_capitalization = 971;
+inline constexpr std::int64_t text_input_options_content_type = 972;
+inline constexpr std::int64_t text_input_options_input_scope_names = 973;
+inline constexpr std::int64_t text_input_options_is_sensitive = 974;
+inline constexpr std::int64_t text_input_options_locale_hints = 975;
+inline constexpr std::int64_t text_input_options_lowercase = 976;
+inline constexpr std::int64_t text_input_options_multiline = 977;
+inline constexpr std::int64_t text_input_options_return_key_type = 978;
+inline constexpr std::int64_t text_input_options_show_suggestions = 979;
+inline constexpr std::int64_t text_input_options_uppercase = 980;
+inline constexpr std::int64_t text_line_bounds = 981;
+inline constexpr std::int64_t text_member_path = 982;
+inline constexpr std::int64_t text_paragraph_styles = 983;
+inline constexpr std::int64_t text_presenter_letter_spacing = 984;
+inline constexpr std::int64_t text_presenter_line_height = 985;
+inline constexpr std::int64_t text_presenter_text_alignment = 986;
+inline constexpr std::int64_t text_presenter_text_wrapping = 987;
+inline constexpr std::int64_t text_search_text = 988;
+inline constexpr std::int64_t text_search_text_binding = 989;
+inline constexpr std::int64_t text_selector = 990;
+inline constexpr std::int64_t text_style_overrides = 991;
+inline constexpr std::int64_t text_trimming = 992;
+inline constexpr std::int64_t text_wrapping = 993;
+inline constexpr std::int64_t theme = 994;
+inline constexpr std::int64_t thickness = 995;
+inline constexpr std::int64_t threshold = 996;
+inline constexpr std::int64_t thumb = 997;
+inline constexpr std::int64_t thumbnail = 998;
+inline constexpr std::int64_t tick_frequency = 999;
+inline constexpr std::int64_t tick_placement = 1000;
+inline constexpr std::int64_t ticks = 1001;
+inline constexpr std::int64_t tile_mode = 1002;
+inline constexpr std::int64_t time = 1003;
+inline constexpr std::int64_t tint_color = 1004;
+inline constexpr std::int64_t tint_luminosity_opacity = 1005;
+inline constexpr std::int64_t tint_opacity = 1006;
+inline constexpr std::int64_t tint_transition_duration = 1007;
+inline constexpr std::int64_t title = 1008;
+inline constexpr std::int64_t title_bar_is_drag_region = 1009;
+inline constexpr std::int64_t title_bar_height = 1010;
+inline constexpr std::int64_t title_template = 1011;
+inline constexpr std::int64_t to = 1012;
+inline constexpr std::int64_t toggle_type = 1013;
+inline constexpr std::int64_t tool_tip = 1014;
+inline constexpr std::int64_t tool_tip_between_show_delay = 1015;
+inline constexpr std::int64_t tool_tip_custom_popup_placement_callback = 1016;
+inline constexpr std::int64_t tool_tip_horizontal_offset = 1017;
+inline constexpr std::int64_t tool_tip_is_open = 1018;
+inline constexpr std::int64_t tool_tip_keyboard_accelerator_placement_mode = 1019;
+inline constexpr std::int64_t tool_tip_placement = 1020;
+inline constexpr std::int64_t tool_tip_service_enabled = 1021;
+inline constexpr std::int64_t tool_tip_should_use_overlay_layer = 1022;
+inline constexpr std::int64_t tool_tip_show_delay = 1023;
+inline constexpr std::int64_t tool_tip_show_on_disabled = 1024;
+inline constexpr std::int64_t tool_tip_tip = 1025;
+inline constexpr std::int64_t tool_tip_tool_tip = 1026;
+inline constexpr std::int64_t tool_tip_vertical_offset = 1027;
+inline constexpr std::int64_t tool_tip_text = 1028;
+inline constexpr std::int64_t top_command_bar = 1029;
+inline constexpr std::int64_t top_items = 1030;
+inline constexpr std::int64_t top_level_auto_safe_area_padding = 1031;
+inline constexpr std::int64_t top_level_system_bar_color = 1032;
+inline constexpr std::int64_t top_padding = 1033;
+inline constexpr std::int64_t top_pane_visibility = 1034;
+inline constexpr std::int64_t topmost = 1035;
+inline constexpr std::int64_t transform = 1036;
+inline constexpr std::int64_t transform_origin = 1037;
+inline constexpr std::int64_t transitions = 1038;
+inline constexpr std::int64_t translation = 1039;
+inline constexpr std::int64_t transparency_background_fallback = 1040;
+inline constexpr std::int64_t transparency_level_hint = 1041;
+inline constexpr std::int64_t tray_icon_icons = 1042;
+inline constexpr std::int64_t typography_annotation_alternates = 1043;
+inline constexpr std::int64_t typography_capital_spacing = 1044;
+inline constexpr std::int64_t typography_capitals = 1045;
+inline constexpr std::int64_t typography_case_sensitive_forms = 1046;
+inline constexpr std::int64_t typography_contextual_alternates = 1047;
+inline constexpr std::int64_t typography_contextual_ligatures = 1048;
+inline constexpr std::int64_t typography_contextual_swashes = 1049;
+inline constexpr std::int64_t typography_discretionary_ligatures = 1050;
+inline constexpr std::int64_t typography_east_asian_expert_forms = 1051;
+inline constexpr std::int64_t typography_east_asian_language = 1052;
+inline constexpr std::int64_t typography_east_asian_widths = 1053;
+inline constexpr std::int64_t typography_fraction = 1054;
+inline constexpr std::int64_t typography_historical_forms = 1055;
+inline constexpr std::int64_t typography_historical_ligatures = 1056;
+inline constexpr std::int64_t typography_kerning = 1057;
+inline constexpr std::int64_t typography_mathematical_greek = 1058;
+inline constexpr std::int64_t typography_numeral_alignment = 1059;
+inline constexpr std::int64_t typography_numeral_style = 1060;
+inline constexpr std::int64_t typography_slashed_zero = 1061;
+inline constexpr std::int64_t typography_standard_ligatures = 1062;
+inline constexpr std::int64_t typography_standard_swashes = 1063;
+inline constexpr std::int64_t typography_stylistic_alternates = 1064;
+inline constexpr std::int64_t typography_stylistic_set1 = 1065;
+inline constexpr std::int64_t typography_stylistic_set10 = 1066;
+inline constexpr std::int64_t typography_stylistic_set11 = 1067;
+inline constexpr std::int64_t typography_stylistic_set12 = 1068;
+inline constexpr std::int64_t typography_stylistic_set13 = 1069;
+inline constexpr std::int64_t typography_stylistic_set14 = 1070;
+inline constexpr std::int64_t typography_stylistic_set15 = 1071;
+inline constexpr std::int64_t typography_stylistic_set16 = 1072;
+inline constexpr std::int64_t typography_stylistic_set17 = 1073;
+inline constexpr std::int64_t typography_stylistic_set18 = 1074;
+inline constexpr std::int64_t typography_stylistic_set19 = 1075;
+inline constexpr std::int64_t typography_stylistic_set2 = 1076;
+inline constexpr std::int64_t typography_stylistic_set20 = 1077;
+inline constexpr std::int64_t typography_stylistic_set3 = 1078;
+inline constexpr std::int64_t typography_stylistic_set4 = 1079;
+inline constexpr std::int64_t typography_stylistic_set5 = 1080;
+inline constexpr std::int64_t typography_stylistic_set6 = 1081;
+inline constexpr std::int64_t typography_stylistic_set7 = 1082;
+inline constexpr std::int64_t typography_stylistic_set8 = 1083;
+inline constexpr std::int64_t typography_stylistic_set9 = 1084;
+inline constexpr std::int64_t typography_variants = 1085;
+inline constexpr std::int64_t underline_state = 1086;
+inline constexpr std::int64_t underline_style = 1087;
+inline constexpr std::int64_t undo_limit = 1088;
+inline constexpr std::int64_t unset_glyph = 1089;
+inline constexpr std::int64_t unset_image = 1090;
+inline constexpr std::int64_t update_text_on_select = 1091;
+inline constexpr std::int64_t use_floating_placeholder = 1092;
+inline constexpr std::int64_t use_layout_rounding = 1093;
+inline constexpr std::int64_t use_light_dismiss_overlay_mode = 1094;
+inline constexpr std::int64_t use_render_transform = 1095;
+inline constexpr std::int64_t use_seconds = 1096;
+inline constexpr std::int64_t use_win_ui_measure_rounding = 1097;
+inline constexpr std::int64_t valid_spin_direction = 1098;
+inline constexpr std::int64_t validation_mode = 1099;
+inline constexpr std::int64_t value = 1100;
+inline constexpr std::int64_t value_member_binding = 1101;
+inline constexpr std::int64_t variable_sized_wrap_grid_column_span = 1102;
+inline constexpr std::int64_t variable_sized_wrap_grid_row_span = 1103;
+inline constexpr std::int64_t vertical_alignment = 1104;
+inline constexpr std::int64_t vertical_anchor_ratio = 1105;
+inline constexpr std::int64_t vertical_children_alignment = 1106;
+inline constexpr std::int64_t vertical_content_alignment = 1107;
+inline constexpr std::int64_t vertical_offset = 1108;
+inline constexpr std::int64_t vertical_orientation_padding = 1109;
+inline constexpr std::int64_t vertical_scroll_bar_visibility = 1110;
+inline constexpr std::int64_t vertical_scroll_chain_mode = 1111;
+inline constexpr std::int64_t vertical_scroll_mode = 1112;
+inline constexpr std::int64_t vertical_scroll_rail_mode = 1113;
+inline constexpr std::int64_t vertical_spacing = 1114;
+inline constexpr std::int64_t viewbox = 1115;
+inline constexpr std::int64_t viewport = 1116;
+inline constexpr std::int64_t viewport_fraction = 1117;
+inline constexpr std::int64_t viewport_size = 1118;
+inline constexpr std::int64_t visibility = 1119;
+inline constexpr std::int64_t visual = 1120;
+inline constexpr std::int64_t visual_flow_direction = 1121;
+inline constexpr std::int64_t visual_parent = 1122;
+inline constexpr std::int64_t visual_state_manager_custom_visual_state_manager = 1123;
+inline constexpr std::int64_t visual_state_manager_visual_state_groups = 1124;
+inline constexpr std::int64_t visualizer = 1125;
+inline constexpr std::int64_t wayland_properties_app_id = 1126;
+inline constexpr std::int64_t week_number_rule = 1127;
+inline constexpr std::int64_t width = 1128;
+inline constexpr std::int64_t win32_properties_non_client_hit_test_result = 1129;
+inline constexpr std::int64_t win32_properties_window_corner_preference = 1130;
+inline constexpr std::int64_t window_decoration_margin = 1131;
+inline constexpr std::int64_t window_decoration_properties_element_role = 1132;
+inline constexpr std::int64_t window_decorations = 1133;
+inline constexpr std::int64_t window_decorations_theme = 1134;
+inline constexpr std::int64_t window_drawn_decorations_title_bar_decorations = 1135;
+inline constexpr std::int64_t window_manager_add_shadow_hint = 1136;
+inline constexpr std::int64_t window_startup_location = 1137;
+inline constexpr std::int64_t window_state = 1138;
+inline constexpr std::int64_t wrap = 1139;
+inline constexpr std::int64_t wrap_mode = 1140;
+inline constexpr std::int64_t wrap_selection = 1141;
+inline constexpr std::int64_t x = 1142;
+inline constexpr std::int64_t x11_properties_net_wm_window_type = 1143;
+inline constexpr std::int64_t x11_properties_wm_class = 1144;
+inline constexpr std::int64_t xy_focus_navigation_modes = 1145;
+inline constexpr std::int64_t xaml_ambient_light_is_target = 1146;
+inline constexpr std::int64_t xaml_binding_helper_data_template_component = 1147;
+inline constexpr std::int64_t y = 1148;
+inline constexpr std::int64_t year_format = 1149;
+inline constexpr std::int64_t year_visible = 1150;
+inline constexpr std::int64_t z_index = 1151;
+inline constexpr std::int64_t zoom_chain_mode = 1152;
+inline constexpr std::int64_t zoom_factor = 1153;
+inline constexpr std::int64_t zoom_mode = 1154;
+inline constexpr std::int64_t zoomed_in_view = 1155;
+inline constexpr std::int64_t zoomed_out_view = 1156;
+inline constexpr std::int64_t haptic_feedback_is_enabled = 1157;
+inline constexpr std::int64_t scroll_viewer_overscroll_effect = 1158;
+inline constexpr std::int64_t scroll_viewer_scroll_physics = 1159;
+inline constexpr std::int64_t is_title_bar_auto_padding_enabled = 1160;
+inline constexpr std::int64_t shoulder_navigation_enabled = 1161;
+inline constexpr std::int64_t is_text_scale_factor_enabled = 1162;
+inline constexpr std::int64_t text_element_is_text_scale_factor_enabled = 1163;
+inline constexpr std::int64_t system_navigation_manager_is_back_gesture_enabled = 1164;
+inline constexpr std::int64_t platform_picker_use_system_picker = 1165;
+inline constexpr std::int64_t create_options = 1166;
+inline constexpr std::int64_t decode_pixel_height = 1167;
+inline constexpr std::int64_t decode_pixel_type = 1168;
+inline constexpr std::int64_t decode_pixel_width = 1169;
+inline constexpr std::int64_t uri_source = 1170;
+inline constexpr std::int64_t text_menu_use_system_menu = 1171;
+inline constexpr std::int64_t top_level_auto_input_pane_padding = 1172;
+inline constexpr std::int64_t platform_menu_use_system_menu = 1173;
+inline constexpr std::int64_t autofill_group = 1174;
+inline constexpr std::int64_t autofill_is_enabled = 1175;
+}  // namespace props
+
+namespace events {
+inline constexpr std::int64_t access_key = 1;
+inline constexpr std::int64_t access_key_pressed = 2;
+inline constexpr std::int64_t back_requested = 3;
+inline constexpr std::int64_t beginning_edit = 4;
+inline constexpr std::int64_t cell_edit_ending = 5;
+inline constexpr std::int64_t click = 6;
+inline constexpr std::int64_t closed = 7;
+inline constexpr std::int64_t closing = 8;
+inline constexpr std::int64_t collapsed = 9;
+inline constexpr std::int64_t collapsing = 10;
+inline constexpr std::int64_t context_canceled = 11;
+inline constexpr std::int64_t context_menu_opening = 12;
+inline constexpr std::int64_t context_requested = 13;
+inline constexpr std::int64_t copying_to_clipboard = 14;
+inline constexpr std::int64_t cutting_to_clipboard = 15;
+inline constexpr std::int64_t double_tapped = 16;
+inline constexpr std::int64_t drag_completed = 17;
+inline constexpr std::int64_t drag_delta = 18;
+inline constexpr std::int64_t drag_enter = 19;
+inline constexpr std::int64_t drag_leave = 20;
+inline constexpr std::int64_t drag_over = 21;
+inline constexpr std::int64_t drag_started = 22;
+inline constexpr std::int64_t drop = 23;
+inline constexpr std::int64_t expanded = 24;
+inline constexpr std::int64_t expanding = 25;
+inline constexpr std::int64_t getting_focus = 26;
+inline constexpr std::int64_t got_focus = 27;
+inline constexpr std::int64_t holding = 28;
+inline constexpr std::int64_t horizontal_snap_points_changed = 29;
+inline constexpr std::int64_t image_failed = 30;
+inline constexpr std::int64_t image_opened = 31;
+inline constexpr std::int64_t is_checked_changed = 32;
+inline constexpr std::int64_t is_selected_changed = 33;
+inline constexpr std::int64_t is_text_trimmed_changed = 34;
+inline constexpr std::int64_t key_down = 35;
+inline constexpr std::int64_t key_up = 36;
+inline constexpr std::int64_t loaded = 37;
+inline constexpr std::int64_t losing_focus = 38;
+inline constexpr std::int64_t lost_focus = 39;
+inline constexpr std::int64_t notification_closed = 40;
+inline constexpr std::int64_t opened = 41;
+inline constexpr std::int64_t opening = 42;
+inline constexpr std::int64_t page_navigation_system_back_button_pressed = 43;
+inline constexpr std::int64_t pane_closed = 44;
+inline constexpr std::int64_t pane_closing = 45;
+inline constexpr std::int64_t pane_opened = 46;
+inline constexpr std::int64_t pane_opening = 47;
+inline constexpr std::int64_t pasting_from_clipboard = 48;
+inline constexpr std::int64_t pinch = 49;
+inline constexpr std::int64_t pinch_ended = 50;
+inline constexpr std::int64_t pointer_capture_changing = 51;
+inline constexpr std::int64_t pointer_capture_lost = 52;
+inline constexpr std::int64_t pointer_entered = 53;
+inline constexpr std::int64_t pointer_entered_item = 54;
+inline constexpr std::int64_t pointer_exited = 55;
+inline constexpr std::int64_t pointer_exited_item = 56;
+inline constexpr std::int64_t pointer_moved = 57;
+inline constexpr std::int64_t pointer_pressed = 58;
+inline constexpr std::int64_t pointer_released = 59;
+inline constexpr std::int64_t pointer_touch_pad_gesture_magnify = 60;
+inline constexpr std::int64_t pointer_touch_pad_gesture_rotate = 61;
+inline constexpr std::int64_t pointer_touch_pad_gesture_swipe = 62;
+inline constexpr std::int64_t pointer_wheel_changed = 63;
+inline constexpr std::int64_t pull_gesture = 64;
+inline constexpr std::int64_t pull_gesture_ended = 65;
+inline constexpr std::int64_t query_submitted = 66;
+inline constexpr std::int64_t refresh_completed = 67;
+inline constexpr std::int64_t refresh_requested = 68;
+inline constexpr std::int64_t refresh_started = 69;
+inline constexpr std::int64_t refresh_state_changed = 70;
+inline constexpr std::int64_t request_bring_into_view = 71;
+inline constexpr std::int64_t right_tapped = 72;
+inline constexpr std::int64_t scroll_changed = 73;
+inline constexpr std::int64_t scroll_gesture = 74;
+inline constexpr std::int64_t scroll_gesture_ended = 75;
+inline constexpr std::int64_t scroll_gesture_inertia_starting = 76;
+inline constexpr std::int64_t selected_index_changed = 77;
+inline constexpr std::int64_t selection_changed = 78;
+inline constexpr std::int64_t selection_changing = 79;
+inline constexpr std::int64_t size_changed = 80;
+inline constexpr std::int64_t sorted = 81;
+inline constexpr std::int64_t spin = 82;
+inline constexpr std::int64_t submenu_opened = 83;
+inline constexpr std::int64_t swipe_gesture = 84;
+inline constexpr std::int64_t swipe_gesture_ended = 85;
+inline constexpr std::int64_t tapped = 86;
+inline constexpr std::int64_t template_applied = 87;
+inline constexpr std::int64_t text_changed = 88;
+inline constexpr std::int64_t text_changing = 89;
+inline constexpr std::int64_t text_composition_changed = 90;
+inline constexpr std::int64_t text_composition_ended = 91;
+inline constexpr std::int64_t text_composition_started = 92;
+inline constexpr std::int64_t text_input = 93;
+inline constexpr std::int64_t text_input_method_client_requested = 94;
+inline constexpr std::int64_t toggle_requested = 95;
+inline constexpr std::int64_t tool_tip_closing = 96;
+inline constexpr std::int64_t tool_tip_opening = 97;
+inline constexpr std::int64_t transition_completed = 98;
+inline constexpr std::int64_t unloaded = 99;
+inline constexpr std::int64_t value_changed = 100;
+inline constexpr std::int64_t vertical_snap_points_changed = 101;
+inline constexpr std::int64_t window_closed = 102;
+inline constexpr std::int64_t window_opened = 103;
+inline constexpr std::int64_t text_input_method_client_requery_requested = 104;
+inline constexpr std::int64_t back_gesture_cancelled = 105;
+inline constexpr std::int64_t back_gesture_progressed = 106;
+inline constexpr std::int64_t back_gesture_started = 107;
+}  // namespace events
 
 /// Base class for all animatable objects.
 template <class Self>
