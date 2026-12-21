@@ -2105,3 +2105,52 @@ fn a_current_value_that_nothing_gives_is_kept_when_a_style_turns() {
     }
     use_new_engine(true);
 }
+
+/// A rule that asks for a class above the element (`.top Class1`, `.top > Class1`) turns with the classes above, at every
+/// element below, in the order the elements began to listen; an element without such an element above has no rule.
+#[test]
+fn a_rule_that_asks_for_a_class_above_turns_with_the_classes_above() {
+    for shares in [false, true] {
+        use_new_engine(shares);
+        for is_child in [false, true] {
+            let selector = if is_child {
+                Selectors::of_type::<TestRoot>().class("top").child().of_type::<Class1>()
+            } else {
+                Selectors::of_type::<TestRoot>().class("top").descendant().of_type::<Class1>()
+            };
+            let root = TestRoot::new();
+            root.styles().add(foo_style(selector, "below"));
+            let first = Class1::new();
+            let second = Class1::new();
+            set_child(&root, &first);
+            let told = Rc::new(RefCell::new(Vec::new()));
+            for (name, element) in [("first", &first), ("second", &second)] {
+                let told = told.clone();
+                element
+                    .property_changed(move |e| {
+                        if std::ptr::eq(e.property(), Class1::foo_property().as_property()) {
+                            told.borrow_mut().push(name);
+                        }
+                    })
+                    .detach();
+            }
+            assert_eq!(first.foo(), "foodefault");
+            root.classes().add("top");
+            assert_eq!(first.foo(), "below", "shares {shares}, child {is_child}");
+            root.classes().remove("top");
+            assert_eq!(first.foo(), "foodefault");
+            assert_eq!(*told.borrow(), ["first", "first"]);
+            told.borrow_mut().clear();
+            // A second element below listens after the first; both are told, the first first.
+            if !is_child {
+                set_child(&first, &second);
+                root.classes().add("top");
+                assert_eq!((first.foo(), second.foo()), ("below".to_string(), "below".to_string()));
+                assert_eq!(*told.borrow(), ["first", "second"], "shares {shares}");
+                root.classes().remove("top");
+                assert_eq!(second.foo(), "foodefault");
+            }
+        }
+    }
+    use_new_engine(true);
+}

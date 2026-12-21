@@ -17,6 +17,7 @@
 //! What a set can not express (an animation, a setter of a direct property) is applied with a frame of its own for each
 //! style, `StyleInstance`. Both can be at one element, for different kinds of frames.
 
+mod above;
 mod compile;
 mod names;
 mod set;
@@ -91,6 +92,8 @@ struct OpenStyle {
     type_: FrameType,
     /// The style is in the styles of the element itself.
     is_own: bool,
+    /// The selector asks for classes above the element, and nothing else that changes (`above::AboveTest`).
+    above_test: Option<Rc<above::AboveTest>>,
 }
 
 /// The class an element of a `>` or descendant selector has to have above it, asked before the selector is.
@@ -594,6 +597,16 @@ impl RuleList {
                 key.push(0);
                 continue;
             }
+            if let Some(test) = open.above_test.as_ref().filter(|_| open.style.upgrade().is_some()) {
+                match test.activator_for(element) {
+                    Some(activator) => {
+                        key.push(2);
+                        activators.push(activator);
+                    }
+                    None => key.push(0),
+                }
+                continue;
+            }
             let match_ = open.match_for(element);
             key.push(match match_.result() {
                 SelectorMatchResult::NeverThisType | SelectorMatchResult::NeverThisInstance => 0,
@@ -898,8 +911,10 @@ impl Making<'_> {
     }
 
     fn open(&mut self, style: &StyleBase, type_: FrameType) {
-        let above = style.downcast_ref::<Style>().and_then(Style::selector).and_then(|selector| Above::of(&selector));
-        self.items.push(Item::Open(Rc::new(OpenStyle { style: style.to_ref().downgrade(), above, type_, is_own: self.is_own })));
+        let selector = style.downcast_ref::<Style>().and_then(Style::selector);
+        let above = selector.as_ref().and_then(Above::of);
+        let above_test = selector.as_ref().filter(|_| style.parent().is_none()).and_then(above::AboveTest::of);
+        self.items.push(Item::Open(Rc::new(OpenStyle { style: style.to_ref().downgrade(), above, type_, is_own: self.is_own, above_test })));
     }
 
     fn rule(&mut self, style: &StyleBase, type_: FrameType, when: Option<compile::When>, can_share: bool) -> Result<(), Open> {
