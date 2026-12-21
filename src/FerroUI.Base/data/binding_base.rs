@@ -33,6 +33,13 @@ pub trait BindingBase {
         false
     }
 
+    /// For a binding that only looks up a resource of the element it is applied to: what its expression would publish for `target` and `property` now, without one being made. A style
+    /// engine then keeps the value itself and looks it up again when the resources or the theme variant of the element
+    /// change. `None` for any other binding.
+    fn resolve_resource(&self, _target: &crate::StyledElement, _property: &'static crate::FerroProperty) -> Option<Option<crate::BoxedValue>> {
+        None
+    }
+
     /// The identity of the binding, used for reference equality.
     #[doc(hidden)]
     fn reference_id(&self) -> *const () {

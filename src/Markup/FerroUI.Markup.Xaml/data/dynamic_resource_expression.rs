@@ -369,22 +369,7 @@ impl DynamicResourceExpression {
         if let (Some(adapter), Some(property)) = (&self.adapter, self.base.target_property()) {
             return adapter(property, value);
         }
-        // What is assignable to the type of the property is cast to it (a
-        // handle of a class to a contract it implements, a value to its
-        // nullable form, and the two together), before the conversions.
-        let target_type = self.base.target_type();
-        if let Some(cast) = value.as_ref().and_then(|v| ValueTypes::try_cast(v, target_type)) {
-            return Some(cast);
-        }
-        // Formatting a value as text is not an implicit conversion: a resource
-        // of another type is no value for a text property.
-        if target_type.is::<String>() || target_type.is::<Option<String>>() {
-            return value;
-        }
-        match ValueTypes::try_convert(value.as_ref(), target_type) {
-            Some(converted) => converted,
-            None => value,
-        }
+        convert_to(value, self.base.target_type())
     }
 
     fn try_get_resource_host(&self) -> Option<ResourceHostRef> {
@@ -536,6 +521,51 @@ impl DynamicResourceExpression {
             }
         }
     }
+}
+
+/// An untyped value published to a property must hold exactly the value type of the property (where the managed
+/// runtime assigns any compatible object): the value is cast or wrapped to it here. A value that cannot be converted is
+/// published as it is, and rejected by the property like any other invalid value.
+fn convert_to(value: Option<BoxedValue>, target_type: ValueType) -> Option<BoxedValue> {
+    // What is assignable to the type of the property is cast to it (a handle of a class to a contract it implements, a
+    // value to its nullable form, and the two together), before the conversions.
+    if let Some(cast) = value.as_ref().and_then(|v| ValueTypes::try_cast(v, target_type)) {
+        return Some(cast);
+    }
+    // Formatting a value as text is not an implicit conversion: a resource of another type is no value for a text
+    // property.
+    if target_type.is::<String>() || target_type.is::<Option<String>>() {
+        return value;
+    }
+    match ValueTypes::try_convert(value.as_ref(), target_type) {
+        Some(converted) => converted,
+        None => value,
+    }
+}
+
+/// What an expression of a dynamic resource without an anchor, a theme variant or an adapter of its own publishes when
+/// it starts at `element` for `property`: the resource looked up from the element for its theme variant, converted for
+/// the property (a color for a brush), the unset value where there is none. A style engine keeps this value itself
+/// (`BindingBase::resolve_resource`).
+pub(crate) fn resolve_for_element(key: &ResourceKey, element: &StyledElement, property: &'static FerroProperty) -> Option<BoxedValue> {
+    ferroui_base::perf_count!(DynamicResourceLookups);
+    let host = ResourceHostRef::Element(element.to_ref());
+    let theme = element.actual_theme_variant();
+    let target_type = ValueType::new(property.property_type(), property.property_type_name());
+    let is_brush = target_type.is::<Rc<dyn IBrush>>() || target_type.is::<Option<Rc<dyn IBrush>>>();
+    let color_conv: fn(Option<BoxedValue>) -> Option<BoxedValue> =
+        if is_brush { DynamicResourceExpression::convert_color_if_brush } else { DynamicResourceExpression::identity_value };
+    let (found, _, _, _, already_converted) =
+        host.try_find_resource_for_target(&host, key, theme.as_ref(), Some((target_type, color_conv)));
+    let value = match found {
+        Some(value) if already_converted => return value,
+        Some(raw) => color_conv(raw),
+        None => Some(FerroProperty::unset_value()),
+    };
+    if value.as_ref().is_some_and(|v| v.is::<UnsetValueType>() || v.is::<DoNothingType>()) {
+        return value;
+    }
+    convert_to(value, target_type)
 }
 
 /// An expression released while it runs takes its handlers out of its host,

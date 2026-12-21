@@ -69,6 +69,57 @@ fn step(back: impl Fn(&Border) + 'static, change: impl Fn(&Border) + 'static) ->
     )
 }
 
+fn dynamic(property: &'static ferroui_base::FerroProperty) -> Rc<Setter> {
+    let key: BoxedValue = Rc::new("Accent".to_string());
+    let resource: Rc<dyn BindingBase> = DynamicResourceExtension::with_resource_key(Some(key));
+    Setter::new_binding_base(property, resource)
+}
+
+/// The resource that 1,000 borders take by a dynamic resource is given another value.
+fn resource_changed() -> Case {
+    let (scene, _borders) = borders(vec![(None, vec![dynamic(Visual::opacity_property().as_property())])]);
+    let root = scene.root.clone();
+    Case::new(
+        COUNT,
+        move || {
+            scene.root.resources().set("Accent", Some(Rc::new(0.5_f64) as BoxedValue));
+            scene.lay_out();
+        },
+        move || root.resources().set("Accent", Some(Rc::new(0.6_f64) as BoxedValue)),
+    )
+}
+
+/// A style with an animation, applied to 1,000 borders: its animation waits for the clock.
+fn animated() -> Case {
+    use ferroui_base::animation::{Animation, KeyFrame, SignedDuration};
+    let animation = Animation::new();
+    animation.set_duration(SignedDuration::from_seconds(1.0));
+    for (time, value) in [(0.0, 1.0_f64), (1.0, 0.0)] {
+        animation.children().add(KeyFrame::with_key_time(
+            SignedDuration::from_seconds(time),
+            [Setter::new(Visual::opacity_property(), value) as _],
+        ));
+    }
+    let scene = Scene::new(Theme::None);
+    let animated = style(Selectors::of_type::<Border>(), vec![Setter::new(Layoutable::min_width_property(), 1.0)]);
+    animated.add_animation(&animation);
+    scene.root.styles().add(&animated);
+    let borders: Rc<Vec<_>> = Rc::new((0..COUNT).map(|_| Border::new()).collect());
+    let panel = StackPanel::new();
+    borders.iter().for_each(|border| { panel.children().add(border); });
+    scene.panel.children().add(&panel);
+    scene.lay_out();
+    let off = borders.clone();
+    Case::new(
+        COUNT,
+        move || {
+            scene.lay_out();
+            off.iter().for_each(|border| border.invalidate_styles(false));
+        },
+        move || borders.iter().for_each(|border| { border.apply_styling(); }),
+    )
+}
+
 /// A style of the window gives a panel a font size, which 1,000 texts inherit.
 fn inherited() -> Case {
     let scene = Scene::new(Theme::None);
@@ -107,6 +158,12 @@ pub fn run(run: &Run) {
         let resource: Rc<dyn BindingBase> = DynamicResourceExtension::with_resource_key(Some(key));
         attach(vec![Setter::new_binding_base(Visual::opacity_property().as_property(), resource)])
     });
+    run.case("value: by four dynamic resources", || {
+        let properties = [Visual::opacity_property().as_property(), Layoutable::min_width_property().as_property(), Layoutable::min_height_property().as_property(), Layoutable::max_width_property().as_property()];
+        attach(properties.into_iter().map(dynamic).collect())
+    });
+    run.case("value: a dynamic resource changed under 1,000", resource_changed);
+    run.case("value: by a style with an animation", animated);
     run.case("value: an inherited one, 1,000 texts below", inherited);
     run.case("local: a value over a style", || {
         step(|border| border.clear_value(Visual::opacity_property()), |border| border.set_opacity(0.9))

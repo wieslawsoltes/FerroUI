@@ -10,6 +10,7 @@ mod frame_priority;
 mod hot_value;
 mod immediate_value_frame;
 mod local_value_binding_observer;
+mod resource_entry;
 mod setter_binding_entry;
 mod value_entry;
 mod value_frame;

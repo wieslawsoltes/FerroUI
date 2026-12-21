@@ -35,6 +35,8 @@ pub(super) struct StyleExtra {
     activators: Vec<(Activated, Rc<RuleTurned>)>,
     /// The animations of the rules that have some, applied to the element.
     animations: Vec<RuleAnimations>,
+    /// The resources and the theme variant of the element, listened to for its resource entries.
+    resources: Option<Rc<crate::property_store::resource_entry::ResourceListening>>,
 }
 
 /// The animations of a rule at an element: they run while the rule is on, as those of a style instance do while it is
@@ -510,6 +512,7 @@ impl ValueStore {
             let mut entries = vec![None; set.own_entries.len()];
             let mut activators = Vec::new();
             let mut animations = Vec::new();
+            let mut resources = None;
             let mut parent = None;
             if let Some(extra) = &mut extra {
                 for (at, (rule, entry)) in extra.set.own_entries.iter().enumerate() {
@@ -526,6 +529,7 @@ impl ValueStore {
                     }
                 }
                 parent = extra.parent.take();
+                resources = extra.resources.take();
                 for running in std::mem::take(&mut extra.animations) {
                     let stays = set.rules.iter().any(|rule| Rc::ptr_eq(rule, &running.rule)) && removed >> running.rule.type_ as u8 & 1 == 0;
                     if stays {
@@ -572,7 +576,7 @@ impl ValueStore {
                 debug_assert_eq!(activators.len(), set.open.len(), "an activator for each open rule");
                 known.iter().for_each(|((_, activator), _)| activator.dispose());
             }
-            StyleExtra { set: set.clone(), entries, parent, activators, animations }
+            StyleExtra { set: set.clone(), entries, parent, activators, animations, resources }
         });
         let next = match next {
             Some(mut next) if !asks_parent => {
@@ -628,7 +632,12 @@ impl ValueStore {
             }
             // A resource reference keeps running while the element keeps the entry: the next turn of the rule finds its
             // value ready instead of looking the resource up and listening to it again.
-            SetterValue::BindingBase(binding) if binding.is_resource_reference() => SetterBindingEntry::kept(owner, entry.property, binding, of.priority),
+            SetterValue::BindingBase(binding) if binding.is_resource_reference() => {
+                match owner.downcast_ref::<StyledElement>().and_then(|element| self.resource_entry(element, entry.property, &binding, of.priority)) {
+                    Some(made) => made,
+                    None => SetterBindingEntry::kept(owner, entry.property, binding, of.priority),
+                }
+            }
             SetterValue::BindingBase(binding) => SetterBindingEntry::new(owner, entry.property, binding, of.priority),
             SetterValue::Template(template) => Rc::new(PropertySetterTemplateInstance::new(
                 entry.property,
@@ -639,6 +648,26 @@ impl ValueStore {
         };
         rare.style_extra.borrow_mut().as_mut()?.entries[place] = Some(OwnEntry { entry: made.clone(), frame });
         Some(made)
+    }
+
+    /// The value of a setter that looks up a resource, kept by the element, which listens to its resources and its theme
+    /// variant once for all of them; `None` where the binding does not look its resource up itself.
+    fn resource_entry(
+        &self,
+        element: &StyledElement,
+        property: &'static FerroProperty,
+        binding: &Rc<dyn crate::data::BindingBase>,
+        priority: crate::data::BindingPriority,
+    ) -> Option<Rc<dyn IValueEntry>> {
+        let entry = crate::property_store::resource_entry::ResourceEntry::new(element, property, binding, priority)?;
+        let rare = self.rare.get()?;
+        let listening = {
+            let mut extra = rare.style_extra.borrow_mut();
+            let extra = extra.as_mut()?;
+            extra.resources.get_or_insert_with(|| crate::property_store::resource_entry::ResourceListening::new(element)).clone()
+        };
+        listening.add(&entry);
+        Some(entry)
     }
 
     /// The entry of a rule that the element made for itself, if it did.
