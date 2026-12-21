@@ -398,9 +398,6 @@ impl IPlatformRenderInterface for MockBackend {
         }
         self.create(bitmap)
     }
-    fn bitmap_decoder(&self) -> Option<&'static crate::platform::BitmapDecoder> {
-        self.decoder.map(|(_, decoder)| decoder)
-    }
     fn create_backend_context(
         &self,
         _: Option<Rc<dyn IPlatformGraphicsContext>>,
@@ -440,7 +437,16 @@ pub(super) fn with_decoding_backend(f: impl FnOnce(&MockBackend)) {
 }
 
 fn with_mock_backend(backend: MockBackend, f: impl FnOnce(&MockBackend)) {
+    struct DecoderGuard(Option<Option<&'static crate::platform::BitmapDecoder>>);
+    impl Drop for DecoderGuard {
+        fn drop(&mut self) {
+            crate::platform::set_test_backend_bitmap_decoder(self.0);
+        }
+    }
     let scope = FerroLocator::enter_scope();
+    let _decoder_guard = DecoderGuard(crate::platform::set_test_backend_bitmap_decoder(Some(
+        backend.decoder.map(|(_, decoder)| decoder),
+    )));
     let backend = Rc::new(backend);
     FerroLocator::current_mutable().bind::<dyn IPlatformRenderInterface>().to_constant(backend.clone());
     f(&backend);
@@ -959,7 +965,7 @@ fn the_decoder_of_the_backend_comes_before_the_decoder_of_the_platform() {
     });
 }
 
-thread_local! {
+crate::ferro_thread_local! {
     /// The decoder the platform hook of the test makes: only on the thread of that test, so that
     /// the hook, which is of the process, makes no decoder for the other tests.
     static PLATFORM_DECODER_OF_TEST: RefCell<Option<Rc<MockAsyncDecoder>>> = const { RefCell::new(None) };

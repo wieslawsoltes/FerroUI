@@ -67,6 +67,23 @@ the parts of the platforms: `NSURLSession` (macOS, iOS), `HttpURLConnection` (An
 (Windows), `fetch()` (browser, where there are no worker threads); libsoup or curl where present
 (Linux) is a follow-up.
 
+**Browser fetcher.** `ferroui-browser` hands `BrowserImageFetcher` over with
+`set_platform_image_fetcher` when the platform registers, so nothing is created before the first
+`http:` image. A fetch is a task of
+the UI dispatcher over a request of the script module (`ImageFetcher` in
+`webapp/modules/ferroui/imageFetcher.ts`): `fetch()` with an `AbortController`
+(`credentials: "same-origin"`), the body read as a stream so that `DownloadProgress` follows the
+chunks against `Content-Length`. The page wakes the task for every chunk and at the end, and at
+least every 250 ms while nothing arrives; a cancelled image (`ImageFetchSink::is_cancelled`)
+aborts the request at the next wake, also before the server has answered. The body is copied
+into the module memory once, at the end. Statuses map to `NotFound` (404, 410), `Forbidden` (401,
+403, 451) and `Network` (other non-2xx); an `AbortError` is `Canceled`, a `TypeError` (the
+network, CORS) is `Network`. An image of another origin needs the CORS headers of its server,
+unlike an `<img>` element. A fetcher the application binds in the locator comes before the
+platform's. Tests: `browser_image_fetcher.rs` (the steps of a fetch and the error mapping) and
+`webapp/tests/image-fetcher.test.mjs` (the streamed body, error statuses, the heartbeat, abort,
+network failures).
+
 **Windows.** The Win32 platform hands `WinHttpImageFetcher` over with `set_platform_image_fetcher`:
 the first image that asks for it loads `winhttp.dll` from the system directory and opens one
 asynchronous WinHTTP
@@ -193,19 +210,18 @@ and a shared download cancelled only when no image wants it.
 `Bitmap::from_*` and `decode_to_*` ask the render interface of the UI thread's locator, so they
 decode where they are called. Two additions take the decoding off the UI thread:
 
-- **The backend's decoder.** `IPlatformRenderInterface::bitmap_decoder()` (default `None`) gives a
-  `&'static BitmapDecoder` (a `static` of the backend, so the member is a few instructions and a
-  decode allocates nothing for it) whose `decode(bytes, width, height, interpolation_mode)` runs on
-  any thread and makes a bitmap of the backend directly (`Arc<SharedBitmapImpl>`), so the pixels are
-  not copied again on the UI thread. It is either `BitmapDecoder::RenderInterface`, a render
-  interface of the backend that lives as long as the process (`&'static (dyn
-  IPlatformRenderInterface + Sync)`), whose `load_bitmap`, `load_bitmap_to_width`,
-  `load_bitmap_to_height` and `resize_bitmap` run on the worker, or `BitmapDecoder::Decoder`, an
-  `IBitmapDecoder` (`Send + Sync`, `'static`) of the backend's own. Skia and Vello give their render
-  interface: their codecs and their CPU scaling keep no state of their own and their immutable
-  bitmaps are shared between threads already (the render thread draws them), and their loading is
-  code every application links, so the member of the render interface, which every application links
-  too, reaches no new code (docs/binary-size.md, section 4.36). `Bitmap::decode_async(bytes, width,
+- **The backend's decoder.** A backend registers its `&'static BitmapDecoder` via
+  `set_backend_bitmap_decoder` when its render interface is created (a write-only `AtomicPtr` hook
+  that only `Bitmap::decode_async` reads, so LTO strips it completely when unused). Its
+  `decode(bytes, width, height, interpolation_mode)` runs on any thread and makes a bitmap of the
+  backend directly (`Arc<SharedBitmapImpl>`), so the pixels are not copied again on the UI thread.
+  It is either `BitmapDecoder::RenderInterface`, a render interface of the backend that lives as
+  long as the process (`&'static (dyn IPlatformRenderInterface + Sync)`), whose `load_bitmap`,
+  `load_bitmap_to_width`, `load_bitmap_to_height` and `resize_bitmap` run on the worker, or
+  `BitmapDecoder::Decoder`, an `IBitmapDecoder` (`Send + Sync`, `'static`) of the backend's own.
+  Skia and Vello give their render interface: their codecs and their CPU scaling keep no state of
+  their own and their immutable bitmaps are shared between threads already (the render thread draws
+  them), and their loading is code every application links. `Bitmap::decode_async(bytes, width,
   height, mode)`, called on the UI thread, takes the decoder there, runs it on the image worker pool
   (`image_workers.rs`), and gives the `Bitmap` when the future is awaited; a worker that finds the
   future gone skips the decoding. A backend without a decoder (ProGPU, the headless

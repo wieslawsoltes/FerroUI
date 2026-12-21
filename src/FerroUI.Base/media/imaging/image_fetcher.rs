@@ -104,7 +104,7 @@ pub(crate) fn current_image_fetcher() -> Option<Rc<dyn IImageFetcher>> {
     if let Some(fetcher) = FerroLocator::current().get_service::<dyn IImageFetcher>() {
         return Some(fetcher);
     }
-    thread_local! {
+    crate::ferro_thread_local! {
         static PLATFORM: OnceCell<Rc<dyn IImageFetcher>> = const { OnceCell::new() };
     }
     PLATFORM.with(|platform| {

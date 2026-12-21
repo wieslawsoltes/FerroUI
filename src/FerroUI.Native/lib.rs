@@ -76,7 +76,7 @@ mod icon_loader;
 mod mac_os_accessibility_settings;
 #[cfg(target_os = "macos")]
 mod mac_os_activatable_lifetime;
-#[cfg(target_os = "macos")]
+#[cfg(all(target_os = "macos", feature = "image-fetcher"))]
 mod mac_os_image_fetcher;
 
 #[cfg(target_os = "macos")]

@@ -2,7 +2,7 @@ package org.ferroui.android;
 
 import java.io.InputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
+import java.net.URI;
 import java.net.URLConnection;
 import java.net.UnknownServiceException;
 
@@ -50,7 +50,7 @@ final class ImageFetch {
      */
     int open() {
         try {
-            URLConnection opened = new URL(url).openConnection();
+            URLConnection opened = new URI(url).toURL().openConnection();
             if (!(opened instanceof HttpURLConnection)) {
                 error = "not an http or https URL";
                 return FAILED_FORBIDDEN;

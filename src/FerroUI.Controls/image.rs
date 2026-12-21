@@ -192,18 +192,26 @@ impl VisualImpl for Image {
             this.invalidate_measure();
             this.invalidate_visual();
         } else if !this.subscribed_to_source.get() {
-            if let Some(source) = Self::changing_source(this.displayed_source()) {
+            if let Some(source) = this.displayed_source() {
                 this.subscribe_to_source(&source);
             }
         }
         this.watch_variant_context();
-        let pending = this.source_load.borrow_mut().as_mut().and_then(|watch| {
-            watch.pending.take().map(|result| (Rc::downgrade(&watch.lease), result))
-        });
+        let (pending, resume_lease) = match this.source_load.borrow_mut().as_mut() {
+            Some(watch) => (
+                watch.pending.take().map(|result| (Rc::downgrade(&watch.lease), result)),
+                watch.subscription.is_none().then(|| watch.lease.clone()),
+            ),
+            None => (None, None),
+        };
         if let Some((lease, result)) = pending {
             Self::queue_source_load(this.to_ref().downgrade(), lease, result);
         }
-        this.resume_source_load();
+        if let Some(lease) = resume_lease {
+            if let Some(source) = this.displayed_source().filter(|source| source.reports_load()) {
+                this.subscribe_source_load(&source, &lease);
+            }
+        }
     }
 
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -213,7 +221,10 @@ impl VisualImpl for Image {
         if this.subscribed_to_source.get() {
             this.unsubscribe_from_source();
         }
-        this.suspend_source_load();
+        // Not upstream (#1906): an image that leaves the tree stops asking its source to load, so
+        // that a bitmap image that downloads is cancelled when the last image showing it unloads.
+        let subscription = this.source_load.borrow_mut().as_mut().and_then(|watch| watch.subscription.take());
+        drop(subscription);
     }
 }
 
@@ -382,6 +393,7 @@ impl Image {
 
     /// Subscribes to the loads of `source` for the watch of `lease`, when it is still the current
     /// one.
+    #[inline(never)]
     fn subscribe_source_load(&self, source: &Rc<dyn IImage>, lease: &Rc<()>) {
         let active = Rc::downgrade(lease);
         let target = self.to_ref().downgrade();
@@ -391,26 +403,6 @@ impl Image {
         let mut current = self.source_load.borrow_mut();
         if let Some(watch) = current.as_mut().filter(|watch| Rc::ptr_eq(&watch.lease, lease)) {
             watch.subscription = subscription;
-        }
-    }
-
-    /// Not upstream (#1906): an image that leaves the tree stops asking its source to load, so
-    /// that a bitmap image that downloads is cancelled when the last image showing it unloads
-    /// (a page navigated away from, a recycled row). A result that already arrived stays pending.
-    fn suspend_source_load(&self) {
-        let subscription = self.source_load.borrow_mut().as_mut().and_then(|watch| watch.subscription.take());
-        drop(subscription);
-    }
-
-    /// Subscribes again to the loads of the source when the image returns to the tree: a load
-    /// that was cancelled starts again; a source that has loaded reports nothing.
-    fn resume_source_load(&self) {
-        let lease = match self.source_load.borrow().as_ref() {
-            Some(watch) if watch.subscription.is_none() => watch.lease.clone(),
-            _ => return,
-        };
-        if let Some(source) = self.displayed_source().filter(|source| source.reports_load()) {
-            self.subscribe_source_load(&source, &lease);
         }
     }
 
@@ -513,8 +505,8 @@ impl Image {
         self.current_drawing_size.set(Size::default());
         let source = self.displayed_source();
         if self.is_attached_to_visual_tree() {
-            if let Some(changing) = Self::changing_source(source.clone()) {
-                self.subscribe_to_source(&changing);
+            if let Some(source) = source.as_ref() {
+                self.subscribe_to_source(source);
             }
         }
         self.watch_source_load(source.as_ref());
@@ -550,12 +542,6 @@ impl Image {
     /// stretched.
     pub fn set_stretch_direction(&self, value: StretchDirection) {
         self.set_value(Self::stretch_direction_property(), value)
-    }
-
-    /// The image when it can change (a drawing image, a bitmap image that loads): its size is
-    /// watched to measure again.
-    fn changing_source(image: Option<Rc<dyn IImage>>) -> Option<Rc<dyn IImage>> {
-        image.filter(|image| image.as_affects_render().is_some())
     }
 
     fn subscribe_to_source(&self, source: &Rc<dyn IImage>) {

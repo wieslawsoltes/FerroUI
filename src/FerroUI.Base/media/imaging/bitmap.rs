@@ -97,8 +97,8 @@ impl Bitmap {
     /// there.
     ///
     /// When the backend decodes on any thread
-    /// ([`IPlatformRenderInterface::bitmap_decoder`](crate::platform::IPlatformRenderInterface::bitmap_decoder):
-    /// Skia and Vello), the bytes are decoded on a worker thread straight into a bitmap of the
+    /// ([`set_backend_bitmap_decoder`](crate::platform::set_backend_bitmap_decoder):
+    /// Skia, Vello, Quartz, and Direct2D), the bytes are decoded on a worker thread straight into a bitmap of the
     /// backend, and the UI thread only takes the result. Otherwise (a backend that does not, or a
     /// target without threads) the [`IAsyncBitmapDecoder`](crate::platform::IAsyncBitmapDecoder)
     /// of the platform decodes when there is one (the browser), and the image is decoded on the UI
@@ -110,7 +110,7 @@ impl Bitmap {
         height: i32,
         interpolation_mode: BitmapInterpolationMode,
     ) -> impl std::future::Future<Output = std::io::Result<Bitmap>> + 'static {
-        let decoder = platform::render_interface().bitmap_decoder();
+        let decoder = platform::current_backend_bitmap_decoder();
         let platform_decoder = platform::current_async_bitmap_decoder();
         let bytes = std::sync::Arc::new(bytes);
         async move {

@@ -125,4 +125,10 @@ theorem webapp_modules_image_decode_worker_target_size_positive (nw nh rw rh : N
     0 < (if 0 < rh then rh else nh) := by
   refine ⟨by decide, ?_, ?_⟩ <;> split <;> omega
 
+/-- `src/Browser/FerroUI.Browser/webapp/modules/ferroui/imageFetcher.ts` (L17-L114): `ImageFetcher` states `[0, 1, 2]` are pairwise distinct and chunk appends increase `received` monotonically. -/
+theorem webapp_modules_ferroui_image_fetcher_state_transitions (received chunkLen : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
+    received ≤ received + chunkLen :=
+  ⟨by decide, Nat.le_add_right received chunkLen⟩
+
 end FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02

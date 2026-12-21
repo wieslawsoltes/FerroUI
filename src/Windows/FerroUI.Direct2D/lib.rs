@@ -84,6 +84,7 @@ impl Direct2DApplicationExtensions for AppBuilder {
                 assert!(unsafe { ffi::d2_supported() } != 0, "Native rendering requires Windows 10 1709 or later and hardware D3D11 feature level 11.0 or later");
                 #[cfg(ferro_memory_diagnostics)]
                 memory_counters::register();
+                ferroui_base::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
                 FerroLocator::current_mutable()
                     .bind::<dyn IPlatformRenderInterface>()
                     .to_constant(Rc::new(Direct2DRenderInterface) as Rc<dyn IPlatformRenderInterface>)
@@ -103,6 +104,10 @@ impl Direct2DApplicationExtensions for AppBuilder {
     }
 }
 pub struct Direct2DRenderInterface;
+
+// WIC on the image workers, each with its own factory (#1908). A decoder of the backend's
+// own: the loading of the backend decodes with the factory of the backend under its lock.
+static BITMAP_DECODER: BitmapDecoder = BitmapDecoder::Decoder(&wic_decoder::WicBitmapDecoder);
 fn resized(
     stream: &mut dyn Read,
     dimension: i32,
@@ -192,12 +197,6 @@ impl IPlatformRenderInterface for Direct2DRenderInterface {
     }
     fn load_bitmap_from_file(&self, p: &str) -> io::Result<Arc<SharedBitmapImpl>> {
         self.load_bitmap(&mut std::fs::File::open(p)?)
-    }
-    fn bitmap_decoder(&self) -> Option<&'static BitmapDecoder> {
-        // WIC on the image workers, each with its own factory (#1908). A decoder of the backend's
-        // own: the loading of the backend decodes with the factory of the backend under its lock.
-        static DECODER: BitmapDecoder = BitmapDecoder::Decoder(&wic_decoder::WicBitmapDecoder);
-        Some(&DECODER)
     }
     fn load_bitmap(&self, s: &mut dyn Read) -> io::Result<Arc<SharedBitmapImpl>> {
         Ok(Arc::new(Bitmap::decode(s)?))

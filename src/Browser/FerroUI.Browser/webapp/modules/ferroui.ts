@@ -27,6 +27,7 @@ import { BrowserWindowManager } from "./ferroui/browserWindows";
 import { AppStateHelper } from "./ferroui/appState";
 import { ShareHelper } from "./ferroui/share";
 import { PickerHelper } from "./ferroui/pickers";
+import { ImageFetcher } from "./ferroui/imageFetcher";
 
 function getModuleUrl(): string {
     return import.meta.url;
@@ -83,6 +84,7 @@ export {
     AppStateHelper,
     ShareHelper,
     PickerHelper,
+    ImageFetcher,
     StorageModule,
     registerServiceWorker,
     getModuleUrl,
