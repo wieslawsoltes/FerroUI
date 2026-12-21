@@ -3,6 +3,7 @@
 pub mod surfaces;
 
 mod alpha_format;
+mod i_bitmap_decoder;
 mod i_bitmap_impl;
 mod i_credential_impl;
 mod i_drawing_context_impl;
@@ -24,6 +25,7 @@ mod pixel_format;
 mod platform_graphics_device_adapter_description;
 mod platform_graphics_external_memory;
 mod retained_framebuffer;
+mod i_share_impl;
 mod surface_orientation;
 mod system_navigation_manager_impl;
 
@@ -31,6 +33,13 @@ pub use alpha_format::AlphaFormat;
 pub use i_credential_impl::{
     CredentialError, ICredentialImpl, PasskeyAssertion, PasskeyCreationOptions, PasskeyRegistration, PasskeyRequestOptions,
 };
+pub use i_bitmap_decoder::{
+    set_backend_bitmap_decoder, set_platform_bitmap_decoder, BitmapDecoder, DecodedImage, DecodedImageFuture,
+    IAsyncBitmapDecoder, IBitmapDecoder, PlatformBitmapDecoderFactory,
+};
+pub(crate) use i_bitmap_decoder::{current_async_bitmap_decoder, current_backend_bitmap_decoder, load_to_size};
+#[cfg(test)]
+pub(crate) use i_bitmap_decoder::set_test_backend_bitmap_decoder;
 pub use i_bitmap_impl::{
     IBitmapImpl, IReadableBitmapImpl, IRenderTargetBitmapImpl, IWriteableBitmapImpl,
     SharedBitmapImpl,
@@ -80,7 +89,10 @@ pub use platform_graphics_external_memory::{
 };
 pub use retained_framebuffer::RetainedFramebuffer;
 pub use surface_orientation::SurfaceOrientation;
-pub use system_navigation_manager_impl::ISystemNavigationManagerImpl;
+pub use i_share_impl::{IShareImpl, ShareError, ShareRequest, ShareResult, ShareUIOptions, ShareUITheme};
+pub use system_navigation_manager_impl::{
+    BackGestureEdge, BackGestureEventArgs, BackGestureHandler, BackGestureTransition, ISystemNavigationManagerImpl,
+};
 
 // --- geometry contracts ---
 
@@ -122,13 +134,16 @@ pub use i_cursor_factory::ICursorFactory;
 pub use i_cursor_impl::ICursorImpl;
 pub use i_mac_os_top_level_platform_handle::IMacOSTopLevelPlatformHandle;
 pub use i_platform_handle::IPlatformHandle;
-pub use i_platform_settings::IPlatformSettings;
+pub use i_platform_settings::{
+    scaled_font_size, IPlatformAccessibilitySettings, IPlatformSettings, PlatformAccessibilityValues,
+};
 pub use i_spell_checker::{
     register_spell_checker, spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError,
 };
 pub use leased_platform_handle::LeasedPlatformHandle;
 pub use platform_color_values::{
-    AccentColorShades, ColorContrastPreference, PlatformColorValues, PlatformThemeVariant, SystemColors,
+    AccentColorShades, ColorContrastPreference, PlatformColorValues, PlatformContrast, PlatformThemeVariant,
+    SystemColors,
 };
 pub use platform_handle::PlatformHandle;
 
@@ -166,6 +181,15 @@ pub use standard_asset_loader::StandardAssetLoader;
 pub use standard_runtime_platform::StandardRuntimePlatform;
 pub use standard_runtime_platform_services::StandardRuntimePlatformServices;
 
+// --- pickers of the platform ---
+
+mod i_platform_picker_impl;
+
+pub use i_platform_picker_impl::{
+    ColorPickRequest, DatePickRequest, FontPickRequest, IPlatformPickerImpl, ItemPickRequest, PickedFont,
+    PlatformPickerItem, PlatformPickerKind, TimePickRequest,
+};
+
 // --- font and text contracts ---
 
 mod i_autofill_impl;
@@ -177,7 +201,7 @@ mod i_text_shaper_impl;
 pub use i_autofill_impl::{AutofillField, AutofillFieldId, AutofillSession, AutofillSessionId, IAutofillImpl};
 pub use i_font_fallback_mapper::IFontFallbackMapper;
 pub use i_font_manager_impl::IFontManagerImpl;
-pub use i_text_menu_impl::{ITextMenuImpl, TextMenuCommand, TextMenuCommands, TextMenuKind, TextMenuRequest};
+pub use i_text_menu_impl::{ITextMagnifierImpl, ITextMenuImpl, TextMenuCommand, TextMenuCommands, TextMenuKind, TextMenuRequest};
 pub use i_text_shaper_impl::ITextShaperImpl;
 
 // --- libraries opened at run time ---

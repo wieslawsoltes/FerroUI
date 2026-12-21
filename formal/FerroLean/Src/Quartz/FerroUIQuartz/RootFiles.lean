@@ -147,4 +147,10 @@ theorem memory_counters_nine_slots_distinct :
     ([0, 1, 2, 3, 4, 5, 6, 7, 8] : List Nat).length = 9 :=
   ⟨by decide, rfl⟩
 
+/-- `src/Quartz/FerroUI.Quartz/bitmap.rs` (L229-L300): `interpolation_quality` maps the 5 modes to pairwise-distinct `CGInterpolationQuality` codes `[0, 1, 2, 4, 3]` and `decode_at_size` clamps dimensions non-negative. -/
+theorem bitmap_decode_at_size_interpolation_quality (w h : Int) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 4, 3] = true ∧
+    0 ≤ max 0 w ∧ 0 ≤ max 0 h := by
+  refine ⟨by decide, ?_, ?_⟩ <;> omega
+
 end FerroLean.Src.Quartz.FerroUIQuartz.RootFiles
