@@ -67,7 +67,7 @@
     {
       "path": "src/FerroUI.Controls/text_controls",
       "implementation": "controlsText",
-      "fileCount": 60,
+      "fileCount": 62,
       "primaryLaw": "FerroLean.Src.FerroUIControls.RootPart02.password_select_word_isolates_secret"
     },
     {

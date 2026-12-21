@@ -843,12 +843,14 @@ pub struct FerroApi {
     pub focus_set_adorner: Option<unsafe extern "C" fn(control: FerroHandle, build: FerroFocusAdornerFn, user_data: *mut c_void, release: FerroReleaseFn) -> FerroStatus>,
     /// [`ferro_window_compare_frame`](crate::ferro_window_compare_frame).
     pub window_compare_frame: Option<unsafe extern "C" fn(window: FerroHandle, reference: FerroHandle, tolerance: i32, differing_pixels: *mut i64, total_pixels: *mut i64, diff_x: *mut i32, diff_y: *mut i32, diff_width: *mut i32, diff_height: *mut i32, diff_image: *mut FerroHandle) -> FerroStatus>,
+    /// [`ferro_headless_set_text`](crate::ferro_headless_set_text).
+    pub headless_set_text: Option<unsafe extern "C" fn(contrast: f64, gamma: f64, outlines: i32) -> FerroStatus>,
     // ---- end of the entries ----
 }
 
 /// The number of entries of [`FerroApi`].
 #[cfg(feature = "api-table")]
-pub(crate) const ENTRIES: i32 = 399;
+pub(crate) const ENTRIES: i32 = 400;
 
 /// Fills the entries of the calls this library has and selects.
 #[cfg(feature = "api-table")]
@@ -1510,4 +1512,6 @@ pub(crate) fn fill(table: &mut FerroApi) {
     entry!(table, focus_set_adorner, ferro_focus_set_adorner);
     #[cfg(any(feature = "headless", feature = "capture"))]
     entry!(table, window_compare_frame, ferro_window_compare_frame);
+    #[cfg(feature = "headless")]
+    entry!(table, headless_set_text, ferro_headless_set_text);
 }

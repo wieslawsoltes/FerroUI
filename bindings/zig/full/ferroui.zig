@@ -289,7 +289,7 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = -7130281976017107715;
+const api_fingerprint: i64 = 7029391422108295918;
 const selection_fingerprint: i64 = 0;
 
 /// The fields of the event being handled (docs/c-abi.md, section 34).
@@ -4835,6 +4835,26 @@ pub const props = struct {
     /// shoulder buttons of a gamepad move the selection in the top pane.
     /// `WhenSelectionFollowsFocus` by default.
     pub const shoulder_navigation_enabled = Property(NavigationViewShoulderNavigationEnabled, .enumeration, 1161, &.{"NavigationView"}, false, false);
+    /// IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the text
+    /// follows the text size and bold text settings of the system (WinUI's
+    /// `ContentPresenter.IsTextScaleFactorEnabled`,
+    /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+    /// with the class where the build looks properties up by name.
+    pub const is_text_scale_factor_enabled = Property(bool, .boolean, 1162, &.{"ContentPresenter", "FontIconSource", "RichTextBlock", "TemplatedControl", "TextBlock"}, false, false);
+    /// TextElement.IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property
+    /// (WinUI's `TextElement.IsTextScaleFactorEnabled`, `Control.IsTextScaleFactorEnabled`, ...):
+    /// whether text follows the text size of the system
+    /// ([`IPlatformAccessibilitySettings::text_scale`]) and its bold text setting
+    /// ([`PlatformAccessibilityValues::bold_text_enabled`]). `true` by default and inherited, as
+    /// WinUI's (it inherits through `TextFormatting`), so `False` on a page or a control keeps the
+    /// text under it at the sizes and weights it sets (#1829). Registered on the first use of an
+    /// accessor of the property, and with the properties of the class where the build looks
+    /// properties up by name (`TypeInfo::LOOKUP_BY_NAME`), so that an application without text
+    /// scaling links none of it. [`IPlatformAccessibilitySettings::text_scale`]:
+    /// ferroui_base::platform::IPlatformAccessibilitySettings::text_scale
+    /// [`PlatformAccessibilityValues::bold_text_enabled`]:
+    /// ferroui_base::platform::PlatformAccessibilityValues::bold_text_enabled
+    pub const text_element_is_text_scale_factor_enabled = Property(bool, .boolean, 1163, &.{"TextElement"}, true, false);
 };
 
 /// The events of the selection, by name.
@@ -5053,6 +5073,15 @@ pub const events = struct {
     pub const window_closed = Event(102, &.{"Window"});
     /// WindowOpened. Routed event that can be used for global tracking of opening windows.
     pub const window_opened = Event(103, &.{"Window"});
+    /// BackGestureCancelled. Defines the `BackGestureCancelled` event: a running back gesture is
+    /// cancelled.
+    pub const back_gesture_cancelled = Event(105, &.{"TopLevel"});
+    /// BackGestureProgressed. Defines the `BackGestureProgressed` event: a running back gesture
+    /// moves.
+    pub const back_gesture_progressed = Event(106, &.{"TopLevel"});
+    /// BackGestureStarted. Defines the `BackGestureStarted` event: a back gesture of the platform
+    /// starts.
+    pub const back_gesture_started = Event(107, &.{"TopLevel"});
 };
 
 /// Base class for all animatable objects.
@@ -5638,8 +5667,10 @@ pub const IconElement = Class(.{ .name = "IconElement", .id = 161, .creatable = 
 /// set by the theme, where WinUI takes it from the default font of a font icon. The font is not
 /// bundled: off Windows an application supplies a symbol font and sets `SymbolThemeFontFamily` or
 /// the icon's `FontFamily` (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the
-/// template; the Fluent and Simple themes have none. Missing (docs/porting/winui-controls.md,
-/// FontIcon): `IsTextScaleFactorEnabled` (FerroUI has no text scale factor).
+/// template; the Fluent and Simple themes have none. `IsTextScaleFactorEnabled` is the property of
+/// the control ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI, the
+/// glyph keeps its size and weight with the text size and bold text settings of the system: the
+/// text part of the template has text scaling off (`CFontIcon::ApplyTemplate`, #1829).
 pub const FontIcon = Class(.{ .name = "FontIcon", .id = 134, .creatable = true, .chain = &.{"FontIcon", "IconElement", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The base class of the descriptions of an icon that can be shared (WinUI's `IconSource`): each
 /// [`create_icon_element`](Self::create_icon_element) creates a new icon element, and a later
@@ -5649,8 +5680,7 @@ pub const FontIcon = Class(.{ .name = "FontIcon", .id = 134, .creatable = true, 
 /// WinUI's base returns no element); the derived sources create theirs. [`create_icon_element`]:
 /// Self::create_icon_element
 pub const IconSource = Class(.{ .name = "IconSource", .id = 162, .creatable = false, .chain = &.{"IconSource"} });
-/// The description of a [`FontIcon`] (WinUI's `FontIconSource`). Missing
-/// (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled`.
+/// The description of a [`FontIcon`] (WinUI's `FontIconSource`).
 pub const FontIconSource = Class(.{ .name = "FontIconSource", .id = 135, .creatable = true, .chain = &.{"FontIconSource", "IconSource"} });
 /// A content control that navigates between pages of the WinUI model (WinUI's `Frame`): it shows a
 /// [`FramePage`] of the type of a navigation and keeps a journal of the pages it showed (the back
