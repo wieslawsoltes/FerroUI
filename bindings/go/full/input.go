@@ -3,9 +3,74 @@
 package ferroui
 
 /*
+#include <math.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include <stdlib.h>
 #include "ferroui.h"
+#if defined(_WIN32)
+#include <windows.h>
+#else
+#include <dlfcn.h>
+#endif
+static void* ferroui_go_resolve_sym(const char* name) {
+#if defined(_WIN32)
+    static HMODULE mod = NULL;
+    if (!mod) {
+        const char* p = getenv("FERROUI_LIBRARY");
+        mod = (p && *p) ? LoadLibraryA(p) : GetModuleHandleA(NULL);
+    }
+    return mod ? (void*)GetProcAddress(mod, name) : NULL;
+#else
+    static void* handle = NULL;
+    static int init = 0;
+    if (!init) {
+        init = 1;
+        const char* p = getenv("FERROUI_LIBRARY");
+        handle = (p && *p) ? dlopen(p, RTLD_LAZY | RTLD_LOCAL) : RTLD_DEFAULT;
+    }
+    void* sym = dlsym(handle, name);
+    if (!sym && handle != RTLD_DEFAULT) sym = dlsym(RTLD_DEFAULT, name);
+    return sym;
+#endif
+}
+
+static double ferroui_go_event_value(int32_t field) {
+    typedef double (*fn_t)(int32_t);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_event_value");
+    return f ? f(field) : NAN;
+}
+static const char* ferroui_go_event_text(void) {
+    typedef const char* (*fn_t)(void);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_event_text");
+    return f ? f() : NULL;
+}
+static FerroStatus ferroui_go_event_set_handled(bool handled, int* missing) {
+    typedef FerroStatus (*fn_t)(bool);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_event_set_handled");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(handled);
+}
+static FerroHandle ferroui_go_event_source(void) {
+    typedef FerroHandle (*fn_t)(void);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_event_source");
+    return f ? f() : 0;
+}
+static FerroStatus ferroui_go_event_capture(FerroHandle target, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_event_capture");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(target);
+}
+static FerroStatus ferroui_go_focus_move(FerroHandle el, int32_t dir, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, int32_t);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_focus_move");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(el, dir);
+}
 */
 import "C"
 
@@ -45,11 +110,11 @@ const (
 )
 
 // EventValue is one field of the event being handled; NaN when it has none. From a handler.
-func EventValue(field int32) float64 { return float64(C.ferro_event_value(C.int32_t(field))) }
+func EventValue(field int32) float64 { return float64(C.ferroui_go_event_value(C.int32_t(field))) }
 
 // EventText is the text of the event being handled (text input, a composition, a key).
 func EventText() string {
-	text := C.ferro_event_text()
+	text := C.ferroui_go_event_text()
 	if text == nil {
 		return ""
 	}
@@ -57,10 +122,17 @@ func EventText() string {
 }
 
 // EventSetHandled marks the event being handled as handled, or not.
-func EventSetHandled(handled bool) error { return check(C.ferro_event_set_handled(C.bool(handled))) }
+func EventSetHandled(handled bool) error {
+	var missing C.int
+	st := C.ferroui_go_event_set_handled(C.bool(handled), &missing)
+	if missing != 0 {
+		return notSupportedError("ferro_event_set_handled")
+	}
+	return check(st)
+}
 
 // EventSource is the element the event being handled was raised on first, with one reference.
-func EventSource() Object { return Object{h: uint64(C.ferro_event_source())} }
+func EventSource() Object { return Object{h: uint64(C.ferroui_go_event_source())} }
 
 // EventCapture captures the pointer of the event being handled to target (nil releases it).
 func EventCapture(target Wrapper) error {
@@ -68,11 +140,21 @@ func EventCapture(target Wrapper) error {
 	if target != nil {
 		handle = target.Handle()
 	}
-	return check(C.ferro_event_capture(C.FerroHandle(handle)))
+	var missing C.int
+	st := C.ferroui_go_event_capture(C.FerroHandle(handle), &missing)
+	if missing != 0 {
+		return notSupportedError("ferro_event_capture")
+	}
+	return check(st)
 }
 
 // FocusMove moves the focus of the window of element: 0 next, 1 previous, 2 first, 3 last, 4 left,
 // 5 right, 6 up, 7 down (XY navigation).
 func FocusMove(element Wrapper, direction int32) error {
-	return check(C.ferro_focus_move(C.FerroHandle(element.Handle()), C.int32_t(direction)))
+	var missing C.int
+	st := C.ferroui_go_focus_move(C.FerroHandle(element.Handle()), C.int32_t(direction), &missing)
+	if missing != 0 {
+		return notSupportedError("ferro_focus_move")
+	}
+	return check(st)
 }
