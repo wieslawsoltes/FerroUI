@@ -24,8 +24,12 @@ same facts and a new language is one backend:
    constrained extension methods, `samples/CApi/csharp/`). Python is the sixth (`scripts/generate_python_bindings.py`, `bindings/python/`, `ctypes`,
    `samples/CApi/python/`), Swift the seventh (`scripts/generate_swift_bindings.py`,
    `bindings/swift/`, a struct and a protocol per class over the library opened with `dlopen`,
-   `samples/CApi/swift/`) and Zig the eighth (`scripts/generate_zig_bindings.py`, `bindings/zig/`,
-   properties and events checked against the chain of a class at compile time, `samples/CApi/zig/`).
+   `samples/CApi/swift/`), Zig the eighth (`scripts/generate_zig_bindings.py`, `bindings/zig/`,
+   properties and events checked against the chain of a class at compile time, `samples/CApi/zig/`),
+   and Lean 4 the ninth (`scripts/generate_lean4_bindings.py`, `bindings/lean4/`, zero-cost typed
+   handles, fluent builders, React-like `rsx!`/`ui!` macros and hooks, zero-copy binary frames,
+   mapped shared-memory signals, and machine-checked Lean 4 proofs, `samples/CApi/lean4/`,
+   `docs/lean4.md`).
 
 ```sh
 python3 scripts/generate_api_model.py          # the model and the ID table of the library
@@ -37,6 +41,7 @@ python3 scripts/generate_csharp_bindings.py    # the C# bindings: full, and each
 python3 scripts/generate_python_bindings.py    # the Python bindings: full, and each sample's selection
 python3 scripts/generate_swift_bindings.py     # the Swift bindings: full, and each sample's selection
 python3 scripts/generate_zig_bindings.py       # the Zig bindings: full, and each sample's selection
+python3 scripts/generate_lean4_bindings.py     # the Lean 4 bindings: full, and each sample's selection
 python3 scripts/test_generate_bindings.py      # the tests of both
 ```
 
