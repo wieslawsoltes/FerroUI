@@ -27,6 +27,7 @@ pub mod templates;
 pub mod utils;
 
 mod acrylic_platform_compensation_levels;
+mod back_navigation;
 mod border;
 mod canvas;
 mod column_definition;
@@ -78,6 +79,7 @@ mod window_transparency_level;
 mod wrap_panel;
 
 pub use acrylic_platform_compensation_levels::AcrylicPlatformCompensationLevels;
+pub use back_navigation::SystemNavigationManager;
 pub use border::Border;
 pub use canvas::{Canvas, CanvasImpl, CanvasImplExt, CanvasVTable};
 pub use column_definition::ColumnDefinition;
@@ -422,6 +424,11 @@ pub use pager_control::{
 };
 #[cfg(test)]
 mod pager_control_tests;
+// The pickers of the platform for the picker controls (#1852).
+mod platform_picker;
+pub use platform_picker::PlatformPicker;
+#[cfg(test)]
+mod platform_picker_tests;
 // WinUI's navigation: Frame, its pages and the navigation model in the namespace
 // FerroUI.Navigation (docs/porting/winui-controls.md, section 7).
 pub mod navigation;
@@ -448,6 +455,8 @@ pub use navigation_view_events::{
 pub use navigation_view_item::{
     NavigationViewItem, NavigationViewItemBase, NavigationViewItemHeader, NavigationViewItemSeparator,
 };
+#[cfg(test)]
+mod frame_back_gesture_tests;
 #[cfg(test)]
 mod frame_tests;
 #[cfg(test)]
@@ -599,6 +608,12 @@ mod top_level_tests;
 #[cfg(test)]
 mod top_level_tests_platform_features;
 
+// --- share through the platform (#1846) ---
+mod data_transfer_manager;
+pub use data_transfer_manager::{DataRequest, DataRequestDeferral, DataRequestedEventArgs, DataTransferManager};
+#[cfg(test)]
+mod data_transfer_manager_tests;
+
 mod window;
 mod window_icon;
 pub use window::{Window, WindowClosingBehavior, WindowImpl, WindowImplExt, WindowVTable};
@@ -649,6 +664,7 @@ mod rich_text_selection_overlay_tests;
 mod text_changed_event_args;
 mod text_changing_event_args;
 mod text_layout_rounding_placement;
+mod text_scaling;
 
 pub use pasting_from_clipboard_event_args::PastingFromClipboardEventArgs;
 pub use selectable_text_block::SelectableTextBlock;

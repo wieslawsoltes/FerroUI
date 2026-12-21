@@ -2,7 +2,7 @@
 
 package ferroui
 
-const apiFingerprint int64 = -7130281976017107715
+const apiFingerprint int64 = 7029391422108295918
 const selectionFingerprint int64 = 0
 
 // AcrylicBackgroundSource: Background sources for acrylic.
@@ -2466,6 +2466,15 @@ func (o TextBlock) Inlines() string { return getString(o.h, 415) }
 // SetInlines writes Inlines.
 func (o TextBlock) SetInlines(value string) error { return setString(o.h, 415, value) }
 
+// IsTextScaleFactorEnabled reads IsTextScaleFactorEnabled. Defines the
+// `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text
+// settings of the system (WinUI's `TextBlock.IsTextScaleFactorEnabled`,
+// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+// with the class where the build looks properties up by name.
+func (o TextBlock) IsTextScaleFactorEnabled() bool { return getBool(o.h, 1162) }
+// SetIsTextScaleFactorEnabled writes IsTextScaleFactorEnabled.
+func (o TextBlock) SetIsTextScaleFactorEnabled(value bool) error { return setBool(o.h, 1162, value) }
+
 // IsTextTrimmed reads IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout
 // trimmed the text, read only.
 func (o TextBlock) IsTextTrimmed() bool { return getBool(o.h, 503) }
@@ -2837,6 +2846,15 @@ func (o TemplatedControl) SetFontWeight(value string) error { return setString(o
 func (o TemplatedControl) Foreground() string { return getString(o.h, 333) }
 // SetForeground writes Foreground.
 func (o TemplatedControl) SetForeground(value string) error { return setString(o.h, 333, value) }
+
+// IsTextScaleFactorEnabled reads IsTextScaleFactorEnabled. Defines the
+// `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text
+// settings of the system (WinUI's `Control.IsTextScaleFactorEnabled`,
+// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+// with the class where the build looks properties up by name.
+func (o TemplatedControl) IsTextScaleFactorEnabled() bool { return getBool(o.h, 1162) }
+// SetIsTextScaleFactorEnabled writes IsTextScaleFactorEnabled.
+func (o TemplatedControl) SetIsTextScaleFactorEnabled(value bool) error { return setBool(o.h, 1162, value) }
 
 // LetterSpacing reads LetterSpacing. Defines the `LetterSpacing` property.
 func (o TemplatedControl) LetterSpacing() float64 { return getF64(o.h, 568) }
@@ -3595,6 +3613,24 @@ func TextElementSetFontWeight(target Wrapper, value string) error { return setSt
 func TextElementForeground(target Wrapper) string { return getString(target.Handle(), 966) }
 // TextElementSetForeground writes the attached property TextElement.Foreground.
 func TextElementSetForeground(target Wrapper, value string) error { return setString(target.Handle(), 966, value) }
+
+// TextElementIsTextScaleFactorEnabled reads the attached property
+// TextElement.IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property
+// (WinUI's `TextElement.IsTextScaleFactorEnabled`, `Control.IsTextScaleFactorEnabled`, ...):
+// whether text follows the text size of the system
+// ([`IPlatformAccessibilitySettings::text_scale`]) and its bold text setting
+// ([`PlatformAccessibilityValues::bold_text_enabled`]). `true` by default and inherited, as
+// WinUI's (it inherits through `TextFormatting`), so `False` on a page or a control keeps the
+// text under it at the sizes and weights it sets (#1829). Registered on the first use of an
+// accessor of the property, and with the properties of the class where the build looks
+// properties up by name (`TypeInfo::LOOKUP_BY_NAME`), so that an application without text
+// scaling links none of it. [`IPlatformAccessibilitySettings::text_scale`]:
+// ferroui_base::platform::IPlatformAccessibilitySettings::text_scale
+// [`PlatformAccessibilityValues::bold_text_enabled`]:
+// ferroui_base::platform::PlatformAccessibilityValues::bold_text_enabled
+func TextElementIsTextScaleFactorEnabled(target Wrapper) bool { return getBool(target.Handle(), 1163) }
+// TextElementSetIsTextScaleFactorEnabled writes the attached property TextElement.IsTextScaleFactorEnabled.
+func TextElementSetIsTextScaleFactorEnabled(target Wrapper, value bool) error { return setBool(target.Handle(), 1163, value) }
 
 // TextElementLanguage reads the attached property TextElement.Language. The inherited text
 // language, a locale. Markup accepts a BCP-47 language tag (an IETF tag, as for a culture),
@@ -5408,6 +5444,15 @@ func (o ContentPresenter) HorizontalContentAlignment() HorizontalAlignment { ret
 // SetHorizontalContentAlignment writes HorizontalContentAlignment.
 func (o ContentPresenter) SetHorizontalContentAlignment(value HorizontalAlignment) error { return setI64(o.h, 381, int64(value)) }
 
+// IsTextScaleFactorEnabled reads IsTextScaleFactorEnabled. Defines the
+// `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text
+// settings of the system (WinUI's `ContentPresenter.IsTextScaleFactorEnabled`,
+// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+// with the class where the build looks properties up by name.
+func (o ContentPresenter) IsTextScaleFactorEnabled() bool { return getBool(o.h, 1162) }
+// SetIsTextScaleFactorEnabled writes IsTextScaleFactorEnabled.
+func (o ContentPresenter) SetIsTextScaleFactorEnabled(value bool) error { return setBool(o.h, 1162, value) }
+
 // LetterSpacing reads LetterSpacing. Defines the `LetterSpacing` property.
 func (o ContentPresenter) LetterSpacing() float64 { return getF64(o.h, 568) }
 // SetLetterSpacing writes LetterSpacing.
@@ -6477,6 +6522,24 @@ func (o TopLevel) TransparencyLevelHint() string { return getString(o.h, 1041) }
 // SetTransparencyLevelHint writes TransparencyLevelHint.
 func (o TopLevel) SetTransparencyLevelHint(value string) error { return setString(o.h, 1041, value) }
 
+// OnBackGestureCancelled subscribes to BackGestureCancelled; the sender is valid for the call.
+// Defines the `BackGestureCancelled` event: a running back gesture is cancelled.
+func (o TopLevel) OnBackGestureCancelled(handler func(TopLevel)) (Subscription, error) {
+	return subscribe(o.h, 105, func(sender Object) { handler(As[TopLevel](sender)) })
+}
+
+// OnBackGestureProgressed subscribes to BackGestureProgressed; the sender is valid for the
+// call. Defines the `BackGestureProgressed` event: a running back gesture moves.
+func (o TopLevel) OnBackGestureProgressed(handler func(TopLevel)) (Subscription, error) {
+	return subscribe(o.h, 106, func(sender Object) { handler(As[TopLevel](sender)) })
+}
+
+// OnBackGestureStarted subscribes to BackGestureStarted; the sender is valid for the call.
+// Defines the `BackGestureStarted` event: a back gesture of the platform starts.
+func (o TopLevel) OnBackGestureStarted(handler func(TopLevel)) (Subscription, error) {
+	return subscribe(o.h, 107, func(sender Object) { handler(As[TopLevel](sender)) })
+}
+
 // OnBackRequested subscribes to BackRequested; the sender is valid for the call. Defines the
 // `BackRequested` event.
 func (o TopLevel) OnBackRequested(handler func(TopLevel)) (Subscription, error) {
@@ -6732,8 +6795,10 @@ type IconElement struct{ TemplatedControl }
 // default font of a font icon. The font is not bundled: off Windows an application supplies a
 // symbol font and sets `SymbolThemeFontFamily` or the icon's `FontFamily`
 // (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the template; the Fluent
-// and Simple themes have none. Missing (docs/porting/winui-controls.md, FontIcon):
-// `IsTextScaleFactorEnabled` (FerroUI has no text scale factor).
+// and Simple themes have none. `IsTextScaleFactorEnabled` is the property of the control
+// ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI, the glyph keeps
+// its size and weight with the text size and bold text settings of the system: the text part
+// of the template has text scaling off (`CFontIcon::ApplyTemplate`, #1829).
 type FontIcon struct{ IconElement }
 
 // NewFontIcon creates a FontIcon, with one reference counted.
@@ -6770,8 +6835,7 @@ func (o IconSource) Foreground() string { return getString(o.h, 333) }
 // SetForeground writes Foreground.
 func (o IconSource) SetForeground(value string) error { return setString(o.h, 333, value) }
 
-// FontIconSource: The description of a [`FontIcon`] (WinUI's `FontIconSource`). Missing
-// (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled`.
+// FontIconSource: The description of a [`FontIcon`] (WinUI's `FontIconSource`).
 type FontIconSource struct{ IconSource }
 
 // NewFontIconSource creates a FontIconSource, with one reference counted.
@@ -6805,6 +6869,13 @@ func (o FontIconSource) SetFontWeight(value string) error { return setString(o.h
 func (o FontIconSource) Glyph() string { return getString(o.h, 346) }
 // SetGlyph writes Glyph.
 func (o FontIconSource) SetGlyph(value string) error { return setString(o.h, 346, value) }
+
+// IsTextScaleFactorEnabled reads IsTextScaleFactorEnabled. Defines the
+// `IsTextScaleFactorEnabled` property: the value of the property of the icons the source makes
+// (WinUI's `FontIconSource.IsTextScaleFactorEnabled`). `true` by default.
+func (o FontIconSource) IsTextScaleFactorEnabled() bool { return getBool(o.h, 1162) }
+// SetIsTextScaleFactorEnabled writes IsTextScaleFactorEnabled.
+func (o FontIconSource) SetIsTextScaleFactorEnabled(value bool) error { return setBool(o.h, 1162, value) }
 
 // MirroredWhenRightToLeft reads MirroredWhenRightToLeft. Defines the `MirroredWhenRightToLeft`
 // property.
@@ -12245,6 +12316,15 @@ func (o RichTextBlock) SetForeground(value string) error { return setString(o.h,
 
 // HasOverflowContent reads HasOverflowContent.
 func (o RichTextBlock) HasOverflowContent() bool { return getBool(o.h, 362) }
+
+// IsTextScaleFactorEnabled reads IsTextScaleFactorEnabled. Defines the
+// `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text
+// settings of the system (WinUI's `RichTextBlock.IsTextScaleFactorEnabled`,
+// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+// with the class where the build looks properties up by name.
+func (o RichTextBlock) IsTextScaleFactorEnabled() bool { return getBool(o.h, 1162) }
+// SetIsTextScaleFactorEnabled writes IsTextScaleFactorEnabled.
+func (o RichTextBlock) SetIsTextScaleFactorEnabled(value bool) error { return setBool(o.h, 1162, value) }
 
 // IsTextSelectionEnabled reads IsTextSelectionEnabled.
 func (o RichTextBlock) IsTextSelectionEnabled() bool { return getBool(o.h, 502) }

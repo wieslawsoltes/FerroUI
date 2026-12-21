@@ -467,6 +467,12 @@ fn crate_of(module_path: &str) -> &str {
 fn model_type_system_agrees_with_the_runtime_type_system() {
     crate::register_types();
     ferroui_controls::register_types();
+    // The markup types of ferroui-base that another crate of the workspace registers where
+    // markup uses them, so that an application without that crate links none of them (the
+    // enumerations of `ShowAppNotificationAction`): registered by that crate's own function,
+    // which its `register_types` calls, not by a list of exceptions here. A type the model has
+    // and no crate registers is still a difference (`TypeOnlyInModel`).
+    ferroui_xaml_interactions_custom::register_base_markup_types();
 
     // The model: the three crates read as files, the controls with the model of the base
     // crate and the XAML runtime library with both, as their build scripts would export
