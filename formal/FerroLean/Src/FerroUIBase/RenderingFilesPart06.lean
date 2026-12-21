@@ -36,6 +36,13 @@ theorem rendering_composition_server_dirty_rects_single_dirt_discriminants_valid
     FerroLean.Core.Models.FileInvariants.premul8 c a ≤ a ∧ FerroLean.Core.Models.FileInvariants.premul8 c a ≤ c ∧ FerroLean.Core.Models.FileInvariants.premul8 c a ≤ 255 :=
   FerroLean.Core.Models.FileInvariants.premul8_bounds hc ha
 
+/-- `src/FerroUI.Base/rendering/composition/server/drawing_context_proxy.rs` (L18-L31): drawing_context_proxy.rs (`PendingCommandType`): 8 enum discriminants are pairwise distinct and clamping raw tags into [0, 7] is bounded & idempotent. -/
+theorem rendering_composition_server_drawing_context_proxy_discriminants_valid (raw : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 3, 4, 5, 6, 7] = true ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 7 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 7 raw ≤ 7) ∧
+    FerroLean.Core.Models.FileInvariants.clampNat 0 7 (FerroLean.Core.Models.FileInvariants.clampNat 0 7 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 7 raw :=
+  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
+
 /-- `src/FerroUI.Base/rendering/composition/server/fps_counter.rs` (L102-L117): fps_counter.rs: bounded arithmetic / clamping preserves [lo, hi] containment, idempotence, and order monotonicity for all lo <= hi. -/
 theorem rendering_composition_server_fps_counter_bounded_clamp_order_safe (lo hi x y : Int) (h : lo ≤ hi) (hxy : x ≤ y) :
     (lo ≤ FerroLean.Core.Models.FileInvariants.clampInt lo hi x ∧ FerroLean.Core.Models.FileInvariants.clampInt lo hi x ≤ hi) ∧
