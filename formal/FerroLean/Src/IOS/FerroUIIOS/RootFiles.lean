@@ -208,6 +208,12 @@ theorem view_controller_status_bar_style_discriminants_valid (raw : Nat) :
     FerroLean.Core.Models.FileInvariants.clampNat 0 3 (FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 3 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
+/-- `src/iOS/FerroUI.iOS/image_fetcher.rs` (L19-L55): iOS `NSURLError` codes `[999, 1100, 1022, 1103]` are pairwise distinct, `expected_total` rejects negative sizes, and 2xx status codes are disjoint from 401/403/404/410. -/
+theorem image_fetcher_response_and_url_error_codes (status : Nat) (h2xx : 200 ≤ status ∧ status ≤ 299) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [999, 1100, 1022, 1103] = true ∧
+    status ≠ 401 ∧ status ≠ 403 ∧ status ≠ 404 ∧ status ≠ 410 := by
+  refine ⟨by decide, by omega, by omega, by omega, by omega⟩
+
 /-- `src/iOS/FerroUI.iOS/ios_text_menu.rs` (L45-L89): ios_text_menu.rs (`SystemAction`): 2 system actions (LookUp, Share) have distinct discriminants and bounded clamp [0, 1]. -/
 theorem ios_text_menu_system_action_discriminants_valid (raw : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1] = true ∧

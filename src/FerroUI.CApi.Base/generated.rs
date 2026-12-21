@@ -3256,6 +3256,23 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::media::imaging::DecodePixelType` with the value `value`.
+    pub fn decode_pixel_type_from(value: i32) -> Outcome<::ferroui_base::media::imaging::DecodePixelType> {
+        match value {
+            0 => Ok(::ferroui_base::media::imaging::DecodePixelType::Physical),
+            1 => Ok(::ferroui_base::media::imaging::DecodePixelType::Logical),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::media::imaging::DecodePixelType`.
+    pub fn decode_pixel_type_to(value: ::ferroui_base::media::imaging::DecodePixelType) -> i32 {
+        match value {
+            ::ferroui_base::media::imaging::DecodePixelType::Physical => 0,
+            ::ferroui_base::media::imaging::DecodePixelType::Logical => 1,
+        }
+    }
+
     /// The member of `ferroui_base::media::text_formatting::LogicalDirection` with the value `value`.
     pub fn logical_direction_from(value: i32) -> Outcome<::ferroui_base::media::text_formatting::LogicalDirection> {
         match value {
@@ -8259,6 +8276,31 @@ impl FerroBaseVerticalGlyphMetric {
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_base::media::fonts::tables::metrics::VerticalGlyphMetric) -> Self {
         Self { advance_height: value.advance_height, top_side_bearing: value.top_side_bearing }
+    }
+}
+
+/// `ferroui_base::media::imaging::ImageCacheStatistics` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBaseImageCacheStatistics {
+    pub used_bytes: i64,
+    pub entry_count: i64,
+    pub weak_entry_count: i64,
+    pub loads_in_flight: i64,
+    pub hits: u64,
+    pub misses: u64,
+    pub evictions: u64,
+}
+
+impl FerroBaseImageCacheStatistics {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_base::media::imaging::ImageCacheStatistics> {
+        Ok(::ferroui_base::media::imaging::ImageCacheStatistics { used_bytes: shim::index(self.used_bytes)?, entry_count: shim::index(self.entry_count)?, weak_entry_count: shim::index(self.weak_entry_count)?, loads_in_flight: shim::index(self.loads_in_flight)?, hits: self.hits, misses: self.misses, evictions: self.evictions })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_base::media::imaging::ImageCacheStatistics) -> Self {
+        Self { used_bytes: shim::count(value.used_bytes), entry_count: shim::count(value.entry_count), weak_entry_count: shim::count(value.weak_entry_count), loads_in_flight: shim::count(value.loads_in_flight), hits: value.hits, misses: value.misses, evictions: value.evictions }
     }
 }
 
@@ -17819,6 +17861,37 @@ pub unsafe extern "C" fn ferro_i_platform_render_surface_render_target_state(thi
             out.set(crate::FerroBasePlatformRenderTargetState::from_rust(&result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IAsyncBitmapDecoder::decode` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_async_bitmap_decoder_decode(this: FerroHandle, bytes: *const u8, bytes_count: i64, width: i32, height: i32, interpolation_mode: i32, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let bytes = unsafe { shim::slice(bytes, bytes_count) }?;
+        let future = crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IAsyncBitmapDecoder, _>(this, |receiver| {
+            Ok(::ferroui_base::platform::IAsyncBitmapDecoder::decode(receiver, bytes, width, height, crate::enums::bitmap_interpolation_mode_from(interpolation_mode)?))
+        })?;
+        let id = shim::spawn_operation(async move {
+            let result = future.await;
+            let result = match result { Ok(result) => result, Err(error) => return Err(shim::failed_display(&error)) };
+            Ok(shim::OperationOutcome::value(crate::opaque::insert::<::ferroui_base::platform::DecodedImage>(result) as i64))
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::set_backend_bitmap_decoder` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_base_set_backend_bitmap_decoder(decoder: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let decoder = crate::opaque::get_static::<::ferroui_base::platform::BitmapDecoder>(decoder)?;
+        ::ferroui_base::platform::set_backend_bitmap_decoder(decoder);
         Ok(())
     })
 }
@@ -59966,6 +60039,36 @@ pub unsafe extern "C" fn ferro_bitmap_create_scaled_bitmap(this: FerroHandle, de
     })
 }
 
+/// Calls `ferroui_base::media::imaging::Bitmap::decode_async` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_bitmap_decode_async(bytes: *const u8, bytes_count: i64, width: i32, height: i32, interpolation_mode: i32, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let bytes = unsafe { shim::slice(bytes, bytes_count) }?;
+        let future = ::ferroui_base::media::imaging::Bitmap::decode_async(bytes.to_vec(), width, height, crate::enums::bitmap_interpolation_mode_from(interpolation_mode)?);
+        let id = shim::spawn_operation(async move {
+            let result = future.await;
+            let result = match result { Ok(result) => result, Err(error) => return Err(shim::failed_display(&error)) };
+            Ok(shim::OperationOutcome::value(crate::opaque::insert::<::ferroui_base::media::imaging::Bitmap>(result) as i64))
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::Bitmap::from_decoded` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_bitmap_from_decoded(image: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let image = crate::opaque::clone_value::<::ferroui_base::platform::DecodedImage>(image)?;
+        let result = ::ferroui_base::media::imaging::Bitmap::from_decoded(image);
+        out.set(crate::opaque::insert::<::ferroui_base::media::imaging::Bitmap>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::imaging::Bitmap::dispose` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_bitmap_dispose(this: FerroHandle) -> FerroStatus {
@@ -60077,6 +60180,251 @@ pub extern "C" fn ferro_bitmap_copy_pixels_to_framebuffer(this: FerroHandle, buf
     })
 }
 
+/// Calls `ferroui_base::media::imaging::DownloadProgressEventArgs::progress` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_download_progress_event_args_progress(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::imaging::DownloadProgressEventArgs, _>(this, |receiver| {
+            let result = ::ferroui_base::media::imaging::DownloadProgressEventArgs::progress(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::new` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_bitmap_image_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_base::media::imaging::BitmapImage::new();
+        out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::with_uri_source` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_bitmap_image_with_uri_source(uri: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let uri = crate::opaque::clone_value::<::ferroui_base::utilities::Uri>(uri)?;
+        let result = ::ferroui_base::media::imaging::BitmapImage::with_uri_source(uri);
+        out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::from_text` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_bitmap_image_from_text(text: *const c_char, text_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let text = unsafe { shim::text(text, text_length) }?;
+        let result = ::ferroui_base::media::imaging::BitmapImage::from_text(text);
+        out.set(crate::opaque::optional_insert_rc_dyn::<dyn ::ferroui_base::media::IImage>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::register_value_conversions` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_bitmap_image_register_value_conversions() -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_base::media::imaging::BitmapImage::register_value_conversions();
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::uri_source` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_bitmap_image_uri_source(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::imaging::BitmapImage>(object)?;
+        let result = ::ferroui_base::media::imaging::BitmapImage::uri_source(&receiver);
+        out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::Uri>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::set_uri_source` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_bitmap_image_set_uri_source(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_base::media::imaging::BitmapImage>(object)?;
+        let value = crate::opaque::optional_clone_value::<::ferroui_base::utilities::Uri>(value)?;
+        ::ferroui_base::media::imaging::BitmapImage::set_uri_source(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::decode_pixel_width` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_bitmap_image_decode_pixel_width(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::imaging::BitmapImage>(object)?;
+        let result = ::ferroui_base::media::imaging::BitmapImage::decode_pixel_width(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::set_decode_pixel_width` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_bitmap_image_set_decode_pixel_width(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_base::media::imaging::BitmapImage>(object)?;
+        ::ferroui_base::media::imaging::BitmapImage::set_decode_pixel_width(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::decode_pixel_height` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_bitmap_image_decode_pixel_height(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::imaging::BitmapImage>(object)?;
+        let result = ::ferroui_base::media::imaging::BitmapImage::decode_pixel_height(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::set_decode_pixel_height` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_bitmap_image_set_decode_pixel_height(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_base::media::imaging::BitmapImage>(object)?;
+        ::ferroui_base::media::imaging::BitmapImage::set_decode_pixel_height(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::decode_pixel_type` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_bitmap_image_decode_pixel_type(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::imaging::BitmapImage>(object)?;
+        let result = ::ferroui_base::media::imaging::BitmapImage::decode_pixel_type(&receiver);
+        out.set(crate::enums::decode_pixel_type_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::set_decode_pixel_type` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_bitmap_image_set_decode_pixel_type(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_base::media::imaging::BitmapImage>(object)?;
+        ::ferroui_base::media::imaging::BitmapImage::set_decode_pixel_type(&receiver, crate::enums::decode_pixel_type_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::pixel_width` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_bitmap_image_pixel_width(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::imaging::BitmapImage>(object)?;
+        let result = ::ferroui_base::media::imaging::BitmapImage::pixel_width(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::pixel_height` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_bitmap_image_pixel_height(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::imaging::BitmapImage>(object)?;
+        let result = ::ferroui_base::media::imaging::BitmapImage::pixel_height(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::bitmap` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_bitmap_image_bitmap(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::imaging::BitmapImage>(object)?;
+        let result = ::ferroui_base::media::imaging::BitmapImage::bitmap(&receiver);
+        out.set(crate::opaque::optional_insert_rc::<::ferroui_base::media::imaging::Bitmap>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::is_loading` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_bitmap_image_is_loading(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::imaging::BitmapImage>(object)?;
+        let result = ::ferroui_base::media::imaging::BitmapImage::is_loading(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::image_opened` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_bitmap_image_image_opened(object: FerroHandle, handler: Option<unsafe extern "C" fn(*mut std::ffi::c_void)>, handler_data: *mut std::ffi::c_void, handler_release: shim::FerroReleaseFn, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let handler = unsafe { shim::callback(handler, handler_data, handler_release) }?;
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::imaging::BitmapImage>(object)?;
+        let handler = move || {
+            let function = handler.function();
+            unsafe { function(handler.user_data()) }
+        };
+        let result = ::ferroui_base::media::imaging::BitmapImage::image_opened(&receiver, handler);
+        out.set(crate::opaque::insert::<::ferroui_system::Subscription>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::invalidated` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_bitmap_image_invalidated(object: FerroHandle, handler: Option<unsafe extern "C" fn(*mut std::ffi::c_void)>, handler_data: *mut std::ffi::c_void, handler_release: shim::FerroReleaseFn, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let handler = unsafe { shim::callback(handler, handler_data, handler_release) }?;
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::imaging::BitmapImage>(object)?;
+        let handler = move || {
+            let function = handler.function();
+            unsafe { function(handler.user_data()) }
+        };
+        let result = ::ferroui_base::media::imaging::BitmapImage::invalidated(&receiver, handler);
+        out.set(crate::opaque::insert::<::ferroui_system::Subscription>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::BitmapImage::size` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_bitmap_image_size(object: FerroHandle, out: *mut crate::FerroBaseSize) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::media::imaging::BitmapImage>(object)?;
+        let result = ::ferroui_base::media::imaging::BitmapImage::size(&receiver);
+        out.set(crate::FerroBaseSize::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::imaging::CroppedBitmap::new` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_cropped_bitmap_new(out: *mut FerroHandle) -> FerroStatus {
@@ -60172,6 +60520,202 @@ pub unsafe extern "C" fn ferro_cropped_bitmap_size(object: FerroHandle, out: *mu
         let receiver = shim::object::<::ferroui_base::media::imaging::CroppedBitmap>(object)?;
         let result = ::ferroui_base::media::imaging::CroppedBitmap::size(&receiver);
         out.set(crate::FerroBaseSize::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::ImageCacheKey::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_image_cache_key_new(uri: *const c_char, uri_length: i64, decode_width: i32, decode_height: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let result = ::ferroui_base::media::imaging::ImageCacheKey::new(uri, decode_width, decode_height);
+        out.set(crate::opaque::insert::<::ferroui_base::media::imaging::ImageCacheKey>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::ImageCacheKey::uri` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_image_cache_key_uri(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::media::imaging::ImageCacheKey, _>(this, |receiver| {
+            let result = ::ferroui_base::media::imaging::ImageCacheKey::uri(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::ImageCacheKey::decode_width` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_image_cache_key_decode_width(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::imaging::ImageCacheKey, _>(this, |receiver| {
+            let result = ::ferroui_base::media::imaging::ImageCacheKey::decode_width(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::ImageCacheKey::decode_height` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_image_cache_key_decode_height(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::imaging::ImageCacheKey, _>(this, |receiver| {
+            let result = ::ferroui_base::media::imaging::ImageCacheKey::decode_height(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::ImageCache::is_enabled` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_image_cache_is_enabled(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::imaging::ImageCache::is_enabled();
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::ImageCache::set_enabled` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_image_cache_set_enabled(enabled: bool) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_base::media::imaging::ImageCache::set_enabled(enabled);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::ImageCache::budget_bytes` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_image_cache_budget_bytes(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::imaging::ImageCache::budget_bytes();
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::ImageCache::set_budget_bytes` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_image_cache_set_budget_bytes(bytes: i64) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_base::media::imaging::ImageCache::set_budget_bytes(shim::index(bytes)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::ImageCache::max_entries` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_image_cache_max_entries(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::imaging::ImageCache::max_entries();
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::ImageCache::set_max_entries` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_image_cache_set_max_entries(entries: i64) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_base::media::imaging::ImageCache::set_max_entries(shim::index(entries)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::ImageCache::trim` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_image_cache_trim(bytes: i64) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_base::media::imaging::ImageCache::trim(shim::index(bytes)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::ImageCache::clear` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_image_cache_clear() -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_base::media::imaging::ImageCache::clear();
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::ImageCache::statistics` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_image_cache_statistics(out: *mut crate::FerroBaseImageCacheStatistics) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::imaging::ImageCache::statistics();
+        out.set(crate::FerroBaseImageCacheStatistics::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::ImageCache::get` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_image_cache_get(key: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::imaging::ImageCacheKey, _>(key, |key| {
+            let result = ::ferroui_base::media::imaging::ImageCache::get(key);
+            out.set(crate::opaque::optional_insert_rc::<::ferroui_base::media::imaging::Bitmap>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::ImageCache::insert` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_image_cache_insert(key: FerroHandle, bitmap: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let key = crate::opaque::clone_value::<::ferroui_base::media::imaging::ImageCacheKey>(key)?;
+        let bitmap = crate::opaque::get_rc::<::ferroui_base::media::imaging::Bitmap>(bitmap)?;
+        let result = ::ferroui_base::media::imaging::ImageCache::insert(key, bitmap);
+        out.set(crate::opaque::insert_rc::<::ferroui_base::media::imaging::Bitmap>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::ImageFetchSink::report_progress` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_image_fetch_sink_report_progress(this: FerroHandle, received: u64, has_total: bool, total: u64) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::media::imaging::ImageFetchSink, _>(this, |receiver| {
+            ::ferroui_base::media::imaging::ImageFetchSink::report_progress(receiver, received, has_total.then_some(total));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::imaging::ImageFetchSink::is_cancelled` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_image_fetch_sink_is_cancelled(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::media::imaging::ImageFetchSink, _>(this, |receiver| {
+            let result = ::ferroui_base::media::imaging::ImageFetchSink::is_cancelled(receiver);
+            out.set(result);
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -80593,6 +81137,19 @@ pub unsafe extern "C" fn ferro_vector4_transform_vector2(position: crate::FerroB
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::numerics::Vector4::transform_vector2(position.into_rust()?, matrix.into_rust()?);
         out.set(crate::FerroBaseVector4::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::DecodedImage::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_decoded_image_new(pixels: *const u8, pixels_count: i64, size: crate::FerroBasePixelSize, format: FerroHandle, alpha_format: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let pixels = unsafe { shim::slice(pixels, pixels_count) }?;
+        let format = crate::opaque::clone_value::<::ferroui_base::platform::PixelFormat>(format)?;
+        let result = ::ferroui_base::platform::DecodedImage::new(pixels.to_vec(), size.into_rust()?, format, crate::enums::alpha_format_from(alpha_format)?);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::DecodedImage>(result));
         Ok(())
     })
 }

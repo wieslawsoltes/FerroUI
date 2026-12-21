@@ -1395,7 +1395,7 @@ namespace FerroUI.Bindings
     {
         internal const int AbiVersion = 1;
         internal const int BufferTooSmall = -14;
-        internal const long ApiFingerprint = 4201737001785795328L;
+        internal const long ApiFingerprint = 7131071923592322362L;
         internal const long SelectionFingerprint = 0L;
 
         internal static void RegisterTypes()
@@ -2192,6 +2192,13 @@ namespace FerroUI.Bindings
         Thursday = 4,
         Friday = 5,
         Saturday = 6,
+    }
+
+    /// <summary>How [`BitmapImage::decode_pixel_width`](super::BitmapImage::decode_pixel_width) and [`decode_pixel_height`](super::BitmapImage::decode_pixel_height) are read (WinUI's `DecodePixelType`).</summary>
+    public enum DecodePixelType : long
+    {
+        Physical = 0,
+        Logical = 1,
     }
 
     /// <summary>Defines the available docking modes for a control in a [`DockPanel`].</summary>
@@ -9547,11 +9554,6 @@ namespace FerroUI.Bindings
         public static implicit operator FerroObject(TopLevel self) => new FerroObject(self.Handle);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
-        /// <summary>The attached property TopLevel.AutoInputPanePadding. Defines the AutoInputPanePadding attached property: whether the main view of the top-level gets bottom padding for the part of it the input pane (the soft keyboard) covers, so that the focused element can be scrolled above it (#1810). Not in the original.</summary>
-        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public static bool GetAutoInputPanePadding(FerroObject self) => Native.GetBool(self.Handle, 1167);
-        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public static void SetAutoInputPanePadding(FerroObject target, bool value) { Native.SetBool(target.Handle, 1167, value); }
         /// <summary>The attached property TopLevel.AutoSafeAreaPadding. Defines the AutoSafeAreaPadding attached property.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static bool GetAutoSafeAreaPadding(FerroObject self) => Native.GetBool(self.Handle, 1031);
@@ -21857,6 +21859,52 @@ namespace FerroUI.Bindings
         public static string Color<T>(this T self) where T : struct, IXamlAmbientLight => Native.GetString(self.Handle, 170);
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Color<T>(this T self, string value) where T : struct, IXamlAmbientLight { Native.SetString(self.Handle, 170, value); return self; }
+    }
+
+    /// <summary>An image loaded from a URI (WinUI's `BitmapImage`): an application asset, a file, or an `http:`/`https:` URL. The load is asynchronous and starts when something asks for the image: an `Image` that shows it, or a handler of [`image_opened`](Self::image_opened), [`image_failed`](Self::image_failed) or [`download_progress`](Self::download_progress). Files are read on a worker thread, URLs are fetched by the [`IImageFetcher`](super::IImageFetcher) an application binds in the locator, else by the platform's ([`set_platform_image_fetcher`](super::set_platform_image_fetcher); the framework crates have no HTTP client), and the bitmap is published on the UI thread. A load is cancelled when the URI or the decode size changes, and when the last subscription goes away (the last `Image` showing the image unloads); a later subscription loads it again. Neither the image nor the load keeps an `Image` alive. Unless [`create_options`](Self::create_options) has [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the shared [`ImageCache`](super::ImageCache): images with the same URI and decode size share one bitmap, and their loads that run at the same time share one download and one decode. [`decode_pixel_width`](Self::decode_pixel_width) and [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with one of them the aspect ratio is kept, with both the image is decoded to exactly that size. With [`DecodePixelType::Logical`] they are device-independent pixels, multiplied by the render scaling of the `Image` that shows the bitmap. In XAML, `&lt;Image Source="https://..."/&gt;` makes a `BitmapImage`, and a binding of text or of a `Uri` to an image source converts it to one.</summary>
+    public interface IBitmapImage : IFerroObject { }
+
+    /// <summary>An image loaded from a URI (WinUI's `BitmapImage`): an application asset, a file, or an `http:`/`https:` URL. The load is asynchronous and starts when something asks for the image: an `Image` that shows it, or a handler of [`image_opened`](Self::image_opened), [`image_failed`](Self::image_failed) or [`download_progress`](Self::download_progress). Files are read on a worker thread, URLs are fetched by the [`IImageFetcher`](super::IImageFetcher) an application binds in the locator, else by the platform's ([`set_platform_image_fetcher`](super::set_platform_image_fetcher); the framework crates have no HTTP client), and the bitmap is published on the UI thread. A load is cancelled when the URI or the decode size changes, and when the last subscription goes away (the last `Image` showing the image unloads); a later subscription loads it again. Neither the image nor the load keeps an `Image` alive. Unless [`create_options`](Self::create_options) has [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the shared [`ImageCache`](super::ImageCache): images with the same URI and decode size share one bitmap, and their loads that run at the same time share one download and one decode. [`decode_pixel_width`](Self::decode_pixel_width) and [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with one of them the aspect ratio is kept, with both the image is decoded to exactly that size. With [`DecodePixelType::Logical`] they are device-independent pixels, multiplied by the render scaling of the `Image` that shows the bitmap. In XAML, `&lt;Image Source="https://..."/&gt;` makes a `BitmapImage`, and a binding of text or of a `Uri` to an image source converts it to one.</summary>
+    public readonly struct BitmapImage : IBitmapImage
+    {
+        public const long TypeId = 544;
+        public BitmapImage(ulong handle) { Handle = handle; }
+        public ulong Handle { get; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(BitmapImage self) => new FerroObject(self.Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static BitmapImage Create() => new BitmapImage(Native.Create(TypeId));
+    }
+
+    public static class BitmapImageExtensions
+    {
+        /// <summary>Reads CreateOptions. Defines the `CreateOptions` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static string CreateOptions<T>(this T self) where T : struct, IBitmapImage => Native.GetString(self.Handle, 1166);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T CreateOptions<T>(this T self, string value) where T : struct, IBitmapImage { Native.SetString(self.Handle, 1166, value); return self; }
+        /// <summary>Reads DecodePixelHeight. Defines the `DecodePixelHeight` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static long DecodePixelHeight<T>(this T self) where T : struct, IBitmapImage => Native.GetI64(self.Handle, 1167);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T DecodePixelHeight<T>(this T self, long value) where T : struct, IBitmapImage { Native.SetI64(self.Handle, 1167, value); return self; }
+        /// <summary>Reads DecodePixelType. Defines the `DecodePixelType` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.DecodePixelType DecodePixelType<T>(this T self) where T : struct, IBitmapImage => (global::FerroUI.Bindings.DecodePixelType)Native.GetI64(self.Handle, 1168);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T DecodePixelType<T>(this T self, global::FerroUI.Bindings.DecodePixelType value) where T : struct, IBitmapImage { Native.SetI64(self.Handle, 1168, (long)value); return self; }
+        /// <summary>Reads DecodePixelWidth. Defines the `DecodePixelWidth` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static long DecodePixelWidth<T>(this T self) where T : struct, IBitmapImage => Native.GetI64(self.Handle, 1169);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T DecodePixelWidth<T>(this T self, long value) where T : struct, IBitmapImage { Native.SetI64(self.Handle, 1169, value); return self; }
+        /// <summary>Reads UriSource. Defines the `UriSource` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static string UriSource<T>(this T self) where T : struct, IBitmapImage => Native.GetString(self.Handle, 1170);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T UriSource<T>(this T self, string value) where T : struct, IBitmapImage { Native.SetString(self.Handle, 1170, value); return self; }
     }
 
 }

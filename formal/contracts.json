@@ -2427,6 +2427,12 @@
       "pattern": "\\(radius\\ >=\\ 0\\.0\\ \\&\\&\\ radius\\ <=\\ min_edge\\ /\\ 3\\.0\\)\\.then_some\\(radius\\)"
     },
     {
+      "id": "src.ferro_ui_vello.vello_box_shadow_offset_scales_in_local_space",
+      "file": "src/Vello/FerroUI.Vello/drawing_context_impl/box_shadows.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.DrawingContextImpl.vello_box_shadow_offset_scales_in_local_space",
+      "pattern": "self\\.current_transform\\ =\\ Matrix::create_translation\\(shadow\\.offset_x,\\ shadow\\.offset_y\\)\\ \\*\\ old_transform;"
+    },
+    {
       "id": "native.ferro_ui_native.macos_autofit_titlebar_geometry_and_underline",
       "file": "native/FerroUI.Native/src/OSX/AutoFitContentView.mm",
       "law": "FerroLean.Native.FerroUINative.OSX.macos_autofit_titlebar_geometry_and_underline",
@@ -55190,7 +55196,7 @@
     {
       "id": "src.ferro_ui_skia.skia_two_level_cache_bounded_2",
       "file": "src/Skia/FerroUI.Skia/Cargo.toml",
-      "pattern": "default = \\[\"opengl\", \"metal\", \"vulkan-interop\"\\][\\s\\S]*?vulkan-interop = \\[\"dep:ferroui-vulkan\"\\]",
+      "pattern": "default = \\[\"opengl\", \"metal\", \"vulkan-interop\", \"async-bitmap-decode\"\\][\\s\\S]*?vulkan-interop = \\[\"dep:ferroui-vulkan\"\\]",
       "law": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"
     },
     {
@@ -62077,6 +62083,216 @@
       "pattern": "fn use_platform_app_notifications\\(&self\\) -> AppBuilder \\{\\s*self\\.after_platform_services_setup\\(\\|_\\| register_app_notifications\\(\\)\\)",
       "law": "FerroLean.Src.FerroUIBase.AppNotifications.default_service_fails_closed",
       "description": "Without the registration the manager is unsupported."
+    },
+    {
+      "id": "src.ferro_ui_base.bitmap_image_generation_and_demand",
+      "file": "src/FerroUI.Base/media/imaging/bitmap_image.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_bitmap_image_generation_and_demand_laws",
+      "pattern": "generation: Cell<u64>,[\\s\\S]*?demand: Cell<usize>,",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.bitmap_image_options_decode_pixel_type_and_flags",
+      "file": "src/FerroUI.Base/media/imaging/bitmap_image_options.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_bitmap_image_options_discriminants_and_flags",
+      "pattern": "Physical = 0,[\\s\\S]*?Logical = 1,[\\s\\S]*?IGNORE_IMAGE_CACHE = 8;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.image_fetcher_first_outcome_wins",
+      "file": "src/FerroUI.Base/media/imaging/image_fetcher.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_fetcher_first_outcome_and_progress_bounds",
+      "pattern": "pub fn complete\\(&self, result: ImageFetchResult\\)[\\s\\S]*?if state\\.outcome\\.is_none\\(\\) \\{[\\s\\S]*?state\\.outcome = Some\\(result\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.image_workers_max_workers_bound",
+      "file": "src/FerroUI.Base/media/imaging/image_workers.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_workers_pool_bound",
+      "pattern": "const MAX_WORKERS: usize = 4;[\\s\\S]*?\\.clamp\\(1, MAX_WORKERS\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_controls.image_source_load_resume",
+      "file": "src/FerroUI.Controls/image.rs",
+      "law": "FerroLean.Src.FerroUIControls.RootFilesPart03.image_property_slot_precedence",
+      "pattern": "subscribed_to_source: Cell<bool>,[\\s\\S]*?this\\.subscribe_source_load\\(&source, &lease\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.markup.ferro_ui_markup_xaml_loader.web_url_bitmap_image_intrinsic",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/ferro_xaml_il_language_parse_intrinsics.rs",
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.ParseIntrinsicsAndConditions.uri_kind_rejects_empty_and_classifies_leading_slash",
+      "pattern": "pub\\(crate\\) fn is_web_url\\(text: &str\\) -> bool[\\s\\S]*?starts_with\\(b\"http://\"\\) \\|\\| starts_with\\(b\"https://\"\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.image_cache_budget_and_key_clamp",
+      "file": "src/FerroUI.Base/media/imaging/image_cache.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_cache_budget_and_key_clamp",
+      "pattern": "decode_width: decode_width\\.max\\(0\\), decode_height: decode_height\\.max\\(0\\)[\\s\\S]*?else if entry\\.bytes <= self\\.budget_bytes && self\\.max_entries > 0",
+      "dotall": true
+    },
+    {
+      "id": "src.vello.ferro_ui_vello.bitmap_decoder_worker_binding",
+      "file": "src/Vello/FerroUI.Vello/platform_render_interface.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.RootFilesPart01.platform_render_interface_stride_align_idempotent",
+      "pattern": "ferroui_base::platform::set_backend_bitmap_decoder\\(&BITMAP_DECODER\\);[\\s\\S]*?static BITMAP_DECODER:",
+      "dotall": true
+    },
+    {
+      "id": "src.skia.ferro_ui_skia.bitmap_decoder_worker_binding",
+      "file": "src/Skia/FerroUI.Skia/platform_render_interface.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart01.platform_render_interface_stride_align_idempotent",
+      "pattern": "ferroui_base::platform::set_backend_bitmap_decoder\\(&BITMAP_DECODER\\);[\\s\\S]*?static BITMAP_DECODER:",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.i_bitmap_decoder_stride_and_dispatch",
+      "file": "src/FerroUI.Base/platform/i_bitmap_decoder.rs",
+      "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart04.platform_i_bitmap_decoder_stride_and_size_dispatch",
+      "pattern": "let stride = \\(size\\.width\\.max\\(0\\) \\* format\\.bits_per_pixel\\(\\) as i32 \\+ 7\\) / 8;[\\s\\S]*?match \\(width\\.max\\(0\\), height\\.max\\(0\\)\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.i_async_bitmap_decoder_fallback",
+      "file": "src/FerroUI.Base/media/imaging/bitmap.rs",
+      "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart04.platform_i_bitmap_decoder_stride_and_size_dispatch",
+      "pattern": "let platform_decoder = platform::current_async_bitmap_decoder\\(\\);[\\s\\S]*?Bitmap::from_decoded\\(image\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.bitmap_decoder_rgba_length_guard",
+      "file": "src/Browser/FerroUI.Browser/browser_bitmap_decoder.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_bitmap_decoder_rgba_pixel_bounds",
+      "pattern": "let expected = width as u64 \\* height as u64 \\* 4;[\\s\\S]*?pixels\\.len\\(\\) as u64 != expected",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.image_decoding_helper_take_pixels",
+      "file": "src/Browser/FerroUI.Browser/interop/image_decoding_helper.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.InteropFiles.interop_image_decoding_helper_copy_buffer_bounds",
+      "pattern": "let mut pixels = vec!\\[0u8; pixels_length\\(decoded\\)\\];[\\s\\S]*?copy_pixels\\(decoded, pixels\\.as_mut_ptr\\(\\) as usize\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.image_decoding_ts_worker_fail_closed",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/imageDecoding.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_image_decoding_worker_fail_closed",
+      "pattern": "ImageDecoding\\.unavailable = true;[\\s\\S]*?ImageDecoding\\.pending\\.clear\\(\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.image_decode_worker_target_size",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/image-decode-worker.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_image_decode_worker_target_size_positive",
+      "pattern": "export function targetSize\\(naturalWidth: number, naturalHeight: number, width: number, height: number\\)",
+      "dotall": false
+    },
+    {
+      "id": "src.windows.ferro_ui_direct2d.wic_decoder_size_and_interpolation",
+      "file": "src/Windows/FerroUI.Direct2D/wic_decoder.rs",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.RootFiles.wic_decoder_size_limits_and_interpolation",
+      "pattern": "pub\\(crate\\) const MAX_SIDE: i32 = 16_384;[\\s\\S]*?size\\.width > MAX_SIDE \\|\\| size\\.height > MAX_SIDE",
+      "dotall": true
+    },
+    {
+      "id": "src.quartz.ferro_ui_quartz.bitmap_decode_at_size_and_interpolation",
+      "file": "src/Quartz/FerroUI.Quartz/bitmap.rs",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.bitmap_decode_at_size_interpolation_quality",
+      "pattern": "pub fn decode_at_size\\([\\s\\S]*?width\\.max\\(0\\), height\\.max\\(0\\)[\\s\\S]*?pub fn interpolation_quality\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.android.ferro_ui_android.image_fetcher_size_cap_and_status",
+      "file": "src/Android/FerroUI.Android/platform/android_image_fetcher.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_android_image_fetcher_size_cap_and_codes",
+      "pattern": "pub\\(crate\\) const MAX_IMAGE_BYTES: u64 = 128 \\* 1024 \\* 1024;[\\s\\S]*?bytes\\.len\\(\\) as u64 \\+ chunk\\.len\\(\\) as u64 > MAX_IMAGE_BYTES",
+      "dotall": true
+    },
+    {
+      "id": "src.ios.ferro_ui_ios.image_fetcher_response_and_error_mapping",
+      "file": "src/iOS/FerroUI.iOS/image_fetcher.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.RootFiles.image_fetcher_response_and_url_error_codes",
+      "pattern": "pub fn outcome_of_response\\([\\s\\S]*?pub fn error_of_url_error\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.image_fetcher_on_cancelled_lock_check",
+      "file": "src/FerroUI.Base/media/imaging/image_fetcher.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_fetcher_first_outcome_and_progress_bounds",
+      "pattern": "pub fn on_cancelled\\(&self, handler: impl FnOnce\\(\\) \\+ Send \\+ 'static\\)[\\s\\S]*?if self\\.is_cancelled\\(\\)",
+      "dotall": true
+    },
+    {
+      "id": "native.ferro_ui_native.frn_url_session_length_guard",
+      "file": "native/FerroUI.Native/src/OSX/FrnUrlSession.mm",
+      "law": "FerroLean.Native.FerroUINative.OSXFilesPart03.src_osx_frn_url_session_download_lifecycle",
+      "pattern": "StateOfTask\\(task, true, state\\)[\\s\\S]*?state\\.Body\\.length > INT_MAX",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_native.mac_os_image_fetcher_response_and_errors",
+      "file": "src/FerroUI.Native/mac_os_image_fetcher.rs",
+      "law": "FerroLean.Src.FerroUINative.RootFilesPart02.mac_os_image_fetcher_response_and_url_error_codes",
+      "pattern": "pub\\(crate\\) fn outcome_of_response\\([\\s\\S]*?pub\\(crate\\) fn error_of_url_error\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.windows.ferro_ui_win32.win32_image_fetcher_size_cap_and_codes",
+      "file": "src/Windows/FerroUI.Win32/win32_image_fetcher.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02.win32_image_fetcher_size_cap_and_winhttp_codes",
+      "pattern": "pub\\(crate\\) const MAX_IMAGE_BYTES: u64 = 256 \\* 1024 \\* 1024;[\\s\\S]*?if body\\.len\\(\\) as u64 \\+ chunk\\.len\\(\\) as u64 > limit",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_desktop.cargo_image_fetcher_feature",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "pattern": "image-fetcher = \\[\"ferroui-native/image-fetcher\"",
+      "law": "FerroLean.Src.FerroUIDesktop.RootFiles.lib_module_exports_contract",
+      "reason": "Desktop crate enables ferroui-native image-fetcher through its opt-in feature flag."
+    },
+    {
+      "id": "src.ferro_ui_c_api_base.header_decode_pixel_type_logical",
+      "file": "src/FerroUI.CApi.Base/include/ferroui_base.h",
+      "pattern": "FERRO_BASE_DECODE_PIXEL_TYPE_LOGICAL 1",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_header_ferro_slice_abi_layout",
+      "reason": "Generated C ABI base header preserves DecodePixelType logical enum constant layout."
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.header_ios_outcome_of_response",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_ios.h",
+      "pattern": "ferro_ios_outcome_of_response",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_target_gating_sound",
+      "reason": "Generated C ABI iOS platform header exposes image-fetcher response outcome shim under platform target gating."
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.image_fetcher_next_step_abort",
+      "file": "src/Browser/FerroUI.Browser/browser_image_fetcher.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_image_fetcher_state_machine_laws",
+      "pattern": "pub\\(crate\\) fn next_step\\(snapshot: &RequestSnapshot, cancelled: bool\\) -> FetchStep[\\s\\S]*?if cancelled \\{[\\s\\S]*?return FetchStep::Abort;",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.image_fetcher_helper_take_body",
+      "file": "src/Browser/FerroUI.Browser/interop/image_fetcher_helper.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.InteropFiles.interop_image_fetcher_helper_take_body_bounds",
+      "pattern": "let mut bytes = vec!\\[0u8; body_length\\(request\\)\\];[\\s\\S]*?copy_body\\(request, bytes\\.as_mut_ptr\\(\\) as usize\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.image_fetcher_ts_state_constants",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/imageFetcher.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_image_fetcher_state_transitions",
+      "pattern": "const RUNNING = 0;[\\s\\S]*?const COMPLETE = 1;[\\s\\S]*?const FAILED = 2;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api.cargo_image_fetcher_feature_gating",
+      "file": "src/FerroUI.CApi/Cargo.toml",
+      "pattern": "ferroui-native\\?/image-fetcher",
+      "law": "FerroLean.Src.FerroUICApi.RootFiles.api_ids_buffer_capacity_and_subslice_safe",
+      "reason": "CApi forwards optional image-fetcher feature to ferroui-native without breaking workspace target gating."
     },
     {
       "id": "src.ferro_ui_desktop.text_menu_opt_in_feature",

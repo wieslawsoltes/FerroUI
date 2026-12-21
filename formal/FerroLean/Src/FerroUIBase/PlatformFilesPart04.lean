@@ -161,6 +161,13 @@ theorem platform_system_navigation_manager_impl_lifecycle_close_fail_closed (s :
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
+/-- `src/FerroUI.Base/platform/i_bitmap_decoder.rs` (L35-L106): `DecodedImage::new` row stride `(w * bpp + 7) / 8` covers all `w * bpp` row bits and `BitmapDecoder` discriminants `[0, 1]` are pairwise distinct. -/
+theorem platform_i_bitmap_decoder_stride_and_size_dispatch (w bpp : Nat) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1] = true ∧
+    w * bpp ≤ ((w * bpp + 7) / 8) * 8 ∧
+    ((w * bpp + 7) / 8) * 8 ≤ w * bpp + 7 := by
+  refine ⟨by decide, ?_, ?_⟩ <;> omega
+
 /-- `src/FerroUI.Base/platform/i_text_menu_impl.rs` (L30-L71): i_text_menu_impl.rs: TextMenuCommands 7 command bits are pairwise disjoint and TextMenuKind discriminants [0, 1] are distinct and bounded. -/
 theorem platform_i_text_menu_impl_commands_bitflags_disjoint (raw : Nat) :
     FerroLean.Core.Models.FileInvariants.pairwiseDisjointMasks [1, 2, 4, 8, 16, 32, 64] = true ∧
