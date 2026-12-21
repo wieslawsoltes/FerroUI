@@ -1,3 +1,4 @@
+import FerroLean.Src.Windows.FerroUIWin32.AppNotifications
 import FerroLean.Src.Windows.FerroUIWin32.Automation
 import FerroLean.Src.Windows.FerroUIWin32.AutomationFiles
 import FerroLean.Src.Windows.FerroUIWin32.Com
@@ -11,9 +12,11 @@ import FerroLean.Src.Windows.FerroUIWin32.Interop
 import FerroLean.Src.Windows.FerroUIWin32.InteropFiles
 import FerroLean.Src.Windows.FerroUIWin32.OpenGl
 import FerroLean.Src.Windows.FerroUIWin32.OpenGlFiles
+import FerroLean.Src.Windows.FerroUIWin32.OsSettings
 import FerroLean.Src.Windows.FerroUIWin32.Root
 import FerroLean.Src.Windows.FerroUIWin32.RootFilesPart01
 import FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02
+import FerroLean.Src.Windows.FerroUIWin32.Share
 import FerroLean.Src.Windows.FerroUIWin32.Vulkan
 import FerroLean.Src.Windows.FerroUIWin32.VulkanFiles
 import FerroLean.Src.Windows.FerroUIWin32.WinRt

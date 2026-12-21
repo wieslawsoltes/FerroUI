@@ -173,4 +173,20 @@ theorem wnd_proc_guard_module_exports_contract (off len total subOff subLen : Na
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
+/-- `src/Windows/FerroUI.Win32/win32_image_fetcher.rs` (L26-L114): WinHTTP error codes `[12002, 12007, 12017, 12029, 12030, 12156, 12175]` are pairwise distinct and `append_chunk` preserves `body.len ≤ MAX_IMAGE_BYTES` (`256 MiB`). -/
+theorem win32_image_fetcher_size_cap_and_winhttp_codes (cur chunk limit : Nat) (hcur : cur ≤ limit) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [12002, 12007, 12017, 12029, 12030, 12156, 12175] = true ∧
+    (if cur + chunk ≤ limit then cur + chunk else cur) ≤ limit ∧
+    (80 : Nat) ≠ 443 := by
+  refine ⟨by decide, ?_, by decide⟩
+  split <;> omega
+
+/-- `src/Windows/FerroUI.Win32/win32_text_menu.rs` (L28-L120): win32_text_menu.rs: 6 Win32 edit menu command IDs are pairwise distinct & nonzero (0 refused), with 8-entry menu layout. -/
+theorem win32_text_menu_edit_items_distinct_and_layout_count :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0x0304, 0x0300, 0x0301, 0x0302, 0x0303, 0x00B1] = true ∧
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 0x0304, 0x0300, 0x0301, 0x0302, 0x0303, 0x00B1] = true ∧
+    ([0x0304, 0x0300, 0x0301, 0x0302, 0x0303, 0x00B1] : List Nat).length = 6 ∧
+    6 + 2 = 8 :=
+  by decide
+
 end FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02

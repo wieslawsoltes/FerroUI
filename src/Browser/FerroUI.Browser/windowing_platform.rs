@@ -1,6 +1,8 @@
 use crate::browser_activatable_lifetime::BrowserActivatableLifetime;
 use crate::browser_app_builder::BrowserPlatformOptions;
 use crate::browser_app_state::BrowserAppState;
+use crate::browser_image_fetcher::BrowserImageFetcher;
+use crate::browser_bitmap_decoder::BrowserBitmapDecoder;
 use crate::browser_platform_lifetime_events::BrowserPlatformLifetimeEvents;
 use crate::browser_platform_settings::BrowserPlatformSettings;
 use crate::browser_runtime_platform::BrowserRuntimePlatform;
@@ -15,7 +17,11 @@ use crate::rendering::BrowserSharedRenderLoop;
 use crate::win_stubs::BrowserIconLoader;
 use ferroui_base::input::platform::{KeyGestureFormatInfo, PlatformHotkeyConfiguration};
 use ferroui_base::input::{IKeyboardDevice, KeyboardDevice, PlatformScrolling};
-use ferroui_base::platform::{ICursorFactory, IPlatformSettings, IRuntimePlatform, ISystemNavigationManagerImpl};
+use ferroui_base::media::imaging::{set_platform_image_fetcher, IImageFetcher};
+use ferroui_base::platform::{
+    set_platform_bitmap_decoder, IAsyncBitmapDecoder, ICursorFactory, IPlatformSettings, IRuntimePlatform,
+    ISystemNavigationManagerImpl,
+};
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{FerroLocator, LocatorExtensions, Size};
 use ferroui_controls::application_lifetimes::IActivatableLifetime;
@@ -140,6 +146,15 @@ impl BrowserWindowingPlatform {
             .to_constant(lifetime_events.clone())
             .bind_to_self(lifetime_events)
             .bind_to_self(app_state);
+        // The fetch() fetcher of http and https images, created by the first such image (#1906),
+        // after a fetcher the application binds in the locator. A hook only the loading of a bitmap
+        // image reads, so that a module that loads none keeps none of it (docs/binary-size.md,
+        // section 4.36).
+        set_platform_image_fetcher(|| Some(Rc::new(BrowserImageFetcher) as Rc<dyn IImageFetcher>));
+        // The decoder of images in a web worker, created by the first image decoded without
+        // threads (#1908): a hook only the decoding of a bitmap image reads, so that a module that
+        // decodes no image keeps none of it (docs/binary-size.md, section 4.36).
+        set_platform_bitmap_decoder(|| Some(Rc::new(BrowserBitmapDecoder) as Rc<dyn IAsyncBitmapDecoder>));
 
         Dispatcher::initialize_ui_thread_dispatcher(BrowserSingleThreadedDispatcherImpl::new());
 

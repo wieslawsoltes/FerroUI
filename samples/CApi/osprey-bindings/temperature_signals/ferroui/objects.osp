@@ -1271,6 +1271,33 @@ fn zIndex(object, value) = {
 // getZIndex(object: int) -> int: reads ZIndex (Visual); the fallback of its kind when the read
 // fails (`failure()` tells): a plain value, no Result.
 fn getZIndex(object) = ferro_get_i64_or(object: object, property: 1151, fallback: 0)
+// isTextScaleFactorEnabled(object: int, value: bool) -> int: sets IsTextScaleFactorEnabled
+// (ContentPresenter, FontIconSource, RichTextBlock, TemplatedControl, TextBlock). Defines the
+// `IsTextScaleFactorEnabled` property: whether the text follows the text size and bold text
+// settings of the system (WinUI's `ContentPresenter.IsTextScaleFactorEnabled`,
+// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use, and
+// with the class where the build looks properties up by name.
+fn isTextScaleFactorEnabled(object, value) = {
+    let _ = ferro_set_bool(object: object, property: 1162, value: value)
+    object
+}
+// getIsTextScaleFactorEnabled(object: int) -> bool: reads IsTextScaleFactorEnabled
+// (ContentPresenter, FontIconSource, RichTextBlock, TemplatedControl, TextBlock); the fallback
+// of its kind when the read fails (`failure()` tells): a plain value, no Result.
+fn getIsTextScaleFactorEnabled(object) = ferro_get_bool_or(object: object, property: 1162, fallback: false)
+// topLevelAutoInputPanePadding(object: int, value: bool) -> int: sets
+// TopLevel.AutoInputPanePadding (TopLevel). Defines the AutoInputPanePadding attached
+// property: whether the main view of the top-level gets bottom padding for the part of it the
+// input pane (the soft keyboard) covers, so that the focused element can be scrolled above it
+// (#1810). Not in the original.
+fn topLevelAutoInputPanePadding(object, value) = {
+    let _ = ferro_set_bool(object: object, property: 1172, value: value)
+    object
+}
+// getTopLevelAutoInputPanePadding(object: int) -> bool: reads TopLevel.AutoInputPanePadding
+// (TopLevel); the fallback of its kind when the read fails (`failure()` tells): a plain value,
+// no Result.
+fn getTopLevelAutoInputPanePadding(object) = ferro_get_bool_or(object: object, property: 1172, fallback: false)
 
 // ---- events --------------------------------------------------------------------------------
 
@@ -1896,5 +1923,44 @@ fn onWindowOpened(object, tag) = {
 // does (for tests and scripts).
 fn raiseWindowOpened(object) = {
     let _ = ferro_raise(object: object, event: 103)
+    object
+}
+// onBackGestureCancelled(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
+// the application on every BackGestureCancelled (TopLevel). Defines the `BackGestureCancelled`
+// event: a running back gesture is cancelled.
+fn onBackGestureCancelled(object, tag) = {
+    let _ = ferro_subscribe_dispatch(object: object, event: 105, tag: tag)
+    object
+}
+// raiseBackGestureCancelled(object: int) -> int: raises BackGestureCancelled on the object, as
+// the control does (for tests and scripts).
+fn raiseBackGestureCancelled(object) = {
+    let _ = ferro_raise(object: object, event: 105)
+    object
+}
+// onBackGestureProgressed(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
+// the application on every BackGestureProgressed (TopLevel). Defines the
+// `BackGestureProgressed` event: a running back gesture moves.
+fn onBackGestureProgressed(object, tag) = {
+    let _ = ferro_subscribe_dispatch(object: object, event: 106, tag: tag)
+    object
+}
+// raiseBackGestureProgressed(object: int) -> int: raises BackGestureProgressed on the object,
+// as the control does (for tests and scripts).
+fn raiseBackGestureProgressed(object) = {
+    let _ = ferro_raise(object: object, event: 106)
+    object
+}
+// onBackGestureStarted(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
+// the application on every BackGestureStarted (TopLevel). Defines the `BackGestureStarted`
+// event: a back gesture of the platform starts.
+fn onBackGestureStarted(object, tag) = {
+    let _ = ferro_subscribe_dispatch(object: object, event: 107, tag: tag)
+    object
+}
+// raiseBackGestureStarted(object: int) -> int: raises BackGestureStarted on the object, as the
+// control does (for tests and scripts).
+fn raiseBackGestureStarted(object) = {
+    let _ = ferro_raise(object: object, event: 107)
     object
 }
