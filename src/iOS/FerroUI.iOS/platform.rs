@@ -111,7 +111,7 @@ mod uikit {
     use ferroui_base::input::platform::{KeyGestureFormatInfo, PlatformHotkeyConfiguration};
     use ferroui_base::input::{IKeyboardDevice, Key, KeyModifiers, KeyboardDevice};
     use ferroui_base::media::imaging::{set_platform_image_fetcher, IImageFetcher};
-    use ferroui_base::platform::{ICursorFactory, IPlatformGraphics, IPlatformSettings};
+    use ferroui_base::platform::{ICursorFactory, IPlatformAccessibilitySettings, IPlatformGraphics, IPlatformSettings};
     use ferroui_base::rendering::composition::Compositor;
     use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop};
     use ferroui_base::threading::Dispatcher;
@@ -164,9 +164,15 @@ mod uikit {
     }
 
     fn use_ios(builder: &AppBuilder, app_delegate: Option<Rc<dyn IFerroAppDelegate>>) -> AppBuilder {
+        // Text follows Dynamic Type and Bold Text (#1831), as users of a phone expect of every
+        // application.
         let builder = builder
             .use_standard_runtime_platform_subsystem()
-            .use_windowing_subsystem(move || Platform::register(app_delegate.clone()), "iOS");
+            .use_windowing_subsystem(move || Platform::register(app_delegate.clone()), "iOS")
+            // The edge swipe back of the platform reaches the application through the back
+            // navigation of the top levels (#1827), so it is in use from the start.
+            .with_back_navigation()
+            .with_controls_text_scaling();
         #[cfg(all(not(ferroui_docsrs), feature = "quartz-metal"))]
         let builder = {
             use ferroui_quartz::QuartzApplicationExtensions;
@@ -339,6 +345,10 @@ mod uikit {
                 .to_constant(windowing_platform)
                 .bind::<dyn IPlatformSettings>()
                 .to_lazy(|| Platform::settings().map(|settings| settings as Rc<dyn IPlatformSettings>))
+                // The accessibility settings of the system, for text scaling, which every iOS
+                // application has (`use_ios`), and the scroll bars (#1831).
+                .bind::<dyn IPlatformAccessibilitySettings>()
+                .to_lazy(|| Platform::settings().map(|settings| settings as Rc<dyn IPlatformAccessibilitySettings>))
                 .bind::<dyn IPlatformIconLoader>()
                 .to_constant(icon_loader)
                 .bind::<dyn IScreenImpl>()
