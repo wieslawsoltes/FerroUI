@@ -1,0 +1,57 @@
+<ContentPage Theme="{StaticResource ScrollPage}" xmlns="https://github.com/ferroui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Header="Printing"
+             x:Class="ControlCatalog.Pages.PrintingPage">
+  <!-- Not from upstream: printing (ferroui-printing, docs/printing.md). -->
+  <StackPanel Orientation="Vertical" Spacing="12" MaxWidth="960">
+    <TextBlock Margin="2" Classes="h2" TextWrapping="Wrap">An application prints through the print provider of its window, as it opens files through its storage provider. The provider of the platform shows the print dialog of the system and prints to its printers; the managed provider draws its own dialogs, prints to the printers of the system through their spooler, and saves PDF, XPS and PNG files on every platform. Choose a document, then print it or set up its pages with either provider.</TextBlock>
+    <StackPanel Orientation="Horizontal" Spacing="8" Margin="2">
+      <TextBlock VerticalAlignment="Center">Document</TextBlock>
+      <ComboBox x:Name="DocumentChoice" SelectedIndex="0" MinWidth="260">
+        <ComboBoxItem>The card below (a visual)</ComboBoxItem>
+        <ComboBoxItem>A sales report across pages</ComboBoxItem>
+        <ComboBoxItem>Rich text across pages</ComboBoxItem>
+      </ComboBox>
+    </StackPanel>
+    <!-- The visual PrintVisual prints: drawn as it is laid out here, scaled to fit the page. -->
+    <Border x:Name="VisualCard" Margin="2" Width="420" HorizontalAlignment="Left" Padding="16"
+            Background="#FFFFFFFF" BorderBrush="#FF8A8A8A" BorderThickness="1" CornerRadius="6">
+      <StackPanel Spacing="10">
+        <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="#FF202020">Quarterly revenue</TextBlock>
+        <Grid ColumnDefinitions="40,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+          <TextBlock Foreground="#FF202020">Q1</TextBlock>
+          <Border Grid.Column="1" Height="16" Width="150" HorizontalAlignment="Left" Background="#FF0063B1" />
+          <TextBlock Grid.Row="1" Foreground="#FF202020">Q2</TextBlock>
+          <Border Grid.Row="1" Grid.Column="1" Height="16" Width="210" HorizontalAlignment="Left" Background="#FF0078D4" />
+          <TextBlock Grid.Row="2" Foreground="#FF202020">Q3</TextBlock>
+          <Border Grid.Row="2" Grid.Column="1" Height="16" Width="180" HorizontalAlignment="Left" Background="#FF2B88D8" />
+          <TextBlock Grid.Row="3" Foreground="#FF202020">Q4</TextBlock>
+          <Border Grid.Row="3" Grid.Column="1" Height="16" Width="290" HorizontalAlignment="Left" Background="#FF107C10" />
+        </Grid>
+        <TextBlock FontSize="11" Foreground="#FF505050" TextWrapping="Wrap">Printed as vectors: the bars are paths and the text keeps its font in a PDF.</TextBlock>
+      </StackPanel>
+    </Border>
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="16" Margin="2">
+      <StackPanel Spacing="6">
+        <TextBlock FontWeight="SemiBold">Platform provider</TextBlock>
+        <TextBlock x:Name="PlatformInfo" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button x:Name="PlatformPrintButton">Print...</Button>
+          <Button x:Name="PlatformPageSetupButton">Page setup...</Button>
+        </StackPanel>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Spacing="6">
+        <TextBlock FontWeight="SemiBold">Managed provider</TextBlock>
+        <TextBlock x:Name="ManagedInfo" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button x:Name="ManagedPrintButton">Print...</Button>
+          <Button x:Name="ManagedPageSetupButton">Page setup...</Button>
+          <Button x:Name="SavePdfButton">Save as PDF...</Button>
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+    <TextBlock x:Name="TicketText" Margin="2" TextWrapping="Wrap" />
+    <TextBlock x:Name="StatusText" Margin="2" TextWrapping="Wrap" />
+    <PrintPreview x:Name="Preview" Height="520" Margin="2" />
+  </StackPanel>
+</ContentPage>
