@@ -5,6 +5,7 @@ pub mod surfaces;
 mod alpha_format;
 mod i_bitmap_decoder;
 mod i_bitmap_impl;
+mod i_credential_impl;
 mod i_drawing_context_impl;
 mod i_external_objects_render_interface_context_feature;
 mod i_glyph_run_impl;
@@ -29,6 +30,9 @@ mod surface_orientation;
 mod system_navigation_manager_impl;
 
 pub use alpha_format::AlphaFormat;
+pub use i_credential_impl::{
+    CredentialError, ICredentialImpl, PasskeyAssertion, PasskeyCreationOptions, PasskeyRegistration, PasskeyRequestOptions,
+};
 pub use i_bitmap_decoder::{
     set_backend_bitmap_decoder, set_platform_bitmap_decoder, BitmapDecoder, DecodedImage, DecodedImageFuture,
     IAsyncBitmapDecoder, IBitmapDecoder, PlatformBitmapDecoderFactory,
