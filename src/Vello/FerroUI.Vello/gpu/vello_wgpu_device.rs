@@ -227,7 +227,7 @@ impl VelloWgpuDevice {
             let _ = ferroui_metal::install_default_metal_libraries();
         }
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
-            flags: wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE,
+            flags: instance_flags(wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE),
             ..wgpu::InstanceDescriptor::new_without_display_handle()
         });
 
@@ -1086,6 +1086,18 @@ pub(crate) fn device_descriptor(adapter: &wgpu::Adapter) -> wgpu::DeviceDescript
 /// # Panics
 /// Panics for a future that is not complete after it was asked a number of
 /// times: this is not an executor.
+/// The flags of an instance, with the one the environment may ask for: `WGPU_ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER` has
+/// `wgpu` take an adapter whose driver says it is not conformant, as the Vulkan driver of the Windows Subsystem for
+/// Linux over Direct3D 12 does. Without it such an adapter is left out, the default of `wgpu`.
+pub(crate) fn instance_flags(flags: wgpu::InstanceFlags) -> wgpu::InstanceFlags {
+    let allows = std::env::var_os("WGPU_ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER").is_some_and(|value| !value.is_empty() && value != "0");
+    if allows {
+        flags | wgpu::InstanceFlags::ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER
+    } else {
+        flags
+    }
+}
+
 pub(crate) fn block_on<F: Future>(future: F) -> F::Output {
     let mut context = Context::from_waker(Waker::noop());
     let mut future = std::pin::pin!(future);

@@ -202,7 +202,8 @@ impl VelloSurfaceGpu {
         let descriptor = wgpu::InstanceDescriptor::new_with_display_handle(Box::new(XDisplayHandle(x_connection.clone())));
         #[cfg(windows)]
         let descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor { backends, ..descriptor });
+        let flags = super::vello_wgpu_device::instance_flags(descriptor.flags);
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor { backends, flags, ..descriptor });
 
         // The adapter: hardware first (preferring discrete GPUs over integrated/virtual),
         // then preferred graphics API; a software one only when the environment allows it.
