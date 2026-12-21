@@ -1,8 +1,7 @@
 <UserControl xmlns="https://github.com/ferroui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:core="clr-namespace:FerroDock.Model.Core;assembly=FerroDock"
              x:Class="FerroDock.Ferro.Diagnostics.Controls.DockableDebugView"
-             x:DataType="core:IDockable"
+             x:DataType="IDockable"
              x:CompileBindings="True">
   <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
         ColumnDefinitions="Auto,*">
