@@ -30,6 +30,10 @@ use std::collections::HashMap;
 use std::ffi::c_char;
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
+mod event_selection {
+    include!(concat!(env!("OUT_DIR"), "/api_event_selection.rs"));
+}
+
 /// Interned names: an ID is the index of the name plus one.
 #[derive(Default)]
 struct Names {
@@ -48,6 +52,35 @@ impl Names {
         table
     }
 
+    /// The table with newline-separated packed model names (`api_ids::EVENT_NAMES_PACKED`, #2242).
+    #[allow(dead_code)]
+    fn of_packed(count: usize, packed: &'static str) -> Self {
+        let mut table = Names { list: Vec::with_capacity(count), map: HashMap::with_capacity(count) };
+        if !packed.is_empty() {
+            for name in packed.split('\n') {
+                table.list.push(name);
+                table.map.insert(name, table.list.len() as u32);
+            }
+        }
+        table
+    }
+
+    /// The table with only the selected `(id, name)` entries (`FERROUI_CAPI_EVENTS`, #2242),
+    /// reserving `1..=count` with empty placeholders so dynamic names never collide with model IDs.
+    #[allow(dead_code)]
+    fn of_selected(count: usize, ids: &[u16], packed: &'static str) -> Self {
+        let mut table = Names { list: vec![""; count], map: HashMap::with_capacity(ids.len()) };
+        if !ids.is_empty() {
+            for (&id, name) in ids.iter().zip(packed.split('\n')) {
+                if let Some(slot) = usize::from(id).checked_sub(1).and_then(|index| table.list.get_mut(index)) {
+                    *slot = name;
+                    table.map.insert(name, u32::from(id));
+                }
+            }
+        }
+        table
+    }
+
     fn intern(&mut self, name: &str) -> Result<i64> {
         if let Some(&id) = self.map.get(name) {
             return Ok(i64::from(id));
@@ -62,7 +95,7 @@ impl Names {
 
     fn name(&self, id: i64) -> Option<&'static str> {
         let index = usize::try_from(id).ok()?.checked_sub(1)?;
-        self.list.get(index).copied()
+        self.list.get(index).copied().filter(|name| !name.is_empty())
     }
 }
 
@@ -91,7 +124,12 @@ impl Types {
 }
 
 static PROPERTY_NAMES: LazyLock<Mutex<Names>> = LazyLock::new(|| Mutex::new(Names::of_model(&api_ids::PROPERTY_NAMES)));
-static EVENT_NAMES: LazyLock<Mutex<Names>> = LazyLock::new(|| Mutex::new(Names::of_model(&api_ids::EVENT_NAMES)));
+static EVENT_NAMES: LazyLock<Mutex<Names>> = LazyLock::new(|| {
+    Mutex::new(match event_selection::SELECTED_EVENTS {
+        Some((ids, packed)) => Names::of_selected(api_ids::EVENT_COUNT, ids, packed),
+        None => Names::of_packed(api_ids::EVENT_COUNT, api_ids::EVENT_NAMES_PACKED),
+    })
+});
 static TYPES: LazyLock<Mutex<Types>> = LazyLock::new(|| Mutex::new(Types::of_model()));
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -170,8 +208,8 @@ pub(crate) fn type_info(id: i64) -> Result<&'static TypeInfo> {
 
 /// The fingerprint of the stable IDs of this library: the one of the API model it was built with
 /// (`bindings/model/ferroui-api.json`). A binding generated from the model compares it with its
-/// own at start; a different value means its ID constants are not the IDs of this library. Any
-/// thread.
+/// own at start; a different value means its ID constants are not the IDs of this library. Never
+/// fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_api_fingerprint() -> i64 {
     api_ids::API_FINGERPRINT
@@ -182,7 +220,7 @@ pub extern "C" fn ferro_api_fingerprint() -> i64 {
 /// and call (the full and the by-use builds of the crate). A binding generated from the same
 /// selection has the same value (`selectionFingerprint()` of the Osprey bindings,
 /// `FERRO_APP_SELECTION_FINGERPRINT` of the C header the generator writes); a binding accepts a
-/// library whose value is `0` or its own. Any thread.
+/// library whose value is `0` or its own. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_selection_fingerprint() -> i64 {
     SELECTION_FINGERPRINT
@@ -265,7 +303,8 @@ pub unsafe extern "C" fn ferro_property_id(name: *const c_char, length: i64) -> 
 /// The event ID of the name `name` (`Click`): a routed event of the class of the object or of a
 /// base class, or an event its metadata declares; `Button.Click` is the routed event a class owns,
 /// for a handler on an ancestor of the objects that raise it. As for [`ferro_property_id`], the ID is the
-/// name, checked when it is first used with a class. Any thread.
+/// name, checked when it is first used with a class. A negative status for a name that is `NULL`
+/// or not UTF-8. Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_id(name: *const c_char, length: i64) -> i64 {
     status_or_value(|| {
@@ -331,7 +370,7 @@ pub(crate) fn property(type_: &'static TypeInfo, id: i64) -> Result<Property> {
     found.ok_or_else(|| not_found_on("property", property_name(id).unwrap_or("?"), type_))
 }
 
-fn property_name(id: i64) -> Result<&'static str> {
+pub(crate) fn property_name(id: i64) -> Result<&'static str> {
     lock(&PROPERTY_NAMES).name(id).ok_or_else(|| Error::new(FERRO_NOT_FOUND, format!("{id} is not a property ID")))
 }
 

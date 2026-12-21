@@ -16,20 +16,6 @@
 //! frame that drew something else (a clear after the first draw, a geometry clip) is drawn as
 //! its pieces one after the other, and the tree is sent whole again in the next frame.
 
-use crate::device::ProGpuEngine;
-use crate::font::FontFace;
-use crate::gpu::SampledTexture;
-use ferroui_base::media::{RenderOptions, TextOptions};
-use ferroui_base::{Matrix, Rect};
-use ferroui_base::platform::IDrawingFragment;
-use crate::native_abi::groups::*;
-use crate::native_abi::progpu::*;
-use std::any::Any;
-use std::collections::HashMap;
-use std::rc::Rc;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
-
 /// A hasher for the ids of groups and the hashes of contents, which are spread already: their
 /// bits mixed once (the SipHash of the standard maps was the largest cost of a frame of 16,000
 /// groups).
@@ -51,6 +37,26 @@ impl std::hash::Hasher for IdHasher {
         self.0 = (value ^ (value >> 32)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
     }
 }
+
+#[cfg(any(not(target_os = "emscripten"), test))]
+pub(crate) use retained::*;
+
+#[cfg(any(not(target_os = "emscripten"), test))]
+mod retained {
+use super::IdHasher;
+use crate::device::ProGpuEngine;
+use crate::font::FontFace;
+use crate::gpu::SampledTexture;
+use ferroui_base::media::{RenderOptions, TextOptions};
+use ferroui_base::{Matrix, Rect};
+use ferroui_base::platform::IDrawingFragment;
+use crate::native_abi::groups::*;
+use crate::native_abi::progpu::*;
+use std::any::Any;
+use std::collections::HashMap;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 
 type IdBuild = std::hash::BuildHasherDefault<IdHasher>;
 type IdSet = std::collections::HashSet<u64, IdBuild>;
@@ -380,8 +386,8 @@ impl<'a> DeltaWriter<'a> {
             command.struct_size = command_size as u32;
             command.kind = *kind;
             command.command_id = index as u64 + 1;
-            command.state_index = PROGPU_NATIVE_SCENE_NO_INDEX as u32;
-            command.resource_index = PROGPU_NATIVE_SCENE_NO_INDEX as u32;
+            command.state_index = PROGPU_NATIVE_SCENE_NO_INDEX;
+            command.resource_index = PROGPU_NATIVE_SCENE_NO_INDEX;
             command.payload_offset = payload as u32;
             command.payload_size = record_size as u32;
             write_pod(&mut bytes, command_offset + index * command_size, &command);
@@ -427,7 +433,7 @@ pub(crate) fn render_groups(
     engine.bind_external_images(&images)?;
     let (delta, counts) = tree.delta(frame);
     let clear = frame.clear.unwrap_or(progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 });
-    match engine.submit_scene_stream(&delta, view, texture, width, height, false, Some(clear)) {
+    match engine.submit_scene_stream(&delta, view, texture, (width, height), false, Some(clear)) {
         Ok(_) => Ok(counts),
         Err(error) => {
             tree.not_drawn();
@@ -505,11 +511,11 @@ pub(crate) fn render_pieces(
             &DeltaWriter::default().build(crate::scene::next_scene_id(), 1),
             view,
             texture,
-            width,
-            height,
+            (width, height),
             false,
             Some(clear),
         )?;
     }
     Ok(())
+}
 }

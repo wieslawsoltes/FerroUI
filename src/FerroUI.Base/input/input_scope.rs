@@ -166,13 +166,13 @@ impl InputScope {
                 continue;
             }
             let weak = self.to_ref().downgrade();
-            subscriptions.push(Subscription::new(name.property_changed(move |change| {
+            subscriptions.push(name.property_changed(move |change| {
                 if change.property() == InputScopeName::name_value_property().as_property() {
                     if let Some(this) = weak.upgrade() {
                         this.invalidate();
                     }
                 }
-            })));
+            }));
         }
         *self.item_subscriptions.borrow_mut() = subscriptions;
     }

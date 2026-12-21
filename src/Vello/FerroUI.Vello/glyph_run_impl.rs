@@ -77,40 +77,44 @@ impl GlyphRunImpl {
         let line_extent = OnceLock::new();
 
         // Build the glyph positions and union the run bounds in a single
-        // pass: one accumulator covers both outputs.
+        // pass: one accumulator covers both outputs and acquires the face's
+        // glyph-bounds cache lock once for the entire run.
         let mut current_x = 0.0;
         let mut run_bounds = Rect::default();
+        {
+            let mut bounds_lookup = face.glyph_bounds_lookup(font_rendering_em_size);
 
-        for glyph in glyphs {
-            let offset = glyph.glyph_offset;
+            for glyph in glyphs {
+                let offset = glyph.glyph_offset;
 
-            glyph_positions.push(((current_x + offset.x) as f32, offset.y as f32));
-            outline_positions.push((current_x + offset.x, offset.y));
+                glyph_positions.push(((current_x + offset.x) as f32, offset.y as f32));
+                outline_positions.push((current_x + offset.x, offset.y));
 
-            let glyph_bounds = match face.glyph_path_bounds(glyph.glyph_index, font_rendering_em_size) {
-                Some(Some(bounds)) => Some(pixel_bounds(bounds)),
-                Some(None) => None,
-                None => {
-                    let (top, bottom) =
-                        *line_extent.get_or_init(|| bitmap_glyph_extent(&face, font_rendering_em_size));
+                let glyph_bounds = match bounds_lookup.as_mut().and_then(|lookup| lookup.get(glyph.glyph_index)) {
+                    Some(Some(bounds)) => Some(pixel_bounds(bounds)),
+                    Some(None) => None,
+                    None => {
+                        let (top, bottom) =
+                            *line_extent.get_or_init(|| bitmap_glyph_extent(&face, font_rendering_em_size));
 
-                    (glyph.glyph_advance > 0.0 && bottom > top)
-                        .then(|| Rect::new(0.0, top, glyph.glyph_advance, bottom - top))
+                        (glyph.glyph_advance > 0.0 && bottom > top)
+                            .then(|| Rect::new(0.0, top, glyph.glyph_advance, bottom - top))
+                    }
+                };
+
+                // As in the Skia backend, the bounds of a glyph are placed at
+                // its pen position: the offset of the glyph is not added.
+                if let Some(bounds) = glyph_bounds {
+                    run_bounds = run_bounds.union(Rect::new(
+                        current_x + bounds.x,
+                        bounds.y,
+                        bounds.width,
+                        bounds.height,
+                    ));
                 }
-            };
 
-            // As in the Skia backend, the bounds of a glyph are placed at
-            // its pen position: the offset of the glyph is not added.
-            if let Some(bounds) = glyph_bounds {
-                run_bounds = run_bounds.union(Rect::new(
-                    current_x + bounds.x,
-                    bounds.y,
-                    bounds.width,
-                    bounds.height,
-                ));
+                current_x += glyph.glyph_advance;
             }
-
-            current_x += glyph.glyph_advance;
         }
 
         Self {
