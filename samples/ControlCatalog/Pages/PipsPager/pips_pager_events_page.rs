@@ -34,7 +34,7 @@ impl PipsPagerEventsPage {
             if let Some(this) = weak.upgrade() {
                 this.on_event_pager_property_changed(e);
             }
-        });
+        }).detach();
         this
     }
 

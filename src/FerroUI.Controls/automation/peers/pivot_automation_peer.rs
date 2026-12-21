@@ -9,9 +9,9 @@
 //! the item itself (a recorded deviation), the scroll patterns are left out.
 
 use super::{
-    AutomationControlType, AutomationPeer, AutomationPeerImpl, AutomationPeerImplExt, ContentControlAutomationPeer,
-    ControlAutomationPeerImpl, ItemsControlAutomationPeerImpl, SelectingItemsControlAutomationPeer,
-    SelectingItemsControlAutomationPeerImpl,
+    content_display_name, AutomationControlType, AutomationPeer, AutomationPeerImpl, AutomationPeerImplExt,
+    ContentControlAutomationPeer, ControlAutomationPeerImpl, ItemsControlAutomationPeerImpl,
+    SelectingItemsControlAutomationPeer, SelectingItemsControlAutomationPeerImpl,
 };
 use crate::automation::provider::{ISelectionItemProvider, ISelectionProvider, ProviderAdapter};
 use crate::automation::AutomationError;
@@ -78,11 +78,12 @@ impl AutomationPeerImpl for PivotItemAutomationPeer {
     }
 
     fn get_name_core(this: &Self) -> Option<String> {
-        let header = this.item().and_then(|item| item.header());
-        match header {
-            Some(header) => Some(ferroui_base::data::core::ValueTypes::to_display_string(Some(&header))),
-            None => Self::parent_get_name_core(this),
-        }
+        // A header that is an element of the visual tree names nothing (#2214): the item's own
+        // name answers then, as for no header.
+        this.item()
+            .and_then(|item| item.header())
+            .and_then(|header| content_display_name(&header))
+            .or_else(|| Self::parent_get_name_core(this))
     }
 
     fn is_content_element_core(_this: &Self) -> bool {

@@ -329,9 +329,16 @@ fn the_ids_of_the_model_are_the_ids_of_the_library() {
     for (index, name) in crate::api_ids::PROPERTY_NAMES.iter().enumerate().step_by(97) {
         assert_eq!(property_id(name), index as i64 + 1, "{name}");
     }
-    for (index, name) in crate::api_ids::EVENT_NAMES.iter().enumerate().step_by(13) {
+    let event_names: Vec<&str> = crate::api_ids::EVENT_NAMES_PACKED.split('\n').collect();
+    assert_eq!(event_names.len(), crate::api_ids::EVENT_COUNT);
+    for (index, name) in event_names.iter().enumerate().step_by(13) {
         assert_eq!(event_id(name), index as i64 + 1, "{name}");
     }
+    let requery = event_names
+        .iter()
+        .position(|name| *name == "TextInputMethodClientRequeryRequested")
+        .expect("TextInputMethodClientRequeryRequested is in the model");
+    assert_eq!(event_id("TextInputMethodClientRequeryRequested"), requery as i64 + 1);
     let button = crate::api_ids::TYPE_NAMES.iter().position(|name| *name == "Button").expect("Button is in the model");
     assert_eq!(type_id("Button"), button as i64 + 1);
     assert_eq!(ferro_api_fingerprint(), crate::api_ids::API_FINGERPRINT);
@@ -340,6 +347,15 @@ fn the_ids_of_the_model_are_the_ids_of_the_library() {
         let created = ferro_create(button as i64 + 1);
         assert_ne!(created, 0, "{}", last_error());
         assert_eq!(ferro_type_of(created), button as i64 + 1);
+        // A model event subscribed directly by its constant ID without calling ferro_event_id first (#2242).
+        let click_id =
+            event_names.iter().position(|name| *name == "Click").expect("Click is in the model") as i64 + 1;
+        unsafe extern "C" fn noop(_token: i64, _sender: FerroHandle, _arg: i64) -> i64 {
+            0
+        }
+        let sub = ferro_subscribe(created, click_id, Some(noop), 0);
+        assert!(sub > 0, "subscribe by constant Click ID ({click_id}) failed: {}", last_error());
+        assert_eq!(ferro_unsubscribe(sub), FERRO_OK);
         assert_eq!(ferro_release(created), FERRO_OK);
     });
 }
@@ -348,7 +364,7 @@ fn the_ids_of_the_model_are_the_ids_of_the_library() {
 fn getters_with_a_fallback_and_utf16_text() {
     ui(|| {
         let text_block = create("TextBlock");
-        assert_eq!(ferro_get_f64_or(text_block, property_id("FontSize"), -1.0) > 0.0, true);
+        assert!(ferro_get_f64_or(text_block, property_id("FontSize"), -1.0) > 0.0);
         assert_eq!(ferro_get_f64_or(text_block, property_id("NoSuchProperty"), -1.0), -1.0);
         assert_eq!(ferro_last_error_code(), FERRO_NOT_FOUND);
         ferro_clear_error();
@@ -486,13 +502,11 @@ fn a_reused_element_can_move_to_another_parent() {
             assert_eq!(ferro_frame_begin(), FERRO_OK);
             for key in [1, 2] {
                 assert_eq!(ferro_frame_open(type_id("StackPanel"), key), FERRO_OK);
-                if key == parent {
-                    if !reuse || ferro_frame_reuse(root, 5, 7, 0) < 0 {
-                        assert_eq!(ferro_frame_open(type_id("TextBlock"), 5), FERRO_OK);
-                        assert_eq!(ferro_frame_memo(7, 0), FERRO_OK);
-                        text("Text", "moving");
-                        assert_eq!(ferro_frame_close(), FERRO_OK);
-                    }
+                if key == parent && (!reuse || ferro_frame_reuse(root, 5, 7, 0) < 0) {
+                    assert_eq!(ferro_frame_open(type_id("TextBlock"), 5), FERRO_OK);
+                    assert_eq!(ferro_frame_memo(7, 0), FERRO_OK);
+                    text("Text", "moving");
+                    assert_eq!(ferro_frame_close(), FERRO_OK);
                 }
                 assert_eq!(ferro_frame_close(), FERRO_OK);
             }
@@ -563,6 +577,207 @@ fn an_event_subscribed_to_the_dispatcher_calls_it_with_its_tag() {
         assert_eq!(ferro_raise(button, event_id("Click")), FERRO_OK);
         assert_eq!(dispatched(), vec![]);
         assert_eq!(ferro_release(button), FERRO_OK);
+        assert_eq!(ferro_frame_dispatcher(None), FERRO_OK);
+    });
+}
+
+#[test]
+fn frame_selected_index_is_applied_after_children_on_create_and_reconcile() {
+    ui(|| {
+        let root = create("Border");
+        let combo_ty = type_id("ComboBox");
+        let combo_item_ty = type_id("ComboBoxItem");
+        let tab_ty = type_id("TabControl");
+        let tab_item_ty = type_id("TabItem");
+        let list_ty = type_id("ListBox");
+        let list_item_ty = type_id("ListBoxItem");
+        let selected_index = property_id("SelectedIndex");
+        let selection_box_item = property_id("SelectionBoxItem");
+        let selection_changed = event_id("SelectionChanged");
+
+        assert_eq!(ferro_frame_dispatcher(Some(dispatcher)), FERRO_OK);
+        dispatched();
+
+        // Initial create(): ComboBox, TabControl, and ListBox with SelectedIndex emitted before children (#2362).
+        assert_eq!(ferro_frame_begin(), FERRO_OK);
+        assert_eq!(ferro_frame_open(type_id("StackPanel"), 0), FERRO_OK);
+
+        assert_eq!(ferro_frame_open(combo_ty, 10), FERRO_OK);
+        assert_eq!(ferro_frame_i64(selected_index, 0), FERRO_OK);
+        assert_eq!(ferro_frame_on(selection_changed, 99, selected_index), FERRO_OK);
+        assert_eq!(ferro_frame_open(combo_item_ty, 101), FERRO_OK);
+        text("Content", "Alpha");
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_open(combo_item_ty, 102), FERRO_OK);
+        text("Content", "Beta");
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+
+        assert_eq!(ferro_frame_open(tab_ty, 20), FERRO_OK);
+        assert_eq!(ferro_frame_i64(selected_index, 1), FERRO_OK);
+        assert_eq!(ferro_frame_open(tab_item_ty, 201), FERRO_OK);
+        text("Header", "First");
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_open(tab_item_ty, 202), FERRO_OK);
+        text("Header", "Second");
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+
+        assert_eq!(ferro_frame_open(list_ty, 30), FERRO_OK);
+        assert_eq!(ferro_frame_i64(selected_index, 2), FERRO_OK);
+        for (k, label) in [(301, "One"), (302, "Two"), (303, "Three")] {
+            assert_eq!(ferro_frame_open(list_item_ty, k), FERRO_OK);
+            text("Content", label);
+            assert_eq!(ferro_frame_close(), FERRO_OK);
+        }
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_commit(root), FERRO_OK, "{}", last_error());
+
+        let combo = find(root, 10);
+        let tab = find(root, 20);
+        let list = find(root, 30);
+        assert_eq!(ferro_get_i64_or(combo, selected_index, -99), 0);
+        assert_eq!(get_str(combo, "SelectionBoxItem").as_deref(), Ok("Alpha"));
+        assert_eq!(ferro_get_i64_or(tab, selected_index, -99), 1);
+        assert_eq!(ferro_get_i64_or(list, selected_index, -99), 2);
+        // Initial creation must not emit a spurious SelectionChanged event.
+        assert_eq!(dispatched(), vec![]);
+
+        // reconcile(): adding new items AND selecting a newly added index in the same frame.
+        assert_eq!(ferro_frame_begin(), FERRO_OK);
+        assert_eq!(ferro_frame_open(type_id("StackPanel"), 0), FERRO_OK);
+        assert_eq!(ferro_frame_open(combo_ty, 10), FERRO_OK);
+        assert_eq!(ferro_frame_i64(selected_index, 2), FERRO_OK);
+        assert_eq!(ferro_frame_on(selection_changed, 99, selected_index), FERRO_OK);
+        for (k, label) in [(101, "Alpha"), (102, "Beta"), (103, "Gamma")] {
+            assert_eq!(ferro_frame_open(combo_item_ty, k), FERRO_OK);
+            text("Content", label);
+            assert_eq!(ferro_frame_close(), FERRO_OK);
+        }
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_commit(root), FERRO_OK, "{}", last_error());
+        assert_eq!(find(root, 10), combo);
+        assert_eq!(ferro_get_i64_or(combo, selected_index, -99), 2);
+        assert_eq!(get_str(combo, "SelectionBoxItem").as_deref(), Ok("Gamma"));
+
+        // reconcile(): unchanged children + unchanged attrs do not clobber interactive selection.
+        assert_eq!(ferro_set_i64(combo, selected_index, 1), FERRO_OK);
+        assert_eq!(ferro_get_i64_or(combo, selected_index, -99), 1);
+        assert_eq!(ferro_frame_begin(), FERRO_OK);
+        assert_eq!(ferro_frame_open(type_id("StackPanel"), 0), FERRO_OK);
+        assert_eq!(ferro_frame_open(combo_ty, 10), FERRO_OK);
+        assert_eq!(ferro_frame_i64(selected_index, 2), FERRO_OK);
+        assert_eq!(ferro_frame_on(selection_changed, 99, selected_index), FERRO_OK);
+        for (k, label) in [(101, "Alpha"), (102, "Beta"), (103, "Gamma")] {
+            assert_eq!(ferro_frame_open(combo_item_ty, k), FERRO_OK);
+            text("Content", label);
+            assert_eq!(ferro_frame_close(), FERRO_OK);
+        }
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_commit(root), FERRO_OK, "{}", last_error());
+        assert_eq!(ferro_get_i64_or(combo, selected_index, -99), 1);
+
+        // reconcile(): replacing children while keeping SelectedIndex unchanged re-applies SelectedIndex.
+        assert_eq!(ferro_frame_begin(), FERRO_OK);
+        assert_eq!(ferro_frame_open(type_id("StackPanel"), 0), FERRO_OK);
+        assert_eq!(ferro_frame_open(combo_ty, 10), FERRO_OK);
+        assert_eq!(ferro_frame_i64(selected_index, 2), FERRO_OK);
+        assert_eq!(ferro_frame_on(selection_changed, 99, selected_index), FERRO_OK);
+        for (k, label) in [(104, "Delta"), (105, "Epsilon"), (106, "Zeta")] {
+            assert_eq!(ferro_frame_open(combo_item_ty, k), FERRO_OK);
+            text("Content", label);
+            assert_eq!(ferro_frame_close(), FERRO_OK);
+        }
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_commit(root), FERRO_OK, "{}", last_error());
+        assert_eq!(ferro_get_i64_or(combo, selected_index, -99), 2);
+        assert_eq!(get_str(combo, "SelectionBoxItem").as_deref(), Ok("Zeta"));
+
+        // reconcile(): ComboBox with 1 item and SelectingItemsControl.SelectedIndex = 1 (coerced
+        // to -1), then populated with a 2nd item on the next commit with identical attrs
+        // (node.attrs == attrs).
+        assert_eq!(ferro_frame_clear(root), FERRO_OK);
+        let qualified_selected_index = property_id("SelectingItemsControl.SelectedIndex");
+        assert_eq!(ferro_frame_begin(), FERRO_OK);
+        assert_eq!(ferro_frame_open(combo_ty, 40), FERRO_OK);
+        assert_eq!(ferro_frame_i64(qualified_selected_index, 1), FERRO_OK);
+        assert_eq!(ferro_frame_open(combo_item_ty, 401), FERRO_OK);
+        text("Content", "First");
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_commit(root), FERRO_OK, "{}", last_error());
+        let growing_combo = find(root, 40);
+        assert_eq!(ferro_get_i64_or(growing_combo, selected_index, -99), -1);
+
+        assert_eq!(ferro_frame_begin(), FERRO_OK);
+        assert_eq!(ferro_frame_open(combo_ty, 40), FERRO_OK);
+        assert_eq!(ferro_frame_i64(qualified_selected_index, 1), FERRO_OK);
+        for (k, label) in [(401, "First"), (402, "Loaded")] {
+            assert_eq!(ferro_frame_open(combo_item_ty, k), FERRO_OK);
+            text("Content", label);
+            assert_eq!(ferro_frame_close(), FERRO_OK);
+        }
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_commit(root), FERRO_OK, "{}", last_error());
+        assert_eq!(find(root, 40), growing_combo);
+        assert_eq!(ferro_get_i64_or(growing_combo, selected_index, -99), 1);
+        let box_item = unsafe { std::ffi::CStr::from_ptr(ferro_get_cstr_or(growing_combo, selection_box_item, c"".as_ptr())) }
+            .to_string_lossy()
+            .into_owned();
+        assert_eq!(box_item, "Loaded");
+
+        // reconcile(): setting SelectedIndex = -1 clears selection.
+        assert_eq!(ferro_frame_begin(), FERRO_OK);
+        assert_eq!(ferro_frame_open(combo_ty, 40), FERRO_OK);
+        assert_eq!(ferro_frame_i64(qualified_selected_index, -1), FERRO_OK);
+        for (k, label) in [(401, "First"), (402, "Loaded")] {
+            assert_eq!(ferro_frame_open(combo_item_ty, k), FERRO_OK);
+            text("Content", label);
+            assert_eq!(ferro_frame_close(), FERRO_OK);
+        }
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_commit(root), FERRO_OK, "{}", last_error());
+        assert_eq!(ferro_get_i64_or(growing_combo, selected_index, -99), -1);
+
+        // Signal-bound SelectedIndex: out-of-range on frame 1 -> populated on frame 2 re-applies
+        // the slot's index even though neither attrs nor the signal slot changed.
+        assert_eq!(ferro_frame_clear(root), FERRO_OK);
+        assert_eq!(ferro_signals_init(256), FERRO_OK);
+        let slot = ferro_signal_new(FERRO_SIGNAL_I64);
+        assert!(slot >= 0);
+        assert_eq!(ferro_signal_set_i64(slot, 1), FERRO_OK);
+        assert_eq!(ferro_frame_begin(), FERRO_OK);
+        assert_eq!(ferro_frame_open(combo_ty, 50), FERRO_OK);
+        assert_eq!(ferro_frame_bind(selected_index, slot), FERRO_OK);
+        assert_eq!(ferro_frame_open(combo_item_ty, 501), FERRO_OK);
+        text("Content", "First");
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_commit(root), FERRO_OK, "{}", last_error());
+        let sig_combo = find(root, 50);
+        assert_eq!(ferro_get_i64_or(sig_combo, selected_index, -99), -1);
+
+        assert_eq!(ferro_frame_begin(), FERRO_OK);
+        assert_eq!(ferro_frame_open(combo_ty, 50), FERRO_OK);
+        assert_eq!(ferro_frame_bind(selected_index, slot), FERRO_OK);
+        for (k, label) in [(501, "First"), (502, "Second")] {
+            assert_eq!(ferro_frame_open(combo_item_ty, k), FERRO_OK);
+            text("Content", label);
+            assert_eq!(ferro_frame_close(), FERRO_OK);
+        }
+        assert_eq!(ferro_frame_close(), FERRO_OK);
+        assert_eq!(ferro_frame_commit(root), FERRO_OK, "{}", last_error());
+        assert_eq!(ferro_get_i64_or(sig_combo, selected_index, -99), 1);
+        assert_eq!(get_str(sig_combo, "SelectionBoxItem").as_deref(), Ok("Second"));
+
+        assert_eq!(ferro_frame_clear(root), FERRO_OK);
+        assert_eq!(ferro_signal_free(slot), FERRO_OK);
+        assert_eq!(ferro_release(root), FERRO_OK);
         assert_eq!(ferro_frame_dispatcher(None), FERRO_OK);
     });
 }

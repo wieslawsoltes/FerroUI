@@ -39,6 +39,14 @@ pub trait ISkiaGpu: IPlatformGraphicsContext {
     /// The Skia GPU context, made current for as long as the result is not
     /// disposed.
     fn try_get_gr_context(&self) -> Option<ScopedGrContext>;
+
+    /// Trims GPU caches and purgeable resources at `level`.
+    fn trim_memory(&self, level: ferroui_base::platform::MemoryTrimLevel) {
+        if let Some(gr) = self.try_get_gr_context() {
+            gr.value().trim_memory(level);
+            gr.dispose();
+        }
+    }
 }
 
 /// A Skia surface owned by a GPU, optionally with a faster way of copying it

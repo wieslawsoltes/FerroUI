@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CS0618;CS0612;CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8625;CS0067;CS0169;CS0414;CS0108</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.extensibility.core" Version="3.2.2" />
+    <PackageReference Include="xunit.v3.assert" Version="3.2.2" />
+    <PackageReference Include="Moq" Version="4.20.72" />
+    <PackageReference Include="System.Reactive" Version="6.1.0" />
+    <PackageReference Include="Microsoft.Reactive.Testing" Version="6.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../src/FerroUI.Avalonia.Interop/FerroUI.Avalonia.Interop.csproj" />
+    <ProjectReference Include="../../../src/Avalonia.Base/Avalonia.Base.csproj" />
+    <ProjectReference Include="../../../src/Avalonia.Controls/Avalonia.Controls.csproj" />
+    <ProjectReference Include="../../../src/Avalonia.Controls.ColorPicker/Avalonia.Controls.ColorPicker.csproj" />
+    <ProjectReference Include="../../../src/Avalonia.Markup/Avalonia.Markup.csproj" />
+    <ProjectReference Include="../../../src/Avalonia.Markup.Xaml/Avalonia.Markup.Xaml.csproj" />
+    <ProjectReference Include="../../../src/Avalonia.Headless/Avalonia.Headless.csproj" />
+    <ProjectReference Include="../../../src/Avalonia.Themes.Fluent/Avalonia.Themes.Fluent.csproj" />
+    <ProjectReference Include="../../../src/Avalonia.Themes.Simple/Avalonia.Themes.Simple.csproj" />
+    <ProjectReference Include="../../../src/Avalonia.Fonts.Inter/Avalonia.Fonts.Inter.csproj" />
+    <ProjectReference Include="../../../src/Avalonia.Skia/Avalonia.Skia.csproj" />
+    <ProjectReference Include="../../../src/Avalonia.HarfBuzz/Avalonia.HarfBuzz.csproj" />
+    <ProjectReference Include="../../../src/Avalonia.Desktop/Avalonia.Desktop.csproj" />
+    <ProjectReference Include="../../../src/Avalonia/Avalonia.csproj" />
+  </ItemGroup>
+
+  <!-- Source-link upstream Avalonia.Headless.XUnit test runner straight from third_party/Avalonia -->
+  <ItemGroup Condition="Exists('../../../../../third_party/Avalonia/src/Headless/Avalonia.Headless.XUnit/AvaloniaTestFramework.cs')">
+    <Compile Include="../../../../../third_party/Avalonia/src/Headless/Avalonia.Headless.XUnit/*.cs" Link="UpstreamXUnit/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Source-link pure helper files straight from third_party/Avalonia/tests/Avalonia.UnitTests -->
+  <ItemGroup Condition="Exists('../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/NotifyingBase.cs')">
+    <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/NotifyingBase.cs" Link="Upstream/NotifyingBase.cs" />
+    <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/InvariantCultureAttribute.cs" Link="Upstream/InvariantCultureAttribute.cs" />
+    <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/UseEmptyDesignatorCultureAttribute.cs" Link="Upstream/UseEmptyDesignatorCultureAttribute.cs" />
+    <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/ThreadRunHelper.cs" Link="Upstream/ThreadRunHelper.cs" />
+    <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/UnitTestSynchronizationContext.cs" Link="Upstream/UnitTestSynchronizationContext.cs" />
+    <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/TestLogSink.cs" Link="Upstream/TestLogSink.cs" />
+    <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/MockScreen.cs" Link="Upstream/MockScreen.cs" />
+    <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/Fonts/BigEndianBuffer.cs" Link="Upstream/Fonts/BigEndianBuffer.cs" />
+    <Compile Include="../../../../../third_party/Avalonia/src/Avalonia.Base/Utilities/MathUtilities.cs" Link="Upstream/MathUtilities.cs" />
+  </ItemGroup>
+</Project>
