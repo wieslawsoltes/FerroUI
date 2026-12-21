@@ -47,7 +47,8 @@ GO_SUFFIXES = {".go"}
 DART_SUFFIXES = {".dart"}
 CSHARP_SUFFIXES = {".cs"}
 OSPREY_SUFFIXES = {".osp"}
-SKIPPED_DIRECTORIES = {"ferroui", "ferroui-library", "bin", "obj", ".dart_tool"}
+LEAN4_SUFFIXES = {".lean"}
+SKIPPED_DIRECTORIES = {"ferroui", "ferroui-library", "bin", "obj", ".dart_tool", ".lake"}
 
 LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 ABI_CALL = re.compile(r"\bferro_[a-z0-9_]+")
@@ -56,6 +57,9 @@ ABI_CALL = re.compile(r"\bferro_[a-z0-9_]+")
 def strip_comments(text, language):
     """The source without its comments, so that a class named in one is not a use. String
     literals are kept whole, a `//` or `/*` inside one is not a comment."""
+    if language == "lean4":
+        pattern = r'"(?:[^"\\\n]|\\.)*"|--[^\n]*|/-.*?-/'
+        return re.sub(pattern, lambda found: found.group(0) if found.group(0).startswith('"') else " ", text, flags=re.S)
     pattern = r'"(?:[^"\\\n]|\\.)*"|//[^\n]*'
     if language != "osprey":
         pattern += r"|/\*.*?\*/"
@@ -236,6 +240,33 @@ def read_osprey(text, spellings, usage):
             usage.events.add(spellings.osprey_events[word])
 
 
+def read_lean4(text, spellings, usage):
+    code = LITERAL.sub('""', text)
+    if re.search(r"\b(?:SharedSlot|initSignals|applySignals)\b", code):
+        usage.groups.add("signals")
+    if re.search(r"\b(?:rsx!|ui!|VNode|FrameEncoder|commitVNode|App\.runDeclarative|App\.runReactive)\b", code):
+        usage.groups.add("frames")
+    if re.search(r"\b(?:registerCustomControl|DrawContext|raise[A-Z]\w*)\b", code):
+        usage.groups.add("controls")
+    for word in re.findall(r"\b([A-Z][A-Za-z0-9_]*)\b", code):
+        if word in spellings.class_names:
+            usage.classes.add(word)
+    for member in re.findall(r"(?:\.|Props\.|Events\.)([a-z][A-Za-z0-9_]*)", code):
+        usage.properties.update(spellings.dart_properties.get(member, ()))
+        if member in spellings.dart_events:
+            usage.events.add(spellings.dart_events[member])
+        if member.startswith("set") and len(member) > 3:
+            prop_camel = member[3].lower() + member[4:]
+            usage.properties.update(spellings.dart_properties.get(prop_camel, ()))
+        if member.startswith("get") and len(member) > 3:
+            prop_camel = member[3].lower() + member[4:]
+            usage.properties.update(spellings.dart_properties.get(prop_camel, ()))
+    for member in re.findall(r"\b([a-z][A-Za-z0-9_]*)\s*(?::|=)", code):
+        usage.properties.update(spellings.dart_properties.get(member, ()))
+        if member in spellings.dart_events:
+            usage.events.add(spellings.dart_events[member])
+
+
 def sources(paths):
     for path in paths:
         if os.path.isfile(path):
@@ -270,13 +301,15 @@ def collect(paths, model=None, names=None):
             language, reader = "csharp", read_csharp
         elif suffix in OSPREY_SUFFIXES:
             language, reader = "osprey", read_osprey
+        elif suffix in LEAN4_SUFFIXES:
+            language, reader = "lean4", read_lean4
         else:
             continue
         with open(path, encoding="utf-8", errors="replace") as file:
             reader(strip_comments(file.read(), language), spellings, usage)
         found += 1
     if not found:
-        raise SystemExit("no C, C++, Go, Dart, C# or Osprey source among the paths")
+        raise SystemExit("no C, C++, Go, Dart, C#, Osprey or Lean 4 source among the paths")
     return usage.manifest()
 
 
