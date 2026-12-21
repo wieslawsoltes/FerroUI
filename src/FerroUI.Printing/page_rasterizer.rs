@@ -91,6 +91,25 @@ pub struct PageBand<'a> {
 }
 
 impl PageBand<'_> {
+    /// The pixels as BGRA, 8 bits a channel, rows without padding (a top-down device-independent
+    /// bitmap of 32 bits).
+    pub fn to_bgra(&self) -> Vec<u8> {
+        let (width, height) = (self.rect.width as usize, self.rect.height as usize);
+        let bgra = self.format == PixelFormats::BGRA8888;
+        let mut out = Vec::with_capacity(width * height * 4);
+        for y in 0..height {
+            let row = &self.pixels[y * self.row_bytes..y * self.row_bytes + width * 4];
+            if bgra {
+                out.extend_from_slice(row);
+            } else {
+                for pixel in row.chunks_exact(4) {
+                    out.extend_from_slice(&[pixel[2], pixel[1], pixel[0], pixel[3]]);
+                }
+            }
+        }
+        out
+    }
+
     /// The pixels as RGB, 8 bits a channel, rows without padding: what a raster printer takes.
     /// The page is painted white before it is drawn, so the pixels are opaque.
     pub fn to_rgb(&self) -> Vec<u8> {

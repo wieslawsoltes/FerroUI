@@ -110,7 +110,7 @@ fn use_managed_print_provider_registers_the_managed_factory_after_setup() {
 #[test]
 fn the_managed_provider_has_the_pdf_printer_and_its_capabilities() {
     let _app = UnitTestApplication::start(TestServices::styled_window());
-    let provider = ManagedPrintProvider::new(None);
+    let provider = ManagedPrintProvider::with_spooler(None, None);
     let printers = ready(provider.get_printers_async()).unwrap();
     assert_eq!(1, printers.len());
     assert!(printers[0].is_save_as_pdf() && printers[0].is_virtual && printers[0].is_default);
@@ -126,7 +126,7 @@ fn the_managed_provider_has_the_pdf_printer_and_its_capabilities() {
 #[test]
 fn the_managed_provider_prints_to_pdf_only() {
     let _app = UnitTestApplication::start(TestServices::styled_window());
-    let provider = ManagedPrintProvider::new(None);
+    let provider = ManagedPrintProvider::with_spooler(None, None);
     let settings = PrintSettings::new(Some(PrinterInfo::new("queue", "Office")), PrintTicket::new());
     let job = PrintJob::new("Report", PlainDocument::new(1), settings);
     assert!(matches!(ready(provider.print_async(job)), PrintJobResult::Failed(PrintError::Printer(_))));
@@ -135,7 +135,7 @@ fn the_managed_provider_prints_to_pdf_only() {
 #[test]
 fn the_managed_provider_without_a_top_level_or_a_file_cannot_ask_where_to_save() {
     let _app = UnitTestApplication::start(TestServices::styled_window());
-    let provider = ManagedPrintProvider::new(None);
+    let provider = ManagedPrintProvider::with_spooler(None, None);
     let document = PlainDocument::new(2);
     let job = PrintJob::new("Report", document.clone(), PrintSettings::default());
     let result = ready(provider.print_async(job.clone()));
@@ -146,7 +146,7 @@ fn the_managed_provider_without_a_top_level_or_a_file_cannot_ask_where_to_save()
     // A top level without a save picker cannot either.
     let window = Window::with_impl(MockWindowingPlatform::create_window_mock());
     let top_level: Ref<TopLevel> = window.upcast();
-    let provider = ManagedPrintProvider::new(Some(&top_level));
+    let provider = ManagedPrintProvider::with_spooler(Some(&top_level), None);
     let job = PrintJob::new("Report", document.clone(), PrintSettings::default());
     assert!(matches!(ready(provider.print_async(job)), PrintJobResult::Failed(PrintError::NotSupported(_))));
 

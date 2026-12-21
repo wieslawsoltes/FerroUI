@@ -23,7 +23,7 @@ use std::rc::Rc;
 /// A TrueType font of 70 glyphs, from the test assets of the Skia backend.
 const FONT: &[u8] = include_bytes!("../../Skia/FerroUI.Skia/test_assets/fonts/DF7segHMI.ttf");
 
-fn typeface(simulations: FontSimulations) -> Rc<GlyphTypeface> {
+pub(crate) fn typeface(simulations: FontSimulations) -> Rc<GlyphTypeface> {
     let platform: Rc<dyn IPlatformTypeface> =
         TestPlatformTypeface::from_bytes(FONT.to_vec(), FontSimulations::None).expect("the test font loads");
     GlyphTypeface::new(platform, simulations).expect("a glyph typeface")
@@ -67,7 +67,7 @@ fn run(typeface: &Rc<GlyphTypeface>, glyphs: &[(u16, &str)], origin: Point) -> P
 }
 
 /// A page with every kind of command.
-fn rich_page(typeface: &Rc<GlyphTypeface>) -> RecordedPage {
+pub(crate) fn rich_page(typeface: &Rc<GlyphTypeface>) -> RecordedPage {
     let image = PageImageData {
         width: 2,
         height: 2,
@@ -337,7 +337,7 @@ fn print_to_pdf_writes_the_pages_of_a_document() {
 fn the_managed_provider_saves_the_pdf_to_the_file_of_the_job() {
     let _app = UnitTestApplication::start(TestServices::styled_window());
     let file = MemoryFile::new("report.pdf");
-    let provider = ManagedPrintProvider::new(None);
+    let provider = ManagedPrintProvider::with_spooler(None, None);
     let settings = PrintSettings::new(None, PrintTicket::new()).with_output_file(file.clone());
     let job = PrintJob::new("Report", PlainDocument::new(2), settings);
     let result = ready(provider.print_async(job));
