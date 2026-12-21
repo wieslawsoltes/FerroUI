@@ -6,6 +6,7 @@ import FerroLean.Src.FerroUIControls.ApplicationLifetimes
 import FerroLean.Src.FerroUIControls.ApplicationLifetimesFiles
 import FerroLean.Src.FerroUIControls.AutoCompleteBox
 import FerroLean.Src.FerroUIControls.AutoCompleteBoxFiles
+import FerroLean.Src.FerroUIControls.AutofillCredentials
 import FerroLean.Src.FerroUIControls.Automation
 import FerroLean.Src.FerroUIControls.AutomationFilesPart01
 import FerroLean.Src.FerroUIControls.AutomationFilesPart02
@@ -69,6 +70,7 @@ import FerroLean.Src.FerroUIControls.PivotFiles
 import FerroLean.Src.FerroUIControls.Platform
 import FerroLean.Src.FerroUIControls.PlatformFilesPart01
 import FerroLean.Src.FerroUIControls.PlatformFilesPart02
+import FerroLean.Src.FerroUIControls.PlatformMenu
 import FerroLean.Src.FerroUIControls.PlatformPicker
 import FerroLean.Src.FerroUIControls.PresentationSource
 import FerroLean.Src.FerroUIControls.PresentationSourceFiles
