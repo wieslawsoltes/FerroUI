@@ -399,3 +399,22 @@ interface IFrameworkInputPane : IUnknown
     int Unadvise(uint dwCookie);
     int Location(RECT* prcInputPaneScreenLocation);
 }
+
+// The class factory of the activator of app notifications (#1868), registered with
+// `CoRegisterClassObject`. The object pointer is written by the implementation, also on failure.
+[uuid(00000001-0000-0000-C000-000000000046)]
+interface IClassFactory : IUnknown
+{
+    HRESULT CreateInstance([in] void* outer, [in] REFIID riid, [in] void** object);
+    HRESULT LockServer([in] BOOL lock);
+}
+
+// The activator of the app notifications of a desktop application (notificationactivationcallback.h):
+// the system calls it when the user activates a toast or one of its buttons. `data` is an array of
+// `count` `NOTIFICATION_USER_INPUT_DATA` (two `LPCWSTR`: the id of an input and its text).
+[uuid(53E31837-6600-4A81-9395-75CFFE746F94)]
+interface INotificationActivationCallback : IUnknown
+{
+    HRESULT Activate([in] WCHAR* appUserModelId, [in] WCHAR* invokedArgs, [in] void* data, [in] ULONG count);
+}
+

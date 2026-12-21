@@ -98,611 +98,611 @@ pub extern "C" fn ferro_livecharts_register_types() -> FerroStatus {
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::new` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::new` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_livecharts_axis_new(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_new(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
-        let result = ::ferroui_controls_livecharts::Axis::new();
+        let result = ::ferroui_controls_livecharts::LiveAxis::new();
         out.set(shim::handle(&result)?);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::snapshot` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::snapshot` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_snapshot(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_snapshot(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::snapshot(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::snapshot(&receiver);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::Axis>(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::name` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::name` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_name(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_name(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     shim::run(|| {
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::name(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::name(&receiver);
         buffer.set(&result)?;
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_name` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_name` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_set_name(object: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_set_name(object: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
         let value = unsafe { shim::text(value, value_length_) }?;
-        ::ferroui_controls_livecharts::Axis::set_name(&receiver, value.to_owned());
+        ::ferroui_controls_livecharts::LiveAxis::set_name(&receiver, value.to_owned());
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::min_limit` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::min_limit` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_min_limit(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_min_limit(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::min_limit(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::min_limit(&receiver);
         match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_min_limit` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_min_limit` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_min_limit(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_min_limit(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_min_limit(&receiver, has_value.then_some(value));
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_min_limit(&receiver, has_value.then_some(value));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::max_limit` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::max_limit` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_max_limit(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_max_limit(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::max_limit(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::max_limit(&receiver);
         match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_max_limit` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_max_limit` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_max_limit(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_max_limit(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_max_limit(&receiver, has_value.then_some(value));
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_max_limit(&receiver, has_value.then_some(value));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::min_step` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::min_step` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_min_step(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_min_step(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::min_step(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::min_step(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_min_step` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_min_step` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_min_step(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_min_step(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_min_step(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_min_step(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::force_step` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::force_step` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_force_step(object: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_force_step(object: FerroHandle, out: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::force_step(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::force_step(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_force_step` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_force_step` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_force_step(object: FerroHandle, value: bool) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_force_step(object: FerroHandle, value: bool) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_force_step(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_force_step(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::unit_width` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::unit_width` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_unit_width(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_unit_width(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::unit_width(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::unit_width(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_unit_width` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_unit_width` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_unit_width(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_unit_width(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_unit_width(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_unit_width(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::inverted` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::inverted` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_inverted(object: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_inverted(object: FerroHandle, out: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::inverted(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::inverted(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_inverted` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_inverted` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_inverted(object: FerroHandle, value: bool) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_inverted(object: FerroHandle, value: bool) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_inverted(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_inverted(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::visible` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::visible` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_visible(object: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_visible(object: FerroHandle, out: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::visible(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::visible(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_visible` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_visible` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_visible(object: FerroHandle, value: bool) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_visible(object: FerroHandle, value: bool) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_visible(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_visible(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::show_separator_lines` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::show_separator_lines` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_show_separator_lines(object: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_show_separator_lines(object: FerroHandle, out: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::show_separator_lines(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::show_separator_lines(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_show_separator_lines` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_show_separator_lines` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_show_separator_lines(object: FerroHandle, value: bool) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_show_separator_lines(object: FerroHandle, value: bool) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_show_separator_lines(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_show_separator_lines(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::position` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::position` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_position(object: FerroHandle, out: *mut i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_position(object: FerroHandle, out: *mut i32) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::position(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::position(&receiver);
         out.set(crate::livecharts_core::enums::axis_position_to(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_position` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_position` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_position(object: FerroHandle, value: i32) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_position(object: FerroHandle, value: i32) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_position(&receiver, crate::livecharts_core::enums::axis_position_from(value)?);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_position(&receiver, crate::livecharts_core::enums::axis_position_from(value)?);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::text_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::text_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_text_size(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_text_size(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::text_size(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::text_size(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_text_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_text_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_text_size(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_text_size(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_text_size(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_text_size(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::labels_rotation` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::labels_rotation` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_labels_rotation(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_labels_rotation(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::labels_rotation(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::labels_rotation(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_labels_rotation` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_labels_rotation` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_labels_rotation(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_labels_rotation(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_labels_rotation(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_labels_rotation(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::labels_color` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::labels_color` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_labels_color(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_labels_color(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::labels_color(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::labels_color(&receiver);
         out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_labels_color` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_labels_color` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_labels_color(object: FerroHandle, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_labels_color(object: FerroHandle, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_labels_color(&receiver, value.into_rust()?);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_labels_color(&receiver, value.into_rust()?);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::separators_color` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::separators_color` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_separators_color(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_separators_color(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::separators_color(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::separators_color(&receiver);
         out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_separators_color` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_separators_color` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_separators_color(object: FerroHandle, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_separators_color(object: FerroHandle, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_separators_color(&receiver, value.into_rust()?);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_separators_color(&receiver, value.into_rust()?);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::logarithmic_base` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::logarithmic_base` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_logarithmic_base(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_logarithmic_base(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::logarithmic_base(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::logarithmic_base(&receiver);
         match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_logarithmic_base` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_logarithmic_base` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_logarithmic_base(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_logarithmic_base(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_logarithmic_base(&receiver, has_value.then_some(value));
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_logarithmic_base(&receiver, has_value.then_some(value));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::padding` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::padding` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_padding(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_padding(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::padding(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::padding(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_padding` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_padding` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_padding(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_padding(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_padding(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_padding(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::min_separators` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::min_separators` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_min_separators(object: FerroHandle, out: *mut u32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_min_separators(object: FerroHandle, out: *mut u32) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::min_separators(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::min_separators(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_min_separators` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_min_separators` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_min_separators(object: FerroHandle, value: u32) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_min_separators(object: FerroHandle, value: u32) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_min_separators(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_min_separators(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::labels_angle` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::labels_angle` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_labels_angle(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_labels_angle(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::labels_angle(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::labels_angle(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_labels_angle` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_labels_angle` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_labels_angle(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_labels_angle(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_labels_angle(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_labels_angle(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::custom_separators` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::custom_separators` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_custom_separators(object: FerroHandle, buffer: *mut f64, capacity: i64, count: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_custom_separators(object: FerroHandle, buffer: *mut f64, capacity: i64, count: *mut i64) -> FerroStatus {
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::custom_separators(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::custom_separators(&receiver);
         buffer.copy(&result)?;
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::custom_separators` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::custom_separators` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_custom_separators_view(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_custom_separators_view(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::custom_separators(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::custom_separators(&receiver);
         ::ferroui_capi_base::memory::view(result, out)?;
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_custom_separators` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_custom_separators` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_set_custom_separators(object: FerroHandle, value: *const f64, value_count: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_set_custom_separators(object: FerroHandle, value: *const f64, value_count: i64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
         let value = unsafe { shim::slice(value, value_count) }?;
-        ::ferroui_controls_livecharts::Axis::set_custom_separators(&receiver, value.to_vec());
+        ::ferroui_controls_livecharts::LiveAxis::set_custom_separators(&receiver, value.to_vec());
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::labels_padding` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::labels_padding` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_labels_padding(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_labels_padding(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::labels_padding(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::labels_padding(&receiver);
         match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_labels_padding` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_labels_padding` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_labels_padding(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_labels_padding(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_labels_padding(&receiver, has_value.then_some(value));
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_labels_padding(&receiver, has_value.then_some(value));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::labels_density` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::labels_density` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_labels_density(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_labels_density(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::labels_density(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::labels_density(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_labels_density` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_labels_density` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_labels_density(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_labels_density(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        ::ferroui_controls_livecharts::Axis::set_labels_density(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_labels_density(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::labeler` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::labeler` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_labeler(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_labeler(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::labeler(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::labeler(&receiver);
         out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_livecharts::Labeler>(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_labeler` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_labeler` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_labeler(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_labeler(object: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
         let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_livecharts::Labeler>(value)?;
-        ::ferroui_controls_livecharts::Axis::set_labeler(&receiver, value);
+        ::ferroui_controls_livecharts::LiveAxis::set_labeler(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::labels_background` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::labels_background` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_axis_labels_background(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_axis_labels_background(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
-        let result = ::ferroui_controls_livecharts::Axis::labels_background(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::labels_background(&receiver);
         match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result)); } None => present.set(false), }
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Axis::set_labels_background` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_labels_background` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_axis_set_labels_background(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+pub extern "C" fn ferro_live_axis_set_labels_background(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Axis>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
         let value = if has_value { Some(value.into_rust()?) } else { None };
-        ::ferroui_controls_livecharts::Axis::set_labels_background(&receiver, value);
+        ::ferroui_controls_livecharts::LiveAxis::set_labels_background(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::DateTimeAxis::new` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveDateTimeAxis::new` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_livecharts_date_time_axis_new(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_date_time_axis_new(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
-        let result = ::ferroui_controls_livecharts::DateTimeAxis::new();
+        let result = ::ferroui_controls_livecharts::LiveDateTimeAxis::new();
         out.set(shim::handle(&result)?);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::DateTimeAxis::interval` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveDateTimeAxis::interval` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_date_time_axis_interval(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_date_time_axis_interval(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::DateTimeAxis>(object)?;
-        let result = ::ferroui_controls_livecharts::DateTimeAxis::interval(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveDateTimeAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveDateTimeAxis::interval(&receiver);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::DateTimeAxis::set_interval` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveDateTimeAxis::set_interval` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_date_time_axis_set_interval(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_live_date_time_axis_set_interval(object: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::DateTimeAxis>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveDateTimeAxis>(object)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(value)?;
-        ::ferroui_controls_livecharts::DateTimeAxis::set_interval(&receiver, value);
+        ::ferroui_controls_livecharts::LiveDateTimeAxis::set_interval(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::DateTimeAxis::date_format` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveDateTimeAxis::date_format` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_date_time_axis_date_format(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_date_time_axis_date_format(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     shim::run(|| {
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::DateTimeAxis>(object)?;
-        let result = ::ferroui_controls_livecharts::DateTimeAxis::date_format(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveDateTimeAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveDateTimeAxis::date_format(&receiver);
         buffer.set(&result)?;
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::DateTimeAxis::set_date_format` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveDateTimeAxis::set_date_format` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_date_time_axis_set_date_format(object: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_date_time_axis_set_date_format(object: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::DateTimeAxis>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveDateTimeAxis>(object)?;
         let value = unsafe { shim::text(value, value_length_) }?;
-        ::ferroui_controls_livecharts::DateTimeAxis::set_date_format(&receiver, value.to_owned());
+        ::ferroui_controls_livecharts::LiveDateTimeAxis::set_date_format(&receiver, value.to_owned());
         Ok(())
     })
 }
@@ -765,60 +765,60 @@ pub unsafe extern "C" fn ferro_time_span_axis_set_time_format(object: FerroHandl
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::new` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::new` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_livecharts_chart_new(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_new(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
-        let result = ::ferroui_controls_livecharts::Chart::new();
+        let result = ::ferroui_controls_livecharts::LiveChart::new();
         out.set(shim::handle(&result)?);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::revision` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::revision` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_livecharts_chart_revision(object: FerroHandle, out: *mut u64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_revision(object: FerroHandle, out: *mut u64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::revision(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::revision(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::last_error` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::last_error` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_last_error(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_last_error(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let present = unsafe { shim::optional_out(present) };
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::last_error(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::last_error(&receiver);
         buffer.set_optional(result.as_deref(), present)?;
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::invalidate_chart` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::invalidate_chart` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_invalidate_chart(object: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_invalidate_chart(object: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::invalidate_chart(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::invalidate_chart(&receiver);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::scene` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::scene` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_scene(object: FerroHandle, size: ::ferroui_capi_base::FerroBaseSize, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_scene(object: FerroHandle, size: ::ferroui_capi_base::FerroBaseSize, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = match ::ferroui_controls_livecharts::Chart::scene(&receiver, size.into_rust()?) {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = match ::ferroui_controls_livecharts::LiveChart::scene(&receiver, size.into_rust()?) {
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
@@ -827,62 +827,62 @@ pub unsafe extern "C" fn ferro_chart_scene(object: FerroHandle, size: ::ferroui_
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::find_points` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::find_points` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_find_points(object: FerroHandle, position: ::ferroui_capi_base::FerroBasePoint, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_find_points(object: FerroHandle, position: ::ferroui_capi_base::FerroBasePoint, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::find_points(&receiver, position.into_rust()?);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::find_points(&receiver, position.into_rust()?);
         buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::move_pointer` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::move_pointer` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_move_pointer(object: FerroHandle, position: ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_move_pointer(object: FerroHandle, position: ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::move_pointer(&receiver, position.into_rust()?);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::move_pointer(&receiver, position.into_rust()?);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::clear_hover` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::clear_hover` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_clear_hover(object: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_clear_hover(object: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::clear_hover(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::clear_hover(&receiver);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::update_finished` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::update_finished` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_update_finished(object: FerroHandle, handler: Option<unsafe extern "C" fn(*mut std::ffi::c_void)>, handler_data: *mut std::ffi::c_void, handler_release: shim::FerroReleaseFn, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_update_finished(object: FerroHandle, handler: Option<unsafe extern "C" fn(*mut std::ffi::c_void)>, handler_data: *mut std::ffi::c_void, handler_release: shim::FerroReleaseFn, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let handler = unsafe { shim::callback(handler, handler_data, handler_release) }?;
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let handler = move || {
             let function = handler.function();
             unsafe { function(handler.user_data()) }
         };
-        let result = ::ferroui_controls_livecharts::Chart::update_finished(&receiver, handler);
+        let result = ::ferroui_controls_livecharts::LiveChart::update_finished(&receiver, handler);
         out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::zoom_at` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::zoom_at` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_zoom_at(object: FerroHandle, position: ::ferroui_capi_base::FerroBasePoint, factor: f64, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_zoom_at(object: FerroHandle, position: ::ferroui_capi_base::FerroBasePoint, factor: f64, out: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = match ::ferroui_controls_livecharts::Chart::zoom_at(&receiver, position.into_rust()?, factor) {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = match ::ferroui_controls_livecharts::LiveChart::zoom_at(&receiver, position.into_rust()?, factor) {
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
@@ -891,13 +891,13 @@ pub unsafe extern "C" fn ferro_chart_zoom_at(object: FerroHandle, position: ::fe
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::pan_by` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::pan_by` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_pan_by(object: FerroHandle, from: ::ferroui_capi_base::FerroBasePoint, to: ::ferroui_capi_base::FerroBasePoint, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_pan_by(object: FerroHandle, from: ::ferroui_capi_base::FerroBasePoint, to: ::ferroui_capi_base::FerroBasePoint, out: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = match ::ferroui_controls_livecharts::Chart::pan_by(&receiver, from.into_rust()?, to.into_rust()?) {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = match ::ferroui_controls_livecharts::LiveChart::pan_by(&receiver, from.into_rust()?, to.into_rust()?) {
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
@@ -906,13 +906,13 @@ pub unsafe extern "C" fn ferro_chart_pan_by(object: FerroHandle, from: ::ferroui
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::zoom_to_section` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::zoom_to_section` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_zoom_to_section(object: FerroHandle, from: ::ferroui_capi_base::FerroBasePoint, to: ::ferroui_capi_base::FerroBasePoint, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_zoom_to_section(object: FerroHandle, from: ::ferroui_capi_base::FerroBasePoint, to: ::ferroui_capi_base::FerroBasePoint, out: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = match ::ferroui_controls_livecharts::Chart::zoom_to_section(&receiver, from.into_rust()?, to.into_rust()?) {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = match ::ferroui_controls_livecharts::LiveChart::zoom_to_section(&receiver, from.into_rust()?, to.into_rust()?) {
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
@@ -921,24 +921,24 @@ pub unsafe extern "C" fn ferro_chart_zoom_to_section(object: FerroHandle, from: 
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::reset_zoom` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::reset_zoom` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_reset_zoom(object: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_reset_zoom(object: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::reset_zoom(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::reset_zoom(&receiver);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::axis_scales` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::axis_scales` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_axis_scales(object: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64, buffer_: *mut FerroHandle, capacity_: i64, count_: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_axis_scales(object: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64, buffer_: *mut FerroHandle, capacity_: i64, count_: *mut i64) -> FerroStatus {
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let buffer_ = unsafe { shim::slice_out(buffer_, capacity_, count_) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::axis_scales(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::axis_scales(&receiver);
         let tuple_result = result;
         { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
         { let result = tuple_result.1; buffer_.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
@@ -946,13 +946,13 @@ pub unsafe extern "C" fn ferro_chart_axis_scales(object: FerroHandle, buffer: *m
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::polar_scale` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::polar_scale` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_polar_scale(object: FerroHandle, angle_axis: i64, radius_axis: i64, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_polar_scale(object: FerroHandle, angle_axis: i64, radius_axis: i64, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = match ::ferroui_controls_livecharts::Chart::polar_scale(&receiver, shim::index(angle_axis)?, shim::index(radius_axis)?) {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = match ::ferroui_controls_livecharts::LiveChart::polar_scale(&receiver, shim::index(angle_axis)?, shim::index(radius_axis)?) {
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
@@ -961,14 +961,14 @@ pub unsafe extern "C" fn ferro_chart_polar_scale(object: FerroHandle, angle_axis
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::scale_data_to_pixels` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::scale_data_to_pixels` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_scale_data_to_pixels(object: FerroHandle, data: ::ferroui_capi_base::FerroBasePoint, x_axis: i64, y_axis: i64, out: *mut ::ferroui_capi_base::FerroBasePoint, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_scale_data_to_pixels(object: FerroHandle, data: ::ferroui_capi_base::FerroBasePoint, x_axis: i64, y_axis: i64, out: *mut ::ferroui_capi_base::FerroBasePoint, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = match ::ferroui_controls_livecharts::Chart::scale_data_to_pixels(&receiver, data.into_rust()?, shim::index(x_axis)?, shim::index(y_axis)?) {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = match ::ferroui_controls_livecharts::LiveChart::scale_data_to_pixels(&receiver, data.into_rust()?, shim::index(x_axis)?, shim::index(y_axis)?) {
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
@@ -977,14 +977,14 @@ pub unsafe extern "C" fn ferro_chart_scale_data_to_pixels(object: FerroHandle, d
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::scale_pixels_to_data` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::scale_pixels_to_data` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_scale_pixels_to_data(object: FerroHandle, point: ::ferroui_capi_base::FerroBasePoint, x_axis: i64, y_axis: i64, out: *mut ::ferroui_capi_base::FerroBasePoint, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_scale_pixels_to_data(object: FerroHandle, point: ::ferroui_capi_base::FerroBasePoint, x_axis: i64, y_axis: i64, out: *mut ::ferroui_capi_base::FerroBasePoint, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = match ::ferroui_controls_livecharts::Chart::scale_pixels_to_data(&receiver, point.into_rust()?, shim::index(x_axis)?, shim::index(y_axis)?) {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = match ::ferroui_controls_livecharts::LiveChart::scale_pixels_to_data(&receiver, point.into_rust()?, shim::index(x_axis)?, shim::index(y_axis)?) {
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
@@ -993,113 +993,113 @@ pub unsafe extern "C" fn ferro_chart_scale_pixels_to_data(object: FerroHandle, p
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::presentation_scene` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::presentation_scene` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_presentation_scene(object: FerroHandle, now_ms: f64, target_: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_presentation_scene(object: FerroHandle, now_ms: f64, target_: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let target_ = ::ferroui_capi_base::opaque::get_rc::<::ferroui_livecharts::Scene>(target_)?;
-        let result = ::ferroui_controls_livecharts::Chart::presentation_scene(&receiver, now_ms, target_);
+        let result = ::ferroui_controls_livecharts::LiveChart::presentation_scene(&receiver, now_ms, target_);
         out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_livecharts::Scene>(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::zoom_level` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::zoom_level` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_zoom_level(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_zoom_level(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::zoom_level(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::zoom_level(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::pan_offset` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::pan_offset` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_pan_offset(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_pan_offset(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::pan_offset(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::pan_offset(&receiver);
         out.set(::ferroui_capi_base::FerroBasePoint::from_rust(&result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::map_viewport` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::map_viewport` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_map_viewport(object: FerroHandle, out: *mut crate::livecharts_core::FerroLivechartsCoreMapViewport) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_map_viewport(object: FerroHandle, out: *mut crate::livecharts_core::FerroLivechartsCoreMapViewport) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::map_viewport(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::map_viewport(&receiver);
         out.set(crate::livecharts_core::FerroLivechartsCoreMapViewport::from_rust(&result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_viewport` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_viewport` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_viewport(object: FerroHandle, zoom: f64, pan: ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_viewport(object: FerroHandle, zoom: f64, pan: ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_viewport(&receiver, zoom, pan.into_rust()?);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_viewport(&receiver, zoom, pan.into_rust()?);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::pan_map` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::pan_map` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_pan_map(object: FerroHandle, delta: ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_pan_map(object: FerroHandle, delta: ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::pan_map(&receiver, delta.into_rust()?);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::pan_map(&receiver, delta.into_rust()?);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::zoom_map` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::zoom_map` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_zoom_map(object: FerroHandle, pivot: ::ferroui_capi_base::FerroBasePoint, direction: i32) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_zoom_map(object: FerroHandle, pivot: ::ferroui_capi_base::FerroBasePoint, direction: i32) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::zoom_map(&receiver, pivot.into_rust()?, crate::livecharts_core::enums::zoom_direction_from(direction)?);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::zoom_map(&receiver, pivot.into_rust()?, crate::livecharts_core::enums::zoom_direction_from(direction)?);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::reset_viewport` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::reset_viewport` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_reset_viewport(object: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_reset_viewport(object: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::reset_viewport(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::reset_viewport(&receiver);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::rotate_to` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::rotate_to` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_rotate_to(object: FerroHandle, longitude: f64, latitude: f64, duration_ms: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_rotate_to(object: FerroHandle, longitude: f64, latitude: f64, duration_ms: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::rotate_to(&receiver, longitude, latitude, duration_ms);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::rotate_to(&receiver, longitude, latitude, duration_ms);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::project` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::project` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_project(object: FerroHandle, longitude: f64, latitude: f64, out: *mut ::ferroui_capi_base::FerroBasePoint, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_project(object: FerroHandle, longitude: f64, latitude: f64, out: *mut ::ferroui_capi_base::FerroBasePoint, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = match ::ferroui_controls_livecharts::Chart::project(&receiver, longitude, latitude) {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = match ::ferroui_controls_livecharts::LiveChart::project(&receiver, longitude, latitude) {
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
@@ -1108,25 +1108,25 @@ pub unsafe extern "C" fn ferro_chart_project(object: FerroHandle, longitude: f64
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::find_land_at` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::find_land_at` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_find_land_at(object: FerroHandle, position: ::ferroui_capi_base::FerroBasePoint, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_find_land_at(object: FerroHandle, position: ::ferroui_capi_base::FerroBasePoint, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::find_land_at(&receiver, position.into_rust()?);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::find_land_at(&receiver, position.into_rust()?);
         out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_livecharts::GeoLand>(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::map_land` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::map_land` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_map_land(object: FerroHandle, id: crate::livecharts_core::FerroLivechartsCorePointId, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_map_land(object: FerroHandle, id: crate::livecharts_core::FerroLivechartsCorePointId, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::map_land(&receiver, id.into_rust()?);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::map_land(&receiver, id.into_rust()?);
         out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_livecharts::GeoLand>(result));
         Ok(())
     })
@@ -1138,7 +1138,7 @@ pub unsafe extern "C" fn ferro_livecharts_chart_automation_peer_new(owner: Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
-        let owner = shim::object::<::ferroui_controls_livecharts::Chart>(owner)?;
+        let owner = shim::object::<::ferroui_controls_livecharts::LiveChart>(owner)?;
         let result = ::ferroui_controls_livecharts::ChartAutomationPeer::new(&owner);
         out.set(shim::handle(&result)?);
         Ok(())
@@ -1541,1000 +1541,1000 @@ pub extern "C" fn ferro_chart_point_set_is_empty(object: FerroHandle, value: boo
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::chart_kind` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::chart_kind` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_chart_kind(object: FerroHandle, out: *mut i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_chart_kind(object: FerroHandle, out: *mut i32) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::chart_kind(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::chart_kind(&receiver);
         out.set(crate::livecharts::enums::chart_kind_to(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_chart_kind` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_chart_kind` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_chart_kind(object: FerroHandle, value: i32) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_chart_kind(object: FerroHandle, value: i32) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_chart_kind(&receiver, crate::livecharts::enums::chart_kind_from(value)?);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_chart_kind(&receiver, crate::livecharts::enums::chart_kind_from(value)?);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::series` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::series` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_series(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_series(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::series(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_livecharts::ChartSeriesCollection>(result));
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::series(&receiver);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_livecharts::LiveChartSeriesCollection>(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_series` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_series` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_series(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_series(object: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_livecharts::ChartSeriesCollection>(value)?;
-        ::ferroui_controls_livecharts::Chart::set_series(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_livecharts::LiveChartSeriesCollection>(value)?;
+        ::ferroui_controls_livecharts::LiveChart::set_series(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::x_axes` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::x_axes` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_x_axes(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_x_axes(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::x_axes(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::x_axes(&receiver);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_livecharts::Axes>(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_x_axes` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_x_axes` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_x_axes(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_x_axes(object: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_livecharts::Axes>(value)?;
-        ::ferroui_controls_livecharts::Chart::set_x_axes(&receiver, value);
+        ::ferroui_controls_livecharts::LiveChart::set_x_axes(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::y_axes` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::y_axes` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_y_axes(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_y_axes(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::y_axes(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::y_axes(&receiver);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_livecharts::Axes>(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_y_axes` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_y_axes` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_y_axes(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_y_axes(object: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_livecharts::Axes>(value)?;
-        ::ferroui_controls_livecharts::Chart::set_y_axes(&receiver, value);
+        ::ferroui_controls_livecharts::LiveChart::set_y_axes(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::title` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::title` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_title(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_title(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     shim::run(|| {
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::title(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::title(&receiver);
         buffer.set(&result)?;
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_title` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_title` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_set_title(object: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_set_title(object: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let value = unsafe { shim::text(value, value_length_) }?;
-        ::ferroui_controls_livecharts::Chart::set_title(&receiver, value.to_owned());
+        ::ferroui_controls_livecharts::LiveChart::set_title(&receiver, value.to_owned());
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::title_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::title_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_title_size(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_title_size(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::title_size(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::title_size(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_title_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_title_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_title_size(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_title_size(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_title_size(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_title_size(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::text_color` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::text_color` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_text_color(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_text_color(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::text_color(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::text_color(&receiver);
         out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_text_color` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_text_color` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_text_color(object: FerroHandle, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_text_color(object: FerroHandle, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_text_color(&receiver, value.into_rust()?);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_text_color(&receiver, value.into_rust()?);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::legend_position` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::legend_position` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_legend_position(object: FerroHandle, out: *mut i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_legend_position(object: FerroHandle, out: *mut i32) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::legend_position(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::legend_position(&receiver);
         out.set(crate::livecharts::enums::legend_position_to(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_legend_position` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_legend_position` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_legend_position(object: FerroHandle, value: i32) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_legend_position(object: FerroHandle, value: i32) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_legend_position(&receiver, crate::livecharts::enums::legend_position_from(value)?);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_legend_position(&receiver, crate::livecharts::enums::legend_position_from(value)?);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::tooltip_position` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::tooltip_position` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_tooltip_position(object: FerroHandle, out: *mut i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_tooltip_position(object: FerroHandle, out: *mut i32) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::tooltip_position(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::tooltip_position(&receiver);
         out.set(crate::livecharts::enums::tooltip_position_to(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_tooltip_position` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_tooltip_position` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_tooltip_position(object: FerroHandle, value: i32) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_tooltip_position(object: FerroHandle, value: i32) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_tooltip_position(&receiver, crate::livecharts::enums::tooltip_position_from(value)?);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_tooltip_position(&receiver, crate::livecharts::enums::tooltip_position_from(value)?);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::tooltip_finding_strategy` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::tooltip_finding_strategy` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_tooltip_finding_strategy(object: FerroHandle, out: *mut i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_tooltip_finding_strategy(object: FerroHandle, out: *mut i32) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::tooltip_finding_strategy(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::tooltip_finding_strategy(&receiver);
         out.set(crate::livecharts_core::enums::finding_strategy_to(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_tooltip_finding_strategy` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_tooltip_finding_strategy` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_tooltip_finding_strategy(object: FerroHandle, value: i32) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_tooltip_finding_strategy(object: FerroHandle, value: i32) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_tooltip_finding_strategy(&receiver, crate::livecharts_core::enums::finding_strategy_from(value)?);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_tooltip_finding_strategy(&receiver, crate::livecharts_core::enums::finding_strategy_from(value)?);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::tooltip_tolerance` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::tooltip_tolerance` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_tooltip_tolerance(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_tooltip_tolerance(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::tooltip_tolerance(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::tooltip_tolerance(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_tooltip_tolerance` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_tooltip_tolerance` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_tooltip_tolerance(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_tooltip_tolerance(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_tooltip_tolerance(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_tooltip_tolerance(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::zooming_speed` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::zooming_speed` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_zooming_speed(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_zooming_speed(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::zooming_speed(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::zooming_speed(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_zooming_speed` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_zooming_speed` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_zooming_speed(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_zooming_speed(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_zooming_speed(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_zooming_speed(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::animations_speed` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::animations_speed` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_animations_speed(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_animations_speed(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::animations_speed(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::animations_speed(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_animations_speed` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_animations_speed` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_animations_speed(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_animations_speed(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_animations_speed(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_animations_speed(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::draw_margin` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::draw_margin` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_draw_margin(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseRect, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_draw_margin(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseRect, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::draw_margin(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::draw_margin(&receiver);
         match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseRect::from_rust(&result)); } None => present.set(false), }
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_draw_margin` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_draw_margin` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_draw_margin(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseRect) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_draw_margin(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseRect) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let value = if has_value { Some(value.into_rust()?) } else { None };
-        ::ferroui_controls_livecharts::Chart::set_draw_margin(&receiver, value);
+        ::ferroui_controls_livecharts::LiveChart::set_draw_margin(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::sections` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::sections` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_sections(object: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_sections(object: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::sections(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::sections(&receiver);
         buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_sections` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_sections` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_set_sections(object: FerroHandle, value: *const FerroHandle, value_count: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_set_sections(object: FerroHandle, value: *const FerroHandle, value_count: i64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let value = unsafe { shim::slice(value, value_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_livecharts::Section>(h)).collect::<shim::Outcome<Vec<_>>>()?;
-        ::ferroui_controls_livecharts::Chart::set_sections(&receiver, value);
+        ::ferroui_controls_livecharts::LiveChart::set_sections(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::initial_rotation` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::initial_rotation` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_initial_rotation(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_initial_rotation(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::initial_rotation(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::initial_rotation(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_initial_rotation` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_initial_rotation` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_initial_rotation(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_initial_rotation(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_initial_rotation(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_initial_rotation(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::max_angle` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::max_angle` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_max_angle(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_max_angle(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::max_angle(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::max_angle(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_max_angle` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_max_angle` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_max_angle(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_max_angle(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_max_angle(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_max_angle(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::inner_radius` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::inner_radius` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_inner_radius(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_inner_radius(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::inner_radius(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::inner_radius(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_inner_radius` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_inner_radius` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_inner_radius(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_inner_radius(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_inner_radius(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_inner_radius(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::fit_to_bounds` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::fit_to_bounds` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_fit_to_bounds(object: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_fit_to_bounds(object: FerroHandle, out: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::fit_to_bounds(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::fit_to_bounds(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_fit_to_bounds` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_fit_to_bounds` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_fit_to_bounds(object: FerroHandle, value: bool) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_fit_to_bounds(object: FerroHandle, value: bool) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_fit_to_bounds(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_fit_to_bounds(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::min_value` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::min_value` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_min_value(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_min_value(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::min_value(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::min_value(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_min_value` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_min_value` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_min_value(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_min_value(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_min_value(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_min_value(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::max_value` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::max_value` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_max_value(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_max_value(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::max_value(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::max_value(&receiver);
         match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_max_value` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_max_value` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_max_value(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_max_value(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_max_value(&receiver, has_value.then_some(value));
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_max_value(&receiver, has_value.then_some(value));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::clockwise` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::clockwise` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_clockwise(object: FerroHandle, out: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_clockwise(object: FerroHandle, out: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::clockwise(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::clockwise(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_clockwise` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_clockwise` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_clockwise(object: FerroHandle, value: bool) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_clockwise(object: FerroHandle, value: bool) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_clockwise(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_clockwise(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::active_map` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::active_map` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_active_map(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_active_map(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::active_map(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::active_map(&receiver);
         out.set(::ferroui_capi_base::opaque::optional_insert_rc::<::ferroui_livecharts::DrawnMap>(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_active_map` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_active_map` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_active_map(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_active_map(object: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let value = ::ferroui_capi_base::opaque::optional_get_rc::<::ferroui_livecharts::DrawnMap>(value)?;
-        ::ferroui_controls_livecharts::Chart::set_active_map(&receiver, value);
+        ::ferroui_controls_livecharts::LiveChart::set_active_map(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::map_projection` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::map_projection` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_map_projection(object: FerroHandle, out: *mut i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_map_projection(object: FerroHandle, out: *mut i32) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::map_projection(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::map_projection(&receiver);
         out.set(crate::livecharts_core::enums::map_projection_to(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_map_projection` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_map_projection` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_map_projection(object: FerroHandle, value: i32) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_map_projection(object: FerroHandle, value: i32) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_map_projection(&receiver, crate::livecharts_core::enums::map_projection_from(value)?);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_map_projection(&receiver, crate::livecharts_core::enums::map_projection_from(value)?);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::min_latitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::min_latitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_min_latitude(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_min_latitude(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::min_latitude(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::min_latitude(&receiver);
         match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_min_latitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_min_latitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_min_latitude(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_min_latitude(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_min_latitude(&receiver, has_value.then_some(value));
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_min_latitude(&receiver, has_value.then_some(value));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::max_latitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::max_latitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_max_latitude(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_max_latitude(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::max_latitude(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::max_latitude(&receiver);
         match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_max_latitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_max_latitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_max_latitude(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_max_latitude(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_max_latitude(&receiver, has_value.then_some(value));
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_max_latitude(&receiver, has_value.then_some(value));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::min_longitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::min_longitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_min_longitude(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_min_longitude(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::min_longitude(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::min_longitude(&receiver);
         match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_min_longitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_min_longitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_min_longitude(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_min_longitude(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_min_longitude(&receiver, has_value.then_some(value));
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_min_longitude(&receiver, has_value.then_some(value));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::max_longitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::max_longitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_max_longitude(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_max_longitude(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::max_longitude(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::max_longitude(&receiver);
         match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_max_longitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_max_longitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_max_longitude(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_max_longitude(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_max_longitude(&receiver, has_value.then_some(value));
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_max_longitude(&receiver, has_value.then_some(value));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::min_zoom_level` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::min_zoom_level` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_min_zoom_level(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_min_zoom_level(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::min_zoom_level(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::min_zoom_level(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_min_zoom_level` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_min_zoom_level` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_min_zoom_level(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_min_zoom_level(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_min_zoom_level(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_min_zoom_level(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::max_zoom_level` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::max_zoom_level` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_max_zoom_level(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_max_zoom_level(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::max_zoom_level(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::max_zoom_level(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_max_zoom_level` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_max_zoom_level` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_max_zoom_level(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_max_zoom_level(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_max_zoom_level(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_max_zoom_level(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::stroke` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::stroke` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_stroke(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_stroke(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::stroke(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::stroke(&receiver);
         match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result)); } None => present.set(false), }
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_stroke` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_stroke` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_stroke(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_stroke(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let value = if has_value { Some(value.into_rust()?) } else { None };
-        ::ferroui_controls_livecharts::Chart::set_stroke(&receiver, value);
+        ::ferroui_controls_livecharts::LiveChart::set_stroke(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::fill` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::fill` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_fill(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_fill(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::fill(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::fill(&receiver);
         match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result)); } None => present.set(false), }
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_fill` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_fill` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_fill(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_fill(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let value = if has_value { Some(value.into_rust()?) } else { None };
-        ::ferroui_controls_livecharts::Chart::set_fill(&receiver, value);
+        ::ferroui_controls_livecharts::LiveChart::set_fill(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::center_longitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::center_longitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_center_longitude(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_center_longitude(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::center_longitude(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::center_longitude(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_center_longitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_center_longitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_center_longitude(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_center_longitude(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_center_longitude(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_center_longitude(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::center_latitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::center_latitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_center_latitude(object: FerroHandle, out: *mut f64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_center_latitude(object: FerroHandle, out: *mut f64) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::center_latitude(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::center_latitude(&receiver);
         out.set(result);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_center_latitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_center_latitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_center_latitude(object: FerroHandle, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_center_latitude(object: FerroHandle, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_center_latitude(&receiver, value);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_center_latitude(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::markers` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::markers` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_markers(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_markers(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::markers(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::markers(&receiver);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_livecharts::GeoMarkers>(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_markers` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_markers` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_markers(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_markers(object: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_livecharts::GeoMarkers>(value)?;
-        ::ferroui_controls_livecharts::Chart::set_markers(&receiver, value);
+        ::ferroui_controls_livecharts::LiveChart::set_markers(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::visual_elements` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::visual_elements` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_visual_elements(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_visual_elements(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::visual_elements(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::visual_elements(&receiver);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_livecharts::ChartVisualElements>(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_visual_elements` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_visual_elements` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_visual_elements(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_visual_elements(object: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_livecharts::ChartVisualElements>(value)?;
-        ::ferroui_controls_livecharts::Chart::set_visual_elements(&receiver, value);
+        ::ferroui_controls_livecharts::LiveChart::set_visual_elements(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::legend` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::legend` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_legend(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_legend(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::legend(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::legend(&receiver);
         out.set(shim::optional_handle(result.as_ref())?);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_legend` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_legend` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_legend(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_legend(object: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let value = shim::optional_object::<::ferroui_controls_livecharts::ChartLegend>(value)?;
-        ::ferroui_controls_livecharts::Chart::set_legend(&receiver, value);
+        ::ferroui_controls_livecharts::LiveChart::set_legend(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::legend_text_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::legend_text_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_legend_text_size(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_legend_text_size(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::legend_text_size(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::legend_text_size(&receiver);
         match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_legend_text_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_legend_text_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_legend_text_size(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_legend_text_size(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_legend_text_size(&receiver, has_value.then_some(value));
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_legend_text_size(&receiver, has_value.then_some(value));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::legend_background_paint` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::legend_background_paint` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_legend_background_paint(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_legend_background_paint(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::legend_background_paint(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::legend_background_paint(&receiver);
         match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result)); } None => present.set(false), }
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_legend_background_paint` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_legend_background_paint` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_legend_background_paint(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_legend_background_paint(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let value = if has_value { Some(value.into_rust()?) } else { None };
-        ::ferroui_controls_livecharts::Chart::set_legend_background_paint(&receiver, value);
+        ::ferroui_controls_livecharts::LiveChart::set_legend_background_paint(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::tooltip_formatter` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::tooltip_formatter` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_tooltip_formatter(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_tooltip_formatter(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::tooltip_formatter(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::tooltip_formatter(&receiver);
         out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_livecharts::GeoTooltipFormatter>(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_tooltip_formatter` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_tooltip_formatter` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_tooltip_formatter(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_tooltip_formatter(object: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_livecharts::GeoTooltipFormatter>(value)?;
-        ::ferroui_controls_livecharts::Chart::set_tooltip_formatter(&receiver, value);
+        ::ferroui_controls_livecharts::LiveChart::set_tooltip_formatter(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::tooltip_text_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::tooltip_text_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_tooltip_text_size(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_tooltip_text_size(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::tooltip_text_size(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::tooltip_text_size(&receiver);
         match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_tooltip_text_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_tooltip_text_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_tooltip_text_size(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_tooltip_text_size(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        ::ferroui_controls_livecharts::Chart::set_tooltip_text_size(&receiver, has_value.then_some(value));
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_tooltip_text_size(&receiver, has_value.then_some(value));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::tooltip_text_paint` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::tooltip_text_paint` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_tooltip_text_paint(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_tooltip_text_paint(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::tooltip_text_paint(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::tooltip_text_paint(&receiver);
         match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result)); } None => present.set(false), }
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_tooltip_text_paint` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_tooltip_text_paint` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_tooltip_text_paint(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_tooltip_text_paint(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let value = if has_value { Some(value.into_rust()?) } else { None };
-        ::ferroui_controls_livecharts::Chart::set_tooltip_text_paint(&receiver, value);
+        ::ferroui_controls_livecharts::LiveChart::set_tooltip_text_paint(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::tooltip_background_paint` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::tooltip_background_paint` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_tooltip_background_paint(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_tooltip_background_paint(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let present = unsafe { shim::out(present) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::tooltip_background_paint(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::tooltip_background_paint(&receiver);
         match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result)); } None => present.set(false), }
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_tooltip_background_paint` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_tooltip_background_paint` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_tooltip_background_paint(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_tooltip_background_paint(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let value = if has_value { Some(value.into_rust()?) } else { None };
-        ::ferroui_controls_livecharts::Chart::set_tooltip_background_paint(&receiver, value);
+        ::ferroui_controls_livecharts::LiveChart::set_tooltip_background_paint(&receiver, value);
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::easing_function` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::easing_function` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_easing_function(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_easing_function(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
-        let result = ::ferroui_controls_livecharts::Chart::easing_function(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::easing_function(&receiver);
         out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_livecharts::ChartEasing>(result));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::Chart::set_easing_function` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveChart::set_easing_function` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_chart_set_easing_function(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+pub extern "C" fn ferro_live_chart_set_easing_function(object: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::Chart>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
         let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_livecharts::ChartEasing>(value)?;
-        ::ferroui_controls_livecharts::Chart::set_easing_function(&receiver, value);
+        ::ferroui_controls_livecharts::LiveChart::set_easing_function(&receiver, value);
         Ok(())
     })
 }
@@ -3901,13 +3901,13 @@ pub unsafe extern "C" fn ferro_chart_points_new(out: *mut FerroHandle) -> FerroS
     })
 }
 
-/// Calls `ferroui_controls_livecharts::ChartSeriesCollection::new` (generated; see `include/ferroui_livecharts.h`). Any thread.
+/// Calls `ferroui_controls_livecharts::LiveChartSeriesCollection::new` (generated; see `include/ferroui_livecharts.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_chart_series_collection_new(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_chart_series_collection_new(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
-        let result = ::ferroui_controls_livecharts::ChartSeriesCollection::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_livecharts::ChartSeriesCollection>(result));
+        let result = ::ferroui_controls_livecharts::LiveChartSeriesCollection::new();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_livecharts::LiveChartSeriesCollection>(result));
         Ok(())
     })
 }
@@ -4930,13 +4930,13 @@ pub unsafe extern "C" fn ferro_scene_transition_sample(this: FerroHandle, now_ms
     })
 }
 
-/// Calls `ferroui_controls_livecharts::LineSeries::new` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveLineSeries::new` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_livecharts_line_series_new(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_line_series_new(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
-        let result = ::ferroui_controls_livecharts::LineSeries::new();
+        let result = ::ferroui_controls_livecharts::LiveLineSeries::new();
         out.set(shim::handle(&result)?);
         Ok(())
     })
@@ -4954,13 +4954,13 @@ pub unsafe extern "C" fn ferro_step_line_series_new(out: *mut FerroHandle) -> Fe
     })
 }
 
-/// Calls `ferroui_controls_livecharts::AreaSeries::new` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAreaSeries::new` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_livecharts_area_series_new(out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_area_series_new(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
-        let result = ::ferroui_controls_livecharts::AreaSeries::new();
+        let result = ::ferroui_controls_livecharts::LiveAreaSeries::new();
         out.set(shim::handle(&result)?);
         Ok(())
     })
@@ -5670,50 +5670,50 @@ pub unsafe extern "C" fn ferro_heat_series_set_geometry_svg(object: FerroHandle,
     })
 }
 
-/// Calls `ferroui_controls_livecharts::LineSeries::geometry_svg` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveLineSeries::geometry_svg` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_line_series_geometry_svg(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_line_series_geometry_svg(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let present = unsafe { shim::optional_out(present) };
-        let receiver = shim::object::<::ferroui_controls_livecharts::LineSeries>(object)?;
-        let result = ::ferroui_controls_livecharts::LineSeries::geometry_svg(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveLineSeries>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveLineSeries::geometry_svg(&receiver);
         buffer.set_optional(result.as_deref(), present)?;
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::LineSeries::set_geometry_svg` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveLineSeries::set_geometry_svg` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_line_series_set_geometry_svg(object: FerroHandle, has_value: bool, value: *const c_char, value_length_: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_line_series_set_geometry_svg(object: FerroHandle, has_value: bool, value: *const c_char, value_length_: i64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::LineSeries>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveLineSeries>(object)?;
         let value = if has_value { Some(unsafe { shim::text(value, value_length_) }?) } else { None };
-        ::ferroui_controls_livecharts::LineSeries::set_geometry_svg(&receiver, value.map(str::to_owned));
+        ::ferroui_controls_livecharts::LiveLineSeries::set_geometry_svg(&receiver, value.map(str::to_owned));
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::AreaSeries::geometry_svg` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAreaSeries::geometry_svg` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_area_series_geometry_svg(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_area_series_geometry_svg(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
     shim::run(|| {
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let present = unsafe { shim::optional_out(present) };
-        let receiver = shim::object::<::ferroui_controls_livecharts::AreaSeries>(object)?;
-        let result = ::ferroui_controls_livecharts::AreaSeries::geometry_svg(&receiver);
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAreaSeries>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAreaSeries::geometry_svg(&receiver);
         buffer.set_optional(result.as_deref(), present)?;
         Ok(())
     })
 }
 
-/// Calls `ferroui_controls_livecharts::AreaSeries::set_geometry_svg` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+/// Calls `ferroui_controls_livecharts::LiveAreaSeries::set_geometry_svg` (generated; see `include/ferroui_livecharts.h`). UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_area_series_set_geometry_svg(object: FerroHandle, has_value: bool, value: *const c_char, value_length_: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_live_area_series_set_geometry_svg(object: FerroHandle, has_value: bool, value: *const c_char, value_length_: i64) -> FerroStatus {
     shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls_livecharts::AreaSeries>(object)?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAreaSeries>(object)?;
         let value = if has_value { Some(unsafe { shim::text(value, value_length_) }?) } else { None };
-        ::ferroui_controls_livecharts::AreaSeries::set_geometry_svg(&receiver, value.map(str::to_owned));
+        ::ferroui_controls_livecharts::LiveAreaSeries::set_geometry_svg(&receiver, value.map(str::to_owned));
         Ok(())
     })
 }
@@ -6296,6 +6296,2063 @@ pub extern "C" fn ferro_needle_visual_set_fill(object: FerroHandle, has_value: b
         let receiver = shim::object::<::ferroui_controls_livecharts::NeedleVisual>(object)?;
         let value = if has_value { Some(value.into_rust()?) } else { None };
         ::ferroui_controls_livecharts::NeedleVisual::set_fill(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::new` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_livecharts_axis_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::new();
+        out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::snapshot` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_snapshot(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::snapshot(&receiver);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::Axis>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::name` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_name(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::name(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_name` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_set_name(object: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let value = unsafe { shim::text(value, value_length_) }?;
+        ::ferroui_controls_livecharts::LiveAxis::set_name(&receiver, value.to_owned());
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::min_limit` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_min_limit(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::min_limit(&receiver);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_min_limit` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_min_limit(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_min_limit(&receiver, has_value.then_some(value));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::max_limit` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_max_limit(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::max_limit(&receiver);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_max_limit` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_max_limit(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_max_limit(&receiver, has_value.then_some(value));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::min_step` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_min_step(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::min_step(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_min_step` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_min_step(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_min_step(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::force_step` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_force_step(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::force_step(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_force_step` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_force_step(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_force_step(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::unit_width` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_unit_width(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::unit_width(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_unit_width` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_unit_width(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_unit_width(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::inverted` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_inverted(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::inverted(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_inverted` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_inverted(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_inverted(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::visible` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_visible(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::visible(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_visible` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_visible(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_visible(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::show_separator_lines` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_show_separator_lines(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::show_separator_lines(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_show_separator_lines` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_show_separator_lines(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_show_separator_lines(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::position` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_position(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::position(&receiver);
+        out.set(crate::livecharts_core::enums::axis_position_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_position` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_position(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_position(&receiver, crate::livecharts_core::enums::axis_position_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::text_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_text_size(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::text_size(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_text_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_text_size(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_text_size(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::labels_rotation` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_labels_rotation(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::labels_rotation(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_labels_rotation` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_labels_rotation(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_labels_rotation(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::labels_color` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_labels_color(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::labels_color(&receiver);
+        out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_labels_color` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_labels_color(object: FerroHandle, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_labels_color(&receiver, value.into_rust()?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::separators_color` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_separators_color(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::separators_color(&receiver);
+        out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_separators_color` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_separators_color(object: FerroHandle, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_separators_color(&receiver, value.into_rust()?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::logarithmic_base` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_logarithmic_base(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::logarithmic_base(&receiver);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_logarithmic_base` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_logarithmic_base(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_logarithmic_base(&receiver, has_value.then_some(value));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::padding` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_padding(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::padding(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_padding` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_padding(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_padding(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::min_separators` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_min_separators(object: FerroHandle, out: *mut u32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::min_separators(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_min_separators` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_min_separators(object: FerroHandle, value: u32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_min_separators(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::labels_angle` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_labels_angle(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::labels_angle(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_labels_angle` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_labels_angle(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_labels_angle(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::custom_separators` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_custom_separators(object: FerroHandle, buffer: *mut f64, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::custom_separators(&receiver);
+        buffer.copy(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::custom_separators` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_custom_separators_view(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::custom_separators(&receiver);
+        ::ferroui_capi_base::memory::view(result, out)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_custom_separators` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_set_custom_separators(object: FerroHandle, value: *const f64, value_count: i64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let value = unsafe { shim::slice(value, value_count) }?;
+        ::ferroui_controls_livecharts::LiveAxis::set_custom_separators(&receiver, value.to_vec());
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::labels_padding` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_labels_padding(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::labels_padding(&receiver);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_labels_padding` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_labels_padding(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_labels_padding(&receiver, has_value.then_some(value));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::labels_density` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_labels_density(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::labels_density(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_labels_density` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_labels_density(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_labels_density(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::labeler` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_labeler(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::labeler(&receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_livecharts::Labeler>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_labeler` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_labeler(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_livecharts::Labeler>(value)?;
+        ::ferroui_controls_livecharts::LiveAxis::set_labeler(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::labels_background` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_axis_labels_background(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAxis::labels_background(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAxis::set_labels_background` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_axis_set_labels_background(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAxis>(object)?;
+        let value = if has_value { Some(value.into_rust()?) } else { None };
+        ::ferroui_controls_livecharts::LiveAxis::set_labels_background(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveDateTimeAxis::new` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_livecharts_date_time_axis_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_controls_livecharts::LiveDateTimeAxis::new();
+        out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveDateTimeAxis::interval` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_date_time_axis_interval(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveDateTimeAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveDateTimeAxis::interval(&receiver);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveDateTimeAxis::set_interval` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_date_time_axis_set_interval(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveDateTimeAxis>(object)?;
+        let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(value)?;
+        ::ferroui_controls_livecharts::LiveDateTimeAxis::set_interval(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveDateTimeAxis::date_format` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_date_time_axis_date_format(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveDateTimeAxis>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveDateTimeAxis::date_format(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveDateTimeAxis::set_date_format` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_date_time_axis_set_date_format(object: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveDateTimeAxis>(object)?;
+        let value = unsafe { shim::text(value, value_length_) }?;
+        ::ferroui_controls_livecharts::LiveDateTimeAxis::set_date_format(&receiver, value.to_owned());
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::new` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_livecharts_chart_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_controls_livecharts::LiveChart::new();
+        out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::revision` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_livecharts_chart_revision(object: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::revision(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::last_error` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_last_error(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::last_error(&receiver);
+        buffer.set_optional(result.as_deref(), present)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::invalidate_chart` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_invalidate_chart(object: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::invalidate_chart(&receiver);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::scene` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_scene(object: FerroHandle, size: ::ferroui_capi_base::FerroBaseSize, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = match ::ferroui_controls_livecharts::LiveChart::scene(&receiver, size.into_rust()?) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_livecharts::Scene>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::find_points` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_find_points(object: FerroHandle, position: ::ferroui_capi_base::FerroBasePoint, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::find_points(&receiver, position.into_rust()?);
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::move_pointer` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_move_pointer(object: FerroHandle, position: ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::move_pointer(&receiver, position.into_rust()?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::clear_hover` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_clear_hover(object: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::clear_hover(&receiver);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::update_finished` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_update_finished(object: FerroHandle, handler: Option<unsafe extern "C" fn(*mut std::ffi::c_void)>, handler_data: *mut std::ffi::c_void, handler_release: shim::FerroReleaseFn, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let handler = unsafe { shim::callback(handler, handler_data, handler_release) }?;
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let handler = move || {
+            let function = handler.function();
+            unsafe { function(handler.user_data()) }
+        };
+        let result = ::ferroui_controls_livecharts::LiveChart::update_finished(&receiver, handler);
+        out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::zoom_at` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_zoom_at(object: FerroHandle, position: ::ferroui_capi_base::FerroBasePoint, factor: f64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = match ::ferroui_controls_livecharts::LiveChart::zoom_at(&receiver, position.into_rust()?, factor) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::pan_by` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_pan_by(object: FerroHandle, from: ::ferroui_capi_base::FerroBasePoint, to: ::ferroui_capi_base::FerroBasePoint, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = match ::ferroui_controls_livecharts::LiveChart::pan_by(&receiver, from.into_rust()?, to.into_rust()?) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::zoom_to_section` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_zoom_to_section(object: FerroHandle, from: ::ferroui_capi_base::FerroBasePoint, to: ::ferroui_capi_base::FerroBasePoint, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = match ::ferroui_controls_livecharts::LiveChart::zoom_to_section(&receiver, from.into_rust()?, to.into_rust()?) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::reset_zoom` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_reset_zoom(object: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::reset_zoom(&receiver);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::axis_scales` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_axis_scales(object: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64, buffer_: *mut FerroHandle, capacity_: i64, count_: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let buffer_ = unsafe { shim::slice_out(buffer_, capacity_, count_) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::axis_scales(&receiver);
+        let tuple_result = result;
+        { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
+        { let result = tuple_result.1; buffer_.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::polar_scale` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_polar_scale(object: FerroHandle, angle_axis: i64, radius_axis: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = match ::ferroui_controls_livecharts::LiveChart::polar_scale(&receiver, shim::index(angle_axis)?, shim::index(radius_axis)?) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_livecharts::PolarScale>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::scale_data_to_pixels` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_scale_data_to_pixels(object: FerroHandle, data: ::ferroui_capi_base::FerroBasePoint, x_axis: i64, y_axis: i64, out: *mut ::ferroui_capi_base::FerroBasePoint, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = match ::ferroui_controls_livecharts::LiveChart::scale_data_to_pixels(&receiver, data.into_rust()?, shim::index(x_axis)?, shim::index(y_axis)?) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBasePoint::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::scale_pixels_to_data` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_scale_pixels_to_data(object: FerroHandle, point: ::ferroui_capi_base::FerroBasePoint, x_axis: i64, y_axis: i64, out: *mut ::ferroui_capi_base::FerroBasePoint, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = match ::ferroui_controls_livecharts::LiveChart::scale_pixels_to_data(&receiver, point.into_rust()?, shim::index(x_axis)?, shim::index(y_axis)?) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBasePoint::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::presentation_scene` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_presentation_scene(object: FerroHandle, now_ms: f64, target_: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let target_ = ::ferroui_capi_base::opaque::get_rc::<::ferroui_livecharts::Scene>(target_)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::presentation_scene(&receiver, now_ms, target_);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_livecharts::Scene>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::zoom_level` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_zoom_level(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::zoom_level(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::pan_offset` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_pan_offset(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::pan_offset(&receiver);
+        out.set(::ferroui_capi_base::FerroBasePoint::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::map_viewport` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_map_viewport(object: FerroHandle, out: *mut crate::livecharts_core::FerroLivechartsCoreMapViewport) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::map_viewport(&receiver);
+        out.set(crate::livecharts_core::FerroLivechartsCoreMapViewport::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_viewport` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_viewport(object: FerroHandle, zoom: f64, pan: ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_viewport(&receiver, zoom, pan.into_rust()?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::pan_map` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_pan_map(object: FerroHandle, delta: ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::pan_map(&receiver, delta.into_rust()?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::zoom_map` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_zoom_map(object: FerroHandle, pivot: ::ferroui_capi_base::FerroBasePoint, direction: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::zoom_map(&receiver, pivot.into_rust()?, crate::livecharts_core::enums::zoom_direction_from(direction)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::reset_viewport` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_reset_viewport(object: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::reset_viewport(&receiver);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::rotate_to` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_rotate_to(object: FerroHandle, longitude: f64, latitude: f64, duration_ms: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::rotate_to(&receiver, longitude, latitude, duration_ms);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::project` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_project(object: FerroHandle, longitude: f64, latitude: f64, out: *mut ::ferroui_capi_base::FerroBasePoint, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = match ::ferroui_controls_livecharts::LiveChart::project(&receiver, longitude, latitude) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBasePoint::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::find_land_at` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_find_land_at(object: FerroHandle, position: ::ferroui_capi_base::FerroBasePoint, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::find_land_at(&receiver, position.into_rust()?);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_livecharts::GeoLand>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::map_land` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_map_land(object: FerroHandle, id: crate::livecharts_core::FerroLivechartsCorePointId, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::map_land(&receiver, id.into_rust()?);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_livecharts::GeoLand>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::chart_kind` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_chart_kind(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::chart_kind(&receiver);
+        out.set(crate::livecharts::enums::chart_kind_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_chart_kind` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_chart_kind(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_chart_kind(&receiver, crate::livecharts::enums::chart_kind_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::series` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_series(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::series(&receiver);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_livecharts::LiveChartSeriesCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_series` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_series(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_livecharts::LiveChartSeriesCollection>(value)?;
+        ::ferroui_controls_livecharts::LiveChart::set_series(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::x_axes` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_x_axes(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::x_axes(&receiver);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_livecharts::Axes>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_x_axes` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_x_axes(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_livecharts::Axes>(value)?;
+        ::ferroui_controls_livecharts::LiveChart::set_x_axes(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::y_axes` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_y_axes(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::y_axes(&receiver);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_livecharts::Axes>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_y_axes` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_y_axes(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_livecharts::Axes>(value)?;
+        ::ferroui_controls_livecharts::LiveChart::set_y_axes(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::title` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_title(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::title(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_title` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_set_title(object: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let value = unsafe { shim::text(value, value_length_) }?;
+        ::ferroui_controls_livecharts::LiveChart::set_title(&receiver, value.to_owned());
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::title_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_title_size(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::title_size(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_title_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_title_size(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_title_size(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::text_color` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_text_color(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::text_color(&receiver);
+        out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_text_color` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_text_color(object: FerroHandle, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_text_color(&receiver, value.into_rust()?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::legend_position` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_legend_position(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::legend_position(&receiver);
+        out.set(crate::livecharts::enums::legend_position_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_legend_position` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_legend_position(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_legend_position(&receiver, crate::livecharts::enums::legend_position_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::tooltip_position` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_tooltip_position(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::tooltip_position(&receiver);
+        out.set(crate::livecharts::enums::tooltip_position_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_tooltip_position` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_tooltip_position(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_tooltip_position(&receiver, crate::livecharts::enums::tooltip_position_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::tooltip_finding_strategy` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_tooltip_finding_strategy(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::tooltip_finding_strategy(&receiver);
+        out.set(crate::livecharts_core::enums::finding_strategy_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_tooltip_finding_strategy` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_tooltip_finding_strategy(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_tooltip_finding_strategy(&receiver, crate::livecharts_core::enums::finding_strategy_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::tooltip_tolerance` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_tooltip_tolerance(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::tooltip_tolerance(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_tooltip_tolerance` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_tooltip_tolerance(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_tooltip_tolerance(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::zooming_speed` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_zooming_speed(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::zooming_speed(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_zooming_speed` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_zooming_speed(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_zooming_speed(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::animations_speed` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_animations_speed(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::animations_speed(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_animations_speed` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_animations_speed(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_animations_speed(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::draw_margin` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_draw_margin(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseRect, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::draw_margin(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseRect::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_draw_margin` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_draw_margin(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseRect) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let value = if has_value { Some(value.into_rust()?) } else { None };
+        ::ferroui_controls_livecharts::LiveChart::set_draw_margin(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::sections` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_sections(object: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::sections(&receiver);
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_sections` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_set_sections(object: FerroHandle, value: *const FerroHandle, value_count: i64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let value = unsafe { shim::slice(value, value_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_livecharts::Section>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        ::ferroui_controls_livecharts::LiveChart::set_sections(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::initial_rotation` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_initial_rotation(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::initial_rotation(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_initial_rotation` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_initial_rotation(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_initial_rotation(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::max_angle` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_max_angle(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::max_angle(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_max_angle` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_max_angle(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_max_angle(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::inner_radius` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_inner_radius(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::inner_radius(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_inner_radius` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_inner_radius(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_inner_radius(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::fit_to_bounds` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_fit_to_bounds(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::fit_to_bounds(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_fit_to_bounds` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_fit_to_bounds(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_fit_to_bounds(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::min_value` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_min_value(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::min_value(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_min_value` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_min_value(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_min_value(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::max_value` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_max_value(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::max_value(&receiver);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_max_value` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_max_value(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_max_value(&receiver, has_value.then_some(value));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::clockwise` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_clockwise(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::clockwise(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_clockwise` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_clockwise(object: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_clockwise(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::active_map` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_active_map(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::active_map(&receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert_rc::<::ferroui_livecharts::DrawnMap>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_active_map` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_active_map(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let value = ::ferroui_capi_base::opaque::optional_get_rc::<::ferroui_livecharts::DrawnMap>(value)?;
+        ::ferroui_controls_livecharts::LiveChart::set_active_map(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::map_projection` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_map_projection(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::map_projection(&receiver);
+        out.set(crate::livecharts_core::enums::map_projection_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_map_projection` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_map_projection(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_map_projection(&receiver, crate::livecharts_core::enums::map_projection_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::min_latitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_min_latitude(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::min_latitude(&receiver);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_min_latitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_min_latitude(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_min_latitude(&receiver, has_value.then_some(value));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::max_latitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_max_latitude(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::max_latitude(&receiver);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_max_latitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_max_latitude(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_max_latitude(&receiver, has_value.then_some(value));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::min_longitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_min_longitude(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::min_longitude(&receiver);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_min_longitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_min_longitude(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_min_longitude(&receiver, has_value.then_some(value));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::max_longitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_max_longitude(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::max_longitude(&receiver);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_max_longitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_max_longitude(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_max_longitude(&receiver, has_value.then_some(value));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::min_zoom_level` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_min_zoom_level(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::min_zoom_level(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_min_zoom_level` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_min_zoom_level(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_min_zoom_level(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::max_zoom_level` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_max_zoom_level(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::max_zoom_level(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_max_zoom_level` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_max_zoom_level(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_max_zoom_level(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::stroke` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_stroke(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::stroke(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_stroke` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_stroke(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let value = if has_value { Some(value.into_rust()?) } else { None };
+        ::ferroui_controls_livecharts::LiveChart::set_stroke(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::fill` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_fill(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::fill(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_fill` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_fill(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let value = if has_value { Some(value.into_rust()?) } else { None };
+        ::ferroui_controls_livecharts::LiveChart::set_fill(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::center_longitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_center_longitude(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::center_longitude(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_center_longitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_center_longitude(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_center_longitude(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::center_latitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_center_latitude(object: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::center_latitude(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_center_latitude` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_center_latitude(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_center_latitude(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::markers` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_markers(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::markers(&receiver);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_livecharts::GeoMarkers>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_markers` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_markers(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_livecharts::GeoMarkers>(value)?;
+        ::ferroui_controls_livecharts::LiveChart::set_markers(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::visual_elements` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_visual_elements(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::visual_elements(&receiver);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_livecharts::ChartVisualElements>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_visual_elements` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_visual_elements(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_livecharts::ChartVisualElements>(value)?;
+        ::ferroui_controls_livecharts::LiveChart::set_visual_elements(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::legend` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_legend(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::legend(&receiver);
+        out.set(shim::optional_handle(result.as_ref())?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_legend` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_legend(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let value = shim::optional_object::<::ferroui_controls_livecharts::ChartLegend>(value)?;
+        ::ferroui_controls_livecharts::LiveChart::set_legend(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::legend_text_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_legend_text_size(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::legend_text_size(&receiver);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_legend_text_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_legend_text_size(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_legend_text_size(&receiver, has_value.then_some(value));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::legend_background_paint` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_legend_background_paint(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::legend_background_paint(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_legend_background_paint` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_legend_background_paint(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let value = if has_value { Some(value.into_rust()?) } else { None };
+        ::ferroui_controls_livecharts::LiveChart::set_legend_background_paint(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::tooltip_formatter` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_tooltip_formatter(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::tooltip_formatter(&receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_livecharts::GeoTooltipFormatter>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_tooltip_formatter` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_tooltip_formatter(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_livecharts::GeoTooltipFormatter>(value)?;
+        ::ferroui_controls_livecharts::LiveChart::set_tooltip_formatter(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::tooltip_text_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_tooltip_text_size(object: FerroHandle, out: *mut f64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::tooltip_text_size(&receiver);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_tooltip_text_size` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_tooltip_text_size(object: FerroHandle, has_value: bool, value: f64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        ::ferroui_controls_livecharts::LiveChart::set_tooltip_text_size(&receiver, has_value.then_some(value));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::tooltip_text_paint` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_tooltip_text_paint(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::tooltip_text_paint(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_tooltip_text_paint` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_tooltip_text_paint(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let value = if has_value { Some(value.into_rust()?) } else { None };
+        ::ferroui_controls_livecharts::LiveChart::set_tooltip_text_paint(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::tooltip_background_paint` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_tooltip_background_paint(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::tooltip_background_paint(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_tooltip_background_paint` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_tooltip_background_paint(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let value = if has_value { Some(value.into_rust()?) } else { None };
+        ::ferroui_controls_livecharts::LiveChart::set_tooltip_background_paint(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::easing_function` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_easing_function(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveChart::easing_function(&receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_livecharts::ChartEasing>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChart::set_easing_function` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_chart_set_easing_function(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveChart>(object)?;
+        let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_livecharts::ChartEasing>(value)?;
+        ::ferroui_controls_livecharts::LiveChart::set_easing_function(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveChartSeriesCollection::new` (generated; see `include/ferroui_livecharts.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_chart_series_collection_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_controls_livecharts::LiveChartSeriesCollection::new();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_livecharts::LiveChartSeriesCollection>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveLineSeries::new` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_livecharts_line_series_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_controls_livecharts::LiveLineSeries::new();
+        out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAreaSeries::new` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_livecharts_area_series_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_controls_livecharts::LiveAreaSeries::new();
+        out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveLineSeries::geometry_svg` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_line_series_geometry_svg(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveLineSeries>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveLineSeries::geometry_svg(&receiver);
+        buffer.set_optional(result.as_deref(), present)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveLineSeries::set_geometry_svg` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_line_series_set_geometry_svg(object: FerroHandle, has_value: bool, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveLineSeries>(object)?;
+        let value = if has_value { Some(unsafe { shim::text(value, value_length_) }?) } else { None };
+        ::ferroui_controls_livecharts::LiveLineSeries::set_geometry_svg(&receiver, value.map(str::to_owned));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAreaSeries::geometry_svg` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_area_series_geometry_svg(object: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAreaSeries>(object)?;
+        let result = ::ferroui_controls_livecharts::LiveAreaSeries::geometry_svg(&receiver);
+        buffer.set_optional(result.as_deref(), present)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_livecharts::LiveAreaSeries::set_geometry_svg` (generated; see `include/ferroui_livecharts.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_area_series_set_geometry_svg(object: FerroHandle, has_value: bool, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_controls_livecharts::LiveAreaSeries>(object)?;
+        let value = if has_value { Some(unsafe { shim::text(value, value_length_) }?) } else { None };
+        ::ferroui_controls_livecharts::LiveAreaSeries::set_geometry_svg(&receiver, value.map(str::to_owned));
         Ok(())
     })
 }
