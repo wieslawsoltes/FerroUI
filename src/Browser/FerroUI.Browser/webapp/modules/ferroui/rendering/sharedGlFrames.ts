@@ -2,6 +2,7 @@ import { QrScanner } from "./qrScanner";
 import { FerroExports } from "../ferroExports";
 import { FrameGlContext, WebGlRenderTarget } from "./webGlRenderTarget";
 import { WebRenderTargetRegistry } from "./webRenderTargetRegistry";
+import { isVideoElementLike, isWebGl2ContextLike } from "../realm";
 
 interface FrameTexture { texture: WebGLTexture; context: WebGL2RenderingContext; generation: number }
 /** Shared immutable GL storage, not a media decoder or DOM presentation layer. */
@@ -32,7 +33,7 @@ export class SharedGlFrames {
     private static admitted(handle: number, generation: number): FrameGlContext {
         const entry = WebGlRenderTarget.frameContext(handle);
         if (!entry || entry.generation !== generation || entry.context.isContextLost() ||
-            !(entry.context instanceof WebGL2RenderingContext)) {
+            !isWebGl2ContextLike(entry.context)) {
             throw new Error("An active page-owned WebGL2 context and matching generation are required");
         }
         return entry;
@@ -89,12 +90,12 @@ export class SharedGlFrames {
     }
 
     public static isVideoSource(source: unknown): boolean {
-        return source instanceof HTMLVideoElement;
+        return isVideoElementLike(source);
     }
 
     /** Only native video images: CPU-backed ImageData/canvas routes are not admitted. */
     public static upload(name: number, source: HTMLVideoElement, width: number, height: number): void {
-        if (!(source instanceof HTMLVideoElement)) { throw new Error("Only a native video source is admitted"); }
+        if (!isVideoElementLike(source)) { throw new Error("Only a native video source is admitted"); }
         if (source.videoWidth !== width || source.videoHeight !== height) { throw new Error("Native source dimensions changed or require an unsupported pixel-aspect transform"); }
         SharedGlFrames.write(name, gl => SharedGlFrames.writeImage(gl, source));
     }
@@ -128,7 +129,7 @@ export class SharedGlFrames {
 
     /** Receipt, not postMessage, makes a frame importable by a shared-memory render batch. */
     public static beginTransfer(source: HTMLVideoElement, width: number, height: number, analyze: boolean): { id: number; ready: Promise<void> } {
-        if (!(source instanceof HTMLVideoElement)) { throw new Error("Only a native video source is admitted"); }
+        if (!isVideoElementLike(source)) { throw new Error("Only a native video source is admitted"); }
         if (typeof VideoFrame !== "function") { throw new Error("The render worker needs WebCodecs VideoFrame"); }
         if (source.videoWidth !== width || source.videoHeight !== height) { throw new Error("Native source dimensions changed"); }
         if (!WebRenderTargetRegistry.renderWorker() && !SharedGlFrames.isProGpuAvailable()) {
@@ -155,7 +156,7 @@ export class SharedGlFrames {
             ? new OffscreenCanvas(width, height)
             : Object.assign(document.createElement("canvas"), { width, height });
         const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true });
-        if (!(gl instanceof WebGL2RenderingContext)) {
+        if (!isWebGl2ContextLike(gl)) {
             throw new Error("GPU quadrant generator requires a WebGL2 canvas");
         }
         let frame: VideoFrame;
@@ -495,7 +496,7 @@ export class SharedGlFrames {
     /** Poll only with zero timeout, yielding between polls. No UI fence wait. */
     public static complete(handle: number, signal: (success: number) => void): boolean {
         const entry = WebGlRenderTarget.frameContext(handle);
-        if (!entry || !(entry.context instanceof WebGL2RenderingContext) || entry.context.isContextLost()) { return false; }
+        if (!entry || !isWebGl2ContextLike(entry.context) || entry.context.isContextLost()) { return false; }
         const gl = entry.context; const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
         if (!sync) { return false; }
         gl.flush();

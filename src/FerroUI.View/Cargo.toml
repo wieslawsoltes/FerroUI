@@ -43,6 +43,10 @@ vello-gpu = ["vello", "ferroui-desktop/vello-gpu", "ferroui-vello/gpu"]
 # Optional Quartz backend beside Skia on macOS (selected via FERROUI_RENDERER=quartz|quartz-metal).
 quartz = ["dep:ferroui-quartz"]
 quartz-metal = ["quartz", "ferroui-quartz/metal"]
+# The text menus of the platform on the desktop (`ferroui-desktop/text-menu`): the context menu of a
+# text view on macOS and of an edit control on Windows for the text controls, chosen at run time by
+# `TextMenu.UseSystemMenu`. Opt-in; with `desktop`, `desktop-platform` or a Vello feature.
+text-menu = ["ferroui-desktop?/text-menu"]
 # XAML in a component (`load_xaml`, `use_xaml`): the XAML runtime library and its run-time loader.
 xaml = ["dep:ferroui-markup-xaml", "dep:ferroui-markup-xaml-loader", "ferroui-base/type-tables"]
 # Declarative attachment of the native interaction triggers and actions.

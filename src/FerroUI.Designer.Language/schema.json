@@ -991,6 +991,63 @@
     ]
   },
   {
+    "name": "AppNotificationButtonDefinition",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "AppNotificationButtonDefinition",
+    "base": "FerroObject",
+    "constructible": true,
+    "properties": {
+      "Content": {
+        "name": "Content",
+        "type_name": "Option<String>",
+        "documentation": "AppNotificationButtonDefinition.Content: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "Arguments": {
+        "name": "Arguments",
+        "type_name": "Option<String>",
+        "documentation": "AppNotificationButtonDefinition.Arguments: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "ButtonStyle": {
+        "name": "ButtonStyle",
+        "type_name": "AppNotificationButtonStyle",
+        "documentation": "AppNotificationButtonDefinition.ButtonStyle: AppNotificationButtonStyle",
+        "values": [
+          "Default",
+          "Success",
+          "Critical"
+        ],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Xaml.Interactions.Custom",
+      "clr-namespace:FerroUI.Xaml.Interactions.Custom;assembly=FerroUI.Xaml.Interactions.Custom"
+    ]
+  },
+  {
+    "name": "AppNotificationButtonDefinitions",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "AppNotificationButtonDefinitions",
+    "base": null,
+    "constructible": true,
+    "properties": {
+      "Count": {
+        "name": "Count",
+        "type_name": "i32",
+        "documentation": "AppNotificationButtonDefinitions.Count: i32",
+        "values": []
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Xaml.Interactions.Custom",
+      "clr-namespace:FerroUI.Xaml.Interactions.Custom;assembly=FerroUI.Xaml.Interactions.Custom"
+    ]
+  },
+  {
     "name": "Application",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::Application",
@@ -2198,6 +2255,41 @@
     ]
   },
   {
+    "name": "BackGestureEventArgs",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "BackGestureEventArgs",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "Edge": {
+        "name": "Edge",
+        "type_name": "BackGestureEdge",
+        "documentation": "BackGestureEventArgs.Edge: BackGestureEdge",
+        "values": [
+          "Left",
+          "Right",
+          "None"
+        ]
+      },
+      "Position": {
+        "name": "Position",
+        "type_name": "Point",
+        "documentation": "BackGestureEventArgs.Position: Point",
+        "values": []
+      },
+      "Progress": {
+        "name": "Progress",
+        "type_name": "f64",
+        "documentation": "BackGestureEventArgs.Progress: f64",
+        "values": []
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Platform",
+      "clr-namespace:FerroUI.Platform;assembly=FerroUI.Base"
+    ]
+  },
+  {
     "name": "BeginAnimationAction",
     "namespace": "https://github.com/ferroui",
     "documentation": "BeginAnimationAction",
@@ -2529,6 +2621,57 @@
     "namespace_aliases": [
       "using:FerroUI.Media",
       "clr-namespace:FerroUI.Media;assembly=FerroUI.Base"
+    ]
+  },
+  {
+    "name": "BitmapImage",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_base::media::imaging::BitmapImage",
+    "base": "FerroObject",
+    "constructible": true,
+    "properties": {
+      "UriSource": {
+        "name": "UriSource",
+        "type_name": "Option<Uri>",
+        "documentation": "BitmapImage.UriSource: Option<Uri>",
+        "values": [],
+        "attached": false
+      },
+      "DecodePixelWidth": {
+        "name": "DecodePixelWidth",
+        "type_name": "i32",
+        "documentation": "BitmapImage.DecodePixelWidth: i32",
+        "values": [],
+        "attached": false
+      },
+      "DecodePixelHeight": {
+        "name": "DecodePixelHeight",
+        "type_name": "i32",
+        "documentation": "BitmapImage.DecodePixelHeight: i32",
+        "values": [],
+        "attached": false
+      },
+      "DecodePixelType": {
+        "name": "DecodePixelType",
+        "type_name": "DecodePixelType",
+        "documentation": "BitmapImage.DecodePixelType: DecodePixelType",
+        "values": [
+          "Physical",
+          "Logical"
+        ],
+        "attached": false
+      },
+      "CreateOptions": {
+        "name": "CreateOptions",
+        "type_name": "BitmapCreateOptions",
+        "documentation": "BitmapImage.CreateOptions: BitmapCreateOptions",
+        "values": [],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Media.Imaging",
+      "clr-namespace:FerroUI.Media.Imaging;assembly=FerroUI.Base"
     ]
   },
   {
@@ -4964,6 +5107,63 @@
           "Bottom"
         ],
         "attached": false
+      },
+      "DisplayMode": {
+        "name": "DisplayMode",
+        "type_name": "ColorPickerDisplayMode",
+        "documentation": "ColorPicker.DisplayMode: ColorPickerDisplayMode",
+        "values": [
+          "DropDown",
+          "Inline"
+        ],
+        "attached": false
+      },
+      "IsMoreButtonVisible": {
+        "name": "IsMoreButtonVisible",
+        "type_name": "bool",
+        "documentation": "ColorPicker.IsMoreButtonVisible: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "IsAlphaSliderVisible": {
+        "name": "IsAlphaSliderVisible",
+        "type_name": "bool",
+        "documentation": "ColorPicker.IsAlphaSliderVisible: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "IsAlphaTextInputVisible": {
+        "name": "IsAlphaTextInputVisible",
+        "type_name": "bool",
+        "documentation": "ColorPicker.IsAlphaTextInputVisible: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "Orientation": {
+        "name": "Orientation",
+        "type_name": "Orientation",
+        "documentation": "ColorPicker.Orientation: Orientation",
+        "values": [
+          "Horizontal",
+          "Vertical"
+        ],
+        "attached": false
+      },
+      "PreviousColor": {
+        "name": "PreviousColor",
+        "type_name": "Option<Color>",
+        "documentation": "ColorPicker.PreviousColor: Option<Color>",
+        "values": [],
+        "attached": false
       }
     },
     "namespace_aliases": [
@@ -7065,6 +7265,16 @@
         "values": [],
         "attached": false
       },
+      "IsTextScaleFactorEnabled": {
+        "name": "IsTextScaleFactorEnabled",
+        "type_name": "bool",
+        "documentation": "ContentPresenter.IsTextScaleFactorEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
       "MaxLines": {
         "name": "MaxLines",
         "type_name": "i32",
@@ -8047,6 +8257,18 @@
     "namespace_aliases": [
       "using:FerroUI.Controls.Templates",
       "clr-namespace:FerroUI.Controls.Templates;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "DataTransferManager",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::DataTransferManager",
+    "base": null,
+    "constructible": false,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
     ]
   },
   {
@@ -11963,6 +12185,16 @@
           "False"
         ],
         "attached": false
+      },
+      "IsTextScaleFactorEnabled": {
+        "name": "IsTextScaleFactorEnabled",
+        "type_name": "bool",
+        "documentation": "FontIconSource.IsTextScaleFactorEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
       }
     },
     "namespace_aliases": [
@@ -12481,7 +12713,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -13370,7 +13604,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       }
@@ -15936,7 +16172,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -16138,7 +16376,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -16340,7 +16580,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -18176,7 +18418,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ]
       },
       "KeyModifiers": {
@@ -18527,7 +18771,9 @@
           "MediaSearch",
           "MediaSubtitle",
           "MediaTvGuide",
-          "MediaPreviousChannel"
+          "MediaPreviousChannel",
+          "GamepadLeftShoulder",
+          "GamepadRightShoulder"
         ],
         "attached": false
       },
@@ -21603,6 +21849,27 @@
         "values": [
           "Disabled",
           "Enabled"
+        ],
+        "attached": false
+      },
+      "ShoulderNavigationEnabled": {
+        "name": "ShoulderNavigationEnabled",
+        "type_name": "NavigationViewShoulderNavigationEnabled",
+        "documentation": "NavigationView.ShoulderNavigationEnabled: NavigationViewShoulderNavigationEnabled",
+        "values": [
+          "WhenSelectionFollowsFocus",
+          "Always",
+          "Never"
+        ],
+        "attached": false
+      },
+      "IsTitleBarAutoPaddingEnabled": {
+        "name": "IsTitleBarAutoPaddingEnabled",
+        "type_name": "bool",
+        "documentation": "NavigationView.IsTitleBarAutoPaddingEnabled: bool",
+        "values": [
+          "True",
+          "False"
         ],
         "attached": false
       },
@@ -25107,6 +25374,26 @@
     "namespace_aliases": [
       "using:FerroUI.Controls.Converters",
       "clr-namespace:FerroUI.Controls.Converters;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "PlatformPicker",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::PlatformPicker",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "UseSystemPicker": {
+        "name": "UseSystemPicker",
+        "type_name": "Option<bool>",
+        "documentation": "PlatformPicker.UseSystemPicker: Option<bool>",
+        "values": [],
+        "attached": true
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
     ]
   },
   {
@@ -29464,6 +29751,16 @@
         "values": [],
         "attached": false
       },
+      "IsTextScaleFactorEnabled": {
+        "name": "IsTextScaleFactorEnabled",
+        "type_name": "bool",
+        "documentation": "RichTextBlock.IsTextScaleFactorEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
       "TextAlignment": {
         "name": "TextAlignment",
         "type_name": "TextAlignment",
@@ -32675,6 +32972,81 @@
     ]
   },
   {
+    "name": "ShowAppNotificationAction",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ShowAppNotificationAction",
+    "base": "StyledElementAction",
+    "constructible": true,
+    "properties": {
+      "Title": {
+        "name": "Title",
+        "type_name": "Option<String>",
+        "documentation": "ShowAppNotificationAction.Title: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "Text": {
+        "name": "Text",
+        "type_name": "Option<String>",
+        "documentation": "ShowAppNotificationAction.Text: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "AdditionalText": {
+        "name": "AdditionalText",
+        "type_name": "Option<String>",
+        "documentation": "ShowAppNotificationAction.AdditionalText: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "HeroImage": {
+        "name": "HeroImage",
+        "type_name": "Option<Uri>",
+        "documentation": "ShowAppNotificationAction.HeroImage: Option<Uri>",
+        "values": [],
+        "attached": false
+      },
+      "Arguments": {
+        "name": "Arguments",
+        "type_name": "Option<String>",
+        "documentation": "ShowAppNotificationAction.Arguments: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "Tag": {
+        "name": "Tag",
+        "type_name": "Option<String>",
+        "documentation": "ShowAppNotificationAction.Tag: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "Group": {
+        "name": "Group",
+        "type_name": "Option<String>",
+        "documentation": "ShowAppNotificationAction.Group: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "Scenario": {
+        "name": "Scenario",
+        "type_name": "AppNotificationScenario",
+        "documentation": "ShowAppNotificationAction.Scenario: AppNotificationScenario",
+        "values": [
+          "Default",
+          "Reminder",
+          "Alarm",
+          "IncomingCall",
+          "Urgent"
+        ],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Xaml.Interactions.Custom",
+      "clr-namespace:FerroUI.Xaml.Interactions.Custom;assembly=FerroUI.Xaml.Interactions.Custom"
+    ]
+  },
+  {
     "name": "ShowBehaviorBase",
     "namespace": "https://github.com/ferroui",
     "documentation": "ShowBehaviorBase",
@@ -35686,6 +36058,29 @@
     ]
   },
   {
+    "name": "SystemNavigationManager",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::SystemNavigationManager",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "IsBackGestureEnabled": {
+        "name": "IsBackGestureEnabled",
+        "type_name": "bool",
+        "documentation": "SystemNavigationManager.IsBackGestureEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
     "name": "TabControl",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::TabControl",
@@ -37054,6 +37449,16 @@
         "values": [],
         "attached": false
       },
+      "IsTextScaleFactorEnabled": {
+        "name": "IsTextScaleFactorEnabled",
+        "type_name": "bool",
+        "documentation": "TemplatedControl.IsTextScaleFactorEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
       "Padding": {
         "name": "Padding",
         "type_name": "Thickness",
@@ -37346,6 +37751,16 @@
         "type_name": "f64",
         "documentation": "TextBlock.LetterSpacing: f64",
         "values": [],
+        "attached": false
+      },
+      "IsTextScaleFactorEnabled": {
+        "name": "IsTextScaleFactorEnabled",
+        "type_name": "bool",
+        "documentation": "TextBlock.IsTextScaleFactorEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
         "attached": false
       },
       "MaxLines": {
@@ -38043,6 +38458,16 @@
         "documentation": "TextElement.LetterSpacing: f64",
         "values": [],
         "attached": true
+      },
+      "IsTextScaleFactorEnabled": {
+        "name": "IsTextScaleFactorEnabled",
+        "type_name": "bool",
+        "documentation": "TextElement.IsTextScaleFactorEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
       }
     },
     "namespace_aliases": [
@@ -38280,6 +38705,29 @@
     "namespace_aliases": [
       "using:FerroUI.Xaml.Interactions.Custom",
       "clr-namespace:FerroUI.Xaml.Interactions.Custom;assembly=FerroUI.Xaml.Interactions.Custom"
+    ]
+  },
+  {
+    "name": "TextMenu",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::TextMenu",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "UseSystemMenu": {
+        "name": "UseSystemMenu",
+        "type_name": "bool",
+        "documentation": "TextMenu.UseSystemMenu: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
     ]
   },
   {
@@ -39910,6 +40358,16 @@
         "values": [],
         "attached": true
       },
+      "AutoInputPanePadding": {
+        "name": "AutoInputPanePadding",
+        "type_name": "bool",
+        "documentation": "TopLevel.AutoInputPanePadding: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
+      },
       "AutoSafeAreaPadding": {
         "name": "AutoSafeAreaPadding",
         "type_name": "bool",
@@ -39930,6 +40388,24 @@
         "name": "BackRequested",
         "type_name": "RoutedEventArgs",
         "documentation": "TopLevel.BackRequested routed event",
+        "event": true
+      },
+      "BackGestureStarted": {
+        "name": "BackGestureStarted",
+        "type_name": "BackGestureEventArgs",
+        "documentation": "TopLevel.BackGestureStarted routed event",
+        "event": true
+      },
+      "BackGestureProgressed": {
+        "name": "BackGestureProgressed",
+        "type_name": "BackGestureEventArgs",
+        "documentation": "TopLevel.BackGestureProgressed routed event",
+        "event": true
+      },
+      "BackGestureCancelled": {
+        "name": "BackGestureCancelled",
+        "type_name": "BackGestureEventArgs",
+        "documentation": "TopLevel.BackGestureCancelled routed event",
         "event": true
       }
     },

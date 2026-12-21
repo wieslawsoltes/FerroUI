@@ -52,14 +52,15 @@ pub struct Popup {
     base: Control,
     dependency_resolver: RefCell<Option<Rc<dyn IFerroDependencyResolver>>>,
     is_open_requested: Cell<bool>,
-    /// Where a pointer placement stays, from when it was first applied until the popup closes.
-    pointer_position: Cell<Option<Point>>,
     lifecycle_generation: Cell<u64>,
     parent_assignment_generation: Cell<u64>,
     closing_request: Cell<Option<u64>>,
     ignore_is_open_changed: Cell<Option<bool>>,
     is_using_overlay_layer: Cell<bool>,
     use_winui_light_dismiss_overlay: Cell<bool>,
+    /// Whether gamepad and remote navigation stays inside the popup while it is open, besides a
+    /// light-dismiss popup: the submenu of a menu item (#2037).
+    keeps_directional_focus: Cell<bool>,
     open_state: RefCell<Option<Rc<PopupOpenState>>>,
     popup_host_changed_handler: HandlerList<dyn Fn(Option<&Rc<dyn IPopupHost>>)>,
     opened_popups: RefCell<Vec<Ref<Popup>>>,
@@ -394,14 +395,14 @@ impl Popup {
         Self {
             base: Control::construct(),
             dependency_resolver: RefCell::new(None),
-            is_open_requested: Cell::new(false),
-            pointer_position: Cell::new(None),
+            is_open_requested: Cell<bool>::new(false),
             lifecycle_generation: Cell::new(0),
             parent_assignment_generation: Cell::new(0),
             closing_request: Cell::new(None),
             ignore_is_open_changed: Cell::new(None),
             is_using_overlay_layer: Cell::new(false),
             use_winui_light_dismiss_overlay: Cell::new(false),
+            keeps_directional_focus: Cell::new(false),
             open_state: RefCell::new(None),
             popup_host_changed_handler: HandlerList::new(),
             opened_popups: RefCell::new(Vec::new()),
@@ -609,6 +610,12 @@ impl Popup {
     /// Set this before opening. Other dismissal triggers use the current value.
     pub fn set_use_winui_light_dismiss_overlay(&self, value: bool) {
         self.use_winui_light_dismiss_overlay.set(value);
+    }
+
+    /// Keeps gamepad and remote navigation inside the popup while it is open, as a light-dismiss
+    /// popup does (#2037). Set before opening.
+    pub(crate) fn set_keeps_directional_focus(&self, value: bool) {
+        self.keeps_directional_focus.set(value);
     }
 
     /// Whether the popup is currently open.
@@ -978,6 +985,14 @@ impl Popup {
             ))));
         }
 
+        // Gamepad and remote navigation stays inside a light-dismiss or menu popup while it is
+        // open (#2037).
+        if self.is_light_dismiss_enabled() || self.keeps_directional_focus.get() {
+            let surface = popup_host.as_control().upcast::<InputElement>();
+            crate::modal_surfaces::open(&surface);
+            handler_cleanup.add(Disposable::create(move || crate::modal_surfaces::close(&surface)));
+        }
+
         if self.is_light_dismiss_enabled() {
             let dismiss_layer = LightDismissOverlayLayer::get_light_dismiss_overlay_layer(&placement_target);
 
@@ -1237,16 +1252,6 @@ impl Popup {
     }
 
     fn update_host_position(&self, popup_host: &Rc<dyn IPopupHost>, placement_target: &Ref<Control>) {
-        // Pointer placement stays at the pointer position from when it was first applied.
-        if self.placement() != PlacementMode::Pointer {
-            self.pointer_position.set(None);
-        } else if self.pointer_position.get().is_none() {
-            if let Some(top_level) = TopLevel::get_top_level(Some(placement_target)) {
-                let position = top_level.point_to_client(top_level.last_pointer_position().unwrap_or_default());
-                self.pointer_position.set(Some(position));
-            }
-        }
-
         popup_host.configure_position(PopupPositionRequest::new_with(
             placement_target.clone().upcast(),
             self.placement(),
@@ -1256,7 +1261,7 @@ impl Popup {
             self.placement_constraint_adjustment(),
             Some(self.placement_rect().unwrap_or_else(|| Rect::from_size(placement_target.bounds().size()))),
             self.custom_popup_placement_callback(),
-        ).with_pointer_position(self.pointer_position.get()));
+        ));
     }
 
     fn update_host_sizing(
@@ -1331,11 +1336,11 @@ impl Popup {
         let mut visual = Some(placement_target.clone().upcast::<Visual>());
         while let Some(current) = visual {
             let weak = self.to_ref().downgrade();
-            subscriptions.push(Subscription::new(current.property_changed(move |e| {
+            subscriptions.push(current.property_changed(move |e| {
                 if let Some(this) = weak.upgrade() {
                     this.placement_target_ancestor_property_changed(e);
                 }
-            })));
+            }));
             if let Some(mutable_transform) =
                 current.render_transform().as_ref().and_then(|render_transform| render_transform.as_mutable_transform())
             {
@@ -1487,8 +1492,6 @@ impl Popup {
             self.set_current_value(Self::is_open_property(), false);
             return;
         };
-
-        self.pointer_position.set(None);
 
         let this = self.to_ref();
         if let Some(parent_popup) = open_state.parent_popup() {

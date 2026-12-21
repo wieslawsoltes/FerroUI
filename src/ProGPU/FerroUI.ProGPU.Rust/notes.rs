@@ -25,6 +25,20 @@ pub(crate) fn note_once(key: &str, message: &str) {
     }
 }
 
+/// Records `key` and logs `message` as a `ProGPU` warning when a log sink is attached, without
+/// writing to browser stderr (`console.error`) for recoverable errors already returned via `Result`.
+pub(crate) fn note_once_quiet(key: &str, message: &str) {
+    if !first(key) {
+        return;
+    }
+    if let Some(logger) = Logger::try_get(LogEventLevel::Warning, "ProGPU") {
+        logger.log(None, message);
+    } else {
+        #[cfg(not(target_os = "emscripten"))]
+        eprintln!("[ProGPU] {message}");
+    }
+}
+
 /// Logs a failure of a frame (every time: a frame that fails is not a missing part).
 pub(crate) fn failure(message: &str) {
     match Logger::try_get(LogEventLevel::Error, "ProGPU") {

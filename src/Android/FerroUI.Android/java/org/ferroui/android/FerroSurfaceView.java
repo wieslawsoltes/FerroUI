@@ -33,7 +33,9 @@ final class FerroSurfaceView extends SurfaceView implements SurfaceHolder.Callba
         }
 
         holder.addCallback(this);
-        holder.setFormat(PixelFormat.TRANSPARENT);
+        // Default to PixelFormat.OPAQUE so Android SurfaceFlinger can promote the surface to a
+        // hardware overlay without per-pixel alpha blending; keep TRANSPARENT for top-overlay views.
+        holder.setFormat(placeOnTop ? PixelFormat.TRANSPARENT : PixelFormat.OPAQUE);
         if (placeOnTop) {
             setZOrderOnTop(true);
         }
