@@ -40,14 +40,14 @@ export function pageName(widthIn: number, heightIn: number): string {
 export function documentStyle(document: PrintDocumentElement): string {
     const rules: string[] = [
         `@media screen { .${ROOT_CLASS} { display: none !important; } }`,
-        `@media print {`,
+        "@media print {",
         `  html.${PRINTING_CLASS}, html.${PRINTING_CLASS} body { margin: 0 !important; padding: 0 !important; background: #fff !important; }`,
         `  html.${PRINTING_CLASS} body > *:not(.${ROOT_CLASS}) { display: none !important; }`,
         `  .${ROOT_CLASS} { display: block !important; ${document.grayscale ? "filter: grayscale(1);" : ""} }`,
         `  .${PAGE_CLASS} { position: relative; overflow: hidden; break-after: page; page-break-after: always; break-inside: avoid; }`,
         `  .${PAGE_CLASS}:last-child { break-after: auto; page-break-after: auto; }`,
         `  .${PAGE_CLASS} > svg, .${PAGE_CLASS} > img { display: block; width: 100%; height: 100%; }`,
-        `}`
+        "}"
     ];
     if (document.firstPage !== undefined) {
         rules.push(`@page { ${document.pageRules.get(document.firstPage) ?? ""} }`);
@@ -119,9 +119,9 @@ export class Printing {
         }
     }
 
-    private static printAndWait(): Promise<void> {
+    private static async printAndWait(): Promise<void> {
         const html = document.documentElement;
-        return new Promise<void>((resolve) => {
+        return await new Promise<void>((resolve) => {
             let printed = false;
             const query = typeof matchMedia === "function" ? matchMedia("print") : undefined;
             const before = () => html.classList.add(PRINTING_CLASS);
