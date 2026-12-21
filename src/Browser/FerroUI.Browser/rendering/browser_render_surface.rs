@@ -4,12 +4,21 @@ use crate::interop::canvas_helper::RENDER_TARGET_KIND_WEB_GPU;
 use crate::interop::thread_proxy;
 use ferroui_base::platform::surfaces::{
     IBrowserWebGpuPlatformSurface, IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface,
+    PlatformTextRenderingParameters, SubpixelGeometry,
 };
 use ferroui_opengl::surfaces::{IGlPlatformSurface, IGlPlatformSurfaceRenderTarget};
 use ferroui_opengl::IGlContext;
 use std::any::{Any, TypeId};
 use std::rc::Rc;
 use std::sync::Arc;
+
+/// The text contrast Chromium applies to FreeType masks: matches native browser greyscale text
+/// instead of Skia's uncalibrated `(0.5, sRGB)` default, which with `SK_GAMMA_APPLY_TO_A8` active
+/// in Skia's FreeType build thins dark-on-light text and bloats light-on-dark text.
+pub const BROWSER_TEXT_CONTRAST: f32 = 0.2;
+
+/// The text gamma Chromium applies to FreeType masks (docs/porting/text-rendering.md).
+pub const BROWSER_TEXT_GAMMA: f32 = 1.2;
 
 /// The render surface of a canvas, as it is handed to the compositor.
 ///
@@ -97,6 +106,16 @@ impl IPlatformRenderSurface for BrowserRenderSurface {
         None
     }
 
+    fn text_rendering_parameters(&self) -> Option<PlatformTextRenderingParameters> {
+        Some(PlatformTextRenderingParameters {
+            subpixel_antialiasing: false,
+            subpixel_geometry: SubpixelGeometry::Unknown,
+            composited: true,
+            text_contrast: Some(BROWSER_TEXT_CONTRAST),
+            text_gamma: Some(BROWSER_TEXT_GAMMA),
+        })
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }
@@ -144,8 +163,10 @@ impl IBrowserWebGpuPlatformSurface for BrowserRenderSurface {
     }
 
     fn on_frame_presented(&self, size: ferroui_base::PixelSize, scaling: f64) {
-        if let Some(BrowserRenderTarget::WebGpu(target)) = self.target() {
-            present(target.js(), size, scaling);
+        if super::BrowserSharedRenderLoop::renders_on_render_thread() {
+            if let Some(BrowserRenderTarget::WebGpu(target)) = self.target() {
+                present(target.js(), size, scaling);
+            }
         }
         RenderStatistics::frame_presented(
             thread_proxy::current_thread(),
@@ -276,5 +297,16 @@ mod tests {
         // Nothing was locked: there is nothing to release, and no call into
         // the page.
         render_target.dispose();
+    }
+
+    #[test]
+    fn surface_reports_calibrated_greyscale_text_rendering_parameters() {
+        let surface = surface(8);
+        let params = surface.text_rendering_parameters().expect("browser text rendering parameters");
+        assert!(!params.subpixel_antialiasing);
+        assert_eq!(SubpixelGeometry::Unknown, params.subpixel_geometry);
+        assert!(params.composited);
+        assert_eq!(Some(BROWSER_TEXT_CONTRAST), params.text_contrast);
+        assert_eq!(Some(BROWSER_TEXT_GAMMA), params.text_gamma);
     }
 }

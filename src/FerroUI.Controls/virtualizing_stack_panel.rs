@@ -414,16 +414,10 @@ impl VisualImpl for VirtualizingStackPanel {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
         *this.state.scroll_anchor_provider.borrow_mut() = None;
-        // A panel that is out of the tree keeps no composition visual for what is in its pool
-        // (not upstream, section 9.32). They are taken out of the pool before they are released.
-        let kept: Vec<KeptCompositionVisuals> = this
-            .state.recycle_pool
-            .borrow_mut()
-            .values_mut()
-            .flatten()
-            .filter_map(|pooled| pooled.kept.take())
-            .collect();
-        drop(kept);
+        // Release pooled controls and their kept composition visuals once the panel leaves the
+        // visual tree so detached virtualized lists do not retain containers or image bitmaps.
+        let pooled = std::mem::take(&mut *this.state.recycle_pool.borrow_mut());
+        drop(pooled);
     }
 }
 
@@ -512,7 +506,7 @@ impl VirtualizingPanelImpl for VirtualizingStackPanel {
                 if let Some(this) = weak.upgrade() {
                     this.on_items_control_property_changed(e);
                 }
-            });
+            }).detach();
             *this.state.items_control_property_changed.borrow_mut() = Some(Subscription::new(subscription));
         }
 
@@ -534,6 +528,8 @@ impl VirtualizingPanelImpl for VirtualizingStackPanel {
             *this.state.focused_element.borrow_mut() = None;
             *this.state.scroll_to_element.borrow_mut() = None;
         }
+        let pooled = std::mem::take(&mut *this.state.recycle_pool.borrow_mut());
+        drop(pooled);
         this.state.focused_index.set(-1);
         this.state.scroll_to_index.set(-1);
     }
@@ -1396,7 +1392,8 @@ impl VirtualizingStackPanel {
 
         // If the anchor element is at the beginning of, or before, the start
         // of the viewport then we can recycle all elements before it.
-        if u <= viewport.anchor_u {
+        // FerroLean: virtualizingStack_anchor_tautology_vs_viewport
+        if u <= viewport.viewport_u_start {
             // The element before an anchor with the focus is the focus trail.
             let keep_from = viewport.anchor_index - i32::from(focused == Some(viewport.anchor_index));
             realized_elements.recycle_elements_before(keep_from, |element, index| self.recycle_element(element, index));
@@ -1771,11 +1768,19 @@ impl VirtualizingStackPanel {
     }
 
     fn push_to_recycle_pool(&self, recycle_key: RecycleKey, element: &Ref<Control>) {
-        self.state.recycle_pool
-            .borrow_mut()
-            .entry(recycle_key)
-            .or_default()
-            .push(PooledElement { kept: None, element: element.clone() });
+        const MAX_RECYCLED_PER_KEY: usize = 64;
+        let evicted = {
+            let mut pool = self.state.recycle_pool.borrow_mut();
+            let bucket = pool.entry(recycle_key).or_default();
+            let evicted = if bucket.len() >= MAX_RECYCLED_PER_KEY {
+                Some(bucket.remove(0))
+            } else {
+                None
+            };
+            bucket.push(PooledElement { kept: None, element: element.clone() });
+            evicted
+        };
+        drop(evicted);
     }
 
     /// Takes an element that was just pushed to the recycle pool out of the visual tree. Not
@@ -1925,7 +1930,7 @@ impl VirtualizingStackPanel {
                         // the list end and it won't change the result. This
                         // prevents redundant measure-arrange cycles when at
                         // list beginning.
-                        nearing_edge = !self.state.has_reached_end.get();
+                        nearing_edge |= !self.state.has_reached_end.get();
                     }
                 } else {
                     nearing_edge = true;

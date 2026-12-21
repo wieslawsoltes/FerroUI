@@ -13,6 +13,8 @@ use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventHandlerToken};
 use ferroui_base::layout::{LayoutableImpl, VerticalAlignment};
 use ferroui_base::reactive::{Disposable, Subscription};
+use crate::PlatformPicker;
+use ferroui_base::platform::{PlatformPickerKind, TimePickRequest};
 use ferroui_base::utilities::{CultureInfo, DateTime, HandlerList};
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, FerroObject, FerroObjectImpl, FerroObjectImplExt,
@@ -532,6 +534,9 @@ impl TimePicker {
     }
 
     fn on_flyout_button_clicked(&self) {
+        if self.try_show_platform_picker() {
+            return;
+        }
         let Some(presenter) = self.presenter.borrow().clone() else {
             panic!("No DatePickerPresenter found.");
         };
@@ -578,5 +583,29 @@ impl TimePicker {
     /// Clears the selected time.
     pub fn clear(&self) {
         self.set_current_value(Self::selected_time_property(), None);
+    }
+
+    /// Shows the time picker of the platform in place of the drawn one (`PlatformPicker`,
+    /// #1852): the platform has one and is to be used, and the picker has no seconds (a picker of
+    /// the platform shows hours and minutes only).
+    pub(crate) fn try_show_platform_picker(&self) -> bool {
+        let Some(pickers) = PlatformPicker::get_system_picker(self, PlatformPickerKind::Time) else {
+            return false;
+        };
+        if self.use_seconds() {
+            return false;
+        }
+        let weak = self.to_ref().downgrade();
+        pickers.pick_time(TimePickRequest {
+            anchor: PlatformPicker::anchor(self),
+            time: self.selected_time().unwrap_or_else(|| DateTime::now().time_of_day()),
+            is_24_hour_clock: self.clock_identifier() == "24HourClock",
+            minute_increment: u8::try_from(self.minute_increment().clamp(1, 59)).unwrap_or(1),
+            culture: CultureInfo::current_formatting(),
+            completed: Box::new(move |time| {
+                let (Some(this), Some(time)) = (weak.upgrade(), time) else { return };
+                this.set_current_value(Self::selected_time_property(), Some(time));
+            }),
+        })
     }
 }

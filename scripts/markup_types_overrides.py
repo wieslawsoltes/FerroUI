@@ -239,7 +239,7 @@ BASE = {
                 let sender = this.downgrade();
                 this.property_changed(move |e: &FerroPropertyChangedEventArgs<'_>| {
                     handler.invoke(&[into_markup_value(sender.upgrade()), into_markup_value(e.to_owned_args())]);
-                })
+                }).detach()
             }""",
         ],
     },
@@ -376,6 +376,9 @@ CONTROLS = {
         ],
     },
     'TopLevel': {
+        # BackGestureStartedEvent/Progressed/Cancelled are intentionally kept out of TopLevel's
+        # `ferro_class_info!` fields because TopLevel::TYPE is linked into every window/hello/C ABI
+        # binary; their RoutedEvent metadata lives in back_navigation::MARKUP_TYPES (type-tables).
         'properties': [
             """StorageProvider: Rc<dyn ferroui_base::platform::storage::IStorageProvider> {
                 get: |this: &Ref<TopLevel>| this.storage_provider()

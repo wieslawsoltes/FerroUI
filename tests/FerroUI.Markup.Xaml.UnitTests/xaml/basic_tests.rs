@@ -6,7 +6,7 @@ use ferroui_base::data::converters::BoolConverters;
 use ferroui_base::data::{MultiBinding, ReflectionBinding};
 use ferroui_base::media::{Brushes, Colors, IBrush};
 use ferroui_base::styling::{Setter, Style, Styles};
-use ferroui_base::{FerroProperty, IntoRef, Ref};
+use ferroui_base::{FerroProperty, FerroPropertyRegistry, IntoRef, Ref};
 use ferroui_controls::documents::TextElement;
 use ferroui_base::layout::Layoutable;
 use ferroui_controls::presenters::ContentPresenter;
@@ -14,8 +14,8 @@ use ferroui_controls::primitives::TemplatedControl;
 use ferroui_markup_xaml::templates::ControlTemplate;
 use ferroui_controls::testing::{MockWindowingPlatform, UnitTestApplicationScope};
 use ferroui_controls::{
-    Button, ContentControl, Flyout, Grid, GridLength, GridUnitType, ItemsControl, ItemsSource, ListBox, Panel, Slider,
-    TextBlock, ToolTip, UserControl, Window,
+    Button, ContentControl, Control, Flyout, Grid, GridLength, GridUnitType, ItemsControl, ItemsSource, ListBox, Panel,
+    Slider, TextBlock, ToolTip, TopLevel, UserControl, Window,
 };
 use std::rc::Rc;
 
@@ -139,6 +139,26 @@ fn attached_property_in_panel_is_set() {
     assert_eq!(0, target.children().count());
 
     assert_string("Foo", &ToolTip::get_tip(&target));
+}
+
+/// Not from upstream. An attached property its owner registers on its first use rather than with
+/// the class (`TopLevel.AutoInputPanePadding`, #1810, `on_first_use` of `ferro_properties!`) is
+/// set by a document loaded before anything used it: the run-time type system lists its static
+/// `Get` and `Set` accessors as it lists those of any attached property.
+#[test]
+fn attached_property_registered_on_first_use_is_set() {
+    let _base = xaml_test_base();
+    let registry = FerroPropertyRegistry::instance();
+    // The attached properties controls can have: a lookup of `Control` does not ask `TopLevel`.
+    let registered =
+        || registry.get_registered_attached(Control::TYPE).iter().any(|property| property.name() == "AutoInputPanePadding");
+    assert!(!registered(), "nothing used the property before the document");
+    let xaml = "<ContentControl xmlns='https://github.com/ferroui' TopLevel.AutoInputPanePadding='False'/>";
+
+    let target = parse::<Ref<ContentControl>>(xaml);
+
+    assert!(!TopLevel::get_auto_input_pane_padding(&target));
+    assert!(registered());
 }
 
 #[test]

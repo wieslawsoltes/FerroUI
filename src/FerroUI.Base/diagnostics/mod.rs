@@ -7,6 +7,7 @@ mod ferro_object_extensions;
 mod ferro_property_value;
 mod i_value_frame_diagnostic;
 mod local_value_frame_diagnostic;
+pub(crate) mod memory_diagnostics;
 pub mod perf_counters;
 pub mod ui_profile;
 mod property_value_trace;
@@ -20,6 +21,9 @@ pub use diagnostic_consts::{DiagnosticMeters, DiagnosticTags};
 pub use ferro_object_extensions::FerroObjectDiagnosticExtensions;
 pub use ferro_property_value::FerroPropertyValue;
 pub use i_value_frame_diagnostic::{IValueFrameDiagnostic, IValueFrameDiagnosticFrameType, ValueEntryDiagnostic};
+pub use memory_diagnostics::{
+    format_bytes, MemoryCounter, MemoryCounterProvider, MemoryCounterSource, MemoryCounterUnit, MemoryDiagnostics,
+};
 pub use property_value_trace::{PropertyValueTrace, ValueContributor, ValueContributorKind, ValueContributorState};
 pub use rsx_source_info::{RsxSourceInfo, RsxSourceLocation};
 pub use value_store_diagnostic::ValueStoreDiagnostic;
