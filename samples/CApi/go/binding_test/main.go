@@ -10,6 +10,9 @@ import (
 	"strings"
 
 	"ferroui.local/ferroui"
+	abiconst "ferroui.local/ferroui/abi/constants"
+	abicore "ferroui.local/ferroui/abi/core"
+	abiops "ferroui.local/ferroui/abi/operations"
 )
 
 var checks int
@@ -245,6 +248,64 @@ func testModelV2AndTrimmed(trimmed bool) {
 	}
 }
 
+func testSignalsFramesAndFullAbi() {
+	ver := must(abicore.AbiVersion())
+	check(int64(ver) == abiconst.FERRO_ABI_VERSION, "abi/core.AbiVersion matches abi/constants.FERRO_ABI_VERSION")
+
+	signals := must(ferroui.NewSignalTable(128))
+	fontSig := must(signals.CreateF64(14.0))
+	defer fontSig.Free()
+	countSig := must(signals.CreateI64(7))
+	defer countSig.Free()
+	visSig := must(signals.CreateBool(true))
+	defer visSig.Free()
+	check(fontSig.GetF64() == 14.0 && countSig.GetI64() == 7 && visSig.GetBool(), "signal initial values")
+	check(!fontSig.SetF64IfChanged(14.0), "SetF64IfChanged short-circuits identical value")
+	check(fontSig.SetF64IfChanged(18.5) && fontSig.GetF64() == 18.5, "SetF64IfChanged writes new value")
+
+	tb := must(ferroui.NewTextBlock())
+	defer tb.Release()
+	binding := must(fontSig.Bind(tb, ferroui.PropIDFontSize))
+	ok(ferroui.WithBatch(func() error {
+		fontSig.SetF64(22.0)
+		applied, err := signals.Apply()
+		check(err == nil && applied == 0, "Apply deferred inside WithBatch")
+		return nil
+	}))
+	check(tb.FontSize() == 22.0, "WithBatch flushes on outermost exit")
+	ok(ferroui.UnbindSignal(binding))
+
+	root := must(ferroui.NewBorder())
+	defer root.Release()
+	frame := ferroui.NewFrameEncoder()
+	frame.Open(ferroui.TypeIDStackPanel, 10).
+		F64(ferroui.PropIDSpacing, 6.0).
+		Open(ferroui.TypeIDTextBlock, 1).
+		Str(ferroui.PropIDText, "FrameText").
+		Bind(ferroui.PropIDFontSize, fontSig.Slot()).
+		Close().
+		Close()
+	check(frame.Len() > 0 && frame.Len()%8 == 0, "FrameEncoder 8-byte alignment")
+	ok(frame.Commit(root))
+	childObj, found := ferroui.FrameFind(root, 1)
+	check(found, "FrameFind locates child")
+	defer childObj.Release()
+	childTB := ferroui.As[ferroui.TextBlock](childObj)
+	check(childTB.Text() == "FrameText", "FrameEncoder text committed")
+	fontSig.SetF64(30.0)
+	check(must(signals.Apply()) >= 1 && childTB.FontSize() == 30.0, "bound frame signal applied")
+	ok(ferroui.FrameClear(root))
+
+	if ferroui.HasSymbol("ferro_operation_new") {
+		opID := must(abiops.OperationNew())
+		check(opID > 0 && must(abiops.OperationStatus(opID)) == ferroui.StatusPending, "abi/operations works")
+		check(must(abiops.OperationRelease(opID)) == ferroui.StatusOk, "abi/operations release")
+	} else {
+		_, err := abiops.OperationNew()
+		check(err != nil && strings.Contains(err.Error(), "ferroui.json"), "trimmed abi/operations names ferroui.json")
+	}
+}
+
 func main() {
 	trimmed := os.Getenv("FERROUI_TRIMMED") == "1"
 	ok(ferroui.Init())
@@ -255,6 +316,7 @@ func main() {
 	testWrappers()
 	testEvents()
 	testErrors()
+	testSignalsFramesAndFullAbi()
 	if !trimmed {
 		testImages()
 		testEventData()
