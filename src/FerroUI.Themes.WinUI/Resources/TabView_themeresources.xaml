@@ -8,7 +8,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.WinUI"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -167,7 +166,7 @@
         </LinearGradientBrush.GradientStops>
       </LinearGradientBrush>
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:WinUITheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static WinUITheme.HighContrast}">
       <StaticResource x:Key="TabViewBackground" ResourceKey="SystemColorButtonFaceColorBrush" />
       <StaticResource x:Key="TabViewItemHeaderBackground" ResourceKey="SystemColorButtonFaceColorBrush" />
       <StaticResource x:Key="TabViewItemHeaderBackgroundSelected" ResourceKey="SystemColorWindowColorBrush" />

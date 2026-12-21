@@ -3,7 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:dmc="using:FerroDock.Model.Controls"
              xmlns:vm="using:FerroDockReactiveUISample.ViewModels"
              xmlns:behaviors="using:FerroDockReactiveUISample.Behaviors"
              behaviors:MainViewThemeBehavior.InitializeThemes="True"
@@ -25,7 +24,7 @@
         <MenuItem x:Name="OpenLayoutMenuItem" Header="_Open Layout…" Command="{Binding LayoutFiles.LoadLayout}" />
         <MenuItem x:Name="SaveLayoutMenuItem" Header="_Save Layout As…" Command="{Binding LayoutFiles.SaveLayout}" />
       </MenuItem>
-      <MenuItem Header="_Window" DataContext="{Binding Layout}" x:DataType="dmc:IRootDock">
+      <MenuItem Header="_Window" DataContext="{Binding Layout}" x:DataType="IRootDock">
         <MenuItem Header="_Exit Windows" Command="{Binding ExitWindows}" />
         <Separator />
         <MenuItem Header="_Show Windows" Command="{Binding ShowWindows}" />
@@ -35,7 +34,7 @@
       <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,200,Auto,Auto,Auto"
             HorizontalAlignment="Right"
             Margin="4"
-            x:DataType="dmc:IRootDock">
+            x:DataType="IRootDock">
         <Grid.Styles>
           <Style Selector="Button">
             <Setter Property="Margin" Value="0" />
