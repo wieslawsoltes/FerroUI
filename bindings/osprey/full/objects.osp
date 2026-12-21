@@ -11343,6 +11343,16 @@ fn topLevelAutoInputPanePadding(object, value) = {
 // (TopLevel); the fallback of its kind when the read fails (`failure()` tells): a plain value,
 // no Result.
 fn getTopLevelAutoInputPanePadding(object) = ferro_get_bool_or(object: object, property: 1172, fallback: false)
+// platformMenuUseSystemMenu(object: int, value: bool) -> int: sets PlatformMenu.UseSystemMenu
+// (PlatformMenu). Defines the `UseSystemMenu` attached property.
+fn platformMenuUseSystemMenu(object, value) = {
+    let _ = ferro_set_bool(object: object, property: 1173, value: value)
+    object
+}
+// getPlatformMenuUseSystemMenu(object: int) -> bool: reads PlatformMenu.UseSystemMenu
+// (PlatformMenu); the fallback of its kind when the read fails (`failure()` tells): a plain
+// value, no Result.
+fn getPlatformMenuUseSystemMenu(object) = ferro_get_bool_or(object: object, property: 1173, fallback: false)
 
 // ---- events --------------------------------------------------------------------------------
 
