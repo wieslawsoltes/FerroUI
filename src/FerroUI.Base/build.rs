@@ -22,4 +22,7 @@ fn main() {
     if std::env::var_os("CARGO_FEATURE_FULL_THEMES").is_some() {
         println!("cargo::metadata=full_themes=1");
     }
+    if std::env::var_os("CARGO_FEATURE_MEMORY_DIAGNOSTICS").is_some() {
+        println!("cargo::metadata=memory_diagnostics=1");
+    }
 }

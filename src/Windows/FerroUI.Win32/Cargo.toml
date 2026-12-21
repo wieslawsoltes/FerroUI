@@ -29,6 +29,12 @@ default = ["angle"]
 # says so, and the backend goes on to the next mode of the options: software rendering.
 angle = ["dep:mozangle"]
 native-d3d11 = []
+# The share UI of Windows for `DataTransferManager` (#1848): `ShowShareUIForWindow` and the
+# conversion of the package to values of the Windows Runtime (`win32_share.rs`). Off by default, so
+# an application that does not share links none of it; it turns the feature on through the crate
+# it depends on (`ferroui-desktop/share`, `ferroui/share`). Without it a window has no share UI and
+# `DataTransferManager::is_supported` is `false`.
+share = []
 # The Skia backend with its Vulkan GPU, which draws in the rendering mode `Vulkan` (an application
 # names it in `Win32PlatformOptions::rendering_mode`; the default order, ANGLE then software, does
 # not change). Off by default: no published binary of Skia for Windows has Vulkan beside OpenGL,
@@ -37,6 +43,12 @@ native-d3d11 = []
 # section 2). The Vulkan files of the backend need nothing of it: without the feature the mode is
 # passed over with a warning, because the Skia backend would have no GPU for its graphics.
 vulkan = ["dep:ferroui-skia", "ferroui-skia/vulkan"]
+# The context menu of an edit control as the text menu of the platform (`ITextMenuImpl`, #1798).
+# Off by default, here and in `ferroui-desktop`: an application turns it on with the feature
+# `text-menu` of the crate it depends on (`ferroui-desktop`, `ferroui`, `ferroui-view`,
+# `ferroui-capi`), so an application without it (a hello world) links none of it. Without it the
+# text controls show the menus of the framework (docs/porting/native-text-services.md).
+text-menu = []
 # A trace of the UI Automation traffic (#430; docs/porting/win32-platform.md, section 13.8): every
 # call a client makes on the providers of the backend and every event the backend raises, written
 # to the file `FERROUI_UIA_TRACE` names ("-" for the standard error). Off by default: without it the
@@ -67,6 +79,7 @@ windows-sys = { workspace = true, features = [
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
     "Win32_Graphics_OpenGL",
+    "Win32_Networking_WinHttp",
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
     "Win32_System_Com_Marshal",

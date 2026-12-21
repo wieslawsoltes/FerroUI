@@ -1,6 +1,6 @@
 use crate::media::imaging::{Bitmap, BitmapEncoderOptions, IBitmap};
 use crate::media::{Colors, DrawingContext, IImage, IImageBrushSource, PlatformDrawingContext};
-use crate::platform::{self, IBitmapImpl, IDrawingContextImpl, IRenderTargetBitmapImpl};
+use crate::platform::{self, IDrawingContextImpl, IRenderTargetBitmapImpl};
 use crate::rendering::ImmediateRenderer;
 use crate::utilities::{RefCountable, RefCounted};
 use crate::{PixelSize, Rect, Ref, Size, Vector, Visual};
