@@ -27,10 +27,10 @@ pub const PLACE_BITS: u32 = 16;
 struct Place {
     form: Form,
     count: Cell<usize>,
-    /// What the object is for FerroUI, where a style or a binding gives it for both.
+    /// What the object is for FerroUI, where a style gives it for both.
     native: OnceCell<BoxedValue>,
-    /// The property of FerroUI beside the one that has the object gets that from here, not from what gave the object.
-    goes_beside: Cell<bool>,
+    /// The text the object is, on its way from a binding to the property of FerroUI beside the one that gets the object.
+    text: Cell<Option<String>>,
 }
 
 /// An object of .NET, or none.
@@ -48,7 +48,7 @@ impl ManagedObject {
         if form.number == 0 {
             return Self(None);
         }
-        Self(Some(NonNull::from(Box::leak(Box::new(Place { form, count: Cell::new(1), native: OnceCell::new(), goes_beside: Cell::new(false) })))))
+        Self(Some(NonNull::from(Box::leak(Box::new(Place { form, count: Cell::new(1), native: OnceCell::new(), text: Cell::new(None) })))))
     }
 
     pub fn form(&self) -> Form {
@@ -69,17 +69,28 @@ impl ManagedObject {
         }
     }
 
-    /// Notes what the object is for FerroUI, which [`crate::store::tell`] gives the property of FerroUI beside the one that has it.
-    pub fn set_beside(&self, native: BoxedValue) {
-        self.set_native(native);
-        if let Some(place) = self.place() {
-            place.goes_beside.set(true);
+    /// The object with the text it is, which [`crate::store::tell`] gives the property of FerroUI beside the one that gets the object.
+    pub fn with_text(form: Form, text: String) -> Self {
+        let object = Self::new(form);
+        if let Some(place) = object.place() {
+            place.text.set(Some(text));
         }
+        object
     }
 
-    /// What the property of FerroUI beside the one with the object has to get.
-    pub fn beside(&self) -> Option<BoxedValue> {
-        self.place().filter(|place| place.goes_beside.get()).and_then(|place| place.native.get().cloned())
+    /// The text, for the one who gives it on: nobody else needs it.
+    pub fn take_text(&self) -> Option<String> {
+        self.place()?.text.take()
+    }
+
+    /// Whether the text is on its way.
+    pub fn has_text(&self) -> bool {
+        self.place().is_some_and(|place| {
+            let text = place.text.take();
+            let has = text.is_some();
+            place.text.set(text);
+            has
+        })
     }
 
     /// What the object is for FerroUI, when that came with it.

@@ -7,8 +7,8 @@
 use crate::managed_markup::{item, text_of, value, ManagedItem};
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed::managed_of;
-use crate::slots::{kind_of, take, text_value};
-use crate::store::{number_of, own_beside, priority_of};
+use crate::slots::{kind_of, take};
+use crate::store::{number_of, priority_of};
 use ferroui_base::language_binding::default_value;
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::expression_nodes::{ExpressionNode, ISettableNode, NodeSource, NodeState, SourceNode};
@@ -499,7 +499,7 @@ impl Shape {
             return Ok(Some(self.allowed(value.clone())));
         }
         // A text .NET has made what the property takes already.
-        if let Some(value) = from.filter(|value| is_of_source && value.downcast_ref::<ManagedObject>().is_some_and(|object| object.beside().is_some())) {
+        if let Some(value) = from.filter(|value| is_of_source && value.downcast_ref::<ManagedObject>().is_some_and(ManagedObject::has_text)) {
             let before = self.last.replace(Some(value.clone()));
             drop(before);
             return Ok(Some(value.clone()));
@@ -635,8 +635,6 @@ pub struct Binding {
     data: RefCell<Option<Subscription>>,
     delay: Duration,
     timer: RefCell<Option<(Rc<DispatcherTimer>, Subscription)>>,
-    /// The property of FerroUI beside that of the target.
-    beside: Option<&'static FerroProperty>,
 }
 
 /// Makes an expression over a path, for the one of .NET with the weak handle `target`. `mode` is the `BindingMode`, `trigger` the
@@ -713,7 +711,6 @@ pub unsafe extern "C" fn ferro_avalonia_binding_new(target: *mut c_void, path: *
         data: RefCell::new(None),
         delay: Duration::from_millis(u64::try_from(delay).unwrap_or_default()),
         timer: RefCell::new(None),
-        beside: property.and_then(own_beside),
     }))
 }
 
@@ -823,13 +820,9 @@ pub unsafe extern "C" fn ferro_avalonia_binding_changed(binding: *const Binding,
 /// `binding` is an expression of the store, and `text` the address of `units` units of UTF-16.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_binding_text(binding: *const Binding, step: i32, form: *const Form, text: *const u16, units: i32) {
-    // SAFETY: the caller's.
-    let (binding, object) = unsafe { (held(binding), ManagedObject::new(form.read())) };
-    // SAFETY: as above.
-    let units = if units > 0 { unsafe { std::slice::from_raw_parts(text, units as usize) } } else { &[] };
-    if let Some(native) = binding.beside.and_then(|own| text_value(own, units)) {
-        object.set_beside(native);
-    }
+    // SAFETY: the caller's; no units may have no address.
+    let (binding, form, units) = unsafe { (held(binding), form.read(), if units > 0 { std::slice::from_raw_parts(text, units as usize) } else { &[] }) };
+    let object = ManagedObject::with_text(form, String::from_utf16_lossy(units));
     if let Some(member) = usize::try_from(step).ok().and_then(|step| binding.members.get(step)?.as_ref()?.upgrade()) {
         member.state.set_value(Some(Rc::new(object)), None);
         binding.tell_error();
