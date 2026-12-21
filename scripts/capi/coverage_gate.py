@@ -58,6 +58,7 @@ BINDING_GENERATORS = (
     "scripts/generate_python_bindings.py",
     "scripts/generate_swift_bindings.py",
     "scripts/generate_zig_bindings.py",
+    "scripts/generate_lean4_bindings.py",
 )
 
 

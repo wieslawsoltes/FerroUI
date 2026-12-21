@@ -66,6 +66,12 @@ impl PlatformRenderInterfaceContextManager {
         })
     }
 
+    /// The graphics device of the platform the contexts are created for (`None` in software, or
+    /// once [`release_platform_handles`](Self::release_platform_handles) emptied it).
+    pub fn platform_graphics(&self) -> Option<Arc<dyn IPlatformGraphics>> {
+        self.graphics.borrow().clone()
+    }
+
     /// Looks the render interface of the platform up in the service locator
     /// of the calling thread, if it is not known yet. Called on the thread
     /// that has the services (the UI thread), before a frame of another

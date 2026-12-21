@@ -11474,3 +11474,5 @@
 11473	trait ferroui_base::platform::IAutofillImpl
 11474	trait_method ferroui_base::platform::IAutofillImpl::begin_session
 11475	trait_method ferroui_base::platform::IAutofillImpl::focus_changed
+11476	method ferroui_base::rendering::composition::Compositor::platform_graphics
+11477	method ferroui_base::rendering::PlatformRenderInterfaceContextManager::platform_graphics
