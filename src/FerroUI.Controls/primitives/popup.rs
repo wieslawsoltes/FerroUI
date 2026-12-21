@@ -395,7 +395,7 @@ impl Popup {
         Self {
             base: Control::construct(),
             dependency_resolver: RefCell::new(None),
-            is_open_requested: Cell<bool>::new(false),
+            is_open_requested: Cell::new(false),
             lifecycle_generation: Cell::new(0),
             parent_assignment_generation: Cell::new(0),
             closing_request: Cell::new(None),
