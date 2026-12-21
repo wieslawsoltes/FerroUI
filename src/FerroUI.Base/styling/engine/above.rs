@@ -6,7 +6,7 @@
 //! order they began to listen, the order the activators of the original are told in.
 
 use crate::controls::IClassesChangedListener;
-use crate::styling::activators::{IStyleActivator, StyleActivator, StyleActivatorBase, StyleClassActivator};
+use crate::styling::activators::{ClassMatch, IStyleActivator, StyleActivator, StyleActivatorBase};
 use crate::styling::{ChildSelector, DescendantSelector, Selector, TypeNameAndClassSelector};
 use crate::{StyledElement, WeakRef};
 use rustc_hash::FxHashMap;
@@ -19,7 +19,7 @@ use std::rc::{Rc, Weak};
 pub(crate) struct AboveTest {
     own: SmallVec<[Selector; 1]>,
     /// The parts of the compound above, each with its classes.
-    above: SmallVec<[(Selector, Rc<[String]>); 2]>,
+    above: SmallVec<[(Selector, Rc<ClassMatch>); 2]>,
     is_child: bool,
 }
 
@@ -49,16 +49,16 @@ impl AboveTest {
         } else {
             return None;
         };
-        let mut above: SmallVec<[(Selector, Rc<[String]>); 2]> = SmallVec::new();
+        let mut above: SmallVec<[(Selector, Rc<ClassMatch>); 2]> = SmallVec::new();
         let mut node = combinator.0.move_previous_or_parent()?;
         loop {
-            above.push((node.clone(), part(node)?.classes()));
+            above.push((node.clone(), part(node)?.class_match()));
             match node.0.move_previous() {
                 Some(previous) => node = previous,
                 None => break,
             }
         }
-        if own.is_empty() || above.iter().all(|(_, classes)| classes.is_empty()) {
+        if own.is_empty() || above.iter().all(|(_, classes)| classes.names().is_empty()) {
             return None;
         }
         Some(Rc::new(Self { own, above, is_child }))
@@ -71,8 +71,8 @@ impl AboveTest {
 
     /// Whether an element above matches with the classes it has.
     fn matches(&self, element: &StyledElement) -> bool {
-        let classes = element.classes().snapshot();
-        self.above.iter().all(|(_, wanted)| wanted.is_empty() || StyleClassActivator::are_classes_matching(&classes, wanted))
+        let classes = element.classes();
+        self.above.iter().all(|(_, wanted)| wanted.names().is_empty() || wanted.is_matched_by(&classes))
     }
 
     /// The activator of the rule at `element`; `None` where the selector never matches it.

@@ -1,4 +1,4 @@
-use super::activators::StyleClassActivator;
+use super::activators::{ClassMatch, StyleClassActivator};
 use super::selector_candidates::CandidateType;
 use super::{Selector, SelectorMatch, SelectorMatchResult, SelectorNode, Style, StyleBase};
 use crate::{StyledElement, TypeIdentity, TypeInfo};
@@ -13,7 +13,7 @@ use std::rc::Rc;
 /// chained.
 pub(crate) struct TypeNameAndClassSelector {
     previous: Option<Selector>,
-    classes: RefCell<Rc<[String]>>,
+    classes: RefCell<Rc<ClassMatch>>,
     target_type: Option<&'static TypeInfo>,
     /// The class to match, by its identity alone ([`of_identity`](Self::of_identity)): the
     /// selector then has no `target_type` of its own and does not keep the class in the
@@ -50,7 +50,7 @@ impl TypeNameAndClassSelector {
     fn new(previous: Option<Selector>, target_type: Option<&'static TypeInfo>, is_concrete_type: bool) -> Self {
         Self {
             previous,
-            classes: RefCell::new(Rc::from(Vec::new())),
+            classes: RefCell::new(ClassMatch::new(Rc::from(Vec::new()))),
             target_type,
             target_identity: None,
             target_name: None,
@@ -159,14 +159,19 @@ impl TypeNameAndClassSelector {
     /// The style classes to match.
     #[allow(dead_code)]
     pub fn classes(&self) -> Rc<[String]> {
+        self.classes.borrow().names().clone()
+    }
+
+    /// The classes to match, with their bits.
+    pub(crate) fn class_match(&self) -> Rc<ClassMatch> {
         self.classes.borrow().clone()
     }
 
     pub fn add_class(&self, name: &str) {
         let mut classes = self.classes.borrow_mut();
-        let mut list: Vec<String> = classes.to_vec();
+        let mut list: Vec<String> = classes.names().to_vec();
         list.push(name.to_string());
-        *classes = Rc::from(list);
+        *classes = ClassMatch::new(Rc::from(list));
     }
 
     /// Tests what does not change while an element is styled, the type and the name: whether the selector has a name,
@@ -237,7 +242,7 @@ impl TypeNameAndClassSelector {
             builder.push_str(name);
         }
 
-        for c in self.classes.borrow().iter() {
+        for c in self.classes.borrow().names().iter() {
             if !c.starts_with(':') {
                 builder.push('.');
             }
@@ -276,13 +281,13 @@ impl SelectorNode for TypeNameAndClassSelector {
             Err(result) => return SelectorMatch::new(result),
         };
 
-        let classes = self.classes.borrow();
-        if !classes.is_empty() {
+        let classes = self.classes.borrow().clone();
+        if !classes.names().is_empty() {
             if subscribe {
-                return SelectorMatch::sometimes(StyleClassActivator::new(control, classes.clone()));
+                return SelectorMatch::sometimes(StyleClassActivator::new(control, classes));
             }
 
-            if !StyleClassActivator::are_classes_matching(&control.classes().snapshot(), &classes) {
+            if !classes.is_matched_by(&control.classes()) {
                 return SelectorMatch::NEVER_THIS_INSTANCE;
             }
         }

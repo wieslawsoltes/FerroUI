@@ -214,6 +214,20 @@ pub(crate) fn list_number(styles: &Styles) -> u32 {
     styles.known().number()
 }
 
+/// The bits of classes that a selector asks for, the names given numbers where they have none; none where a name has
+/// no bit or is named twice.
+pub(crate) fn mask_of(names: &[String]) -> Mask {
+    let mut mask = 0;
+    for (index, name) in names.iter().enumerate() {
+        let bit = bit(names::name_class(name));
+        if bit == 0 || names[..index].contains(name) {
+            return 0;
+        }
+        mask |= bit;
+    }
+    mask
+}
+
 /// A host began or stopped to have styles: the scopes are made anew.
 pub(crate) fn hosts_changed() {
     let _ = SCOPES.try_with(|scopes| {
