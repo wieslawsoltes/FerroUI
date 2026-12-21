@@ -600,6 +600,16 @@
         "FerroLean.Src.Tools.MicroComCodeGenerator.Root.microcom_codegen_vtable_slots_monotone_ge_iunknown"
       ],
       "reason": "Upstream 12.2.0 sync (36-PR stack): mechanical upstream port and regenerated bindings/compiled XAML for src/tools/MicroCom.CodeGenerator, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.Themes.Simple",
+      "files": [
+        "src/FerroUI.Themes.Simple/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesSimple.Root.themes_simple_asset_partition_conserves_count"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): regenerated compiled_xaml.rs for src/FerroUI.Themes.Simple, preserving existing audited Lean invariants."
     }
   ]
 }
