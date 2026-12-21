@@ -555,6 +555,8 @@ impl ILayoutManager for LayoutManager {
             }
 
             return;
+        } else {
+            return;
         }
 
         self.queued.set(false);
