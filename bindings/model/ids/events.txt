@@ -103,3 +103,6 @@
 102	WindowClosed
 103	WindowOpened
 104	TextInputMethodClientRequeryRequested
+105	BackGestureCancelled
+106	BackGestureProgressed
+107	BackGestureStarted
