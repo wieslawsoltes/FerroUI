@@ -159,6 +159,7 @@ impl RichEditBox {
     /// The text menu of the platform for a context request on `control` when it is a rich edit
     /// box (#1800): Cut, Copy, Paste, Select All, Undo and Redo; a platform action replaces the
     /// selection ([`TextMenu::register_text_control`](crate::TextMenu::register_text_control)).
+    #[cfg(any(feature = "text-menu", test))]
     pub(super) fn show_text_menu_for(
         control: &Control,
         e: &ContextRequestedEventArgs,

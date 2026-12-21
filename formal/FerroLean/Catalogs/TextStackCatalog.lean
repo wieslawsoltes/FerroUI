@@ -2,7 +2,7 @@
   # FerroLean.Catalogs.TextStackCatalog
 
   Machine-checked 100% text-stack coverage catalog enumerating ALL 48 FerroUI
-  text-stack implementation units across ALL 19 implementations (884 live Rust files),
+  text-stack implementation units across ALL 19 implementations (888 live Rust files),
   cross-verified against live disk files and kernel-audited laws by
   `formal/tools/check_text_stack_coverage.py`.
 -/
@@ -130,7 +130,7 @@ private def textChunk0 : List FerroTextUnit := [
   ⟨"src/FerroUI.Controls/documents", .controlsDocuments, 45, "FerroLean.Src.FerroUIControls.Documents.doc_total_length_append_para"⟩,
   ⟨"src/FerroUI.Controls/presenters/text_presenter", .controlsText, 5, "FerroLean.Src.FerroUIControls.Presenters.line_content_end_reachable"⟩,
   ⟨"src/FerroUI.Controls/rich_text", .controlsRichText, 58, "FerroLean.Src.FerroUIControls.Documents.doc_map_position_monotone"⟩,
-  ⟨"src/FerroUI.Controls/text_controls", .controlsText, 60, "FerroLean.Src.FerroUIControls.RootPart02.password_select_word_isolates_secret"⟩,
+  ⟨"src/FerroUI.Controls/text_controls", .controlsText, 64, "FerroLean.Src.FerroUIControls.RootPart02.password_select_word_isolates_secret"⟩,
   ⟨"src/FerroUI.Controls/utils/text_utils", .controlsText, 3, "FerroLean.Src.FerroUIControls.Utils.evict_to_limit_bounded"⟩
 ]
 
@@ -140,7 +140,7 @@ private def textChunk1 : List FerroTextUnit := [
   ⟨"src/FerroUI.Edit.Core/folding", .editCore, 7, "FerroLean.Src.FerroUIEditCore.Document.segment_touches_symm"⟩,
   ⟨"src/FerroUI.Edit.Core/highlighting", .editCore, 19, "FerroLean.Src.FerroUIEditCore.Document.anchor_tree_lazy_shift_preserves_order"⟩,
   ⟨"src/FerroUI.Edit.Core/utils/rope.rs", .editCore, 1, "FerroLean.Src.FerroUIEditCore.Utils.rope_metrics_combine_assoc"⟩,
-  ⟨"src/FerroUI.Edit/text_view", .editView, 44, "FerroLean.Src.FerroUIEditCore.Document.offset_change_entry_monotone"⟩,
+  ⟨"src/FerroUI.Edit/text_view", .editView, 46, "FerroLean.Src.FerroUIEditCore.Document.offset_change_entry_monotone"⟩,
   ⟨"src/FerroUI.Fonts.Inter", .webFonts, 5, "FerroLean.Src.FerroUIBase.MediaPart03.pick_nearest_optimal"⟩,
   ⟨"src/FerroUI.Fonts.Web", .webFonts, 20, "FerroLean.Src.FerroUIFontsWebCore.Root.font_face_set_clear_retains_css_loading"⟩,
   ⟨"src/FerroUI.Fonts.Web.Core", .webFonts, 8, "FerroLean.Src.FerroUIFontsWebCore.Root.css_negative_oblique_preserves_italic"⟩,

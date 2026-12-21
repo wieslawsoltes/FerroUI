@@ -26,7 +26,8 @@ use ferroui_base::layout::{ILayoutManager, LayoutHelper, LayoutManager, Layoutab
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
 use ferroui_base::media::{Brushes, IBrush, MediaContext, SolidColorBrush};
 use ferroui_base::platform::{
-    IOptionalFeatureProvider, IPlatformBehaviorInhibition, IPlatformSettings, ISystemNavigationManagerImpl,
+    BackGestureEventArgs, IOptionalFeatureProvider, IPlatformBehaviorInhibition, IPlatformSettings,
+    ISystemNavigationManagerImpl,
 };
 use ferroui_base::reactive::{AnonymousObserver, Disposable, Subscription};
 use ferroui_base::rendering::composition::CompositionTransparencyLevel;
@@ -483,6 +484,27 @@ impl TopLevel {
         }
     );
 
+    ferro_routed_event!(
+        /// Defines the `BackGestureStarted` event: a back gesture of the platform starts.
+        pub fn back_gesture_started_event() -> RoutedEvent<BackGestureEventArgs> {
+            RoutedEvent::register::<TopLevel, _>("BackGestureStarted", RoutingStrategies::BUBBLE)
+        }
+    );
+
+    ferro_routed_event!(
+        /// Defines the `BackGestureProgressed` event: a running back gesture moves.
+        pub fn back_gesture_progressed_event() -> RoutedEvent<BackGestureEventArgs> {
+            RoutedEvent::register::<TopLevel, _>("BackGestureProgressed", RoutingStrategies::BUBBLE)
+        }
+    );
+
+    ferro_routed_event!(
+        /// Defines the `BackGestureCancelled` event: a running back gesture is cancelled.
+        pub fn back_gesture_cancelled_event() -> RoutedEvent<BackGestureEventArgs> {
+            RoutedEvent::register::<TopLevel, _>("BackGestureCancelled", RoutingStrategies::BUBBLE)
+        }
+    );
+
     fn static_constructor() {
         KeyboardNavigation::tab_navigation_property().override_default_value::<TopLevel>(KeyboardNavigationMode::Cycle);
         Container::sizing_property().override_default_value::<TopLevel>(ContainerSizing::WidthAndHeight);
@@ -580,6 +602,7 @@ impl TopLevel {
     /// States what of a focused control is kept above the input pane: the text box class does when
     /// it is initialised, so that the top level names no text control and an application without
     /// one does not keep them (#1810).
+    #[cfg(any(feature = "text-menu", test))]
     pub(crate) fn set_input_pane_focus_rect(rect: fn(&Control) -> Option<Rect>) {
         INPUT_PANE_FOCUS_RECT.set(Some(rect));
     }
@@ -918,10 +941,20 @@ impl TopLevel {
                     if let Some(this) = weak.upgrade() {
                         e.set_routed_event(Some(Self::back_requested_event()));
                         let e = e.clone();
-                        let _ = Dispatcher::ui_thread().invoke_local(move || this.raise_event(&*e));
+                        // With back navigation in use (#1824) the navigation controls take an
+                        // unhandled system back; otherwise the event alone is raised, as before.
+                        let _ = Dispatcher::ui_thread().invoke_local(move || match crate::back_navigation::stated() {
+                            Some(stated) => (stated.raise_system_back_requested)(&this, &e),
+                            None => this.raise_event(&*e),
+                        });
                     }
                 }
             }));
+            // The back gesture of the platform, once back navigation is in use (it connects the
+            // top levels made before it when a navigation control registers).
+            if let Some(stated) = crate::back_navigation::stated() {
+                (stated.connect)(self, &system_navigation_manager);
+            }
         }
 
         let input_manager = self.input_manager.borrow().clone();
@@ -964,6 +997,7 @@ impl TopLevel {
             back_requested = pointer_event_args.type_() == RawPointerEventType::XButton1Down;
         }
 
+        // A back from input raises `BackRequested` only, as in WinUI (#1824).
         if back_requested {
             let back_requested_event_args = Rc::new(RoutedEventArgs::with_event(Self::back_requested_event()));
             let this = self.to_ref();
@@ -1121,6 +1155,38 @@ impl TopLevel {
         self.add_handler(Self::back_requested_event(), handler)
     }
 
+    /// Occurs when a back gesture of the platform starts (predictive back on Android, the edge
+    /// swipe on iOS). Handling it keeps the navigation controls from showing the way back.
+    pub fn back_gesture_started(
+        &self,
+        handler: impl Fn(&Interactive, &BackGestureEventArgs) + 'static,
+    ) -> RoutedEventHandlerToken {
+        // A handler of the gesture puts back navigation in use (#1824).
+        crate::back_navigation::follow(self);
+        self.add_handler(Self::back_gesture_started_event(), handler)
+    }
+
+    /// Occurs when a running back gesture of the platform moves.
+    pub fn back_gesture_progressed(
+        &self,
+        handler: impl Fn(&Interactive, &BackGestureEventArgs) + 'static,
+    ) -> RoutedEventHandlerToken {
+        // A handler of the gesture puts back navigation in use (#1824).
+        crate::back_navigation::follow(self);
+        self.add_handler(Self::back_gesture_progressed_event(), handler)
+    }
+
+    /// Occurs when a running back gesture of the platform is cancelled; a completed gesture
+    /// raises `BackRequested`.
+    pub fn back_gesture_cancelled(
+        &self,
+        handler: impl Fn(&Interactive, &BackGestureEventArgs) + 'static,
+    ) -> RoutedEventHandlerToken {
+        // A handler of the gesture puts back navigation in use (#1824).
+        crate::back_navigation::follow(self);
+        self.add_handler(Self::back_gesture_cancelled_event(), handler)
+    }
+
     /// The layout manager of the top-level.
     pub fn layout_manager(&self) -> Rc<LayoutManager> {
         self.presentation_source().layout_manager().clone()
@@ -1260,7 +1326,7 @@ impl TopLevel {
         self.scaling.get()
     }
 
-    fn optional_feature<T: ?Sized + 'static>(&self) -> Option<Rc<T>> {
+    pub(crate) fn optional_feature<T: ?Sized + 'static>(&self) -> Option<Rc<T>> {
         let platform_impl = self.platform_impl()?;
         let provider: &dyn IOptionalFeatureProvider = &*platform_impl;
         provider.try_get::<T>()
@@ -1688,7 +1754,9 @@ impl TopLevel {
     /// theme revisits that choice when the platform colours or the high contrast variant
     /// of the theme change. The frame of a top level in the high contrast
     /// variant follows the window colour of the system colours (light for "High Contrast
-    /// White"), which can change while the variant stays.
+    /// White"), which can change while the variant stays. With text scaling enabled
+    /// ([`AppBuilder::with_controls_text_scaling`](crate::AppBuilder::with_controls_text_scaling)) it also follows
+    /// the text size and bold text settings of the platform (#1829, `text_scaling`).
     fn subscribe_theme_settings(&self) {
         let weak = self.to_ref().downgrade();
         let on_change: Rc<dyn Fn()> = Rc::new(move || {
@@ -1708,6 +1776,13 @@ impl TopLevel {
             let on_change = on_change.clone();
             let subscription = platform_settings.color_values_changed(Rc::new(move |_| on_change()));
             subscriptions.push(Subscription::new(subscription));
+            // The text size and bold text settings of the system (#1829), where the application
+            // enabled text scaling: read now, before the first layout, and the text laid out
+            // again on each change. Called through what enabling stated, so that an application
+            // that does not enable it links none of it.
+            if let Some(subscription) = crate::text_scaling::subscribe_if_enabled(self, &platform_settings) {
+                subscriptions.push(subscription);
+            }
         }
         subscriptions.push(Subscription::new(ThemeVariant::high_contrast_variant_changed(on_change)));
         *self.theme_settings_subscriptions.borrow_mut() = subscriptions;

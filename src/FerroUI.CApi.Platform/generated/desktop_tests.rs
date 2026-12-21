@@ -22,6 +22,8 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_app_builder_desktop_extensions_use_platform_app_notifications(0, std::ptr::null_mut()) } < 0, "ferro_app_builder_desktop_extensions_use_platform_app_notifications");
     assert!(unsafe { ferro_app_builder_desktop_extensions_use_platform_badge_notifications(0, std::ptr::null_mut()) } < 0, "ferro_app_builder_desktop_extensions_use_platform_badge_notifications");
     assert!(unsafe { ferro_app_builder_desktop_extensions_use_platform_jump_list(0, std::ptr::null_mut()) } < 0, "ferro_app_builder_desktop_extensions_use_platform_jump_list");
+    assert!(unsafe { ferro_app_builder_desktop_extensions_with_accessibility_settings(0, std::ptr::null_mut()) } < 0, "ferro_app_builder_desktop_extensions_with_accessibility_settings");
+    assert!(unsafe { ferro_app_builder_desktop_extensions_with_text_scaling(0, std::ptr::null_mut()) } < 0, "ferro_app_builder_desktop_extensions_with_text_scaling");
     assert!(ferro_desktop_register_platform_app_notifications() < 0, "ferro_desktop_register_platform_app_notifications");
 }
 

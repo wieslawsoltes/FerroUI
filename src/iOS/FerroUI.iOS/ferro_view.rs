@@ -11,9 +11,12 @@
 use crate::automation_peer_wrapper::{element_object_of, wrapper_of, AutomationPeerWrapper, ViewWrapperHost, NOT_FOUND};
 use crate::eagl::{eagl_layer_class, EaglLayerSurface, SharedEaglLayer};
 use crate::input_handler::InputHandler;
+use crate::ios_back_gesture::IosSystemNavigationManager;
 use crate::insets_manager::InsetsManager;
 use crate::ios_launcher::IosLauncher;
 use crate::ios_platform_feedback::IosPlatformFeedback;
+#[cfg(feature = "system-pickers")]
+use crate::ios_platform_picker::IosPlatformPicker;
 use crate::metal::{FrameCapture, MetalPlatformSurface, SurfaceShared};
 use crate::native_control_host_impl::{NativeControlHostImpl, UIViewControlHandle};
 use crate::clipboard::clipboard_impl::ClipboardImpl;
@@ -27,9 +30,10 @@ use ferroui_base::input::platform::{Clipboard, IClipboard};
 use ferroui_base::input::raw::IRawInputEventArgs;
 use ferroui_base::input::text_input::{ITextInputMethodImpl, TextInputMethodClient, TextInputOptions};
 use ferroui_base::input::IInputRoot;
+use ferroui_base::media::FlowDirection;
 use ferroui_base::platform::storage::{ILauncher, IStorageProvider};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider};
+use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, PixelSize, Point, Rect, Ref, Size};
@@ -144,6 +148,17 @@ define_class!(
             crate::ios_text_menu::perform(objc2::sel!(delete:));
         }
 
+        /// Look Up and Share of the text menu on iOS 13 to 15 (`UIMenuItem`, #1807).
+        #[unsafe(method(ferroLookUp:))]
+        fn text_menu_look_up(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+            crate::ios_text_menu::perform(objc2::sel!(ferroLookUp:));
+        }
+
+        #[unsafe(method(ferroShare:))]
+        fn text_menu_share(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+            crate::ios_text_menu::perform(objc2::sel!(ferroShare:));
+        }
+
         #[unsafe(method(canResignFirstResponder))]
         fn can_resign_first_responder(&self) -> bool {
             true
@@ -172,6 +187,10 @@ define_class!(
 
         #[unsafe(method(touchesBegan:withEvent:))]
         fn touches_began(&self, touches: &NSSet<UITouch>, evt: Option<&UIEvent>) {
+            // The haptics the interaction may play are prepared as it begins (#1837).
+            if let Some(state) = self.ivars().state.get() {
+                state.top_level_impl.feedback.prepare();
+            }
             self.handle_touches(touches, evt);
         }
 
@@ -472,6 +491,15 @@ impl FerroView {
         }
     }
 
+    /// Whether the layout of the top level is right to left: its leading
+    /// edge is the right one.
+    pub(crate) fn is_right_to_left(&self) -> bool {
+        self.ivars()
+            .state
+            .get()
+            .is_some_and(|state| state.top_level.flow_direction() == FlowDirection::RightToLeft)
+    }
+
     fn is_current_ferro_responder(&self) -> bool {
         current_ferro_responder().is_some_and(|current| {
             std::ptr::eq(Retained::as_ptr(&current).cast::<FerroView>(), self as *const FerroView)
@@ -702,13 +730,21 @@ impl ITextInputMethodImpl for ViewTextInputMethod {
 pub struct TopLevelImpl {
     view: Weak<FerroView>,
     pub(crate) insets_manager: Rc<InsetsManager>,
-    feedback: Rc<dyn IPlatformFeedback>,
+    feedback: Rc<IosPlatformFeedback>,
+    /// The edge swipe back (#1827).
+    system_navigation: Rc<IosSystemNavigationManager>,
     /// The pointer of the iPad over the controls (#1861); none elsewhere.
     _pointer: Option<crate::ios_pointer_interaction::IosPointerInteraction>,
     /// The alerts and action sheets of the platform (#1864), created on first use; the `alerts`
     /// feature.
     #[cfg(feature = "alerts")]
     dialog: OnceCell<Rc<crate::ios_platform_dialog::IosPlatformDialog>>,
+    /// The share sheet (#1847), created on first use; the `share` feature.
+    #[cfg(feature = "share")]
+    share: OnceCell<Rc<crate::ios_share::IosShare>>,
+    /// The pickers of the platform (#1854), created on first use; the `system-pickers` feature.
+    #[cfg(feature = "system-pickers")]
+    picker: OnceCell<Rc<IosPlatformPicker>>,
     /// The edit menu of the system (#1795).
     text_menu: Rc<crate::ios_text_menu::IosTextMenu>,
     /// The password AutoFill of the system (#1819), created when a text box first takes part;
@@ -744,9 +780,18 @@ impl TopLevelImpl {
             view: Weak::from_retained(view),
             insets_manager: insets_manager.clone(),
             feedback: Rc::new(IosPlatformFeedback::new(Weak::from_retained(view))),
+            system_navigation: {
+                let system_navigation = IosSystemNavigationManager::new();
+                system_navigation.set_view(Weak::from_retained(view));
+                system_navigation
+            },
             _pointer: crate::ios_pointer_interaction::IosPointerInteraction::attach(view),
             #[cfg(feature = "alerts")]
             dialog: OnceCell::new(),
+            #[cfg(feature = "share")]
+            share: OnceCell::new(),
+            #[cfg(feature = "system-pickers")]
+            picker: OnceCell::new(),
             text_menu: Rc::new(crate::ios_text_menu::IosTextMenu::new(Weak::from_retained(view))),
             #[cfg(feature = "autofill")]
             autofill: OnceCell::new(),
@@ -872,6 +917,11 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(service));
         }
 
+        if feature_type == TypeId::of::<dyn ISystemNavigationManagerImpl>() {
+            let system_navigation: Rc<dyn ISystemNavigationManagerImpl> = self.system_navigation.clone();
+            return Some(Rc::new(system_navigation));
+        }
+
         // The alerts of the platform with the `alerts` feature only: this arm names them, so an
         // application built without the feature links none of it.
         #[cfg(feature = "alerts")]
@@ -881,8 +931,27 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(dialog));
         }
 
+        // The share sheet with the `share` feature only: this arm names the share, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "share")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
+            let share = self.share.get_or_init(|| crate::ios_share::IosShare::new(self.view.clone()));
+            let share: Rc<dyn ferroui_base::platform::IShareImpl> = share.clone();
+            return Some(Rc::new(share));
+        }
+
+        // The pickers with the `system-pickers` feature only: this arm names them, so an
+        // application built without the feature links none of them.
+        #[cfg(feature = "system-pickers")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformPickerImpl>() {
+            let picker = self.picker.get_or_init(|| IosPlatformPicker::new(self.view.clone()));
+            let picker: Rc<dyn ferroui_base::platform::IPlatformPickerImpl> = picker.clone();
+            return Some(Rc::new(picker));
+        }
+
         if feature_type == TypeId::of::<dyn IPlatformFeedback>() {
-            return Some(Rc::new(self.feedback.clone()));
+            let feedback: Rc<dyn IPlatformFeedback> = self.feedback.clone();
+            return Some(Rc::new(feedback));
         }
 
         if feature_type == TypeId::of::<dyn ferroui_base::platform::ITextMenuImpl>() {
