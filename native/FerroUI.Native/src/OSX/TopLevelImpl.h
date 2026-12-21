@@ -41,7 +41,7 @@ class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTextMenu,
 #endif
 #if FRN_PLATFORM_MENU
-                     public virtual IFrnPlatformMenu,
+                     public virtual MicroComImpl<IFrnPlatformMenu>,
 #endif
                      public INSViewHolder{
     
@@ -153,7 +153,7 @@ public:
     virtual HRESULT AddPlatformMenuSeparator(int parent) override;
     virtual HRESULT SetPlatformMenuItemImage(int id, int pixelWidth, int pixelHeight, double width, double height,
                                              bool isTemplate, void* pixels, int length) override;
-    virtual HRESULT ShowPlatformMenu(FrnRect anchor, IFrnPlatformMenuEvents* events) override;
+    virtual HRESULT ShowPlatformMenu(FrnRect anchor, const ComPtr<IFrnPlatformMenuEvents>& events) override;
     virtual void HidePlatformMenu() override;
 #endif
 

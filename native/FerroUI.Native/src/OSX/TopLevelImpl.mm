@@ -648,11 +648,11 @@ HRESULT TopLevelImpl::SetPlatformMenuItemImage(int id, int pixelWidth, int pixel
     }
 }
 
-HRESULT TopLevelImpl::ShowPlatformMenu(FrnRect anchor, IFrnPlatformMenuEvents* events) {
+HRESULT TopLevelImpl::ShowPlatformMenu(FrnRect anchor, const ComPtr<IFrnPlatformMenuEvents>& events) {
     START_COM_CALL;
 
     @autoreleasepool {
-        if (events == nullptr)
+        if (!events)
             return E_POINTER;
         if (PlatformMenu == nil)
             return E_FAIL;

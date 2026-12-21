@@ -198,14 +198,14 @@ static ComStaticPtr<IFrnDispatcher> _dispatcher;
 // has no extension and is the single interface object it was.
 #if FRN_PASSKEYS
 // FrnPasskeys.mm (#1821).
-extern HRESULT FrnStartPasskeyRequest(bool create, IFrnTopLevel* topLevel, const char* optionsJson,
-                                      IFrnPasskeyEvents* events, IFrnPasskeyRequest** ppv);
+extern HRESULT FrnStartPasskeyRequest(bool create, const ComPtr<IFrnTopLevel>& topLevel, const char* optionsJson,
+                                      const ComPtr<IFrnPasskeyEvents>& events, ComPtr<IFrnPasskeyRequest>& ppv);
 extern bool FrnIsPasskeySupported();
 // The factory, and the optional extensions queried from it (their vtables are their own, so the
 // one of IFerroNativeFactory stays unchanged).
 class FerroNative : public ComObject,
-                    public virtual IFerroNativeFactory,
-                    public virtual IFrnPasskeys
+                    public virtual MicroComImpl<IFerroNativeFactory>,
+                    public virtual MicroComImpl<IFrnPasskeys>
 #else
 class FerroNative : public ComSingleObject<IFerroNativeFactory, &IID_IFerroNativeFactory>
 #endif
@@ -399,17 +399,15 @@ public:
         return FrnIsPasskeySupported();
     }
 
-    virtual HRESULT CreatePasskey(IFrnTopLevel* topLevel, const char* optionsJson, IFrnPasskeyEvents* events,
-                                  IFrnPasskeyRequest** ppv) override
+    virtual HRESULT CreatePasskey(const ComPtr<IFrnTopLevel>& topLevel, const char* optionsJson,
+                                  const ComPtr<IFrnPasskeyEvents>& events, ComPtr<IFrnPasskeyRequest>& ppv) override
     {
-        START_COM_CALL;
         return FrnStartPasskeyRequest(true, topLevel, optionsJson, events, ppv);
     }
 
-    virtual HRESULT GetPasskey(IFrnTopLevel* topLevel, const char* optionsJson, IFrnPasskeyEvents* events,
-                               IFrnPasskeyRequest** ppv) override
+    virtual HRESULT GetPasskey(const ComPtr<IFrnTopLevel>& topLevel, const char* optionsJson,
+                               const ComPtr<IFrnPasskeyEvents>& events, ComPtr<IFrnPasskeyRequest>& ppv) override
     {
-        START_COM_CALL;
         return FrnStartPasskeyRequest(false, topLevel, optionsJson, events, ppv);
     }
 #endif

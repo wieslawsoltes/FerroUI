@@ -113,7 +113,7 @@
     return YES;
 }
 
-- (BOOL)showAt:(FrnRect)anchor events:(IFrnPlatformMenuEvents*)events
+- (BOOL)showAt:(FrnRect)anchor events:(const ComPtr<IFrnPlatformMenuEvents>&)events
 {
     FrnView* view = _view;
     if (view == nil || [view window] == nil || _root == nil)
