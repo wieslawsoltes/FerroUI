@@ -223,6 +223,70 @@ fn testModelV2AndTrimmed() !void {
     }
 }
 
+fn testSignalsFramesAndFullAbi() !void {
+    check((try ui.abi.core.abi_version()) == ui.constants.FERRO_ABI_VERSION, "ui.abi.core.abi_version");
+
+    const signals = try ui.SignalTable.init(128);
+    var font_sig = try signals.createF64(14.0);
+    defer font_sig.free();
+    var count_sig = try signals.createI64(7);
+    defer count_sig.free();
+    var vis_sig = try signals.createBool(true);
+    defer vis_sig.free();
+    check(font_sig.getF64() == 14.0 and count_sig.getI64() == 7 and vis_sig.getBool(), "signal initial values");
+    check(!font_sig.setF64IfChanged(14.0), "setF64IfChanged short-circuits identical value");
+    check(font_sig.setF64IfChanged(18.5) and font_sig.getF64() == 18.5, "setF64IfChanged writes new value");
+
+    const tb = try ui.TextBlock.create();
+    defer tb.release() catch {};
+    const binding = try font_sig.bind(tb, props.font_size.property_id);
+    {
+        const batch = ui.BatchScope.begin();
+        font_sig.setF64(22.0);
+        check((try signals.apply()) == 0, "apply deferred inside BatchScope");
+        try batch.end();
+    }
+    check(tb.get(props.font_size) == 22.0, "BatchScope flushes on outermost exit");
+    try ui.Signal.unbind(binding);
+
+    const root = try ui.Border.create();
+    defer root.release() catch {};
+    var frame = ui.FrameEncoder.init(std.heap.page_allocator);
+    defer frame.deinit();
+    try frame.open(ui.StackPanel.type_id, 10);
+    try frame.f64Val(props.spacing.property_id, 6.0);
+    try frame.open(ui.TextBlock.type_id, 1);
+    try frame.str(props.text.property_id, "FrameText");
+    try frame.bind(props.font_size.property_id, font_sig.slot);
+    try frame.close();
+    try frame.close();
+    check(frame.len() > 0 and (frame.len() % 8) == 0, "FrameEncoder 8-byte alignment");
+    try frame.commit(root);
+    const found = ui.FrameEncoder.find(root, 1);
+    check(found != null, "FrameEncoder.find locates child");
+    if (found) |child_obj| {
+        defer child_obj.release() catch {};
+        const child_tb = ui.TextBlock.of(child_obj);
+        var buf: [64]u8 = undefined;
+        check(std.mem.eql(u8, try child_tb.getText(props.text, &buf), "FrameText"), "FrameEncoder text committed");
+        font_sig.setF64(30.0);
+        check((try signals.apply()) >= 1 and child_tb.get(props.font_size) == 30.0, "bound frame signal applied");
+    }
+    try ui.FrameEncoder.clear(root);
+
+    if (ui.hasSymbol("ferro_operation_new")) {
+        const op_id = try ui.abi.operations.operation_new();
+        check(op_id > 0 and (try ui.abi.operations.operation_status(op_id)) == ui.ferro_pending, "ui.abi.operations works");
+        check((try ui.abi.operations.operation_release(op_id)) == ui.ferro_ok, "ui.abi.operations release");
+    } else {
+        if (ui.abi.operations.operation_new()) |_| {
+            check(false, "trimmed ui.abi.operations must fail NotSupported");
+        } else |err| {
+            check(err == ui.Error.NotSupported and std.mem.indexOf(u8, ui.lastNotSupportedMessage(), "ferroui.json") != null, "trimmed ui.abi.operations reports NotSupported naming ferroui.json");
+        }
+    }
+}
+
 pub fn main() !void {
     try ui.init();
     try ui.checkLibrary();
@@ -231,6 +295,7 @@ pub fn main() !void {
     try testWrappers();
     try testEvents();
     try testErrors();
+    try testSignalsFramesAndFullAbi();
     if (!build_options.trimmed) {
         try testImages();
         try testEventData();
