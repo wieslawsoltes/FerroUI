@@ -1188,6 +1188,196 @@
       "path": "ferroui_view::prelude::AttachedProps::top_level_auto_input_pane_padding",
       "kind": "trait_method",
       "reason": "Rust consuming `self` fluent attached-property builder helper for TopLevel.AutoInputPanePadding (#1810); C ABI callers use ferro_top_level_set_auto_input_pane_padding."
+    },
+    {
+      "path": "ferroui_base::platform::IPlatformMenuIcon::request_image",
+      "kind": "trait_method",
+      "reason": "Rust async callback taking Option<Arc<PlatformMenuImage>> for platform menu icon snapshot (#1857); internal to platform menu backends."
+    },
+    {
+      "path": "ferroui_view::prelude::AttachedProps::platform_menu_use_system_menu",
+      "kind": "trait_method",
+      "reason": "Rust consuming `self` fluent attached-property builder helper for PlatformMenu.UseSystemMenu (#1857); C ABI callers use ferro_platform_menu_set_use_system_menu."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::modifier_flags",
+      "kind": "function",
+      "reason": "iOS UIKeyModifierFlags helper taking Rust KeyModifiers (#1859); internal to iOS platform menu backend."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::is_reserved_shortcut",
+      "kind": "function",
+      "reason": "iOS reserved shortcut filter taking Rust KeyModifiers (#1859); internal to iOS platform menu backend."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::groups",
+      "kind": "function",
+      "reason": "iOS menu separator grouping helper returning Vec of non-plain PlatformMenuItem slices (#1859); internal to iOS platform menu backend."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::menu_icons",
+      "kind": "function",
+      "reason": "iOS menu icon collection helper returning non-plain icon descriptors (#1859); internal to iOS platform menu backend."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::scope_key_commands",
+      "kind": "function",
+      "reason": "iOS UIKeyCommand scope helper taking Rust KeyModifiers (#1859); internal to iOS platform menu backend."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::IosPlatformMenu",
+      "kind": "struct",
+      "reason": "iOS UIContextMenuInteraction/UIEditMenuInteraction backend struct (#1859); internal to the iOS platform crate."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::scope_key_commands_of",
+      "kind": "function",
+      "reason": "iOS-only FerroView UIKeyCommand bridge (#1859); internal to the iOS platform crate."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::IosNativeMenuExporter",
+      "kind": "struct",
+      "reason": "iOS UIMenuBuilder main-menu exporter struct (#1859); internal to the iOS platform crate."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::build_main_menu",
+      "kind": "function",
+      "reason": "iOS-only UIMenuBuilder Objective-C protocol bridge (#1859); internal to the iOS platform crate."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::IosPlatformMenu::new",
+      "kind": "constructor",
+      "reason": "iOS-only FerroView platform menu constructor (#1859); internal to the iOS platform crate."
+    },
+    {
+      "path": "ferroui_android::FerroActivity::request_show_keyboard_shortcuts",
+      "kind": "method",
+      "reason": "Android-only JNI keyboard shortcuts helper (#1860); gated on #[cfg(target_os = \"android\")]."
+    },
+    {
+      "path": "ferroui_ios::ios_platform_menu::MenuState::closed",
+      "kind": "method",
+      "reason": "iOS menu state machine helper returning Option<()> (#1859); internal to the iOS platform menu backend."
+    },
+    {
+      "path": "ferroui_base::platform::ICredentialImpl::create_passkey",
+      "kind": "trait_method",
+      "reason": "Async passkey creation returning `LocalBoxFuture` (#1983); C ABI async operation lowering follows #2073."
+    },
+    {
+      "path": "ferroui_base::platform::ICredentialImpl::get_passkey",
+      "kind": "trait_method",
+      "reason": "Async passkey assertion returning `LocalBoxFuture` (#1983); C ABI async operation lowering follows #2073."
+    },
+    {
+      "path": "ferroui_base::platform::ICredentialImpl::is_conditional_mediation_available",
+      "kind": "trait_method",
+      "reason": "Async conditional mediation probe returning `LocalBoxFuture` (#1983); C ABI async operation lowering follows #2073."
+    },
+    {
+      "path": "ferroui_base::platform::ICredentialImpl::get_passkey_conditional",
+      "kind": "trait_method",
+      "reason": "Async conditional passkey assertion returning `LocalBoxFuture` (#1983); C ABI async operation lowering follows #2073."
+    },
+    {
+      "path": "ferroui_base::platform::PasskeyCreationOptions::new",
+      "kind": "constructor",
+      "reason": "Rust convenience constructor taking `String` fields (#1983); C callers use `ferro_passkey_creation_options_from_json`."
+    },
+    {
+      "path": "ferroui_base::platform::PasskeyRequestOptions::new",
+      "kind": "constructor",
+      "reason": "Rust convenience constructor taking `String` fields (#1983); C callers use `ferro_passkey_request_options_from_json`."
+    },
+    {
+      "path": "ferroui_controls::CredentialManager::create_passkey",
+      "kind": "static_method",
+      "reason": "Async passkey creation helper returning `LocalBoxFuture` (#1983); C ABI async operation lowering follows #2073."
+    },
+    {
+      "path": "ferroui_controls::CredentialManager::get_passkey",
+      "kind": "static_method",
+      "reason": "Async passkey assertion helper returning `LocalBoxFuture` (#1983); C ABI async operation lowering follows #2073."
+    },
+    {
+      "path": "ferroui_controls::CredentialManager::is_conditional_mediation_available",
+      "kind": "static_method",
+      "reason": "Async conditional mediation probe returning `LocalBoxFuture` (#1983); C ABI async operation lowering follows #2073."
+    },
+    {
+      "path": "ferroui_controls::CredentialManager::get_passkey_conditional",
+      "kind": "static_method",
+      "reason": "Async conditional passkey assertion helper returning `LocalBoxFuture` (#1983); C ABI async operation lowering follows #2073."
+    },
+    {
+      "path": "ferroui_view::prelude::AttachedProps::autofill_is_enabled",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder attached-property method consuming `self` (#1904); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_view::prelude::AttachedProps::autofill_group",
+      "kind": "trait_method",
+      "reason": "Rust MVU builder attached-property method consuming `self` (#1904); Rust-only declarative builder syntax."
+    },
+    {
+      "path": "ferroui_ios::ios_credentials::IosCredentials",
+      "kind": "struct",
+      "reason": "iOS-only `ASAuthorizationController` bridge struct (#2000); internal platform service registered via `ICredentialImpl`."
+    },
+    {
+      "path": "ferroui_ios::ios_credentials::IosCredentials::new",
+      "kind": "constructor",
+      "reason": "iOS-only constructor taking `Weak<FerroView>` (#2000); internal platform bridge."
+    },
+    {
+      "path": "ferroui_ios::webauthn_json::base64url_decode",
+      "kind": "function",
+      "reason": "Internal WebAuthn helper returning `Option<Vec<u8>>` (#2000); internal iOS JSON codec."
+    },
+    {
+      "path": "ferroui_ios::webauthn_json::assertion",
+      "kind": "function",
+      "reason": "Internal WebAuthn helper taking `Option<&[u8]>` (#2000); internal iOS JSON codec."
+    },
+    {
+      "path": "ferroui_ios::webauthn_json::Json::as_array",
+      "kind": "method",
+      "reason": "Internal WebAuthn JSON slice accessor returning `Option<&[Json]>` (#2000); internal iOS JSON codec."
+    },
+    {
+      "path": "ferroui_browser::interop::autofill_helper::on_fill",
+      "kind": "function",
+      "reason": "Browser `#[cfg(feature = \"autofill\")]` JS interop callback (#1934); internal Emscripten bridge."
+    },
+    {
+      "path": "ferroui_browser::interop::autofill_helper::on_submit",
+      "kind": "function",
+      "reason": "Browser `#[cfg(feature = \"autofill\")]` JS interop callback (#1934); internal Emscripten bridge."
+    },
+    {
+      "path": "ferroui_browser::interop::passkeys_helper::create",
+      "kind": "function",
+      "reason": "Browser WebAuthn JS bridge returning `PromiseFuture` (#1994); internal Emscripten bridge."
+    },
+    {
+      "path": "ferroui_browser::interop::passkeys_helper::get",
+      "kind": "function",
+      "reason": "Browser WebAuthn JS bridge returning `PromiseFuture` (#1994); internal Emscripten bridge."
+    },
+    {
+      "path": "ferroui_browser::interop::passkeys_helper::get_conditional",
+      "kind": "function",
+      "reason": "Browser WebAuthn JS bridge returning `PromiseFuture` (#1994); internal Emscripten bridge."
+    },
+    {
+      "path": "ferroui_browser::interop::passkeys_helper::is_conditional_mediation_available",
+      "kind": "function",
+      "reason": "Browser WebAuthn JS bridge returning `PromiseFuture` (#1994); internal Emscripten bridge."
+    },
+    {
+      "path": "ferroui_browser::BrowserCredentialImpl",
+      "kind": "struct",
+      "reason": "Browser-only WebAuthn passkeys backend (`#[cfg(feature = \"passkeys\")]`) implementing `ICredentialImpl` via JS interop; C callers use `CredentialManager`."
     }
   ]
 }
