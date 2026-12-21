@@ -393,7 +393,7 @@ impl IPlatformRenderInterface for MockBackend {
     }
 }
 
-fn with_backend(f: impl FnOnce(&MockBackend)) {
+pub(super) fn with_backend(f: impl FnOnce(&MockBackend)) {
     let scope = FerroLocator::enter_scope();
     let backend = Rc::new(MockBackend::default());
     FerroLocator::current_mutable().bind::<dyn IPlatformRenderInterface>().to_constant(backend.clone());
