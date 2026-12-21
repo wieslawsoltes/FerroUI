@@ -3,7 +3,7 @@
      7e4b0c2096be402f51cc8f7d203ebf67cff183d0. Copyright (c) Microsoft Corporation.
      Licensed under the MIT License; see NOTICE.md.
      Acrylic backing is the portable fallback for native Liquid Glass. -->
-<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:converters="using:FerroUI.Controls.Converters" x:ClassModifier="internal">
+<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:ClassModifier="internal">
 
   <Design.PreviewWith>
     <Border Padding="20">
@@ -20,7 +20,7 @@
       </StackPanel>
     </Border>
   </Design.PreviewWith>
-  <converters:StringFormatConverter x:Key="ProgressBarTextFormatConverter"/>
+  <StringFormatConverter x:Key="ProgressBarTextFormatConverter"/>
   <ControlTheme x:Key="DefaultProgressBarStyle" TargetType="ProgressBar">
     <Setter Property="Foreground" Value="{DynamicResource ProgressBarForeground}"/>
     <Setter Property="Background" Value="{DynamicResource ProgressBarBackground}"/>
