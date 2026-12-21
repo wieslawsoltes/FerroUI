@@ -2070,3 +2070,70 @@ fn is_text_trimmed_follows_the_layout_and_is_raised_on_each_change() {
     clipped.measure(Size::new(30.0, f64::INFINITY));
     assert!(!clipped.is_text_trimmed(), "without trimming the text is clipped, not trimmed");
 }
+
+#[test]
+fn foreground_change_on_plain_text_block_skips_layout_and_updates_layout_on_demand() {
+    use ferroui_base::media::IBrush;
+    let _scope = test_scope();
+    let light_brush: Rc<dyn IBrush> = Rc::new(
+        ferroui_base::media::immutable::ImmutableSolidColorBrush::new(ferroui_base::media::Colors::BLACK),
+    );
+    let dark_brush: Rc<dyn IBrush> = Rc::new(
+        ferroui_base::media::immutable::ImmutableSolidColorBrush::new(ferroui_base::media::Colors::WHITE),
+    );
+
+    let block = text_block("Theme Switch Text");
+    block.set_foreground(Some(light_brush));
+    block.measure(Size::new(200.0, 100.0));
+    block.arrange(Rect::new(0.0, 0.0, 200.0, 100.0));
+    assert!(block.is_measure_valid());
+    assert!(block.is_arrange_valid());
+
+    // Changing only Foreground on a plain TextBlock must NOT invalidate measure or arrange.
+    block.set_foreground(Some(dark_brush.clone()));
+    assert!(block.is_measure_valid(), "color-only Foreground change should not invalidate measure");
+    assert!(block.is_arrange_valid(), "color-only Foreground change should not invalidate arrange");
+
+    // Inspecting `text_layout()` lazily rebuilds with the updated foreground brush.
+    let layout = block.text_layout();
+    assert!(!layout.text_lines().is_empty());
+    let runs = layout.text_lines()[0].text_runs();
+    let run_fg = runs
+        .iter()
+        .find_map(|r| r.properties().and_then(|p| p.foreground_brush()));
+    assert!(run_fg.is_some());
+    assert!(Rc::ptr_eq(run_fg.as_ref().unwrap(), &dark_brush));
+}
+
+#[test]
+fn shape_stroke_color_change_skips_measure_but_presence_change_invalidates_measure() {
+    use ferroui_base::media::IBrush;
+    let _scope = test_scope();
+    let rect = crate::shapes::Rectangle::new();
+    rect.set_width(80.0);
+    rect.set_height(40.0);
+    rect.set_stroke_thickness(2.0);
+    let red: Rc<dyn IBrush> = Rc::new(
+        ferroui_base::media::immutable::ImmutableSolidColorBrush::new(ferroui_base::media::Colors::RED),
+    );
+    let blue: Rc<dyn IBrush> = Rc::new(
+        ferroui_base::media::immutable::ImmutableSolidColorBrush::new(ferroui_base::media::Colors::BLUE),
+    );
+
+    rect.set_stroke(Some(red));
+    rect.measure(Size::new(200.0, 100.0));
+    rect.arrange(Rect::new(0.0, 0.0, 80.0, 40.0));
+    // First arrange changes Bounds (0x0 -> 80x40), which triggers Rectangle::affects_geometry;
+    // settle layout once at steady bounds before testing color-only Stroke swaps.
+    rect.measure(Size::new(200.0, 100.0));
+    rect.arrange(Rect::new(0.0, 0.0, 80.0, 40.0));
+    assert!(rect.is_measure_valid());
+
+    // Swapping one non-null stroke brush for another keeps measure valid (color-only repaint).
+    rect.set_stroke(Some(blue));
+    assert!(rect.is_measure_valid(), "Some -> Some stroke swap must not invalidate measure");
+
+    // Removing the stroke changes stroke presence and must invalidate measure.
+    rect.set_stroke(None);
+    assert!(!rect.is_measure_valid(), "Some -> None stroke change must invalidate measure");
+}
