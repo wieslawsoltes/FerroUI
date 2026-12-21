@@ -27,7 +27,8 @@ export async function verifyInstalledRuntime(workspace: vscode.WorkspaceFolder):
     const failures: unknown[] = [];
     const attachmentFailed = (error: unknown) => {
         failures.push(error);
-        console.error('Installed independent app attachment failed.', error);
+        const cause = error instanceof Error && error.cause ? ` Cause: ${error.cause instanceof Error ? error.cause.stack ?? error.cause.message : String(error.cause)}` : '';
+        console.error(`Installed independent app attachment failed. ${error instanceof Error ? error.stack ?? error.message : String(error)}${cause}`);
     };
 
     const clients: RuntimeClient[] = [];

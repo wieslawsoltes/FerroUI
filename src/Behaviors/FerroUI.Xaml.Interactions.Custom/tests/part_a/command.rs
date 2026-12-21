@@ -2,7 +2,7 @@
 //! support file of the tests, as the interactions crate ports it).
 
 use ferroui_base::input::ICommand;
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::BoxedValue;
 use std::rc::Rc;
 
@@ -38,7 +38,7 @@ impl ICommand for Command {
         (self.execute)(parameter);
     }
 
-    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }

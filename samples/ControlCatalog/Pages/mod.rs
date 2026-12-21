@@ -17,6 +17,7 @@ mod polar_chart_page;
 mod sankey_chart_page;
 mod treemap_chart_page;
 mod geo_map_page;
+mod map_control_page;
 mod animated_icon_page;
 mod animated_visual_player_page;
 mod button_spinner_page;
@@ -199,6 +200,7 @@ pub use polar_chart_page::PolarChartPage;
 pub use sankey_chart_page::SankeyChartPage;
 pub use treemap_chart_page::TreemapChartPage;
 pub use geo_map_page::GeoMapPage;
+pub use map_control_page::MapControlPage;
 pub use animated_icon_page::AnimatedIconPage;
 pub use animated_visual_player_page::AnimatedVisualPlayerPage;
 pub use button_spinner_page::ButtonSpinnerPage;
@@ -455,6 +457,7 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     SankeyChartPage::TYPE,
     TreemapChartPage::TYPE,
     GeoMapPage::TYPE,
+    MapControlPage::TYPE,
     AnimatedIconPage::TYPE,
     AnimatedVisualPlayerPage::TYPE,
     ButtonSpinnerPage::TYPE,
@@ -592,6 +595,7 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &SankeyChartPage::XAML_CLASS,
     &TreemapChartPage::XAML_CLASS,
     &GeoMapPage::XAML_CLASS,
+    &MapControlPage::XAML_CLASS,
     &AnimatedIconPage::XAML_CLASS,
     &AnimatedVisualPlayerPage::XAML_CLASS,
     &ButtonSpinnerPage::XAML_CLASS,

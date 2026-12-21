@@ -79,17 +79,21 @@ fn read_given() {
     if !UNREAD.load(Ordering::Acquire) {
         return;
     }
-    // Hold the libraries write lock while draining `GIVEN` and before clearing `UNREAD` so
-    // parallel precompilation threads never observe `UNREAD == false` with an unpopulated map.
+    // Hold the libraries write lock while draining `GIVEN` and clear `UNREAD` while still holding
+    // `GIVEN` so concurrent `register_metal_libraries()` calls can never have `UNREAD = true`
+    // clobbered after `GIVEN` unlocks.
     let mut map = libraries().write().unwrap_or_else(PoisonError::into_inner);
     let mut tables = Vec::new();
-    tables.append(&mut GIVEN.lock().unwrap_or_else(PoisonError::into_inner));
+    {
+        let mut given = GIVEN.lock().unwrap_or_else(PoisonError::into_inner);
+        tables.append(&mut given);
+        UNREAD.store(false, Ordering::Release);
+    }
     for table in tables {
         for entry in unpacked(table).map(parse_entries).unwrap_or_default() {
             map.insert(entry.key, (entry.text_length, entry.bytes));
         }
     }
-    UNREAD.store(false, Ordering::Release);
 }
 
 fn record_folder() -> Option<&'static PathBuf> {
@@ -227,7 +231,8 @@ pub(crate) mod compression {
 /// Registers an `FML1`, `FML2`, or `FMZ1` table of precompiled Metal shader libraries for all
 /// Metal-backed renderers in this process.
 pub fn register_metal_libraries(table: &'static [u8]) {
-    GIVEN.lock().unwrap_or_else(PoisonError::into_inner).push(table);
+    let mut given = GIVEN.lock().unwrap_or_else(PoisonError::into_inner);
+    given.push(table);
     UNREAD.store(true, Ordering::Release);
 }
 

@@ -2862,6 +2862,26 @@ void qm_draw_image(void *surface, CGImageRef image, double sx, double sy,
   CFRelease(tmp);
   UNLOCK
 }
+void qm_upload_image(void *surface, CGImageRef image) {
+  LOCK if (!r || !surface || !image) return;
+  size_t w = CGImageGetWidth(image), h = CGImageGetHeight(image);
+  if (!w || !h)
+    return;
+  NSMutableData *data = [NSMutableData dataWithLength:w * h * 4];
+  if (!data)
+    return;
+  CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+  CGContextRef c = CGBitmapContextCreate(data.mutableBytes, w, h, 8, w * 4, cs,
+                                         kCGImageAlphaPremultipliedFirst |
+                                             kCGBitmapByteOrder32Little);
+  CGColorSpaceRelease(cs);
+  if (!c)
+    return;
+  CGContextDrawImage(c, CGRectMake(0, 0, w, h), image);
+  CGContextRelease(c);
+  qm_write_pixels(surface, data.bytes, data.length);
+  UNLOCK
+}
 // How many strikes a glyph cache keeps, and what the caches may hold in all.
 enum {
   QMostGlyphStrikes = 256,
@@ -3065,9 +3085,11 @@ static QGlyphImage *glyph_image(QMetalSurface *target, CTFontRef font,
                 r.monoX = r.monoY = r.monoRow = 0;
                 r.capture = nil;
               }
-              r.atlasBytes += 4 * 1024 * 1024;
               r.glyphAtlas = texture(1024, 1024);
               r.atlasX = r.atlasY = r.atlasRow = 0;
+              if (r.glyphAtlas) {
+                r.atlasBytes += 4 * 1024 * 1024;
+              }
             }
             if (r.glyphAtlas) {
               id<MTLBlitCommandEncoder> copy =
@@ -4250,6 +4272,47 @@ void qm_finish_context(uint64_t generation) {
   r.bufferBytes = 0;
   r.arena = nil;
   r.arenaCommands = nil;
+  UNLOCK
+}
+
+void qm_trim_memory(uint64_t generation, int level) {
+  LOCK if (!r) return;
+  if (generation != 0 && generation != qm_generation())
+    return;
+  if (!atomic_load(&rendererLost)) {
+    flush_batch();
+  }
+  [r.buffers removeAllObjects];
+  r.bufferBytes = 0;
+  r.arena = nil;
+  r.arenaCommands = nil;
+  if (level >= 1) {
+    // Background / Critical: drop pooled Metal textures, coverage atlases, and
+    // transient path/edge caches to return GPU memory to the OS promptly.
+    [r.texturePool removeAllObjects];
+    r.poolBytes = 0;
+    [r.coverageImages removeAllObjects];
+    r.coverageBytes = 0;
+    r.coverageAtlas = nil;
+    r.coverageX = r.coverageY = r.coverageRow = 0;
+    clear_coverage_paths(r);
+    [r.edgeCache removeAllObjects];
+    r.edgeCacheBytes = 0;
+  }
+  if (level >= 2) {
+    // Critical: also drop glyph atlases, prepared runs, and path caches.
+    r.glyphAtlas = nil;
+    r.atlasX = r.atlasY = r.atlasRow = r.atlasBytes = 0;
+    r.monoAtlas = nil;
+    r.monoX = r.monoY = r.monoRow = 0;
+    CFDictionaryRemoveAllValues(r.glyphCache);
+    CFDictionaryRemoveAllValues(r.glyphImages);
+    r.glyphImageBytes = r.glyphPathCount = 0;
+    CFDictionaryRemoveAllValues(r.preparedRuns);
+    CFDictionaryRemoveAllValues(r.pathCache);
+    r.preparedBytes = r.pathBytes = r.pathEntries = 0;
+    r.capture = nil;
+  }
   UNLOCK
 }
 

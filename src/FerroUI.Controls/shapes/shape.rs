@@ -105,8 +105,13 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Shape {
             || property == Self::stroke_join_property().as_property()
             || property == Self::stroke_miter_limit_property().as_property()
         {
-            if is_stroke || is_stroke_thickness {
+            if is_stroke_thickness {
                 this.invalidate_measure();
+            } else if is_stroke {
+                let (old_stroke, new_stroke) = change.get_old_and_new_value::<Option<Rc<dyn IBrush>>>();
+                if old_stroke.is_some() != new_stroke.is_some() {
+                    this.invalidate_measure();
+                }
             }
 
             // The pen is taken out of its slot while it is updated: updating

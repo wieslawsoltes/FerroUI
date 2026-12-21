@@ -67,6 +67,9 @@ impl Diagnostics {
         let has_any_error = diagnostics.iter().any(|diagnostic| diagnostic.severity >= XamlDiagnosticSeverity::Error);
         let mut reported: Vec<(Option<String>, usize)> = Vec::new();
         for diagnostic in &diagnostics {
+            if diagnostic.severity == XamlDiagnosticSeverity::None {
+                continue;
+            }
             let count = match reported.iter_mut().find(|(document, _)| *document == diagnostic.document) {
                 Some((_, count)) => count,
                 None => {
@@ -206,5 +209,16 @@ mod tests {
         assert_eq!(lines.len(), MAX_DIAGNOSTICS_PER_DOCUMENT + 1);
         assert_eq!(lines.last().map(String::as_str), Some("cargo::warning=B.xaml(1,1): warning FRN2203: Duplicate setter"));
         assert!(errors.is_empty());
+    }
+
+    #[test]
+    fn silenced_none_diagnostics_do_not_consume_per_document_cap() {
+        let mut all: Vec<XamlDiagnostic> = (0..MAX_DIAGNOSTICS_PER_DOCUMENT as i32 + 10)
+            .map(|line| diagnostic("FRN5001", XamlDiagnosticSeverity::None, "silenced", Some("A.xaml"), Some((line, 1))))
+            .collect();
+        all.push(diagnostic("FRN2208", XamlDiagnosticSeverity::Error, "real error", Some("A.xaml"), Some((999, 1))));
+        let (_, _, lines, errors) = run(XamlCompilerDiagnosticsFilter::new(None), false, &all);
+        assert!(lines.is_empty());
+        assert_eq!(errors, ["A.xaml(999,1): error FRN2208: real error"]);
     }
 }
