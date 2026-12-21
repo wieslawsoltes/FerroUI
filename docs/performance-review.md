@@ -60,5 +60,14 @@ From the measurements of [performance-map.md](performance-map.md), taken before 
 4. **Large windows**: the collector measured again with the present packages, then elements made in blocks.
 5. **Drawing**: runs of glyphs kept for the renderer instead of being replayed.
 
+## Done
+
+| Step | Operation | Before | After | Factor |
+|---|---|---:|---:|---|
+| The selection is not read again after each selection: 5 calls instead of 14, 552 bytes instead of 1,000 | select an item of a list | 2,456 ns | 2,043 ns | 1.2x faster (0.22x of the official packages) |
+
+What is left of selecting an item: about 800 to 1,000 ns are FerroUI's own, of which about 40% is memory,
+15 blocks for each selection; the rest is what is told to .NET and the events made of it.
+
 Each step is measured with `compare` before and after; one that makes another operation slower does not
 go in. The handwritten C# goes in the same order, as its hottest parts are the calls named above.

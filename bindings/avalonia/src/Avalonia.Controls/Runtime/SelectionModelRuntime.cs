@@ -468,7 +468,7 @@ namespace Avalonia.Controls.Primitives
             var (selected, deselected) = (new object?[added], new object?[removed]);
             for (int i = 0; i < added; i++) selected[i] = LeavingItems.At(ItemsView, indexes[i]);
             for (int i = 0; i < removed; i++) deselected[i] = LeavingItems.At(ItemsView, indexes[added + i]);
-            Remember(indexes[..added], selected, removed > 0);
+            Remember(indexes[..added], selected, removed);
             Follow(() =>
             {
                 ShowSelectedItem();
@@ -483,9 +483,16 @@ namespace Avalonia.Controls.Primitives
         private readonly List<object?> _remembered = new();
         private int _last = -1;
 
-        private void Remember(ReadOnlySpan<int> indexes, object?[] selected, bool isLess)
+        private void Remember(ReadOnlySpan<int> indexes, object?[] selected, int removed)
         {
-            bool isBehind = !isLess && (indexes.Length == 0 || indexes[0] > _last);
+            // Where all that was selected went, what came is the selection: nothing is asked for it. Not after a change of the
+            // items, when their indexes are others.
+            if (removed > 0 && removed == _remembered.Count && _last != int.MaxValue)
+            {
+                _remembered.Clear();
+                (_last, removed) = (-1, 0);
+            }
+            bool isBehind = removed == 0 && (indexes.Length == 0 || indexes[0] > _last);
             for (int i = 1; isBehind && i < indexes.Length; i++) isBehind = indexes[i] > indexes[i - 1];
             if (isBehind) _remembered.AddRange(selected);
             else

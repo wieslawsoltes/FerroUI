@@ -5,8 +5,8 @@ use crate::harness::{Case, Run};
 use crate::scene::{element, page, panel_of, style, Scene, Theme};
 use ferroui_base::reactive::{IObserver, LightweightSubject};
 use ferroui_base::styling::{Selectors, Setter};
-use ferroui_base::{to_binding, Ref, StyledElement, Visual};
-use ferroui_controls::{Border, ComboBox, Control, ListBox, StackPanel};
+use ferroui_base::{to_binding, BoxedValue, Ref, StyledElement, Visual};
+use ferroui_controls::{Border, ComboBox, Control, ItemsSource, ListBox, StackPanel};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -288,6 +288,7 @@ pub fn run(run: &Run) {
         let (scene, all) = fluent("ListBoxItem", 101);
         next(scene, all, &[":selected"])
     });
+    run.case("select: by index, in a list of 100,000", by_index);
     run.case("select: 1,000 items", || {
         let (scene, all) = fluent("ListBoxItem", 1_000);
         turn(scene, all, &[":selected"], true)
@@ -340,4 +341,18 @@ pub fn why() {
 
 fn use_new_engine_here() {
     ferroui_base::styling::testing::use_new_engine(true);
+}
+
+/// Another index of a list that is not in a window: the selection alone, with what it tells.
+fn by_index() -> Case {
+    const COUNT: i32 = 1_000;
+    let list = ListBox::new();
+    list.set_items_source(Some(ItemsSource::from_items((0..100 * COUNT).map(|i| Some(Rc::new(format!("item {i}")) as BoxedValue)))));
+    let next = Rc::new(Cell::new(0));
+    Case::new(COUNT as usize, || {}, move || {
+        for _ in 0..COUNT {
+            next.set((next.get() + 1) % (100 * COUNT));
+            list.set_selected_index(next.get());
+        }
+    })
 }
