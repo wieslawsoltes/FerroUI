@@ -1160,8 +1160,7 @@
 1159	ScrollViewer.ScrollPhysics
 1160	IsTitleBarAutoPaddingEnabled
 1161	ShoulderNavigationEnabled
-1162	CreateOptions
-1163	DecodePixelHeight
-1164	DecodePixelType
-1165	DecodePixelWidth
-1166	UriSource
+1162	IsTextScaleFactorEnabled
+1163	TextElement.IsTextScaleFactorEnabled
+1164	SystemNavigationManager.IsBackGestureEnabled
+1165	PlatformPicker.UseSystemPicker

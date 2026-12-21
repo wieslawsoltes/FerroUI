@@ -60,4 +60,10 @@
 59	constructor ferroui_android::AndroidBackRequestedEventArgs::new
 60	method ferroui_android::AndroidBackRequestedEventArgs::handled
 61	method ferroui_android::AndroidBackRequestedEventArgs::set_handled
-62	struct ferroui_android::platform::AndroidImageFetcher
+62	trait_method ferroui_android::IActivityNavigationService::set_takes_back
+63	trait_method ferroui_android::IActivityNavigationService::set_follows_back_gesture
+64	enum ferroui_android::AndroidBackGesturePhase
+65	struct ferroui_android::AndroidBackEvent
+66	assoc_const ferroui_android::AndroidBackEvent::EDGE_LEFT
+67	assoc_const ferroui_android::AndroidBackEvent::EDGE_RIGHT
+68	assoc_const ferroui_android::AndroidBackEvent::EDGE_NONE
