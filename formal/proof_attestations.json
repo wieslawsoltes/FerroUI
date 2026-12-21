@@ -586,6 +586,7 @@
       "unit": "src/FerroUI.CApi",
       "files": [
         "src/FerroUI.CApi/api_ids.rs",
+        "src/FerroUI.CApi/api_types.rs",
         "src/FerroUI.CApi/tests/header_tests.rs",
         "src/FerroUI.CApi/tests/types_tests.rs"
       ],
@@ -922,6 +923,7 @@
         "src/tools/MicroCom.CodeGenerator/NOTICE.md",
         "src/tools/MicroCom.CodeGenerator/cpp.rs",
         "src/tools/MicroCom.CodeGenerator/lib.rs",
+        "src/tools/MicroCom.CodeGenerator/main.rs",
         "src/tools/MicroCom.CodeGenerator/tests/cpp_header.rs",
         "src/tools/MicroCom.CodeGenerator/tests/cpp_smart_pointers.rs"
       ],
@@ -939,6 +941,16 @@
         "FerroLean.Src.FerroUIThemesSimple.Root.themes_simple_asset_partition_conserves_count"
       ],
       "reason": "Upstream 12.2.0 sync (36-PR stack): regenerated compiled_xaml.rs for src/FerroUI.Themes.Simple, preserving existing audited Lean invariants."
+    },
+    {
+      "unit": "src/FerroUI.Remote.Protocol",
+      "files": [
+        "src/FerroUI.Remote.Protocol/input/key.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIRemoteProtocol.InputFiles.input_key_key_discriminants_valid"
+      ],
+      "reason": "Upstream 12.2.0 sync (36-PR stack): synced remote key enum 1:1 from src/FerroUI.Base/input/key.rs, preserving existing audited Lean key discriminant invariants."
     }
   ]
 }
