@@ -651,15 +651,19 @@ impl ValueStore {
             }
             _ => Edge::between(from.as_deref(), to.as_deref(), turned),
         };
-        if self.has_frames() && self.frames_have_one_of(&edge) {
+        // Values the element is given itself (as by the bindings of a template) have their place among the rules: the
+        // changes are told in the order of the reference, each with the value of all that gives it.
+        let edge = if self.has_frames() && self.frames_have_one_of(&edge) {
             #[cfg(any(test, feature = "testing"))]
             GOING_BY.with(|by| {
                 let mut all = by.get();
                 all[4] += 1;
                 by.set(all);
             });
-            return self.go_by_looks(owner, from, to, turned);
-        }
+            self.in_reference_order(&edge, to.as_deref()).map_or(edge, Rc::new)
+        } else {
+            edge
+        };
         crate::perf_count!(FullValueReevaluations);
         self.rare.set_state(to);
         self.bump_frame_generation();
@@ -712,6 +716,50 @@ impl ValueStore {
                 return;
             }
         }
+    }
+
+    /// The edge in the order in which the reference tells it to this element, where frames of the element give properties
+    /// that change: a change is told where a look, the strongest giver first, meets the giver of the new value: its rule,
+    /// the frame, or the end for a value that goes. `None` where that is the order of the edge already.
+    fn in_reference_order(&self, edge: &Edge, to: Option<&StyleState>) -> Option<Edge> {
+        let rare = self.rare.get()?;
+        let frames = rare.frames.borrow();
+        let rules: &[Rc<engine::Rule>] = to.map_or(&[], |to| &to.set().rules);
+        let count = rules.len() as i64;
+        // A look meets the rules stronger than a frame before it, and those of its rank too where it comes after styles.
+        let frame_at = |frame: &Rc<dyn ValueFrame>| {
+            let at = frame.base().frame_priority();
+            let after = frame.base().is_after_styles();
+            2 * rules.iter().filter(|rule| at > rule.rank || at == rule.rank && !after).count() as i64 - 1
+        };
+        let key = |change: &engine::Change| -> (i64, i64) {
+            let id = change.property.id();
+            let rule = to.and_then(|to| to.on_for(id).next()).map(|(rule, place)| (2 * (count - 1 - i64::from(rule)), i64::from(place)));
+            let frame = frames
+                .iter()
+                .filter(|frame| frame.is_active())
+                .filter_map(|frame| {
+                    let base = frame.base();
+                    let index = (0..base.entry_count()).find(|index| base.get_entry(*index).property().id() == id)?;
+                    base.get_entry(index).has_value().then(|| (frame_at(frame), index as i64))
+                })
+                .min();
+            match (rule, frame) {
+                (Some(rule), Some(frame)) => rule.min(frame),
+                (Some(at), None) | (None, Some(at)) => at,
+                (None, None) => (i64::MAX, i64::from(u32::MAX - id)),
+            }
+        };
+        let rest: Vec<&engine::Change> = edge.changes[edge.all_from..].iter().collect();
+        let keys: Vec<(i64, i64)> = rest.iter().map(|change| key(change)).collect();
+        if keys.is_sorted() {
+            return None;
+        }
+        let mut order: Vec<usize> = (0..keys.len()).collect();
+        order.sort_by_key(|index| keys[*index]);
+        let mut changes: Vec<engine::Change> = edge.changes[..edge.all_from].to_vec();
+        changes.extend(order.into_iter().map(|index| rest[index].clone()));
+        Some(Edge { changes: changes.into(), all_from: edge.all_from, looks_at_all: edge.looks_at_all })
     }
 
     /// Whether a frame of the element has a property that changes: what it gives has its place among the rules.

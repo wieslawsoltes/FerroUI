@@ -333,7 +333,7 @@ pub fn why() {
         set(&all, &[":pointerover", ":pressed", ":focus"], true);
         set(&all, &[":pointerover", ":pressed", ":focus"], false);
         let [all_of, frames, current, stale, given] = take_going_counts();
-        println!("{kind}: {all_of} went, by looks for frames {frames}, current values {current}, stale setters {stale}, a given value of a changed property {given}");
+        println!("{kind}: {all_of} went, by looks for frames {frames}, current values {current}, stale setters {stale}, given values folded into the edge {given}");
         drop(scene);
     }
 }

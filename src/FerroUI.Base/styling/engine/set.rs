@@ -553,6 +553,7 @@ impl Place {
 }
 
 /// A change of a property: the values before and after, or the default where the state has none.
+#[derive(Clone)]
 pub(crate) struct Change {
     pub property: &'static FerroProperty,
     /// The values before and after, `None` where the property has no value from the state there.
@@ -595,6 +596,9 @@ pub(crate) struct Edge {
     pub changes: Box<[Change]>,
     /// The changes from here on are told by one look at every property; those before by a look at each.
     pub all_from: usize,
+    /// The reference looks at every property on this edge (a rule with several setters turns, or the rules change): a
+    /// value that a look changes (a current value, an explicit coercion) may change too.
+    pub looks_at_all: bool,
 }
 
 fn change(
@@ -648,7 +652,7 @@ impl Edge {
             change.place = giver.unwrap_or(Place::Lost(u32::MAX - property.id()));
             Some(change)
         };
-        Edge { changes: order.into_iter().filter_map(of).collect(), all_from: 0 }
+        Edge { changes: order.into_iter().filter_map(of).collect(), all_from: 0, looks_at_all: true }
     }
 
     fn of(
@@ -729,18 +733,18 @@ impl Edge {
             }
             break;
         }
-        Edge { all_from: all_from.unwrap_or(changes.len()), changes: changes.into() }
+        Edge { all_from: all_from.unwrap_or(changes.len()), looks_at_all: all_from.is_some(), changes: changes.into() }
     }
 
     pub fn nothing() -> Edge {
-        Edge { changes: Box::default(), all_from: 0 }
+        Edge { changes: Box::default(), all_from: 0, looks_at_all: false }
     }
 
     /// The values of a state, all of them untold.
     pub fn untold(to: &StyleState) -> Edge {
         let class = to.set().class;
         let of = |winner: &Winner| change(winner.property, class, None, Some(winner.clone()), false);
-        Edge { changes: to.winners.iter().map(of).collect(), all_from: 0 }
+        Edge { changes: to.winners.iter().map(of).collect(), all_from: 0, looks_at_all: true }
     }
 
     /// The edge between two states. `turned`: the classes changed, the rules are the same.
@@ -748,7 +752,7 @@ impl Edge {
         let (keeper, other) = match (from, to) {
             (Some(from), to) => (from, to.map_or(0, |to| to.serial)),
             (None, Some(to)) => (to, 0),
-            (None, None) => return Rc::new(Edge { changes: Box::default(), all_from: 0 }),
+            (None, None) => return Rc::new(Edge { changes: Box::default(), all_from: 0, looks_at_all: false }),
         };
         // To the keeper itself is from nothing.
         let other = if from.is_none() { keeper.serial } else { other };
