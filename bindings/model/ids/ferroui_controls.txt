@@ -6560,3 +6560,16 @@
 6559	static_method ferroui_controls::TextMenu::is_open_for
 6560	static_method ferroui_controls::TextMenu::update_anchor_for
 6561	static_method ferroui_controls::TextMenu::hide_for
+6562	struct ferroui_controls::PlatformMenu
+6563	static_method ferroui_controls::PlatformMenu::enable
+6564	static_method ferroui_controls::PlatformMenu::get_use_system_menu
+6565	static_method ferroui_controls::PlatformMenu::set_use_system_menu
+6566	static_method ferroui_controls::Autofill::set_is_enabled
+6567	static_method ferroui_controls::Autofill::get_group
+6568	static_method ferroui_controls::Autofill::set_group
+6569	static_method ferroui_controls::Autofill::commit
+6570	static_method ferroui_controls::Autofill::cancel
+6571	struct ferroui_controls::CredentialManager
+6572	struct ferroui_controls::Autofill
+6573	static_method ferroui_controls::CredentialManager::is_supported
+6574	static_method ferroui_controls::Autofill::get_is_enabled
