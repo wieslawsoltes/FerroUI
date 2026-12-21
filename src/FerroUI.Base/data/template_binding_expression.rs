@@ -197,6 +197,13 @@ impl UntypedBindingExpression for TemplateBindingExpression {
         &self.base
     }
 
+    /// A template binding without a converter runs no code of an application: it keeps following the templated parent
+    /// while the store takes another value, so that a state of the control that gives its own value and goes again finds
+    /// the value of the binding ready.
+    fn keeps_running(&self) -> bool {
+        self.conversion.is_none()
+    }
+
     fn description(&self) -> String {
         format!("{{TemplateBinding {}}}", self.property.map_or("", |p| p.name()))
     }

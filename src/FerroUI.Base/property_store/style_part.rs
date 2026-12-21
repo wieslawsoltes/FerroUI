@@ -735,16 +735,17 @@ impl ValueStore {
             let after = frame.base().is_after_styles();
             2 * rules.iter().filter(|rule| at > rule.rank || at == rule.rank && !after).count() as i64 - 1
         };
+        // The place of each active frame among the rules, once for the edge.
+        let placed: SmallVec<[(&Rc<dyn ValueFrame>, i64); 4]> =
+            frames.iter().filter(|frame| frame.is_active()).map(|frame| (frame, frame_at(frame))).collect();
         let key = |change: &engine::Change| -> (i64, i64) {
             let id = change.property.id();
             let rule = to.and_then(|to| to.on_for(id).next()).map(|(rule, place)| (2 * (count - 1 - i64::from(rule)), i64::from(place)));
-            let frame = frames
+            let frame = placed
                 .iter()
-                .filter(|frame| frame.is_active())
-                .filter_map(|frame| {
-                    let base = frame.base();
-                    let index = (0..base.entry_count()).find(|index| base.get_entry(*index).property().id() == id)?;
-                    base.get_entry(index).has_value().then(|| (frame_at(frame), index as i64))
+                .filter_map(|(frame, at)| {
+                    let (index, entry) = frame.base().entry_place(change.property)?;
+                    entry.has_value().then(|| (*at, index as i64))
                 })
                 .min();
             match (rule, frame) {

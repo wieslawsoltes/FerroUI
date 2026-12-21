@@ -1,36 +1,118 @@
-use crate::animation::{Clock, IClock, PlayState, SignedDuration};
+use crate::animation::{IClock, SignedDuration};
 use crate::reactive::{SingleSubscriberObservableBase, IDisposable, IObservable, IObserver, ObservableError, Subscription};
 use crate::utilities::MathUtilities;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 /// Handles the timing and lifetime of a transition: an observable of the
 /// progress of the transition, from 0 to 1.
+///
+/// An addition to the reference, which gives each transition a clock of its own on the clock of the element: the
+/// running transitions of a thread are rows of one table for each such clock (`ClockRows`), which the clock ticks
+/// once. The time of a row starts at zero on the first tick after it came, as that of a clock of its own would.
 pub struct TransitionInstance {
     this: Weak<TransitionInstance>,
     core: SingleSubscriberObservableBase<f64>,
-    timer_subscription: RefCell<Option<Subscription>>,
     delay: SignedDuration,
     duration: SignedDuration,
     base_clock: Rc<dyn IClock>,
-    clock: RefCell<Option<Rc<Clock>>>,
+    /// The time of the clock at the first tick after the transition began.
+    first_tick: Cell<Option<SignedDuration>>,
+    is_running: Cell<bool>,
 }
 
-/// Holds the instance strongly: a running transition stays alive until it
-/// completes or is disposed, whether or not its subscription is kept.
-struct TimerObserver(Rc<TransitionInstance>);
+/// The running transitions on one clock: one subscription to the clock for all of them. Each row holds its instance
+/// strongly: a running transition stays alive until it completes or is disposed, whether or not its subscription is
+/// kept.
+struct ClockRows {
+    clock: Rc<dyn IClock>,
+    rows: RefCell<Vec<Rc<TransitionInstance>>>,
+    subscription: RefCell<Option<Subscription>>,
+    /// The last row went: the subscription ends at the next tick, as the clock of a transition did.
+    is_ending: Cell<bool>,
+}
 
-impl IObserver<SignedDuration> for TimerObserver {
+crate::ferro_thread_local! {
+    static TABLE: RefCell<Vec<Rc<ClockRows>>> = const { RefCell::new(Vec::new()) };
+}
+
+struct RowsObserver(Weak<ClockRows>);
+
+impl IObserver<SignedDuration> for RowsObserver {
     fn on_next(&self, value: SignedDuration) {
-        self.0.timer_tick(value);
+        if let Some(rows) = self.0.upgrade() {
+            rows.tick(value);
+        }
     }
 
     fn on_error(&self, error: ObservableError) {
-        self.0.core.publish_error(error, || self.0.unsubscribed());
+        let Some(rows) = self.0.upgrade() else { return };
+        let all = rows.rows.borrow().clone();
+        for instance in all {
+            instance.core.publish_error(error.clone(), || instance.unsubscribed());
+        }
     }
 
     fn on_completed(&self) {
-        self.0.core.publish_completed(|| self.0.unsubscribed());
+        let Some(rows) = self.0.upgrade() else { return };
+        let all = rows.rows.borrow().clone();
+        for instance in all {
+            instance.core.publish_completed(|| instance.unsubscribed());
+        }
+    }
+}
+
+impl ClockRows {
+    /// The rows of `clock`, made with their subscription on the first transition.
+    fn of(clock: &Rc<dyn IClock>) -> Rc<ClockRows> {
+        let known = TABLE.with(|table| table.borrow().iter().find(|rows| Rc::ptr_eq(&rows.clock, clock)).cloned());
+        if let Some(rows) = known {
+            rows.is_ending.set(false);
+            return rows;
+        }
+        let rows = Rc::new(ClockRows {
+            clock: clock.clone(),
+            rows: RefCell::new(Vec::new()),
+            subscription: RefCell::new(None),
+            is_ending: Cell::new(false),
+        });
+        TABLE.with(|table| table.borrow_mut().push(rows.clone()));
+        let subscription = clock.subscribe(Rc::new(RowsObserver(Rc::downgrade(&rows))));
+        *rows.subscription.borrow_mut() = Some(Subscription::new(subscription));
+        rows
+    }
+
+    /// A tick of the clock: each row that was there when it began goes on, in the order the rows came.
+    fn tick(self: &Rc<Self>, time: SignedDuration) {
+        let all = self.rows.borrow().clone();
+        for instance in all {
+            if !instance.is_running.get() {
+                continue;
+            }
+            let elapsed = match instance.first_tick.get() {
+                Some(first) => time - first,
+                None => {
+                    instance.first_tick.set(Some(time));
+                    SignedDuration::ZERO
+                }
+            };
+            instance.timer_tick(elapsed);
+        }
+        if self.rows.borrow().is_empty() && self.is_ending.get() {
+            let subscription = self.subscription.borrow_mut().take();
+            TABLE.with(|table| table.borrow_mut().retain(|rows| !Rc::ptr_eq(rows, self)));
+            if let Some(subscription) = subscription {
+                subscription.dispose();
+            }
+        }
+    }
+
+    fn remove(&self, instance: &TransitionInstance) {
+        let mut rows = self.rows.borrow_mut();
+        rows.retain(|row| !std::ptr::eq(Rc::as_ptr(row), instance));
+        if rows.is_empty() {
+            self.is_ending.set(true);
+        }
     }
 }
 
@@ -41,11 +123,11 @@ impl TransitionInstance {
         Rc::new_cyclic(|this| Self {
             this: this.clone(),
             core: SingleSubscriberObservableBase::new(),
-            timer_subscription: RefCell::new(None),
             delay,
             duration,
             base_clock: clock,
-            clock: RefCell::new(None),
+            first_tick: Cell::new(None),
+            is_running: Cell::new(false),
         })
     }
 
@@ -86,22 +168,21 @@ impl TransitionInstance {
     }
 
     fn unsubscribed(&self) {
-        let subscription = self.timer_subscription.borrow_mut().take();
-        if let Some(subscription) = subscription {
-            subscription.dispose();
+        if !self.is_running.replace(false) {
+            return;
         }
-        let clock = self.clock.borrow().clone();
-        if let Some(clock) = clock {
-            clock.set_play_state(PlayState::Stop);
+        let rows = TABLE.with(|table| table.borrow().iter().find(|rows| Rc::ptr_eq(&rows.clock, &self.base_clock)).cloned());
+        if let Some(rows) = rows {
+            rows.remove(self);
         }
     }
 
     fn subscribed(&self) {
-        let clock = Clock::with_parent(&self.base_clock);
-        *self.clock.borrow_mut() = Some(clock.clone());
         let Some(this) = self.this.upgrade() else { return };
-        let subscription = clock.subscribe(Rc::new(TimerObserver(this)));
-        *self.timer_subscription.borrow_mut() = Some(Subscription::new(subscription));
+        let rows = ClockRows::of(&self.base_clock);
+        self.first_tick.set(None);
+        self.is_running.set(true);
+        rows.rows.borrow_mut().push(this);
         self.core.publish_next(0.0);
     }
 }

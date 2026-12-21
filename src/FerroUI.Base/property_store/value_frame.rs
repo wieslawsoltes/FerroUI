@@ -156,6 +156,14 @@ impl ValueFrameBase {
         first.get(index).unwrap_or_else(|| &second[index - first.len()]).clone()
     }
 
+    /// The place of the entry for `property` among the entries of the frame, and the entry.
+    pub fn entry_place(&self, property: &FerroProperty) -> Option<(usize, Rc<dyn IValueEntry>)> {
+        let entries = self.entries.borrow();
+        let (first, second) = entries.parts();
+        let id = property.id();
+        first.iter().chain(second).enumerate().find(|(_, entry)| entry.property().id() == id).map(|(place, entry)| (place, entry.clone()))
+    }
+
     pub fn find_entry(&self, property: &FerroProperty) -> Option<Rc<dyn IValueEntry>> {
         self.entries.borrow().find(property).cloned()
     }

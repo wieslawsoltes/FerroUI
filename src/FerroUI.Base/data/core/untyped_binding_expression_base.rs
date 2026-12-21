@@ -464,6 +464,13 @@ pub trait UntypedBindingExpression: 'static {
     /// [`stop`](Self::stop).
     fn stop_core(&self);
 
+    /// Whether the expression keeps running when the store no longer takes its value (`IValueEntry::unsubscribe`),
+    /// until it is disposed. An addition to the reference, which stops it: an expression that runs no code of an
+    /// application then has its value ready when the store takes it again, instead of starting anew.
+    fn keeps_running(&self) -> bool {
+        false
+    }
+
     /// Writes the specified value to the binding source if possible. Returns
     /// true if the value could be written.
     fn write_value_to_source(&self, _value: Option<BoxedValue>) -> bool {
@@ -606,7 +613,9 @@ macro_rules! impl_untyped_binding_expression {
             }
 
             fn unsubscribe(&self) {
-                $crate::data::core::UntypedBindingExpression::stop(self)
+                if !$crate::data::core::UntypedBindingExpression::keeps_running(self) {
+                    $crate::data::core::UntypedBindingExpression::stop(self)
+                }
             }
 
             fn as_binding_expression(
