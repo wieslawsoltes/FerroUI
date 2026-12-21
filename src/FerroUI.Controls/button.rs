@@ -44,6 +44,7 @@ pub enum ClickMode {
 const PC_PRESSED: &str = ":pressed";
 const PC_FLYOUT_OPEN: &str = ":flyout-open";
 
+#[cfg(any(feature = "autofill", test))]
 ferroui_base::ferro_thread_local! {
     /// What runs when a button with `IsDefault` is clicked, as the autofill states when its first
     /// form opens ([`Button::set_default_click_handler`]).
@@ -407,6 +408,7 @@ impl ButtonImpl for Button {
         if this.is_effectively_enabled() {
             // The default button submits its form: the autofill of the platform may offer to save
             // it (#1817).
+            #[cfg(any(feature = "autofill", test))]
             if let Some(default_click) = DEFAULT_CLICK.get() {
                 if this.is_default() {
                     default_click(this);
@@ -500,8 +502,9 @@ impl Button {
     /// States what runs when a button with `IsDefault` is clicked: the autofill does when its
     /// first form opens (#1817), so that the button names nothing of it and an application
     /// without one does not keep it.
-    pub(crate) fn set_default_click_handler(default_click: fn(&Button)) {
-        DEFAULT_CLICK.set(Some(default_click));
+    pub(crate) fn set_default_click_handler(_default_click: fn(&Button)) {
+        #[cfg(any(feature = "autofill", test))]
+        DEFAULT_CLICK.set(Some(_default_click));
     }
 
     /// The pseudoclasses set by the class.

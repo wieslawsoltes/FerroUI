@@ -230,7 +230,7 @@ alerts = []
 # text content type of the focused field of a form. On by default, as users of a phone expect their
 # saved passwords and one-time codes; an application built without it (`default-features = false`
 # without `autofill`) links none of it, and its text boxes take part in no autofill.
-autofill = []
+autofill = ["ferroui-controls/autofill"]
 # Passkeys through AuthenticationServices (#1821, docs/porting/native-os-integration.md, section
 # 3.1): the credential feature of the top level for `CredentialManager`. On by default, as users of
 # a phone expect their passkeys; an application built without it (`default-features = false`

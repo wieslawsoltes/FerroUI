@@ -104,6 +104,7 @@ impl Autofill {
 
     /// A text box got the focus: the session of its form begins (when none is open) and the
     /// platform learns the focused field.
+    #[cfg(any(feature = "autofill", test))]
     pub(crate) fn on_got_focus(text_box: &TextBox) {
         if !Self::is_field(text_box) {
             return;
@@ -161,6 +162,7 @@ impl Autofill {
     }
 
     /// A text box lost the focus: the platform learns that no field of its form has it.
+    #[cfg(any(feature = "autofill", test))]
     pub(crate) fn on_lost_focus(text_box: &TextBox) {
         if let Some((id, service, _)) = Self::session_of(text_box) {
             service.focus_changed(id, None);
@@ -169,6 +171,7 @@ impl Autofill {
 
     /// The text of a text box changed: the platform learns the value of a field of an open form,
     /// unless the platform itself filled it.
+    #[cfg(any(feature = "autofill", test))]
     pub(crate) fn on_text_changed(text_box: &TextBox) {
         if FILLING.with(Cell::get) {
             return;
