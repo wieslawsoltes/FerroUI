@@ -2,7 +2,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:custom="using:FerroUI.Xaml.Interactions.Custom"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
              x:Class="BehaviorsGallery.Views.Pages.ExitAnimationsView">
   <!-- Ported from Views/Pages/ExitAnimationsView of the reference sample. -->
@@ -10,16 +9,16 @@
     <TabItem Header="Back">
       <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
         <WrapPanel Margin="12" ItemSpacing="16" HorizontalAlignment="Center">
-          <Border Width="220" Height="150" Background="#E8F5E9" CornerRadius="12" custom:ExitAnimations.BackOutDown="900">
+          <Border Width="220" Height="150" Background="#E8F5E9" CornerRadius="12" ExitAnimations.BackOutDown="900">
             <TextBlock Text="Back Out Down" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#E8F5E9" CornerRadius="12" custom:ExitAnimations.BackOutUp="900">
+          <Border Width="220" Height="150" Background="#E8F5E9" CornerRadius="12" ExitAnimations.BackOutUp="900">
             <TextBlock Text="Back Out Up" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#E8F5E9" CornerRadius="12" custom:ExitAnimations.BackOutLeft="900">
+          <Border Width="220" Height="150" Background="#E8F5E9" CornerRadius="12" ExitAnimations.BackOutLeft="900">
             <TextBlock Text="Back Out Left" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#E8F5E9" CornerRadius="12" custom:ExitAnimations.BackOutRight="900">
+          <Border Width="220" Height="150" Background="#E8F5E9" CornerRadius="12" ExitAnimations.BackOutRight="900">
             <TextBlock Text="Back Out Right" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
         </WrapPanel>
@@ -28,19 +27,19 @@
     <TabItem Header="Bounce">
       <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
         <WrapPanel Margin="12" ItemSpacing="16" HorizontalAlignment="Center">
-          <Border Width="220" Height="150" Background="#FFF8E1" CornerRadius="12" custom:ExitAnimations.BounceOut="900">
+          <Border Width="220" Height="150" Background="#FFF8E1" CornerRadius="12" ExitAnimations.BounceOut="900">
             <TextBlock Text="Bounce Out" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#FFF8E1" CornerRadius="12" custom:ExitAnimations.BounceOutDown="900">
+          <Border Width="220" Height="150" Background="#FFF8E1" CornerRadius="12" ExitAnimations.BounceOutDown="900">
             <TextBlock Text="Bounce Out Down" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#FFF8E1" CornerRadius="12" custom:ExitAnimations.BounceOutUp="900">
+          <Border Width="220" Height="150" Background="#FFF8E1" CornerRadius="12" ExitAnimations.BounceOutUp="900">
             <TextBlock Text="Bounce Out Up" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#FFF8E1" CornerRadius="12" custom:ExitAnimations.BounceOutLeft="900">
+          <Border Width="220" Height="150" Background="#FFF8E1" CornerRadius="12" ExitAnimations.BounceOutLeft="900">
             <TextBlock Text="Bounce Out Left" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#FFF8E1" CornerRadius="12" custom:ExitAnimations.BounceOutRight="900">
+          <Border Width="220" Height="150" Background="#FFF8E1" CornerRadius="12" ExitAnimations.BounceOutRight="900">
             <TextBlock Text="Bounce Out Right" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
         </WrapPanel>
@@ -49,43 +48,43 @@
     <TabItem Header="Fade">
       <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
         <WrapPanel Margin="12" ItemSpacing="16" HorizontalAlignment="Center">
-          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" custom:ExitAnimations.FadeOut="900">
+          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" ExitAnimations.FadeOut="900">
             <TextBlock Text="Fade Out" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" />
           </Border>
-          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" custom:ExitAnimations.FadeOutDown="900">
+          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" ExitAnimations.FadeOutDown="900">
             <TextBlock Text="Fade Out Down" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" />
           </Border>
-          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" custom:ExitAnimations.FadeOutDownBig="900">
+          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" ExitAnimations.FadeOutDownBig="900">
             <TextBlock Text="Fade Out Down Big" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" />
           </Border>
-          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" custom:ExitAnimations.FadeOutUp="900">
+          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" ExitAnimations.FadeOutUp="900">
             <TextBlock Text="Fade Out Up" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" />
           </Border>
-          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" custom:ExitAnimations.FadeOutUpBig="900">
+          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" ExitAnimations.FadeOutUpBig="900">
             <TextBlock Text="Fade Out Up Big" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" />
           </Border>
-          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" custom:ExitAnimations.FadeOutLeft="900">
+          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" ExitAnimations.FadeOutLeft="900">
             <TextBlock Text="Fade Out Left" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" />
           </Border>
-          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" custom:ExitAnimations.FadeOutLeftBig="900">
+          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" ExitAnimations.FadeOutLeftBig="900">
             <TextBlock Text="Fade Out Left Big" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" />
           </Border>
-          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" custom:ExitAnimations.FadeOutRight="900">
+          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" ExitAnimations.FadeOutRight="900">
             <TextBlock Text="Fade Out Right" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" />
           </Border>
-          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" custom:ExitAnimations.FadeOutRightBig="900">
+          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" ExitAnimations.FadeOutRightBig="900">
             <TextBlock Text="Fade Out Right Big" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" />
           </Border>
-          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" custom:ExitAnimations.FadeOutTopLeft="900">
+          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" ExitAnimations.FadeOutTopLeft="900">
             <TextBlock Text="Fade Out Top Left" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" />
           </Border>
-          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" custom:ExitAnimations.FadeOutTopRight="900">
+          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" ExitAnimations.FadeOutTopRight="900">
             <TextBlock Text="Fade Out Top Right" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" />
           </Border>
-          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" custom:ExitAnimations.FadeOutBottomLeft="900">
+          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" ExitAnimations.FadeOutBottomLeft="900">
             <TextBlock Text="Fade Out Bottom Left" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" />
           </Border>
-          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" custom:ExitAnimations.FadeOutBottomRight="900">
+          <Border Width="200" Height="140" Background="#E1F5FE" CornerRadius="12" ExitAnimations.FadeOutBottomRight="900">
             <TextBlock Text="Fade Out Bottom Right" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" />
           </Border>
         </WrapPanel>
@@ -94,16 +93,16 @@
     <TabItem Header="Flip &amp; LightSpeed">
       <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
         <WrapPanel Margin="12" ItemSpacing="16" HorizontalAlignment="Center">
-          <Border Width="220" Height="150" Background="#FCE4EC" CornerRadius="12" custom:ExitAnimations.FlipOutX="900">
+          <Border Width="220" Height="150" Background="#FCE4EC" CornerRadius="12" ExitAnimations.FlipOutX="900">
             <TextBlock Text="Flip Out X" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#FCE4EC" CornerRadius="12" custom:ExitAnimations.FlipOutY="900">
+          <Border Width="220" Height="150" Background="#FCE4EC" CornerRadius="12" ExitAnimations.FlipOutY="900">
             <TextBlock Text="Flip Out Y" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#FFECB3" CornerRadius="12" custom:ExitAnimations.LightSpeedOutLeft="900">
+          <Border Width="220" Height="150" Background="#FFECB3" CornerRadius="12" ExitAnimations.LightSpeedOutLeft="900">
             <TextBlock Text="Light Speed Out Left" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#FFECB3" CornerRadius="12" custom:ExitAnimations.LightSpeedOutRight="900">
+          <Border Width="220" Height="150" Background="#FFECB3" CornerRadius="12" ExitAnimations.LightSpeedOutRight="900">
             <TextBlock Text="Light Speed Out Right" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
         </WrapPanel>
@@ -112,19 +111,19 @@
     <TabItem Header="Rotate">
       <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
         <WrapPanel Margin="12" ItemSpacing="16" HorizontalAlignment="Center">
-          <Border Width="220" Height="150" Background="#D1C4E9" CornerRadius="12" custom:ExitAnimations.RotateOut="900">
+          <Border Width="220" Height="150" Background="#D1C4E9" CornerRadius="12" ExitAnimations.RotateOut="900">
             <TextBlock Text="Rotate Out" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#D1C4E9" CornerRadius="12" custom:ExitAnimations.RotateOutDownLeft="900">
+          <Border Width="220" Height="150" Background="#D1C4E9" CornerRadius="12" ExitAnimations.RotateOutDownLeft="900">
             <TextBlock Text="Rotate Out Down Left" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#D1C4E9" CornerRadius="12" custom:ExitAnimations.RotateOutDownRight="900">
+          <Border Width="220" Height="150" Background="#D1C4E9" CornerRadius="12" ExitAnimations.RotateOutDownRight="900">
             <TextBlock Text="Rotate Out Down Right" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#D1C4E9" CornerRadius="12" custom:ExitAnimations.RotateOutUpLeft="900">
+          <Border Width="220" Height="150" Background="#D1C4E9" CornerRadius="12" ExitAnimations.RotateOutUpLeft="900">
             <TextBlock Text="Rotate Out Up Left" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#D1C4E9" CornerRadius="12" custom:ExitAnimations.RotateOutUpRight="900">
+          <Border Width="220" Height="150" Background="#D1C4E9" CornerRadius="12" ExitAnimations.RotateOutUpRight="900">
             <TextBlock Text="Rotate Out Up Right" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
         </WrapPanel>
@@ -133,16 +132,16 @@
     <TabItem Header="Slide">
       <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
         <WrapPanel Margin="12" ItemSpacing="16" HorizontalAlignment="Center">
-          <Border Width="220" Height="150" Background="#FFCCBC" CornerRadius="12" custom:ExitAnimations.SlideOutDown="900">
+          <Border Width="220" Height="150" Background="#FFCCBC" CornerRadius="12" ExitAnimations.SlideOutDown="900">
             <TextBlock Text="Slide Out Down" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#FFCCBC" CornerRadius="12" custom:ExitAnimations.SlideOutUp="900">
+          <Border Width="220" Height="150" Background="#FFCCBC" CornerRadius="12" ExitAnimations.SlideOutUp="900">
             <TextBlock Text="Slide Out Up" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#FFCCBC" CornerRadius="12" custom:ExitAnimations.SlideOutLeft="900">
+          <Border Width="220" Height="150" Background="#FFCCBC" CornerRadius="12" ExitAnimations.SlideOutLeft="900">
             <TextBlock Text="Slide Out Left" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#FFCCBC" CornerRadius="12" custom:ExitAnimations.SlideOutRight="900">
+          <Border Width="220" Height="150" Background="#FFCCBC" CornerRadius="12" ExitAnimations.SlideOutRight="900">
             <TextBlock Text="Slide Out Right" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
         </WrapPanel>
@@ -151,19 +150,19 @@
     <TabItem Header="Zoom">
       <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
         <WrapPanel Margin="12" ItemSpacing="16" HorizontalAlignment="Center">
-          <Border Width="220" Height="150" Background="#E0F2F1" CornerRadius="12" custom:ExitAnimations.ZoomOut="900">
+          <Border Width="220" Height="150" Background="#E0F2F1" CornerRadius="12" ExitAnimations.ZoomOut="900">
             <TextBlock Text="Zoom Out" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#E0F2F1" CornerRadius="12" custom:ExitAnimations.ZoomOutDown="900">
+          <Border Width="220" Height="150" Background="#E0F2F1" CornerRadius="12" ExitAnimations.ZoomOutDown="900">
             <TextBlock Text="Zoom Out Down" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#E0F2F1" CornerRadius="12" custom:ExitAnimations.ZoomOutUp="900">
+          <Border Width="220" Height="150" Background="#E0F2F1" CornerRadius="12" ExitAnimations.ZoomOutUp="900">
             <TextBlock Text="Zoom Out Up" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#E0F2F1" CornerRadius="12" custom:ExitAnimations.ZoomOutLeft="900">
+          <Border Width="220" Height="150" Background="#E0F2F1" CornerRadius="12" ExitAnimations.ZoomOutLeft="900">
             <TextBlock Text="Zoom Out Left" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#E0F2F1" CornerRadius="12" custom:ExitAnimations.ZoomOutRight="900">
+          <Border Width="220" Height="150" Background="#E0F2F1" CornerRadius="12" ExitAnimations.ZoomOutRight="900">
             <TextBlock Text="Zoom Out Right" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
         </WrapPanel>
@@ -172,10 +171,10 @@
     <TabItem Header="Special">
       <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
         <WrapPanel Margin="12" ItemSpacing="16" HorizontalAlignment="Center">
-          <Border Width="220" Height="150" Background="#F3E5F5" CornerRadius="12" custom:ExitAnimations.Hinge="1200">
+          <Border Width="220" Height="150" Background="#F3E5F5" CornerRadius="12" ExitAnimations.Hinge="1200">
             <TextBlock Text="Hinge" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
-          <Border Width="220" Height="150" Background="#F3E5F5" CornerRadius="12" custom:ExitAnimations.RollOut="900">
+          <Border Width="220" Height="150" Background="#F3E5F5" CornerRadius="12" ExitAnimations.RollOut="900">
             <TextBlock Text="Roll Out" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" />
           </Border>
         </WrapPanel>
