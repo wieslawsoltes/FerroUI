@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "ferroui.hpp"
+#include "ferroui_abi.hpp"
 
 using namespace ferroui;
 
@@ -341,6 +342,80 @@ static void test_model_v2_and_trimmed() {
     }
 }
 
+static void test_signals_and_frames() {
+    // Shared-memory lock-free signals with equality short-circuiting and BatchScope.
+    SignalTable signals(128);
+    auto font_sig = signals.create_f64(14.0);
+    auto count_sig = signals.create_i64(7);
+    auto vis_sig = signals.create_bool(true);
+    CHECK(font_sig.get() == 14.0);
+    CHECK(count_sig.get() == 7);
+    CHECK(vis_sig.get() == true);
+
+    // Identical write short-circuits cleanly (returns false, zero invalidation).
+    CHECK(!font_sig.set_if_changed(14.0));
+    CHECK(font_sig.set_if_changed(18.5));
+    CHECK(font_sig.get() == 18.5);
+
+    auto text = TextBlock::create();
+    auto binding = font_sig.bind(text, props::font_size);
+    {
+        BatchScope batch;
+        font_sig.set(22.0);
+        // Inside BatchScope, signals.apply() defers until outermost scope exits.
+        CHECK(signals.apply() == 0);
+    }
+    CHECK(text.font_size() == 22.0);
+    Signal<double>::unbind(binding);
+
+    // Binary FrameEncoder committing a retained tree with a bound signal in one C ABI call.
+    auto root = Border::create();
+    FrameEncoder frame;
+    frame.open(types::StackPanel, 10)
+        .f64(props::spacing, 6.0)
+        .open(types::TextBlock, 1)
+            .str(props::text, "FrameText")
+            .bind(props::font_size, font_sig.slot())
+        .close()
+    .close();
+    CHECK(frame.size() > 0 && (frame.size() % 8) == 0);
+    frame.commit(root);
+    auto panel_obj = FrameEncoder::find(root, 10);
+    CHECK(static_cast<bool>(panel_obj));
+    CHECK(abi::controls::panel_child_count(panel_obj.handle()) == 1);
+    auto child_obj = FrameEncoder::find(root, 1);
+    CHECK(static_cast<bool>(child_obj));
+    TextBlock child_tb = child_obj.as<TextBlock>();
+    CHECK(child_tb.text() == "FrameText");
+    font_sig.set(30.0);
+    CHECK(signals.apply() >= 1);
+    CHECK(child_tb.font_size() == 30.0);
+    FrameEncoder::clear(root);
+
+    font_sig.free();
+    count_sig.free();
+    vis_sig.free();
+}
+
+static void test_full_abi_namespaces() {
+    CHECK(abi::core::abi_version() == FERRO_ABI_VERSION);
+    if (has_symbol("ferro_operation_new")) {
+        std::int64_t op = abi::operations::operation_new();
+        CHECK(op > 0);
+        CHECK(abi::operations::operation_status(op) == FERRO_PENDING);
+        CHECK(abi::operations::operation_release(op) == FERRO_OK);
+    } else {
+        bool caught = false;
+        try {
+            (void)abi::operations::operation_new();
+        } catch (const Error& err) {
+            caught = err.status() == FERRO_NOT_SUPPORTED &&
+                     std::string(err.what()).find("ferroui.json") != std::string::npos;
+        }
+        CHECK(caught);
+    }
+}
+
 int main() {
     if (ferro_init() != FERRO_OK) {
         std::fprintf(stderr, "ferro_init: %s\n", ferro_last_error());
@@ -354,6 +429,8 @@ int main() {
         test_handles();
         test_events();
         test_errors();
+        test_signals_and_frames();
+        test_full_abi_namespaces();
 #ifndef FERROUI_TRIMMED
         test_diagnostics();
         test_system();

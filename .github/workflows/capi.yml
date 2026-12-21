@@ -75,14 +75,65 @@ jobs:
       pull-requests: read
     outputs:
       run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+      scope_all: ${{ github.event_name != 'pull_request' || steps.scope.outputs.scope_all == 'true' }}
+      run_abi: ${{ github.event_name != 'pull_request' || steps.scope.outputs.run_abi == 'true' }}
+      run_sample_linux: ${{ github.event_name != 'pull_request' || steps.scope.outputs.run_sample_linux == 'true' }}
+      run_sample_macos: ${{ github.event_name != 'pull_request' || steps.scope.outputs.run_sample_macos == 'true' }}
+      run_hosts: ${{ github.event_name != 'pull_request' || steps.scope.outputs.run_hosts == 'true' }}
+      run_hosts_browser: ${{ github.event_name != 'pull_request' || steps.scope.outputs.run_hosts_browser == 'true' }}
+      run_headless_windows: ${{ github.event_name != 'pull_request' || steps.scope.outputs.run_headless_windows == 'true' }}
+      scope_cpp: ${{ github.event_name != 'pull_request' || steps.scope.outputs.scope_cpp == 'true' }}
+      scope_go: ${{ github.event_name != 'pull_request' || steps.scope.outputs.scope_go == 'true' }}
+      scope_dart: ${{ github.event_name != 'pull_request' || steps.scope.outputs.scope_dart == 'true' }}
+      scope_csharp: ${{ github.event_name != 'pull_request' || steps.scope.outputs.scope_csharp == 'true' }}
+      scope_python: ${{ github.event_name != 'pull_request' || steps.scope.outputs.scope_python == 'true' }}
+      scope_swift: ${{ github.event_name != 'pull_request' || steps.scope.outputs.scope_swift == 'true' }}
+      scope_zig: ${{ github.event_name != 'pull_request' || steps.scope.outputs.scope_zig == 'true' }}
+      scope_osprey: ${{ github.event_name != 'pull_request' || steps.scope.outputs.scope_osprey == 'true' }}
+      scope_lean4: ${{ github.event_name != 'pull_request' || steps.scope.outputs.scope_lean4 == 'true' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: github.event_name == 'pull_request'
         with:
-          sparse-checkout: .github/actions
+          sparse-checkout: |
+            .github/actions
+            scripts/capi
       - id: gate
         if: github.event_name == 'pull_request'
         uses: ./.github/actions/pr-gate
+      - id: scope
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          CHANGED: ${{ github.event.pull_request.changed_files }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          INCOMPLETE=""
+          if [ "$BASE_REF" != "$DEFAULT_BRANCH" ]; then
+            if gh api "repos/$GITHUB_REPOSITORY/compare/$DEFAULT_BRANCH...$HEAD_SHA" > "$RUNNER_TEMP/compare.json"; then
+              jq -r '.files[] | .filename, (.previous_filename // empty)' "$RUNNER_TEMP/compare.json" > "$RUNNER_TEMP/files.txt"
+              if [ "$(jq '.files | length' "$RUNNER_TEMP/compare.json")" -ge 300 ]; then
+                INCOMPLETE="--incomplete"
+              fi
+            else
+              INCOMPLETE="--incomplete"
+            fi
+          else
+            gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
+              -q '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/files.txt"
+            if [ "${CHANGED:-0}" -ge 3000 ]; then INCOMPLETE="--incomplete"; fi
+          fi
+          touch "$RUNNER_TEMP/files.txt"
+          # shellcheck disable=SC2086
+          python3 scripts/capi/capi_changed_areas.py \
+            --event "$GITHUB_EVENT_NAME" \
+            --files "$RUNNER_TEMP/files.txt" $INCOMPLETE \
+            --output "$GITHUB_OUTPUT" \
+            --summary "$GITHUB_STEP_SUMMARY"
 
   # The quality guard of the ABI (#2109, docs/c-abi.md, section 20), without a build: the header
   # against main's (a removal or a change raises FERRO_ABI_VERSION by one, additions keep it), the
@@ -161,6 +212,7 @@ jobs:
           python3 scripts/generate_python_bindings.py --check
           python3 scripts/generate_swift_bindings.py --check
           python3 scripts/generate_zig_bindings.py --check
+          python3 scripts/generate_lean4_bindings.py --check
       - name: C ABI reference documentation check and site corpus (#2106)
         run: |
           mkdir -p "$RUNNER_TEMP/capi-reference-docs"
@@ -204,7 +256,7 @@ jobs:
   # workflow asks for one macOS runner.
   abi:
     needs: gate
-    if: needs.gate.outputs.run == 'true'
+    if: needs.gate.outputs.run == 'true' && needs.gate.outputs.run_abi == 'true'
     name: ABI tests (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 65
@@ -227,43 +279,57 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             libfontconfig1-dev libfreetype6-dev pkg-config
       - name: Clippy on ferroui-capi (areas, no desktop)
+        if: needs.gate.outputs.scope_all == 'true'
         run: cargo clippy --locked -p ferroui-capi --no-default-features --features type-tables,areas --all-targets --no-deps -- -D warnings
       - name: Rust tests of the ABI and the header check
+        if: needs.gate.outputs.scope_all == 'true'
         run: cargo test --locked -p ferroui-capi --no-default-features --features areas --lib
       # The function table is the one of the header, its entries append-only (docs/c-abi.md, section 28).
       - name: The function table
+        if: needs.gate.outputs.scope_all == 'true'
         run: python3 scripts/capi/generate_api_table.py --check
       # The generated areas (docs/c-abi-generator.md, section 7): a test of every generated
       # function, the mapping of each shape on a UI thread, and the headers of the areas.
       - name: Tests of the generated C ABI
+        if: needs.gate.outputs.scope_all == 'true'
         run: |
           cargo test --locked -p ferroui-capi-base -p ferroui-capi-controls
           cargo test --locked -p ferroui-capi-controls-extra --features all-controls-with-ribbon
           cargo test --locked -p ferroui-capi-frameworks --features all-frameworks
           cargo test --locked -p ferroui-capi-platform --features all-platform
       - name: C tests of the ABI
+        if: needs.gate.outputs.scope_all == 'true'
         run: make -C samples/CApi test CARGO_FLAGS="--no-default-features --features type-tables,areas"
       - name: Tests of the C++ bindings
+        if: needs.gate.outputs.scope_cpp == 'true'
         run: make -C samples/CApi test-cpp CARGO_FLAGS="--no-default-features --features type-tables,areas"
       # Markup through the ABI (#1490): the library with the run-time XAML loader.
       - name: Rust tests of markup through the ABI
+        if: needs.gate.outputs.scope_all == 'true'
         run: cargo test --locked -p ferroui-capi --no-default-features --features type-tables,markup,values,api-table,lifetimes,assets,host-frames,compiled-markup --lib markup
       # The Python bindings (#1490): ctypes, nothing to install; with the markup library.
       - name: Tests of the Python bindings
+        if: needs.gate.outputs.scope_python == 'true'
         env:
           FERROUI_MARKUP: 1
         run: make -C samples/CApi test-python CARGO_FLAGS="--no-default-features --features type-tables,markup,areas"
       # The Swift bindings (#1490): the toolchain of the runner image.
       - name: Tests of the Swift bindings
+        if: needs.gate.outputs.scope_swift == 'true'
         env:
           FERROUI_MARKUP: 1
         run: make -C samples/CApi test-swift CARGO_FLAGS="--no-default-features --features type-tables,markup,areas"
       # The C# bindings under .NET 10 Trimmed Composite ReadyToRun and NativeAOT (#2234):
       # reuses the already-built headless libferroui_capi.so without a desktop display.
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: needs.gate.outputs.scope_csharp == 'true'
         with:
           dotnet-version: '10.0.x'
+      - name: Build headless C ABI library for C# tests
+        if: needs.gate.outputs.scope_csharp == 'true' && needs.gate.outputs.scope_python != 'true' && needs.gate.outputs.scope_swift != 'true'
+        run: make -C samples/CApi library CARGO_FLAGS="--no-default-features --features type-tables,markup,areas"
       - name: C# binding_test under .NET 10 Trimmed Composite ReadyToRun
+        if: needs.gate.outputs.scope_csharp == 'true'
         env:
           FERROUI_LIBRARY: ${{ github.workspace }}/target/debug/libferroui_capi.so
           FERROUI_MARKUP: 1
@@ -279,6 +345,7 @@ jobs:
           "$RUNNER_TEMP/csharp-r2r/binding_test"
           rm -rf "$RUNNER_TEMP/csharp-r2r"
       - name: C# hosted_sample (core-only abi=[]) under .NET 10 Trimmed Composite ReadyToRun
+        if: needs.gate.outputs.scope_csharp == 'true'
         env:
           FERROUI_LIBRARY: ${{ github.workspace }}/target/debug/libferroui_capi.so
         run: |
@@ -292,6 +359,7 @@ jobs:
           "$RUNNER_TEMP/csharp-hosted-r2r/hosted_sample"
           rm -rf "$RUNNER_TEMP/csharp-hosted-r2r"
       - name: C# binding_test under .NET 10 NativeAOT
+        if: needs.gate.outputs.scope_csharp == 'true'
         env:
           FERROUI_LIBRARY: ${{ github.workspace }}/target/debug/libferroui_capi.so
           FERROUI_MARKUP: 1
@@ -311,16 +379,26 @@ jobs:
       # FERRO_NOT_SUPPORTED naming ferroui.json for absent symbols.
       - name: Trimmed-library binding tests (C++, Python, Swift, C#)
         run: |
-          make -C samples/CApi test-trimmed-cpp CARGO_FLAGS="--no-default-features --features type-tables"
-          make -C samples/CApi test-trimmed-python CARGO_FLAGS="--no-default-features --features type-tables"
-          make -C samples/CApi test-trimmed-swift CARGO_FLAGS="--no-default-features --features type-tables"
-          make -C samples/CApi test-trimmed-csharp CARGO_FLAGS="--no-default-features --features type-tables" DOTNET_FLAGS="-p:FerroTargetFramework=net10.0 -p:NuGetAudit=false"
+          if [ "${{ needs.gate.outputs.scope_cpp }}" = "true" ]; then
+            make -C samples/CApi test-trimmed-cpp CARGO_FLAGS="--no-default-features --features type-tables"
+          fi
+          if [ "${{ needs.gate.outputs.scope_python }}" = "true" ]; then
+            make -C samples/CApi test-trimmed-python CARGO_FLAGS="--no-default-features --features type-tables"
+          fi
+          if [ "${{ needs.gate.outputs.scope_swift }}" = "true" ]; then
+            make -C samples/CApi test-trimmed-swift CARGO_FLAGS="--no-default-features --features type-tables"
+          fi
+          if [ "${{ needs.gate.outputs.scope_csharp }}" = "true" ]; then
+            make -C samples/CApi test-trimmed-csharp CARGO_FLAGS="--no-default-features --features type-tables" DOTNET_FLAGS="-p:FerroTargetFramework=net10.0 -p:NuGetAudit=false"
+          fi
       # The cost of a call through the ABI against Rust (docs/c-abi.md, section 8): informative,
       # a shared runner is not a quiet machine.
       - name: Call overhead (informative)
+        if: needs.gate.outputs.scope_all == 'true'
         run: cargo bench --locked -p ferroui-capi --no-default-features --features areas --bench call_overhead
       # Generated functions against the hand-written calls of the same shape (#2108).
       - name: Generated against hand-written calls (informative)
+        if: needs.gate.outputs.scope_all == 'true'
         run: cargo bench --locked -p ferroui-capi-controls --bench generated_pairs
 
   # The C hello world on the desktop platform: the library with Skia, the sample compiled and
@@ -328,7 +406,7 @@ jobs:
   # Rust and C tests of the ABI and the Osprey samples.
   sample-macos:
     needs: gate
-    if: needs.gate.outputs.run == 'true'
+    if: needs.gate.outputs.run == 'true' && needs.gate.outputs.run_sample_macos == 'true'
     name: ABI tests and C hello world (macOS)
     runs-on: macos-15
     timeout-minutes: 90
@@ -345,29 +423,40 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
       - name: Clippy on ferroui-capi (all targets)
+        if: needs.gate.outputs.scope_all == 'true'
         run: cargo clippy --locked -p ferroui-capi --all-targets --no-deps -- -D warnings
       - name: Rust tests of the ABI with the desktop platform
+        if: needs.gate.outputs.scope_all == 'true'
         run: cargo test --locked -p ferroui-capi --lib
+      - name: Build the library for scoped macOS binding checks
+        if: needs.gate.outputs.scope_all != 'true'
+        run: make -C samples/CApi library
       - name: Build the hello world and the C tests
+        if: needs.gate.outputs.scope_all == 'true'
         run: make -C samples/CApi all
       - name: C tests of the ABI
+        if: needs.gate.outputs.scope_all == 'true'
         run: make -C samples/CApi test
       - name: PNG captures on the headless platform
+        if: needs.gate.outputs.scope_all == 'true'
         run: make -C samples/CApi test-capture
       # A shown window captured from the renderer that drew it on the GPU (section 37.11, #2257).
       - name: The capture of a shown window
+        if: needs.gate.outputs.scope_all == 'true'
         run: make -C samples/CApi test-capture-window
       # The headless API (docs/c-abi.md, section 37): the golden scenes compared exactly with
       # samples/CApi/goldens, which the macOS, Linux and Windows jobs all check, so the same scene
       # gives the same pixels on the three. A difference writes what rendered to the artefact.
       - name: The headless API and its golden scenes
+        if: needs.gate.outputs.scope_all == 'true'
         env:
           FERROUI_HEADLESS_OUT: ${{ runner.temp }}/headless-out
         run: cargo test --locked -p ferroui-capi --test headless
       - name: The golden scene from C, C++ and Python
+        if: needs.gate.outputs.scope_all == 'true'
         run: make -C samples/CApi test-headless
       - name: What the headless scenes rendered
-        if: failure()
+        if: failure() && needs.gate.outputs.scope_all == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: headless-macos
@@ -376,24 +465,28 @@ jobs:
             target/capi/headless
           if-no-files-found: ignore
       - name: The hello world for three seconds
+        if: needs.gate.outputs.scope_all == 'true'
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: make -C samples/CApi run
       # Compiled markup (docs/c-abi.md, section 31): the library of compiled.ferroui.json with
       # its documents compiled into it, and the sample for three seconds.
       - name: Compiled markup in the library of an application
+        if: needs.gate.outputs.scope_all == 'true'
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: make -C samples/CApi run-compiled
       # A bitmap painted in place through the shared-buffer pattern (docs/c-abi.md, section 32),
       # shown by an image and drawn by a control written in C, on the renderer of the platform.
       - name: The pixels sample for three seconds
+        if: needs.gate.outputs.scope_all == 'true'
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
           FERROUI_SAMPLE_SCRIPT: 1
         run: make -C samples/CApi run-pixels
       # Knobs written in C and drawn with gradients, paths, shadows and text layouts (section 33).
       - name: The knob sample for three seconds
+        if: needs.gate.outputs.scope_all == 'true'
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
           FERROUI_SAMPLE_SCRIPT: 1
@@ -502,6 +595,7 @@ jobs:
       # section 16): the library without the tables of types knows
       # the classes the samples register with their entries, and the theme has their units.
       - name: The samples with the library built by use
+        if: needs.gate.outputs.scope_all == 'true'
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
           FERROUI_SAMPLE_SCRIPT: 1
@@ -517,7 +611,7 @@ jobs:
   # check: the views are validated on a device and in a page.
   hosts:
     needs: gate
-    if: needs.gate.outputs.run == 'true'
+    if: needs.gate.outputs.run == 'true' && needs.gate.outputs.run_hosts == 'true'
     name: Host-driven mode (iOS build)
     runs-on: macos-15
     timeout-minutes: 90
@@ -540,7 +634,7 @@ jobs:
 
   hosts-browser:
     needs: gate
-    if: needs.gate.outputs.run == 'true'
+    if: needs.gate.outputs.run == 'true' && needs.gate.outputs.run_hosts_browser == 'true'
     name: Host-driven mode (browser build)
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -566,7 +660,7 @@ jobs:
 
   sample-linux:
     needs: gate
-    if: needs.gate.outputs.run == 'true'
+    if: needs.gate.outputs.run == 'true' && needs.gate.outputs.run_sample_linux == 'true'
     name: C hello world (Linux, X11 under Xvfb)
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -594,21 +688,39 @@ jobs:
             libgl1 libglx-mesa0 libegl1 libegl-mesa0 libgl1-mesa-dri \
             libfontconfig1-dev libfreetype6-dev fonts-dejavu-core pkg-config \
             libglib2.0-0 libgtk-3-0 libvulkan1 mesa-vulkan-drivers
+      - name: Build the library for scoped Linux binding checks
+        if: needs.gate.outputs.scope_all != 'true'
+        run: make -C samples/CApi library
       - name: Build the hello world
+        if: needs.gate.outputs.scope_all == 'true'
         run: make -C samples/CApi all
       # No display: the headless platform needs none (docs/c-abi.md, section 37).
       - name: PNG captures on the headless platform
+        if: needs.gate.outputs.scope_all == 'true'
         run: make -C samples/CApi test-capture
       # A shown window under Xvfb, captured from the renderer that drew it (section 37.11, #2257); the test
       # says it skipped where that renderer cannot read its frame back.
       - name: The capture of a shown window
+        if: needs.gate.outputs.scope_all == 'true'
         run: xvfb-run -a make -C samples/CApi test-capture-window
       - name: The headless API and its golden scenes
+        if: needs.gate.outputs.scope_all == 'true'
         env:
           FERROUI_HEADLESS_OUT: ${{ runner.temp }}/headless-out
         run: cargo test --locked -p ferroui-capi --test headless
       - name: The golden scene from C, C++ and Python
-        run: make -C samples/CApi test-headless
+        if: needs.gate.outputs.scope_all == 'true' || needs.gate.outputs.scope_cpp == 'true' || needs.gate.outputs.scope_python == 'true'
+        run: |
+          if [ "${{ needs.gate.outputs.scope_all }}" = "true" ]; then
+            make -C samples/CApi test-headless
+          else
+            if [ "${{ needs.gate.outputs.scope_cpp }}" = "true" ]; then
+              make -C samples/CApi test-headless-cpp
+            fi
+            if [ "${{ needs.gate.outputs.scope_python }}" = "true" ]; then
+              make -C samples/CApi test-headless-python
+            fi
+          fi
       - name: What the headless scenes rendered
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -619,68 +731,96 @@ jobs:
             target/capi/headless
           if-no-files-found: ignore
       - name: The hello world for three seconds
+        if: needs.gate.outputs.scope_all == 'true'
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: xvfb-run -a make -C samples/CApi run
       - name: The C++ hello world for three seconds
+        if: needs.gate.outputs.scope_cpp == 'true'
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: xvfb-run -a make -C samples/CApi run-cpp
       - name: The Python hello world for three seconds
+        if: needs.gate.outputs.scope_python == 'true'
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: xvfb-run -a make -C samples/CApi run-python
       - name: The Swift hello world for three seconds
+        if: needs.gate.outputs.scope_swift == 'true'
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: xvfb-run -a make -C samples/CApi run-swift
       # The Zig bindings (#1490): the toolchain is installed here, and this is their only check.
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        if: needs.gate.outputs.scope_zig == 'true'
         with:
           version: 0.16.0
       - name: Tests of the Zig bindings
+        if: needs.gate.outputs.scope_zig == 'true'
         run: make -C samples/CApi test-zig
       - name: The Zig hello world for three seconds
+        if: needs.gate.outputs.scope_zig == 'true'
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: xvfb-run -a make -C samples/CApi run-zig
       # The Go bindings (#636): the toolchain is installed here, and this is their only check.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: needs.gate.outputs.scope_go == 'true'
         with:
           go-version: '1.22'
           cache: false
       - name: Tests of the Go bindings
+        if: needs.gate.outputs.scope_go == 'true'
         run: make -C samples/CApi test-go
       - name: The Go hello world for three seconds
+        if: needs.gate.outputs.scope_go == 'true'
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: xvfb-run -a make -C samples/CApi run-go
       # The Dart bindings (#636): the SDK is installed here, and this is their only check.
       - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        if: needs.gate.outputs.scope_dart == 'true'
         with:
           sdk: '3.5.4'
       - name: Tests of the Dart bindings
+        if: needs.gate.outputs.scope_dart == 'true'
         run: make -C samples/CApi test-dart
       - name: The Dart hello world for three seconds
+        if: needs.gate.outputs.scope_dart == 'true'
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: xvfb-run -a make -C samples/CApi run-dart
       # The C# bindings (#636): the SDK is installed here, and this is their only check.
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: needs.gate.outputs.scope_csharp == 'true'
         with:
           dotnet-version: '8.0.x'
       - name: Tests of the C# bindings
+        if: needs.gate.outputs.scope_csharp == 'true'
         run: xvfb-run -a make -C samples/CApi test-csharp
       - name: The C# hello world for three seconds
+        if: needs.gate.outputs.scope_csharp == 'true'
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: xvfb-run -a make -C samples/CApi run-csharp
+      - name: Trimmed-library binding tests (Zig, Go, Dart)
+        if: needs.gate.outputs.scope_all != 'true' && (needs.gate.outputs.scope_zig == 'true' || needs.gate.outputs.scope_go == 'true' || needs.gate.outputs.scope_dart == 'true')
+        run: |
+          if [ "${{ needs.gate.outputs.scope_zig }}" = "true" ]; then
+            make -C samples/CApi test-trimmed-zig CARGO_FLAGS="--no-default-features --features type-tables"
+          fi
+          if [ "${{ needs.gate.outputs.scope_go }}" = "true" ]; then
+            make -C samples/CApi test-trimmed-go CARGO_FLAGS="--no-default-features --features type-tables"
+          fi
+          if [ "${{ needs.gate.outputs.scope_dart }}" = "true" ]; then
+            make -C samples/CApi test-trimmed-dart CARGO_FLAGS="--no-default-features --features type-tables"
+          fi
 
   # The golden scenes of the headless API on Windows (docs/c-abi.md, section 37): the third system of
   # the proof that a scene renders to the same pixels everywhere (macOS and Linux run them above).
   headless-windows:
     needs: gate
-    if: needs.gate.outputs.run == 'true'
+    if: needs.gate.outputs.run == 'true' && needs.gate.outputs.run_headless_windows == 'true'
     name: Headless golden scenes (Windows)
     runs-on: windows-latest
     timeout-minutes: 90
