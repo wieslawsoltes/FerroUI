@@ -1,5 +1,5 @@
 use super::{StyleActivator, StyleActivatorBase};
-use crate::controls::{Classes, IClassesChangedListener};
+use crate::controls::{ClassChange, Classes, IClassesChangedListener};
 use crate::styling::engine::{self, Mask};
 use crate::{StyledElement, WeakRef};
 use std::cell::Cell;
@@ -34,6 +34,11 @@ impl ClassMatch {
             }
         }
         StyleClassActivator::are_classes_matching(&classes.snapshot(), &self.names)
+    }
+
+    /// Whether `name` is one of the names.
+    pub(crate) fn names_class(&self, name: &str) -> bool {
+        self.names.iter().any(|known| known == name)
     }
 
     fn want(&self) -> Mask {
@@ -96,7 +101,11 @@ impl StyleClassActivator {
 }
 
 impl IClassesChangedListener for StyleClassActivator {
-    fn changed(&self) {
+    fn changed(&self, change: &ClassChange<'_>) {
+        // Whether the classes match counts only the names of the match: a change of another class leaves it.
+        if change.name().is_some_and(|name| !self.match_.names_class(name)) {
+            return;
+        }
         self.reevaluate_is_active();
     }
 }

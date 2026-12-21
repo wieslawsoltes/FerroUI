@@ -14,6 +14,9 @@
     the expression of the original would, and a change of the resources forgets where the resource was found.
   * Animations of rules (`property_store/style_part.rs`, `tell_animations`): a trigger is told only where the rule turned
     since it was told last, so every turn is told once.
+  * Changes of one class (`controls/classes.rs`, `ClassChange`): an activator of classes, and one of classes above, whose
+    names do not have the class keeps its answer; a part whose rules do not ask for the class of its templated parent
+    and have none open keeps its state. Neither looks.
 -/
 
 namespace FerroLean.Src.FerroUIBase.StyleTurns
@@ -175,5 +178,30 @@ theorem a_trigger_is_told_only_a_turn (last : Option Bool) (on : Bool) :
 theorem a_trigger_is_told_the_state (last : Option Bool) (on told : Bool) (h : tell last on = some told) : told = on := by
   unfold tell at h
   split at h <;> simp_all
+
+/-! ## Changes of one class -/
+
+/-- `StyleClassActivator::are_classes_matching`: the classes of the element that are among the names, counted, are at
+least as many as the names (the original counts, so a name twice wants the class twice). -/
+def classesMatch (classes names : List String) : Bool :=
+  decide (names.length ≤ (classes.filter (fun c => decide (c ∈ names))).length)
+
+/-- A class that is not one of the names, added anywhere or taken away, leaves the answer: the activator need not look
+(`ClassMatch::names_class`). -/
+theorem a_class_not_named_leaves_the_match (before after names : List String) (c : String) (h : c ∉ names) :
+    classesMatch (before ++ c :: after) names = classesMatch (before ++ after) names := by
+  simp [classesMatch, List.filter_append, h]
+
+/-- The key of a part's state has the classes of its templated parent that its rules ask for (`asked`). A class whose bit
+they do not ask for, added or taken away, leaves the key, so the state (`ignores_parent_class`). -/
+theorem a_class_the_rules_do_not_ask_leaves_the_key (mask bit asked : BitVec 128) (h : bit &&& asked = 0#128) :
+    (mask ||| bit) &&& asked = mask &&& asked ∧ (mask &&& ~~~bit) &&& asked = mask &&& asked := by
+  constructor
+  · rw [BitVec.and_or_distrib_right, h, BitVec.or_zero]
+  · ext i hi
+    have hb := congrArg (fun v => v.getLsbD i) h
+    simp at hb
+    simp only [BitVec.getElem_and, BitVec.getElem_not]
+    by_cases ha : asked[i] <;> by_cases hm : mask[i] <;> simp_all
 
 end FerroLean.Src.FerroUIBase.StyleTurns

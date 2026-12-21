@@ -44,15 +44,49 @@ struct ClassesData {
 /// performant manner than subscribing to the collection changed event: the
 /// listener is the object that listens, with no closure between the two.
 pub(crate) trait IClassesChangedListener {
-    /// Notifies the listener that the classes changed.
-    fn changed(&self);
+    /// Notifies the listener that the classes changed: `change` says which, where one class was added or removed.
+    fn changed(&self, change: &ClassChange<'_>);
+}
+
+/// What changed of the classes: one class that was added or removed, or any classes. A listener whose answer depends
+/// only on other classes can not change by it.
+pub(crate) struct ClassChange<'a> {
+    name: Option<&'a str>,
+    /// The bit of the class ([`engine::bit`]), 0 where it has none, once it was asked for.
+    bit: Cell<Option<Mask>>,
+}
+
+impl<'a> ClassChange<'a> {
+    /// Any classes changed, in any number.
+    pub(crate) fn any() -> Self {
+        Self { name: None, bit: Cell::new(None) }
+    }
+
+    fn one(name: &'a str, bit: Option<Mask>) -> Self {
+        Self { name: Some(name), bit: Cell::new(bit) }
+    }
+
+    /// The class that changed, `None` where any did.
+    pub(crate) fn name(&self) -> Option<&'a str> {
+        self.name
+    }
+
+    /// The bit of the class that changed, 0 where it has none; `None` where any did.
+    pub(crate) fn bit(&self) -> Option<Mask> {
+        let name = self.name?;
+        Some(self.bit.get().unwrap_or_else(|| {
+            let bit = engine::class_number(name).map_or(0, engine::bit);
+            self.bit.set(Some(bit));
+            bit
+        }))
+    }
 }
 
 /// A listener that is a routine ([`Classes::add_listener`]).
 struct RoutineListener(Rc<dyn Fn()>);
 
 impl IClassesChangedListener for RoutineListener {
-    fn changed(&self) {
+    fn changed(&self, _: &ClassChange<'_>) {
         (self.0)()
     }
 }
@@ -322,19 +356,21 @@ impl Classes {
         let (mask, epoch, is_twice) = self.0.mask.get();
         let asked = self.0.asked.get();
         if asked == 0 || epoch != engine::names_epoch() || is_twice {
-            return self.notify_changed();
+            return self.notify_changed_with(&ClassChange::one(name, None));
         }
-        if let Some(class) = engine::class_number(name) {
-            let bit = engine::bit(class);
+        let class = engine::class_number(name);
+        let bit = class.map_or(0, engine::bit);
+        let change = ClassChange::one(name, Some(bit));
+        if class.is_some() {
             if bit == 0 {
-                return self.notify_changed();
+                return self.notify_changed_with(&change);
             }
             self.0.mask.set((if is_there { mask | bit } else { mask & !bit }, epoch, false));
             if bit & asked != 0 {
                 self.notify_styles();
             }
         }
-        self.notify_listeners();
+        self.notify_listeners(&change);
     }
 
     fn notify_styles(&self) {
@@ -344,6 +380,10 @@ impl Classes {
     }
 
     fn notify_changed(&self) {
+        self.notify_changed_with(&ClassChange::any());
+    }
+
+    fn notify_changed_with(&self, change: &ClassChange<'_>) {
         let (before, epoch, was_exact) = self.0.mask.replace((0, 0, false));
         let asked = self.0.asked.get();
         if asked != 0 {
@@ -352,16 +392,16 @@ impl Classes {
                 self.notify_styles();
             }
         }
-        self.notify_listeners();
+        self.notify_listeners(change);
     }
 
     #[inline]
-    fn notify_listeners(&self) {
+    fn notify_listeners(&self, change: &ClassChange<'_>) {
         if self.0.listeners.is_empty() {
             return;
         }
         for (_, listener) in self.0.listeners.snapshot().iter() {
-            listener.changed();
+            listener.changed(change);
         }
     }
 
@@ -477,7 +517,7 @@ mod tests {
         }
 
         impl IClassesChangedListener for Listener {
-            fn changed(&self) {
+            fn changed(&self, _: &ClassChange<'_>) {
                 self.heard.borrow_mut().push(self.name);
             }
         }

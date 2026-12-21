@@ -25,7 +25,7 @@ mod resources_changed_event_args;
 mod theme_resource_key;
 
 pub use child_name_scope::ChildNameScope;
-pub(crate) use classes::IClassesChangedListener;
+pub(crate) use classes::{ClassChange, IClassesChangedListener};
 pub use classes::{Classes, IPseudoClasses};
 pub use i_deferred_content::{DeferredContentFailed, DeferredResourceGroup, IDeferredContent, IDeferredResourceGroup};
 pub use i_name_scope::{INameScope, NameScopeError, NameScopeRef, NameScopeValueError};

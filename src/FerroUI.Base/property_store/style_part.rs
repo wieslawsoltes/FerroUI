@@ -10,7 +10,7 @@
 //! those before and the old value of those after (`Going`).
 
 use super::*;
-use crate::controls::{Classes, IClassesChangedListener};
+use crate::controls::{ClassChange, Classes, IClassesChangedListener};
 use crate::property_store::{BoxedBindingEntry, SetterBindingEntry, ValueFrameBase};
 use crate::styling::activators::{IStyleActivator, IStyleActivatorSink};
 use crate::styling::engine::{self, is_on, set_on, Activated, Edge, EntryKind, On, Place, StateRef, StyleSet, StyleState, Winner};
@@ -72,7 +72,7 @@ struct RuleTurned {
 impl IStyleActivatorSink for RuleTurned {
     fn on_next(&self, _value: bool) {
         if let Some(element) = self.element.upgrade() {
-            element.values().style_changed(&element, Some(self.rule.as_ptr()));
+            element.values().style_changed(&element, Some(self.rule.as_ptr()), None);
         }
     }
 }
@@ -117,9 +117,9 @@ pub(super) struct ParentClasses {
 }
 
 impl IClassesChangedListener for ParentClasses {
-    fn changed(&self) {
+    fn changed(&self, change: &ClassChange<'_>) {
         if let Some(element) = self.element.upgrade() {
-            element.values().style_classes_changed(&element);
+            element.values().style_changed(&element, None, Some(change));
         }
     }
 }
@@ -707,16 +707,24 @@ impl ValueStore {
 
     /// The classes of the element or of its templated parent changed.
     pub(crate) fn style_classes_changed(&self, owner: &FerroObject) {
-        self.style_changed(owner, None);
+        self.style_changed(owner, None, None);
     }
 
     /// What turns the rules of the element changed. `only`: the rule whose activator said so. On the way to another
-    /// state no other one reacts to that.
-    fn style_changed(&self, owner: &FerroObject, only: Option<*const engine::Rule>) {
+    /// state no other one reacts to that. `parent`: a change of the classes of the templated parent.
+    fn style_changed(&self, owner: &FerroObject, only: Option<*const engine::Rule>, parent: Option<&ClassChange<'_>>) {
         let Some(state) = self.rare.state() else { return };
         if self.styling_count() > 0 {
             self.set_flag(FLAG_REEVALUATION_PENDING, true);
             return;
+        }
+        // A class of the templated parent whose bit the rules do not ask for, where none is open (an activator is read
+        // anew with the state), leaves the state; on the way to another state it is taken in all the same.
+        if let Some(change) = parent {
+            let set = state.set();
+            if set.open.is_empty() && !self.flag(FLAG_STYLE_GOING) && change.bit().is_some_and(|bit| bit != 0 && set.parent & bit == 0) {
+                return;
+            }
         }
         let next = engine::state(&state.set_rc(), owner, self.parent_classes().as_ref(), self.open_rules(state.set()));
         if self.flag(FLAG_STYLE_GOING) {

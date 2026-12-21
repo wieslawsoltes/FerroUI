@@ -5,7 +5,7 @@
 //! element above listens to its classes once for all the activators below it: when they change, it tells them in the
 //! order they began to listen, the order the activators of the original are told in.
 
-use crate::controls::IClassesChangedListener;
+use crate::controls::{ClassChange, IClassesChangedListener};
 use crate::styling::activators::{ClassMatch, IStyleActivator, StyleActivator, StyleActivatorBase};
 use crate::styling::{ChildSelector, DescendantSelector, Selector, TypeNameAndClassSelector};
 use crate::{StyledElement, WeakRef};
@@ -67,6 +67,11 @@ impl AboveTest {
     /// Whether an element above can match, whatever its classes are.
     fn can_match(&self, element: &StyledElement) -> bool {
         self.above.iter().all(|(node, _)| part(node).is_some_and(|part| part.match_fixed(element).is_ok()))
+    }
+
+    /// Whether the test of an element above asks for the class `name`.
+    fn names_class(&self, name: &str) -> bool {
+        self.above.iter().any(|(_, wanted)| wanted.names_class(name))
     }
 
     /// Whether an element above matches with the classes it has.
@@ -232,8 +237,10 @@ impl Listening {
 }
 
 impl IClassesChangedListener for Listening {
-    fn changed(&self) {
-        let below: SmallVec<[Rc<AboveActivator>; 8]> = self.below.borrow().iter().filter_map(Weak::upgrade).collect();
+    fn changed(&self, change: &ClassChange<'_>) {
+        // An activator whose test does not ask for the class that changed keeps its answer.
+        let asks = |activator: &Rc<AboveActivator>| change.name().is_none_or(|name| activator.test.names_class(name));
+        let below: SmallVec<[Rc<AboveActivator>; 8]> = self.below.borrow().iter().filter_map(Weak::upgrade).filter(asks).collect();
         for activator in below {
             if activator.base.is_subscribed() {
                 activator.reevaluate_is_active();
