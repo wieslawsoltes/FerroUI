@@ -1,9 +1,7 @@
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="using:System"
-                    xmlns:platform="using:FerroUI.Platform"
-                    xmlns:core="using:FerroDock.Model.Core"
-                    xmlns:controls="using:FerroDock.Ferro.Controls">
+                    xmlns:core="using:FerroDock.Model.Core">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
       <!-- Token-first brushes -->
@@ -173,7 +171,7 @@
   <StaticResource x:Key="DockDocumentContentBorderBrush" ResourceKey="DockBorderSubtleBrush" />
   <Thickness x:Key="DockDocumentContentBorderThickness">0</Thickness>
   <ItemsPanelTemplate x:Key="DockDocumentTabStripHorizontalItemsPanel">
-    <controls:DelayedUniformTabPanel ClipToBounds="False"
+    <DelayedUniformTabPanel ClipToBounds="False"
                                      MaxTabWidth="220"
                                      MinTabWidth="28"
                                      ItemSpacing="-6"

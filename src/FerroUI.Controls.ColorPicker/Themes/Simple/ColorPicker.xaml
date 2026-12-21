@@ -1,7 +1,5 @@
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:controls="using:FerroUI.Controls"
-                    xmlns:primitives="using:FerroUI.Controls.Primitives"
                     x:ClassModifier="internal">
   
   <PlacementMode x:Key="ColorPickerFlyoutPlacement">Top</PlacementMode>
@@ -34,7 +32,7 @@
       </Template>
     </Setter>
     <Setter Property="Palette">
-      <controls:FluentColorPalette />
+      <FluentColorPalette />
     </Setter>
     <Setter Property="Template">
       <ControlTemplate TargetType="{x:Type ColorPicker}">
@@ -124,7 +122,7 @@
                         <ColumnDefinition Width="Auto"
                                           MinWidth="32" />
                       </Grid.ColumnDefinitions>
-                      <primitives:ColorSlider x:Name="ColorSpectrumThirdComponentSlider"
+                      <ColorSlider x:Name="ColorSpectrumThirdComponentSlider"
                                               AutomationProperties.Name="Third Component"
                                               Grid.Column="0"
                                               IsAlphaVisible="False"
@@ -137,7 +135,7 @@
                                               VerticalAlignment="Stretch"
                                               Margin="0,0,12,0"
                                               IsVisible="{TemplateBinding IsColorSpectrumSliderVisible}" />
-                      <primitives:ColorSpectrum x:Name="ColorSpectrum"
+                      <ColorSpectrum x:Name="ColorSpectrum"
                                                 Grid.Column="1"
                                                 Components="{TemplateBinding ColorSpectrumComponents}"
                                                 HsvColor="{Binding HsvColor, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
@@ -150,7 +148,7 @@
                                                 Shape="{TemplateBinding ColorSpectrumShape}"
                                                 HorizontalAlignment="Stretch"
                                                 VerticalAlignment="Stretch" />
-                      <primitives:ColorSlider x:Name="ColorSpectrumAlphaSlider"
+                      <ColorSlider x:Name="ColorSpectrumAlphaSlider"
                                               AutomationProperties.Name="Alpha Component"
                                               Grid.Column="2"
                                               Orientation="Vertical"
@@ -161,13 +159,13 @@
                                               VerticalAlignment="Stretch"
                                               Margin="12,0,0,0"
                                               IsEnabled="{TemplateBinding IsAlphaEnabled}">
-                        <primitives:ColorSlider.IsVisible>
+                        <ColorSlider.IsVisible>
                           <MultiBinding Converter="{x:Static BoolConverters.And}">
                             <Binding RelativeSource="{RelativeSource TemplatedParent}"
                                      Path="IsAlphaVisible" />
                           </MultiBinding>
-                        </primitives:ColorSlider.IsVisible>
-                      </primitives:ColorSlider>
+                        </ColorSlider.IsVisible>
+                      </ColorSlider>
                     </Grid>
                   </TabItem>
                   <!-- Palette Tab -->
@@ -240,7 +238,7 @@
                                        CornerRadius="0,0,0,0"
                                        BorderThickness="1,1,0,1"
                                        Height="{Binding ElementName=PART_HexTextBox, Path=Bounds.Height}"
-                                       IsChecked="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static controls:ColorModel.Rgba}, Mode=TwoWay}" />
+                                       IsChecked="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static ColorModel.Rgba}, Mode=TwoWay}" />
                           <RadioButton x:Name="HsvRadioButton"
                                        Theme="{StaticResource ColorViewColorModelRadioButtonTheme}"
                                        Grid.Column="1"
@@ -248,7 +246,7 @@
                                        CornerRadius="0,0,0,0"
                                        BorderThickness="0,1,1,1"
                                        Height="{Binding ElementName=PART_HexTextBox, Path=Bounds.Height}"
-                                       IsChecked="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static controls:ColorModel.Hsva}, Mode=TwoWay}" />
+                                       IsChecked="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static ColorModel.Hsva}, Mode=TwoWay}" />
                         </Grid>
                         <Grid x:Name="HexInputGrid"
                               Grid.Column="2"
@@ -299,11 +297,11 @@
                           <TextBlock Foreground="{DynamicResource ThemeForegroundBrush}"
                                      FontWeight="SemiBold"
                                      Text="R"
-                                     IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static controls:ColorModel.Rgba}, Mode=OneWay}" />
+                                     IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static ColorModel.Rgba}, Mode=OneWay}" />
                           <TextBlock Foreground="{DynamicResource ThemeForegroundBrush}"
                                      FontWeight="SemiBold"
                                      Text="H"
-                                     IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static controls:ColorModel.Hsva}, Mode=OneWay}" />
+                                     IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static ColorModel.Hsva}, Mode=OneWay}" />
                         </Panel>
                       </Border>
                       <NumericUpDown x:Name="Component1NumericUpDown"
@@ -321,7 +319,7 @@
                                      Maximum="{Binding Maximum, ElementName=Component1Slider}"
                                      Value="{Binding Value, ElementName=Component1Slider}"
                                      IsVisible="{TemplateBinding IsComponentTextInputVisible}" />
-                      <primitives:ColorSlider x:Name="Component1Slider"
+                      <ColorSlider x:Name="Component1Slider"
                                               Grid.Column="2"
                                               Grid.Row="2"
                                               Orientation="Horizontal"
@@ -350,11 +348,11 @@
                           <TextBlock Foreground="{DynamicResource ThemeForegroundBrush}"
                                      FontWeight="SemiBold"
                                      Text="G"
-                                     IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static controls:ColorModel.Rgba}, Mode=OneWay}" />
+                                     IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static ColorModel.Rgba}, Mode=OneWay}" />
                           <TextBlock Foreground="{DynamicResource ThemeForegroundBrush}"
                                      FontWeight="SemiBold"
                                      Text="S"
-                                     IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static controls:ColorModel.Hsva}, Mode=OneWay}" />
+                                     IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static ColorModel.Hsva}, Mode=OneWay}" />
                         </Panel>
                       </Border>
                       <NumericUpDown x:Name="Component2NumericUpDown"
@@ -372,7 +370,7 @@
                                      Maximum="{Binding Maximum, ElementName=Component2Slider}"
                                      Value="{Binding Value, ElementName=Component2Slider}"
                                      IsVisible="{TemplateBinding IsComponentTextInputVisible}" />
-                      <primitives:ColorSlider x:Name="Component2Slider"
+                      <ColorSlider x:Name="Component2Slider"
                                               Grid.Column="2"
                                               Grid.Row="3"
                                               Orientation="Horizontal"
@@ -401,11 +399,11 @@
                           <TextBlock Foreground="{DynamicResource ThemeForegroundBrush}"
                                      FontWeight="SemiBold"
                                      Text="B"
-                                     IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static controls:ColorModel.Rgba}, Mode=OneWay}" />
+                                     IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static ColorModel.Rgba}, Mode=OneWay}" />
                           <TextBlock Foreground="{DynamicResource ThemeForegroundBrush}"
                                      FontWeight="SemiBold"
                                      Text="V"
-                                     IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static controls:ColorModel.Hsva}, Mode=OneWay}" />
+                                     IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static ColorModel.Hsva}, Mode=OneWay}" />
                         </Panel>
                       </Border>
                       <NumericUpDown x:Name="Component3NumericUpDown"
@@ -423,7 +421,7 @@
                                      Maximum="{Binding Maximum, ElementName=Component3Slider}"
                                      Value="{Binding Value, ElementName=Component3Slider}"
                                      IsVisible="{TemplateBinding IsComponentTextInputVisible}" />
-                      <primitives:ColorSlider x:Name="Component3Slider"
+                      <ColorSlider x:Name="Component3Slider"
                                               Grid.Column="2"
                                               Grid.Row="4"
                                               Orientation="Horizontal"
@@ -486,7 +484,7 @@
                           </MultiBinding>
                         </NumericUpDown.IsVisible>
                       </NumericUpDown>
-                      <primitives:ColorSlider x:Name="AlphaComponentSlider"
+                      <ColorSlider x:Name="AlphaComponentSlider"
                                               Grid.Column="2"
                                               Grid.Row="5"
                                               Orientation="Horizontal"
@@ -499,21 +497,21 @@
                                               HorizontalAlignment="Stretch"
                                               VerticalAlignment="Center"
                                               IsEnabled="{TemplateBinding IsAlphaEnabled}">
-                        <primitives:ColorSlider.IsVisible>
+                        <ColorSlider.IsVisible>
                           <MultiBinding Converter="{x:Static BoolConverters.And}">
                             <Binding RelativeSource="{RelativeSource TemplatedParent}"
                                      Path="IsAlphaVisible" />
                             <Binding RelativeSource="{RelativeSource TemplatedParent}"
                                      Path="IsComponentSliderVisible" />
                           </MultiBinding>
-                        </primitives:ColorSlider.IsVisible>
-                      </primitives:ColorSlider>
+                        </ColorSlider.IsVisible>
+                      </ColorSlider>
                     </Grid>
                   </TabItem>
                 </TabControl>
                 <!-- Previewer -->
                 <!-- Note that the drop shadow is allowed to extend past the control bounds -->
-                <primitives:ColorPreviewer Grid.Row="1"
+                <ColorPreviewer Grid.Row="1"
                                            HsvColor="{Binding HsvColor, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                            IsAccentColorsVisible="{TemplateBinding IsAccentColorsVisible}"
                                            Margin="12,0,12,12"
@@ -547,7 +545,7 @@
             <Grid x:Name="ColorSpectrumGrid"
                   ColumnDefinitions="*,Auto"
                   Margin="0,0,0,16">
-              <primitives:ColorSpectrum x:Name="ColorSpectrum"
+              <ColorSpectrum x:Name="ColorSpectrum"
                                         AutomationProperties.Name="Color picker"
                                         MinWidth="256"
                                         MinHeight="256"
@@ -587,7 +585,7 @@
               </Border>
             </Grid>
             <!-- The third component of the spectrum -->
-            <primitives:ColorSlider x:Name="PART_ThirdDimensionSlider"
+            <ColorSlider x:Name="PART_ThirdDimensionSlider"
                                     Grid.Row="1"
                                     Margin="0,0,0,6"
                                     Orientation="Horizontal"
@@ -598,7 +596,7 @@
                                     HsvColor="{Binding HsvColor, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                     IsVisible="{TemplateBinding IsColorSpectrumSliderVisible}" />
             <!-- Alpha: shown when alpha is enabled and visible and the alpha slider is visible -->
-            <primitives:ColorSlider x:Name="AlphaSlider"
+            <ColorSlider x:Name="AlphaSlider"
                                     Grid.Row="2"
                                     Margin="0,0,0,16"
                                     AutomationProperties.Name="Opacity"
@@ -607,7 +605,7 @@
                                     ColorComponent="Alpha"
                                     HsvColor="{Binding HsvColor, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                     IsEnabled="{TemplateBinding IsAlphaEnabled}">
-              <primitives:ColorSlider.IsVisible>
+              <ColorSlider.IsVisible>
                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                   <Binding RelativeSource="{RelativeSource TemplatedParent}"
                            Path="IsAlphaEnabled" />
@@ -616,8 +614,8 @@
                   <Binding RelativeSource="{RelativeSource TemplatedParent}"
                            Path="IsAlphaSliderVisible" />
                 </MultiBinding>
-              </primitives:ColorSlider.IsVisible>
-            </primitives:ColorSlider>
+              </ColorSlider.IsVisible>
+            </ColorSlider>
             <!-- More: shows and hides the text inputs (the label is set by the control) -->
             <ToggleButton x:Name="PART_MoreButton"
                           Grid.Row="3"
@@ -663,7 +661,7 @@
                              CornerRadius="0"
                              BorderThickness="1,1,0,1"
                              Height="32"
-                             IsChecked="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static controls:ColorModel.Rgba}, Mode=TwoWay}" />
+                             IsChecked="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static ColorModel.Rgba}, Mode=TwoWay}" />
                 <RadioButton x:Name="HsvRadioButton"
                              Theme="{StaticResource ColorViewColorModelRadioButtonTheme}"
                              Grid.Column="1"
@@ -671,7 +669,7 @@
                              CornerRadius="0"
                              BorderThickness="0,1,1,1"
                              Height="32"
-                             IsChecked="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static controls:ColorModel.Hsva}, Mode=TwoWay}" />
+                             IsChecked="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static ColorModel.Hsva}, Mode=TwoWay}" />
               </Grid>
               <Grid x:Name="HexInputGrid"
                     Grid.Column="2"
@@ -722,9 +720,9 @@
                        VerticalAlignment="Center"
                        IsVisible="{TemplateBinding IsComponentTextInputVisible}">
                   <TextBlock Text="Red"
-                             IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static controls:ColorModel.Rgba}, Mode=OneWay}" />
+                             IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static ColorModel.Rgba}, Mode=OneWay}" />
                   <TextBlock Text="Hue"
-                             IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static controls:ColorModel.Hsva}, Mode=OneWay}" />
+                             IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static ColorModel.Hsva}, Mode=OneWay}" />
                 </Panel>
                 <NumericUpDown x:Name="PART_Component2TextInput"
                                Grid.Row="1"
@@ -743,9 +741,9 @@
                        VerticalAlignment="Center"
                        IsVisible="{TemplateBinding IsComponentTextInputVisible}">
                   <TextBlock Text="Green"
-                             IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static controls:ColorModel.Rgba}, Mode=OneWay}" />
+                             IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static ColorModel.Rgba}, Mode=OneWay}" />
                   <TextBlock Text="Saturation"
-                             IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static controls:ColorModel.Hsva}, Mode=OneWay}" />
+                             IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static ColorModel.Hsva}, Mode=OneWay}" />
                 </Panel>
                 <NumericUpDown x:Name="PART_Component3TextInput"
                                Grid.Row="2"
@@ -764,9 +762,9 @@
                        VerticalAlignment="Center"
                        IsVisible="{TemplateBinding IsComponentTextInputVisible}">
                   <TextBlock Text="Blue"
-                             IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static controls:ColorModel.Rgba}, Mode=OneWay}" />
+                             IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static ColorModel.Rgba}, Mode=OneWay}" />
                   <TextBlock Text="Value"
-                             IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static controls:ColorModel.Hsva}, Mode=OneWay}" />
+                             IsVisible="{TemplateBinding ColorModel, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static ColorModel.Hsva}, Mode=OneWay}" />
                 </Panel>
                 <!-- Opacity in percent, as the alpha slider -->
                 <NumericUpDown x:Name="AlphaTextInput"
@@ -799,19 +797,19 @@
                            Text="Opacity"
                            IsVisible="{Binding IsVisible, ElementName=AlphaTextInput}" />
                 <!-- The component sliders the channel inputs edit; never shown -->
-                <primitives:ColorSlider x:Name="Component1Slider"
+                <ColorSlider x:Name="Component1Slider"
                                         IsVisible="False"
                                         IsRoundingEnabled="True"
                                         ColorComponent="Component1"
                                         ColorModel="{TemplateBinding ColorModel, Mode=OneWay}"
                                         HsvColor="{Binding HsvColor, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
-                <primitives:ColorSlider x:Name="Component2Slider"
+                <ColorSlider x:Name="Component2Slider"
                                         IsVisible="False"
                                         IsRoundingEnabled="True"
                                         ColorComponent="Component2"
                                         ColorModel="{TemplateBinding ColorModel, Mode=OneWay}"
                                         HsvColor="{Binding HsvColor, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
-                <primitives:ColorSlider x:Name="Component3Slider"
+                <ColorSlider x:Name="Component3Slider"
                                         IsVisible="False"
                                         IsRoundingEnabled="True"
                                         ColorComponent="Component3"
@@ -834,12 +832,12 @@
       <Setter Property="Grid.RowSpan" Value="5" />
       <Setter Property="Margin" Value="0,0,24,0" />
     </Style>
-    <Style Selector="^[DisplayMode=Inline][Orientation=Horizontal] /template/ primitives|ColorSlider#PART_ThirdDimensionSlider">
+    <Style Selector="^[DisplayMode=Inline][Orientation=Horizontal] /template/ ColorSlider#PART_ThirdDimensionSlider">
       <Setter Property="Grid.Column" Value="1" />
       <Setter Property="Grid.Row" Value="0" />
       <Setter Property="MinWidth" Value="264" />
     </Style>
-    <Style Selector="^[DisplayMode=Inline][Orientation=Horizontal] /template/ primitives|ColorSlider#AlphaSlider">
+    <Style Selector="^[DisplayMode=Inline][Orientation=Horizontal] /template/ ColorSlider#AlphaSlider">
       <Setter Property="Grid.Column" Value="1" />
       <Setter Property="Grid.Row" Value="1" />
       <Setter Property="MinWidth" Value="264" />
@@ -854,17 +852,17 @@
     </Style>
 
     <!--
-    <Style Selector="^ /template/ primitives|ColorSlider#ColorSpectrumThirdComponentSlider[ColorComponent=Component1]">
+    <Style Selector="^ /template/ ColorSlider#ColorSpectrumThirdComponentSlider[ColorComponent=Component1]">
       <Setter Property="IsPerceptive" Value="True" />
     </Style>
 
-    <Style Selector="^ /template/ primitives|ColorSlider#Component1Slider[ColorModel=Rgba]">
+    <Style Selector="^ /template/ ColorSlider#Component1Slider[ColorModel=Rgba]">
       <Setter Property="IsPerceptive" Value="False" />
     </Style>
-    <Style Selector="^ /template/ primitives|ColorSlider#Component2Slider[ColorModel=Rgba]">
+    <Style Selector="^ /template/ ColorSlider#Component2Slider[ColorModel=Rgba]">
       <Setter Property="IsPerceptive" Value="False" />
     </Style>
-    <Style Selector="^ /template/ primitives|ColorSlider#Component3Slider[ColorModel=Rgba]">
+    <Style Selector="^ /template/ ColorSlider#Component3Slider[ColorModel=Rgba]">
       <Setter Property="IsPerceptive" Value="False" />
     </Style>
     -->
