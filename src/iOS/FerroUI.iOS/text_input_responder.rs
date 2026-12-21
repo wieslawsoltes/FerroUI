@@ -678,6 +678,41 @@ mod uikit {
                 true
             }
 
+            #[unsafe(method(canPerformAction:withSender:))]
+            fn can_perform_action(&self, action: objc2::runtime::Sel, sender: Option<&objc2::runtime::AnyObject>) -> bool {
+                // The standard edit actions of the open text menu of the platform (#1795).
+                crate::ios_text_menu::responder_can_perform(
+                    // SAFETY: the method of the superclass this one overrides.
+                    || unsafe { msg_send![super(self), canPerformAction: action, withSender: sender] },
+                    action,
+                )
+            }
+
+            #[unsafe(method(cut:))]
+            fn text_menu_cut(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+                crate::ios_text_menu::perform(objc2::sel!(cut:));
+            }
+
+            #[unsafe(method(copy:))]
+            fn text_menu_copy(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+                crate::ios_text_menu::perform(objc2::sel!(copy:));
+            }
+
+            #[unsafe(method(paste:))]
+            fn text_menu_paste(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+                crate::ios_text_menu::perform(objc2::sel!(paste:));
+            }
+
+            #[unsafe(method(selectAll:))]
+            fn text_menu_select_all(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+                crate::ios_text_menu::perform(objc2::sel!(selectAll:));
+            }
+
+            #[unsafe(method(delete:))]
+            fn text_menu_delete(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+                crate::ios_text_menu::perform(objc2::sel!(delete:));
+            }
+
             #[unsafe(method(canBecomeFirstResponder))]
             fn can_become_first_responder(&self) -> bool {
                 true
