@@ -1,6 +1,5 @@
-<rxui:ReactiveUserControlBase xmlns="https://github.com/ferroui"
+<ReactiveUserControlBase xmlns="https://github.com/ferroui"
                               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                              xmlns:rxui="using:ReactiveUI.FerroUI"
                               xmlns:vm="using:ReactiveUIExample.ViewModels"
                               x:Class="ReactiveUIExample.Views.OverviewView"
                               x:DataType="vm:OverviewViewModel">
@@ -17,4 +16,4 @@
       </Border>
     </StackPanel>
   </ScrollViewer>
-</rxui:ReactiveUserControlBase>
+</ReactiveUserControlBase>

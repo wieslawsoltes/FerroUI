@@ -1,6 +1,5 @@
 <Window xmlns="https://github.com/ferroui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:dialogs="using:FerroUI.Dialogs"
         MaxWidth="430"
         MaxHeight="475"
         MinWidth="430"
@@ -8,7 +7,7 @@
         Title="About FerroUI"
         FontFamily="/Assets/Roboto-Light.ttf#Roboto"
         x:Class="FerroUI.Dialogs.AboutFerroDialog"
-        x:DataType="dialogs:AboutFerroDialog">
+        x:DataType="AboutFerroDialog">
 
   <Window.Styles>
     <Style>

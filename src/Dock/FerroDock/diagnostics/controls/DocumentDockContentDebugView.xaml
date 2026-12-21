@@ -1,8 +1,7 @@
 <UserControl xmlns="https://github.com/ferroui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:controls="clr-namespace:FerroDock.Model.Controls;assembly=FerroDock"
              x:Class="FerroDock.Ferro.Diagnostics.Controls.DocumentDockContentDebugView"
-             x:DataType="controls:IDocumentDockContent"
+             x:DataType="IDocumentDockContent"
              x:CompileBindings="True">
   <Grid RowDefinitions="Auto" ColumnDefinitions="Auto,*">
     <TextBlock Text="DocumentTemplate" Grid.Row="0" Grid.Column="0" />
