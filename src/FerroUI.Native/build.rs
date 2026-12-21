@@ -144,6 +144,16 @@ fn main() {
         if env::var_os("CARGO_FEATURE_ALERTS").is_some() {
             b.define("FRN_ALERTS", "1");
         }
+        // The content types of the password AutoFill and the contacts of the `autofill` feature
+        // (FrnView.mm).
+        if env::var_os("CARGO_FEATURE_AUTOFILL").is_some() {
+            b.define("FRN_AUTOFILL", "1");
+        }
+        // The passkeys of the `passkeys` feature (FrnPasskeys.mm and the IFrnPasskeys extension of
+        // the factory in main.mm).
+        if env::var_os("CARGO_FEATURE_PASSKEYS").is_some() {
+            b.define("FRN_PASSKEYS", "1");
+        }
         // The haptic feedback of the trackpad of the `haptics` feature (TopLevelImpl.mm).
         if env::var_os("CARGO_FEATURE_HAPTICS").is_some() {
             b.define("FRN_HAPTICS", "1");
