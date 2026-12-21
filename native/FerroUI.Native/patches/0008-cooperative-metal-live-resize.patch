@@ -93,7 +93,7 @@ index 9de002f49f..59aea73125 100644
  
      auto parent = _parent.tryGet();
 diff --git a/native/FerroUI.Native/src/OSX/metal.mm b/native/FerroUI.Native/src/OSX/metal.mm
-index 26817bdedd..c6af1a56c8 100644
+index 26817bdedd..37835966fa 100644
 --- a/native/FerroUI.Native/src/OSX/metal.mm
 +++ b/native/FerroUI.Native/src/OSX/metal.mm
 @@ -1,6 +1,7 @@
@@ -180,7 +180,7 @@ index 26817bdedd..c6af1a56c8 100644
  public:
      double PendingScaling = 1;
      FrnPixelSize PendingSize = {1,1};
-@@ -242,40 +242,147 @@ public:
+@@ -242,40 +242,140 @@ public:
          _device = device;
      }
  
@@ -208,20 +208,13 @@ index 26817bdedd..c6af1a56c8 100644
 +            _layer.presentsWithTransaction = YES;
 +            [CATransaction commit];
 +        } else {
-+            uint64_t gen = ++_transactionGeneration;
-+            ComPtr<FrnMetalRenderTarget> selfRef(this);
-+            // Defer clearing presentsWithTransaction until after the final live-resize
-+            // CATransaction commits on the main runloop.
-+            dispatch_async(dispatch_get_main_queue(), ^{
-+                if (selfRef->_transactionGeneration == gen) {
-+                    [CATransaction begin];
-+                    [CATransaction setDisableActions:YES];
-+                    selfRef->_layer.presentsWithTransaction = NO;
-+                    [CATransaction commit];
-+                    selfRef->_inLiveResize.store(false, std::memory_order_release);
-+                    selfRef->_pendingMainThreadTransaction.store(false, std::memory_order_release);
-+                }
-+            });
++            // A final AppKit paint can supersede this generation before the
++            // main queue turns. End live resize now so that paint can schedule
++            // its own completion. Keep background frames gated until then.
++            _pendingMainThreadTransaction.store(true, std::memory_order_release);
++            _inLiveResize.store(false, std::memory_order_release);
++            ++_transactionGeneration;
++            EndMainThreadTransaction();
 +        }
 +    }
 +
@@ -335,7 +328,7 @@ index 26817bdedd..c6af1a56c8 100644
  @implementation MetalRenderTarget
  {
      ComPtr<FrnMetalDevice> _device;
-@@ -293,6 +400,14 @@ public:
+@@ -293,6 +393,14 @@ public:
      CGColorSpaceRelease(colorSpace);
      _layer.opaque = false;
      _layer.device = _device->device;
@@ -350,7 +343,7 @@ index 26817bdedd..c6af1a56c8 100644
      _target.setNoAddRef(new FrnMetalRenderTarget(_layer, _device));
      return self;
  }
-@@ -304,9 +419,11 @@ public:
+@@ -304,9 +412,11 @@ public:
  }
  
  - (void)resize:(FrnPixelSize)size withScale:(float)scale {
