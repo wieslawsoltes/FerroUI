@@ -53,9 +53,13 @@ From the measurements of [performance-map.md](performance-map.md), taken before 
 
 ## Order of work
 
-1. **Values that are read stay in shared memory**: the selection of a list, inherited values, the variant
+1. **One property for a value that is an object.** A text, a brush or a template is kept twice: as the .NET
+   object in a slot, and as the value FerroUI works with in a property of its own. A binding that gives a
+   text writes the first, tells .NET, which writes the second with another call. By the profile of a text
+   binding the call back and the second write are about half of an update. The same way is taken by a
+   brush that is set and by one a style gives.
+2. **Values that are read stay in shared memory**: the selection of a list, inherited values, the variant
    of an element. A read is then no call, as a value of the element itself is none now.
-2. **Selecting an item and updating a binding**: the work inside FerroUI, split by a profile first.
 3. **Setting and clearing single values**: a clear and a set that is heard, without a call each.
 4. **Large windows**: the collector measured again with the present packages, then elements made in blocks.
 5. **Drawing**: runs of glyphs kept for the renderer instead of being replayed.
@@ -65,9 +69,10 @@ From the measurements of [performance-map.md](performance-map.md), taken before 
 | Step | Operation | Before | After | Factor |
 |---|---|---:|---:|---|
 | The selection is not read again after each selection: 5 calls instead of 14, 552 bytes instead of 1,000 | select an item of a list | 2,456 ns | 2,043 ns | 1.2x faster (0.22x of the official packages) |
+| A change of the selection carries its ranges, and makes lists of them when a handler asks: in FerroUI alone 7,742 instructions instead of 14,937 and 2 blocks of memory instead of 15 | select an item of a list | 2,043 ns | 1,795 ns | 1.1x faster (0.25x of the official packages) |
 
-What is left of selecting an item: about 800 to 1,000 ns are FerroUI's own, of which about 40% is memory,
-15 blocks for each selection; the rest is what is told to .NET and the events made of it.
+What is left of selecting an item is about 500 ns of FerroUI's own; the rest is what is told to .NET, the
+events made of it and their memory.
 
 Each step is measured with `compare` before and after; one that makes another operation slower does not
 go in. The handwritten C# goes in the same order, as its hottest parts are the calls named above.

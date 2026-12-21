@@ -1180,22 +1180,19 @@ impl SelectingItemsControl {
 
     /// Called when the selection changed event is raised on the selection
     /// model.
-    fn on_selection_model_selection_changed(&self, e: &dyn SelectionModelSelectionChangedEventArgs) {
+    fn on_selection_model_selection_changed(
+        &self,
+        e: &dyn SelectionModelSelectionChangedEventArgs,
+        visit_indexes: &dyn Fn(bool, &mut dyn FnMut(i32)),
+    ) {
         let mark = |index: i32, selected: bool| {
             if let Some(container) = self.container_from_index(index) {
                 self.mark_container_selected(&container, selected);
             }
         };
 
-        let selected_indexes = e.selected_indexes();
-        for i in 0..selected_indexes.count() {
-            mark(selected_indexes.get(i), true);
-        }
-
-        let deselected_indexes = e.deselected_indexes();
-        for i in 0..deselected_indexes.count() {
-            mark(deselected_indexes.get(i), false);
-        }
+        visit_indexes(true, &mut |index| mark(index, true));
+        visit_indexes(false, &mut |index| mark(index, false));
 
         if !self.state.is_selection_change_active.get() {
             self.update_selected_value_from_item();
@@ -1509,12 +1506,23 @@ impl SelectingItemsControl {
         self.state.selection_property_changed_token.set(token);
 
         let weak = self.to_ref().downgrade();
-        let subscription = model.selection_changed(Rc::new(move |e: &dyn SelectionModelSelectionChangedEventArgs| {
-            if let Some(this) = weak.upgrade() {
-                this.on_selection_model_selection_changed(e);
-            }
-        }));
-        *self.state.selection_changed_subscription.borrow_mut() = Some(Subscription::new(subscription));
+        // The own model gives its change as it has it, with no lists made of the indexes.
+        let subscription = match model.as_internal_selection_model() {
+            Some(own) => own.model().selection_changed(move |e| {
+                if let Some(this) = weak.upgrade() {
+                    this.on_selection_model_selection_changed(e, &|is_selected, mark| e.visit_indexes(is_selected, mark));
+                }
+            }),
+            None => Subscription::new(model.selection_changed(Rc::new(move |e: &dyn SelectionModelSelectionChangedEventArgs| {
+                if let Some(this) = weak.upgrade() {
+                    this.on_selection_model_selection_changed(e, &|is_selected, mark| {
+                        let indexes = if is_selected { e.selected_indexes() } else { e.deselected_indexes() };
+                        (0..indexes.count()).for_each(|place| mark(indexes.get(place)));
+                    });
+                }
+            }))),
+        };
+        *self.state.selection_changed_subscription.borrow_mut() = Some(subscription);
 
         let weak = self.to_ref().downgrade();
         model.lost_selection(Rc::new(move || {

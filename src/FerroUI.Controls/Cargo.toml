@@ -20,6 +20,7 @@ links = "ferroui_controls_xaml"
 path = "lib.rs"
 
 [dependencies]
+smallvec = { workspace = true }
 # The hasher of identity-keyed maps on hot paths (the anchor candidates of a scroll presenter).
 rustc-hash = { workspace = true }
 ferroui-base.workspace = true

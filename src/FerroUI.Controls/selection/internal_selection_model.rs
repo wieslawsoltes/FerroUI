@@ -245,8 +245,8 @@ impl InternalSelectionModel {
 
         let _finally = finally(|| self.ignore_selected_items_changes.set(false));
         let items = self.writable_selected_items();
-        let deselected = e.deselected_items().to_vec();
-        let selected = e.selected_items().to_vec();
+        let deselected = e.items_now(false);
+        let selected = e.items_now(true);
 
         self.ignore_selected_items_changes.set(true);
 
