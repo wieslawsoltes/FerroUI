@@ -200,6 +200,24 @@ class CppTests(unittest.TestCase):
                                     capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, 0, result.stderr[:2000])
 
+    def test_full_abi_surface_and_lazy_trimming(self):
+        abi_dir = os.path.join(CPP.OUT, "abi")
+        headers = sorted(p for p in os.listdir(abi_dir) if p.endswith(".hpp"))
+        self.assertGreaterEqual(len(headers), 25)
+        parts = []
+        for h in headers:
+            with open(os.path.join(abi_dir, h), encoding="utf-8") as fh:
+                parts.append(fh.read())
+        combined = "\n".join(parts)
+        for fn in self.model["abi"]["functions"]:
+            self.assertIn(fn["name"], combined, f"missing C ABI function {fn['name']} in C++ abi/*.hpp")
+        with open(os.path.join(abi_dir, "drawing.hpp"), encoding="utf-8") as fh:
+            drawing_hpp = fh.read()
+        self.assertIn("resolve_cached<decltype(&::ferro_draw_linear_gradient)>", drawing_hpp)
+        self.assertIn("class SignalTable", self.text)
+        self.assertIn("class BatchScope", self.text)
+        self.assertIn("class FrameEncoder", self.text)
+
 
 class OspreyTests(unittest.TestCase):
     @classmethod
