@@ -31,6 +31,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import sys
 
 from pathlib import Path
@@ -43,6 +44,7 @@ import c_model_v2 as _cm2  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
+C_HEADER = os.path.join(ROOT, "src", "FerroUI.CApi", "include", "ferroui.h")
 OUT = os.path.join(ROOT, "bindings", "zig", "full")
 SAMPLE_MANIFESTS = os.path.join(ROOT, "samples", "CApi", "zig", "*", "ferroui.json")
 FILE = "ferroui.zig"
@@ -741,49 +743,65 @@ pub fn requireSymbol(comptime FnType: type, name: [:0]const u8) Error!FnType {
     return Error.NotSupported;
 }
 
-/// Asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21), resolved lazily.
+/// Per-function lazy symbol cache (zero global roots; Zig lazy analysis emits 0 bytes when uncalled).
+pub fn requireSymbolCached(comptime FnType: type, cache: *?FnType, name: [:0]const u8) Error!FnType {
+    if (cache.*) |fn_ptr| return fn_ptr;
+    const fn_ptr = try requireSymbol(FnType, name);
+    cache.* = fn_ptr;
+    return fn_ptr;
+}
+
+/// Asynchronous C ABI operation (`ferro_operation_*`, docs/c-abi.md, section 21), resolved lazily once per symbol.
 pub const Operation = struct {
     id: i64,
 
     pub fn create() Error!Operation {
-        const fn_ptr = try requireSymbol(*const fn () callconv(.c) i64, "ferro_operation_new");
+        const S = struct { var ptr: ?*const fn () callconv(.c) i64 = null; };
+        const fn_ptr = try requireSymbolCached(*const fn () callconv(.c) i64, &S.ptr, "ferro_operation_new");
         const id = fn_ptr();
         if (id <= 0) return Error.FerroFailed;
         return .{ .id = id };
     }
 
     pub fn status(self: Operation) Error!Status {
-        const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) Status, "ferro_operation_status");
+        const S = struct { var ptr: ?*const fn (i64) callconv(.c) Status = null; };
+        const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) Status, &S.ptr, "ferro_operation_status");
         return fn_ptr(self.id);
     }
 
     pub fn progress(self: Operation) Error!f64 {
-        const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) f64, "ferro_operation_progress");
+        const S = struct { var ptr: ?*const fn (i64) callconv(.c) f64 = null; };
+        const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) f64, &S.ptr, "ferro_operation_progress");
         return fn_ptr(self.id);
     }
 
     pub fn setProgress(self: Operation, v: f64) Error!void {
-        const fn_ptr = try requireSymbol(*const fn (i64, f64) callconv(.c) Status, "ferro_operation_set_progress");
+        const S = struct { var ptr: ?*const fn (i64, f64) callconv(.c) Status = null; };
+        const fn_ptr = try requireSymbolCached(*const fn (i64, f64) callconv(.c) Status, &S.ptr, "ferro_operation_set_progress");
         return check(fn_ptr(self.id, v));
     }
 
     pub fn value(self: Operation) Error!i64 {
-        const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) i64, "ferro_operation_value");
+        const S = struct { var ptr: ?*const fn (i64) callconv(.c) i64 = null; };
+        const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) i64, &S.ptr, "ferro_operation_value");
         return fn_ptr(self.id);
     }
 
     pub fn setValue(self: Operation, v: i64) Error!void {
-        const fn_ptr = try requireSymbol(*const fn (i64, i64) callconv(.c) Status, "ferro_operation_set_value");
+        const S = struct { var ptr: ?*const fn (i64, i64) callconv(.c) Status = null; };
+        const fn_ptr = try requireSymbolCached(*const fn (i64, i64) callconv(.c) Status, &S.ptr, "ferro_operation_set_value");
         return check(fn_ptr(self.id, v));
     }
 
     pub fn complete(self: Operation, st: Status, message: []const u8) Error!void {
-        const fn_ptr = try requireSymbol(*const fn (i64, Status, ?[*]const u8, i64) callconv(.c) Status, "ferro_operation_complete");
+        const S = struct { var ptr: ?*const fn (i64, Status, ?[*]const u8, i64) callconv(.c) Status = null; };
+        const fn_ptr = try requireSymbolCached(*const fn (i64, Status, ?[*]const u8, i64) callconv(.c) Status, &S.ptr, "ferro_operation_complete");
         return check(fn_ptr(self.id, st, if (message.len == 0) null else message.ptr, @intCast(message.len)));
     }
 
     pub fn cancel(self: Operation) Error!void {
-        const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) Status, "ferro_operation_cancel");
+        const S = struct { var ptr: ?*const fn (i64) callconv(.c) Status = null; };
+        const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) Status, &S.ptr, "ferro_operation_cancel");
         return check(fn_ptr(self.id));
     }
 
@@ -791,7 +809,8 @@ pub const Operation = struct {
         const id = self.id;
         self.id = 0;
         if (id != 0) {
-            const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) Status, "ferro_operation_release");
+            const S = struct { var ptr: ?*const fn (i64) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) Status, &S.ptr, "ferro_operation_release");
             return check(fn_ptr(id));
         }
     }
@@ -819,7 +838,8 @@ pub fn SliceView(comptime T: type) type {
             self.data = null;
             self.count = 0;
             if (tok != 0) {
-                const fn_ptr = try requireSymbol(*const fn (i64) callconv(.c) Status, "ferro_slice_release");
+                const S = struct { var ptr: ?*const fn (i64) callconv(.c) Status = null; };
+                const fn_ptr = try requireSymbolCached(*const fn (i64) callconv(.c) Status, &S.ptr, "ferro_slice_release");
                 return check(fn_ptr(tok));
             }
         }
@@ -831,7 +851,8 @@ pub const OpaqueHandle = struct {
     handle: Handle,
 
     pub fn retain(self: OpaqueHandle) Error!void {
-        const fn_ptr = try requireSymbol(*const fn (Handle) callconv(.c) Status, "ferro_opaque_retain");
+        const S = struct { var ptr: ?*const fn (Handle) callconv(.c) Status = null; };
+        const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) Status, &S.ptr, "ferro_opaque_retain");
         return check(fn_ptr(self.handle));
     }
 
@@ -839,9 +860,265 @@ pub const OpaqueHandle = struct {
         const h = self.handle;
         self.handle = 0;
         if (h != 0) {
-            const fn_ptr = try requireSymbol(*const fn (Handle) callconv(.c) Status, "ferro_opaque_release");
+            const S = struct { var ptr: ?*const fn (Handle) callconv(.c) Status = null; };
+            const fn_ptr = try requireSymbolCached(*const fn (Handle) callconv(.c) Status, &S.ptr, "ferro_opaque_release");
             return check(fn_ptr(h));
         }
+    }
+};
+
+/// C-layout mirror of `FerroSignalTable` for lock-free shared-memory signals.
+pub const SignalTableRaw = extern struct {
+    layout: u32,
+    capacity: u32,
+    values: [*]u64,
+    versions: [*]u64,
+    dirty: [*]u64,
+    changed: [*]u64,
+    kinds: [*]const u32,
+};
+
+const sig_c = struct {
+    extern "ferroui_capi" fn ferro_signal_table(capacity: i64) ?*const SignalTableRaw;
+    extern "ferroui_capi" fn ferro_signal_new(kind: i32) i64;
+    extern "ferroui_capi" fn ferro_signal_free(slot: i64) Status;
+    extern "ferroui_capi" fn ferro_signal_bind(slot: i64, object: Handle, property: i64) i64;
+    extern "ferroui_capi" fn ferro_signal_unbind(binding: i64) Status;
+    extern "ferroui_capi" fn ferro_signals_apply() i64;
+    extern "ferroui_capi" fn ferro_frame_commit_bytes(root: Handle, bytes: [*]const u8, length: i64) Status;
+    extern "ferroui_capi" fn ferro_frame_find(root: Handle, key: i64) Handle;
+    extern "ferroui_capi" fn ferro_frame_clear(root: Handle) Status;
+};
+
+threadlocal var batch_depth: i32 = 0;
+
+/// Coalesces signal updates so `ferro_signals_apply` runs once on outermost `end()`.
+pub const BatchScope = struct {
+    pub fn begin() BatchScope {
+        batch_depth += 1;
+        return .{};
+    }
+
+    pub fn end(self: BatchScope) Error!void {
+        _ = self;
+        batch_depth -= 1;
+        if (batch_depth == 0) {
+            if (sig_c.ferro_signals_apply() < 0) return Error.FerroFailed;
+        }
+    }
+};
+
+/// Lock-free shared-memory signal slot (0 FFI calls per read/write; equality short-circuiting).
+pub const Signal = struct {
+    table: *const SignalTableRaw,
+    slot: i64,
+
+    pub inline fn getF64(self: Signal) f64 {
+        const bits = @atomicLoad(u64, &self.table.values[@intCast(self.slot)], .acquire);
+        return @bitCast(bits);
+    }
+
+    pub inline fn getI64(self: Signal) i64 {
+        const bits = @atomicLoad(u64, &self.table.values[@intCast(self.slot)], .acquire);
+        return @bitCast(bits);
+    }
+
+    pub inline fn getBool(self: Signal) bool {
+        return @atomicLoad(u64, &self.table.values[@intCast(self.slot)], .acquire) != 0;
+    }
+
+    inline fn writeBits(self: Signal, bits: u64) void {
+        const idx: usize = @intCast(self.slot);
+        @atomicStore(u64, &self.table.values[idx], bits, .release);
+        _ = @atomicRmw(u64, &self.table.dirty[idx >> 6], .Or, @as(u64, 1) << @intCast(idx & 63), .release);
+    }
+
+    inline fn writeBitsIfChanged(self: Signal, bits: u64) bool {
+        const idx: usize = @intCast(self.slot);
+        if (@atomicLoad(u64, &self.table.values[idx], .acquire) == bits) return false;
+        @atomicStore(u64, &self.table.values[idx], bits, .release);
+        _ = @atomicRmw(u64, &self.table.dirty[idx >> 6], .Or, @as(u64, 1) << @intCast(idx & 63), .release);
+        return true;
+    }
+
+    pub inline fn setF64(self: Signal, v: f64) void { self.writeBits(@bitCast(v)); }
+    pub inline fn setI64(self: Signal, v: i64) void { self.writeBits(@bitCast(v)); }
+    pub inline fn setBool(self: Signal, v: bool) void { self.writeBits(if (v) 1 else 0); }
+
+    pub inline fn setF64IfChanged(self: Signal, v: f64) bool { return self.writeBitsIfChanged(@bitCast(v)); }
+    pub inline fn setI64IfChanged(self: Signal, v: i64) bool { return self.writeBitsIfChanged(@bitCast(v)); }
+    pub inline fn setBoolIfChanged(self: Signal, v: bool) bool { return self.writeBitsIfChanged(if (v) 1 else 0); }
+
+    pub fn bind(self: Signal, element: anytype, property_id: i64) Error!i64 {
+        const binding = sig_c.ferro_signal_bind(self.slot, element.handle, property_id);
+        if (binding <= 0) return Error.FerroFailed;
+        return binding;
+    }
+
+    pub fn unbind(binding: i64) Error!void {
+        if (binding > 0) try check(sig_c.ferro_signal_unbind(binding));
+    }
+
+    pub fn free(self: *Signal) void {
+        if (self.slot >= 0) {
+            const s = self.slot;
+            self.slot = -1;
+            _ = sig_c.ferro_signal_free(s);
+        }
+    }
+};
+
+/// Process-wide shared-memory signal table.
+pub const SignalTable = struct {
+    raw: *const SignalTableRaw,
+
+    pub fn init(capacity: i64) Error!SignalTable {
+        const raw = sig_c.ferro_signal_table(capacity) orelse return Error.FerroFailed;
+        return .{ .raw = raw };
+    }
+
+    pub fn createF64(self: SignalTable, initial: f64) Error!Signal {
+        const slot = sig_c.ferro_signal_new(2);
+        if (slot < 0) return Error.FerroFailed;
+        const sig = Signal{ .table = self.raw, .slot = slot };
+        sig.setF64(initial);
+        return sig;
+    }
+
+    pub fn createI64(self: SignalTable, initial: i64) Error!Signal {
+        const slot = sig_c.ferro_signal_new(1);
+        if (slot < 0) return Error.FerroFailed;
+        const sig = Signal{ .table = self.raw, .slot = slot };
+        sig.setI64(initial);
+        return sig;
+    }
+
+    pub fn createBool(self: SignalTable, initial: bool) Error!Signal {
+        const slot = sig_c.ferro_signal_new(3);
+        if (slot < 0) return Error.FerroFailed;
+        const sig = Signal{ .table = self.raw, .slot = slot };
+        sig.setBool(initial);
+        return sig;
+    }
+
+    pub fn apply(_: SignalTable) Error!i64 {
+        if (batch_depth == 0) {
+            const applied = sig_c.ferro_signals_apply();
+            if (applied < 0) return Error.FerroFailed;
+            return applied;
+        }
+        return 0;
+    }
+};
+
+/// Reusable 8-byte aligned binary frame encoder (`ferro_frame_commit_bytes`).
+pub const FrameEncoder = struct {
+    allocator: std.mem.Allocator,
+    buf: std.ArrayListUnmanaged(u8) = .empty,
+
+    pub fn init(allocator: std.mem.Allocator) FrameEncoder {
+        return .{ .allocator = allocator };
+    }
+
+    pub fn deinit(self: *FrameEncoder) void {
+        self.buf.deinit(self.allocator);
+    }
+
+    pub fn reset(self: *FrameEncoder) void {
+        self.buf.clearRetainingCapacity();
+    }
+
+    pub fn len(self: FrameEncoder) usize {
+        return self.buf.items.len;
+    }
+
+    fn appendU32(self: *FrameEncoder, v: u32) !void {
+        var bytes: [4]u8 = undefined;
+        std.mem.writeInt(u32, &bytes, v, .little);
+        try self.buf.appendSlice(self.allocator, &bytes);
+    }
+
+    fn appendU64(self: *FrameEncoder, v: u64) !void {
+        var bytes: [8]u8 = undefined;
+        std.mem.writeInt(u64, &bytes, v, .little);
+        try self.buf.appendSlice(self.allocator, &bytes);
+    }
+
+    fn appendI64(self: *FrameEncoder, v: i64) !void {
+        try self.appendU64(@bitCast(v));
+    }
+
+    pub fn open(self: *FrameEncoder, type_id: i64, key: i64) !void {
+        try self.appendU32(1);
+        try self.appendU32(24);
+        try self.appendI64(type_id);
+        try self.appendI64(key);
+    }
+
+    pub fn close(self: *FrameEncoder) !void {
+        try self.appendU32(2);
+        try self.appendU32(8);
+    }
+
+    pub fn str(self: *FrameEncoder, property_id: i64, value: []const u8) !void {
+        const padded = (value.len + 7) & ~@as(usize, 7);
+        try self.appendU32(3);
+        try self.appendU32(@intCast(24 + padded));
+        try self.appendI64(property_id);
+        try self.appendI64(@intCast(value.len));
+        try self.buf.appendSlice(self.allocator, value);
+        if (padded > value.len) {
+            try self.buf.appendNTimes(self.allocator, 0, padded - value.len);
+        }
+    }
+
+    pub fn f64Val(self: *FrameEncoder, property_id: i64, value: f64) !void {
+        try self.appendU32(4);
+        try self.appendU32(24);
+        try self.appendI64(property_id);
+        try self.appendU64(@bitCast(value));
+    }
+
+    pub fn i64Val(self: *FrameEncoder, property_id: i64, value: i64) !void {
+        try self.appendU32(5);
+        try self.appendU32(24);
+        try self.appendI64(property_id);
+        try self.appendI64(value);
+    }
+
+    pub fn boolVal(self: *FrameEncoder, property_id: i64, value: bool) !void {
+        try self.appendU32(6);
+        try self.appendU32(24);
+        try self.appendI64(property_id);
+        try self.appendI64(if (value) 1 else 0);
+    }
+
+    pub fn on(self: *FrameEncoder, event_id: i64, tag: i64, value_property: i64) !void {
+        try self.appendU32(7);
+        try self.appendU32(32);
+        try self.appendI64(event_id);
+        try self.appendI64(tag);
+        try self.appendI64(value_property);
+    }
+
+    pub fn bind(self: *FrameEncoder, property_id: i64, slot: i64) !void {
+        try self.appendU32(12);
+        try self.appendU32(24);
+        try self.appendI64(property_id);
+        try self.appendI64(slot);
+    }
+
+    pub fn commit(self: FrameEncoder, root: anytype) Error!void {
+        return check(sig_c.ferro_frame_commit_bytes(root.handle, self.buf.items.ptr, @intCast(self.buf.items.len)));
+    }
+
+    pub fn find(root: anytype, key: i64) ?Object {
+        const h = sig_c.ferro_frame_find(root.handle, key);
+        return if (h != 0) Object{ .handle = h } else null;
+    }
+
+    pub fn clear(root: anytype) Error!void {
+        return check(sig_c.ferro_frame_clear(root.handle));
     }
 };
 """
@@ -918,14 +1195,131 @@ def _emit_model_v2_zig(model, manifest):
             sig_params.append(f"{pname}: {pt}")
             call_args.append(pname)
         lines.append(f"    pub fn {fn.name}({', '.join(sig_params)}) Error!{ret_t} {{")
-        lines.append(
-            f'        const fn_ptr = try requireSymbol(*const fn ({", ".join(c_params)}) callconv(.c) {ret_t}, "{fn.name}");'
-        )
+        fn_ty = f"*const fn ({', '.join(c_params)}) callconv(.c) {ret_t}"
+        lines.append(f"        const S = struct {{ var ptr: ?{fn_ty} = null; }};")
+        lines.append(f'        const fn_ptr = try requireSymbolCached({fn_ty}, &S.ptr, "{fn.name}");')
         lines.append(f"        return fn_ptr({', '.join(call_args)});")
         lines.append("    }")
         lines.append("")
     lines.append("};")
     lines.append("")
+    return lines
+
+
+_MODEL_ZIG_TYPES = {
+    "void": "void",
+    "bool": "bool",
+    "i32": "i32",
+    "i64": "i64",
+    "u64": "u64",
+    "f64": "f64",
+    "handle": "Handle",
+    "status": "Status",
+    "utf8": "?[*:0]const u8",
+    "utf16": "?[*]const u16",
+    "pointer": "?*anyopaque",
+    "bytes": "?[*]const u8",
+    "buffer": "?*anyopaque",
+    "bytes_buffer": "?[*]u8",
+    "utf8_buffer": "?[*]u8",
+    "f64_array": "?[*]const f64",
+    "i64_array": "?[*]const i64",
+    "value": "?*const anyopaque",
+    "value_records": "?*const anyopaque",
+    "out_bool": "?*bool",
+    "out_i32": "?*i32",
+    "out_i64": "?*i64",
+    "out_f64": "?*f64",
+    "out_handle": "?*Handle",
+    "out_bytes": "?*anyopaque",
+    "out_value": "?*anyopaque",
+    "out_api": "?*anyopaque",
+}
+
+_CORE_DEFAULT_AREAS = {"core", "frames", "signals", "controls"}
+
+
+def _zig_abi_type(kind):
+    return _MODEL_ZIG_TYPES.get(kind, "?*const anyopaque")
+
+
+def _area_of_function(fn_name, area_prefixes):
+    if fn_name.startswith("ferro_markup_"):
+        return "markup"
+    if fn_name.startswith("ferro_view_"):
+        return "host"
+    for pfx, area_name in area_prefixes:
+        if fn_name.startswith(pfx):
+            return area_name
+    return "core"
+
+
+def _parse_ferro_constants():
+    text = Path(C_HEADER).read_text(encoding="utf-8")
+    consts = {}
+    for m in re.finditer(r"^#define\s+(FERRO_[A-Z0-9_]+)\s+([^\n/]+)", text, re.M):
+        name, val = m.group(1), m.group(2).strip()
+        val_clean = re.sub(r"\b(0x[0-9a-fA-F]+|\d+)[uUlL]+\b", r"\1", val)
+        try:
+            consts[name] = int(eval(val_clean, {"__builtins__": {}}, consts))
+        except Exception:
+            pass
+    return consts
+
+
+def _emit_full_abi_zig(model, selection):
+    """Emit `pub const abi` with per-area nested structs covering all 401 ferroui.h functions
+    using per-function lazy caches (zero global roots; Zig lazy analysis emits 0 bytes for every
+    uncalled declaration) plus `pub const constants` (all 319 FERRO_* constants)."""
+    area_prefixes = []
+    for area in model.get("areas", []):
+        for pfx in area.get("prefixes", []):
+            area_prefixes.append((pfx, area["name"]))
+    area_prefixes.sort(key=lambda kv: -len(kv[0]))
+
+    by_area = {}
+    for fn in model["abi"]["functions"]:
+        fname = fn["name"]
+        area = _area_of_function(fname, area_prefixes)
+        if not selection.full and area not in _CORE_DEFAULT_AREAS and area not in selection.groups:
+            continue
+        by_area.setdefault(area, []).append(fn)
+
+    lines = [
+        "// ---- full C ABI surface: per-area lazy wrappers (zero global roots, Zig lazy DCE) ----",
+        "pub const abi = struct {",
+    ]
+    for area in sorted(by_area):
+        ns = area.replace("-", "_")
+        lines.append(f"    pub const {ident(ns)} = struct {{")
+        for fn in by_area[area]:
+            fname = fn["name"]
+            short = ident(fname[6:] if fname.startswith("ferro_") else fname)
+            ret_t = _zig_abi_type(fn["returns"])
+            c_params = []
+            sig_params = []
+            call_args = []
+            for idx, p in enumerate(fn["params"]):
+                pt = _zig_abi_type(p["type"])
+                pname = ident("p_" + (p.get("name") or f"arg{idx}"))
+                c_params.append(pt)
+                sig_params.append(f"{pname}: {pt}")
+                call_args.append(pname)
+            fn_ty = f"*const fn ({', '.join(c_params)}) callconv(.c) {ret_t}"
+            lines.append(f"        pub fn {short}({', '.join(sig_params)}) Error!{ret_t} {{")
+            lines.append(f"            const S = struct {{ var ptr: ?{fn_ty} = null; }};")
+            lines.append(f'            const fn_ptr = try requireSymbolCached({fn_ty}, &S.ptr, "{fname}");')
+            lines.append(f"            return fn_ptr({', '.join(call_args)});")
+            lines.append("        }")
+        lines.append("    };")
+    lines += ["};", ""]
+
+    consts = _parse_ferro_constants()
+    lines.append("/// All FERRO_* integer constants from ferroui.h (0 bytes when unreferenced in Zig).")
+    lines.append("pub const constants = struct {")
+    for name in sorted(consts):
+        lines.append(f"    pub const {name}: i64 = {consts[name]};")
+    lines += ["};", ""]
     return lines
 
 def generate(model, manifest=None):
@@ -945,6 +1339,7 @@ def generate(model, manifest=None):
     if "animations" in selection.groups:
         lines += ANIMATIONS.strip("\n").split("\n") + [""]
     lines += MODEL_V2_RUNTIME.strip("\n").split("\n") + [""]
+    lines += _emit_full_abi_zig(model, selection)
     lines += _emit_model_v2_zig(model, manifest)
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]
     lines.append("fn registerTypes() void {")

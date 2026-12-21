@@ -36,39 +36,68 @@ static void* ferroui_go_resolve(const char* name) {
 }
 
 static int64_t ferroui_go_call_op_new(int* missing) {
-    typedef int64_t (*fn_t)(void); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_new");
+    typedef int64_t (*fn_t)(void); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_new");
     if (!f) { *missing = 1; return -12; } *missing = 0; return f();
 }
-static int32_t ferroui_go_call_op_i64_s(const char* name, int64_t op, int* missing) {
-    typedef int32_t (*fn_t)(int64_t); fn_t f = (fn_t)ferroui_go_resolve(name);
+static int32_t ferroui_go_call_op_status(int64_t op, int* missing) {
+    typedef int32_t (*fn_t)(int64_t); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_status");
     if (!f) { *missing = 1; return -12; } *missing = 0; return f(op);
 }
 static double ferroui_go_call_op_progress(int64_t op, int* missing) {
-    typedef double (*fn_t)(int64_t); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_progress");
+    typedef double (*fn_t)(int64_t); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_progress");
     if (!f) { *missing = 1; return 0.0; } *missing = 0; return f(op);
 }
 static int32_t ferroui_go_call_op_set_progress(int64_t op, double v, int* missing) {
-    typedef int32_t (*fn_t)(int64_t, double); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_set_progress");
+    typedef int32_t (*fn_t)(int64_t, double); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_set_progress");
     if (!f) { *missing = 1; return -12; } *missing = 0; return f(op, v);
 }
 static int64_t ferroui_go_call_op_value(int64_t op, int* missing) {
-    typedef int64_t (*fn_t)(int64_t); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_value");
+    typedef int64_t (*fn_t)(int64_t); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_value");
     if (!f) { *missing = 1; return -12; } *missing = 0; return f(op);
 }
 static int32_t ferroui_go_call_op_set_value(int64_t op, int64_t v, int* missing) {
-    typedef int32_t (*fn_t)(int64_t, int64_t); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_set_value");
+    typedef int32_t (*fn_t)(int64_t, int64_t); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_set_value");
     if (!f) { *missing = 1; return -12; } *missing = 0; return f(op, v);
 }
 static const char* ferroui_go_call_op_error(int64_t op, int* missing) {
-    typedef const char* (*fn_t)(int64_t); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_error");
+    typedef const char* (*fn_t)(int64_t); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_error");
     if (!f) { *missing = 1; return NULL; } *missing = 0; return f(op);
 }
 static int32_t ferroui_go_call_op_complete(int64_t op, int32_t st, const char* msg, int64_t len, int* missing) {
-    typedef int32_t (*fn_t)(int64_t, int32_t, const char*, int64_t); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_complete");
+    typedef int32_t (*fn_t)(int64_t, int32_t, const char*, int64_t); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_complete");
     if (!f) { *missing = 1; return -12; } *missing = 0; return f(op, st, msg, len);
 }
-static int32_t ferroui_go_call_u64_s(const char* name, uint64_t h, int* missing) {
-    typedef int32_t (*fn_t)(uint64_t); fn_t f = (fn_t)ferroui_go_resolve(name);
+static int32_t ferroui_go_call_op_cancel(int64_t op, int* missing) {
+    typedef int32_t (*fn_t)(int64_t); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_cancel");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(op);
+}
+static int32_t ferroui_go_call_op_release(int64_t op, int* missing) {
+    typedef int32_t (*fn_t)(int64_t); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_release");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(op);
+}
+static int32_t ferroui_go_call_slice_release(int64_t tok, int* missing) {
+    typedef int32_t (*fn_t)(int64_t); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve("ferro_slice_release");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(tok);
+}
+static int32_t ferroui_go_call_opaque_retain(uint64_t h, int* missing) {
+    typedef int32_t (*fn_t)(uint64_t); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve("ferro_opaque_retain");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(h);
+}
+static int32_t ferroui_go_call_opaque_release(uint64_t h, int* missing) {
+    typedef int32_t (*fn_t)(uint64_t); static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve("ferro_opaque_release");
     if (!f) { *missing = 1; return -12; } *missing = 0; return f(h);
 }
 typedef struct FerroBaseColorMatrix {
@@ -156,8 +185,8 @@ func NewOperation() (Operation, error) {
 func (o Operation) ID() int64 { return o.id }
 
 func (o Operation) Status() (int32, error) {
-	var missing C.int; cs := C.CString("ferro_operation_status"); defer C.free(unsafe.Pointer(cs))
-	st := int32(C.ferroui_go_call_op_i64_s(cs, C.int64_t(o.id), &missing))
+	var missing C.int
+	st := int32(C.ferroui_go_call_op_status(C.int64_t(o.id), &missing))
 	if missing != 0 { return StatusNotSupported, notSupportedError("ferro_operation_status") }
 	return st, nil
 }
@@ -208,8 +237,8 @@ func (o Operation) Complete(status int32, message string) error {
 }
 
 func (o Operation) Cancel() error {
-	var missing C.int; cs := C.CString("ferro_operation_cancel"); defer C.free(unsafe.Pointer(cs))
-	st := C.ferroui_go_call_op_i64_s(cs, C.int64_t(o.id), &missing)
+	var missing C.int
+	st := C.ferroui_go_call_op_cancel(C.int64_t(o.id), &missing)
 	if missing != 0 { return notSupportedError("ferro_operation_cancel") }
 	return check(st)
 }
@@ -217,8 +246,8 @@ func (o Operation) Cancel() error {
 func (o *Operation) Release() error {
 	if o.id == 0 { return nil }
 	id := o.id; o.id = 0
-	var missing C.int; cs := C.CString("ferro_operation_release"); defer C.free(unsafe.Pointer(cs))
-	st := C.ferroui_go_call_op_i64_s(cs, C.int64_t(id), &missing)
+	var missing C.int
+	st := C.ferroui_go_call_op_release(C.int64_t(id), &missing)
 	if missing != 0 { return notSupportedError("ferro_operation_release") }
 	return check(st)
 }
@@ -243,8 +272,8 @@ func (s SliceView[T]) Slice() []T {
 func (s *SliceView[T]) Release() error {
 	if s.token == 0 { return nil }
 	tok := s.token; s.token = 0; s.data = nil; s.count = 0
-	var missing C.int; cs := C.CString("ferro_slice_release"); defer C.free(unsafe.Pointer(cs))
-	st := C.ferroui_go_call_op_i64_s(cs, C.int64_t(tok), &missing)
+	var missing C.int
+	st := C.ferroui_go_call_slice_release(C.int64_t(tok), &missing)
 	if missing != 0 { return notSupportedError("ferro_slice_release") }
 	return check(st)
 }
@@ -253,15 +282,15 @@ func (s *SliceView[T]) Release() error {
 type OpaqueHandle uint64
 
 func (h OpaqueHandle) Retain() error {
-	var missing C.int; cs := C.CString("ferro_opaque_retain"); defer C.free(unsafe.Pointer(cs))
-	st := C.ferroui_go_call_u64_s(cs, C.uint64_t(h), &missing)
+	var missing C.int
+	st := C.ferroui_go_call_opaque_retain(C.uint64_t(h), &missing)
 	if missing != 0 { return notSupportedError("ferro_opaque_retain") }
 	return check(st)
 }
 
 func (h OpaqueHandle) Release() error {
-	var missing C.int; cs := C.CString("ferro_opaque_release"); defer C.free(unsafe.Pointer(cs))
-	st := C.ferroui_go_call_u64_s(cs, C.uint64_t(h), &missing)
+	var missing C.int
+	st := C.ferroui_go_call_opaque_release(C.uint64_t(h), &missing)
 	if missing != 0 { return notSupportedError("ferro_opaque_release") }
 	return check(st)
 }
