@@ -85,31 +85,34 @@ internal static class Times
         return results;
     }
 
-    /// <summary>Times the cases of styles and adds what they took to a file.</summary>
+    /// <summary>What is compared with the official packages: every operation, once.</summary>
+    private static IEnumerable<Operation> Compared => Operations.All.Concat(Operations.Styles).DistinctBy(static o => o.Name);
+
+    /// <summary>Times the operations and adds what they took to a file.</summary>
     public static int AddSamples(string file, string? only, double seconds)
     {
         var all = File.Exists(file) ? JsonSerializer.Deserialize<SortedDictionary<string, Samples>>(File.ReadAllText(file))! : [];
-        foreach (var (name, samples) in Sample(Operations.Styles.Where(o => only is null || o.Name.Contains(only, StringComparison.OrdinalIgnoreCase)).ToArray(), seconds))
+        foreach (var (name, samples) in Sample(Compared.Where(o => only is null || o.Name.Contains(only, StringComparison.OrdinalIgnoreCase)).ToArray(), seconds))
             if (all.TryGetValue(name, out var before)) { before.Times.AddRange(samples.Times); before.Bytes.AddRange(samples.Bytes); }
             else all[name] = samples;
         File.WriteAllText(file, JsonSerializer.Serialize(all));
         return 0;
     }
 
-    /// <summary>The cases of styles beside the official packages: what each took, what it calls, and how many times as fast it is.</summary>
+    /// <summary>The operations beside the official packages: what each took, what it calls, and how many times as fast it is.</summary>
     public static int Compare(string ours, string official, string counts)
     {
         static SortedDictionary<string, T> Read<T>(string file) => JsonSerializer.Deserialize<SortedDictionary<string, T>>(File.ReadAllText(file))!;
         var (mine, theirs, counted) = (Read<Samples>(ours), Read<Samples>(official), Read<Budget>(counts));
         var slower = new List<(double Factor, string Line)>();
-        Console.WriteLine($"{"for each thing, of " + Size,-36} {"least ns",10} {"middle",10} {"calls",7} {"of .NET",8} {"bytes",8} | {"official",10} {"middle",10} {"bytes",8}");
-        foreach (var operation in Operations.Styles.Where(o => mine.ContainsKey(o.Name) && theirs.ContainsKey(o.Name)))
+        Console.WriteLine($"{"for each thing, of " + Size,-62} {"least ns",10} {"middle",10} {"calls",7} {"of .NET",8} {"bytes",8} | {"official",10} {"middle",10} {"bytes",8}");
+        foreach (var operation in Compared.Where(o => mine.ContainsKey(o.Name) && theirs.ContainsKey(o.Name)))
         {
             var (now, other) = (mine[operation.Name].Timed, theirs[operation.Name].Timed);
             counted.TryGetValue($"{operation.Name} ({Size})", out var budget);
             double factor = other.Least / now.Least;
             string words = factor >= 1.05 ? $"{factor:0.0}x faster" : factor > .95 ? "the same" : $"{factor:0.0#}x slower";
-            string line = $"{operation.Name,-36} {now.Least,10:0} {now.Middle,10:0} {budget?.Calls,7:0.#} {budget?.Callbacks,8:0.#} {now.Bytes,8:0} | {other.Least,10:0} {other.Middle,10:0} {other.Bytes,8:0}   {words}";
+            string line = $"{operation.Name,-62} {now.Least,10:0} {now.Middle,10:0} {budget?.Calls,7:0.#} {budget?.Callbacks,8:0.#} {now.Bytes,8:0} | {other.Least,10:0} {other.Middle,10:0} {other.Bytes,8:0}   {words}";
             Console.WriteLine(line);
             if (factor <= .95) slower.Add((factor, line));
         }

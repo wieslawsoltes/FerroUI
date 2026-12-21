@@ -176,6 +176,9 @@ how to measure it, and the steps every change of the engine takes (both engines 
 specification vectors, a Lean law, a deviation row, the benchmark, the documentation) are in
 [docs/style-performance.md](docs/style-performance.md).
 
+Where the whole path from .NET to the screen loses time, and the order in which it is changed, is in
+[docs/performance-review.md](docs/performance-review.md).
+
 ## Theme-switching performance rules
 
 Switching `ActualThemeVariant` (Light ↔ Dark ↔ HighContrast) must behave like a single-pass

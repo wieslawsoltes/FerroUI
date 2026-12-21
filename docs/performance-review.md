@@ -1,0 +1,64 @@
+# Performance review
+
+Where time goes from a call of .NET through the C ABI into the engine, layout and drawing, what is
+slower than it should be, and the order in which it is changed. Measured on 21 December 2026 on an
+Apple M3 Pro, FerroUI.Avalonia at 2159b4e55d against the official packages 12.2.2.
+
+How to repeat it: `bindings/avalonia/benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> compare`
+runs the same program on both sets of packages in turns and adds the calls and the memory of each
+operation. What limits whole applications is in [performance-map.md](performance-map.md), the style
+engine alone in [style-engine.md](style-engine.md).
+
+## Result
+
+Of 62 operations 35 are faster than with the official packages, 2 the same, 25 slower. Until this
+review only the 33 cases of styles were compared; most of the slower ones are basic operations that
+were timed for our packages alone.
+
+**Faster where much happens for one call:** a control attached 1.7 to 6.5 times as fast, a theme
+variant changed 6.6 to 7.9 times, a button pressed 3.4 times, an item of a list brought into view 2.6
+times. An element takes 288 bytes of .NET instead of 1,080.
+
+**Slower where little happens for one call:**
+
+| Operation | Ours | Official | Factor | Calls | What the calls and the profile say |
+|---|---:|---:|---|---:|---|
+| select an item of a list | 2,456 ns | 453 ns | 0.18x slower | 14 | nine calls read the same two values of the selection again; the rest is work of FerroUI (not yet split) |
+| a binding to a text, updated | 627 ns | 168 ns | 0.27x slower | 2 | the text is copied into FerroUI, set, and told back |
+| read a value that is inherited | 18 ns | 5 ns | 0.29x slower | 1 | a value of the element is read in shared memory, an inherited one with a call |
+| make an element | 144 ns | 59 ns | 0.41x slower | 0 | paid back with the first values: with five values 1.4x faster |
+| clear a local value | 108 ns | 56 ns | 0.52x slower | 1 | a call for each |
+| find a value by key from an element | 116 ns | 60 ns | 0.51x slower | 2 | one call for the variant, one for the value |
+| set a value a listener hears | 70 ns | 42 ns | 0.59x slower | 1 | a call there and one back |
+| a binding to a number, updated | 244 ns | 147 ns | 0.6x slower | 1 | |
+| a value by a binding in a style | 3,283 ns | 2,003 ns | 0.61x slower | 5 | also slower in the engine alone |
+| a value by a changing key in a style | 2,533 ns | 1,715 ns | 0.68x slower | 3 | |
+| set a brush | 147 ns | 102 ns | 0.7x slower | 1 | |
+| show a window and close it | 70,684 ns | 51,811 ns | 0.73x slower | 105 | about ten calls for each of ten elements |
+
+The rest of the 25 are between 0.7 and 0.95x.
+
+## What limits whole applications
+
+From the measurements of [performance-map.md](performance-map.md), taken before the present packages:
+
+- **A large window in .NET** (352,176 elements, 3.3 s to the first frame): the collector takes 1.3 s.
+  Without a collector beside the program the time from the start of the program to the first frame was
+  2.03 instead of 2.70 s. An element takes a quarter of the memory it took then, so this has to be
+  measured again, with the pauses of a running program.
+- **The first window of a theme**: 0.92 to 0.94x of the original's style engine. Making its rules takes
+  about 15%.
+- **A page of pictures, text and a chat**: the thread that draws sets the time, 30 ms a frame in .NET
+  and 23 in Rust, against 16 for the display. Nothing on the side of .NET shortens such a frame.
+
+## Order of work
+
+1. **Values that are read stay in shared memory**: the selection of a list, inherited values, the variant
+   of an element. A read is then no call, as a value of the element itself is none now.
+2. **Selecting an item and updating a binding**: the work inside FerroUI, split by a profile first.
+3. **Setting and clearing single values**: a clear and a set that is heard, without a call each.
+4. **Large windows**: the collector measured again with the present packages, then elements made in blocks.
+5. **Drawing**: runs of glyphs kept for the renderer instead of being replayed.
+
+Each step is measured with `compare` before and after; one that makes another operation slower does not
+go in. The handwritten C# goes in the same order, as its hottest parts are the calls named above.
