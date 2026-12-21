@@ -151,6 +151,10 @@ impl GradientBrushAnimator {
         old_value: &[Rc<dyn IGradientStop>],
         new_value: &[Rc<dyn IGradientStop>],
     ) -> Vec<ImmutableGradientStop> {
+        if old_value.is_empty() || new_value.is_empty() {
+            let source = if progress < 0.5 { old_value } else { new_value };
+            return source.iter().map(|s| ImmutableGradientStop::new(s.offset(), s.color())).collect();
+        }
         let result_count = old_value.len().max(new_value.len());
         let mut stops = Vec::with_capacity(result_count);
 

@@ -323,6 +323,7 @@ impl Migration<'_, '_> {
                             | "NavigationViewBackButtonVisible"
                             | "NavigationViewPaneDisplayMode"
                             | "NavigationViewSelectionFollowsFocus"
+                            | "NavigationViewShoulderNavigationEnabled"
                             | "NavigationViewDisplayModeChangedEventArgs"
                             | "NavigationViewSelectionChangedEventArgs"
                             | "NavigationViewItemInvokedEventArgs"
@@ -1058,14 +1059,20 @@ fn ignored_namespace(node: Node<'_, '_>, namespace: &str) -> bool {
     })
 }
 
+fn base_namespace(namespace: &str) -> &str {
+    namespace.split_once('?').map_or(namespace, |(base, _)| base)
+}
+
 fn is_winui_namespace(namespace: &str) -> bool {
-    namespace == WINUI_PRESENTATION_NAMESPACE
-        || namespace == "using:Microsoft.UI.Xaml"
-        || namespace.starts_with("using:Microsoft.UI.Xaml.")
+    let base = base_namespace(namespace);
+    base == WINUI_PRESENTATION_NAMESPACE
+        || base == "using:Microsoft.UI.Xaml"
+        || base.starts_with("using:Microsoft.UI.Xaml.")
 }
 
 fn is_control_namespace(namespace: &str) -> bool {
-    namespace == WINUI_PRESENTATION_NAMESPACE || namespace == "using:Microsoft.UI.Xaml.Controls"
+    let base = base_namespace(namespace);
+    base == WINUI_PRESENTATION_NAMESPACE || base == "using:Microsoft.UI.Xaml.Controls"
 }
 
 fn escape_attribute(value: &str) -> String {
@@ -1320,4 +1327,23 @@ fn validate_options(options: &WinUIXamlOptions) -> Result<(), WinUIXamlMigration
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod conditional_namespace_tests {
+    use super::*;
+
+    #[test]
+    fn conditional_winui_namespaces_strip_query_before_classification() {
+        assert!(is_winui_namespace(
+            "http://schemas.microsoft.com/winfx/2006/xaml/presentation?IsApiContractPresent(Windows.Foundation.UniversalApiContract,5)"
+        ));
+        assert!(is_control_namespace(
+            "http://schemas.microsoft.com/winfx/2006/xaml/presentation?IsApiContractPresent(Windows.Foundation.UniversalApiContract,5)"
+        ));
+        assert!(is_winui_namespace("using:Microsoft.UI.Xaml.Controls?IsTypePresent(Foo)"));
+        assert!(is_control_namespace("using:Microsoft.UI.Xaml.Controls?IsTypePresent(Foo)"));
+        assert!(is_winui_namespace("using:Microsoft.UI.Xaml.Media?IsTypePresent(Foo)"));
+        assert!(!is_control_namespace("using:Microsoft.UI.Xaml.Media?IsTypePresent(Foo)"));
+    }
 }

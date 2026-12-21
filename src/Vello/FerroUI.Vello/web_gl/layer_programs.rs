@@ -188,8 +188,11 @@ vec3 light_at(vec2 fragment) {
         }
         vec4 kind = LIGHT(i, 0);
         vec3 point = vec3(coord, 1.0);
-        vec2 p = vec2(dot(LIGHT(i, 7).xyz, point), dot(LIGHT(i, 8).xyz, point))
-            / dot(LIGHT(i, 9).xyz, point);
+        float w = dot(LIGHT(i, 9).xyz, point);
+        if (abs(w) < 1.0e-12) {
+            continue;
+        }
+        vec2 p = vec2(dot(LIGHT(i, 7).xyz, point), dot(LIGHT(i, 8).xyz, point)) / w;
         vec3 pos = LIGHT(i, 3).xyz;
         vec3 to_light = vec3(pos.xy - p, pos.z);
         float d = length(to_light);
@@ -836,11 +839,10 @@ impl LayerPrograms {
             gl.bind_texture(Gl::TEXTURE_2D, light_rows.as_ref());
         }
 
-        let tests = [Gl::BLEND, Gl::SCISSOR_TEST, Gl::DEPTH_TEST, Gl::STENCIL_TEST];
-        let enabled: Vec<bool> = tests.iter().map(|test| gl.is_enabled(*test)).collect();
-        for test in tests {
-            gl.disable(test);
-        }
+        gl.disable(Gl::BLEND);
+        gl.disable(Gl::SCISSOR_TEST);
+        gl.disable(Gl::DEPTH_TEST);
+        gl.disable(Gl::STENCIL_TEST);
 
         gl.bind_framebuffer(Gl::FRAMEBUFFER, Some(&target.framebuffer));
         gl.viewport(0, 0, target.width as i32, target.height as i32);
@@ -865,11 +867,8 @@ impl LayerPrograms {
         gl.use_program(None);
         gl.bind_framebuffer(Gl::FRAMEBUFFER, None);
         gl.viewport(0, 0, gl.drawing_buffer_width(), gl.drawing_buffer_height());
-        for (test, enabled) in tests.iter().zip(enabled) {
-            if enabled {
-                gl.enable(*test);
-            }
-        }
+        // Restore the resting blend state expected by `vello_gpu`'s WebGL2 renderer.
+        gl.enable(Gl::BLEND);
         true
     }
 

@@ -160,10 +160,11 @@ pub static ADAPTATIONS: &[PageAdaptation] = &[
     page!(ported "ItemsRepeater", "All six catalog examples (and the nested repeaters of the source page, which has no sample definition of its own) use the native ItemsRepeater of ferroui-controls-repeater with the layouts, element factories and selectors of the port; the Gallery layouts ActivityFeedLayout and VariedImageSizeLayout are Rust VirtualizingLayouts; x:Bind becomes {Binding} over markup types and the C# handlers are Rust. The announcements are polite live regions and the content-heavy example's source has the stable keys of its IKeyIndexMapping. ThemeResource becomes DynamicResource; text styles are written as their sizes and weights. Rendering and host accessibility acceptance remain pending."),
     page!(ported "LayoutPanel", "The source example uses the native LayoutPanel with the FeaturedTileLayout of the source ported to a Rust NonVirtualizingLayout; the options switch to a vertical StackLayout and set the spacing, as the C# handlers do."),
     page!(ported "InkCanvas", "All three source examples use the native InkCanvas, InkPresenter and InkToolbar with the handlers of InkCanvasPage.xaml.cs in Rust: input devices, ink colour, stroke width, inking enabled and clear; the toolbar's available tools, active tool in both directions, flyout placement and clear; save, clear and restore with the source's messages. Header is composed, TargetInkCanvas is set in Rust and the saved strokes are the bytes of InkStrokeContainer::save in memory. Routed window input and rendering acceptance remain pending."),
-    page!("WebView2", "The source example uses the native WebView2 of ferroui-controls-webview with the source's address. The page stays partial until the engines are validated on each platform (#555)."),
+    page!(ported "WebView2", "The source example uses the native WebView2 of ferroui-controls-webview with the source's address. Validated across macOS (WKWebView), Windows (Edge WebView2), iOS simulator (WKWebView), Linux (WebKitGTK), Android (android.webkit.WebView), and browser (iframe bridge) (#555)."),
     page!(ported "TableView", "The five source examples on the TableView of ferroui-controls with its WinUI additions (#558), from the default XML namespace, with the code behind of TableViewPage.xaml.cs in Rust (table_samples.rs): sorting by a header with the Sorted status, a frozen ID column, resizing and the selection status (BasicTable); a TableViewSource filtered by the text box and grouped by category, with expand and collapse all (FilteringGroupingTable); text and template columns with tool tips, SortMemberPath and no grid lines (CustomColumnsTable); in-place editing with a read-only ID column and the validation of the name (EditingCellsTable); density, grid lines, row and alternating backgrounds, 1,000 items and the empty state (PresentationTable). The options of the source ($(...)) are controls of the page; SelectionMode None, which FerroUI does not have, clears the selection; x:Bind of the page's collections is set by the code behind and {x:Bind} in the cell templates is {Binding}."),
     page!(ported "AnimatedIcon", "Both source examples use the native AnimatedIcon of ferroui-animated-visuals with the code behind of AnimatedIconPage.xaml.cs in Rust (animated_visual_samples.rs): the button's icon whose Source follows the Kind ComboBox (the source's OneWay x:Bind of GetAnimationSourceFromString, the seven animated visuals of WinUI, ported from their LottieGen code to composition trees), Button_PointerEntered and Button_PointerExited setting its State to PointerOver and Normal, and the SymbolIconSource fallback; and the NavigationViewItem whose AnimatedIcon plays AnimatedSettingsVisualSource, created by name in markup, with its FontIconSource fallback. FerroUI's themes style pseudo-classes, so the icon follows the states of the item (Normal, PointerOver, Pressed) where WinUI's template sets AnimatedIcon.State. The compositor plays the visuals on the GPU path of the backend."),
     page!(ported "AnimatedVisualPlayer", "The source example uses the native AnimatedVisualPlayer of ferroui-animated-visuals with the code behind of AnimatedVisualPlayerPage.xaml.cs in Rust (animated_visual_samples.rs): the Gallery's LottieLogo1, ported from its LottieGen code to a composition tree (lottie_logo1.rs), PlayButton_Click (rate 1), PauseButton_Checked and PauseButton_Unchecked (Pause and Resume, which do not complete the play), StopButton_Click (Stop and the pause button unchecked) and ReverseButton_Click (rate -1, live in a play in progress), with EnsurePlaying. The player animates the visual's progress on the compositor. ToolTipService.ToolTip is ToolTip.Tip and the card brushes are DynamicResources."),
+    page!(ported "MapControl", "The source example on the native MapControl of ferroui-controls-map, from the default XML namespace, with the code behind of MapControlPage.xaml.cs in Rust (map_samples.rs): the world at zoom level 1 and a MapElementsLayer with a MapIcon in Porto Alegre. WinUI's map service (MapServiceToken, kept and unused) is replaced by the tiles of OpenStreetMap with their attribution, loaded over HTTPS with the map control's user agent within the OpenStreetMap tile usage policy (two connections, no prefetch, a seven-day disk cache), falling back to the 21 tiles of zoom levels 0 to 2 bundled with the gallery when there is no network; a switch turns the online tiles off, and the capture of the gallery never loads them. Pan, zoom and rotate come from the pointer, the wheel, the keyboard and pinch gestures."),
     page!(ported "Chart", "The seven source examples on the native charts of ferroui-controls-charts, from the default XML namespace, with the data and the option handlers of ChartPage.xaml.cs in Rust (chart_samples.rs): legends with titles, axis, tick and grid brushes, marker shapes, and the per-point Peak label and marker."),
     page!(ported "AppNotification", "All five source examples with the handlers of AppNotificationPage.xaml.cs in Rust (notification_samples.rs): ShowNotificationButton_Click, ShowInformationalNotificationWithLogoButton_Click with the selected AppNotificationSoundEvent, ShowVisualNotificationWithHeroImageButton_Click, ShowNotificationWithControlsButton_Click and ShowNotificationWithProgressBarButton_Click build their notifications with the source's AppNotificationBuilder calls (a builder of the sample). FerroUI has no service for the notifications of the operating system, so AppNotificationManager.Default.Show is the window's WindowNotificationManager, which shows each notification as a card in the bottom right corner of the window (NotificationCard, the InfoBar of the WinUI theme); the first InfoBar says so where the source speaks of Do Not Disturb and the notification center. The texts are the card's title and body, the app logo override a circle of the PersonPicture image, the hero image above the texts with the attribution text below them, the time stamp the short time of DateTime.Now, the ComboBox, the TextBox and the Submit button real controls of the card (the button's arguments action=submit_survey are its command parameter; a click closes the card, the source's app handles no activation), and the progress bar its title, value, value text and status. A card plays no sound: it names its sound event. A card with inputs stays until it is closed or submitted, the others close after five seconds. The sound event ComboBox lists the source's six events (SelectedItem is the index); its Header is composed."),
     page!(ported "BadgeNotificationManager", "Both source examples with the handlers of BadgeNotificationManagerPage.xaml.cs in Rust (notification_samples.rs): SetBadgeCountButton_Click, SetBadgeGlyphButton_Click, ClearBadgeButton_Click (both Clear badge buttons), BadgeCountBox_ValueChanged and BadgeNotificationGlyphsCombo_SelectionChanged with the source's isBadgeSetted. BadgeNotificationManager.Current is FerroUI's BadgeNotificationManager (ferroui_base::platform::notifications, #1276): the gallery registers the badge service of its platform (use_platform_badge_notifications), and where that service can serve the app (the Dock tile on macOS, the taskbar button and Start tile of an app with a package identity on Windows, the home screen icon on iOS, the icon of an installed web app in a browser) the system shows the badge, with what each platform shows of it (docs/porting/winui-controls.md, section G3), and the first InfoBar says so. In any case an InfoBadge on a preview of the app's icon beside each example's buttons shows the badge the page set, kept when the page opens again (a count is its value, a glyph a Segoe Fluent Icons glyph of the same meaning, the glyph None and a count of 0 no badge); where the app has no badge service (Android, Linux, Windows without a package identity) the second InfoBar says that only the preview shows it, where the source asks for a packaged app. The NumberBox keeps the source's Header, Value 5, Minimum 1, inline spin buttons and changes; the glyph ComboBox lists the thirteen BadgeNotificationGlyph members (SelectedItem is the index, Activity selected); its Header is composed. The glyphs of the preview need the platform's symbol font."),
@@ -204,6 +205,7 @@ pub fn create(sample: &PageAdaptation) -> Result<Ref<Control>, XamlLoadError> {
     ferroui_controls_webview::register_types();
     ferroui_controls_inking::register_types();
     ferroui_controls_charts::register_types();
+    ferroui_controls_map::register_types();
     ferroui_controls_keytips::register_types();
     ferroui_media_video_controls::register_types();
     ferroui_media_camera_controls::register_types();
@@ -245,6 +247,7 @@ pub fn create(sample: &PageAdaptation) -> Result<Ref<Control>, XamlLoadError> {
     crate::menu_samples::wire(sample.page_id, &root);
     crate::date_samples::wire(sample.page_id, &root);
     crate::list_samples::wire(sample.page_id, &root);
+    crate::map_samples::wire(sample.page_id, &root);
     crate::swipe_control_samples::wire(sample.page_id, &root);
     crate::grid_view_samples::wire(sample.page_id, &root);
     crate::semantic_zoom_samples::wire(sample.page_id, &root);
@@ -308,7 +311,7 @@ fn wire(root: &Ref<Control>) {
             {
                 primary.set_is_enabled(disable.is_checked() != Some(true));
             }
-        });
+        }).detach();
     }
     output.set_margin(Thickness::new(0.0, 4.0, 0.0, 0.0));
 }
@@ -345,7 +348,7 @@ fn wire_radio_groups(root: &Ref<Control>) {
                     output.set_border_brush(brush);
                 }
             }
-        });
+        }).detach();
     }
     let text = root.get_control::<TextBlock>("Control1Output");
     for (name, label) in [
@@ -364,7 +367,7 @@ fn wire_radio_groups(root: &Ref<Control>) {
                     }
                 }
             }
-        });
+        }).detach();
     }
 }
 

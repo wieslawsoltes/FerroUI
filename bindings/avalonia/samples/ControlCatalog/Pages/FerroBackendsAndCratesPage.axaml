@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="ControlCatalog.Pages.FerroBackendsAndCratesPage">
+  <StackPanel Spacing="10" Margin="16">
+    <TextBlock Text="FerroUI Backends &amp; Full 184-Crate Workspace Access" FontSize="18" />
+    <TextBlock x:Name="CapabilitiesText" Text="{Binding BackendSummary}" FontSize="14" Foreground="#0F766E" />
+    <Border Background="#F8FAFC" Padding="12" CornerRadius="8">
+      <StackPanel Spacing="6">
+        <TextBlock Text="Windowing: Auto, Headless, X11, Wayland, Win32, macOS Native, Android, iOS, Browser, LinuxFramebuffer, HeadlessVnc, WinUI" FontSize="12" />
+        <TextBlock Text="Rendering: Auto, Skia, Vello CPU/Hybrid/GPU, ProGPU, ProGPU.Rust, Quartz, Direct2D, Vulkan, Metal, OpenGL, HeadlessStub" FontSize="12" />
+        <TextBlock Text="Themes: Fluent, Simple, WinUI 3, Material Design, macOS" FontSize="12" />
+        <TextBlock x:Name="CrateSummaryText" Text="184 Rust crates cataloged and accessible via FerroWorkspace" FontSize="12" Foreground="#1D4ED8" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

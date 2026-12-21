@@ -15,7 +15,7 @@ use ferroui_base::platform::{
     RenderTargetProperties, RenderTargetSceneInfo,
 };
 use ferroui_base::{PixelSize, RenderTargetNotReadyError};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// The target of a context without a device, or of surfaces the backend does not draw to: it is
@@ -59,11 +59,17 @@ pub(crate) struct FramebufferRenderTarget {
     gpu: Rc<Gpu>,
     target: RefCell<Option<Rc<dyn IFramebufferRenderTarget>>>,
     frame: Rc<RefCell<Frame>>,
+    frame_target_scaling: Rc<Cell<f64>>,
 }
 
 impl FramebufferRenderTarget {
     pub(crate) fn new(gpu: Rc<Gpu>, target: Rc<dyn IFramebufferRenderTarget>) -> Self {
-        Self { gpu, target: RefCell::new(Some(target)), frame: Rc::new(RefCell::new(Frame { scene: None, texture: None })) }
+        Self {
+            gpu,
+            target: RefCell::new(Some(target)),
+            frame: Rc::new(RefCell::new(Frame { scene: None, texture: None })),
+            frame_target_scaling: Rc::new(Cell::new(1.0)),
+        }
     }
 }
 
@@ -84,6 +90,9 @@ impl IRenderTarget for FramebufferRenderTarget {
         let (locked, _) = target.lock(scene_info);
         let size = locked.size();
         let (width, height) = (size.width.max(1) as u32, size.height.max(1) as u32);
+        if scene_info.scaling.is_finite() && scene_info.scaling > 0.0 {
+            self.frame_target_scaling.set(scene_info.scaling);
+        }
 
         let (scene, texture, retained) = {
             let mut frame = self.frame.borrow_mut();
@@ -130,7 +139,9 @@ impl IRenderTarget for FramebufferRenderTarget {
                 frame.texture = if drawn { texture } else { None };
             })),
         )
-        .with_viewport(PixelSize::new(width as i32, height as i32));
+        .with_viewport(PixelSize::new(width as i32, height as i32))
+        .with_scene_info(scene_info)
+        .with_frame_target_scaling(self.frame_target_scaling.clone());
         (Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: retained })
     }
 
@@ -388,6 +399,7 @@ export function progpuJsPendingAsyncPipelineCount() {
         max_texture_dim: Cell<u32>,
         scene: Rc<RefCell<Option<SceneBuilder>>>,
         prewarm: Rc<BrowserPrewarmState>,
+        frame_target_scaling: Rc<Cell<f64>>,
     }
 
     impl BrowserWebGpuRenderTarget {
@@ -399,6 +411,7 @@ export function progpuJsPendingAsyncPipelineCount() {
                 max_texture_dim: Cell::new(0),
                 scene: Rc::new(RefCell::new(None)),
                 prewarm: Rc::new(BrowserPrewarmState::new()),
+                frame_target_scaling: Rc::new(Cell::new(1.0)),
             }
         }
 
@@ -435,9 +448,9 @@ export function progpuJsPendingAsyncPipelineCount() {
                         timer.stop();
                         return;
                     }
-                    // Backpressure: wait for in-flight async pipeline compilations to finish
-                    // before dispatching the next batch so slower GPUs never build a backlog.
-                    if js_pending_async_pipeline_count() > 0 {
+                    // Backpressure: allow up to 8 pipelines compiling concurrently so WebGPU
+                    // shader prewarm finishes rapidly without saturating slow GPUs.
+                    if js_pending_async_pipeline_count() >= 8 {
                         return;
                     }
                     prewarm_cb.enqueue_new_custom_effects();
@@ -447,7 +460,7 @@ export function progpuJsPendingAsyncPipelineCount() {
                         progpu_native_browser_bridge_set_async_pipelines(1);
                     }
                     if !prewarm_cb.builtin_done.get() {
-                        match engine_cb.prewarm_step(2) {
+                        match engine_cb.prewarm_step(4) {
                             Some(0) | None => prewarm_cb.builtin_done.set(true),
                             Some(_) => {}
                         }
@@ -458,7 +471,7 @@ export function progpuJsPendingAsyncPipelineCount() {
                         if gpu_cb.has_offscreen() {
                             match gpu_cb.offscreen() {
                                 Some(offscreen) if !Rc::ptr_eq(offscreen, &engine_cb) => {
-                                    match offscreen.prewarm_step(2) {
+                                    match offscreen.prewarm_step(4) {
                                         Some(0) | None => prewarm_cb.offscreen_done.set(true),
                                         Some(_) => {}
                                     }
@@ -497,7 +510,7 @@ export function progpuJsPendingAsyncPipelineCount() {
                 progpu_native_browser_bridge_sync_limits();
                 self.max_texture_dim.set(js_max_texture_dim_2d().max(1));
                 let preferred = progpu_native_browser_bridge_preferred_format();
-                let format = if preferred == PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM as u32 {
+                let format = if preferred == PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM {
                     TargetFormat::Rgba8
                 } else {
                     TargetFormat::Bgra8
@@ -555,6 +568,14 @@ export function progpuJsPendingAsyncPipelineCount() {
             {
                 return Err(RenderTargetNotReadyError::new().into());
             }
+            let effective_scaling = if scene_info.scaling.is_finite() && scene_info.scaling > 0.0 {
+                scene_info.scaling
+            } else {
+                scaling
+            };
+            if effective_scaling.is_finite() && effective_scaling > 0.0 {
+                self.frame_target_scaling.set(effective_scaling);
+            }
             let max_dim = match self.max_texture_dim.get() {
                 0 => {
                     let dim = js_max_texture_dim_2d().max(1);
@@ -567,8 +588,8 @@ export function progpuJsPendingAsyncPipelineCount() {
             let height = (size.height as u32).min(max_dim);
             let render_size = PixelSize::new(width as i32, height as i32);
             let native_format = match format {
-                TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM as u32,
-                TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM as u32,
+                TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
+                TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM,
             };
             let target_id = surface.target_id();
             let scene = self.scene.borrow_mut().take().unwrap_or_default();
@@ -640,13 +661,15 @@ export function progpuJsPendingAsyncPipelineCount() {
                         unsafe {
                             progpu_native_browser_bridge_end_frame(target_id, tex, view);
                         }
-                        surface.on_frame_presented(render_size, scaling);
+                        surface.on_frame_presented(render_size, effective_scaling);
                         Self::schedule_idle_prewarm(&prewarm, &gpu_for_prewarm, &engine, target_id);
                     }
                     *slot.borrow_mut() = Some(recording.scene);
                 })),
             )
             .with_viewport(render_size)
+            .with_target_scaling(effective_scaling)
+            .with_frame_target_scaling(self.frame_target_scaling.clone())
             .with_browser_target(format);
             Ok((Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: false }))
         }
@@ -703,6 +726,7 @@ mod metal {
         tree: Rc<RefCell<GroupTree>>,
         seen_effect_generation: Rc<Cell<u64>>,
         offscreen_prewarm_started: Rc<Cell<bool>>,
+        frame_target_scaling: Rc<Cell<f64>>,
     }
 
     /// Whether frames of windows are sent as groups: with `FERROUI_PROGPU_GROUPS=1`.
@@ -732,6 +756,7 @@ mod metal {
                 tree: Rc::new(RefCell::new(GroupTree::new())),
                 seen_effect_generation: Rc::new(Cell::new(0)),
                 offscreen_prewarm_started: Rc::new(Cell::new(false)),
+                frame_target_scaling: Rc::new(Cell::new(1.0)),
             })
         }
     }
@@ -741,7 +766,10 @@ mod metal {
             RenderTargetProperties { retains_previous_frame_contents: false, is_suitable_for_direct_rendering: true }
         }
 
-        fn prepare_frame_ahead(&self, _scene_info: &RenderTargetSceneInfo) -> bool {
+        fn prepare_frame_ahead(&self, scene_info: &RenderTargetSceneInfo) -> bool {
+            if scene_info.scaling.is_finite() && scene_info.scaling > 0.0 {
+                self.frame_target_scaling.set(scene_info.scaling);
+            }
             !groups_on()
         }
 
@@ -761,8 +789,11 @@ mod metal {
 
         fn try_create_drawing_context(
             &self,
-            _scene_info: &RenderTargetSceneInfo,
+            scene_info: &RenderTargetSceneInfo,
         ) -> Result<(Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties), RenderTargetError> {
+            if scene_info.scaling.is_finite() && scene_info.scaling > 0.0 {
+                self.frame_target_scaling.set(scene_info.scaling);
+            }
             let Some(target) = self.target.borrow().clone() else {
                 return Err(RenderTargetCorruptedError::new_with_message("The render target of the window was disposed.").into());
             };
@@ -972,6 +1003,8 @@ mod metal {
                 })),
             )
             .with_viewport(PixelSize::new(width as i32, height as i32))
+            .with_scene_info(scene_info)
+            .with_frame_target_scaling(self.frame_target_scaling.clone())
             .with_metal_target();
             let context = if use_groups { context.with_groups() } else { context };
             Ok((Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: false }))

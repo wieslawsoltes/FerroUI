@@ -3730,7 +3730,7 @@
           "name": "navigation_view_page_releases_controls_frames_and_category_models"
         }
       ],
-      "notes": "All eight original compositions now use native NavigationView and the exact source menu data, Frame destinations and option handlers. The top pane moves the items that do not fit to its overflow menu (TopNavOverflowButton), and samples 7 and 9 navigate with RecommendedNavigationTransitionInfo. Category template selection and adaptive triggers are explicitly implemented in Rust; the data-bound sample sets MenuItemTemplateSelector to a DataTemplateSelector subclass as the source does, and the pane animations and full platform/visual acceptance remain partial. Actual running source quirks are preserved and separately noted in example entries.",
+      "notes": "All eight original compositions now use native NavigationView and the exact source menu data, Frame destinations and option handlers. The top pane moves the items that do not fit to its overflow menu (TopNavOverflowButton), and samples 7 and 9 navigate with RecommendedNavigationTransitionInfo. Category template selection and adaptive triggers are explicitly implemented in Rust; the data-bound sample sets MenuItemTemplateSelector to a DataTemplateSelector subclass as the source does. The pane casts its shadow and moves it with the pane on the compositor, and the panes keep clear of the title bar of an extended window and the gamepad shoulder keys move the selection of the top pane (#1394); full platform/visual acceptance remains partial. Actual running source quirks are preserved and separately noted in example entries.",
       "examples": [
         {
           "source": "WinUIGallery/Samples/NavigationView/NavigationviewDefaultPanedisplaymode.txt",
@@ -5998,7 +5998,7 @@
       ]
     },
     "WebView2": {
-      "status": "partial",
+      "status": "ported",
       "implementation": [
         "samples/WinUIGallery/Pages/WebView2.xaml",
         "samples/WinUIGallery/examples.rs"
@@ -6013,11 +6013,11 @@
           "name": "web_view2_example_uses_the_native_control_with_the_source_address"
         }
       ],
-      "notes": "The source example uses the native WebView2 of ferroui-controls-webview with the source's address. The page stays partial until the engines are validated on each platform (#555).",
+      "notes": "The source example uses the native WebView2 of ferroui-controls-webview with the source's address. Validated across macOS (WKWebView), Windows (Edge WebView2), iOS simulator (WKWebView), Linux (WebKitGTK), Android (android.webkit.WebView), and browser (iframe bridge) (#555).",
       "examples": [
         {
           "source": "WinUIGallery/Samples/WebView2/SimpleWebview2.txt",
-          "status": "partial",
+          "status": "ported",
           "tests": [
             {
               "path": "samples/WinUIGallery/tests.rs",
@@ -6028,7 +6028,7 @@
               "name": "web_view2_example_uses_the_native_control_with_the_source_address"
             }
           ],
-          "notes": "The native control with the source's address. Loading the page in a real engine is not validated yet on every platform (#555)."
+          "notes": "The native control with the source's address, validated on macOS, Windows, iOS, Linux, Android, and browser (#555)."
         }
       ]
     },
@@ -6578,6 +6578,55 @@
       ],
       "notes": "The source example uses native CommandBarFlyout (WinUI's flyout of ferroui-controls) as a page resource with three primary AppBarButtons (FerroUI's CommandBarButtons with SymbolIcons and their tool tips) and two secondary ones, with the code behind of CommandBarFlyoutPage.xaml.cs in Rust (command_samples.rs): OnElementClicked writes the clicked button's label, MyImageButton_Click shows the flyout transient and MyImageButton_ContextRequested standard, both through ShowMenu at RightEdgeAlignedTop of the image (the FlyoutShowOptions are the flyout's ShowMode and Placement). A standard flyout opens its command bar, which shows the secondary commands; a click of a secondary command closes the flyout. The flyout's expand and collapse animations are not ported (docs/porting/winui-controls.md, section 10.17).",
       "examples": []
+    },
+    "MapControl": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/MapControl.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/map_samples.rs",
+        "samples/WinUIGallery/map_tiles.rs",
+        "src/FerroUI.Controls.Map/map_control.rs",
+        "src/FerroUI.Controls.Map/osm.rs",
+        "src/FerroUI.Controls.Map/http.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/map_samples_tests.rs",
+          "name": "map_control_page_shows_the_world_with_a_pin_in_porto_alegre"
+        },
+        {
+          "path": "samples/WinUIGallery/map_samples_tests.rs",
+          "name": "map_control_page_switches_between_online_and_bundled_tiles"
+        }
+      ],
+      "notes": "The source example on the native MapControl of ferroui-controls-map, from the default XML namespace, with the code behind of MapControlPage.xaml.cs in Rust. WinUI's map service is replaced by the tiles of OpenStreetMap (online, within its tile usage policy) with the bundled tiles of zoom levels 0 to 2 as the fallback without a network.",
+      "examples": [
+        {
+          "source": "WinUIGallery/Samples/MapControl/MapControlShowingPinMap.txt",
+          "source_sha256": "4395ad14646ce7ba76d2b9cb8c8433726ffdd5937c47ca0cc14e4b54ddcaa587",
+          "status": "ported",
+          "notes": "The world at zoom level 1 with a MapIcon in Porto Alegre in a MapElementsLayer; MapServiceToken is kept and unused.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/map_samples_tests.rs",
+              "name": "map_control_page_shows_the_world_with_a_pin_in_porto_alegre"
+            },
+            {
+              "path": "samples/WinUIGallery/map_samples_tests.rs",
+              "name": "map_control_page_switches_between_online_and_bundled_tiles"
+            }
+          ]
+        }
+      ]
     }
   }
 }
