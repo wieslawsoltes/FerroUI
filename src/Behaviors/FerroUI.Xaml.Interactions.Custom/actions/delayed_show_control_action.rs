@@ -72,7 +72,7 @@ impl StyledElementActionImpl for DelayedShowControlAction {
                 control.set_current_value(Visual::is_visible_property(), true);
             }
         };
-        *tick.borrow_mut() = Some(timer.tick(on_tick));
+        *tick.borrow_mut() = Some(timer.tick(on_tick).detach());
         timer.start();
 
         Some(Rc::new(true))

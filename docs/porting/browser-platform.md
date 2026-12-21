@@ -150,7 +150,7 @@ Rules:
 
 | Contract | Browser mapping | Notes |
 |---|---|---|
-| `IDispatcherImpl.Signal` | Post one task: `scheduler.postTask(cb, {priority: "user-blocking"})`, else `MessageChannel`, else `setTimeout(0)`; coalesced with a flag | Not a microtask: the browser must be able to paint and deliver input between jobs |
+| `IDispatcherImpl.Signal` | Post one task: `scheduler.postTask(cb, {priority: "user-blocking"})` (measured against "user-visible": section 6, "The priority of the dispatcher's signal"), else `MessageChannel`, else `setTimeout(0)`; coalesced with a flag | Not a microtask: the browser must be able to paint and deliver input between jobs |
 | `IDispatcherImplWithExplicitBackgroundProcessing` | Same mechanism at "user-visible" | Upstream deliberately does not use `isInputPending`; it starved low-priority jobs |
 | `IDispatcherImpl.UpdateTimer` | One `setTimeout`, cleared and re-armed | All dispatcher timers multiplex onto it |
 | `IDispatcherImpl.Now` | `performance.now()` | Never `std::time::Instant` on shared paths |
@@ -166,6 +166,21 @@ What the core must provide:
 - Platform services that are asynchronous upstream (`Task`-returning) must be completion-based in FerroUI: a callback, or a small promise type resolved through the dispatcher. No `block_on`, on any platform, in shared code.
 
 Threads: upstream's multithreaded mode moves the UI to a worker with a blocking dispatcher loop and renders on another worker through `OffscreenCanvas`. It requires `SharedArrayBuffer`, hence cross-origin isolation (`Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` or `credentialless`), which static hosts often cannot set and which breaks third-party iframes and uncredentialed cross-origin resources. On the Rust side it needs a rebuilt standard library with atomics. FerroUI's `Rc`-based, UI-thread-affine object model gains nothing from it. Do not port `RenderWorker`, the worker branch of `WebRenderTargetRegistry`, or the event-grouper queue.
+
+### The priority of the dispatcher's signal (2026-12-11, #2216)
+
+The signal wakes the dispatcher for its foreground jobs, those above `Input`: the UI-thread render pass of the media context (`Render`), data binding, `Loaded` and the continuations of spawned futures and `invoke_async` (`Default`, `Normal`). Jobs at `Input` and below go through the background request at "user-visible", and pointer and key events do not go through the dispatcher at all: the page calls the input exports from its DOM handlers. A signal task runs every foreground job that is queued, so a long burst is one long task whatever its priority; the priority only orders the tasks among the browser's own. "user-blocking" keeps the render passes and continuations ahead of the page's ordinary tasks (timers, network and message callbacks, the protocol of an automation client); "user-visible" puts them level with them.
+
+Measured on one runner of the browser workflow, the same ControlCatalog site (WebGPU on SwiftShader) for both, three alternating runs of the page-switch route of `scripts/browser/navigation-cost.mjs` each (9 switches a run; 6 with the processor slowed down four times), medians of the run medians:
+
+| Signal priority | Shown / ended ms | Worst ended ms | Slowed 4x: shown / ended ms | Slowed 4x: worst ended ms |
+|---|---|---|---|---|
+| user-blocking (default) | 50 / 56 | 1745 | 227 / 297.5 | 1943 |
+| user-visible | 57 / 64 | 875 | 265.5 / 343.5 | 2161 |
+
+The time to the first painted frame (read back through a canvas) varied by seconds between runs of the same priority on SwiftShader and is not compared. No measurement shows a benefit of "user-visible": the median switch was later with it in both conditions, and the worst switches were within the spread of the runs on either side. The default stays "user-blocking". A split by kind of signal would need the dispatcher to tell the page what its queue holds (the signal is raised under the dispatcher's lock, with the highest priority of the queue only), and there is nothing it would fix that was measured. The report of a renderer that stopped answering an automation client did not reproduce here.
+
+To measure again: `node scripts/browser/navigation-cost.mjs <site> --signal-priority user-visible` (or `background`) sets the priority of the signal for that page (`__ferroDispatcherSignalPriority`, read once when `singleThreadedDispatcher.ts` loads), and the run without the option is the default.
 
 ## 7. Windowing model (question 5)
 
@@ -193,6 +208,16 @@ Threads: upstream's multithreaded mode moves the UI to a worker with a blocking 
 | Drag and drop | Incoming only: `dragenter/over/leave/drop` on the host, items wrapped as a data transfer, files as storage items. Drag-out is not implemented upstream | 3 |
 | Cursors | Cursor factory producing CSS cursor strings; custom cursors as `url(data:...) x y, fallback`. Set on the host style | 2 |
 | Context menu, browser gestures | `oncontextmenu` returns false; `touch-action: none` | 1 |
+
+**Text menu.** The text controls show the menus of the port in every browser: no browser lets a
+page open its own context menu or its touch selection menu for text drawn on a canvas, and the
+selection mirrored into the hidden element neither shows the handles of Chrome on Android (a
+selection set by script has none) nor the edit menu of Safari on iOS (shown after a tap on the
+focused element itself). Putting the hidden element under the finger would hand the text box's
+pointer to the browser's own layout of the hidden text, and EditContext (Chromium only) gives a
+canvas no selection of the browser to anchor a menu to. Paste from the port's menus goes through
+the Async Clipboard API, which shows Safari's own Paste callout. The investigation, its sources and
+the checks still to run on devices are in `native-text-services.md`, section 9 (#1799).
 
 **Pointer positions.** Not as upstream, which passes `offsetX` and `offsetY` of each event and
 takes them for logical units. Those are relative to the padding corner of the target of the event,
@@ -360,6 +385,7 @@ Reported from a phone: a swipe moved the content only a little. Reproduced in he
 - What default typeface, if any, the SkiaSharp WASM binary embeds, and how upstream apps get text without registering a font.
 - trunk support for `wasm32-unknown-emscripten`.
 - Rust standard-library requirements for WASM threads on either target (not investigated further because threads are rejected).
+- The text menu on phone browsers (#1799, `native-text-services.md` section 9): no browser quick menu, handles or UIKit selection at the hidden input while a text box is selected, in Chrome on Android and Safari on iOS; Safari's Paste callout for Paste from the port's menu.
 - The textarea of a connection client (section 14, R10 of #243) with real input methods and on-screen keyboards: Japanese, Chinese and Korean IMEs on desktop browsers, autocorrect and the `inputmode` keyboards of Chrome on Android and Safari on iOS. Its protocol is tested with node doubles and a RichEditBox in a test application; the headless Chrome job does not type into a RichEditBox.
 
 ## 14. Upstream quirks: do not copy as is
@@ -1505,6 +1531,18 @@ Decision (#1556): FerroUI's own Pages site, the ControlCatalog with both modules
 
 - Brotli packaging of the asset files of a site (fonts, images): they are a small part of a catalog visit (section 19) and are fetched on demand.
 - A service worker for a site without threads only to get the code cache of a kept module: the kept module is compiled from the response of the page there.
+
+## 21. Real multi-window browser support, app state, and navigation
+
+FerroUI extends upstream `Avalonia.Browser` (which rejected `IWindowingPlatform::create_window()`) with **real multi-window browser support enabled by default** (`BrowserPlatformOptions::enable_browser_windows = true`), while maintaining full backward compatibility with `BrowserSingleViewLifetime`, `FerroView`, and `start_browser_app`.
+
+- **Real OS browser windows (`BrowserWindowImpl` + `BrowserWindowManager`):** `Window::show()` opens separate same-origin browser windows via `window.open("about:blank", "_blank", "popup=yes,...")` (with automatic `InPageOverlay` fallback + one-click promotion when popup-blocked, and lightweight in-page overlay hosting for frameless non-activatable transient windows like FerroDock's drag previews and adorner windows).
+- **Desktop lifetime in the browser:** `AppBuilder::start_browser_app_with_classic_desktop_lifetime` (and `_and_shutdown_mode` / `setup_browser_app_with_classic_desktop_lifetime`) mounts `MainWindow` in `#out` and opens secondary/floating windows as real browser popups.
+- **All renderers & cross-realm safety:** Shared `modules/ferroui/realm.ts` removes opener-realm `instanceof` hazards across DOM, input, ResizeObserver, TimerHelper (visible-window rAF migration), Skia WebGL/Software2D, Vello WebGL2/CPU, RenderWorker, and **ProGPU WebGPU** (direct cross-window `GPUCanvasContext` when supported, automatic opener-realm `OffscreenCanvas` WebGPU + 2D blit proxy fallback otherwise).
+- **App state & lifecycle (`BrowserAppState`, `BrowserActivatableLifetime`, `BrowserPlatformLifetimeEvents`):** Aggregates visibility across all open windows, wires `beforeunload`/`pagehide` to shutdown events and child popup cleanup, provides safe Web Storage wrappers, and persists open window snapshots for gesture-safe post-reload restoration.
+- **Full SPA navigation (`BrowserNavigationHistory`):** Supports `StateOnly` (backward-compatible default), `Hash` (`#/route` + `hashchange`), and `Path` (with `base_path` and `SecurityError` fallback) while preserving open child browser windows and intercepting child-window Back keys.
+
+See [`docs/porting/browser-windows.md`](browser-windows.md) for the complete architecture, browser support matrix (Chrome/Edge, Firefox, Safari), and verification details.
 
 ## Owner decision (2026-10-04)
 

@@ -54,6 +54,9 @@ pub(crate) fn pooled_size(width: u32, height: u32, max_texture_size: u32) -> (u3
     (round(width), round(height))
 }
 
+/// Maximum total bytes of unheld textures retained in the WebGL2 layer texture pool.
+const TEXTURE_POOL_MAX_BYTES: u64 = 32 * 1024 * 1024;
+
 /// The textures of a context, by size.
 #[derive(Default)]
 pub(crate) struct TexturePool {
@@ -94,7 +97,10 @@ impl TexturePool {
         };
         gl.bind_framebuffer(Gl::FRAMEBUFFER, Some(&framebuffer));
         gl.framebuffer_texture_2d(Gl::FRAMEBUFFER, Gl::COLOR_ATTACHMENT0, Gl::TEXTURE_2D, Some(&texture), 0);
+        #[cfg(debug_assertions)]
         let complete = gl.check_framebuffer_status(Gl::FRAMEBUFFER) == Gl::FRAMEBUFFER_COMPLETE;
+        #[cfg(not(debug_assertions))]
+        let complete = true;
         gl.bind_framebuffer(Gl::FRAMEBUFFER, None);
         if !complete {
             gl.delete_framebuffer(Some(&framebuffer));
@@ -112,33 +118,73 @@ impl TexturePool {
             id: TextureId(TEXTURE_ID_BASE | self.next_id),
         });
         self.textures.push(texture.clone());
+        self.evict_to_budget(gl, TEXTURE_POOL_MAX_BYTES);
         Ok(texture)
     }
 
-    /// Lets go of the textures of sizes nothing holds beyond `keep` of each size: what a frame
-    /// with fewer layers than the one before leaves.
+    pub(crate) fn evict_to_budget(&mut self, gl: &Gl, budget: u64) {
+        let mut total: u64 = self
+            .textures
+            .iter()
+            .map(|t| u64::from(t.width) * u64::from(t.height) * 4)
+            .sum();
+        if total <= budget {
+            return;
+        }
+        let mut idx = 0;
+        while idx < self.textures.len() && total > budget {
+            if Rc::strong_count(&self.textures[idx]) == 1 {
+                let evicted = self.textures.remove(idx);
+                total = total.saturating_sub(u64::from(evicted.width) * u64::from(evicted.height) * 4);
+                gl.delete_framebuffer(Some(&evicted.framebuffer));
+                gl.delete_texture(Some(&evicted.texture));
+            } else {
+                idx += 1;
+            }
+        }
+    }
+
+    /// Releases every unheld texture in the pool.
+    pub(crate) fn trim_unheld(&mut self, gl: &Gl) {
+        self.evict_to_budget(gl, 0);
+    }
+
+    /// Lets go of the textures of sizes nothing holds beyond `keep` of each size
+    /// and caps idle pooled textures at 24 MiB so navigating across different-sized
+    /// surfaces never accumulates unbounded WebGL2 FBO textures.
     pub(crate) fn trim(&mut self, gl: &Gl, keep: usize) {
+        const MAX_IDLE_POOL_BYTES: u64 = 24 * 1024 * 1024;
         let mut kept: Vec<(u32, u32, usize)> = Vec::new();
+        let mut idle_bytes: u64 = 0;
         self.textures.retain(|texture| {
             if Rc::strong_count(texture) > 1 {
                 return true;
             }
             let size = texture.size();
-            match kept.iter_mut().find(|(width, height, _)| (*width, *height) == size) {
-                Some((_, _, count)) if *count >= keep => {
-                    gl.delete_framebuffer(Some(&texture.framebuffer));
-                    gl.delete_texture(Some(&texture.texture));
-                    false
-                }
+            let bytes = u64::from(size.0) * u64::from(size.1) * 4;
+            let count = match kept.iter_mut().find(|(width, height, _)| (*width, *height) == size) {
                 Some((_, _, count)) => {
+                    if *count >= keep {
+                        gl.delete_framebuffer(Some(&texture.framebuffer));
+                        gl.delete_texture(Some(&texture.texture));
+                        return false;
+                    }
                     *count += 1;
-                    true
+                    *count
                 }
                 None => {
                     kept.push((size.0, size.1, 1));
-                    true
+                    1
                 }
+            };
+            let _ = count;
+            if idle_bytes.saturating_add(bytes) > MAX_IDLE_POOL_BYTES {
+                gl.delete_framebuffer(Some(&texture.framebuffer));
+                gl.delete_texture(Some(&texture.texture));
+                return false;
             }
+            idle_bytes = idle_bytes.saturating_add(bytes);
+            true
         });
     }
 

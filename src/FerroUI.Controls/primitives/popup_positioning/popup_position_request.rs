@@ -1,13 +1,11 @@
 use super::{CustomPopupPlacementCallback, PopupAnchor, PopupGravity, PopupPositionerConstraintAdjustment};
 use crate::PlacementMode;
-use ferroui_base::{Point, Rect, Ref, Visual};
+use ferroui_base::{PixelPoint, Point, Rect, Ref, Visual};
 
 /// A request to position a popup relative to a target.
 #[derive(Clone)]
 pub struct PopupPositionRequest {
     target: Ref<Visual>,
-    /// The pointer position of a popup with pointer placement, from when it was first placed.
-    pointer_position: Option<Point>,
     placement: PlacementMode,
     offset: Point,
     anchor: PopupAnchor,
@@ -15,6 +13,7 @@ pub struct PopupPositionRequest {
     constraint_adjustment: PopupPositionerConstraintAdjustment,
     anchor_rect: Option<Rect>,
     placement_callback: Option<CustomPopupPlacementCallback>,
+    pointer_position: Option<PixelPoint>,
 }
 
 // The constructors are used by the popup, as in the reference implementation.
@@ -22,7 +21,6 @@ impl PopupPositionRequest {
     pub(crate) fn new(target: Ref<Visual>, placement: PlacementMode) -> Self {
         Self {
             target,
-            pointer_position: None,
             placement,
             offset: Point::default(),
             anchor: PopupAnchor::NONE,
@@ -30,6 +28,7 @@ impl PopupPositionRequest {
             constraint_adjustment: PopupPositionerConstraintAdjustment::NONE,
             anchor_rect: None,
             placement_callback: None,
+            pointer_position: None,
         }
     }
 
@@ -57,17 +56,6 @@ impl PopupPositionRequest {
 }
 
 impl PopupPositionRequest {
-    /// Sets the pointer position a pointer placement stays at.
-    pub(crate) fn with_pointer_position(mut self, pointer_position: Option<Point>) -> Self {
-        self.pointer_position = pointer_position;
-        self
-    }
-
-    /// The pointer position a pointer placement stays at, if the popup has one.
-    pub(crate) fn pointer_position(&self) -> Option<Point> {
-        self.pointer_position
-    }
-
     /// The placement target.
     pub fn target(&self) -> Ref<Visual> {
         self.target.clone()
@@ -106,5 +94,14 @@ impl PopupPositionRequest {
     /// The custom placement callback, if one is set.
     pub fn placement_callback(&self) -> Option<CustomPopupPlacementCallback> {
         self.placement_callback.clone()
+    }
+
+    pub(crate) fn with_pointer_position(mut self, position: PixelPoint) -> Self {
+        self.pointer_position = Some(position);
+        self
+    }
+
+    pub(crate) fn pointer_position(&self) -> Option<PixelPoint> {
+        self.pointer_position
     }
 }

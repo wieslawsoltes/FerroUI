@@ -40,7 +40,7 @@ pub(crate) fn handling<R>(args: &dyn IRoutedEventArgs, body: impl FnOnce() -> R)
 }
 
 /// Calls `read` with the arguments of the current event.
-fn with_current<R>(read: impl FnOnce(&dyn IRoutedEventArgs) -> Result<R>) -> Result<R> {
+pub(crate) fn with_current<R>(read: impl FnOnce(&dyn IRoutedEventArgs) -> Result<R>) -> Result<R> {
     thread::check()?;
     let args = CURRENT.get().ok_or_else(|| {
         Error::new(FERRO_INVALID_STATE, "no routed event is being handled: call it from the handler of the event")
@@ -50,8 +50,33 @@ fn with_current<R>(read: impl FnOnce(&dyn IRoutedEventArgs) -> Result<R>) -> Res
     read(unsafe { &*args })
 }
 
-fn args_of<T: 'static>(args: &dyn IRoutedEventArgs) -> Option<&T> {
+pub(crate) fn args_of<T: 'static>(args: &dyn IRoutedEventArgs) -> Option<&T> {
     args.query_args(TypeId::of::<T>()).and_then(|args| args.downcast_ref::<T>())
+}
+
+/// Calls `read` with the arguments of the event whose handler runs, when there is one (the values
+/// of an event, `tagged.rs`).
+#[cfg(feature = "values")]
+pub(crate) fn with_current_args(read: impl FnOnce(&dyn IRoutedEventArgs)) {
+    if let Some(args) = CURRENT.get() {
+        // SAFETY: the pointer is set only while the handler of the event runs (`handling`), and the
+        // arguments outlive the handler.
+        read(unsafe { &*args });
+    }
+}
+
+/// The button a pointer event is about, as [`ferro_event_button`] gives it.
+#[cfg(feature = "values")]
+#[inline]
+pub(crate) fn button_of(pointer: &PointerEventArgs) -> i64 {
+    match pointer.properties().pointer_update_kind {
+        PointerUpdateKind::LeftButtonPressed | PointerUpdateKind::LeftButtonReleased => 1,
+        PointerUpdateKind::RightButtonPressed | PointerUpdateKind::RightButtonReleased => 2,
+        PointerUpdateKind::MiddleButtonPressed | PointerUpdateKind::MiddleButtonReleased => 3,
+        PointerUpdateKind::XButton1Pressed | PointerUpdateKind::XButton1Released => 4,
+        PointerUpdateKind::XButton2Pressed | PointerUpdateKind::XButton2Released => 5,
+        PointerUpdateKind::Other => 0,
+    }
 }
 
 /// The position of the pointer of the current event relative to `relative_to`.
@@ -98,7 +123,7 @@ pub extern "C" fn ferro_event_x(relative_to: FerroHandle) -> f64 {
 }
 
 /// The vertical position of the pointer of the routed event being handled; see
-/// [`ferro_event_x`]. UI thread only.
+/// [`ferro_event_x`] (NaN on a failure, recorded). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_event_y(relative_to: FerroHandle) -> f64 {
     coordinate(relative_to, |point| point.y)
@@ -169,5 +194,16 @@ pub extern "C" fn ferro_focus(object: FerroHandle) -> crate::FerroStatus {
         } else {
             Err(Error::new(FERRO_INVALID_STATE, "the element cannot take the focus now"))
         }
+    })
+}
+
+/// Calls `read` with the arguments of the current event as a `T`: the accessors of the generated
+/// ABI read the typed arguments of the event being handled (`ferroui_capi::shim::event_args`).
+#[cfg(feature = "shim")]
+pub(crate) fn with_args<T: 'static, R>(read: impl FnOnce(&T) -> R) -> Result<R> {
+    with_current(|args| {
+        args_of::<T>(args)
+            .map(read)
+            .ok_or_else(|| Error::new(FERRO_TYPE_MISMATCH, "the event being handled has no arguments of this kind"))
     })
 }

@@ -671,6 +671,43 @@ impl StyledElement {
             || rare.styles.get().is_some_and(|s| s.has_resources())
     }
 
+    /// Returns `(contains_key, may_vary_by_theme)` for `key` in the element's local resources or styles.
+    #[inline]
+    pub(crate) fn resource_key_variance(&self, key: &ResourceKey) -> (bool, bool) {
+        let Some(rare) = self.rare.get() else { return (false, false) };
+        if let Some(resources) = rare.resources.get() {
+            let (contains, varies) = resources.resource_key_variance(key);
+            if varies {
+                return (true, true);
+            }
+            if contains {
+                return (true, false);
+            }
+        }
+        rare.styles.get().map_or((false, false), |s| s.resource_key_variance(key))
+    }
+
+    pub(crate) fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        let rare = self.rare.get()?;
+        let mut saw_theme_dicts = false;
+        if let Some(resources) = rare.resources.get() {
+            if let Some((value, inv)) = resources.try_get_resource_with_variance(key, theme) {
+                return Some((value, inv));
+            }
+            saw_theme_dicts = resources.resource_key_variance(key).1;
+        }
+        match rare.styles.get() {
+            Some(styles) => styles
+                .try_get_resource_with_variance(key, theme)
+                .map(|(value, inv)| (value, inv && !saw_theme_dicts)),
+            None => None,
+        }
+    }
+
     /// Tries to find a resource within the element: in its resource
     /// dictionary, then in its styles.
     pub fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
@@ -1177,10 +1214,25 @@ impl StyledElement {
     }
 
     fn apply_control_theme_core(&self, theme: &ControlTheme, type_: FrameType) -> Result<(), DuplicateSetterError> {
+        let mut visited = Vec::new();
+        self.apply_control_theme_visited(theme, type_, &mut visited)
+    }
+
+    fn apply_control_theme_visited(
+        &self,
+        theme: &ControlTheme,
+        type_: FrameType,
+        visited: &mut Vec<usize>,
+    ) -> Result<(), DuplicateSetterError> {
         debug_assert!(matches!(type_, FrameType::Theme | FrameType::TemplatedParentTheme));
+        let ptr = theme as *const ControlTheme as usize;
+        if visited.contains(&ptr) {
+            return Ok(());
+        }
+        visited.push(ptr);
 
         if let Some(based_on) = theme.based_on() {
-            self.apply_control_theme_core(&based_on, type_)?;
+            self.apply_control_theme_visited(&based_on, type_, visited)?;
         }
 
         // The setters of a theme are for the control it is applied to. An element of its template
@@ -1467,6 +1519,18 @@ impl IResourceNode for StyledElement {
 
     fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
         StyledElement::try_get_resource(self, key, theme)
+    }
+
+    fn resource_key_variance(&self, key: (&ResourceKey,)) -> (bool, bool) {
+        StyledElement::resource_key_variance(self, key.0)
+    }
+
+    fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        StyledElement::try_get_resource_with_variance(self, key, theme)
     }
 }
 

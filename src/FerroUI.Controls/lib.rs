@@ -27,6 +27,7 @@ pub mod templates;
 pub mod utils;
 
 mod acrylic_platform_compensation_levels;
+mod back_navigation;
 mod border;
 mod canvas;
 mod column_definition;
@@ -78,6 +79,7 @@ mod window_transparency_level;
 mod wrap_panel;
 
 pub use acrylic_platform_compensation_levels::AcrylicPlatformCompensationLevels;
+pub use back_navigation::SystemNavigationManager;
 pub use border::Border;
 pub use canvas::{Canvas, CanvasImpl, CanvasImplExt, CanvasVTable};
 pub use column_definition::ColumnDefinition;
@@ -150,6 +152,7 @@ mod menu_base;
 mod menu_item;
 mod menu_item_access_key_handler;
 mod menu_item_toggle_type;
+mod modal_surfaces;
 mod i_native_menu_exporter_events_impl_bridge;
 mod i_native_menu_item_exporter_events_impl_bridge;
 mod native_dock;
@@ -338,8 +341,10 @@ mod icon_test_support;
 mod symbol_icon_tests;
 // WinUI's status controls (docs/porting/winui-controls.md).
 mod info_badge;
+mod density_style;
 mod info_bar;
 mod progress_ring;
+pub use density_style::DensityStyle;
 pub use info_badge::InfoBadge;
 pub use info_bar::{
     InfoBar, InfoBarCloseReason, InfoBarClosedEventArgs, InfoBarClosingEventArgs, InfoBarOpenedEventArgs,
@@ -419,6 +424,11 @@ pub use pager_control::{
 };
 #[cfg(test)]
 mod pager_control_tests;
+// The pickers of the platform for the picker controls (#1852).
+mod platform_picker;
+pub use platform_picker::PlatformPicker;
+#[cfg(test)]
+mod platform_picker_tests;
 // WinUI's navigation: Frame, its pages and the navigation model in the namespace
 // FerroUI.Navigation (docs/porting/winui-controls.md, section 7).
 pub mod navigation;
@@ -432,6 +442,7 @@ pub use frame_page::{FramePage, FramePageImpl, FramePageImplExt, FramePageVTable
 mod navigation_view;
 mod navigation_view_events;
 mod navigation_view_item;
+mod navigation_view_pane_shadow;
 mod navigation_view_top_overflow;
 pub use navigation_view::NavigationView;
 pub use navigation_view_events::{
@@ -439,16 +450,21 @@ pub use navigation_view_events::{
     NavigationViewDisplayModeChangedEventArgs, NavigationViewItemCollapsedEventArgs,
     NavigationViewItemExpandingEventArgs, NavigationViewItemInvokedEventArgs, NavigationViewPaneClosingEventArgs,
     NavigationViewPaneDisplayMode, NavigationViewSelectionChangedEventArgs, NavigationViewSelectionFollowsFocus,
+    NavigationViewShoulderNavigationEnabled,
 };
 pub use navigation_view_item::{
     NavigationViewItem, NavigationViewItemBase, NavigationViewItemHeader, NavigationViewItemSeparator,
 };
+#[cfg(test)]
+mod frame_back_gesture_tests;
 #[cfg(test)]
 mod frame_tests;
 #[cfg(test)]
 mod navigation_test_support;
 #[cfg(test)]
 mod navigation_view_item_tests;
+#[cfg(test)]
+mod navigation_view_pane_tests;
 #[cfg(test)]
 mod navigation_view_tests;
 #[cfg(test)]
@@ -493,6 +509,8 @@ mod gestures_tests;
 mod keyboard_navigation_tests_tab;
 #[cfg(test)]
 mod keyboard_navigation_tests_xy;
+#[cfg(test)]
+mod xy_focus_modal_tests;
 #[cfg(test)]
 mod logging_tests;
 #[cfg(test)]
@@ -590,6 +608,12 @@ mod top_level_tests;
 #[cfg(test)]
 mod top_level_tests_platform_features;
 
+// --- share through the platform (#1846) ---
+mod data_transfer_manager;
+pub use data_transfer_manager::{DataRequest, DataRequestDeferral, DataRequestedEventArgs, DataTransferManager};
+#[cfg(test)]
+mod data_transfer_manager_tests;
+
 mod window;
 mod window_icon;
 pub use window::{Window, WindowClosingBehavior, WindowImpl, WindowImplExt, WindowVTable};
@@ -640,6 +664,7 @@ mod rich_text_selection_overlay_tests;
 mod text_changed_event_args;
 mod text_changing_event_args;
 mod text_layout_rounding_placement;
+mod text_scaling;
 
 pub use pasting_from_clipboard_event_args::PastingFromClipboardEventArgs;
 pub use selectable_text_block::SelectableTextBlock;
@@ -673,11 +698,15 @@ pub use flyouts::{Flyout, FlyoutPresenter, FlyoutShowMode, MenuFlyout, MenuFlyou
 mod button_flyout_tests;
 
 mod text_box;
+mod text_menu;
+pub use text_menu::{ITextMenuTarget, TextMenu};
 mod text_box_text_input_method_client;
 pub use text_box::*;
 pub use text_box_text_input_method_client::TextBoxTextInputMethodClient;
 #[cfg(test)]
 mod text_box_tests;
+#[cfg(test)]
+mod text_menu_tests;
 #[cfg(test)]
 mod text_box_spell_check_tests;
 
