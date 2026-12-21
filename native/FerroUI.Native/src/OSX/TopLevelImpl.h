@@ -16,10 +16,12 @@
 
 @class FrnAlerts;
 @class FrnSharePicker;
+@class FrnTextMenu;
 
 // IFrnAlerts with the `alerts` feature of ferroui-native (FRN_ALERTS) only, IFrnHapticFeedback with
 // its `haptics` feature (FRN_HAPTICS) only, IFrnSharePicker with its `share` feature (FRN_SHARE)
-// only, IFrnPickerPanels with its `system-pickers` feature (FRN_SYSTEM_PICKERS) only.
+// only, IFrnPickerPanels with its `system-pickers` feature (FRN_SYSTEM_PICKERS) only, IFrnTextMenu
+// with its `text-menu` feature (FRN_TEXT_MENU) only.
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
 #if FRN_ALERTS
@@ -33,6 +35,9 @@ class TopLevelImpl : public virtual ComObject,
 #endif
 #if FRN_SYSTEM_PICKERS
                      public virtual IFrnPickerPanels,
+#endif
+#if FRN_TEXT_MENU
+                     public virtual IFrnTextMenu,
 #endif
                      public INSViewHolder{
     
@@ -51,6 +56,9 @@ public:
 #endif
 #if FRN_SYSTEM_PICKERS
     INTERFACE_MAP_ENTRY(IFrnPickerPanels, IID_IFrnPickerPanels)
+#endif
+#if FRN_TEXT_MENU
+    INTERFACE_MAP_ENTRY(IFrnTextMenu, IID_IFrnTextMenu)
 #endif
     END_INTERFACE_MAP()
     
@@ -123,6 +131,13 @@ public:
     virtual HRESULT ShowFontPanel(const char* familyName, double size, IFrnPickerPanelEvents* events) override;
     virtual void ClosePickerPanel() override;
 #endif
+#if FRN_TEXT_MENU
+    // IFrnTextMenu: the context menu of a text view (FrnTextMenu.mm, #1797).
+    virtual HRESULT ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
+                                 IFrnTextMenuEvents* events) override;
+    virtual void MoveTextMenu(FrnRect anchor) override;
+    virtual void HideTextMenu() override;
+#endif
 
 protected:
     NSCursor *cursor;
@@ -140,6 +155,10 @@ public:
 #if FRN_SHARE
     // The sharing service picker, made by the first BeginShare.
     FrnSharePicker *SharePicker;
+#endif
+#if FRN_TEXT_MENU
+    // The context menu of a text view, made by the first ShowTextMenu.
+    FrnTextMenu *TextMenu;
 #endif
                          
     void UpdateCursor();
