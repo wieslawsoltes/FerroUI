@@ -3,21 +3,76 @@ use crate::gpu::{ISkiaGpuRenderSession, ISkiaGpuRenderTarget, ISkiaGrContext, Sk
 use ferroui_base::platform::{
     PlatformRenderTargetState, RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo,
 };
-use ferroui_opengl::gl_consts::{GL_FRAMEBUFFER_BINDING, GL_RGBA8};
+#[cfg(not(target_os = "emscripten"))]
+use ferroui_opengl::gl_consts::GL_FRAMEBUFFER_BINDING;
+use ferroui_opengl::gl_consts::GL_RGBA8;
 use ferroui_opengl::surfaces::{
     IGlPlatformSurface, IGlPlatformSurfaceRenderTarget, IGlPlatformSurfaceRenderingSession,
 };
+use ferroui_opengl::GlProfileType;
 use ferroui_opengl::IGlContext;
+use skia_safe::gpu::gl::BackendState;
 use skia_safe::gpu::gl::FramebufferInfo;
 use skia_safe::gpu::{backend_render_targets, surfaces, BackendRenderTarget, SurfaceOrigin};
-use skia_safe::{ColorType, Surface, SurfaceProps};
+use skia_safe::{ColorType, PixelGeometry, Surface, SurfaceProps, SurfacePropsFlags};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static NEXT_GL_TARGET_ID: AtomicU64 = AtomicU64::new(1);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct GlSurfaceKey {
+    fboid: u32,
+    width: i32,
+    height: i32,
+    samples: usize,
+    stencil: usize,
+    is_y_flipped: bool,
+    pixel_geometry: PixelGeometry,
+    surface_flags: SurfacePropsFlags,
+    text_contrast_bits: u32,
+    text_gamma_bits: u32,
+}
+
+impl GlSurfaceKey {
+    fn new(
+        fboid: u32,
+        width: i32,
+        height: i32,
+        samples: usize,
+        stencil: usize,
+        is_y_flipped: bool,
+        surface_props: &SurfaceProps,
+    ) -> Self {
+        Self {
+            fboid,
+            width,
+            height,
+            samples,
+            stencil,
+            is_y_flipped,
+            pixel_geometry: surface_props.pixel_geometry(),
+            surface_flags: surface_props.flags(),
+            text_contrast_bits: surface_props.text_contrast().to_bits(),
+            text_gamma_bits: surface_props.text_gamma().to_bits(),
+        }
+    }
+}
+
+struct CachedGlSurface {
+    key: GlSurfaceKey,
+    backend_render_target: BackendRenderTarget,
+    surface: Surface,
+}
 
 /// The Skia render target of an OpenGL surface.
 pub struct GlRenderTarget {
+    target_id: u64,
     gr_context: Rc<GaneshGrContext>,
     surface: Rc<dyn IGlPlatformSurfaceRenderTarget>,
+    cached_surface: Rc<RefCell<Option<CachedGlSurface>>>,
+    max_samples: usize,
 }
 
 impl GlRenderTarget {
@@ -25,14 +80,24 @@ impl GlRenderTarget {
     pub fn new(gr_context: Rc<GaneshGrContext>, gl_context: &Rc<dyn IGlContext>, gl_surface: &dyn IGlPlatformSurface) -> Self {
         let current = gl_context.ensure_current();
         let surface = gl_surface.create_gl_render_target(gl_context);
+        let max_samples =
+            gr_context.with_context(|context| context.max_surface_sample_count_for_color_type(ColorType::RGBA8888));
         current.dispose();
-        Self { gr_context, surface }
+        Self {
+            target_id: NEXT_GL_TARGET_ID.fetch_add(1, Ordering::Relaxed),
+            gr_context,
+            surface,
+            cached_surface: Rc::new(RefCell::new(None)),
+            max_samples,
+        }
     }
 }
 
 /// One frame rendered with Skia to an OpenGL framebuffer.
 struct GlGpuSession {
     gr_context: Rc<GaneshGrContext>,
+    cached_surface: Rc<RefCell<Option<CachedGlSurface>>>,
+    surface_key: GlSurfaceKey,
     backend_render_target: RefCell<Option<BackendRenderTarget>>,
     surface: RefCell<Option<Surface>>,
     gl_session: Rc<dyn IGlPlatformSurfaceRenderingSession>,
@@ -43,6 +108,8 @@ struct GlGpuSession {
 impl GlGpuSession {
     fn new(
         gr_context: Rc<GaneshGrContext>,
+        cached_surface: Rc<RefCell<Option<CachedGlSurface>>>,
+        surface_key: GlSurfaceKey,
         backend_render_target: BackendRenderTarget,
         surface: Surface,
         gl_session: Rc<dyn IGlPlatformSurfaceRenderingSession>,
@@ -51,6 +118,8 @@ impl GlGpuSession {
             if gl_session.is_y_flipped() { SkiaSurfaceOrigin::TopLeft } else { SkiaSurfaceOrigin::BottomLeft };
         Self {
             gr_context,
+            cached_surface,
+            surface_key,
             backend_render_target: RefCell::new(Some(backend_render_target)),
             surface: RefCell::new(Some(surface)),
             gl_session,
@@ -82,16 +151,24 @@ impl ISkiaGpuRenderSession for GlGpuSession {
             return;
         }
 
-        if let Some(mut surface) = self.surface.borrow_mut().take() {
+        let mut flushed_surface = self.surface.borrow_mut().take();
+        let backend_render_target = self.backend_render_target.borrow_mut().take();
+        if let Some(surface) = flushed_surface.as_mut() {
             if !self.gr_context.is_disposed() {
-                self.gr_context.with_context(|context| {
-                    context.flush_and_submit_surface(&mut surface, None);
-                });
+                self.gr_context.flush_surface(surface);
             }
         } else {
             self.gr_context.flush();
         }
-        self.backend_render_target.borrow_mut().take();
+        if !self.gr_context.is_disposed() {
+            if let (Some(surface), Some(backend_render_target)) = (flushed_surface, backend_render_target) {
+                *self.cached_surface.borrow_mut() = Some(CachedGlSurface {
+                    key: self.surface_key,
+                    backend_render_target,
+                    surface,
+                });
+            }
+        }
         self.gl_session.dispose();
     }
 }
@@ -137,8 +214,10 @@ impl ISkiaGpuRenderTarget for GlRenderTarget {
         let guard = SessionGuard { gl_session: gl_session.clone(), success: Cell::new(false) };
 
         let disp = gl_session.context();
-        let gl = disp.gl_interface();
-        let fb = gl.get_integerv(GL_FRAMEBUFFER_BINDING);
+        #[cfg(target_os = "emscripten")]
+        let fb = 0u32;
+        #[cfg(not(target_os = "emscripten"))]
+        let fb = disp.gl_interface().get_integerv(GL_FRAMEBUFFER_BINDING) as u32;
 
         let size = gl_session.size();
         let color_type = ColorType::RGBA8888;
@@ -147,38 +226,66 @@ impl ISkiaGpuRenderTarget for GlRenderTarget {
             return Err(ferroui_base::RenderTargetNotReadyError::new().into());
         }
 
-        self.gr_context.reset_context();
+        let samples = (disp.sample_count().max(0) as usize).min(self.max_samples);
+        let stencil = disp.stencil_size().max(0) as usize;
+        let is_y_flipped = gl_session.is_y_flipped();
+        let key = GlSurfaceKey::new(fb, size.width, size.height, samples, stencil, is_y_flipped, surface_props);
 
-        let (render_target, surface) = self.gr_context.with_context(|context| {
-            let mut samples = disp.sample_count().max(0) as usize;
-            let max_samples = context.max_surface_sample_count_for_color_type(color_type);
-            if samples > max_samples {
-                samples = max_samples;
-            }
+        let cached = self.cached_surface.borrow_mut().take().filter(|entry| entry.key == key);
+        let same_target = self.gr_context.note_gl_target_frame(self.target_id);
 
-            let gl_info = FramebufferInfo { fboid: fb as u32, format: GL_RGBA8 as u32, ..Default::default() };
-            let render_target = backend_render_targets::make_gl(
-                (size.width, size.height),
-                samples,
-                disp.stencil_size().max(0) as usize,
-                gl_info,
-            );
-            let surface = surfaces::wrap_backend_render_target(
-                context,
-                &render_target,
-                if gl_session.is_y_flipped() { SurfaceOrigin::TopLeft } else { SurfaceOrigin::BottomLeft },
-                color_type,
-                None,
-                Some(surface_props),
-            );
+        // External GL leases and 3D passes call `reset_context` themselves. On a cache hit for the
+        // same render target, avoid invalidating all of Ganesh's shadow GL state:
+        // - OpenGL ES (Browser WebGL2, Android EGL, Windows ANGLE): platform begin_draw only
+        //   rebinds the default framebuffer (`RENDER_TARGET`).
+        // - Desktop OpenGL (Linux GLX/EGL, Windows WGL): platform begin_draw also sets viewport
+        //   and draw/read buffers (`RENDER_TARGET | VIEW`).
+        if cached.is_none() || !same_target {
+            self.gr_context.reset_context();
+        } else {
+            let dirty_bits = if disp.version().type_() == GlProfileType::OpenGLES {
+                BackendState::RENDER_TARGET.bits()
+            } else {
+                (BackendState::RENDER_TARGET | BackendState::VIEW).bits()
+            };
+            self.gr_context.reset_gl_state(dirty_bits);
+        }
+
+        let (render_target, surface) = if let Some(entry) = cached {
+            (entry.backend_render_target, entry.surface)
+        } else {
+            let (render_target, surface) = self.gr_context.with_context(|context| {
+                let gl_info = FramebufferInfo { fboid: fb, format: GL_RGBA8 as u32, ..Default::default() };
+                let render_target = backend_render_targets::make_gl(
+                    (size.width, size.height),
+                    samples,
+                    stencil,
+                    gl_info,
+                );
+                let surface = surfaces::wrap_backend_render_target(
+                    context,
+                    &render_target,
+                    if is_y_flipped { SurfaceOrigin::TopLeft } else { SurfaceOrigin::BottomLeft },
+                    color_type,
+                    None,
+                    Some(surface_props),
+                );
+                (render_target, surface)
+            });
+            let surface = surface.unwrap_or_else(|| panic!("Unable to create a Skia surface for the OpenGL framebuffer."));
             (render_target, surface)
-        });
-
-        let surface = surface.unwrap_or_else(|| panic!("Unable to create a Skia surface for the OpenGL framebuffer."));
+        };
 
         guard.success.set(true);
 
-        Ok(Rc::new(GlGpuSession::new(self.gr_context.clone(), render_target, surface, gl_session)))
+        Ok(Rc::new(GlGpuSession::new(
+            self.gr_context.clone(),
+            self.cached_surface.clone(),
+            key,
+            render_target,
+            surface,
+            gl_session,
+        )))
     }
 
     fn state(&self) -> PlatformRenderTargetState {
@@ -186,6 +293,31 @@ impl ISkiaGpuRenderTarget for GlRenderTarget {
     }
 
     fn dispose(&self) {
+        self.cached_surface.borrow_mut().take();
         self.surface.dispose();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn surface_key_invalidates_when_text_contrast_or_gamma_changes() {
+        let base_props = SurfaceProps::new_with_text_properties(SurfacePropsFlags::default(), PixelGeometry::RGBH, 0.5, 0.0);
+        let browser_props = SurfaceProps::new_with_text_properties(SurfacePropsFlags::default(), PixelGeometry::RGBH, 0.2, 1.2);
+        let gamma_only = SurfaceProps::new_with_text_properties(SurfacePropsFlags::default(), PixelGeometry::RGBH, 0.5, 1.2);
+        let contrast_only = SurfaceProps::new_with_text_properties(SurfacePropsFlags::default(), PixelGeometry::RGBH, 0.2, 0.0);
+
+        let k_base = GlSurfaceKey::new(0, 800, 600, 0, 8, false, &base_props);
+        let k_same = GlSurfaceKey::new(0, 800, 600, 0, 8, false, &base_props);
+        let k_browser = GlSurfaceKey::new(0, 800, 600, 0, 8, false, &browser_props);
+        let k_gamma = GlSurfaceKey::new(0, 800, 600, 0, 8, false, &gamma_only);
+        let k_contrast = GlSurfaceKey::new(0, 800, 600, 0, 8, false, &contrast_only);
+
+        assert_eq!(k_base, k_same);
+        assert_ne!(k_base, k_browser);
+        assert_ne!(k_base, k_gamma);
+        assert_ne!(k_base, k_contrast);
     }
 }

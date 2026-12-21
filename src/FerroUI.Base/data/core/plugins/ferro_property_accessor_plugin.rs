@@ -149,7 +149,7 @@ impl IPropertyAccessor for FerroPropertyAccessor {
                         this.send_current_value();
                     }
                 }
-            });
+            }).detach();
             *self.subscription.borrow_mut() = Some(Subscription::new(subscription));
         }
         self.send_current_value();

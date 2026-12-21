@@ -21,13 +21,16 @@ that adds a warning does not land; CI builds every crate with warnings as errors
   crate that includes it; fix the generator, not its output.
 - Check the targets and features a change touches before pushing: `cargo check` of the changed
   crates for each target CI builds them for, with and without their optional features. A warning
-  that only one target or feature shows is still a warning.
+  that only one target or feature shows is still a warning. The gate of CI reads the JSON messages
+  of cargo the same way by hand: `cargo check --all-targets -p <crate> --message-format=json |
+  python3 scripts/conventions/warnings_gate.py check --cargo-json -` (docs/ci.md, section 5).
 - Performance-sensitive code is the exception: a warning whose fix could change performance stays
   as it is until a run of the local performance gate shows the fix neutral. This covers code on the
   hot paths of the property system, layout, styling, rendering, text, input and collections, the
   layout of types those paths use, and code whose inlining could change. Such a warning is listed
   in `docs/warnings/` (file and line, lint, why it is performance-sensitive, what a fix needs); the
-  CI gate treats the listed ones as known.
+  CI gate treats the listed ones as known. The format of a row the gate reads is in docs/ci.md,
+  section 5; remove the row when its warning is gone.
 - Clippy runs separately with `-D warnings` (docs/ci.md).
 
 ## Validate locally, then use CI once
@@ -72,22 +75,55 @@ The rules, with their reasons and the measured cases, are in
    (use typed `unsafe fn(&FerroObject)` function pointers or `#[repr(transparent)]` shared storage
    with trusted property-store reads such as `StoredRef`/`StoredWeakRef`); keep no single function
    above about 50 kB in the size report.
-8. State the reason next to each per-package `opt-level` of the browser and `dist` profiles.
+8. State the reason next to each per-package `opt-level` of the `browser`, `dist`, and `dist-pgo` profiles.
 9. Record the size before and after in every pull request that changes it
    (`scripts/browser/module-sizes.mjs`, `scripts/browser/wasm-size-report.py --map`, the input
    `samples` of the Performance workflow); start-up, gated on the first frame, does not get
    slower.
 10. Do not add a rarely called member to a start-up platform vtable; expose it through an extension
     trait and lazy state (docs/binary-size.md, section 10, rule 10).
-11. Use compiler and toolchain features for OOP trimming before adding invasive manual boilerplate:
-    constant-fold type checks with `TypeId::of::<T>()`, keep optional dialog/subsystem metadata
-    lazy, support `--cfg ferroui_no_reflection` for compiled-only builds, and validate shipping
-    builds with `-C llvm-args=-enable-machine-outliner=always` (ARM64) and
-    `tools/ferroui-llvm-pass` (`scripts/ferroui-llvm-trim.py`).
+11. Use compiler and toolchain features for OOP trimming and profile-guided layout before adding
+    invasive manual boilerplate: constant-fold type checks with `TypeId::of::<T>()`, keep optional
+    dialog/subsystem metadata lazy, support `--cfg ferroui_no_reflection` for compiled-only builds,
+    and validate shipping builds with `-C llvm-args=-enable-machine-outliner=always` (ARM64),
+    `tools/ferroui-llvm-pass` (`scripts/ferroui-llvm-trim.py`, optionally with `--pgo-profile`),
+    LLVM IRPGO (`--profile dist-pgo`, `scripts/perf/pgo_build.py`), and startup symbol ordering
+    (`scripts/perf/gen_order_file.py`).
 
 `python3 scripts/conventions/size-rules.py --check --duplicates` checks rules 1 and 5 (the
 conventions job of CI runs it). A new case is fixed, or recorded with its reason in
 `scripts/conventions/size-rules-allowlist.txt`.
+
+`python3 scripts/ci/check_feature_coherence.py --check-wasm` verifies Cargo feature coherence across
+multi-target graphs (preventing silent feature-unification splits across shared `ferroui-base`
+dependencies and keeping `wasm32-unknown-emscripten` free of native-only leaf features); CI runs it
+in the conventions job.
+
+## C ABI: pay only for what you use
+
+A C application links the part of the ABI it uses, and nothing else may grow its library. The
+gate is docs/c-abi.md, section 17.2; the design is #2118.
+
+1. Put a new area of the C ABI in a crate of its own (`ferroui-capi-<area>`), an optional
+   dependency of `ferroui-capi` behind the feature of the area, listed in the `areas` of the API
+   model with its pay-for-use budget. The core crate keeps its dependencies.
+2. Add no global roots: no `#[used]`, no link-section registries, no constructors and no static
+   tables that name generated functions. A table of functions is generated per selection.
+3. Write thin shims: a small, non-generic function per call that calls a non-generic core, with
+   the panic boundary, the check of the thread and the error reporting in shared helpers.
+4. Resolve symbols lazily in the bindings, so a library built for a selection loads and an absent
+   call reports `FERRO_NOT_SUPPORTED`.
+5. Put the rows of the size gate in the pull request: the Performance workflow with `capi` and a
+   `baseline` (`capi_growth` names the manifests that use the change). The per-application
+   libraries and the static programs of the manifests that do not use the change stay at +0.
+6. Give a reason in the pull request for a new dependency of the core
+   (`scripts/capi/allowed-dependencies.json`, checked by `python3 scripts/capi/size_gate.py
+   deps`).
+7. **C ABI coverage gate (#2103):** every new public API item comes with its C path (regenerate
+   the ABI, model and bindings with `python3 scripts/generate_api_model.py` and the binding
+   generators) or an explicit exclusion with a concrete reason in `bindings/model/exclusions.json`
+   (checked by `python3 scripts/capi/coverage_gate.py --check-stale`, docs/c-abi.md, section 20.4).
+   Stale exclusions that no longer match any uncovered item must be removed.
 
 ## Performance benchmark gates: frame-time-over-time rule
 
@@ -109,6 +145,50 @@ and include **frame-time-over-time graphs** rather than relying on averages alon
    (which emits the 24-bucket sequential timeline sparklines and Mermaid `xychart-beta` charts)
    and optionally `--graph <path.svg>` for standalone visual inspection. Use
    `GATE_SAMPLES_JSON=<path>` when diagnosing exact frame indices of hitches or drift.
+
+## Theme-switching performance rules
+
+Switching `ActualThemeVariant` (Light ↔ Dark ↔ HighContrast) must behave like a single-pass
+color/brush update + repaint — never a full-tree re-layout, re-shaping storm, or O(N²)
+notification cascade (see `docs/porting/desktop-performance.md`, section 9.112, and #2396):
+
+1. **Zero layout invalidation on color-only brush changes**:
+   - Plain `TextBlock::Foreground`, `TextPresenter::Foreground`/`SelectionForegroundBrush`,
+     `Shape::Stroke` (`Some -> Some`), and `Border` brushes must **not** call
+     `invalidate_measure()` or drop shaped HarfBuzz runs/`TextLayout`. Paint plain `TextBlock`
+     foreground swaps via `TextLayout::draw_with_foreground` (rebuilding lazily only if
+     `text_layout()` is inspected externally), and only invalidate measure on `Shape::Stroke`
+     when brush presence changes (`old.is_some() != new.is_some()`).
+2. **O(1) theme-switch `DynamicResource` resolution and theme-invariant skipping**:
+   - Implement non-materializing `may_vary_by_theme` and `contains_resource_key` on every custom
+     `IResourceNode` / `ResourceProviderImpl` (never materialize `Deferred`/`IndexedDeferred`
+     entries in inactive theme variants).
+   - Keep theme-invariant `DynamicResourceExpression`s unsubscribed from
+     `actual_theme_variant_changed` (while retaining `resources_changed` so dynamic dictionary
+     edits re-subscribe and refresh) and preserve `ApplicationHost`'s pre-cast
+     `(key, theme, target_type)` string resource cache and `ColorToBrushConverter` ARGB brush
+     interning.
+   - Only clear a `DynamicResourceExpression`'s resolution cache on `resources_changed` when
+     `e.is_newer_than(looked_up_at)` is true.
+3. **Use per-property `property_changed_for` instead of wildcard `property_changed`**:
+   - Binding expressions and expression nodes (`TemplateBindingExpression`, `DataContextNode`,
+     `TemplatedParentNode`, `FerroPropertyAccessorNode`, and new binding accessors) must subscribe
+     via `FerroObject::property_changed_for(property_id, ...)` so `hears_inherited` pruning stays
+     intact and theme switches do not fan out across unrelated property listeners.
+4. **No O(K²) handler removal, leaked value frames, or redundant OS broadcasts**:
+   - Shared theme brushes and global events can accumulate hundreds to thousands of FIFO
+     subscribers; keep `HandlerList` sparse tombstoned compaction above 32 entries.
+   - Always retain and replace (set new before disposing old) the `Subscription`/`IDisposable`
+     returned by `set_value_with_priority` (e.g. `TopLevel::application_theme_value`) so repeated
+     theme toggles never leak `ImmediateValueFrame`s.
+   - In `IPlatformSettings::color_values_changed` listeners (`SystemAccentColors`, `SystemColors`),
+     skip `notify_hosted_resources_changed` when the observed colors are unchanged.
+5. **Gate theme-switching and resource/property PRs**:
+   - Run `frames/theme_switch` (`scripts/perf/gate.py --only frames --frames-filter theme_switch`
+     on raster and Metal), `FERROUI_BENCH_FILTER=ThemeSwitch cargo test --release -p ferroui-benchmarks --lib run_benchmarks -- --ignored --nocapture`,
+     `cargo test --release -p control-catalog --lib theme_switch_benchmark -- --ignored --nocapture`
+     (and `theme_switch_updates_rendered_pixels_on_catalog_pages`), and verify zero element-size
+     growth with `sizes_of_an_element`.
 
 ## Documenting optimizations across repositories
 

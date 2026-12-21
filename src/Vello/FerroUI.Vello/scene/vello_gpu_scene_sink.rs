@@ -1,5 +1,9 @@
 use crate::gpu::{log_render_failure, premultiply_pixel, VelloGpuTexture, VelloWgpuDevice};
-use crate::scene::image_textures::{release_unused_textures, rgba_bytes};
+use crate::image_memory::{
+    AtlasAlloc, ShelfAtlas, VtS3FifoPolicy, GPU_SINK_INACTIVE_MAIN_MAX_BYTES, GPU_SINK_INACTIVE_SMALL_MAX_BYTES,
+};
+use crate::scene::image_textures::{collect_retired_blob_ids, rgba_bytes, RetiredBlobs};
+use ferroui_base::platform::MemoryTrimLevel;
 use crate::scene::vello_cpu_scene_sink::{axis_aligned_rect, closed_form_std_dev, prepare, stroke_outline, with_prepared};
 use crate::scene::{
     IVelloSceneSink, VelloSceneBrush, VelloSceneCapabilities, VelloSceneFilterCapabilities, VelloSceneGlyphRun,
@@ -12,6 +16,9 @@ use peniko::{BlendMode, Brush, Compose, Fill, GradientKind, ImageBrush, ImageSam
 use std::collections::HashMap;
 use std::sync::Arc;
 use vello::{AaConfig, AaSupport, FontEmbolden, Glyph, RenderParams, Renderer, RendererOptions, Scene};
+
+/// Maximum distinct `ImagePlace` buckets kept in `GpuRendererState::places` before trimming.
+const MAX_IMAGE_PLACES: usize = 128;
 
 /// How the GPU mode anti-aliases edges.
 ///
@@ -40,6 +47,18 @@ impl VelloGpuAntiAliasing {
     }
 }
 
+enum GpuImageStorage {
+    Atlas(AtlasAlloc),
+    Dedicated(wgpu::Texture),
+}
+
+struct GpuImageEntry {
+    storage: GpuImageStorage,
+    bytes: u64,
+    pin_count: usize,
+    retired: bool,
+}
+
 /// What the GPU mode keeps on a device: a renderer for each anti-aliasing
 /// method that was used (its pipelines are compiled for the method) and the
 /// texture a scene is rendered into on its way to a texture the compute
@@ -60,10 +79,310 @@ struct GpuRendererState {
     /// alpha form: the n-th image or texture of a size in a scene is always
     /// the n-th of these (see [`ImagePlace`]).
     places: HashMap<ImagePlace, Vec<peniko::ImageData>>,
-    /// The textures of the images of the last renders, by the identity of
-    /// their pixels, each with the render it was last drawn in.
-    image_textures: HashMap<u64, (wgpu::Texture, u64)>,
+    /// Shelf-atlas pages and dedicated textures bounded by tighter 16/8/6 MiB VT-S3-FIFO.
+    image_textures: HashMap<u64, GpuImageEntry>,
+    atlas: ShelfAtlas,
+    atlas_pages: HashMap<u64, (wgpu::Texture, u64)>,
+    policy: VtS3FifoPolicy,
+    evict_scratch: Vec<u64>,
+    retired_seen: u64,
     render_count: u64,
+    /// Persistent scratch texture reused across overflow-chunk flushes so heavy scenes never
+    /// allocate and destroy a full-target GPU texture on every frame.
+    overflow_scratch: Option<Arc<crate::gpu::VelloDeviceTexture>>,
+}
+
+impl GpuRendererState {
+    fn new() -> Self {
+        Self {
+            renderers: HashMap::new(),
+            intermediate: None,
+            region: None,
+            backdrop: None,
+            places: HashMap::new(),
+            image_textures: HashMap::new(),
+            atlas: ShelfAtlas::new(),
+            atlas_pages: HashMap::new(),
+            policy: VtS3FifoPolicy::new(GPU_SINK_INACTIVE_SMALL_MAX_BYTES, GPU_SINK_INACTIVE_MAIN_MAX_BYTES),
+            evict_scratch: Vec::new(),
+            retired_seen: 0,
+            render_count: 0,
+            overflow_scratch: None,
+        }
+    }
+
+    fn destroy_entry(&mut self, id: u64, entry: GpuImageEntry) -> usize {
+        self.policy.remove(id);
+        match entry.storage {
+            GpuImageStorage::Dedicated(tex) => {
+                tex.destroy();
+                1
+            }
+            GpuImageStorage::Atlas(alloc) => {
+                if let Some(empty_page_id) = self.atlas.free(alloc) {
+                    if let Some((page_tex, _)) = self.atlas_pages.remove(&empty_page_id) {
+                        page_tex.destroy();
+                        return 1;
+                    }
+                }
+                0
+            }
+        }
+    }
+
+    fn release_retired_unpinned(&mut self) -> usize {
+        let mut destroyed = 0usize;
+        match collect_retired_blob_ids(&mut self.retired_seen) {
+            RetiredBlobs::None => {}
+            RetiredBlobs::Ids(ids) => {
+                for id in ids {
+                    let action = self.image_textures.get_mut(&id).map(|e| {
+                        if e.pin_count == 0 {
+                            true
+                        } else {
+                            e.retired = true;
+                            false
+                        }
+                    });
+                    if action == Some(true) {
+                        if let Some(entry) = self.image_textures.remove(&id) {
+                            destroyed += self.destroy_entry(id, entry);
+                        }
+                    }
+                }
+            }
+            RetiredBlobs::Overflow => {
+                let mut removable = Vec::new();
+                for (&id, entry) in self.image_textures.iter_mut() {
+                    if entry.pin_count == 0 {
+                        removable.push(id);
+                    } else {
+                        entry.retired = true;
+                    }
+                }
+                for id in removable {
+                    if let Some(entry) = self.image_textures.remove(&id) {
+                        destroyed += self.destroy_entry(id, entry);
+                    }
+                }
+            }
+        }
+        destroyed
+    }
+
+    fn evict_all_unpinned(&mut self) -> usize {
+        let removable: Vec<u64> = self
+            .image_textures
+            .iter()
+            .filter_map(|(&id, e)| (e.pin_count == 0).then_some(id))
+            .collect();
+        let mut destroyed = 0usize;
+        for id in removable {
+            if let Some(entry) = self.image_textures.remove(&id) {
+                destroyed += self.destroy_entry(id, entry);
+            }
+        }
+        destroyed
+    }
+
+    fn evict_policy(&mut self, render_count: u64) -> usize {
+        self.evict_scratch.clear();
+        let images_ref = &self.image_textures;
+        self.policy.end_render_and_collect_evictions(
+            render_count,
+            |id| images_ref.get(&id).is_some_and(|e| e.pin_count > 0),
+            &mut self.evict_scratch,
+        );
+        let mut destroyed = 0usize;
+        let victims = std::mem::take(&mut self.evict_scratch);
+        for id in victims {
+            let can_remove = self.image_textures.get(&id).is_some_and(|e| e.pin_count == 0);
+            if can_remove {
+                if let Some(entry) = self.image_textures.remove(&id) {
+                    destroyed += self.destroy_entry(id, entry);
+                }
+            }
+        }
+        self.evict_scratch = Vec::new();
+        destroyed
+    }
+
+    fn ensure_uploaded_and_pin(&mut self, device: &VelloWgpuDevice, pixels: &peniko::ImageData) -> u64 {
+        let id = pixels.data.id();
+        if let Some(entry) = self.image_textures.get_mut(&id) {
+            entry.pin_count += 1;
+            return id;
+        }
+        let max_dim = device.device().limits().max_texture_dimension_2d;
+        let data = rgba(pixels);
+        let (w, h) = (pixels.width, pixels.height);
+        let entry = if ShelfAtlas::can_pack(w, h, max_dim) {
+            if let Some((alloc, new_page_dim)) = self.atlas.allocate(w, h, max_dim) {
+                if let Some(dim) = new_page_dim {
+                    let texture = device.create_atlas_page_texture(dim);
+                    self.atlas_pages.insert(alloc.page_id, (texture, rgba_bytes(dim, dim)));
+                }
+                if let Some((page_tex, _)) = self.atlas_pages.get(&alloc.page_id) {
+                    device.write_atlas_tile_with_halo(page_tex, alloc.x, alloc.y, w, h, &data);
+                }
+                GpuImageEntry {
+                    storage: GpuImageStorage::Atlas(alloc),
+                    bytes: rgba_bytes(w + 2, h + 2),
+                    pin_count: 1,
+                    retired: false,
+                }
+            } else {
+                GpuImageEntry {
+                    storage: GpuImageStorage::Dedicated(device.create_image_texture(w, h, &data)),
+                    bytes: rgba_bytes(w, h),
+                    pin_count: 1,
+                    retired: false,
+                }
+            }
+        } else {
+            GpuImageEntry {
+                storage: GpuImageStorage::Dedicated(device.create_image_texture(w, h, &data)),
+                bytes: rgba_bytes(w, h),
+                pin_count: 1,
+                retired: false,
+            }
+        };
+        let bytes = entry.bytes;
+        self.image_textures.insert(id, entry);
+        let next_render = self.render_count.saturating_add(1);
+        self.policy.touch_active(id, bytes, next_render);
+        id
+    }
+
+    fn override_info(&self, entry: &GpuImageEntry) -> Option<wgpu::TexelCopyTextureInfoBase<wgpu::Texture>> {
+        match &entry.storage {
+            GpuImageStorage::Dedicated(tex) => Some(wgpu::TexelCopyTextureInfoBase {
+                texture: tex.clone(),
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            }),
+            GpuImageStorage::Atlas(alloc) => self.atlas_pages.get(&alloc.page_id).map(|(tex, _)| {
+                wgpu::TexelCopyTextureInfoBase {
+                    texture: tex.clone(),
+                    mip_level: 0,
+                    origin: wgpu::Origin3d { x: alloc.x, y: alloc.y, z: 0 },
+                    aspect: wgpu::TextureAspect::All,
+                }
+            }),
+        }
+    }
+}
+
+/// RAII pin guard keeping a GPU-resident `VelloGpuSceneSink` image pinned across a cold-bitmap draw.
+pub(crate) struct GpuImagePinGuard {
+    device: Arc<VelloWgpuDevice>,
+    blob_id: u64,
+}
+
+impl Drop for GpuImagePinGuard {
+    fn drop(&mut self) {
+        let released = self
+            .device
+            .try_with_renderer_state::<GpuRendererState, _>(|_device, state| {
+                let destroy = state.image_textures.get_mut(&self.blob_id).is_some_and(|entry| {
+                    entry.pin_count = entry.pin_count.saturating_sub(1);
+                    entry.pin_count == 0 && entry.retired
+                });
+                if destroy {
+                    if let Some(entry) = state.image_textures.remove(&self.blob_id) {
+                        return state.destroy_entry(self.blob_id, entry);
+                    }
+                }
+                0
+            })
+            .unwrap_or(0);
+        if released > 0 {
+            self.device.schedule_idle_reclaim();
+        }
+    }
+}
+
+/// Attempts to pin an already GPU-resident compute-Vello image so cold `ImmutableBitmap`s bypass
+/// CPU decompression on cache hits.
+pub(crate) fn gpu_try_pin_cached(device: &Arc<VelloWgpuDevice>, blob_id: u64) -> Option<GpuImagePinGuard> {
+    let hit = device
+        .try_with_renderer_state::<GpuRendererState, _>(|_device, state| {
+            if let Some(entry) = state.image_textures.get_mut(&blob_id) {
+                entry.pin_count += 1;
+                true
+            } else {
+                false
+            }
+        })
+        .unwrap_or(false);
+    hit.then(|| GpuImagePinGuard { device: device.clone(), blob_id })
+}
+
+pub(crate) fn trim_gpu_renderer_state(device: &Arc<VelloWgpuDevice>, level: MemoryTrimLevel) {
+    let released = device
+        .try_with_renderer_state::<GpuRendererState, _>(|device, state| {
+            let mut released = state.release_retired_unpinned();
+            match level {
+                MemoryTrimLevel::Idle => {
+                    released += state.evict_policy(state.render_count);
+                    if state.overflow_scratch.take().is_some() {
+                        released += 1;
+                    }
+                    if state.places.values().map(Vec::len).sum::<usize>() > MAX_IMAGE_PLACES {
+                        state.places.clear();
+                    }
+                }
+                MemoryTrimLevel::Background => {
+                    released += state.evict_all_unpinned();
+                    if let Some(tex) = state.intermediate.take() {
+                        tex.destroy();
+                        released += 1;
+                    }
+                    if let Some(tex) = state.region.take() {
+                        tex.destroy();
+                        released += 1;
+                    }
+                    if state.backdrop.take().is_some() {
+                        released += 1;
+                    }
+                    if state.overflow_scratch.take().is_some() {
+                        released += 1;
+                    }
+                    if state.places.values().map(Vec::len).sum::<usize>() > MAX_IMAGE_PLACES {
+                        state.places.clear();
+                    }
+                }
+                MemoryTrimLevel::Critical => {
+                    released += state.evict_all_unpinned();
+                    if let Some(tex) = state.intermediate.take() {
+                        tex.destroy();
+                        released += 1;
+                    }
+                    if let Some(tex) = state.region.take() {
+                        tex.destroy();
+                        released += 1;
+                    }
+                    if state.backdrop.take().is_some() {
+                        released += 1;
+                    }
+                    if state.overflow_scratch.take().is_some() {
+                        released += 1;
+                    }
+                    state.renderers.clear();
+                    state.places.clear();
+                    released += 1;
+                }
+            }
+            if released > 0 && !device.is_lost() {
+                let _ = device.device().poll(wgpu::PollType::Poll);
+            }
+            released
+        })
+        .unwrap_or(0);
+    if released > 0 {
+        device.schedule_idle_reclaim();
+    }
 }
 
 /// The size and the alpha form of an image a scene paints with.
@@ -94,9 +413,8 @@ struct ImagePlace {
 enum ImageSource {
     /// A texture of the device.
     Texture(Arc<crate::gpu::VelloDeviceTexture>),
-    /// Pixels, which become a texture of the device when the scene is
-    /// rendered.
-    Pixels(peniko::ImageData),
+    /// A GPU-resident cached image (uploaded & pinned on scene recording; no CPU pixel clone held).
+    CachedId(u64),
 }
 
 const _: fn() = || {
@@ -247,9 +565,55 @@ pub struct VelloGpuSceneSink {
     overflow_chunks: Vec<Scene>,
     /// The fragment that is being recorded.
     fragment: Option<FragmentRecording>,
+    /// Cached offscreen target texture reused across `render_to_pixels` calls
+    /// while the scene dimensions stay unchanged.
+    pixel_target: Option<(wgpu::Texture, u32, u32)>,
+}
+
+impl Drop for VelloGpuSceneSink {
+    fn drop(&mut self) {
+        self.unpin_images();
+    }
 }
 
 impl VelloGpuSceneSink {
+    fn unpin_images(&mut self) {
+        let mut pinned_ids = Vec::new();
+        for (_, src) in self.images.drain(..) {
+            if let ImageSource::CachedId(id) = src {
+                pinned_ids.push(id);
+            }
+        }
+        if pinned_ids.is_empty() {
+            return;
+        }
+        let released = self
+            .device
+            .try_with_renderer_state::<GpuRendererState, _>(|device, state| {
+                let mut destroyed = 0usize;
+                for id in pinned_ids {
+                    let destroy = state.image_textures.get_mut(&id).is_some_and(|entry| {
+                        entry.pin_count = entry.pin_count.saturating_sub(1);
+                        entry.pin_count == 0 && entry.retired
+                    });
+                    if destroy {
+                        if let Some(entry) = state.image_textures.remove(&id) {
+                            destroyed += state.destroy_entry(id, entry);
+                        }
+                    }
+                }
+                destroyed += state.release_retired_unpinned();
+                if destroyed > 0 && !device.is_lost() {
+                    let _ = device.device().poll(wgpu::PollType::Poll);
+                }
+                destroyed
+            })
+            .unwrap_or(0);
+        if released > 0 {
+            self.device.schedule_idle_reclaim();
+        }
+    }
+
     /// Creates the scene of a target of the given size that is drawn with
     /// `device`.
     pub fn new(device: Arc<VelloWgpuDevice>, width: u16, height: u16) -> Self {
@@ -282,6 +646,7 @@ impl VelloGpuSceneSink {
             place_counts: HashMap::new(),
             overflow_chunks: Vec::new(),
             fragment: None,
+            pixel_target: None,
         }
     }
 
@@ -396,6 +761,7 @@ impl VelloGpuSceneSink {
 
         self.origin = (0, 0);
         (self.width, self.height) = self.target_size;
+        self.bounding_clips = 0;
         self.open.clear();
         for clip in open {
             let clip = OpenClip { transform: offset * clip.transform, ..clip };
@@ -491,8 +857,16 @@ impl VelloGpuSceneSink {
                     height: image.image.height,
                     premultiplied: image.image.alpha_type == peniko::ImageAlphaType::AlphaPremultiplied,
                 };
-                let pixels = image.image.clone();
-                let stand_in = self.stand_in(image.image.data.id(), place, || ImageSource::Pixels(pixels));
+                let id = image.image.data.id();
+                let device = self.device.clone();
+                let image_data = &image.image;
+                let stand_in = self.stand_in(id, place, || {
+                    let cached_id = device.with_renderer_state(Self::new_state, |dev, state| {
+                        state.release_retired_unpinned();
+                        state.ensure_uploaded_and_pin(dev, image_data)
+                    });
+                    ImageSource::CachedId(cached_id)
+                });
                 Brush::Image(ImageBrush {
                     image: stand_in,
                     sampler: ImageSampler {
@@ -592,7 +966,42 @@ impl VelloGpuSceneSink {
         view: &wgpu::TextureView,
         width: u32,
         height: u32,
-    ) -> Result<(), String> {
+        advance_frame: bool,
+    ) -> Result<bool, String> {
+        // Deterministically destroy GPU textures whose owning bitmaps were disposed or dropped,
+        // even on empty frames that draw no images.
+        let retired = state.release_retired_unpinned();
+
+        // What the scene paints with takes the places of the images that
+        // stand for it, for this render: the textures of the device as they
+        // are, or the atlas-packed/dedicated GPU texture uploaded on recording.
+        if advance_frame {
+            state.render_count += 1;
+        }
+        let render_count = state.render_count;
+        let mut overrides = Vec::with_capacity(images.len());
+        for (image, source) in images {
+            let info = match source {
+                ImageSource::Texture(texture) => Some(wgpu::TexelCopyTextureInfoBase {
+                    texture: texture.texture().clone(),
+                    mip_level: 0,
+                    origin: wgpu::Origin3d::ZERO,
+                    aspect: wgpu::TextureAspect::All,
+                }),
+                ImageSource::CachedId(id) => {
+                    if let Some(entry) = state.image_textures.get(id) {
+                        let bytes = entry.bytes;
+                        let info = state.override_info(entry);
+                        state.policy.touch_active(*id, bytes, render_count);
+                        info
+                    } else {
+                        None
+                    }
+                }
+            };
+            overrides.push((image, info));
+        }
+
         if !state.renderers.contains_key(&anti_aliasing) {
             let options = RendererOptions {
                 antialiasing_support: AaSupport::from_iter([anti_aliasing.config()]),
@@ -610,39 +1019,11 @@ impl VelloGpuSceneSink {
             antialiasing_method: anti_aliasing.config(),
         };
 
-        // What the scene paints with takes the places of the images that
-        // stand for it, for this render: the textures of the device as they
-        // are, the pixels of an image as a texture that is made when the
-        // image is first drawn and kept while it is drawn.
-        state.render_count += 1;
-        let render_count = state.render_count;
-        for (image, source) in images {
-            let texture = match source {
-                ImageSource::Texture(texture) => texture.texture().clone(),
-                ImageSource::Pixels(pixels) => {
-                    let entry = state.image_textures.entry(pixels.data.id()).or_insert_with(|| {
-                        (device.create_image_texture(pixels.width, pixels.height, &rgba(pixels)), 0)
-                    });
-                    entry.1 = render_count;
-                    entry.0.clone()
-                }
-            };
-            renderer.override_image(
-                image,
-                Some(wgpu::TexelCopyTextureInfoBase {
-                    texture,
-                    mip_level: 0,
-                    origin: wgpu::Origin3d::ZERO,
-                    aspect: wgpu::TextureAspect::All,
-                }),
-            );
+        for (image, info) in &overrides {
+            if let Some(info) = info {
+                renderer.override_image(image, Some(info.clone()));
+            }
         }
-        release_unused_textures(
-            &mut state.image_textures,
-            render_count,
-            |(texture, last_used)| (*last_used, rgba_bytes(texture.width(), texture.height())),
-            drop,
-        );
 
         let result = {
             let _perf = crate::perf::scope(crate::perf::Phase::Render, u64::from(width) * u64::from(height) * 4);
@@ -654,8 +1035,13 @@ impl VelloGpuSceneSink {
         for (image, _) in images {
             renderer.override_image(image, None);
         }
+        let evicted = state.evict_policy(render_count);
+        let reclaimed = retired > 0 || evicted > 0;
+        if reclaimed && !device.is_lost() {
+            let _ = device.device().poll(wgpu::PollType::Poll);
+        }
 
-        result
+        result.map(|()| reclaimed)
     }
 
     /// Renders `self.overflow_chunks` (if any) followed by `self.scene` into a writable
@@ -675,19 +1061,32 @@ impl VelloGpuSceneSink {
             });
             let scene = combined.as_ref().unwrap_or(&self.scene);
             let (images, anti_aliasing) = (&self.images, self.anti_aliasing);
-            return self.device.with_renderer_state(Self::new_state, |device, state| {
-                Self::render(scene, images, anti_aliasing, device, state, &view, width, height)
+            let outcome = self.device.with_renderer_state(Self::new_state, |device, state| {
+                Self::render(scene, images, anti_aliasing, device, state, &view, width, height, true)
             });
+            if matches!(outcome, Ok(true)) {
+                self.device.schedule_idle_reclaim();
+            }
+            return outcome.map(|_| ());
         }
 
         let mut chunks = std::mem::take(&mut self.overflow_chunks);
         chunks.push(std::mem::take(&mut self.scene));
-        let scratch = crate::gpu::VelloDeviceTexture::new(
-            &self.device,
-            width,
-            height,
-            crate::gpu::VelloTextureAlpha::Straight,
-        );
+        let dev_arc = self.device.clone();
+        let scratch = self.device.with_renderer_state(Self::new_state, |_device, state| {
+            let reuse = state.overflow_scratch.as_ref().is_some_and(|tex| {
+                tex.texture().width() == width && tex.texture().height() == height
+            });
+            if !reuse {
+                state.overflow_scratch = Some(crate::gpu::VelloDeviceTexture::new(
+                    &dev_arc,
+                    width,
+                    height,
+                    crate::gpu::VelloTextureAlpha::Straight,
+                ));
+            }
+            state.overflow_scratch.as_ref().unwrap().clone()
+        });
         let scratch_paint = VelloScenePaint {
             brush: VelloSceneBrush::Texture(VelloSceneTexture {
                 texture: scratch.clone(),
@@ -702,6 +1101,7 @@ impl VelloGpuSceneSink {
         let area = Rect::new(0.0, 0.0, f64::from(width), f64::from(height));
         let anti_aliasing = self.anti_aliasing;
         let mut prefix_slot = first_prefix;
+        let mut reclaimed_any = false;
 
         for (index, chunk) in chunks.into_iter().enumerate() {
             let combined = if index == 0 {
@@ -719,9 +1119,21 @@ impl VelloGpuSceneSink {
             };
             let scene = combined.as_ref().unwrap_or(&chunk);
             let images = &self.images;
-            self.device.with_renderer_state(Self::new_state, |device, state| {
-                Self::render(scene, images, anti_aliasing, device, state, &view, width, height)
-            })?;
+            let outcome = self.device.with_renderer_state(Self::new_state, |device, state| {
+                Self::render(scene, images, anti_aliasing, device, state, &view, width, height, index == 0)
+            });
+            match outcome {
+                Ok(reclaimed) => reclaimed_any |= reclaimed,
+                Err(error) => {
+                    if reclaimed_any {
+                        self.device.schedule_idle_reclaim();
+                    }
+                    return Err(error);
+                }
+            }
+        }
+        if reclaimed_any {
+            self.device.schedule_idle_reclaim();
         }
         Ok(())
     }
@@ -837,15 +1249,7 @@ impl VelloGpuSceneSink {
     }
 
     fn new_state(_device: &VelloWgpuDevice) -> GpuRendererState {
-        GpuRendererState {
-            renderers: HashMap::new(),
-            intermediate: None,
-            region: None,
-            backdrop: None,
-            places: HashMap::new(),
-            image_textures: HashMap::new(),
-            render_count: 0,
-        }
+        GpuRendererState::new()
     }
 
     /// What the compute shaders write into.
@@ -1003,7 +1407,7 @@ impl IVelloSceneSink for VelloGpuSceneSink {
         // texture of its size and copied into its place. The renderer
         // renders every tile of its target, whatever the scene covers.
         let first = self.retained.is_none()
-            && self.origin == (0, 0)
+            && self.bounding_clips == 0
             && self.first_clips.as_ref().is_some_and(|clips| !clips.is_empty() && clips.len() == self.open_clip_count());
         self.retained.get_or_insert_with(Vec::new).extend_from_slice(cleared);
         if !first || cleared.is_empty() {
@@ -1062,7 +1466,7 @@ impl IVelloSceneSink for VelloGpuSceneSink {
         self.first_clips = Some(Vec::new());
         self.bounding_clips = 0;
         self.unbounded = false;
-        self.images.clear();
+        self.unpin_images();
         self.stand_ins.clear();
         self.place_counts.clear();
     }
@@ -1360,7 +1764,7 @@ impl IVelloSceneSink for VelloGpuSceneSink {
             self.open.pop();
             self.scene.pop_layer();
         }
-        if self.origin != (0, 0) && self.open_clip_count() < self.bounding_clips {
+        if self.bounding_clips > 0 && self.open_clip_count() < self.bounding_clips {
             self.unbounded = true;
         }
     }
@@ -1453,7 +1857,10 @@ impl IVelloSceneSink for VelloGpuSceneSink {
             self.recording();
         }
         let (width, height) = (u32::from(self.width), u32::from(self.height));
-        let texture = self.device.create_rgba_texture(width, height, Self::TARGET_USAGE);
+        let texture = match self.pixel_target.take() {
+            Some((tex, w, h)) if w == width && h == height => tex,
+            _ => self.device.create_rgba_texture(width, height, Self::TARGET_USAGE),
+        };
         let rendered = self.render_chunks_to_writable_texture(None, &texture, width, height);
 
         match rendered {
@@ -1463,6 +1870,9 @@ impl IVelloSceneSink for VelloGpuSceneSink {
                 }
             }
             Err(error) => log_render_failure("GPU", &error),
+        }
+        if !self.device.is_lost() {
+            self.pixel_target = Some((texture, width, height));
         }
     }
 

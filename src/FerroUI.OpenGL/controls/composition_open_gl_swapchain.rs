@@ -45,6 +45,8 @@ impl CompositionOpenGlSwapchain {
             if broken || (!matches && ready) {
                 drop(entry.texture.dispose_async());
                 self.entries.borrow_mut().remove(c);
+                // FerroLean: opengl_swapchain_never_reuses_broken — do not fall through to reuse disposed entry.
+                continue;
             }
 
             if matches && ready {
