@@ -2,7 +2,7 @@
  "format": 2,
  "generated_by": "scripts/generate_api_model.py",
  "abi_version": 1,
- "fingerprint": 6047541553785843756,
+ "fingerprint": -4511169567853926625,
  "naming": "Names are the names of the framework; `words` are their words in lower case, for each backend to apply the casing of its language.",
  "abi": {
   "functions": [
@@ -56905,6 +56905,31 @@
      "doc": "Defines the AutoInputPanePadding attached property: whether the main view of the top-level gets bottom padding for the part of it the input pane (the soft keyboard) covers, so that the focused element can be scrolled above it (#1810). Not in the original."
     }
    ]
+  },
+  {
+   "id": 1173,
+   "name": "PlatformMenu.UseSystemMenu",
+   "words": [
+    "platform",
+    "menu",
+    "use",
+    "system",
+    "menu"
+   ],
+   "declarations": [
+    {
+     "owner": "PlatformMenu",
+     "kind": "attached",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "true",
+     "read_only": false,
+     "doc": "Defines the `UseSystemMenu` attached property."
+    }
+   ]
   }
  ],
  "events": [
@@ -71145,7 +71170,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 1856339992980416388,
+ "model_fingerprint": -8764934992198041536,
  "generated_areas": [
   {
    "name": "base",
@@ -72084,6 +72109,11 @@
     "ferro_i_font_manager_impl_is_family_alias",
     "ferro_i_font_manager_impl_try_create_glyph_typeface",
     "ferro_i_font_manager_impl_dispose",
+    "ferro_i_platform_menu_icon_size",
+    "ferro_i_platform_menu_icon_is_template",
+    "ferro_i_platform_menu_impl_show",
+    "ferro_i_platform_menu_impl_hide",
+    "ferro_i_platform_menu_impl_is_open",
     "ferro_i_text_menu_impl_show",
     "ferro_i_text_menu_impl_update_anchor",
     "ferro_i_text_menu_impl_hide",
@@ -76983,6 +77013,7 @@
     "ferro_standard_asset_loader_new",
     "ferro_standard_runtime_platform_new",
     "ferro_standard_runtime_platform_services_register",
+    "ferro_platform_menu_item_has_sub_menu",
     "ferro_text_menu_commands_none",
     "ferro_text_menu_commands_cut",
     "ferro_text_menu_commands_copy",
@@ -85606,6 +85637,9 @@
     "ferro_text_menu_is_open_for",
     "ferro_text_menu_update_anchor_for",
     "ferro_text_menu_hide_for",
+    "ferro_platform_menu_enable",
+    "ferro_platform_menu_get_use_system_menu",
+    "ferro_platform_menu_set_use_system_menu",
     "ferro_masked_text_box_new",
     "ferro_masked_text_box_with_provider",
     "ferro_masked_text_box_ascii_only",
@@ -108994,6 +109028,11 @@
     "ferro_ios_feedback_plan",
     "ferro_ios_feedback_haptic_plan",
     "ferro_ios_feedback_to_haptic",
+    "ferro_ios_key_input",
+    "ferro_ios_menu_title",
+    "ferro_ios_action_identifier",
+    "ferro_ios_item_of_action_identifier",
+    "ferro_ios_adoption_grace",
     "ferro_ios_kind_of_cursor",
     "ferro_ios_default_corner_radius",
     "ferro_ios_line_height_factor",
@@ -109080,6 +109119,16 @@
     "ferro_ios_system_navigation_manager_end",
     "ferro_insets_manager_new",
     "ferro_insets_manager_display_edge_to_edge_changed",
+    "ferro_menu_state_presentation",
+    "ferro_menu_state_is_open",
+    "ferro_menu_state_generation",
+    "ferro_menu_state_request",
+    "ferro_menu_state_capture",
+    "ferro_menu_state_show",
+    "ferro_menu_state_abandon",
+    "ferro_menu_state_adopt",
+    "ferro_menu_state_await_elapsed",
+    "ferro_menu_state_hide",
     "ferro_text_scale_curve_is_identity",
     "ferro_text_scale_curve_scale",
     "ferro_text_scale_curve_factor",
