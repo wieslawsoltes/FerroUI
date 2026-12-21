@@ -109,7 +109,10 @@ path = "gpu/vulkan/graphite_vulkan_test.rs"
 required-features = ["graphite-vulkan"]
 
 [features]
-default = ["opengl", "metal", "vulkan-interop"]
+default = ["opengl", "metal", "vulkan-interop", "async-bitmap-decode"]
+# Off-UI-thread bitmap decoding hook (`set_backend_bitmap_decoder`, #1908). On by default for Rust
+# apps (fat LTO strips it when unused); disabled in by-use C ABI builds without the `images` area.
+async-bitmap-decode = []
 # OpenGL / OpenGL ES / WebGL GPU interop contracts (`ferroui-opengl`). Disable with
 # `default-features = false` on platforms or software-only builds that do not use Ganesh on OpenGL.
 opengl = ["dep:ferroui-opengl"]
