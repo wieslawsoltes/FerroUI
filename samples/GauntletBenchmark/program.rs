@@ -44,12 +44,11 @@ mod desktop {
     pub fn run() -> std::process::ExitCode {
         gauntlet_benchmark::measurement::start();
         let scenario = std::env::var("PERF_SCENARIO").ok();
-        Launch::set(Launch {
-            tier: variable("PERF_TIER", 5),
-            freeze: variable("PERF_FREEZE", 0),
-            wall: scenario.as_deref() == Some("wall"),
-            patchwork: scenario.as_deref() == Some("patchwork"),
-        });
+        Launch::set(Launch::from_scenario(
+            scenario.as_deref().unwrap_or("gauntlet"),
+            variable("PERF_TIER", 5),
+            variable("PERF_FREEZE", 0),
+        ));
         let args: Vec<String> = std::env::args().skip(1).collect();
         let builder = AppBuilder::configure::<App>();
         let builder = configure_platform_options(builder);

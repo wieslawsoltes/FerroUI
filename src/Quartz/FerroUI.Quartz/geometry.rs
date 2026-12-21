@@ -31,6 +31,14 @@ struct NativePaths {
 ferroui_base::ferro_thread_local! {
     static NATIVE_PATHS: std::cell::RefCell<NativePaths> = Default::default();
 }
+#[cfg(feature = "metal")]
+pub(crate) fn trim_caches() {
+    let _ = NATIVE_PATHS.try_with(|cache| {
+        let mut cache = cache.borrow_mut();
+        cache.paths.clear();
+        cache.bytes = 0;
+    });
+}
 pub fn native(path: &BezPath) -> Owned {
     let commands: Vec<Command> = path
         .elements()

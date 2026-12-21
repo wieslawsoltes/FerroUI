@@ -9,7 +9,7 @@ use ::ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
 /// The XML namespaces of documents of this file, as the compiler resolved them.
 const XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
     ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Fluent", &[])]),
-    ("accents", &[("FerroUI.Themes.Fluent.Accents", "", &[])]),
+    ("accents", &[("FerroUI.Themes.Fluent.Internal.Accents", "", &[])]),
     ("fluent", &[("FerroUI.Themes.Fluent", "", &[])]),
     ("x", &[]),
 ];
@@ -18286,7 +18286,7 @@ fn build_controls_fluentcontrols_xaml_deferred_324_value_0(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.self_();
         let builder = builder.ferro_property(rt::property(::ferroui_base::Visual::bounds_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Rect as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Height", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
     let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
@@ -22051,7 +22051,7 @@ fn build_controls_fluentcontrols_xaml_deferred_7(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_base::Visual::bounds_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Rect as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     rt::bind_compiled_binding(&context, popup_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_width_property(), path_0.clone(), 58, 20)?;
@@ -22698,7 +22698,7 @@ fn build_controls_fluentcontrols_xaml_deferred_27(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::offset_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Vector as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Y", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Y", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Vector::__markup_get_Y, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 39, 76)?, rt::cast(path_2.clone(), 39, 76)?);
@@ -22714,7 +22714,7 @@ fn build_controls_fluentcontrols_xaml_deferred_27(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::extent_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Height", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_3), 40, 76)?, rt::cast(path_3.clone(), 40, 76)?);
@@ -22730,7 +22730,7 @@ fn build_controls_fluentcontrols_xaml_deferred_27(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::viewport_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Height", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 41, 76)?, rt::cast(path_4.clone(), 41, 76)?);
@@ -22839,7 +22839,7 @@ fn build_controls_fluentcontrols_xaml_deferred_27(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::offset_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Vector as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Y", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Y", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Vector::__markup_get_Y, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_7), 65, 76)?, rt::cast(path_8.clone(), 65, 76)?);
@@ -22855,7 +22855,7 @@ fn build_controls_fluentcontrols_xaml_deferred_27(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::extent_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Height", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_8), 66, 76)?, rt::cast(path_9.clone(), 66, 76)?);
@@ -22871,7 +22871,7 @@ fn build_controls_fluentcontrols_xaml_deferred_27(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::viewport_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Height", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_9), 67, 76)?, rt::cast(path_10.clone(), 67, 76)?);
@@ -24283,7 +24283,7 @@ fn build_controls_fluentcontrols_xaml_deferred_60(
     // Controls/FluentControls.xaml(16,48) Text
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <dyn ::ferroui_controls::INotification as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Title", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(<dyn ::ferroui_controls::INotification>::__markup_get_Title, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "Title", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Title", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, <dyn ::ferroui_controls::INotification>::__markup_get_Title, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_0.clone(), 16, 48)?;
@@ -24304,7 +24304,7 @@ fn build_controls_fluentcontrols_xaml_deferred_60(
     // Controls/FluentControls.xaml(20,21) Text
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <dyn ::ferroui_controls::INotification as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Message", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(<dyn ::ferroui_controls::INotification>::__markup_get_Message, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "Message", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Message", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, <dyn ::ferroui_controls::INotification>::__markup_get_Message, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_block_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_1.clone(), 20, 21)?;
@@ -25117,7 +25117,7 @@ fn build_controls_fluentcontrols_xaml_deferred_85(
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::CommandBar as ::ferroui_base::StaticType>::TYPE), "VisiblePrimaryCommands", false, rt::declared_property_type(rt::class_markup(<::ferroui_controls::CommandBar as ::ferroui_base::StaticType>::TYPE), "VisiblePrimaryCommands", false), false, false, false);
+        let builder = rt::typed_path_property(&builder, "VisiblePrimaryCommands", ::core::option::Option::None, false, false, ::ferroui_controls::CommandBar::__markup_get_VisiblePrimaryCommands, ::core::option::Option::None);
         builder.build()
     };
     rt::bind_compiled_binding(&context, items_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), path_0.clone(), 292, 29)?;
@@ -25201,7 +25201,7 @@ fn build_controls_fluentcontrols_xaml_deferred_85(
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::CommandBar as ::ferroui_base::StaticType>::TYPE), "OverflowItems", false, rt::declared_property_type(rt::class_markup(<::ferroui_controls::CommandBar as ::ferroui_base::StaticType>::TYPE), "OverflowItems", false), false, false, false);
+        let builder = rt::typed_path_property(&builder, "OverflowItems", ::core::option::Option::None, false, false, ::ferroui_controls::CommandBar::__markup_get_OverflowItems, ::core::option::Option::None);
         builder.build()
     };
     rt::bind_compiled_binding(&context, items_control_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), path_2.clone(), 318, 31)?;
@@ -28054,7 +28054,7 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), "TemplateSettings", false, rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE), false, false, false);
+        let builder = rt::typed_path_property(&builder, "TemplateSettings", ::core::option::Option::Some(rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE)), false, false, ::ferroui_controls::ProgressBar::__markup_get_TemplateSettings, ::core::option::Option::None);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container_animation_start_position_property()));
         builder.build()
     };
@@ -28088,7 +28088,7 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), "TemplateSettings", false, rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE), false, false, false);
+        let builder = rt::typed_path_property(&builder, "TemplateSettings", ::core::option::Option::Some(rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE)), false, false, ::ferroui_controls::ProgressBar::__markup_get_TemplateSettings, ::core::option::Option::None);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container_animation_end_position_property()));
         builder.build()
     };
@@ -28122,7 +28122,7 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), "TemplateSettings", false, rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE), false, false, false);
+        let builder = rt::typed_path_property(&builder, "TemplateSettings", ::core::option::Option::Some(rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE)), false, false, ::ferroui_controls::ProgressBar::__markup_get_TemplateSettings, ::core::option::Option::None);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container_animation_end_position_property()));
         builder.build()
     };
@@ -28183,7 +28183,7 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), "TemplateSettings", false, rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE), false, false, false);
+        let builder = rt::typed_path_property(&builder, "TemplateSettings", ::core::option::Option::Some(rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE)), false, false, ::ferroui_controls::ProgressBar::__markup_get_TemplateSettings, ::core::option::Option::None);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container2_animation_start_position_property()));
         builder.build()
     };
@@ -28217,7 +28217,7 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let path_4 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), "TemplateSettings", false, rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE), false, false, false);
+        let builder = rt::typed_path_property(&builder, "TemplateSettings", ::core::option::Option::Some(rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE)), false, false, ::ferroui_controls::ProgressBar::__markup_get_TemplateSettings, ::core::option::Option::None);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container2_animation_start_position_property()));
         builder.build()
     };
@@ -28251,7 +28251,7 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let path_5 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), "TemplateSettings", false, rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE), false, false, false);
+        let builder = rt::typed_path_property(&builder, "TemplateSettings", ::core::option::Option::Some(rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE)), false, false, ::ferroui_controls::ProgressBar::__markup_get_TemplateSettings, ::core::option::Option::None);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container2_animation_end_position_property()));
         builder.build()
     };
@@ -28312,7 +28312,7 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let path_6 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), "TemplateSettings", false, rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE), false, false, false);
+        let builder = rt::typed_path_property(&builder, "TemplateSettings", ::core::option::Option::Some(rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE)), false, false, ::ferroui_controls::ProgressBar::__markup_get_TemplateSettings, ::core::option::Option::None);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container_animation_start_position_property()));
         builder.build()
     };
@@ -28346,7 +28346,7 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let path_7 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), "TemplateSettings", false, rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE), false, false, false);
+        let builder = rt::typed_path_property(&builder, "TemplateSettings", ::core::option::Option::Some(rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE)), false, false, ::ferroui_controls::ProgressBar::__markup_get_TemplateSettings, ::core::option::Option::None);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container_animation_end_position_property()));
         builder.build()
     };
@@ -28380,7 +28380,7 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let path_8 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), "TemplateSettings", false, rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE), false, false, false);
+        let builder = rt::typed_path_property(&builder, "TemplateSettings", ::core::option::Option::Some(rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE)), false, false, ::ferroui_controls::ProgressBar::__markup_get_TemplateSettings, ::core::option::Option::None);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container_animation_end_position_property()));
         builder.build()
     };
@@ -28441,7 +28441,7 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let path_9 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), "TemplateSettings", false, rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE), false, false, false);
+        let builder = rt::typed_path_property(&builder, "TemplateSettings", ::core::option::Option::Some(rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE)), false, false, ::ferroui_controls::ProgressBar::__markup_get_TemplateSettings, ::core::option::Option::None);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container2_animation_start_position_property()));
         builder.build()
     };
@@ -28475,7 +28475,7 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let path_10 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), "TemplateSettings", false, rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE), false, false, false);
+        let builder = rt::typed_path_property(&builder, "TemplateSettings", ::core::option::Option::Some(rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE)), false, false, ::ferroui_controls::ProgressBar::__markup_get_TemplateSettings, ::core::option::Option::None);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container2_animation_start_position_property()));
         builder.build()
     };
@@ -28509,7 +28509,7 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let path_11 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), "TemplateSettings", false, rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE), false, false, false);
+        let builder = rt::typed_path_property(&builder, "TemplateSettings", ::core::option::Option::Some(rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE)), false, false, ::ferroui_controls::ProgressBar::__markup_get_TemplateSettings, ::core::option::Option::None);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container2_animation_end_position_property()));
         builder.build()
     };
@@ -28543,7 +28543,7 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let path_12 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), "TemplateSettings", false, rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE), false, false, false);
+        let builder = rt::typed_path_property(&builder, "TemplateSettings", ::core::option::Option::Some(rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE)), false, false, ::ferroui_controls::ProgressBar::__markup_get_TemplateSettings, ::core::option::Option::None);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container_width_property()));
         builder.build()
     };
@@ -28571,7 +28571,7 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let path_13 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), "TemplateSettings", false, rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE), false, false, false);
+        let builder = rt::typed_path_property(&builder, "TemplateSettings", ::core::option::Option::Some(rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE)), false, false, ::ferroui_controls::ProgressBar::__markup_get_TemplateSettings, ::core::option::Option::None);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container2_width_property()));
         builder.build()
     };
@@ -28599,7 +28599,7 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let path_14 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), "TemplateSettings", false, rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE), false, false, false);
+        let builder = rt::typed_path_property(&builder, "TemplateSettings", ::core::option::Option::Some(rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE)), false, false, ::ferroui_controls::ProgressBar::__markup_get_TemplateSettings, ::core::option::Option::None);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container_width_property()));
         builder.build()
     };
@@ -28627,7 +28627,7 @@ fn build_controls_fluentcontrols_xaml_deferred_133(
     let path_15 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::ProgressBar as ::ferroui_base::StaticType>::TYPE), "TemplateSettings", false, rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE), false, false, false);
+        let builder = rt::typed_path_property(&builder, "TemplateSettings", ::core::option::Option::Some(rt::class_handle(<::ferroui_controls::ProgressBarTemplateSettings as ::ferroui_base::StaticType>::TYPE)), false, false, ::ferroui_controls::ProgressBar::__markup_get_TemplateSettings, ::core::option::Option::None);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container2_width_property()));
         builder.build()
     };
@@ -29280,7 +29280,7 @@ fn build_controls_fluentcontrols_xaml_deferred_144(
     // Controls/FluentControls.xaml(50,22) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_base::utilities::DateTime as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Day", false, ::ferroui_base::data::core::ValueType::of::<i32>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Day", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<i32>()), false, false, ::ferroui_base::utilities::DateTime::__markup_get_Day, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 50, 22)?, rt::cast(path_0.clone(), 50, 22)?);
@@ -30599,7 +30599,7 @@ fn build_controls_fluentcontrols_xaml_deferred_159(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.element_name(rt::path_name_scope(name_scope.as_ref(), 42, 26)?, "Header");
         let builder = builder.ferro_property(rt::property(::ferroui_base::Visual::bounds_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Rect as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 42, 26)?, rt::cast(path_0.clone(), 42, 26)?);
@@ -30615,7 +30615,7 @@ fn build_controls_fluentcontrols_xaml_deferred_159(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.self_();
         let builder = builder.ferro_property(rt::property(::ferroui_base::Visual::bounds_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Rect as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 44, 26)?, rt::cast(path_1.clone(), 44, 26)?);
@@ -30631,7 +30631,7 @@ fn build_controls_fluentcontrols_xaml_deferred_159(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.self_();
         let builder = builder.ferro_property(rt::property(::ferroui_base::Visual::bounds_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Rect as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Height", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 46, 26)?, rt::cast(path_2.clone(), 46, 26)?);
@@ -30877,7 +30877,7 @@ fn build_controls_fluentcontrols_xaml_deferred_165(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_base::Visual::bounds_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Rect as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     rt::bind_compiled_binding(&context, popup_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_width_property(), path_0.clone(), 37, 20)?;
@@ -37179,7 +37179,7 @@ fn build_controls_fluentcontrols_xaml_deferred_349(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_base::Visual::bounds_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Rect as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     rt::bind_compiled_binding(&context, popup_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_width_property(), path_2.clone(), 164, 20)?;
@@ -41153,14 +41153,14 @@ fn build_controls_fluentcontrols_xaml_deferred_396(
     // Controls/FluentControls.xaml(150,69) ItemsSource
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "QuickLinks", false, rt::declared_property_type(<::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "QuickLinks", false), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_QuickLinks, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "QuickLinks", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "QuickLinks", ::core::option::Option::None, false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_QuickLinks, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), path_0.clone(), 150, 69)?;
     // Controls/FluentControls.xaml(150,104) SelectedIndex
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "QuickLinksSelectedIndex", false, ::ferroui_base::data::core::ValueType::of::<i32>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_QuickLinksSelectedIndex, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_QuickLinksSelectedIndex)); let probe = &&probe; match probe.typed_path_element(&builder, false, "QuickLinksSelectedIndex", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "QuickLinksSelectedIndex", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<i32>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_QuickLinksSelectedIndex, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_QuickLinksSelectedIndex)) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selected_index_property(), path_1.clone(), 150, 104)?;
@@ -41342,7 +41342,7 @@ fn build_controls_fluentcontrols_xaml_deferred_396(
     // Controls/FluentControls.xaml(175,44) Text
     let path_8 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Location", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_Location, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_Location)); let probe = &&probe; match probe.typed_path_element(&builder, false, "Location", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Location", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_Location, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_Location)) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::text_property(), path_8.clone(), 175, 44)?;
@@ -41435,21 +41435,21 @@ fn build_controls_fluentcontrols_xaml_deferred_396(
     // Controls/FluentControls.xaml(187,23) IsVisible
     let path_10 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "ShowFilters", false, ::ferroui_base::data::core::ValueType::of::<bool>(), true, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_ShowFilters, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "ShowFilters", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "ShowFilters", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<bool>()), true, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_ShowFilters, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, combo_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_10.clone(), 187, 23)?;
     // Controls/FluentControls.xaml(188,23) ItemsSource
     let path_11 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Filters", false, rt::declared_property_type(<::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Filters", false), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_Filters, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "Filters", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Filters", ::core::option::Option::None, false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_Filters, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, combo_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), path_11.clone(), 188, 23)?;
     // Controls/FluentControls.xaml(189,23) SelectedItem (setter chosen at run time)
     let path_12 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "SelectedFilter", false, rt::markup_handle(<::ferroui_dialogs::internal::ManagedFileChooserFilterViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectedFilter, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_SelectedFilter)); let probe = &&probe; match probe.typed_path_element(&builder, false, "SelectedFilter", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "SelectedFilter", ::core::option::Option::Some(rt::markup_handle(<::ferroui_dialogs::internal::ManagedFileChooserFilterViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectedFilter, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_SelectedFilter)) } };
         builder.build()
     };
     let compiled_binding_extension_10 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_12.clone());
@@ -41473,7 +41473,7 @@ fn build_controls_fluentcontrols_xaml_deferred_396(
     // Controls/FluentControls.xaml(190,28) Text
     let path_13 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "FileName", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_FileName, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_FileName)); let probe = &&probe; match probe.typed_path_element(&builder, false, "FileName", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "FileName", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_FileName, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_FileName)) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::text_property(), path_13.clone(), 190, 28)?;
@@ -41483,7 +41483,7 @@ fn build_controls_fluentcontrols_xaml_deferred_396(
     let path_14 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.not();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "SelectingFolder", false, ::ferroui_base::data::core::ValueType::of::<bool>(), true, false, false);
+        let builder = rt::typed_path_property(&builder, "SelectingFolder", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<bool>()), true, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectingFolder, ::core::option::Option::None);
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_14.clone(), 190, 134)?;
@@ -41499,7 +41499,7 @@ fn build_controls_fluentcontrols_xaml_deferred_396(
     // Controls/FluentControls.xaml(192,27) IsChecked
     let path_15 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "ShowHiddenFiles", false, ::ferroui_base::data::core::ValueType::of::<bool>(), true, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_ShowHiddenFiles, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_ShowHiddenFiles)); let probe = &&probe; match probe.typed_path_element(&builder, false, "ShowHiddenFiles", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "ShowHiddenFiles", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<bool>()), true, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_ShowHiddenFiles, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_ShowHiddenFiles)) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, check_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::ToggleButton::is_checked_property(), path_15.clone(), 192, 27)?;
@@ -41842,7 +41842,7 @@ fn build_controls_fluentcontrols_xaml_deferred_396(
     // Controls/FluentControls.xaml(235,19) ItemsSource
     let path_18 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Items", false, rt::declared_property_type(<::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Items", false), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_Items, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "Items", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Items", ::core::option::Option::None, false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_Items, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, list_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), path_18.clone(), 235, 19)?;
@@ -41852,14 +41852,14 @@ fn build_controls_fluentcontrols_xaml_deferred_396(
     // Controls/FluentControls.xaml(237,19) SelectionMode
     let path_19 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "SelectionMode", false, rt::markup_handle(<::ferroui_controls::SelectionMode as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectionMode, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "SelectionMode", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "SelectionMode", ::core::option::Option::Some(rt::markup_handle(<::ferroui_controls::SelectionMode as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectionMode, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, list_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selection_mode_property(), path_19.clone(), 237, 19)?;
     // Controls/FluentControls.xaml(238,19) SelectedItems
     let path_20 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "SelectedItems", false, rt::declared_property_type(<::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "SelectedItems", false), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectedItems, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "SelectedItems", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "SelectedItems", ::core::option::Option::None, false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectedItems, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, list_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selected_items_property(), path_20.clone(), 238, 19)?;
@@ -41926,7 +41926,7 @@ fn build_controls_fluentcontrols_xaml_deferred_397(
     // Controls/FluentControls.xaml(157,39) Drawing
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "IconKey", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "IconKey", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "IconKey", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None) } };
         builder.build()
     };
     let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
@@ -41954,7 +41954,7 @@ fn build_controls_fluentcontrols_xaml_deferred_397(
     // Controls/FluentControls.xaml(160,32) Text
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "DisplayName", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_DisplayName, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_DisplayName)); let probe = &&probe; match probe.typed_path_element(&builder, false, "DisplayName", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "DisplayName", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_DisplayName, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_DisplayName)) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_1.clone(), 160, 32)?;
@@ -42104,7 +42104,7 @@ fn build_controls_fluentcontrols_xaml_deferred_399(
     // Controls/FluentControls.xaml(257,41) Drawing
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "IconKey", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "IconKey", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "IconKey", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None) } };
         builder.build()
     };
     let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
@@ -42135,7 +42135,7 @@ fn build_controls_fluentcontrols_xaml_deferred_399(
     // Controls/FluentControls.xaml(260,50) Text
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "DisplayName", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_DisplayName, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_DisplayName)); let probe = &&probe; match probe.typed_path_element(&builder, false, "DisplayName", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "DisplayName", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_DisplayName, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_DisplayName)) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_1.clone(), 260, 50)?;
@@ -42153,7 +42153,7 @@ fn build_controls_fluentcontrols_xaml_deferred_399(
     // Controls/FluentControls.xaml(261,50) Text
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Modified", false, rt::markup_handle(<::ferroui_base::utilities::DateTime as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Modified, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Modified)); let probe = &&probe; match probe.typed_path_element(&builder, false, "Modified", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Modified", ::core::option::Option::Some(rt::markup_handle(<::ferroui_base::utilities::DateTime as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Modified, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Modified)) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_block_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_2.clone(), 261, 50)?;
@@ -42171,7 +42171,7 @@ fn build_controls_fluentcontrols_xaml_deferred_399(
     // Controls/FluentControls.xaml(262,50) Text
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Type", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Type, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Type)); let probe = &&probe; match probe.typed_path_element(&builder, false, "Type", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Type", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Type, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Type)) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_block_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_3.clone(), 262, 50)?;
@@ -42194,7 +42194,7 @@ fn build_controls_fluentcontrols_xaml_deferred_399(
     // Controls/FluentControls.xaml(265,36) Path
     let path_4 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Size", false, ::ferroui_base::data::core::ValueType::of::<i64>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Size, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Size)); let probe = &&probe; match probe.typed_path_element(&builder, false, "Size", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Size", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<i64>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Size, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Size)) } };
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 265, 36)?, rt::cast(path_4.clone(), 265, 36)?);

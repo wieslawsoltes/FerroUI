@@ -123,7 +123,7 @@ fn wire_custom_menu(root: &Ref<Control>) {
         if change.property() == Control::context_flyout_property().as_property() {
             subscribe();
         }
-    });
+    }).detach();
 }
 
 // --- A RichEditBox with formatting options -------------------------------------------------
@@ -289,7 +289,7 @@ fn wire_find_box(root: &Ref<Control>, editor: &Ref<RichEditBox>) {
         if change.property() == TextBox::text_property().as_property() {
             highlight();
         }
-    });
+    }).detach();
 }
 
 fn rich_text_file_type() -> Rc<FilePickerFileType> {
@@ -450,5 +450,5 @@ fn wire_text_highlighting(root: &Ref<Control>) {
         if change.property() == SelectingItemsControl::selected_index_property().as_property() {
             update();
         }
-    });
+    }).detach();
 }

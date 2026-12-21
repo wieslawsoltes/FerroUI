@@ -424,7 +424,7 @@ fn rich_range_delete_selection_recaptures_directed_endpoints_after_layout_callba
                     .set_selection(EditorSelection::new(anchor, active))
                     .unwrap();
             }
-        });
+        }).detach();
         assert_eq!(
             document
                 .selection()
@@ -510,7 +510,7 @@ fn rich_range_delete_layout_callback_preserves_external_model_edits_in_nested_gr
                     .replace_text(0..model.text_length(), "external")
                     .unwrap();
             }
-        });
+        }).detach();
         let result = if nested {
             document.edit_group(|_| {
                 document.editor().set_preedit("preview", Some(2))?;
@@ -681,7 +681,7 @@ fn rich_range_delete_layout_only_reentrancy_rolls_back_the_group() {
         if change.property().name() == "BaselineOffset" && !changed.replace(true) {
             weak.upgrade().unwrap().set_font_size(24.0);
         }
-    });
+    }).detach();
     let range = document.get_range(0, 2).unwrap();
     assert!(matches!(
         range.delete(TextRangeUnit::Cluster, 2),
