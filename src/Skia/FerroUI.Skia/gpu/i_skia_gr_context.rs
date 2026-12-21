@@ -102,6 +102,9 @@ pub trait ISkiaGrContext {
 
     /// Lets a GPU implementation recover its concrete context type.
     fn as_any(&self) -> &dyn Any;
+
+    /// Trims GPU caches and purgeable resources at `level`.
+    fn trim_memory(&self, _level: ferroui_base::platform::MemoryTrimLevel) {}
 }
 
 /// A prewarm of GPU pipelines on a recorder of its own; see
@@ -141,4 +144,70 @@ pub(crate) fn next_frame_context_id() -> u64 {
         |id| id.checked_add(1),
     )
     .expect("frame context identity exhausted")
+}
+
+/// Bounded ring of recently disposed Skia image unique IDs so every active GPU context can evict
+/// retired image textures deterministically on the very next flush without polling every entry.
+struct RetiredImageLog {
+    entries: std::collections::VecDeque<(u64, u32)>,
+}
+
+const MAX_RETIRED_IMAGE_LOG: usize = 4096;
+
+static RETIRED_IMAGE_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static RETIRED_IMAGE_LOG: std::sync::OnceLock<std::sync::Mutex<RetiredImageLog>> = std::sync::OnceLock::new();
+
+fn retired_log() -> &'static std::sync::Mutex<RetiredImageLog> {
+    RETIRED_IMAGE_LOG.get_or_init(|| {
+        std::sync::Mutex::new(RetiredImageLog {
+            entries: std::collections::VecDeque::with_capacity(256),
+        })
+    })
+}
+
+/// Records that a Skia `Image` with `unique_id` was released by its owning bitmap.
+pub(crate) fn retire_image_id(unique_id: u32) {
+    if unique_id == 0 {
+        return;
+    }
+    let generation = RETIRED_IMAGE_GEN.fetch_add(1, std::sync::atomic::Ordering::AcqRel) + 1;
+    let mut log = retired_log()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if log.entries.len() >= MAX_RETIRED_IMAGE_LOG {
+        log.entries.pop_front();
+    }
+    log.entries.push_back((generation, unique_id));
+}
+
+/// Current monotonic retirement generation; cheap atomic check for contexts with no new retirements.
+pub(crate) fn retired_image_generation() -> u64 {
+    RETIRED_IMAGE_GEN.load(std::sync::atomic::Ordering::Acquire)
+}
+
+/// Collects image unique IDs retired since `last_seen_generation`, advancing it to the latest
+/// generation. Returns `true` if the log overflowed past `last_seen_generation` and the caller
+/// should perform a full liveness sweep.
+#[cfg_attr(not(any(ferro_skia_graphite, ferro_skia_ganesh_gl, ferro_skia_vulkan)), allow(dead_code))]
+pub(crate) fn collect_retired_image_ids(last_seen_generation: &mut u64, out: &mut Vec<u32>) -> bool {
+    let current = retired_image_generation();
+    if current == *last_seen_generation {
+        return false;
+    }
+    let log = retired_log()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let overflowed = log
+        .entries
+        .front()
+        .is_some_and(|(oldest_gen, _)| *oldest_gen > *last_seen_generation + 1);
+    if !overflowed {
+        for &(generation, id) in &log.entries {
+            if generation > *last_seen_generation {
+                out.push(id);
+            }
+        }
+    }
+    *last_seen_generation = current;
+    overflowed
 }

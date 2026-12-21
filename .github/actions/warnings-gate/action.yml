@@ -1,0 +1,47 @@
+name: Warnings gate
+description: >
+  The compiler warnings of a job (docs/ci.md, "Compiler warnings"; scripts/conventions/warnings_gate.py).
+  `setup`, after the toolchain and cache steps and before the first cargo command: builds the
+  compiler wrapper and sets RUSTC_WORKSPACE_WRAPPER for the steps after it, so every compilation of
+  a member of the workspace keeps its diagnostics. `check`, the last step of the job (with
+  run unless the run was cancelled): fails on a warning that docs/warnings does not list, and keeps the
+  report of the job as the artifact `warnings-<job>`.
+inputs:
+  step:
+    description: '`setup` or `check`'
+    required: true
+  job:
+    description: The name of the job in the report and the artifact (unique in a run)
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: gate
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        STEP: ${{ inputs.step }}
+        JOB: ${{ inputs.job }}
+      run: |
+        if [ "$RUNNER_OS" = Windows ]; then python=python; else python=python3; fi
+        case "$STEP" in
+          setup)
+            "$python" scripts/conventions/warnings_gate.py setup
+            ;;
+          check)
+            "$python" scripts/conventions/warnings_gate.py check --job "$JOB" --require-compilations \
+              --report "$RUNNER_TEMP/ferroui-warnings/report-$JOB.json"
+            ;;
+          *)
+            echo "::error::the step of the warnings gate is setup or check, not '$STEP'"
+            exit 1
+            ;;
+        esac
+    - if: ${{ always() && inputs.step == 'check' }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: warnings-${{ inputs.job }}
+        path: ${{ runner.temp }}/ferroui-warnings/report-${{ inputs.job }}.json
+        if-no-files-found: ignore
+        retention-days: 7
+        overwrite: true

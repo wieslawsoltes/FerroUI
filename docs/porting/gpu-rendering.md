@@ -120,6 +120,17 @@ textures of Vello (`scene/image_textures.rs`): the same passes make no upload, a
 stay at the display's interval (99th percentile 10.3 ms at 120 Hz). An application that has to
 hold less sets the option lower. Skia's own default (`None`) is 256 MiB.
 
+### GPU image memory budgets by backend (#1910)
+
+Every GPU rendering backend exposes the same budget option: maximum bytes retained for unused
+uploaded image textures before oldest-first LRU eviction, with unchanged platform defaults.
+
+| Backend | Option | Default (desktop / mobile / browser) | `None` meaning |
+|---|---|---|---|
+| Skia Ganesh | `SkiaOptions::max_gpu_resource_size_bytes` | 128 MiB / 128 MiB / 48 MiB (`DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES`) | Skia's own default (256 MiB) |
+| Skia Graphite | `SkiaOptions::max_gpu_resource_size_bytes` | 128 MiB / 64 MiB / 48 MiB (`default_graphite_gpu_budget`, 8 MiB floor) | Platform default |
+| Vello (GPU, Hybrid, WebGL2) | `VelloOptions::max_gpu_resource_size_bytes` | 128 MiB / 64 MiB / 48 MiB (`DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES`, hard burst cap `2x`) | Platform default |
+
 ## The iOS simulator: no destination reads in shaders
 
 Skia turns framebuffer fetch on for the Metal devices of the Apple GPU family (`MtlCaps`: `fFBFetchSupport` when the family is Apple, in Graphite and in Ganesh), and the simulator's Metal device reports that family: it is the GPU of the Mac. The simulator's Metal compiler rejects framebuffer fetch ("reading from a rendertarget is not supported"), so a draw whose shader reads its destination gets no pipeline, and Graphite then fails on it (a null pipeline in `QueueManager::addRecording`, a crash of the application). The runtime blenders of the multiply layer of the lights and of the pixel operations read their destination, and since the GPU route of those effects (#456) the prewarm of a context's second frame draws each of them: every application crashed in the simulator after a few frames.

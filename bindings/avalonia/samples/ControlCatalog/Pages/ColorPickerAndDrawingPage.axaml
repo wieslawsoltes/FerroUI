@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="clr-namespace:ControlCatalog.Pages"
+             x:Class="ControlCatalog.Pages.ColorPickerAndDrawingPage">
+  <StackPanel Spacing="12" Margin="16">
+    <TextBlock Text="ColorPicker &amp; Custom Foreign Control DrawingContext" FontSize="18" />
+    <StackPanel Orientation="Horizontal" Spacing="16">
+      <ColorView x:Name="CatalogColorView" Color="#FF3B82F6" Width="280" Height="220" />
+      <Border BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="8" Background="White">
+        <pages:CatalogCustomCanvas x:Name="CustomDrawingCanvas" Width="260" Height="200" />
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>
