@@ -34,4 +34,4 @@ pub use value_store::StoreLayout;
 pub(crate) use value_frame::{frame_ptr_eq, SharedEntries, ValueFrame, ValueFrameBase};
 pub(crate) use value_store::ValueStore;
 #[cfg(any(test, feature = "testing"))]
-pub(crate) use value_store::{frames_and_rules, take_going_counts, ValueGiver};
+pub(crate) use value_store::{frames_and_rules, take_going_counts};

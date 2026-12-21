@@ -85,7 +85,8 @@ impl PropertyValueTrace {
         let selected = store.get_effective_value(property);
         let overridden = effective.is_overridden_current_value();
         let animated = priority == Priority::Animation;
-        let selected_entry = selected.as_ref().and_then(|value| value.value_entry());
+        // A value of the shared state of the element's styles is held by the state, not by an effective value.
+        let selected_entry = selected.as_ref().map_or_else(|| store.state_winner_entry(property), |value| value.value_entry());
         let base_entry = selected
             .as_ref()
             .filter(|_| animated)

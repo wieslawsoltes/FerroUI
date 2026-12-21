@@ -1551,7 +1551,7 @@ fn change_list(owner: usize, (change, index, count, target): (i32, i32, i32, i32
             3 if at + count <= held => items.move_range(at, count, usize::try_from(target).unwrap_or(0)),
             4 => {
                 let (selected, places) = kept.unwrap_or_default();
-                drop(items.replace_all(same_items(new_items(owner, count), &selected, &places)));
+                let _ = items.replace_all(same_items(new_items(owner, count), &selected, &places));
             }
             _ => {}
         });

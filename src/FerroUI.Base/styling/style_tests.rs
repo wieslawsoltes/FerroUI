@@ -2039,3 +2039,31 @@ fn a_value_given_at_the_priority_of_a_style_stays_when_the_theme_goes() {
         }
     }
 }
+
+/// The trace of a value names the style that gives it, also where the element shares the state of its rules: the source of
+/// each rule is its style (the developer tools label it with the selector).
+#[test]
+fn the_trace_of_a_value_names_the_style_that_gives_it() {
+    for shares in [false, true] {
+        crate::styling::testing::use_new_engine(shares);
+        let target = Class1::new();
+        target.classes().add("account");
+        target.classes().add("priority");
+        let root = TestRoot::new();
+        let plain = foo_style(Selectors::of_type::<Class1>(), "plain");
+        let account = foo_style(Selectors::of_type::<Class1>().class("account"), "account");
+        let priority = foo_style(Selectors::of_type::<Class1>().class("priority"), "priority");
+        root.styles().add(&plain);
+        root.styles().add(&account);
+        root.styles().add(&priority);
+        set_child(&root, &target);
+        assert_eq!(target.foo(), "priority");
+        let trace = crate::diagnostics::PropertyValueTrace::read(&target, Class1::foo_property().as_property());
+        let effective: Vec<_> = trace.contributors.iter().filter(|row| row.state == crate::diagnostics::ValueContributorState::Effective).collect();
+        assert_eq!(effective.len(), 1, "shares: {shares}");
+        let source = effective[0].source.as_ref().unwrap_or_else(|| panic!("shares {shares}: the effective row has its style: {:?} {:?}", effective[0].kind, effective[0].priority));
+        let style = source.cast::<Style>().expect("a style");
+        assert!(std::ptr::eq(&*style, &*priority), "shares: {shares}: the effective style is the last that matches");
+    }
+    crate::styling::testing::use_new_engine(true);
+}

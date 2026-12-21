@@ -1148,6 +1148,11 @@ impl ValueStore {
         all
     }
 
+    /// The entry the shared state of the element gives `property`, where no effective value of the element holds it.
+    pub(crate) fn state_winner_entry(&self, property: &FerroProperty) -> Option<Rc<dyn IValueEntry>> {
+        self.with_style_winner(property.id(), |winner| winner.entry.clone())
+    }
+
     pub(super) fn all_givers(&self) -> SmallVec<[(FramePriority, Giver); 8]> {
         self.givers(None, true)
     }
