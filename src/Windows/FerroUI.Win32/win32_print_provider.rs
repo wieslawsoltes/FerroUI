@@ -374,7 +374,7 @@ fn run_page_setup(owner: isize, printer: Option<String>, ticket: &PrintTicket) -
 
 /// Runs `dialog` on a thread of its own; the future resolves on the thread that awaits it.
 fn on_dialog_thread<T: Send + 'static>(dialog: impl FnOnce() -> io::Result<T> + Send + 'static) -> LocalBoxFuture<io::Result<T>> {
-    let (sender, receiver) = ferroui_base::task::oneshot::channel();
+    let (sender, receiver) = ferroui_system::task::oneshot::channel();
     let spawned = std::thread::Builder::new().name("FerroUI print dialog".into()).spawn(move || {
         // Boundary (#567): the top of the thread of the dialog; its failures are values.
         let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(dialog))

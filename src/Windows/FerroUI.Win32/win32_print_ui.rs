@@ -77,7 +77,7 @@ struct UiSession {
     rasterizer: Rc<PageRasterizer>,
     manager: PrintManager,
     requested_token: i64,
-    sender: Option<ferroui_base::task::oneshot::Sender<PrintJobResult>>,
+    sender: Option<ferroui_system::task::oneshot::Sender<PrintJobResult>>,
 }
 
 ferroui_base::ferro_thread_local! {
@@ -487,7 +487,7 @@ pub(crate) fn show_print_ui(top_level: &Ref<TopLevel>, job: PrintJob) -> Result<
     });
     let requested_token = manager.PrintTaskRequested(&requested).map_err(|error| error.to_string())?;
 
-    let (sender, receiver) = ferroui_base::task::oneshot::channel();
+    let (sender, receiver) = ferroui_system::task::oneshot::channel();
     let rasterizer = Rc::new(PageRasterizer::new().for_top_level(top_level));
     SESSIONS.with(|sessions| {
         sessions.borrow_mut().insert(

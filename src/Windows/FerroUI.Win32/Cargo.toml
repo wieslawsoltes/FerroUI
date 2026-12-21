@@ -51,6 +51,7 @@ vulkan = ["dep:ferroui-skia", "ferroui-skia/vulkan"]
 # (docs/porting/printing.md, sections 5.7 and 5.8).
 printing = [
     "dep:ferroui-printing",
+    "dep:ferroui-system",
     "dep:windows",
     "dep:windows-core",
     "dep:windows-future",
@@ -86,6 +87,7 @@ url.workspace = true
 # its tickets and the XPS writer of its pages. Optional: an application that does not print links
 # none of it. On every target, so the mappings of the dialogs are tested on every host.
 ferroui-printing = { workspace = true, optional = true }
+ferroui-system = { workspace = true, optional = true }
 
 # The bindings of the Windows API (docs/porting/win32-platform.md, section 2): declarations only,
 # linked through `windows-link` without import libraries, so the crate is checked for a Windows
