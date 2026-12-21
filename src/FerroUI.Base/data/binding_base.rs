@@ -26,6 +26,13 @@ pub trait BindingBase {
         None
     }
 
+    /// Whether the binding refers to a resource, and runs no code of an application when it runs: a style engine may
+    /// keep its expression running for an element while the setter does not give the value, instead of stopping it and
+    /// looking the resource up again when it does.
+    fn is_resource_reference(&self) -> bool {
+        false
+    }
+
     /// The identity of the binding, used for reference equality.
     #[doc(hidden)]
     fn reference_id(&self) -> *const () {

@@ -299,6 +299,10 @@ impl crate::reload_resources::AnchorOwner for DynamicResourceExtension {
 }
 
 impl BindingBase for DynamicResourceExtension {
+    fn is_resource_reference(&self) -> bool {
+        true
+    }
+
     /// # Panics
     /// Panics if the resource key is not set.
     fn create_instance(

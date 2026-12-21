@@ -576,6 +576,9 @@ impl ValueStore {
                 frame = Some(of_entry);
                 made
             }
+            // A resource reference keeps running while the element keeps the entry: the next turn of the rule finds its
+            // value ready instead of looking the resource up and listening to it again.
+            SetterValue::BindingBase(binding) if binding.is_resource_reference() => SetterBindingEntry::kept(owner, entry.property, binding, of.priority),
             SetterValue::BindingBase(binding) => SetterBindingEntry::new(owner, entry.property, binding, of.priority),
             SetterValue::Template(template) => Rc::new(PropertySetterTemplateInstance::new(
                 entry.property,
