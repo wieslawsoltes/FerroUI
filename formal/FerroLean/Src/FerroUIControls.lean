@@ -25,6 +25,7 @@ import FerroLean.Src.FerroUIControls.CommandBarFlyout
 import FerroLean.Src.FerroUIControls.CommandBarFlyoutFiles
 import FerroLean.Src.FerroUIControls.Converters
 import FerroLean.Src.FerroUIControls.ConvertersFiles
+import FerroLean.Src.FerroUIControls.DataTransferManager
 import FerroLean.Src.FerroUIControls.DateTimePickers
 import FerroLean.Src.FerroUIControls.DateTimePickersFiles
 import FerroLean.Src.FerroUIControls.Diagnostics
@@ -68,6 +69,7 @@ import FerroLean.Src.FerroUIControls.PivotFiles
 import FerroLean.Src.FerroUIControls.Platform
 import FerroLean.Src.FerroUIControls.PlatformFilesPart01
 import FerroLean.Src.FerroUIControls.PlatformFilesPart02
+import FerroLean.Src.FerroUIControls.PlatformPicker
 import FerroLean.Src.FerroUIControls.PresentationSource
 import FerroLean.Src.FerroUIControls.PresentationSourceFiles
 import FerroLean.Src.FerroUIControls.Presenters
@@ -113,6 +115,7 @@ import FerroLean.Src.FerroUIControls.TabView
 import FerroLean.Src.FerroUIControls.TabViewFiles
 import FerroLean.Src.FerroUIControls.Templates
 import FerroLean.Src.FerroUIControls.TemplatesFiles
+import FerroLean.Src.FerroUIControls.TextScaling
 import FerroLean.Src.FerroUIControls.UiCommand
 import FerroLean.Src.FerroUIControls.UiCommandFiles
 import FerroLean.Src.FerroUIControls.Utils

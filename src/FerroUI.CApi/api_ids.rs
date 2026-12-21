@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -7130281976017107715;
+pub(crate) const API_FINGERPRINT: i64 = 7029391422108295918;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 543] = [
@@ -555,7 +555,7 @@ pub(crate) static TYPE_NAMES: [&str; 543] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1161] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1165] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -1717,10 +1717,14 @@ pub(crate) static PROPERTY_NAMES: [&str; 1161] = [
     "ScrollViewer.ScrollPhysics",
     "IsTitleBarAutoPaddingEnabled",
     "ShoulderNavigationEnabled",
+    "IsTextScaleFactorEnabled",
+    "TextElement.IsTextScaleFactorEnabled",
+    "SystemNavigationManager.IsBackGestureEnabled",
+    "PlatformPicker.UseSystemPicker",
 ];
 
 /// The number of routed events in the API model.
-pub(crate) const EVENT_COUNT: usize = 104;
+pub(crate) const EVENT_COUNT: usize = 107;
 
 /// The routed events, by event ID, packed as newline-separated names (no pointer table or
 /// relocations; dead-stripped when `FERROUI_CAPI_EVENTS` selects a manifest subset or when
@@ -1830,5 +1834,8 @@ pub(crate) const EVENT_NAMES_PACKED: &str = concat!(
     "VerticalSnapPointsChanged\n",
     "WindowClosed\n",
     "WindowOpened\n",
-    "TextInputMethodClientRequeryRequested",
+    "TextInputMethodClientRequeryRequested\n",
+    "BackGestureCancelled\n",
+    "BackGestureProgressed\n",
+    "BackGestureStarted",
 );

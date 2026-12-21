@@ -4241,6 +4241,42 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::platform::BackGestureEdge` with the value `value`.
+    pub fn back_gesture_edge_from(value: i32) -> Outcome<::ferroui_base::platform::BackGestureEdge> {
+        match value {
+            0 => Ok(::ferroui_base::platform::BackGestureEdge::Left),
+            1 => Ok(::ferroui_base::platform::BackGestureEdge::Right),
+            2 => Ok(::ferroui_base::platform::BackGestureEdge::None),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::BackGestureEdge`.
+    pub fn back_gesture_edge_to(value: ::ferroui_base::platform::BackGestureEdge) -> i32 {
+        match value {
+            ::ferroui_base::platform::BackGestureEdge::Left => 0,
+            ::ferroui_base::platform::BackGestureEdge::Right => 1,
+            ::ferroui_base::platform::BackGestureEdge::None => 2,
+        }
+    }
+
+    /// The member of `ferroui_base::platform::BackGestureTransition` with the value `value`.
+    pub fn back_gesture_transition_from(value: i32) -> Outcome<::ferroui_base::platform::BackGestureTransition> {
+        match value {
+            0 => Ok(::ferroui_base::platform::BackGestureTransition::Slide),
+            1 => Ok(::ferroui_base::platform::BackGestureTransition::ScaleAndSlide),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::BackGestureTransition`.
+    pub fn back_gesture_transition_to(value: ::ferroui_base::platform::BackGestureTransition) -> i32 {
+        match value {
+            ::ferroui_base::platform::BackGestureTransition::Slide => 0,
+            ::ferroui_base::platform::BackGestureTransition::ScaleAndSlide => 1,
+        }
+    }
+
     /// The member of `ferroui_base::platform::ColorContrastPreference` with the value `value`.
     pub fn color_contrast_preference_from(value: i32) -> Outcome<::ferroui_base::platform::ColorContrastPreference> {
         match value {
@@ -4298,6 +4334,25 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::platform::PlatformContrast` with the value `value`.
+    pub fn platform_contrast_from(value: i32) -> Outcome<::ferroui_base::platform::PlatformContrast> {
+        match value {
+            0 => Ok(::ferroui_base::platform::PlatformContrast::Normal),
+            1 => Ok(::ferroui_base::platform::PlatformContrast::More),
+            2 => Ok(::ferroui_base::platform::PlatformContrast::ForcedColors),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::PlatformContrast`.
+    pub fn platform_contrast_to(value: ::ferroui_base::platform::PlatformContrast) -> i32 {
+        match value {
+            ::ferroui_base::platform::PlatformContrast::Normal => 0,
+            ::ferroui_base::platform::PlatformContrast::More => 1,
+            ::ferroui_base::platform::PlatformContrast::ForcedColors => 2,
+        }
+    }
+
     /// The member of `ferroui_base::platform::PlatformGraphicsExternalImageFormat` with the value `value`.
     pub fn platform_graphics_external_image_format_from(value: i32) -> Outcome<::ferroui_base::platform::PlatformGraphicsExternalImageFormat> {
         match value {
@@ -4312,6 +4367,29 @@ pub mod enums {
         match value {
             ::ferroui_base::platform::PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm => 0,
             ::ferroui_base::platform::PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm => 1,
+        }
+    }
+
+    /// The member of `ferroui_base::platform::PlatformPickerKind` with the value `value`.
+    pub fn platform_picker_kind_from(value: i32) -> Outcome<::ferroui_base::platform::PlatformPickerKind> {
+        match value {
+            0 => Ok(::ferroui_base::platform::PlatformPickerKind::Date),
+            1 => Ok(::ferroui_base::platform::PlatformPickerKind::Time),
+            2 => Ok(::ferroui_base::platform::PlatformPickerKind::Color),
+            3 => Ok(::ferroui_base::platform::PlatformPickerKind::Font),
+            4 => Ok(::ferroui_base::platform::PlatformPickerKind::Item),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::PlatformPickerKind`.
+    pub fn platform_picker_kind_to(value: ::ferroui_base::platform::PlatformPickerKind) -> i32 {
+        match value {
+            ::ferroui_base::platform::PlatformPickerKind::Date => 0,
+            ::ferroui_base::platform::PlatformPickerKind::Time => 1,
+            ::ferroui_base::platform::PlatformPickerKind::Color => 2,
+            ::ferroui_base::platform::PlatformPickerKind::Font => 3,
+            ::ferroui_base::platform::PlatformPickerKind::Item => 4,
         }
     }
 
@@ -4426,6 +4504,25 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::platform::ShareUITheme` with the value `value`.
+    pub fn share_ui_theme_from(value: i32) -> Outcome<::ferroui_base::platform::ShareUITheme> {
+        match value {
+            0 => Ok(::ferroui_base::platform::ShareUITheme::Default),
+            1 => Ok(::ferroui_base::platform::ShareUITheme::Light),
+            2 => Ok(::ferroui_base::platform::ShareUITheme::Dark),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::ShareUITheme`.
+    pub fn share_ui_theme_to(value: ::ferroui_base::platform::ShareUITheme) -> i32 {
+        match value {
+            ::ferroui_base::platform::ShareUITheme::Default => 0,
+            ::ferroui_base::platform::ShareUITheme::Light => 1,
+            ::ferroui_base::platform::ShareUITheme::Dark => 2,
+        }
+    }
+
     /// The member of `ferroui_base::platform::SurfaceOrientation` with the value `value`.
     pub fn surface_orientation_from(value: i32) -> Outcome<::ferroui_base::platform::SurfaceOrientation> {
         match value {
@@ -4483,6 +4580,25 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::platform::notifications::AppNotificationButtonStyle` with the value `value`.
+    pub fn app_notification_button_style_from(value: i32) -> Outcome<::ferroui_base::platform::notifications::AppNotificationButtonStyle> {
+        match value {
+            0 => Ok(::ferroui_base::platform::notifications::AppNotificationButtonStyle::Default),
+            1 => Ok(::ferroui_base::platform::notifications::AppNotificationButtonStyle::Success),
+            2 => Ok(::ferroui_base::platform::notifications::AppNotificationButtonStyle::Critical),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::notifications::AppNotificationButtonStyle`.
+    pub fn app_notification_button_style_to(value: ::ferroui_base::platform::notifications::AppNotificationButtonStyle) -> i32 {
+        match value {
+            ::ferroui_base::platform::notifications::AppNotificationButtonStyle::Default => 0,
+            ::ferroui_base::platform::notifications::AppNotificationButtonStyle::Success => 1,
+            ::ferroui_base::platform::notifications::AppNotificationButtonStyle::Critical => 2,
+        }
+    }
+
     /// The member of `ferroui_base::platform::notifications::AppNotificationImageCrop` with the value `value`.
     pub fn app_notification_image_crop_from(value: i32) -> Outcome<::ferroui_base::platform::notifications::AppNotificationImageCrop> {
         match value {
@@ -4497,6 +4613,23 @@ pub mod enums {
         match value {
             ::ferroui_base::platform::notifications::AppNotificationImageCrop::Default => 0,
             ::ferroui_base::platform::notifications::AppNotificationImageCrop::Circle => 1,
+        }
+    }
+
+    /// The member of `ferroui_base::platform::notifications::AppNotificationPriority` with the value `value`.
+    pub fn app_notification_priority_from(value: i32) -> Outcome<::ferroui_base::platform::notifications::AppNotificationPriority> {
+        match value {
+            0 => Ok(::ferroui_base::platform::notifications::AppNotificationPriority::Default),
+            1 => Ok(::ferroui_base::platform::notifications::AppNotificationPriority::High),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::notifications::AppNotificationPriority`.
+    pub fn app_notification_priority_to(value: ::ferroui_base::platform::notifications::AppNotificationPriority) -> i32 {
+        match value {
+            ::ferroui_base::platform::notifications::AppNotificationPriority::Default => 0,
+            ::ferroui_base::platform::notifications::AppNotificationPriority::High => 1,
         }
     }
 
@@ -4520,6 +4653,33 @@ pub mod enums {
             ::ferroui_base::platform::notifications::AppNotificationScenario::Alarm => 2,
             ::ferroui_base::platform::notifications::AppNotificationScenario::IncomingCall => 3,
             ::ferroui_base::platform::notifications::AppNotificationScenario::Urgent => 4,
+        }
+    }
+
+    /// The member of `ferroui_base::platform::notifications::AppNotificationSetting` with the value `value`.
+    pub fn app_notification_setting_from(value: i32) -> Outcome<::ferroui_base::platform::notifications::AppNotificationSetting> {
+        match value {
+            0 => Ok(::ferroui_base::platform::notifications::AppNotificationSetting::Enabled),
+            1 => Ok(::ferroui_base::platform::notifications::AppNotificationSetting::DisabledForApplication),
+            2 => Ok(::ferroui_base::platform::notifications::AppNotificationSetting::DisabledForUser),
+            3 => Ok(::ferroui_base::platform::notifications::AppNotificationSetting::DisabledByGroupPolicy),
+            4 => Ok(::ferroui_base::platform::notifications::AppNotificationSetting::DisabledByManifest),
+            5 => Ok(::ferroui_base::platform::notifications::AppNotificationSetting::NotDetermined),
+            6 => Ok(::ferroui_base::platform::notifications::AppNotificationSetting::Unsupported),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::notifications::AppNotificationSetting`.
+    pub fn app_notification_setting_to(value: ::ferroui_base::platform::notifications::AppNotificationSetting) -> i32 {
+        match value {
+            ::ferroui_base::platform::notifications::AppNotificationSetting::Enabled => 0,
+            ::ferroui_base::platform::notifications::AppNotificationSetting::DisabledForApplication => 1,
+            ::ferroui_base::platform::notifications::AppNotificationSetting::DisabledForUser => 2,
+            ::ferroui_base::platform::notifications::AppNotificationSetting::DisabledByGroupPolicy => 3,
+            ::ferroui_base::platform::notifications::AppNotificationSetting::DisabledByManifest => 4,
+            ::ferroui_base::platform::notifications::AppNotificationSetting::NotDetermined => 5,
+            ::ferroui_base::platform::notifications::AppNotificationSetting::Unsupported => 6,
         }
     }
 
@@ -8596,6 +8756,28 @@ impl FerroBaseLtrbRect {
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_base::platform::LtrbRect) -> Self {
         Self { left: value.left, top: value.top, right: value.right, bottom: value.bottom }
+    }
+}
+
+/// `ferroui_base::platform::PlatformAccessibilityValues` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBasePlatformAccessibilityValues {
+    pub text_scale_factor: f64,
+    pub bold_text_enabled: bool,
+    pub contrast: i32,
+    pub auto_hide_scroll_bars: bool,
+}
+
+impl FerroBasePlatformAccessibilityValues {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_base::platform::PlatformAccessibilityValues> {
+        Ok(::ferroui_base::platform::PlatformAccessibilityValues { text_scale_factor: self.text_scale_factor, bold_text_enabled: self.bold_text_enabled, contrast: crate::enums::platform_contrast_from(self.contrast)?, auto_hide_scroll_bars: self.auto_hide_scroll_bars })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_base::platform::PlatformAccessibilityValues) -> Self {
+        Self { text_scale_factor: value.text_scale_factor, bold_text_enabled: value.bold_text_enabled, contrast: crate::enums::platform_contrast_to(value.contrast), auto_hide_scroll_bars: value.auto_hide_scroll_bars }
     }
 }
 
@@ -19582,6 +19764,77 @@ pub unsafe extern "C" fn ferro_i_surface_orientation_orientation(this: FerroHand
     })
 }
 
+/// Calls `ferroui_base::platform::IShareImpl::is_supported` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_share_impl_is_supported(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IShareImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IShareImpl::is_supported(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::set_is_back_gesture_enabled` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_system_navigation_manager_impl_set_is_back_gesture_enabled(this: FerroHandle, enabled: bool) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ISystemNavigationManagerImpl, _>(this, |receiver| {
+            ::ferroui_base::platform::ISystemNavigationManagerImpl::set_is_back_gesture_enabled(receiver, enabled);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::back_gesture_transition` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_system_navigation_manager_impl_back_gesture_transition(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ISystemNavigationManagerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::ISystemNavigationManagerImpl::back_gesture_transition(receiver);
+            out.set(crate::enums::back_gesture_transition_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::needs_can_go_back` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_system_navigation_manager_impl_needs_can_go_back(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ISystemNavigationManagerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::ISystemNavigationManagerImpl::needs_can_go_back(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ISystemNavigationManagerImpl::set_can_go_back` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_system_navigation_manager_impl_set_can_go_back(this: FerroHandle, can_go_back: bool) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::ISystemNavigationManagerImpl, _>(this, |receiver| {
+            ::ferroui_base::platform::ISystemNavigationManagerImpl::set_can_go_back(receiver, can_go_back);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::IGeometryContext::arc_to` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_geometry_context_arc_to(this: FerroHandle, point: crate::FerroBasePoint, size: crate::FerroBaseSize, rotation_angle: f64, is_large_arc: bool, sweep_direction: i32, is_stroked: bool) -> FerroStatus {
@@ -20318,6 +20571,48 @@ pub unsafe extern "C" fn ferro_i_platform_settings_energy_saver_changed(this: Fe
     })
 }
 
+/// Calls `ferroui_base::platform::IPlatformAccessibilitySettings::get_accessibility_values` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_accessibility_settings_get_accessibility_values(this: FerroHandle, out: *mut crate::FerroBasePlatformAccessibilityValues) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformAccessibilitySettings, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformAccessibilitySettings::get_accessibility_values(receiver);
+            out.set(crate::FerroBasePlatformAccessibilityValues::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformAccessibilitySettings::text_scale` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_accessibility_settings_text_scale(this: FerroHandle, font_size: f64, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformAccessibilitySettings, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformAccessibilitySettings::text_scale(receiver, font_size);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::scaled_font_size` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_scaled_font_size(font_size: f64, text_scale_factor: f64, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_base::platform::scaled_font_size(font_size, text_scale_factor);
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::ISpellChecker::ignore_word` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_spell_checker_ignore_word(this: FerroHandle, word: *const c_char, word_length: i64) -> FerroStatus {
@@ -20755,6 +21050,144 @@ pub unsafe extern "C" fn ferro_i_runtime_platform_get_runtime_info(this: FerroHa
     })
 }
 
+/// Calls `ferroui_base::platform::IPlatformPickerImpl::is_supported` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_picker_impl_is_supported(this: FerroHandle, kind: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformPickerImpl::is_supported(receiver, crate::enums::platform_picker_kind_from(kind)?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformPickerImpl::is_default` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_picker_impl_is_default(this: FerroHandle, kind: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformPickerImpl::is_default(receiver, crate::enums::platform_picker_kind_from(kind)?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformPickerImpl::pick_date` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_picker_impl_pick_date(this: FerroHandle, request: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let request = crate::opaque::take::<::ferroui_base::platform::DatePickRequest>(request)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformPickerImpl::pick_date(receiver, request);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformPickerImpl::pick_time` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_picker_impl_pick_time(this: FerroHandle, request: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let request = crate::opaque::take::<::ferroui_base::platform::TimePickRequest>(request)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformPickerImpl::pick_time(receiver, request);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformPickerImpl::pick_color` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_picker_impl_pick_color(this: FerroHandle, request: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let request = crate::opaque::take::<::ferroui_base::platform::ColorPickRequest>(request)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformPickerImpl::pick_color(receiver, request);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformPickerImpl::pick_font` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_picker_impl_pick_font(this: FerroHandle, request: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let request = crate::opaque::take::<::ferroui_base::platform::FontPickRequest>(request)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformPickerImpl::pick_font(receiver, request);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformPickerImpl::pick_item` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_picker_impl_pick_item(this: FerroHandle, request: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let request = crate::opaque::take::<::ferroui_base::platform::ItemPickRequest>(request)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformPickerImpl::pick_item(receiver, request);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformPickerImpl::dismiss` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_platform_picker_impl_dismiss(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl, _>(this, |receiver| {
+            ::ferroui_base::platform::IPlatformPickerImpl::dismiss(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformPickerImpl::is_open` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_picker_impl_is_open(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformPickerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformPickerImpl::is_open(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::IFontManagerImpl::get_default_font_family_name` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_font_manager_impl_get_default_font_family_name(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -20862,6 +21295,23 @@ pub extern "C" fn ferro_i_app_notification_manager_impl_register(this: FerroHand
     })
 }
 
+/// Calls `ferroui_base::platform::notifications::IAppNotificationManagerImpl::register_with` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_app_notification_manager_impl_register_with(this: FerroHandle, display_name: *const c_char, display_name_length: i64, has_icon_uri: bool, icon_uri: *const c_char, icon_uri_length: i64) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let display_name = unsafe { shim::text(display_name, display_name_length) }?;
+        let icon_uri = if has_icon_uri { Some(unsafe { shim::text(icon_uri, icon_uri_length) }?) } else { None };
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::notifications::IAppNotificationManagerImpl, _>(this, |receiver| {
+            if let Err(error) = ::ferroui_base::platform::notifications::IAppNotificationManagerImpl::register_with(receiver, display_name, icon_uri) {
+            return Err(shim::failed_display(&error));
+        }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::notifications::IAppNotificationManagerImpl::unregister` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_app_notification_manager_impl_unregister(this: FerroHandle) -> FerroStatus {
@@ -20942,6 +21392,67 @@ pub extern "C" fn ferro_i_app_notification_manager_impl_remove_all(this: FerroHa
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::notifications::IAppNotificationManagerImpl, _>(this, |receiver| {
             ::ferroui_base::platform::notifications::IAppNotificationManagerImpl::remove_all(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::IAppNotificationManagerImpl::unregister_all` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_app_notification_manager_impl_unregister_all(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::notifications::IAppNotificationManagerImpl, _>(this, |receiver| {
+            ::ferroui_base::platform::notifications::IAppNotificationManagerImpl::unregister_all(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::IAppNotificationManagerImpl::setting` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_app_notification_manager_impl_setting(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::notifications::IAppNotificationManagerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::IAppNotificationManagerImpl::setting(receiver);
+            out.set(crate::enums::app_notification_setting_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::IAppNotificationManagerImpl::request_permission` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_app_notification_manager_impl_request_permission(this: FerroHandle, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let future = crate::opaque::with_dyn::<dyn ::ferroui_base::platform::notifications::IAppNotificationManagerImpl, _>(this, |receiver| {
+            Ok(::ferroui_base::platform::notifications::IAppNotificationManagerImpl::request_permission(receiver))
+        })?;
+        let id = shim::spawn_operation(async move {
+            let result = future.await;
+            Ok(shim::OperationOutcome::value(i64::from(result)))
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::IAppNotificationManagerImpl::take_launch_activation` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_app_notification_manager_impl_take_launch_activation(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::notifications::IAppNotificationManagerImpl, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::IAppNotificationManagerImpl::take_launch_activation(receiver);
+            out.set(crate::opaque::optional_insert::<::ferroui_base::platform::notifications::AppNotificationActivatedEventArgs>(result));
             Ok(())
         })?;
         Ok(())
@@ -47710,6 +48221,212 @@ pub unsafe extern "C" fn ferro_data_format_kind_name(this: i32, buffer: *mut c_c
         let receiver = crate::enums::data_format_kind_from(this)?;
         let result = ::ferroui_base::input::DataFormatKind::name(receiver);
         buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackagePropertySet::title` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_property_set_title(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackagePropertySet, _>(this, |receiver| {
+            let result = ::ferroui_base::input::DataPackagePropertySet::title(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackagePropertySet::set_title` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_property_set_set_title(this: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let value = unsafe { shim::text(value, value_length_) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackagePropertySet, _>(this, |receiver| {
+            ::ferroui_base::input::DataPackagePropertySet::set_title(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackagePropertySet::description` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_property_set_description(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackagePropertySet, _>(this, |receiver| {
+            let result = ::ferroui_base::input::DataPackagePropertySet::description(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackagePropertySet::set_description` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_property_set_set_description(this: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let value = unsafe { shim::text(value, value_length_) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackagePropertySet, _>(this, |receiver| {
+            ::ferroui_base::input::DataPackagePropertySet::set_description(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackagePropertySet::application_name` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_property_set_application_name(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackagePropertySet, _>(this, |receiver| {
+            let result = ::ferroui_base::input::DataPackagePropertySet::application_name(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackagePropertySet::set_application_name` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_property_set_set_application_name(this: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let value = unsafe { shim::text(value, value_length_) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackagePropertySet, _>(this, |receiver| {
+            ::ferroui_base::input::DataPackagePropertySet::set_application_name(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackage::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::input::DataPackage::new();
+        out.set(crate::opaque::insert_rc::<::ferroui_base::input::DataPackage>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackage::set_text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_set_text(this: FerroHandle, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let value = unsafe { shim::text(value, value_length_) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackage, _>(this, |receiver| {
+            ::ferroui_base::input::DataPackage::set_text(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackage::text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_text(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::input::DataPackage, _>(this, |receiver| {
+            let result = ::ferroui_base::input::DataPackage::text(receiver);
+            buffer.set_optional(result.as_deref(), present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackage::set_bitmap` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_data_package_set_bitmap(this: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let value = crate::opaque::get_rc::<::ferroui_base::media::imaging::Bitmap>(value)?;
+        crate::opaque::with::<::ferroui_base::input::DataPackage, _>(this, |receiver| {
+            ::ferroui_base::input::DataPackage::set_bitmap(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackage::bitmap` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_bitmap(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackage, _>(this, |receiver| {
+            let result = ::ferroui_base::input::DataPackage::bitmap(receiver);
+            out.set(crate::opaque::optional_insert_rc::<::ferroui_base::media::imaging::Bitmap>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackage::available_formats` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_available_formats(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackage, _>(this, |receiver| {
+            let result = ::ferroui_base::input::DataPackage::available_formats(receiver);
+            buffer.set(result.into_iter().map(crate::opaque::insert))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackage::contains` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_contains(this: FerroHandle, format: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackage, _>(this, |receiver| {
+            crate::opaque::with::<::ferroui_base::input::DataFormat, _>(format, |format| {
+                let result = ::ferroui_base::input::DataPackage::contains(receiver, format);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackage::is_empty` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_is_empty(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackage, _>(this, |receiver| {
+            let result = ::ferroui_base::input::DataPackage::is_empty(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::DataPackage::to_data_transfer` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_package_to_data_transfer(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::input::DataPackage, _>(this, |receiver| {
+            let result = ::ferroui_base::input::DataPackage::to_data_transfer(receiver);
+            out.set(crate::opaque::insert_rc::<::ferroui_base::input::DataTransfer>(result));
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -80793,6 +81510,83 @@ pub extern "C" fn ferro_retained_framebuffer_dispose(this: FerroHandle) -> Ferro
     })
 }
 
+/// Calls `ferroui_base::platform::ShareUIOptions::with_selection_rect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_share_ui_options_with_selection_rect(this: FerroHandle, rect: crate::FerroBaseRect, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::ShareUIOptions>(this)?;
+        let result = ::ferroui_base::platform::ShareUIOptions::with_selection_rect(receiver, rect.into_rust()?);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::ShareUIOptions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::ShareUIOptions::with_theme` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_share_ui_options_with_theme(this: FerroHandle, theme: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::ShareUIOptions>(this)?;
+        let result = ::ferroui_base::platform::ShareUIOptions::with_theme(receiver, crate::enums::share_ui_theme_from(theme)?);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::ShareUIOptions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::BackGestureEventArgs::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_back_gesture_event_args_new(progress: f64, position: crate::FerroBasePoint, edge: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::BackGestureEventArgs::new(progress, position.into_rust()?, crate::enums::back_gesture_edge_from(edge)?);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::BackGestureEventArgs>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::BackGestureEventArgs::progress` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_back_gesture_event_args_progress(out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::platform::BackGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::platform::BackGestureEventArgs::progress(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::BackGestureEventArgs::position` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_back_gesture_event_args_position(out: *mut crate::FerroBasePoint) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::platform::BackGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::platform::BackGestureEventArgs::position(receiver);
+            out.set(crate::FerroBasePoint::from_rust(&result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::BackGestureEventArgs::edge` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_back_gesture_event_args_edge(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::platform::BackGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::platform::BackGestureEventArgs::edge(receiver);
+            out.set(crate::enums::back_gesture_edge_to(result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::PathGeometryContext::new` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_path_geometry_context_new(path_geometry: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -80874,6 +81668,17 @@ pub extern "C" fn ferro_default_platform_settings_on_energy_saver_changed(this: 
             ::ferroui_base::platform::DefaultPlatformSettings::on_energy_saver_changed(receiver);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::PlatformAccessibilityValues::DEFAULT` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_accessibility_values_default(out: *mut crate::FerroBasePlatformAccessibilityValues) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::platform::PlatformAccessibilityValues::DEFAULT;
+        out.set(crate::FerroBasePlatformAccessibilityValues::from_rust(&result));
         Ok(())
     })
 }
@@ -81669,6 +82474,19 @@ pub unsafe extern "C" fn ferro_app_notification_scenario_toast_scenario(this: i3
     })
 }
 
+/// Calls `ferroui_base::platform::notifications::AppNotificationButtonStyle::toast_button_style` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_button_style_toast_button_style(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        let receiver = crate::enums::app_notification_button_style_from(this)?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationButtonStyle::toast_button_style(receiver);
+        buffer.set_optional(result, present)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::notifications::AppNotificationButton::new` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_app_notification_button_new(content: *const c_char, content_length: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -81695,6 +82513,19 @@ pub unsafe extern "C" fn ferro_app_notification_button_add_argument(this: FerroH
     })
 }
 
+/// Calls `ferroui_base::platform::notifications::AppNotificationButton::add_encoded_arguments` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_button_add_encoded_arguments(this: FerroHandle, arguments: *const c_char, arguments_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationButton>(this)?;
+        let arguments = unsafe { shim::text(arguments, arguments_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationButton::add_encoded_arguments(receiver, arguments);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationButton>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::notifications::AppNotificationButton::set_input_id` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_app_notification_button_set_input_id(this: FerroHandle, id: *const c_char, id_length: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -81703,6 +82534,57 @@ pub unsafe extern "C" fn ferro_app_notification_button_set_input_id(this: FerroH
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationButton>(this)?;
         let id = unsafe { shim::text(id, id_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationButton::set_input_id(receiver, id);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationButton>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationButton::set_invoke_uri` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_button_set_invoke_uri(this: FerroHandle, uri: *const c_char, uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationButton>(this)?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationButton::set_invoke_uri(receiver, uri);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationButton>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationButton::set_icon` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_button_set_icon(this: FerroHandle, uri: *const c_char, uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationButton>(this)?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationButton::set_icon(receiver, uri);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationButton>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationButton::set_tool_tip` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_button_set_tool_tip(this: FerroHandle, tool_tip: *const c_char, tool_tip_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationButton>(this)?;
+        let tool_tip = unsafe { shim::text(tool_tip, tool_tip_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationButton::set_tool_tip(receiver, tool_tip);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationButton>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationButton::set_button_style` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_button_set_button_style(this: FerroHandle, style: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationButton>(this)?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationButton::set_button_style(receiver, crate::enums::app_notification_button_style_from(style)?);
         out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationButton>(result));
         Ok(())
     })
@@ -81745,6 +82627,65 @@ pub unsafe extern "C" fn ferro_app_notification_button_input_id(this: FerroHandl
         crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationButton, _>(this, |receiver| {
             let result = ::ferroui_base::platform::notifications::AppNotificationButton::input_id(receiver);
             buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationButton::invoke_uri` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_button_invoke_uri(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationButton, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationButton::invoke_uri(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationButton::icon` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_button_icon(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationButton, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationButton::icon(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationButton::tool_tip` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_button_tool_tip(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationButton, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationButton::tool_tip(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationButton::button_style` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_button_button_style(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationButton, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationButton::button_style(receiver);
+            out.set(crate::enums::app_notification_button_style_to(result));
             Ok(())
         })?;
         Ok(())
@@ -82149,6 +83090,51 @@ pub unsafe extern "C" fn ferro_app_notification_hero_image(this: FerroHandle, bu
     })
 }
 
+/// Calls `ferroui_base::platform::notifications::AppNotification::app_logo_override_alternate_text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_app_logo_override_alternate_text(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotification::app_logo_override_alternate_text(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotification::hero_image_alternate_text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_hero_image_alternate_text(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotification::hero_image_alternate_text(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotification::inline_image_alternate_text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_inline_image_alternate_text(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotification::inline_image_alternate_text(receiver);
+            buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::notifications::AppNotification::time_stamp` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_app_notification_time_stamp(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -82276,6 +83262,111 @@ pub unsafe extern "C" fn ferro_app_notification_progress_bar(this: FerroHandle, 
     })
 }
 
+/// Calls `ferroui_base::platform::notifications::AppNotification::priority` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_priority(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotification::priority(receiver);
+            out.set(crate::enums::app_notification_priority_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotification::set_priority` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_app_notification_set_priority(this: FerroHandle, priority: i32) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
+            ::ferroui_base::platform::notifications::AppNotification::set_priority(receiver, crate::enums::app_notification_priority_from(priority)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotification::expiration` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_expiration(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotification::expiration(receiver);
+            out.set(crate::opaque::optional_insert::<::ferroui_base::utilities::DateTime>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotification::set_expiration` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_app_notification_set_expiration(this: FerroHandle, expiration: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let expiration = crate::opaque::optional_clone_value::<::ferroui_base::utilities::DateTime>(expiration)?;
+        crate::opaque::with_mut::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
+            ::ferroui_base::platform::notifications::AppNotification::set_expiration(receiver, expiration);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotification::expires_on_reboot` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_expires_on_reboot(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotification::expires_on_reboot(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotification::set_expires_on_reboot` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_app_notification_set_expires_on_reboot(this: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
+            ::ferroui_base::platform::notifications::AppNotification::set_expires_on_reboot(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotification::suppress_display` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_suppress_display(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotification::suppress_display(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotification::set_suppress_display` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_app_notification_set_suppress_display(this: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with_mut::<::ferroui_base::platform::notifications::AppNotification, _>(this, |receiver| {
+            ::ferroui_base::platform::notifications::AppNotification::set_suppress_display(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::notifications::AppNotification::has_inputs` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_app_notification_has_inputs(this: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -82354,6 +83445,20 @@ pub unsafe extern "C" fn ferro_app_notification_builder_set_app_logo_override(th
     })
 }
 
+/// Calls `ferroui_base::platform::notifications::AppNotificationBuilder::set_app_logo_override_with_alternate_text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_builder_set_app_logo_override_with_alternate_text(this: FerroHandle, uri: *const c_char, uri_length: i64, crop: i32, alternate_text: *const c_char, alternate_text_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let alternate_text = unsafe { shim::text(alternate_text, alternate_text_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::set_app_logo_override_with_alternate_text(receiver, uri, crate::enums::app_notification_image_crop_from(crop)?, alternate_text);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::notifications::AppNotificationBuilder::set_hero_image` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_app_notification_builder_set_hero_image(this: FerroHandle, uri: *const c_char, uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -82362,6 +83467,47 @@ pub unsafe extern "C" fn ferro_app_notification_builder_set_hero_image(this: Fer
         let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
         let uri = unsafe { shim::text(uri, uri_length) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::set_hero_image(receiver, uri);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationBuilder::set_hero_image_with_alternate_text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_builder_set_hero_image_with_alternate_text(this: FerroHandle, uri: *const c_char, uri_length: i64, alternate_text: *const c_char, alternate_text_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let alternate_text = unsafe { shim::text(alternate_text, alternate_text_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::set_hero_image_with_alternate_text(receiver, uri, alternate_text);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationBuilder::set_inline_image` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_builder_set_inline_image(this: FerroHandle, uri: *const c_char, uri_length: i64, crop: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::set_inline_image(receiver, uri, crate::enums::app_notification_image_crop_from(crop)?);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationBuilder::set_inline_image_with_alternate_text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_builder_set_inline_image_with_alternate_text(this: FerroHandle, uri: *const c_char, uri_length: i64, crop: i32, alternate_text: *const c_char, alternate_text_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
+        let uri = unsafe { shim::text(uri, uri_length) }?;
+        let alternate_text = unsafe { shim::text(alternate_text, alternate_text_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::set_inline_image_with_alternate_text(receiver, uri, crate::enums::app_notification_image_crop_from(crop)?, alternate_text);
         out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
@@ -82425,6 +83571,19 @@ pub unsafe extern "C" fn ferro_app_notification_builder_add_argument(this: Ferro
         let key = unsafe { shim::text(key, key_length) }?;
         let value = unsafe { shim::text(value, value_length_) }?;
         let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::add_argument(receiver, key, value);
+        out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationBuilder::add_encoded_arguments` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_builder_add_encoded_arguments(this: FerroHandle, arguments: *const c_char, arguments_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::opaque::clone_value::<::ferroui_base::platform::notifications::AppNotificationBuilder>(this)?;
+        let arguments = unsafe { shim::text(arguments, arguments_length) }?;
+        let result = ::ferroui_base::platform::notifications::AppNotificationBuilder::add_encoded_arguments(receiver, arguments);
         out.set(crate::opaque::insert::<::ferroui_base::platform::notifications::AppNotificationBuilder>(result));
         Ok(())
     })
@@ -82559,12 +83718,86 @@ pub extern "C" fn ferro_app_notification_manager_register(this: FerroHandle) -> 
     })
 }
 
+/// Calls `ferroui_base::platform::notifications::AppNotificationManager::register_with` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_manager_register_with(this: FerroHandle, display_name: *const c_char, display_name_length: i64, has_icon_uri: bool, icon_uri: *const c_char, icon_uri_length: i64) -> FerroStatus {
+    shim::run(|| {
+        let display_name = unsafe { shim::text(display_name, display_name_length) }?;
+        let icon_uri = if has_icon_uri { Some(unsafe { shim::text(icon_uri, icon_uri_length) }?) } else { None };
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationManager, _>(this, |receiver| {
+            if let Err(error) = ::ferroui_base::platform::notifications::AppNotificationManager::register_with(receiver, display_name, icon_uri) {
+            return Err(shim::failed_display(&error));
+        }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::notifications::AppNotificationManager::unregister` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_app_notification_manager_unregister(this: FerroHandle) -> FerroStatus {
     shim::run(|| {
         crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationManager, _>(this, |receiver| {
             ::ferroui_base::platform::notifications::AppNotificationManager::unregister(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationManager::unregister_all` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_app_notification_manager_unregister_all(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationManager, _>(this, |receiver| {
+            ::ferroui_base::platform::notifications::AppNotificationManager::unregister_all(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationManager::setting` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_manager_setting(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationManager, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationManager::setting(receiver);
+            out.set(crate::enums::app_notification_setting_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationManager::request_permission` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_manager_request_permission(this: FerroHandle, operation: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let operation = unsafe { shim::out(operation) }?;
+        shim::ui()?;
+        let future = crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationManager, _>(this, |receiver| {
+            Ok(::ferroui_base::platform::notifications::AppNotificationManager::request_permission(receiver))
+        })?;
+        let id = shim::spawn_operation(async move {
+            let result = future.await;
+            Ok(shim::OperationOutcome::value(i64::from(result)))
+        })?;
+        operation.set(id);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::notifications::AppNotificationManager::launch_activated_event_args` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_notification_manager_launch_activated_event_args(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::platform::notifications::AppNotificationManager, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::notifications::AppNotificationManager::launch_activated_event_args(receiver);
+            out.set(crate::opaque::optional_insert::<::ferroui_base::platform::notifications::AppNotificationActivatedEventArgs>(result));
             Ok(())
         })?;
         Ok(())
@@ -131335,6 +132568,17 @@ pub unsafe extern "C" fn ferro_type_info_full_reflection(out: *mut bool) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::TypeInfo::FULL_REFLECTION;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::TypeInfo::LOOKUP_BY_NAME` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_type_info_lookup_by_name(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::TypeInfo::LOOKUP_BY_NAME;
         out.set(result);
         Ok(())
     })
