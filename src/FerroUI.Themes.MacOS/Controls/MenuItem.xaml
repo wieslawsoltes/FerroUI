@@ -3,7 +3,7 @@
      7e4b0c2096be402f51cc8f7d203ebf67cff183d0. Copyright (c) Microsoft Corporation.
      Licensed under the MIT License; see NOTICE.md.
      Acrylic backing is the portable fallback for native Liquid Glass. -->
-<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:converters="using:FerroUI.Controls.Converters" x:ClassModifier="internal">
+<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:ClassModifier="internal">
   <Design.PreviewWith>
     <Border Padding="20" Width="320">
       <MenuFlyoutPresenter>
@@ -20,7 +20,7 @@
       </MenuFlyoutPresenter>
     </Border>
   </Design.PreviewWith>
-  <converters:PlatformKeyGestureConverter x:Key="MenuItemKeyGestureConverter"/>
+  <PlatformKeyGestureConverter x:Key="MenuItemKeyGestureConverter"/>
   <ControlTheme x:Key="DefaultMenuFlyoutItemStyle" TargetType="MenuItem">
     <Setter Property="MinHeight" Value="24"/>
     <Setter Property="Background" Value="{DynamicResource MenuFlyoutItemBackground}"/>
