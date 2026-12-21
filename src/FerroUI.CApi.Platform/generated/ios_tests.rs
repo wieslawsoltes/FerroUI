@@ -85,6 +85,11 @@ fn generated_functions_0() {
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_ios_key_input(0, std::ptr::null_mut()) } < 0, "ferro_ios_key_input");
+    assert!(unsafe { ferro_ios_menu_title(std::ptr::null(), 1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ios_menu_title");
+    assert!(unsafe { ferro_ios_action_identifier(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ios_action_identifier");
+    assert!(unsafe { ferro_ios_item_of_action_identifier(std::ptr::null(), 1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_ios_item_of_action_identifier");
+    assert!(unsafe { ferro_ios_adoption_grace(std::ptr::null_mut()) } < 0, "ferro_ios_adoption_grace");
     assert!(unsafe { ferro_ios_kind_of_cursor(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_ios_kind_of_cursor");
     assert!(unsafe { ferro_ios_default_corner_radius(std::ptr::null_mut()) } < 0, "ferro_ios_default_corner_radius");
     assert!(unsafe { ferro_ios_line_height_factor(std::ptr::null_mut()) } < 0, "ferro_ios_line_height_factor");
@@ -144,15 +149,15 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_ios_curve_ease_in_out(std::ptr::null_mut()) } < 0, "ferro_ios_curve_ease_in_out");
     assert!(unsafe { ferro_ios_curve_ease_in(std::ptr::null_mut()) } < 0, "ferro_ios_curve_ease_in");
     assert!(unsafe { ferro_ios_curve_ease_out(std::ptr::null_mut()) } < 0, "ferro_ios_curve_ease_out");
+}
+
+#[test]
+fn generated_functions_2() {
     assert!(unsafe { ferro_ios_curve_linear(std::ptr::null_mut()) } < 0, "ferro_ios_curve_linear");
     assert!(unsafe { ferro_i_ferro_view_controller_preferred_status_bar_style(0, std::ptr::null_mut()) } < 0, "ferro_i_ferro_view_controller_preferred_status_bar_style");
     assert!(ferro_i_ferro_view_controller_set_preferred_status_bar_style(0, 0) < 0, "ferro_i_ferro_view_controller_set_preferred_status_bar_style");
     assert!(unsafe { ferro_i_ferro_view_controller_prefers_status_bar_hidden(0, std::ptr::null_mut()) } < 0, "ferro_i_ferro_view_controller_prefers_status_bar_hidden");
     assert!(ferro_i_ferro_view_controller_set_prefers_status_bar_hidden(0, false) < 0, "ferro_i_ferro_view_controller_set_prefers_status_bar_hidden");
-}
-
-#[test]
-fn generated_functions_2() {
     assert!(unsafe { ferro_i_ferro_view_controller_safe_area_padding(0, std::ptr::null_mut()) } < 0, "ferro_i_ferro_view_controller_safe_area_padding");
     assert!(unsafe { ferro_i_ferro_view_controller_safe_area_padding_changed(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_i_ferro_view_controller_safe_area_padding_changed");
     assert!(unsafe { ferro_ios_safe_area_padding_of(zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_ios_safe_area_padding_of");
@@ -175,6 +180,16 @@ fn generated_functions_2() {
     assert!(ferro_ios_system_navigation_manager_end(0, false) < 0, "ferro_ios_system_navigation_manager_end");
     assert!(unsafe { ferro_insets_manager_new(std::ptr::null_mut()) } < 0, "ferro_insets_manager_new");
     assert!(unsafe { ferro_insets_manager_display_edge_to_edge_changed(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_insets_manager_display_edge_to_edge_changed");
+    assert!(unsafe { ferro_menu_state_presentation(0, std::ptr::null_mut()) } < 0, "ferro_menu_state_presentation");
+    assert!(unsafe { ferro_menu_state_is_open(0, std::ptr::null_mut()) } < 0, "ferro_menu_state_is_open");
+    assert!(unsafe { ferro_menu_state_generation(0, std::ptr::null_mut()) } < 0, "ferro_menu_state_generation");
+    assert!(unsafe { ferro_menu_state_request(0, std::ptr::null_mut()) } < 0, "ferro_menu_state_request");
+    assert!(unsafe { ferro_menu_state_capture(0, None, std::ptr::null_mut(), None) } < 0, "ferro_menu_state_capture");
+    assert!(unsafe { ferro_menu_state_show(0, 0, false, std::ptr::null_mut()) } < 0, "ferro_menu_state_show");
+    assert!(ferro_menu_state_abandon(0) < 0, "ferro_menu_state_abandon");
+    assert!(unsafe { ferro_menu_state_adopt(0, std::ptr::null_mut()) } < 0, "ferro_menu_state_adopt");
+    assert!(unsafe { ferro_menu_state_await_elapsed(0, 0, std::ptr::null_mut()) } < 0, "ferro_menu_state_await_elapsed");
+    assert!(unsafe { ferro_menu_state_hide(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_menu_state_hide");
     assert!(unsafe { ferro_text_scale_curve_is_identity(0, std::ptr::null_mut()) } < 0, "ferro_text_scale_curve_is_identity");
     assert!(unsafe { ferro_text_scale_curve_scale(0, 0.0, std::ptr::null_mut()) } < 0, "ferro_text_scale_curve_scale");
     assert!(unsafe { ferro_text_scale_curve_factor(0, std::ptr::null_mut()) } < 0, "ferro_text_scale_curve_factor");

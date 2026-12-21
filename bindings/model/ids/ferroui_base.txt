@@ -11432,3 +11432,17 @@
 11431	method ferroui_base::platform::TextMenuCommands::is_empty
 11432	method ferroui_base::platform::TextMenuCommands::with
 11433	method ferroui_base::TypeInfo::ensure_first_use_properties
+11434	enum ferroui_base::platform::PlatformMenuKind
+11435	enum ferroui_base::platform::PlatformMenuToggleType
+11436	struct ferroui_base::platform::PlatformMenuImage
+11437	trait ferroui_base::platform::IPlatformMenuIcon
+11438	trait_method ferroui_base::platform::IPlatformMenuIcon::size
+11439	trait_method ferroui_base::platform::IPlatformMenuIcon::is_template
+11440	struct ferroui_base::platform::PlatformMenuItem
+11441	enum ferroui_base::platform::PlatformMenuEntry
+11442	struct ferroui_base::platform::PlatformMenuRequest
+11443	trait ferroui_base::platform::IPlatformMenuImpl
+11444	trait_method ferroui_base::platform::IPlatformMenuImpl::show
+11445	trait_method ferroui_base::platform::IPlatformMenuImpl::hide
+11446	trait_method ferroui_base::platform::IPlatformMenuImpl::is_open
+11447	method ferroui_base::platform::PlatformMenuItem::has_sub_menu
