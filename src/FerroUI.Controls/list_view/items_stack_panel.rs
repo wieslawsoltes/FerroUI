@@ -255,11 +255,24 @@ impl PanelGroups {
         needed.retain(|group| self.shows(panel, *group));
         let stale: Vec<usize> =
             self.headers.borrow().keys().copied().filter(|group| !needed.contains(group)).collect();
+        const MAX_POOLED_HEADERS: usize = 64;
         for group in stale {
             if let Some(header) = self.headers.borrow_mut().remove(&group) {
                 header.set_is_visible(false);
                 header.set_content(None);
-                self.pool.borrow_mut().push(header);
+                let excess = {
+                    let mut pool = self.pool.borrow_mut();
+                    if pool.len() >= MAX_POOLED_HEADERS {
+                        Some(header)
+                    } else {
+                        pool.push(header);
+                        None
+                    }
+                };
+                if let Some(excess) = excess {
+                    let control: Ref<Control> = excess.upcast();
+                    panel.remove_internal_child(&control);
+                }
             }
         }
         for group in needed {

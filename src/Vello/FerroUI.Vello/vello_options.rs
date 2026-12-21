@@ -1,3 +1,12 @@
+/// The default of [`VelloOptions::max_gpu_resource_size_bytes`]: 48 MiB in browser builds,
+/// 64 MiB on iOS and Android, and 128 MiB on desktop.
+#[cfg(target_family = "wasm")]
+pub const DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES: i64 = 48 * 1024 * 1024;
+#[cfg(all(not(target_family = "wasm"), any(target_os = "ios", target_os = "android")))]
+pub const DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES: i64 = 64 * 1024 * 1024;
+#[cfg(not(any(target_family = "wasm", target_os = "ios", target_os = "android")))]
+pub const DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES: i64 = 128 * 1024 * 1024;
+
 /// The renderer of the Vello project a scene is drawn with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum VelloRenderingMode {
@@ -32,6 +41,16 @@ pub struct VelloOptions {
     /// no mode that can draw on a machine without a graphics device.
     pub rendering_modes: [Option<VelloRenderingMode>; MODE_COUNT],
 
+    /// The maximum number of bytes of video memory kept for unused uploaded
+    /// image textures before the oldest idle textures are evicted (#1910).
+    ///
+    /// Matches [`SkiaOptions::max_gpu_resource_size_bytes`]: 128 MiB on desktop,
+    /// 64 MiB on mobile, and 48 MiB in the browser by default
+    /// ([`DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES`]). `None` (or a negative value)
+    /// uses the platform default; `Some(0)` evicts every unused texture once it
+    /// ages past the active-frame protection window.
+    pub max_gpu_resource_size_bytes: Option<i64>,
+
     /// Use a layer to apply opacity, so that every visual is rendered to
     /// its own layer when opacity is applied.
     pub use_opacity_save_layer: bool,
@@ -50,6 +69,7 @@ impl Default for VelloOptions {
                 Some(VelloRenderingMode::Gpu),
                 Some(VelloRenderingMode::Cpu),
             ],
+            max_gpu_resource_size_bytes: Some(DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES),
             use_opacity_save_layer: false,
         }
     }

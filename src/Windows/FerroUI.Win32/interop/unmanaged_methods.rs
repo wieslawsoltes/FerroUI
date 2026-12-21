@@ -2379,6 +2379,16 @@ mod native {
         found.then_some(Msg(msg))
     }
 
+    /// Returns whether another message of type `message` is already queued for `hwnd`
+    /// without removing it (`PeekMessage` with `PM_NOREMOVE`), used to coalesce
+    /// intermediate `WM_SIZE` repaints during live window dragging.
+    pub fn has_queued_message(hwnd: isize, message: u32) -> bool {
+        // SAFETY: zeroed plain data, filled by the call.
+        let mut msg: wm::MSG = unsafe { std::mem::zeroed() };
+        // SAFETY: valid out structure and exact message filter range `[message, message]`.
+        unsafe { wm::PeekMessageW(&mut msg, h(hwnd), message, message, wm::PM_NOREMOVE) != 0 }
+    }
+
     /// `MapWindowPoints` of a rectangle from the client area of one window
     /// to that of another; `None` when the call fails. The two corners are
     /// passed as one call of two points, so that the system normalises a
