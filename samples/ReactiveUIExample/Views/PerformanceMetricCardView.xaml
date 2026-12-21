@@ -1,6 +1,5 @@
-<rxui:ReactiveUserControlBase xmlns="https://github.com/ferroui"
+<ReactiveUserControlBase xmlns="https://github.com/ferroui"
                               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                              xmlns:rxui="using:ReactiveUI.FerroUI"
                               xmlns:vm="using:ReactiveUIExample.ViewModels"
                               x:Class="ReactiveUIExample.Views.PerformanceMetricCardView"
                               x:DataType="vm:MetricCardViewModel">
@@ -13,4 +12,4 @@
       <TextBlock Classes="subtitle" Text="{Binding Caption}" />
     </StackPanel>
   </Border>
-</rxui:ReactiveUserControlBase>
+</ReactiveUserControlBase>

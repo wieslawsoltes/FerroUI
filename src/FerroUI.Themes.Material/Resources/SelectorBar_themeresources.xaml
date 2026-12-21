@@ -8,7 +8,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.Material"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -69,7 +68,7 @@
       <Thickness x:Key="SelectorBarItemSelectionVisualMargin">0</Thickness>
       <Thickness x:Key="SelectorBarItemFocusVisualMargin">-2</Thickness>
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:MaterialTheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static MaterialTheme.HighContrast}">
       <StaticResource x:Key="SelectorBarBackground" ResourceKey="SystemControlTransparentBrush" />
       <StaticResource x:Key="SelectorBarItemPillFill" ResourceKey="SystemColorHighlightColor" />
       <StaticResource x:Key="SelectorBarItemDisabledPillFill" ResourceKey="AccentFillColorDisabledBrush" />
