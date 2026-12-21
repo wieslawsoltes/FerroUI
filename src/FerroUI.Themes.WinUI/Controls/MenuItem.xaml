@@ -57,7 +57,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:converters="using:FerroUI.Controls.Converters"
                     x:ClassModifier="internal">
   <Design.PreviewWith>
     <Border Padding="20" Width="320">
@@ -76,7 +75,7 @@
     </Border>
   </Design.PreviewWith>
 
-  <converters:PlatformKeyGestureConverter x:Key="MenuItemKeyGestureConverter" />
+  <PlatformKeyGestureConverter x:Key="MenuItemKeyGestureConverter" />
 
   <ControlTheme x:Key="DefaultMenuFlyoutItemStyle" TargetType="MenuItem">
     <Setter Property="Background" Value="{DynamicResource MenuFlyoutItemBackground}" />
