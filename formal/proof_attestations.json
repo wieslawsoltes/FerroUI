@@ -417,6 +417,46 @@
       "reason": "#1817: map new autofill TextInputContentType variants via keyboard_content_type() in WinUI text input; existing scopes unchanged."
     },
     {
+      "unit": "src/FerroUI.Themes.Fluent",
+      "files": [
+        "src/FerroUI.Themes.Fluent/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesFluent.RootPart01.themes_fluent_7shade_lightness_monotone"
+      ],
+      "reason": "Regenerated compiled_xaml.rs after removing redundant default XML namespace prefixes (#1282); zero runtime logic change."
+    },
+    {
+      "unit": "src/FerroUI.Themes.MacOS",
+      "files": [
+        "src/FerroUI.Themes.MacOS/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesMacOS.RootPart01.themes_macos_tab_clamp_min_dominates_and_nonneg"
+      ],
+      "reason": "Regenerated compiled_xaml.rs after removing redundant default XML namespace prefixes (#1282); zero runtime logic change."
+    },
+    {
+      "unit": "src/FerroUI.Themes.Simple",
+      "files": [
+        "src/FerroUI.Themes.Simple/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesSimple.Root.themes_simple_asset_partition_conserves_count"
+      ],
+      "reason": "Regenerated compiled_xaml.rs after removing redundant default XML namespace prefixes (#1282); zero runtime logic change."
+    },
+    {
+      "unit": "src/FerroUI.Themes.WinUI",
+      "files": [
+        "src/FerroUI.Themes.WinUI/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"
+      ],
+      "reason": "Regenerated compiled_xaml.rs after removing redundant default XML namespace prefixes (#1282); zero runtime logic change."
+    },
+    {
       "unit": "external/XamlX/src/XamlX",
       "files": [
         "external/XamlX/src/XamlX/parsers/comma_separated_parentheses_tree_parser.rs",
