@@ -1,0 +1,223 @@
+# The style engine
+
+How FerroUI decides what styles give an element, and tells it when that changes: the architecture,
+the implementation, how it is held to the behavior of the original, every optimization with what it
+measured, where the time goes now, and what comes next. How to write styles and controls that are
+fast with it is in [style-performance.md](style-performance.md).
+
+The engine of the original applies each matching style to each element as a frame of its own (a
+`StyleInstance` with an activator), and when anything turns it looks at every property of the
+element again. FerroUI keeps that engine, and uses it as the judge in the tests; what applications
+run is the engine described here.
+
+## 1. The idea
+
+Elements in the same situation get the same rules, the same rules turn on together, and the same
+values follow. So the engine computes what the styles give once for each situation and shares it:
+
+- a **rule set** (`StyleSet`): the rules that the styles of an element's lists give an element of its
+  kind, in the order of their strength;
+- a **state** (`StyleState`): which of those rules are on, and the value each property gets from them
+  (its *winner*);
+- an **edge** (`Edge`): what changes between two states, in the order the original tells it.
+
+An element holds a reference to its state. When its classes change, it looks up its next state and
+goes along the edge between the two: the edge was computed once, for every element that takes it.
+An element without values of its own needs no effective value for a property a state gives: it reads
+the winner of its state.
+
+## 2. Code
+
+| Part | File |
+|---|---|
+| Rule lists by element kind, the making of rules, caches | `src/FerroUI.Base/styling/engine/mod.rs` |
+| Selectors compiled to conditions over classes | `styling/engine/compile.rs` |
+| Classes as bits, element names as numbers | `styling/engine/names.rs` |
+| Rule sets, states, winners, edges | `styling/engine/set.rs` |
+| Rules that ask for classes above the element | `styling/engine/above.rs` |
+| The state of one element, going from state to state | `src/FerroUI.Base/property_store/style_part.rs` |
+| Values a setter looks up by key, kept by the element | `property_store/resource_entry.rs` |
+| Class tests by bits for activators | `styling/activators/style_class_activator.rs` (`ClassMatch`) |
+| The engine of the original (frames, the judge in the tests) | `styling/style_instance.rs`, `styling/style_base.rs` |
+
+## 3. From styles to rules
+
+**Lists and kinds.** The styles an element gets come from lists: its control theme, the theme of its
+templated parent, the style hosts above it, its own styles. What a selector reads of an element that
+does not change while it is styled (its style key, its name, the name and kind of its templated
+parent) are its `Facts`. For each list and each kind of element the engine makes a `RuleList` once
+(`part`), joins the lists of an element (`join`, cached by the facts and the lists), and keeps the
+last lists asked for in `LAST`, found with one comparison.
+
+**Compiling a selector** (`compile.rs`) walks it as `Selector::match_` would, for the facts: the
+result is *never*, *always*, or *sometimes* with a condition (`When`) over the classes of the element
+and of its templated parent (`/template/` selectors). A class has a number and, for the first 128, a
+bit (`names.rs`); a condition is a mask test.
+
+**Open rules.** A selector that reads more than the facts and the classes (other elements, a position,
+a property, a container) is *open*: it is matched at each element, and an activator of the element
+turns its rule. The set is shared all the same: the on bits of the open rules are part of the key of a
+state. Rules that ask for classes above the element (`.dark TextBlock`, `Border.card > TextBlock`)
+have a cheaper activator of their own (`above.rs`, section 6).
+
+**A rule** (`Rule`) has the entries of its setters:
+
+- *shared* (`EntryKind::Shared`): a plain value, the same at every element. A shared value whose
+  property does not inherit, notify, or coerce is *plain*: elements read it from the state without an
+  effective value.
+- *own* (`EntryKind::Own`): a value each element makes for itself (a binding, a template, a value
+  looked up by key). The property is *kept*: it goes through an effective value at the element.
+- *animations* of the style (`Rule::animations`), which run at each element while the rule is on.
+
+**A rule set** sorts its rules by rank (`FramePriority`, the order in which the original inserts
+frames) and indexes them by property. It records which properties are kept, which entries elements
+make themselves, which rules are open, and whether any rule is animated.
+
+## 4. States and edges
+
+**A state** is the on bits of the rules and, for each property a rule gives, the winner: the strongest
+rule that is on and has the property. States are made on demand from a key (the classes of the
+element and of its templated parent that the rules test, the bits of the open rules) and cached in
+the set.
+
+**An edge** lists the properties whose value or giver changes between two states, each with its old
+and new winner and its *place*: where the look of the original would meet it. Two kinds:
+
+- *full* (`Edge::full`): everything that differs, in the order one look at every property tells it;
+- *turned* (`Edge::turned`): after a change of classes, the rules that turned, in the order their
+  activators are told; a rule with several setters makes the look at every property.
+
+Edges are cached at the state they start from, so going between two states costs a lookup after the
+first time. An edge also keeps, per place, the presence bits of the values still to be told
+(`untold_old`), which reads during telling need.
+
+## 5. Going from state to state
+
+`ValueStore::go` (`style_part.rs`) takes an element to another state:
+
+1. It checks what a shared edge cannot tell (section 7) and otherwise takes the edge.
+2. Where frames of the element itself give properties that change (the bindings of a template to its
+   parts), it puts the changes in the order of the original (`in_reference_order`).
+3. It tells each change in order (`tell`). A plain property is announced with its old and new value; a
+   kept property gets its effective value from the giver at its place (`tell_kept`); anything else is
+   decided by a look at that property alone (`reevaluate_effective_value`).
+4. While it tells, the element is *going* (`Going`): a handler that changes the element's classes or
+   styles meanwhile is taken into the rest of the telling (`go_on_the_way`, `was_diverted`), as the
+   look of the original would take it in.
+
+**Values a frame of the element also gives.** A part of a template has the bindings of its template
+in a frame. Such a frame has a fixed rank against the rules: where it is weaker than the rule that
+gives the value, the change is told as without it; where it is stronger, or no rule gives the property
+any more, the frame gives the value. Several frames, a frame of the rule's rank, or an animation go
+to a look at the property.
+
+**Current values.** A value set by `SetCurrentValue` is replaced by a look only through a giver of its
+property: where no rule, frame or edge gives the property, the look keeps it, so the element takes the
+shared edge (`looks_change_current_values`). The end of a look does not coerce the default over a
+current value either (a deviation: the original does, and a dragged slider jumps back).
+
+## 6. Per-element parts
+
+What an element keeps besides its state is its `StyleExtra`: the entries it made for its own setters,
+the activators of its open rules, a listener of its templated parent's classes, the triggers of
+animated rules, and the values it looked up by key.
+
+- **Activators of open rules** tell the element when their rule turns (`RuleTurned`); the element then
+  computes its next state with the bits of all its activators.
+- **Classes above the element** (`above.rs`): one activator for each element and rule, which looks at
+  the elements above that could match; each element above listens to its classes once for all the
+  activators below it, and tells them in the order they began to listen. Stopping is constant time:
+  each activator keeps its place in the list, which is shortened when half is empty.
+- **Class tests** of activators compare bits (`ClassMatch`, shared by a selector): one mask test instead
+  of comparing names, with the name comparison kept where a class is named twice.
+- **Values looked up by key** (`ResourceEntry`): the element resolves a `DynamicResource` setter itself,
+  with the lookup and the conversion of the expression it replaces, and keeps where the value was
+  found, as the expression does. The element tells its store when its resources or theme variant
+  change (`style_resources_changed`); no expression and no handler per setter.
+- **Animations of rules** (`RuleAnimations`): a trigger per animated rule, told whether the rule is on
+  when the element gets its rules and when the rule turns.
+
+## 7. When a look is still made
+
+`go_by_looks` does what the original does, a look at every property, where:
+
+- the element has a frame of a style: a list of styles that rules cannot express (`OneByOne`, below);
+- a setter was given another value since the set was made (a *stale* set);
+- a current value or explicitly coerced value would change by a look (section 5).
+
+A list is applied with frames, one for each style, where a style:
+
+- has a setter of a direct property, a setter with a `Target`, or a setter of the classes property;
+- has two setters for one property (the error is that of the frame);
+- has a value that is not available when its rule is made;
+- is inside a container query;
+- or where code of a style changed a list while the rules were made.
+
+An element below more than five style hosts is not applied with frames; its lists are only not kept in
+`LAST`, and are found through the joined lists instead.
+
+## 8. Held to the original
+
+- **Both engines side by side** (`styling/differential_tests.rs`): random trees, styles and histories,
+  with handlers that change the element while it is told; every told change (value, priority, order),
+  what handlers read, and every value after each step are compared. 400 histories run with the tests;
+  `FERROUI_STYLE_SEEDS=1..3000` runs more. Of 3,000, five differ in the order of notifications (never in
+  values); the analysis is in the work notes of the pull request and they are open.
+- **Specification vectors** (`formal/style_vectors.txt`, `formal/style_handler_vectors.txt`, run by
+  `styling/spec_tests.rs`): cases written down from the original, replayed on both engines.
+- **Lean laws**: `formal/FerroLean/Src/FerroUIBase/Style*.lean` (the sets, states, edges, telling, the
+  order of batches and places, handlers, current values, rules that ask for classes above, values looked
+  up by key, animations of rules), registered with the lines they cover and pinned by source contracts
+  (`formal/contracts.json`); `python3 formal/tools/verify.py`.
+- **Deviations** are rows of `docs/porting/DEVIATIONS.md` (sections Styling and Property system).
+
+## 9. Optimizations and what they measured
+
+Instructions for one element or operation, the engine of the original against this one, in the same
+build (`scripts/perf/style-engine.py`, 190 cases on real controls of three themes).
+
+| Optimization | Case | Original | Now | Factor |
+|---|---|---:|---:|---|
+| Shared states and edges | select the next item of a list | 81,914 | 34,773 | 2.4x faster |
+| Shared states and edges | pointer over a button | 64,351 | 43,217 | 1.5x faster |
+| Shared states and edges | 100 rules of one type, attach | 326,505 | 4,803 | 68x faster |
+| Animated styles as rules | a style with an animation | 49,731 | 25,833 | 1.9x faster |
+| Class above: one activator, one listener | descendant of a class, 50 levels | 98,800 | 51,984 | 1.9x faster |
+| Class above, has-rules without activators | descendant of a class, 10 levels | 28,034 | 18,251 | 1.5x faster |
+| Class bits in activators; current values kept | focus the next text box | 83,176 | 79,767 | 1.04x faster |
+| Values looked up by key kept by the element | four values looked up by key | 26,555 | 22,045 | 1.2x faster |
+| Values looked up by key kept by the element | one changed under 1,000 elements | 3,562 | 2,972 | 1.2x faster |
+| Rules resolved once per styling | nth-child, attach | 20,526 | 14,748 | 1.4x faster |
+| Theme setters without the place of the declaration | the first window, Fluent: this engine before and after (the original's engine gains as much) | 28,010,208 | 24,828,588 | 1.13x faster |
+
+Smaller steps, each measured: a value frame holds a single entry without a vector (both engines), the
+presence bits of an edge kept once, one presence build per state change, checks of animations and
+activators by flags of the set, constant-time stopping of activators above, the look skipped where a
+single frame's rank decides.
+
+**Still slower than the original:** the first window of a theme (0.88 to 0.93x), a value by a
+binding or a template in a style (0.80 to 0.83x), attaching a single plain element (0.93x). The value
+itself costs the same in both engines; the difference is the machinery around a value an element
+makes for itself (section 10).
+
+## 10. Where the time goes, and what comes next
+
+Measured with exact instruction counts (`callgrind`, section 3 of
+[style-performance.md](style-performance.md)), focusing the next text box:
+
+| Share | What |
+|---:|---|
+| 32% | the parts of the template restyled one by one when the control's classes change |
+| 22% | looks at single properties in the parts (now partly told by rank, section 5) |
+| 10% | the activators of an element read again for each change |
+| 17% | making values and telling them |
+
+What comes next, each keeping the same values and notifications:
+
+1. **One state machine per template**: the parts of one template in one theme react alike to a change
+   of their control's classes; the control computes one edge for all its parts, cached like the edges
+   of an element, and applies each part's piece in their order.
+2. **Activators that report their own bit**, instead of all of them read again for each change.
+3. **Change routes per class**: what a change of a property does at a class (invalidation, handlers,
+   inheritance, transitions) as one precomputed route instead of a walk through each class.
+4. **Themes and templates built ahead of time** for the first window.

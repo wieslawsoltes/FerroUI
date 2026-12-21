@@ -14,8 +14,9 @@
 //! A style whose selector looks at more than that (other elements, a position, a property, a container) is matched at
 //! each element, and an activator of the element turns its rule ([`Item::Open`]); the set is shared all the same.
 //!
-//! What a set can not express (an animation, a setter of a direct property) is applied with a frame of its own for each
-//! style, `StyleInstance`. Both can be at one element, for different kinds of frames.
+//! What a set can not express (a setter of a direct property or with a target, two setters of one property) is applied
+//! with a frame of its own for each style, `StyleInstance`; the animations of a style are a part of its rule. The
+//! architecture, the optimizations and their measurements are in `docs/style-engine.md`.
 
 mod above;
 mod compile;

@@ -163,6 +163,14 @@ and include **frame-time-over-time graphs** rather than relying on averages alon
    and optionally `--graph <path.svg>` for standalone visual inspection. Use
    `GATE_SAMPLES_JSON=<path>` when diagnosing exact frame indices of hitches or drift.
 
+## Styles and the style engine
+
+How the style engine works, what each of its optimizations measured and where its time goes is in
+[docs/style-engine.md](docs/style-engine.md); how to write styles, themes and controls it runs fastest,
+how to measure it, and the steps every change of the engine takes (both engines side by side, the
+specification vectors, a Lean law, a deviation row, the benchmark, the documentation) are in
+[docs/style-performance.md](docs/style-performance.md).
+
 ## Theme-switching performance rules
 
 Switching `ActualThemeVariant` (Light ↔ Dark ↔ HighContrast) must behave like a single-pass
