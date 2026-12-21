@@ -256,6 +256,9 @@ impl FerroObjectImpl for TextBox {
 
             this.update_pseudoclasses();
             this.update_command_states();
+            // The autofill of the platform follows the text of a field of an open form (#1817).
+            #[cfg(any(feature = "autofill", test))]
+            crate::Autofill::on_text_changed(this);
         } else if property == Self::is_read_only_property().as_property()
             || property == Self::password_char_property().as_property()
             || property == Self::reveal_password_property().as_property()
@@ -426,12 +429,18 @@ impl InputElementImpl for TextBox {
                 canvas.show(false);
             }
         }
+
+        // A field of a form: the autofill of the platform (#1817).
+        #[cfg(any(feature = "autofill", test))]
+        crate::Autofill::on_got_focus(this);
     }
 
     fn on_lost_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_lost_focus(this, e);
         // The text menu of the platform belongs to the focused text box (#1792).
         this.hide_system_text_menu();
+        #[cfg(any(feature = "autofill", test))]
+        crate::Autofill::on_lost_focus(this);
 
         // Restore a still-pending composition before applying normal blur
         // selection policy or notifying application LostFocus handlers.
@@ -3057,6 +3066,23 @@ impl TextBox {
 
     #[cfg(not(any(feature = "text-menu", test)))]
     pub(crate) fn hide_system_text_menu(&self) {}
+
+    /// Replaces the text with a value the autofill of the platform chose (#1817), as typed text
+    /// is: one undoable edit, within `MaxLength`, the first line only without `AcceptsReturn`; the
+    /// caret goes to its end. `false` for a read-only or disabled text box.
+    #[cfg_attr(not(any(feature = "autofill", test)), allow(dead_code))]
+    pub(crate) fn fill_from_autofill(&self, value: &str) -> bool {
+        if self.is_read_only() || !self.is_effectively_enabled() {
+            return false;
+        }
+        if value.is_empty() {
+            self.clear();
+        } else {
+            self.select_all();
+            self.handle_text_input(Some(value));
+        }
+        true
+    }
 
     /// Selects all text in the text box.
     pub fn select_all(&self) {
