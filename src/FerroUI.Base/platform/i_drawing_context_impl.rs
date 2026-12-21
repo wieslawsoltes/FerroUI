@@ -280,6 +280,19 @@ pub trait IDrawingContextLayerImpl: IBitmapImpl {
     fn as_layer_with_render_context_affinity(&self) -> Option<&dyn IDrawingContextLayerWithRenderContextAffinityImpl> {
         None
     }
+
+    /// Compares this layer's rendered frame against `reference` directly on the GPU when the
+    /// backend supports GPU comparison (skipping full-frame readback when the frames match;
+    /// #2368). Returns `Some(true)` if every pixel matches within `tolerance` (`0..=255`),
+    /// `Some(false)` if at least one pixel differs, or `None` when GPU comparison is unavailable.
+    #[cfg(any(test, feature = "frame-capture"))]
+    fn compare_frame_matches_on_gpu(
+        &self,
+        _reference: &crate::platform::SharedBitmapImpl,
+        _tolerance: u8,
+    ) -> Option<bool> {
+        None
+    }
 }
 
 /// A layer that may only be usable with the render context it was created

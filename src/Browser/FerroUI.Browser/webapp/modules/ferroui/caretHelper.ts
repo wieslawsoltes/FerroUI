@@ -1,3 +1,5 @@
+import { getComputedStyleOf, ownerDocumentOf, ownerWindowOf } from "./realm";
+
 // Based on https://github.com/component/textarea-caret-position/blob/master/index.js
 export class CaretHelper {
     public static getCaretCoordinates(
@@ -11,23 +13,23 @@ export class CaretHelper {
             );
         }
 
+        const doc = ownerDocumentOf(element);
+        const win = ownerWindowOf(element);
         const debug = options?.debug ?? false;
         if (debug) {
-            const el = document.querySelector(
+            const el = doc.querySelector(
                 "#input-textarea-caret-position-mirror-div"
             );
             if (el) el.parentNode?.removeChild(el);
         }
 
         // The mirror div will replicate the textarea's style
-        const div = document.createElement("div");
+        const div = doc.createElement("div");
         div.id = "input-textarea-caret-position-mirror-div";
-        document.body.appendChild(div);
+        doc.body.appendChild(div);
 
         const style = div.style;
-        const computed = window.getComputedStyle
-            ? window.getComputedStyle(element)
-            : ((element as any).currentStyle as CSSStyleDeclaration); // currentStyle for IE < 9
+        const computed = getComputedStyleOf(element);
         const isInput = element.nodeName === "INPUT";
 
         // Default textarea styles
@@ -66,7 +68,8 @@ export class CaretHelper {
             }
         });
 
-        if (isFirefox) {
+        const winIsFirefox = (win as any).mozInnerScreenX != null || isFirefox;
+        if (winIsFirefox) {
             // Firefox lies about the overflow property for textareas: https://bugzilla.mozilla.org/show_bug.cgi?id=984275
             if (element.scrollHeight > parseInt(computed.height)) {
                 style.overflowY = "scroll";
@@ -80,7 +83,7 @@ export class CaretHelper {
         // spaces need to be replaced with non-breaking spaces - http://stackoverflow.com/a/13402035/1269037
         if (isInput) div.textContent = div.textContent.replace(/\s/g, "\u00a0");
 
-        const span = document.createElement("span");
+        const span = doc.createElement("span");
         // Wrapping must be replicated *exactly*, including when a long word gets
         // onto the next line, with whitespace at the end of the line before (#7).
         // The  *only* reliable way to do that is to copy the *entire* rest of the
@@ -98,7 +101,7 @@ export class CaretHelper {
         if (debug) {
             span.style.backgroundColor = "#aaa";
         } else {
-            document.body.removeChild(div);
+            doc.body.removeChild(div);
         }
 
         return coordinates;

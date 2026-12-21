@@ -752,6 +752,25 @@ impl TextLayout {
         }
     }
 
+    /// Draws the already shaped text layout with `foreground` substituting for each run's
+    /// foreground brush, avoiding re-shaping and layout invalidation on color-only updates.
+    #[doc(hidden)]
+    pub fn draw_with_foreground(
+        &self,
+        context: &mut dyn ITextDrawingSink,
+        origin: Point,
+        foreground: Option<&Rc<dyn crate::media::IBrush>>,
+    ) {
+        if self.text_lines.is_empty() {
+            return;
+        }
+
+        for (index, text_line) in self.text_lines.iter().enumerate() {
+            let offset = self.line_origin(index);
+            text_line.draw_with_foreground(context, Point::new(origin.x + offset.x, origin.y + offset.y), (foreground,));
+        }
+    }
+
     /// Obtains the scalable contours of this already shaped layout at `origin`.
     ///
     /// The geometry follows the same line positions, bidi ordering, style runs,
@@ -1101,7 +1120,6 @@ impl TextLayout {
                 }
                 break;
             };
-            self.text_source_length += line.length();
             let has_real_content = line.length() > line.new_line_length();
 
             if !text_lines.is_empty() && self.max_height != f64::INFINITY
@@ -1128,6 +1146,8 @@ impl TextLayout {
                 }
                 break;
             }
+            // FerroLean: truncated_line_excluded_from_source_length
+            self.text_source_length += line.length();
             if line.has_overflowed() && !self.is_trimming_none() {
                 let collapsed_width = width - Self::formatter_line_indent(&*line);
                 line = line.collapse(&[self.get_collapsing_properties(collapsed_width, &properties)]);

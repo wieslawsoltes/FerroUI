@@ -208,19 +208,21 @@ fn an_element_or_host_anchor_is_the_resource_host() {
     assert_eq!(holder.text(), "");
 }
 
-/// An expression follows a styled element with two handlers of the element,
-/// which it adds and removes itself: none is left when it stops, in whatever
-/// order the expressions of an element stop, or when it is released while it
-/// runs.
+/// An expression follows a styled element with `resources_changed` (and `actual_theme_variant_changed`
+/// when the resolved key varies by theme), adding and removing handlers itself: none is left when it
+/// stops, in whatever order the expressions of an element stop, or when it is released while it runs.
 #[test]
 fn an_expression_takes_its_handlers_out_of_the_element_it_follows() {
     let border = Border::new();
-    border.resources().add("text", Some(boxed("first".to_string())));
+    let light = ResourceDictionary::new();
+    light.add("text", Some(boxed("first".to_string())));
+    light.add("width", Some(boxed(12.0_f64)));
+    border.resources().add_theme_dictionary(ThemeVariant::default(), light.clone());
+    border.resources().add("flat", Some(boxed("static".to_string())));
     let before = border.resource_handler_counts();
     let after = |expressions: usize| (before.0 + expressions, before.1 + expressions);
 
     // The element is the target.
-    border.resources().add("width", Some(boxed(12.0_f64)));
     let bind = |resource: &str, property: &'static FerroProperty| {
         let expression = DynamicResourceExpression::new(key(resource), None, None, BindingPriority::LocalValue);
         border.bind_binding(property, &ExpressionBinding(expression))
@@ -233,14 +235,20 @@ fn an_expression_takes_its_handlers_out_of_the_element_it_follows() {
     tag.dispose();
     assert_eq!(border.resource_handler_counts(), after(1));
     // The one that is left still follows the element.
-    border.resources().set("text", Some(boxed("second".to_string())));
-    border.resources().set("width", Some(boxed(24.0_f64)));
+    light.set("text", Some(boxed("second".to_string())));
+    light.set("width", Some(boxed(24.0_f64)));
     assert_eq!(border.width(), 24.0);
     assert_eq!(tag_text(&border), None);
     width.dispose();
     assert_eq!(border.resource_handler_counts(), before);
     // Stopped twice is stopped.
     width.dispose();
+    assert_eq!(border.resource_handler_counts(), before);
+
+    // A theme-invariant flat resource registers only `resources_changed`, skipping `actual_theme_variant_changed`.
+    let flat = bind("flat", Control::tag_property());
+    assert_eq!(border.resource_handler_counts(), (before.0 + 1, before.1));
+    flat.dispose();
     assert_eq!(border.resource_handler_counts(), before);
 
     // The element is the anchor of an expression of another object, which is released while the expression

@@ -1231,6 +1231,63 @@ impl TextLineImpl {
             _ => 0.0,
         }
     }
+
+    fn draw_core(
+        &self,
+        drawing_context: &mut dyn ITextDrawingSink,
+        line_origin: Point,
+        foreground_override: Option<Option<&Rc<dyn crate::media::IBrush>>>,
+    ) {
+        let mut current_x = line_origin.x + self.start();
+        let current_y = line_origin.y;
+
+        let text_runs = self.text_runs.borrow();
+
+        for text_run in text_runs.iter() {
+            if let Some(drawable_text_run) = text_run.as_drawable() {
+                let offset_y = Self::get_baseline_offset(self, drawable_text_run);
+                let origin = Point::new(current_x, current_y + offset_y);
+                match foreground_override {
+                    Some(foreground) => drawable_text_run.draw_with_foreground(drawing_context, origin, (foreground,)),
+                    None => drawable_text_run.draw(drawing_context, origin),
+                }
+
+                current_x += drawable_text_run.size().width;
+            }
+        }
+        drop(text_runs);
+        if let Some(stops) = self.paragraph_properties.tab_stops() {
+            let properties = self.paragraph_properties.default_text_run_properties();
+            let brush = match foreground_override {
+                Some(foreground) => foreground,
+                None => properties.foreground_brush(),
+            };
+            if let Some(brush) = brush {
+                let pen: Rc<dyn crate::media::IPen> = crate::media::Pen::with_brush(
+                    Some(brush.clone()),
+                    (properties.effective_font_rendering_em_size() / 16.0).max(0.5),
+                )
+                .into();
+                for stop in stops.iter().filter(|stop| stop.alignment == super::TabAlignment::Bar) {
+                    let distance = stop.position - self.paragraph_properties.tab_origin();
+                    if !distance.is_finite() || distance < 0.0 || distance > self.paragraph_width {
+                        continue;
+                    }
+                    let x = line_origin.x
+                        + if self.paragraph_properties.flow_direction() == FlowDirection::RightToLeft {
+                            self.paragraph_width - distance
+                        } else {
+                            distance
+                        };
+                    drawing_context.draw_line(
+                        &pen,
+                        Point::new(x, line_origin.y),
+                        Point::new(x, line_origin.y + self.height()),
+                    );
+                }
+            }
+        }
+    }
 }
 
 /// Reference equality of two runs.
@@ -1312,47 +1369,16 @@ impl TextLine for TextLineImpl {
     }
 
     fn draw(&self, drawing_context: &mut dyn ITextDrawingSink, line_origin: Point) {
-        let mut current_x = line_origin.x + self.start();
-        let current_y = line_origin.y;
+        self.draw_core(drawing_context, line_origin, None);
+    }
 
-        let text_runs = self.text_runs.borrow();
-
-        for text_run in text_runs.iter() {
-            if let Some(drawable_text_run) = text_run.as_drawable() {
-                let offset_y = Self::get_baseline_offset(self, drawable_text_run);
-
-                drawable_text_run.draw(drawing_context, Point::new(current_x, current_y + offset_y));
-
-                current_x += drawable_text_run.size().width;
-            }
-        }
-        drop(text_runs);
-        if let Some(stops) = self.paragraph_properties.tab_stops() {
-            let properties = self.paragraph_properties.default_text_run_properties();
-            if let Some(brush) = properties.foreground_brush() {
-                let pen: Rc<dyn crate::media::IPen> = crate::media::Pen::with_brush(
-                    Some(brush.clone()),
-                    (properties.effective_font_rendering_em_size() / 16.0).max(0.5),
-                ).into();
-                for stop in stops.iter().filter(|stop| stop.alignment == super::TabAlignment::Bar) {
-                    let distance = stop.position - self.paragraph_properties.tab_origin();
-                    if !distance.is_finite() || distance < 0.0 || distance > self.paragraph_width {
-                        continue;
-                    }
-                    let x = line_origin.x
-                        + if self.paragraph_properties.flow_direction() == FlowDirection::RightToLeft {
-                            self.paragraph_width - distance
-                        } else {
-                            distance
-                        };
-                    drawing_context.draw_line(
-                        &pen,
-                        Point::new(x, line_origin.y),
-                        Point::new(x, line_origin.y + self.height()),
-                    );
-                }
-            }
-        }
+    fn draw_with_foreground(
+        &self,
+        drawing_context: &mut dyn ITextDrawingSink,
+        line_origin: Point,
+        foreground: (Option<&Rc<dyn crate::media::IBrush>>,),
+    ) {
+        self.draw_core(drawing_context, line_origin, Some(foreground.0));
     }
 
     fn collapse(

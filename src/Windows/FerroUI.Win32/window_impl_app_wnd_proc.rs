@@ -1142,6 +1142,12 @@ mod imp {
                     self.on_show_hide_message(w_param != 0);
                 }
 
+                WindowsMessage::WM_COMPACTING => {
+                    ferroui_base::rendering::composition::Compositor::request_memory_trim(
+                        ferroui_base::platform::MemoryTrimLevel::Critical,
+                    );
+                }
+
                 WindowsMessage::WM_SIZE => {
                     let size = to_int32(w_param as isize);
 
@@ -1155,6 +1161,12 @@ mod imp {
                     let state_changed = window_state != self.last_window_state();
                     self.set_last_window_state(window_state);
 
+                    if state_changed && window_state == WindowState::Minimized {
+                        ferroui_base::rendering::composition::Compositor::request_memory_trim(
+                            ferroui_base::platform::MemoryTrimLevel::Background,
+                        );
+                    }
+
                     if size == SizeCommand::RESTORED || size == SizeCommand::MAXIMIZED {
                         let client_size = client_size_from_l_param(l_param);
                         self.invoke_resized(client_size / self.scaling(), self.resize_reason());
@@ -1165,7 +1177,7 @@ mod imp {
                         // frame of the old size in it. The frame is rendered here, before the
                         // resize returns, and the client area is validated so that WM_PAINT does
                         // not render it again (issue 476, cooperative resize).
-                        if is_window_visible(self.hwnd()) {
+                        if is_window_visible(self.hwnd()) && !has_queued_message(self.hwnd(), WindowsMessage::WM_SIZE) {
                             self.invoke_paint(Rect::from_size(client_size / self.scaling()));
                             validate_client_area(self.hwnd());
                         }

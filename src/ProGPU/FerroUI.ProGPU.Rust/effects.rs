@@ -46,6 +46,7 @@ struct Program {
 
 struct ImageTexture {
     image: u64,
+    handle: ferroui_base::media::effects::EffectImageWeak,
     version: i32,
     texture: Rc<GpuTexture>,
 }
@@ -418,11 +419,13 @@ impl LayerEffects {
             Some(tex) => {
                 let post_version = image.version();
                 let mut images = self.images.borrow_mut();
+                images.retain(|entry| entry.handle.is_alive());
                 if images.len() >= 64 {
                     images.remove(0);
                 }
                 images.push(ImageTexture {
                     image: id,
+                    handle: image.downgrade(),
                     version: post_version,
                     texture: tex.clone(),
                 });
@@ -511,6 +514,15 @@ impl LayerEffects {
                 notes::failure(&format!("shader effect {} failed: {error:?}", effect.name()));
                 false
             }
+        }
+    }
+
+    pub(crate) fn trim_images(&self, clear_all: bool) {
+        let mut images = self.images.borrow_mut();
+        if clear_all {
+            images.clear();
+        } else {
+            images.retain(|entry| entry.handle.is_alive());
         }
     }
 }

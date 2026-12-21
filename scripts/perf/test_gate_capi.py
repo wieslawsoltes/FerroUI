@@ -5,7 +5,9 @@ python3 -m unittest discover -s scripts/perf -p 'test_gate_*.py'."""
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -134,13 +136,31 @@ class SuiteTests(unittest.TestCase):
                              "--release --no-default-features --features type-tables,collections,operations")
 
     def test_a_side_without_areas_builds_as_before(self):
-        side = gate.Side("base", Path(__file__).resolve().parents[2], Path("target"), "base")
-        self.assertEqual(gate.capi_args(side, gate.SUITES["capi"]["run"]), gate.SUITES["capi"]["run"])
-        self.assertEqual(gate.capi_c_cargo_flags(side), gate.CAPI_C_CARGO_FLAGS)
+        # A tree whose areas name no feature (the tree of this repository has some since #2081).
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "src" / "FerroUI.CApi").mkdir(parents=True)
+            (root / "bindings" / "model").mkdir(parents=True)
+            (root / gate.CAPI_MANIFEST).write_text('[package]\nname = "ferroui-capi"\n\n[features]\ndesktop = []\n',
+                                                    encoding="utf-8")
+            (root / gate.CAPI_MODEL).write_text(json.dumps({"areas": [{"name": "frames", "features": []}]}),
+                                                encoding="utf-8")
+            side = gate.Side("base", root, Path("target"), "base")
+            self.assertEqual(gate.capi_args(side, gate.SUITES["capi"]["run"]), gate.SUITES["capi"]["run"])
+            self.assertEqual(gate.capi_c_cargo_flags(side), gate.CAPI_C_CARGO_FLAGS)
 
     def test_the_c_target_is_beside_the_side_target(self):
         candidate = gate.Side("candidate", Path("."), Path("/scratch/target-candidate"), "candidate")
         self.assertEqual(gate.capi_c_target(candidate), Path("/scratch/target-candidate-capi-c"))
+        self.assertEqual(
+            gate.capi_csharp_dll(candidate),
+            Path("/scratch/target-candidate-capi-c/capi/csharp_call_overhead/call_overhead.dll"),
+        )
+
+    def test_csharp_capi_lines_parse_with_language_prefix(self):
+        line = 'CAPI {"language":"csharp","group":"signals","name":"signal: 100 stores and one apply","abi":216.000}\n'
+        found = {metric.key: value for metric, value in gate.parse_capi(line)}
+        self.assertEqual(found, {"capi-csharp/signals/signal: 100 stores and one apply": 216.0})
 
 
 if __name__ == "__main__":
