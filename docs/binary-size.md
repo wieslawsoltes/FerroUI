@@ -297,6 +297,21 @@ static library alone, as in docs/c-abi.md section 16.3, gives programs within 1.
 - **The static flags of each toolchain** (`-dead_strip`, `--gc-sections`, `/OPT:REF /OPT:ICF`,
   SwiftPM, cgo) are in docs/c-abi-languages.md, section 7.
 
+**The size gate of the C ABI** (#2119; docs/c-abi.md, section 17.2) measures, with the same
+script and the same dispatch of `Performance`, the cases a change of the ABI must not grow, by
+the bytes of their sections (the file size, which moves in pages of 16 KiB on macOS arm64, is
+reported beside them):
+
+- the per-application libraries of the sample manifests (`hello_world`, `gauge`, Osprey `counter`
+  and `temperature_signals`): +0 against the baseline, unless the manifest uses the change
+  (`capi_growth`);
+- the static `hello_world.c` and `gauge.c` against the by-use library: +0 in the same way;
+- the full and the by-use library: growth reported, the full one by crate;
+- pay for use: the growth each area of the model adds to the hello world classes, within its
+  budget (`areas[].budget_bytes`);
+- the root check: each per-application library exports its selection exactly (`nm`) and links no
+  call of an unselected area (its link map).
+
 ## 4. The changes
 
 ### 4.1 The themes of the catalog
@@ -2104,6 +2119,94 @@ longer copied into each crate that reads it (`__DATA_CONST,__const` -4,480 B), a
 tables and their arrays (`__TEXT,__const` +2,688 B). A property is 8 bytes smaller (its members
 are one pointer).
 
+### 4.37 LLVM IRPGO and hybrid thin-LTO + PGO release builds (#2235)
+
+An `llvm-profdata` cold-function census on `ferroui-gui-bench` (`quartz` raster, `rustc 1.90.0` /
+LLVM 20.1.8) showed that **86.1 %** (`113,303 / 131,563`) of functions are never executed during
+startup (`app:30`), and **69.1 %** (`141,569 / 204,933`) remain cold even across the full
+`app:30+300+3000+list:1M` corpus. Because LLVM IRPGO (`-C profile-use`) automatically shifts
+zero-count cold functions toward size optimization while keeping hot layout, text-shaping, and
+rendering loops aggressively inlined, thin-LTO + IRPGO matches `fat_lto_dist` `__text` density at a
+fraction of the build time:
+
+| Build profile (`ferroui-gui-bench`, `quartz` raster, macOS arm64) | Stripped size | `__text` | `__text` vs baseline | Build time |
+|---|---:|---:|---:|---:|
+| `baseline_thin_lto` (`release`, thin-LTO) | 19.56 MB | 15.18 MB | — | ~154 s |
+| `pgo_thin_lto` (`release` + `-C profile-use`) | 18.23 MB | 13.56 MB | **-10.7 %** | ~154 s (stage 3) |
+| `hybrid_pgo_order` (thin-LTO + PGO + cold theme crates `opt-level="z"`) | 17.85 MB | **13.15 MB** | **-13.4 %** | **3.0×–7.8× faster** than `dist` |
+| `fat_lto_dist` (`dist`, fat-LTO, `codegen-units=1`) | 17.61 MB | 13.15 MB | -13.4 % | 1,204 s |
+
+Run the 3-stage pipeline locally (supporting `fcargo` via `--cargo` and automatic `.profraw` /
+Stage 1 cleanup):
+
+```sh
+python3 scripts/perf/pgo_build.py \
+  --package ferroui-gui-bench --bin ferroui-gui-bench \
+  --no-default-features --features quartz \
+  --lto thin --hybrid-cold-crates default \
+  --startup-cmd '{bin} --backend quartz --surface raster --only app:30' \
+  --train-cmd '{bin} --backend quartz --surface raster --only app:300'
+```
+
+
+### 4.38 Bitmap images are linked with the first image that loads one (#1906, #1908)
+
+`BitmapImage` brings a loader (the load task, the fetch channel, the worker pool of the files and
+of the decoding, the shared cache of decoded images) and the platform parts it uses (the fetcher of
+`http:` and `https:` images of each platform). Before the review of the images stack all of it was
+in every application: hello world's `dist` build grew by 125,824 bytes of `__text`, and the window
+example by 9,936. These reached it from start-up:
+
+- **The bitmap converter of the XAML runtime library.** Every application with markup links
+  `BitmapTypeConverter::convert_from` (its conversion is registered with the types of the library),
+  and its branch for web URLs created a `BitmapImage`. The converter is back to the one of main:
+  the markup compiler makes the text of a web URL set to an image `new BitmapImage(new Uri(..))`
+  (the markup constructor `BitmapImage(Uri)`), so only code made from markup with such a URL names
+  a bitmap image. A branch that converted through the registered conversion of text to an `IImage`
+  instead still cost 448 bytes in every application, the code of the branch itself.
+- **The platform's fetcher, bound at start-up.** Each platform bound its `IImageFetcher` in the
+  locator with `to_lazy`, so the fetcher, its native session and its callbacks were linked by the
+  start of the platform even though they were created on first use. A platform now hands the
+  function that makes it to `set_platform_image_fetcher`, an inlined write of a constant into a
+  hook that only the loading of a bitmap image reads. In an application that loads no image the
+  hook is written and never read: the fat link-time optimisation of `dist` removes the write, the
+  hook and the function, and with them everything only the fetcher reaches (`release`, whose thin
+  link-time optimisation works on parts of the program, may keep them). The native side keeps
+  to the same rule: what the fetcher calls is a function of its own, not a member of an object the
+  platform creates, and it defines no Objective-C class at build time (the classes of the native
+  library are always linked). The browser hands over its decoder of images in a web worker
+  (`IAsyncBitmapDecoder`, #1908) the same way, with `set_platform_bitmap_decoder`.
+- **The decoders of the backends, members of the render interface (#1908).** Skia and Vello gave
+  a decoder object of their own from `IPlatformRenderInterface::bitmap_decoder`, a member of an
+  object every application creates, so the decoder and what it called were linked everywhere; a
+  second member, `load_bitmap_from_decoded`, had a default body in every vtable. The member now
+  gives `BitmapDecoder::RenderInterface`, a render interface of the backend that lives as long as
+  the process: the decoding on the workers calls its `load_bitmap`, `load_bitmap_to_width`,
+  `load_bitmap_to_height` and `resize_bitmap`, the loading every application already links, and
+  the dispatch to them is code of `ferroui-base` that only the decoding reaches. The member itself
+  is a few instructions that give a static (`&'static BitmapDecoder`). `load_bitmap_from_decoded`
+  is gone: `Bitmap::from_decoded` copies through `load_bitmap_from_pixels`. Direct2D and Quartz
+  still give a decoder of their own (`BitmapDecoder::Decoder`: WIC with an imaging factory per
+  thread, and ImageIO thumbnails at the decode size), linked with those backends, because their
+  loading decodes another way (under the lock of the backend, or drawn into the surface); folding
+  the decoding into their loading needs a run of their start-up and of their threads on Windows and
+  on macOS.
+
+The rule of section 10, item 10, applies to each: what few applications use is not reached from
+what every application runs.
+
+Measured on macOS (arm64), Skia, `dist`, `__text` of the link map, the top of the images stack
+against main:
+
+| Build | Before the review (against `655933e33`) | After (`dbeac7a1b` against `ef5a56e4e`) |
+|---|---:|---:|
+| hello world | +125,824 | +12 |
+| `hello_window` | +9,936 | +12 |
+
+The 12 bytes are `bitmap_decoder` of the render interface of Skia, the query of section 10, item
+10 (three instructions that give the static decoder); nothing of the loader, the cache, the
+workers, the fetcher or its native session is linked. A `release` build was not measured: its
+thin link-time optimisation works on parts of the program and may keep the hooks.
 
 ## 5. What an executable is made of
 
@@ -2528,6 +2631,18 @@ job); its list of known cases, each with its reason, is `scripts/conventions/siz
    property accessor (`ferro_property!`) was inlined with the registration its first call makes,
    and moving that branch to one out-of-line function per property (`__property_first_use`) took
    117,632 bytes of code out of the macOS dist hello world (2026-12-05).
+   A generic instance is also compiled once per crate that uses it (`dist` shares no generics), and
+   with the optimisation level of that crate: a theme crate is built for size (`opt-level = "z"`)
+   and `ferroui-controls` for speed. A value type of one crate whose property is declared in another
+   keeps the code of the property (its routes, the boxing of its values, the raising of its
+   changes, its nullable form) in the crate of the property, where it was before the type moved,
+   and the crate of the type compiles only its markup. Case: the `DensityStyle` of the four themes,
+   one enum in `ferroui-controls` whose property each theme declares and whose nullable form each
+   theme registers (#1279). Measured on the macOS dist hello world (WinUI theme): this form adds 224
+   bytes (the markup of the enum, compiled in `ferroui-controls` for speed, boxes the enum with a
+   second copy of its `AnyValue` code); the code of the property compiled in `ferroui-controls`
+   instead (a non-generic registration there) added 2,148, and one attached styled property of
+   `ferroui-controls` added 3,676.
 7. **Do not build per-type descriptors with code that is instantiated per type when the
    entries are shared; keep no single function above about 50 kB in the size report.** Make the
    shared entries once, type-erased, and adapt them to each type (or use a static table). Case:
@@ -2561,6 +2676,20 @@ job); its list of known cases, each with its reason, is `scripts/conventions/siz
     `IClipboard`, with the polling timer of macOS behind `IClipboardImpl`, added 8,384 bytes of code
     to the hello world `dist` of macOS, which never listens (#1264); with a hook in its operations
     and two fields in `Clipboard` it still added 272.
+
+    Where the optional part belongs to the platform (an implementation in a backend crate), the
+    call that asks for it is a method of a builder extension of a crate that knows the backend
+    (`AppBuilderDesktopExtensions` of `ferroui-desktop`, `BrowserAppBuilder` of `ferroui-browser`,
+    re-exported by the `ferroui` prelude), not an inherent method of `AppBuilder`: the extension
+    registers the platform's service once the platform is set up and then turns on the part of
+    the controls, which knows no platform. The platform's implementation is then named only from
+    that call, so an application links it when it makes the call and not otherwise, with no Cargo
+    feature. Name each such call for what it does, and let a broader call include the narrower
+    one rather than make one stand for the other. Case: `IPlatformAccessibilitySettings` (#1829,
+    #1832), registered by `with_accessibility_settings()` (the system contrast and scroll bar
+    style) and by `with_text_scaling()`, which calls it and then turns on the text scaling of the
+    controls: a member of `IPlatformSettings` added 24 bytes and the registration of the service at
+    the start of the macOS platform 940 bytes to the hello world `dist` of macOS.
 
 11. **Prefer compiler/language features and toolchain passes over invasive manual boilerplate for
     OOP generics and root trimming.** Share identical-layout handle storage via

@@ -680,14 +680,17 @@ fn native_host_original_transform_identity_and_reentrant_stop() {
         let host = h.downgrade();
         let observed = Rc::new(Cell::new(false));
         let flag = observed.clone();
-        let token = h.translate.property_changed(move |change| {
-            if change.property() == TranslateTransform::y_property().as_property()
-                && change.get_new_value::<f64>() == 10.0
-                && !flag.replace(true)
-            {
-                host.upgrade().unwrap().stop_storyboard();
-            }
-        });
+        let token = h
+            .translate
+            .property_changed(move |change| {
+                if change.property() == TranslateTransform::y_property().as_property()
+                    && change.get_new_value::<f64>() == 10.0
+                    && !flag.replace(true)
+                {
+                    host.upgrade().unwrap().stop_storyboard();
+                }
+            })
+            .detach();
         let completed = Rc::new(Cell::new(false));
         let done = completed.clone();
         h.animate(0.0, 10.0, Some(Rc::new(move || done.set(true))));

@@ -59,22 +59,74 @@ fn decode_to_size(stream: &mut dyn Read, decode_size: i32, horizontal: bool, int
     Ok(resized(&bitmap, destination, interpolation_mode))
 }
 
-/// `bitmap` drawn to `destination_size` on the device and read back: premultiplied `RGBA8888`.
+/// `bitmap` scaled to `destination_size` as premultiplied `RGBA8888`.
+///
+/// Resamples readable bitmaps purely on CPU via a pre-filtered separable filter so `decode_to_width`,
+/// `decode_to_height`, and `resize_bitmap` never spin up a second WebGPU device or stall on GPU
+/// readbacks. Falls back to GPU drawing only for non-readable GPU-only layers.
 fn resized(bitmap: &dyn IBitmapImpl, destination_size: PixelSize, interpolation_mode: BitmapInterpolationMode) -> ProGpuBitmap {
-    let resized = ProGpuBitmap::new(destination_size, bitmap.dpi(), PixelFormat::RGBA8888, AlphaFormat::Premul);
     let source_size = bitmap.pixel_size();
-    if source_size.width > 0 && source_size.height > 0 && destination_size.width > 0 && destination_size.height > 0 {
-        let mut context = resized.create_drawing_context();
-        context.push_render_options(RenderOptions { bitmap_interpolation_mode: interpolation_mode, ..RenderOptions::default() });
-        context.draw_bitmap(
-            bitmap,
-            1.0,
-            Rect::new(0.0, 0.0, source_size.width as f64, source_size.height as f64),
-            Rect::new(0.0, 0.0, destination_size.width as f64, destination_size.height as f64),
-        );
-        context.pop_render_options();
-        context.dispose();
+    if source_size.width <= 0 || source_size.height <= 0 || destination_size.width <= 0 || destination_size.height <= 0 {
+        return ProGpuBitmap::new(destination_size, bitmap.dpi(), PixelFormat::RGBA8888, AlphaFormat::Premul);
     }
+    let (sw, sh) = (source_size.width as u32, source_size.height as u32);
+    let (dw, dh) = (destination_size.width as u32, destination_size.height as u32);
+
+    if let Some(src) = bitmap.as_any().downcast_ref::<ProGpuBitmap>() {
+        let pixels = src.with_pixels_for_upload(|data| {
+            crate::image_memory::resample_to_premul_rgba8(
+                data,
+                src.row_bytes(),
+                sw,
+                sh,
+                src.pixel_format(),
+                src.pixel_alpha_format(),
+                dw,
+                dh,
+                interpolation_mode,
+            )
+        });
+        return ProGpuBitmap::from_owned_rgba8(pixels, destination_size, bitmap.dpi(), AlphaFormat::Premul, false);
+    }
+
+    if let Some(readable) = bitmap.as_readable_bitmap() {
+        let locked = readable.lock();
+        let row_bytes = locked.row_bytes().max(0) as usize;
+        let format = locked.format();
+        let alpha_format = locked.alpha_format();
+        if crate::bitmap::is_supported(format) {
+            let mut pixels = Vec::new();
+            locked.with_data(&mut |data| {
+                pixels = crate::image_memory::resample_to_premul_rgba8(
+                    data,
+                    row_bytes,
+                    sw,
+                    sh,
+                    format,
+                    alpha_format,
+                    dw,
+                    dh,
+                    interpolation_mode,
+                );
+            });
+            locked.dispose();
+            return ProGpuBitmap::from_owned_rgba8(pixels, destination_size, bitmap.dpi(), AlphaFormat::Premul, false);
+        }
+        locked.dispose();
+    }
+
+    // Fallback for GPU-only layers without CPU readable pixels.
+    let resized = ProGpuBitmap::new(destination_size, bitmap.dpi(), PixelFormat::RGBA8888, AlphaFormat::Premul);
+    let mut context = resized.create_drawing_context();
+    context.push_render_options(RenderOptions { bitmap_interpolation_mode: interpolation_mode, ..RenderOptions::default() });
+    context.draw_bitmap(
+        bitmap,
+        1.0,
+        Rect::new(0.0, 0.0, source_size.width as f64, source_size.height as f64),
+        Rect::new(0.0, 0.0, destination_size.width as f64, destination_size.height as f64),
+    );
+    context.pop_render_options();
+    context.dispose();
     resized
 }
 
@@ -173,19 +225,19 @@ impl IPlatformRenderInterface for ProGpuPlatformRenderInterface {
     }
 
     fn load_writeable_bitmap_to_width(&self, stream: &mut dyn Read, width: i32, interpolation_mode: BitmapInterpolationMode) -> io::Result<Arc<dyn IWriteableBitmapImpl>> {
-        Ok(Arc::new(decode_to_size(stream, width, true, interpolation_mode)?))
+        Ok(Arc::new(decode_to_size(stream, width, true, interpolation_mode)?.into_mutable()))
     }
 
     fn load_writeable_bitmap_to_height(&self, stream: &mut dyn Read, height: i32, interpolation_mode: BitmapInterpolationMode) -> io::Result<Arc<dyn IWriteableBitmapImpl>> {
-        Ok(Arc::new(decode_to_size(stream, height, false, interpolation_mode)?))
+        Ok(Arc::new(decode_to_size(stream, height, false, interpolation_mode)?.into_mutable()))
     }
 
     fn load_writeable_bitmap_from_file(&self, file_name: &str) -> io::Result<Arc<dyn IWriteableBitmapImpl>> {
-        Ok(Arc::new(ProGpuBitmap::decode(&std::fs::read(file_name)?)?))
+        Ok(Arc::new(ProGpuBitmap::decode(&std::fs::read(file_name)?)?.into_mutable()))
     }
 
     fn load_writeable_bitmap(&self, stream: &mut dyn Read) -> io::Result<Arc<dyn IWriteableBitmapImpl>> {
-        Ok(Arc::new(decode_stream(stream)?))
+        Ok(Arc::new(decode_stream(stream)?.into_mutable()))
     }
 
     fn load_bitmap_to_width(&self, stream: &mut dyn Read, width: i32, interpolation_mode: BitmapInterpolationMode) -> io::Result<Arc<SharedBitmapImpl>> {

@@ -449,6 +449,12 @@ impl ServerDrawItems {
         moved
     }
 
+    pub(super) fn clear_fragments(&self) {
+        for item in self.items.borrow().iter() {
+            item.fragment.set(None);
+        }
+    }
+
     pub(super) fn clear(&self) {
         self.items.borrow_mut().clear();
         self.child_positions.borrow_mut().clear();
