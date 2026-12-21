@@ -527,7 +527,7 @@ namespace Avalonia
         }
 
         /// <summary>Whether FerroUI may give the property beside one of .NET its value with that: nothing waits for it, and it does not change it itself.</summary>
-        internal bool TakesBeside(AvaloniaProperty property) => property.OwnKind != 0 && _ferroHandle != 0 && !IsSyncSuspended && FerroSharedRing.ActiveBatchRing is null && property.ReportedBy is null;
+        internal bool TakesBeside(AvaloniaProperty property) => property.OwnKind != 0 && _ferroHandle != 0 && !IsSyncSuspended && FerroSharedRing.ActiveBatchRing is null && (property.ReportedBy is null || !property.IsReportedBy(this));
 
         /// <summary>Writes an object and what it is in FerroUI with one call, where nobody in .NET hears the change: false where not.</summary>
         private unsafe bool WritesBoth<T>(StyledProperty<T> property, T value, FerroObjectForm* form)
