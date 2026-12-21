@@ -2882,6 +2882,35 @@ pub trait BitmapCacheProps: ElementBuilder {
 }
 impl<T: ObjectType + Upcast<ferroui_base::media::BitmapCache>> BitmapCacheProps for El<T> {}
 
+/// The properties and routed events of [`BitmapImage`](ferroui_base::media::imaging::BitmapImage).
+pub trait BitmapImageProps: ElementBuilder {
+    /// Sets [`BitmapImage::uri_source_property`](ferroui_base::media::imaging::BitmapImage::uri_source_property).
+    fn uri_source<M>(self, value: impl IntoProp<Option<ferroui_base::utilities::Uri>, M>) -> Self {
+        self.prop(<ferroui_base::media::imaging::BitmapImage>::uri_source_property(), value)
+    }
+
+    /// Sets [`BitmapImage::decode_pixel_width_property`](ferroui_base::media::imaging::BitmapImage::decode_pixel_width_property).
+    fn decode_pixel_width<M>(self, value: impl IntoProp<i32, M>) -> Self {
+        self.prop(<ferroui_base::media::imaging::BitmapImage>::decode_pixel_width_property(), value)
+    }
+
+    /// Sets [`BitmapImage::decode_pixel_height_property`](ferroui_base::media::imaging::BitmapImage::decode_pixel_height_property).
+    fn decode_pixel_height<M>(self, value: impl IntoProp<i32, M>) -> Self {
+        self.prop(<ferroui_base::media::imaging::BitmapImage>::decode_pixel_height_property(), value)
+    }
+
+    /// Sets [`BitmapImage::decode_pixel_type_property`](ferroui_base::media::imaging::BitmapImage::decode_pixel_type_property).
+    fn decode_pixel_type<M>(self, value: impl IntoProp<ferroui_base::media::imaging::DecodePixelType, M>) -> Self {
+        self.prop(<ferroui_base::media::imaging::BitmapImage>::decode_pixel_type_property(), value)
+    }
+
+    /// Sets [`BitmapImage::create_options_property`](ferroui_base::media::imaging::BitmapImage::create_options_property).
+    fn create_options<M>(self, value: impl IntoProp<ferroui_base::media::imaging::BitmapCreateOptions, M>) -> Self {
+        self.prop(<ferroui_base::media::imaging::BitmapImage>::create_options_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_base::media::imaging::BitmapImage>> BitmapImageProps for El<T> {}
+
 /// The properties and routed events of [`Block`](ferroui_controls::documents::Block).
 pub trait BlockProps: ElementBuilder {
     /// Sets [`Block::text_alignment_property`](ferroui_controls::documents::Block::text_alignment_property).
