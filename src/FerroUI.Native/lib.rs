@@ -95,6 +95,8 @@ mod mac_os_share;
 #[cfg(all(target_os = "macos", feature = "system-pickers"))]
 mod mac_os_platform_pickers;
 // The context menu of a text view (#1797): the `text-menu` feature.
+#[cfg(all(target_os = "macos", feature = "platform-menu"))]
+mod mac_os_platform_menu;
 #[cfg(all(target_os = "macos", feature = "text-menu"))]
 mod mac_os_text_menu;
 #[cfg(all(target_os = "macos", feature = "trackpad-scroll"))]
