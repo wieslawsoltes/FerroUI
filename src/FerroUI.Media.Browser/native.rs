@@ -56,6 +56,7 @@ pub struct TransferredFrame {
     thread: ThreadId,
 }
 impl TransferredFrame {
+    #[cfg(any(feature = "controls", feature = "qr"))]
     pub fn id(&self) -> u32 {
         self.id
     }

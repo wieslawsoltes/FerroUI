@@ -987,7 +987,7 @@ fn setting_selected_index_should_raise_property_changed_events() {
             assert_eq!(Some("bar".to_string()), str_of(&e.get_new_value::<Option<BoxedValue>>()));
             item_counter.set(item_counter.get() + 1);
         }
-    });
+    }).detach();
 
     target.set_selected_index(1);
 
@@ -1018,7 +1018,7 @@ fn removing_selected_item_should_raise_property_changed_events() {
             assert_eq!(Some("bar".to_string()), str_of(&e.get_old_value::<Option<BoxedValue>>().unwrap()));
             assert!(e.get_new_value::<Option<BoxedValue>>().is_none());
         }
-    });
+    }).detach();
 
     items.remove_at(1);
 
@@ -1050,7 +1050,7 @@ fn removing_selected_item0_should_raise_property_changed_events_with_always_sele
             assert_eq!(Some("bar".to_string()), str_of(&e.get_new_value::<Option<BoxedValue>>()));
             item_counter.set(item_counter.get() + 1);
         }
-    });
+    }).detach();
 
     items.remove_at(0);
 
@@ -1082,7 +1082,7 @@ fn removing_selected_item1_should_raise_property_changed_events_with_always_sele
             assert_eq!(Some("bar".to_string()), str_of(&e.get_old_value::<Option<BoxedValue>>().unwrap()));
             assert_eq!(Some("foo".to_string()), str_of(&e.get_new_value::<Option<BoxedValue>>()));
         }
-    });
+    }).detach();
 
     items.remove_at(1);
 
@@ -1111,7 +1111,7 @@ fn removing_item_before_selection_should_raise_property_changed_events() {
         } else if e.property() == selected_item_property() {
             item_counter.set(item_counter.get() + 1);
         }
-    });
+    }).detach();
 
     items.remove_at(0);
 
@@ -1548,7 +1548,7 @@ fn setting_selected_items_raises_property_changed() {
             assert!(e.get_new_value::<Option<SelectedItemsList>>() == Some(expected.clone()));
             counter.set(counter.get() + 1);
         }
-    });
+    }).detach();
 
     target.set_selected_items(Some(new_value));
 
@@ -1573,7 +1573,7 @@ fn setting_selection_raises_selected_items_property_changed() {
             assert!(e.get_new_value::<Option<SelectedItemsList>>().is_none());
             counter.set(counter.get() + 1);
         }
-    });
+    }).detach();
 
     let selection: Rc<dyn ISelectionModel> = SelectionModel::<i32>::new();
     target.set_selection(Some(selection));

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Avalonia.DesignerSupport</AssemblyName>
+    <RootNamespace>Avalonia.DesignerSupport</RootNamespace>
+    <IsAvaloniaShimAssembly>true</IsAvaloniaShimAssembly>
+    <AssemblyVersion>0.7.0.0</AssemblyVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.Avalonia.Interop/FerroUI.Avalonia.Interop.csproj" />
+    <ProjectReference Include="../Avalonia.Base/Avalonia.Base.csproj" />
+    <ProjectReference Include="../Avalonia.Controls/Avalonia.Controls.csproj" />
+    <ProjectReference Include="../Avalonia.Markup.Xaml/Avalonia.Markup.Xaml.csproj" />
+    <ProjectReference Include="../Avalonia.Remote.Protocol/Avalonia.Remote.Protocol.csproj" />
+  </ItemGroup>
+</Project>

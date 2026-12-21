@@ -1,5 +1,5 @@
 use super::{IServerCompositionSurface, IServerObject, ServerCompositor, ServerCompositionSurfaceChanged};
-use crate::platform::{IBitmapImpl, IPlatformRenderInterfaceContext, PlatformGraphicsContextLostError};
+use crate::platform::{IPlatformRenderInterfaceContext, PlatformGraphicsContextLostError};
 use crate::rendering::composition::{IServerGpuImportedObject, ServerImportedGpuImage, ServerImportedGpuSemaphore};
 use crate::utilities::{RefCountable, RefCounted, WeakRefCounted};
 use std::any::Any;
@@ -306,7 +306,17 @@ impl IServerObject for ServerCompositionDrawingSurface {
         if let Some(bitmap) = self.bitmap.borrow_mut().take() {
             bitmap.dispose();
         }
+        *self.created_with_context.borrow_mut() = None;
         self.disposed.set(true);
+    }
+
+    fn release_gpu_resources(&self, context_reset: bool) {
+        if context_reset {
+            if let Some(bitmap) = self.bitmap.borrow_mut().take() {
+                bitmap.dispose();
+            }
+            *self.created_with_context.borrow_mut() = None;
+        }
     }
 
     fn as_surface(self: Rc<Self>) -> Option<Rc<dyn IServerCompositionSurface>> {

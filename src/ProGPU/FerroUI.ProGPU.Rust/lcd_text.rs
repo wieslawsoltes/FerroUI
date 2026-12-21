@@ -36,6 +36,7 @@ impl ProGpuDrawingContext {
         placement: Placement,
         base: Point,
         color: progpu_native_color,
+        coverage_transfer: u32,
     ) -> bool {
         if self.viewport.width <= 0 || self.viewport.height <= 0 || self.viewport == UNKNOWN_VIEWPORT {
             return false;
@@ -86,10 +87,10 @@ impl ProGpuDrawingContext {
             struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
             flags: (PROGPU_NATIVE_SCENE_LAYER_BOUNDS
                 | PROGPU_NATIVE_SCENE_LAYER_INITIALIZE_FROM_BACKGROUND
-                | PROGPU_NATIVE_SCENE_LAYER_IGNORE_ALPHA) as u32,
+                | PROGPU_NATIVE_SCENE_LAYER_IGNORE_ALPHA),
             bounds: image_rect(area),
             opacity: 1.0,
-            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER as u32,
+            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER,
             mask_resource_index: NO_INDEX,
             effect_resource_index: NO_INDEX,
             content_revision: 0,
@@ -97,20 +98,20 @@ impl ProGpuDrawingContext {
             reserved0: 0,
             reserved1: 0,
         };
-        self.has_effects = true;
+        self.mark_has_effects();
         let result = self.scene().push_layer(&layer);
         self.record(result);
         let draw = progpu_native_scene_rgb_glyph_draw {
             struct_size: std::mem::size_of::<progpu_native_scene_rgb_glyph_draw>() as u32,
             glyph_count: tiles.len() as u32,
-            filter_model: PROGPU_NATIVE_RGB_GLYPH_FIR5_8X8 as u32,
+            filter_model: PROGPU_NATIVE_RGB_GLYPH_FIR5_8X8,
             // Red on the left, the geometry the other backends assume by default.
             pixel_geometry: 1,
             gamma: 1.0,
             enhanced_contrast: 0.0,
             cleartype_level: 1.0,
             dpi_scale: 1.0,
-            coverage_transfer: text_coverage_transfer(color),
+            coverage_transfer,
             reserved1: 0,
         };
         let result = self.scene().draw_rgb_glyph_run(resource, &draw, &tiles, image_rect(area), state);

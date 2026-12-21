@@ -281,7 +281,7 @@ pub fn record_values<T: crate::StyledValue>(
         if e.property().id() == id {
             recorded.borrow_mut().push(e.get_new_value::<T>());
         }
-    });
+    }).detach();
     values
 }
 

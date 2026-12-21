@@ -176,7 +176,11 @@ impl ShapedTextRun {
         )
     }
 
-    fn draw_content(&self, drawing_context: &mut dyn ITextDrawingSink) {
+    fn draw_content_with_foreground(
+        &self,
+        drawing_context: &mut dyn ITextDrawingSink,
+        foreground_override: Option<Option<&Rc<dyn crate::media::IBrush>>>,
+    ) {
         let glyph_run = self.glyph_run();
 
         if glyph_run.glyph_infos().count() == 0 {
@@ -186,7 +190,11 @@ impl ShapedTextRun {
         // Upstream also returns when `Properties.Typeface == default`; a typeface
         // always has a font family here, so there is no such state.
 
-        let Some(foreground_brush) = self.properties.foreground_brush() else {
+        let foreground_brush = match foreground_override {
+            Some(override_brush) => override_brush,
+            None => self.properties.foreground_brush(),
+        };
+        let Some(foreground_brush) = foreground_brush else {
             return;
         };
 
@@ -291,7 +299,18 @@ impl DrawableTextRun for ShapedTextRun {
 
     fn draw(&self, drawing_context: &mut dyn ITextDrawingSink, origin: Point) {
         drawing_context.push_transform(Matrix::create_translation(origin.x, origin.y));
-        self.draw_content(drawing_context);
+        self.draw_content_with_foreground(drawing_context, None);
+        drawing_context.pop_transform();
+    }
+
+    fn draw_with_foreground(
+        &self,
+        drawing_context: &mut dyn ITextDrawingSink,
+        origin: Point,
+        foreground: (Option<&Rc<dyn crate::media::IBrush>>,),
+    ) {
+        drawing_context.push_transform(Matrix::create_translation(origin.x, origin.y));
+        self.draw_content_with_foreground(drawing_context, Some(foreground.0));
         drawing_context.pop_transform();
     }
 }

@@ -1,17 +1,22 @@
 // Browser Gamepad API polling and button/axis translation (modules/ferroui/gamepad.ts).
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { transform } from "esbuild";
+import { build } from "esbuild";
 
-const source = await readFile(new URL("../modules/ferroui/gamepad.ts", import.meta.url), "utf8");
-const { code } = await transform(source, { loader: "ts", format: "esm", target: "es2020" });
+const bundled = await build({
+    entryPoints: [fileURLToPath(new URL("../modules/ferroui/gamepad.ts", import.meta.url))],
+    bundle: true,
+    write: false,
+    format: "esm",
+    target: "es2020"
+});
 const {
     GamepadPoller,
     INITIAL_REPEAT_DELAY_MS,
     REPEAT_INTERVAL_MS,
     subscribeGamepadEvents
-} = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
+} = await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString("base64")}`);
 
 function makeGamepad(pressedIndices = [], axes = [0, 0], connected = true, index = 0) {
     const buttons = Array.from({ length: 16 }, (_, idx) => ({

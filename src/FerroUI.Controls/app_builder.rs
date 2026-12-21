@@ -288,6 +288,40 @@ impl AppBuilder {
         self.after_setup(move |_| action(&FontManager::current()))
     }
 
+    /// Puts the back navigation of the top levels in use from the start (#1824): each top level
+    /// follows the system back and the back gesture of the platform, and an unhandled system back
+    /// goes back in its navigation controls (`SystemNavigationManager.IsBackGestureEnabled`).
+    ///
+    /// The Android and iOS platforms call it, as their system back reaches the application only
+    /// through it; an application does not need to. Elsewhere back navigation is in use from the
+    /// first navigation control (`Frame`, `NavigationView`) attached to a top level or the first
+    /// handler of a back gesture event, so an application without them links none of it.
+    pub fn with_back_navigation(&self) -> AppBuilder {
+        crate::back_navigation::enable();
+        self.clone()
+    }
+
+    /// Makes the text of the application follow the text size and bold text settings of the
+    /// system (WinUI's `UISettings.TextScaleFactor`, iOS Dynamic Type and Bold Text, the font
+    /// scale and font weight adjustment of Android): text is drawn at the size the platform
+    /// scales it to and one weight heavier with bold text, where `IsTextScaleFactorEnabled` is
+    /// `true` (the default), and laid out again when the settings change (#1829).
+    ///
+    /// The part of the controls only, which knows no platform: the step of the `with_text_scaling`
+    /// of a platform's builder extension (`AppBuilderDesktopExtensions` of `ferroui-desktop`,
+    /// `BrowserAppBuilder` of `ferroui-browser`), which first registers the accessibility settings
+    /// of the platform (`IPlatformAccessibilitySettings`, its `with_accessibility_settings`), and
+    /// of the Android and iOS platforms,
+    /// which turn it on for every application. An application calls `with_text_scaling` of its
+    /// platform; called alone this follows the settings of a platform that registered them
+    /// itself. Until it is called, nothing of text scaling is linked into the application
+    /// (docs/porting/native-os-integration.md, section 3.3). It applies to the windows made after
+    /// the call, so it is made while the application is configured.
+    pub fn with_controls_text_scaling(&self) -> AppBuilder {
+        crate::text_scaling::enable();
+        self.clone()
+    }
+
     /// Sets up the platform-specific services for the [`Application`].
     fn setup(&self) {
         if self.inner.runtime_platform_services_initializer.borrow().is_none() {
