@@ -473,8 +473,12 @@ pub fn add_dynamic_resource_setter_with_parent(
     use crate::markup_extensions::DynamicResourceExtension;
     let setter = new_setter_with_parent(context, property);
     let extension = DynamicResourceExtension::__markup_new_1(string_object(key));
-    let provided = provide_value(context, setter_value_property(), &extension, DynamicResourceExtension::__markup_ProvideValue_0);
-    add_setter_value_with_parent(context, style, &setter, to_object(provided.clone()));
+    // A setter gives its value to an element, where the expression looks the resource up from the element for its theme
+    // variant: what `ProvideValue` takes from the place (an anchor, a theme variant) is for other targets, so it is not
+    // asked for. A development build with hot reload records the extension there, and asks.
+    #[cfg(all(feature = "hot-reload", debug_assertions))]
+    let extension = provide_value(context, setter_value_property(), &extension, DynamicResourceExtension::__markup_ProvideValue_0);
+    add_setter_value_with_parent(context, style, &setter, to_object(extension));
 }
 
 /// `{DynamicResource key}` as the value of the registered property `property` of `target`:
