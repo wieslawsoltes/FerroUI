@@ -426,8 +426,7 @@ mod uikit {
     use ferroui_controls::platform::{INativeMenuExporter, ITopLevelNativeMenuExporter};
     use ferroui_controls::primitives::AccessText;
     use ferroui_controls::{
-        ContentControl, Control, HotKeyManager, INativeMenuExporterEventsImplBridge,
-        INativeMenuItemExporterEventsImplBridge, MenuItem, MenuItemToggleType, NativeMenu, NativeMenuItem,
+        ContentControl, Control, HotKeyManager, MenuItem, MenuItemToggleType, NativeMenu, NativeMenuItem,
         NativeMenuItemSeparator, TopLevel,
     };
     use objc2::rc::{Retained, Weak};
