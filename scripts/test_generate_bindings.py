@@ -524,6 +524,24 @@ class PythonTests(unittest.TestCase):
     def test_the_generated_files_are_up_to_date(self):
         up_to_date(self, PYTHON)
 
+    def test_full_abi_surface_and_lazy_submodules(self):
+        abi_dir = os.path.join(PYTHON.OUT, "abi")
+        mods = sorted(p for p in os.listdir(abi_dir) if p.endswith(".py") and p not in ("__init__.py", "constants.py"))
+        self.assertGreaterEqual(len(mods), 25)
+        parts = []
+        for m in mods:
+            with open(os.path.join(abi_dir, m), encoding="utf-8") as fh:
+                parts.append(fh.read())
+        combined = "\n".join(parts)
+        for fn in self.model["abi"]["functions"]:
+            self.assertIn(f'"{fn["name"]}"', combined, f"missing C ABI function {fn['name']} in Python abi/*.py")
+        with open(os.path.join(abi_dir, "constants.py"), encoding="utf-8") as fh:
+            consts = fh.read()
+        self.assertIn("FERRO_ABI_VERSION = 1", consts)
+        self.assertIn("class SignalTable:", self.text)
+        self.assertIn("class BatchScope:", self.text)
+        self.assertIn("class FrameEncoder:", self.text)
+
 
 class SwiftTests(unittest.TestCase):
     """What can be checked without a Swift toolchain; capi.yml builds and runs it."""
