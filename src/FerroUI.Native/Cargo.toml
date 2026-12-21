@@ -79,7 +79,7 @@ ferroui-opengl.workspace = true
 url.workspace = true
 
 # The spell checker of AppKit (`spell_checker.rs`, #1261) and the notifications of the
-# UserNotifications framework (`app_notification_manager.rs`, #1276), reached through the
+# UserNotifications framework (`app_notification_manager.rs`, #1276, #1868), reached through the
 # Objective-C runtime: the versions the lock file has.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = { version = "0.6.5" }
