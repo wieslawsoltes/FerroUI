@@ -3919,6 +3919,7 @@ dependencies = [
  "ferroui-harfbuzz",
  "ferroui-headless",
  "ferroui-metal",
+ "ferroui-printing",
  "ferroui-progpu",
  "ferroui-progpu-rust",
  "ferroui-render3d",
@@ -4399,6 +4400,7 @@ dependencies = [
  "ferroui-opengl",
  "ferroui-printing",
  "ferroui-skia",
+ "ferroui-system",
  "ferroui-vello",
  "ferroui-vulkan",
  "microcom-codegen",
@@ -4406,6 +4408,7 @@ dependencies = [
  "serde_json",
  "url",
  "windows 0.62.2",
+ "windows-core 0.62.2",
  "windows-future 0.3.2",
  "windows-sys 0.61.2",
 ]

@@ -288,9 +288,15 @@ impl GpuTargets {
         let mut platform = target.create_drawing_context();
         platform.clear(Colors::WHITE);
         let mut context = DrawingContext::owned(Box::new(PlatformDrawingContext::new(platform)));
-        let offset = context.push_transform(Matrix::create_translation(
-            -f64::from(band.x) / page.scale.x,
-            -f64::from(band.y) / page.scale.y,
+        // Offscreen targets draw in device pixels (no implicit DPI scale on the canvas), so scale
+        // DIPs by `page.scale` and shift by the band origin in device pixels.
+        let offset = context.push_transform(Matrix::new(
+            page.scale.x,
+            0.0,
+            0.0,
+            page.scale.y,
+            -f64::from(band.x),
+            -f64::from(band.y),
         ));
         draw_page(&mut context, page.page, page.ticket);
         context.pop(offset);

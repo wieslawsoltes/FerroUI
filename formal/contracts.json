@@ -62665,6 +62665,12 @@
       "file": "src/FerroUI.Native/mac_os_credentials.rs",
       "pattern": "pub\\(crate\\) fn credential_error\\(",
       "law": "FerroLean.Src.FerroUINative.MacOsCredentials.mac_credential_error_cancel_exclusive"
+    },
+    {
+      "id": "src.ferro_ui_printing.lib_exports",
+      "file": "src/FerroUI.Printing/lib.rs",
+      "pattern": "pub use i_print_provider::",
+      "law": "FerroLean.Src.FerroUIPrinting.RootFilesPart01.lib_module_exports_contract"
     }
   ]
 }

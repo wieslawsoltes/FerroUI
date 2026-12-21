@@ -11,13 +11,14 @@ use ferroui_printing::devmode::{
 };
 use ferroui_printing::{
     Collation, Duplexing, OutputColor, PageMediaSize, PageMediaSizeName, PageOrientation, PageRange, PageResolution,
-    PrintTicket, DIPS_PER_INCH, DIPS_PER_MILLIMETER,
+    PrintTicket, DIPS_PER_INCH,
 };
+#[cfg(test)]
+use ferroui_printing::DIPS_PER_MILLIMETER;
 use ferroui_base::{Rect, Size, Thickness};
 
 /// The `PD_*` flags of `PRINTDLGEX` the provider sets and reads.
 pub(crate) mod print_dialog_flags {
-    pub(crate) const PD_SELECTION: u32 = 0x1;
     pub(crate) const PD_PAGENUMS: u32 = 0x2;
     pub(crate) const PD_NOSELECTION: u32 = 0x4;
     pub(crate) const PD_COLLATE: u32 = 0x10;
@@ -27,8 +28,8 @@ pub(crate) mod print_dialog_flags {
     pub(crate) const PD_NOCURRENTPAGE: u32 = 0x80_0000;
     /// `dwResultAction`: the user pressed Print, Apply or Cancel.
     pub(crate) const PD_RESULT_CANCEL: u32 = 0;
+    #[cfg(test)]
     pub(crate) const PD_RESULT_PRINT: u32 = 1;
-    pub(crate) const PD_RESULT_APPLY: u32 = 2;
     /// `nStartPage`: the General page.
     pub(crate) const START_PAGE_GENERAL: u32 = 0xFFFF_FFFF;
 }
@@ -293,6 +294,7 @@ pub(crate) fn preview_dpi(page_width: f64, width: f32) -> f64 {
 }
 
 /// The size of a custom paper in tenths of a millimetre, from DIPs (the `DEVMODE` unit).
+#[cfg(test)]
 pub(crate) fn dips_to_tenth_millimeters(value: f64) -> i32 {
     (value / DIPS_PER_MILLIMETER * 10.0).round() as i32
 }
