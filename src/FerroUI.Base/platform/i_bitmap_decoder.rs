@@ -3,7 +3,10 @@
 
 use super::{AlphaFormat, IPlatformRenderInterface, PixelFormat, SharedBitmapImpl};
 use crate::media::imaging::BitmapInterpolationMode;
-use crate::{PixelSize, Vector};
+use crate::{FerroLocator, LocatorExtensions, PixelSize, Vector};
+use std::cell::OnceCell;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicPtr, Ordering};
 use std::sync::Arc;
 
 /// Decoded pixels that belong to no backend: what an application's own decoder makes on a worker
@@ -114,4 +117,72 @@ pub trait IBitmapDecoder: Send + Sync {
         height: i32,
         interpolation_mode: BitmapInterpolationMode,
     ) -> std::io::Result<Arc<SharedBitmapImpl>>;
+}
+
+/// The future of an [`IAsyncBitmapDecoder`]: the decoded pixels, completed on the UI thread.
+pub type DecodedImageFuture = std::pin::Pin<Box<dyn std::future::Future<Output = std::io::Result<DecodedImage>>>>;
+
+/// A decoder of the platform that decodes without the time of the UI thread although it is called
+/// there (#1908): the browser's `createImageBitmap` in a web worker. Handed over by a platform crate
+/// when it starts ([`set_platform_bitmap_decoder`]), or bound in the locator;
+/// [`Bitmap::decode_async`](crate::media::imaging::Bitmap::decode_async) uses it when the backend's
+/// decoder cannot run on a worker thread of the process (a target without threads), and decodes
+/// on the UI thread when it fails.
+pub trait IAsyncBitmapDecoder {
+    /// Starts decoding `bytes` to `width` and `height` in device pixels, with the size rules of
+    /// [`IBitmapDecoder::decode`]. The bytes are copied before this returns; the future is polled
+    /// on the UI thread. Dropping it drops the result.
+    fn decode(
+        &self,
+        bytes: &[u8],
+        width: i32,
+        height: i32,
+        interpolation_mode: BitmapInterpolationMode,
+    ) -> DecodedImageFuture;
+}
+
+/// What makes the asynchronous decoder of the platform on the thread of the first image it decodes.
+pub type PlatformBitmapDecoderFactory = fn() -> Option<Rc<dyn IAsyncBitmapDecoder>>;
+
+/// The factory of the asynchronous decoder of the platform ([`set_platform_bitmap_decoder`]), as a
+/// pointer: null until a platform sets it.
+static PLATFORM_DECODER: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
+
+/// Hands over the asynchronous decoder of the platform: `create` makes it on the thread of the
+/// first image it decodes, which keeps it. Called by a platform crate when it starts; a decoder
+/// bound in the locator is used before it.
+///
+/// Only the decoding of a bitmap image reads this hook, as only the loading of one reads the hook
+/// of the fetcher ([`set_platform_image_fetcher`](crate::media::imaging::set_platform_image_fetcher)):
+/// in an application that decodes no image the link-time optimisation of a shipped build removes
+/// it with the decoder it names (docs/binary-size.md, section 4.36). Inlined, so that `create` is a
+/// constant at the store.
+#[inline(always)]
+pub fn set_platform_bitmap_decoder(create: PlatformBitmapDecoderFactory) {
+    PLATFORM_DECODER.store(create as *mut (), Ordering::Release);
+}
+
+/// The asynchronous decoder of the platform on this thread: the one bound in the locator, else the
+/// platform's, made by the first image that asks for it and kept for the thread.
+pub(crate) fn current_async_bitmap_decoder() -> Option<Rc<dyn IAsyncBitmapDecoder>> {
+    if let Some(decoder) = FerroLocator::current().get_service::<dyn IAsyncBitmapDecoder>() {
+        return Some(decoder);
+    }
+    thread_local! {
+        static PLATFORM: OnceCell<Rc<dyn IAsyncBitmapDecoder>> = const { OnceCell::new() };
+    }
+    PLATFORM.with(|platform| {
+        if let Some(decoder) = platform.get() {
+            return Some(decoder.clone());
+        }
+        let create = PLATFORM_DECODER.load(Ordering::Acquire);
+        if create.is_null() {
+            return None;
+        }
+        // SAFETY: the only value other than null is a `PlatformBitmapDecoderFactory`, stored by
+        // `set_platform_bitmap_decoder`.
+        let create = unsafe { std::mem::transmute::<*mut (), PlatformBitmapDecoderFactory>(create) };
+        let decoder = create()?;
+        Some(platform.get_or_init(|| decoder).clone())
+    })
 }

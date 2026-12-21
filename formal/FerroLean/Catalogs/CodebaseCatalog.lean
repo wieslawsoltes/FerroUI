@@ -53,7 +53,7 @@ private def fcbChunk1 : List CodebaseUnit := [
   ⟨"src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI", .controlsAndThemes, 22, "FerroLean.Src.Behaviors.FerroUIXamlInteractionsReactiveUI.Root.behaviors_reactiveui_nav_back_prevents_underflow"⟩,
   ⟨"src/Behaviors/FerroUI.Xaml.Interactions.Responsive", .controlsAndThemes, 14, "FerroLean.Src.Behaviors.FerroUIXamlInteractionsResponsive.Root.responsive_adaptive_interval_and_unset_guard"⟩,
   ⟨"src/Behaviors/FerroUI.Xaml.Interactivity", .controlsAndThemes, 98, "FerroLean.Src.Behaviors.FerroUIXamlInteractivity.RootPart01.behaviors_interactivity_cmp_duality"⟩,
-  ⟨"src/Browser/FerroUI.Browser", .platformOs, 155, "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even"⟩,
+  ⟨"src/Browser/FerroUI.Browser", .platformOs, 159, "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even"⟩,
   ⟨"src/Browser/FerroUI.Browser.Brotli", .platformOs, 2, "FerroLean.Src.Browser.FerroUIBrowserBrotli.Root.browser_brotli_rejects_trailing_bytes"⟩,
   ⟨"src/Dock/FerroDock", .dockAndGrid, 453, "FerroLean.Src.Dock.FerroDock.Mdi.dock_ferro_mdi_clamp_contained"⟩,
   ⟨"src/Dock/FerroDock.Model", .dockAndGrid, 240, "FerroLean.Src.Dock.FerroDockModel.Root.dock_capability_override_dominates"⟩,
@@ -69,7 +69,7 @@ private def fcbChunk2 : List CodebaseUnit := [
 
 private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.AnimatedVisuals", .coreFramework, 29, "FerroLean.Src.FerroUIAnimatedVisuals.Root.anim_visuals_clock_bounded"⟩,
-  ⟨"src/FerroUI.Base", .coreFramework, 1832, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
+  ⟨"src/FerroUI.Base", .coreFramework, 1833, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
   ⟨"src/FerroUI.Build.Scan", .coreFramework, 56, "FerroLean.Src.FerroUIBuildScan.Root.build_scan_names_collide_refl_symm"⟩,
   ⟨"src/FerroUI.Build.Tasks", .coreFramework, 20, "FerroLean.Src.FerroUIBuildTasks.Root.build_tasks_deterministic_ids_distinct_mod_u32"⟩,
   ⟨"src/FerroUI.CApi", .dataReactiveDi, 99, "FerroLean.Src.FerroUICApi.Root.capi_handle_nonzero_and_roundtrip"⟩,

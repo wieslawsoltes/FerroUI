@@ -26,6 +26,7 @@ mod browser_app_builder;
 mod browser_app_notification_manager;
 mod browser_app_state;
 mod browser_badge_notification_manager;
+mod browser_bitmap_decoder;
 mod browser_clipboard_data_transfer;
 mod browser_clipboard_data_transfer_item;
 mod browser_data_format_helper;
@@ -76,6 +77,7 @@ pub use browser_app_builder::{
 pub use browser_app_state::{BrowserAppState, BrowserWindowSnapshot, DEFAULT_WINDOWS_STORAGE_KEY};
 pub use browser_app_notification_manager::BrowserAppNotificationManager;
 pub use browser_badge_notification_manager::BrowserBadgeNotificationManager;
+pub use browser_bitmap_decoder::BrowserBitmapDecoder;
 pub use browser_element_bridge::{
     BrowserElement, BrowserElementAction, BrowserElementBridge, BrowserElementCompletion, BrowserElementError,
     BrowserElementEvent, BrowserElementKind, BrowserElementOptions, BrowserElementRequestState,

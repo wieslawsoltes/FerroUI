@@ -62153,6 +62153,41 @@
       "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart04.platform_i_bitmap_decoder_stride_and_size_dispatch",
       "pattern": "let stride = \\(size\\.width\\.max\\(0\\) \\* format\\.bits_per_pixel\\(\\) as i32 \\+ 7\\) / 8;[\\s\\S]*?match \\(width\\.max\\(0\\), height\\.max\\(0\\)\\)",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.i_async_bitmap_decoder_fallback",
+      "file": "src/FerroUI.Base/media/imaging/bitmap.rs",
+      "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart04.platform_i_bitmap_decoder_stride_and_size_dispatch",
+      "pattern": "let platform_decoder = platform::current_async_bitmap_decoder\\(\\);[\\s\\S]*?Bitmap::from_decoded\\(image\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.bitmap_decoder_rgba_length_guard",
+      "file": "src/Browser/FerroUI.Browser/browser_bitmap_decoder.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart02.browser_bitmap_decoder_rgba_pixel_bounds",
+      "pattern": "let expected = width as u64 \\* height as u64 \\* 4;[\\s\\S]*?pixels\\.len\\(\\) as u64 != expected",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.image_decoding_helper_take_pixels",
+      "file": "src/Browser/FerroUI.Browser/interop/image_decoding_helper.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.InteropFiles.interop_image_decoding_helper_copy_buffer_bounds",
+      "pattern": "let mut pixels = vec!\\[0u8; pixels_length\\(decoded\\)\\];[\\s\\S]*?copy_pixels\\(decoded, pixels\\.as_mut_ptr\\(\\) as usize\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.image_decoding_ts_worker_fail_closed",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/imageDecoding.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_image_decoding_worker_fail_closed",
+      "pattern": "ImageDecoding\\.unavailable = true;[\\s\\S]*?ImageDecoding\\.pending\\.clear\\(\\);",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.image_decode_worker_target_size",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/image-decode-worker.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_image_decode_worker_target_size_positive",
+      "pattern": "export function targetSize\\(naturalWidth: number, naturalHeight: number, width: number, height: number\\)",
+      "dotall": false
     }
   ]
 }
