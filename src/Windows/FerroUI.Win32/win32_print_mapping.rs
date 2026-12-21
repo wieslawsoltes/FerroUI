@@ -17,7 +17,6 @@ use ferroui_base::{Rect, Size, Thickness};
 
 /// The `PD_*` flags of `PRINTDLGEX` the provider sets and reads.
 pub(crate) mod print_dialog_flags {
-    pub(crate) const PD_SELECTION: u32 = 0x1;
     pub(crate) const PD_PAGENUMS: u32 = 0x2;
     pub(crate) const PD_NOSELECTION: u32 = 0x4;
     pub(crate) const PD_COLLATE: u32 = 0x10;
@@ -28,7 +27,6 @@ pub(crate) mod print_dialog_flags {
     /// `dwResultAction`: the user pressed Print, Apply or Cancel.
     pub(crate) const PD_RESULT_CANCEL: u32 = 0;
     pub(crate) const PD_RESULT_PRINT: u32 = 1;
-    pub(crate) const PD_RESULT_APPLY: u32 = 2;
     /// `nStartPage`: the General page.
     pub(crate) const START_PAGE_GENERAL: u32 = 0xFFFF_FFFF;
 }
