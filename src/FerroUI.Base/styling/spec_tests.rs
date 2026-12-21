@@ -494,6 +494,8 @@ fn replay_all(known: &str, shares: bool) {
     let file = std::env::var("FERROUI_STYLE_VECTORS").unwrap_or_else(|_| known.to_string());
     let only = std::env::var("FERROUI_STYLE_CASE").ok();
     let text = std::fs::read_to_string(&file).unwrap_or_else(|error| panic!("{file}: {error}"));
+    // A checkout on Windows has the vectors with CRLF.
+    let text = text.replace("\r\n", "\n");
     let (mut cases, mut wrong) = (0, Vec::new());
     for case in text.split("\nend\n").map(str::trim).filter(|case| !case.is_empty()) {
         let lines: Vec<&str> = case.lines().collect();
