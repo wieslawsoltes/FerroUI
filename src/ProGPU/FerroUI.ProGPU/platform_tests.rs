@@ -471,9 +471,24 @@ fn image_files_are_decoded_and_drawn() {
     assert_eq!(std::io::ErrorKind::InvalidData, interface.load_bitmap(&mut std::io::Cursor::new(damaged)).err().expect("refused").kind());
     let jpeg = vec![0xFF, 0xD8, 0xFF, 0xE0, 0, 16, b'J', b'F', b'I', b'F', 0];
     assert!(interface.load_bitmap(&mut std::io::Cursor::new(jpeg)).is_err(), "a JPEG cut after its first segment");
-    // An unsupported format (WebP) reports Unsupported; an empty ICO is InvalidData.
+    // An unsupported format (WebP) reports Unsupported (quietly noted, not console-error spam on browser);
+    // WBMP is decoded directly; an empty ICO is InvalidData.
     let webp = b"RIFF\x10\x00\x00\x00WEBPVP8 \x04\x00\x00\x00\x00\x00\x00\x00".to_vec();
-    assert_eq!(std::io::ErrorKind::Unsupported, interface.load_bitmap(&mut std::io::Cursor::new(webp)).err().expect("refused").kind());
+    let webp_err = interface.load_bitmap(&mut std::io::Cursor::new(webp)).err().expect("refused");
+    assert_eq!(std::io::ErrorKind::Unsupported, webp_err.kind());
+    assert!(webp_err.to_string().contains("ICO and WBMP"), "error lists supported codecs: {webp_err}");
+    assert!(crate::notes::said("image-codec"), "unsupported codec note is recorded once");
+    let wbmp = vec![0x00, 0x00, 0x02, 0x02, 0x80, 0x40];
+    let wbmp_bitmap = interface.load_bitmap(&mut std::io::Cursor::new(wbmp)).expect("WBMP is decoded");
+    assert_eq!(PixelSize::new(2, 2), wbmp_bitmap.pixel_size());
+    let locked = wbmp_bitmap.as_readable_bitmap().expect("readable").lock();
+    locked.with_data(&mut |data| {
+        assert_eq!(
+            &[255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255],
+            &data[..16]
+        );
+    });
+    locked.dispose();
     let empty_ico = vec![0u8, 0, 1, 0, 1, 0, 16, 16, 0, 0, 1, 0, 32, 0, 0, 0, 0, 0, 22, 0, 0, 0];
     assert_eq!(std::io::ErrorKind::InvalidData, interface.load_bitmap(&mut std::io::Cursor::new(empty_ico)).err().expect("refused").kind());
 
@@ -573,9 +588,10 @@ fn rotated_and_nested_clips_restrict_shapes_images_and_paths() {
     let ellipse = interface.create_ellipse_geometry(Rect::new(-40.0, -40.0, 176.0, 176.0));
     let quarter_turn_half = Matrix::create_rotation_at(std::f64::consts::FRAC_PI_4, Point::new(48.0, 48.0));
 
+    type DrawCaseFn<'a> = Box<dyn Fn(&mut dyn IDrawingContextImpl) + 'a>;
     // A square turned by 45 degrees about the middle of the target clips to a diamond that
     // reaches 28 pixels from the middle; what is drawn is drawn without the rotation.
-    let draws: [(&str, Box<dyn Fn(&mut dyn IDrawingContextImpl)>); 3] = [
+    let draws: [(&str, DrawCaseFn<'_>); 3] = [
         ("a rectangle", Box::new(|frame| fill(frame, &green, whole))),
         ("a bitmap", Box::new(|frame| frame.draw_bitmap(&*bitmap, 1.0, Rect::new(0.0, 0.0, 2.0, 2.0), whole))),
         ("a path", Box::new(|frame| frame.draw_geometry(Some(&green as &dyn IBrush), None, &*ellipse))),
@@ -1110,7 +1126,7 @@ fn oversized_rounded_rect_radii_stay_inside_bounds() {
     locked.with_data(&mut |data| {
         for y in 0..64usize {
             for x in 0..64usize {
-                if x < 19 || x > 24 || y < 19 || y > 37 {
+                if !(19..=24).contains(&x) || !(19..=37).contains(&y) {
                     let off = (y * 64 + x) * 4;
                     assert_eq!([255, 255, 255, 255], [data[off], data[off + 1], data[off + 2], data[off + 3]], "leaked pixel at ({x}, {y})");
                 }

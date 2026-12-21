@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="ControlCatalog.Pages.BindingsAndStylesPage">
+  <UserControl.Resources>
+    <SolidColorBrush x:Key="CatalogCardBg" Color="#EFF6FF" />
+    <SolidColorBrush x:Key="CatalogAccent" Color="#1D4ED8" />
+  </UserControl.Resources>
+  <StackPanel Spacing="12" Margin="16">
+    <TextBlock Text="Data Bindings, StaticResource, Style Classes &amp; Theme Variants" FontSize="18" />
+    <Border Background="{StaticResource CatalogCardBg}" Padding="16" CornerRadius="8">
+      <StackPanel Spacing="8">
+        <TextBlock x:Name="BoundTitle" Text="{Binding Greeting}" Foreground="{StaticResource CatalogAccent}" FontSize="16" Classes="title featured" />
+        <TextBlock x:Name="FormattedClicks" Text="{Binding ClickCount, StringFormat='Clicks recorded: {0}'}" FontSize="14" />
+        <TextBlock x:Name="ElementMirror" Text="{Binding Text, ElementName=BoundTitle}" FontSize="12" Foreground="#475569" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

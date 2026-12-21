@@ -1,3 +1,4 @@
+import { isCrossWindowNode } from "../realm";
 import { WebRenderTarget } from "./webRenderTarget";
 import { ProGpuWebGpuBridge } from "./progpuWebGpuBridge";
 
@@ -14,6 +15,14 @@ export class WebGpuRenderTarget extends WebRenderTarget {
         if (!ProGpuWebGpuBridge.isSupported()) {
             throw new Error("WebGPU (navigator.gpu) is not available in this browser.");
         }
+        const bridge = ProGpuWebGpuBridge.get();
+        const crossWindow = isCrossWindowNode(canvas);
+        if (crossWindow) {
+            super(canvas, "webgpu");
+            this.targetId = targetId;
+            bridge.registerCrossWindowCanvas(targetId, canvas as HTMLCanvasElement);
+            return;
+        }
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
         const context = canvas.getContext("webgpu") as GpuCanvasContextLike | null;
         if (context == null) {
@@ -21,13 +30,11 @@ export class WebGpuRenderTarget extends WebRenderTarget {
         }
         super(canvas, "webgpu");
         this.targetId = targetId;
-        ProGpuWebGpuBridge.get().registerCanvas(targetId, canvas, context);
+        bridge.registerCanvas(targetId, canvas, context);
     }
 
     protected override onResizeFramesChanged(active: boolean): void {
-        if (!active) {
-            ProGpuWebGpuBridge.get().releaseResizeSnapshot();
-        }
+        ProGpuWebGpuBridge.get().setResizeFramesActive(this.targetId, active);
     }
 
     protected override snapshotForResize(w: number, h: number): Promise<ImageBitmap> | undefined {
