@@ -7,6 +7,9 @@ name: FerroUI Avalonia & SkiaSharp NuGet Release
 # Runs only on explicit `workflow_dispatch`, `workflow_call`, or `avalonia-v*` release tags so
 # pull requests incur zero extra CI runner usage (docs/avalonia-native-packaging.md, docs/release.md).
 
+# DISABLED: the `avalonia-v*` tag trigger and `workflow_call` are removed, and the `verify` job, which
+# every other job needs, never runs. To enable it again, revert the commit that added this note.
+
 on:
   workflow_dispatch:
     inputs:
@@ -41,32 +44,6 @@ on:
         description: Push verified NuGet packages to NuGet.org and create/update GitHub Release (requires 'nuget' environment approval + NUGET_API_KEY)
         type: boolean
         default: false
-  workflow_call:
-    inputs:
-      platforms:
-        type: string
-        default: all
-      include_flavors:
-        type: boolean
-        default: true
-      include_static:
-        type: boolean
-        default: false
-      avalonia_version:
-        type: string
-        default: ''
-      skia_version:
-        type: string
-        default: ''
-      skia_v4_version:
-        type: string
-        default: ''
-      publish:
-        type: boolean
-        default: false
-  push:
-    tags:
-      - 'avalonia-v*'
 
 concurrency:
   group: avalonia-nuget-${{ github.ref }}
@@ -84,6 +61,7 @@ jobs:
   # 0. Fast preflight gate: verify tag/manifest version alignment, README table, and packaging unit tests
   verify:
     name: Verify versions, matrix & metadata
+    if: ${{ false }} # disabled, see the note at the top
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
