@@ -22,16 +22,27 @@ pub struct HandlerList<F: ?Sized> {
     ///
     /// A `Cell`: the handlers are taken out for the length of one operation of the list and
     /// put back, and no code of a handler runs in between (see [`HandlerList::with`]).
-    handlers: Cell<Option<Rc<Handlers<F>>>>,
+    handlers: Cell<Option<Rc<HandlerState<F>>>>,
 }
 
-/// The handlers of a list: most lists hold one or two, which are stored with the list's shared
-/// allocation.
-type Handlers<F> = SmallVec<[(u64, Rc<F>); 2]>;
+/// Lists up to this length stay dense (`Compact`), where linear removal is cheaper than maintaining
+/// tombstones. Larger lists (shared brushes, `Application` resource events) switch to `Sparse` on
+/// removal so FIFO unsubscription stays O(K log K) instead of O(K²).
+const SPARSE_THRESHOLD: usize = 32;
+
+/// The handlers of a list: most lists hold one or two, which are stored inline.
+type CompactHandlers<F> = SmallVec<[(u64, Rc<F>); 2]>;
+
+enum HandlerState<F: ?Sized> {
+    /// Dense sorted list of live `(token, handler)` pairs.
+    Compact(CompactHandlers<F>),
+    /// Sorted list with tombstones (`None`) for O(log K) removal without shifting elements.
+    Sparse { entries: Vec<(u64, Option<Rc<F>>)>, live: usize },
+}
 
 /// The handlers of a [`HandlerList`] at the time of [`HandlerList::snapshot`]: later
-/// modifications of the list do not affect it.
-pub struct HandlerSnapshot<F: ?Sized>(Option<Rc<Handlers<F>>>);
+/// modifications of the list do not affect it. Always backed by [`HandlerState::Compact`].
+pub struct HandlerSnapshot<F: ?Sized>(Option<Rc<HandlerState<F>>>);
 
 impl<F: ?Sized> Clone for HandlerSnapshot<F> {
     fn clone(&self) -> Self {
@@ -44,9 +55,9 @@ impl<F: ?Sized> std::ops::Deref for HandlerSnapshot<F> {
 
     #[inline]
     fn deref(&self) -> &[(u64, Rc<F>)] {
-        match &self.0 {
-            Some(handlers) => handlers,
-            None => &[],
+        match self.0.as_deref() {
+            Some(HandlerState::Compact(handlers)) => handlers,
+            _ => &[],
         }
     }
 }
@@ -69,7 +80,7 @@ impl<F: ?Sized> HandlerList<F> {
     /// meanwhile. `operation` runs no code of a handler and drops no
     /// handler: either could come back to this list and find it empty.
     #[inline]
-    fn with<R>(&self, operation: impl FnOnce(&mut Option<Rc<Handlers<F>>>) -> R) -> R {
+    fn with<R>(&self, operation: impl FnOnce(&mut Option<Rc<HandlerState<F>>>) -> R) -> R {
         let mut handlers = self.handlers.take();
         let result = operation(&mut handlers);
         self.handlers.set(handlers);
@@ -78,30 +89,85 @@ impl<F: ?Sized> HandlerList<F> {
 
     #[inline]
     pub fn is_empty(&self) -> bool {
-        self.with(|handlers| handlers.as_ref().is_none_or(|handlers| handlers.is_empty()))
+        self.len() == 0
     }
 
+    #[inline]
     pub fn len(&self) -> usize {
-        self.with(|handlers| handlers.as_ref().map_or(0, |handlers| handlers.len()))
+        self.with(|handlers| match handlers.as_deref() {
+            None => 0,
+            Some(HandlerState::Compact(entries)) => entries.len(),
+            Some(HandlerState::Sparse { live, .. }) => *live,
+        })
     }
 
     /// Adds a handler and returns a token that removes it again.
     pub fn add(&self, handler: Rc<F>) -> u64 {
         let id = NEXT_TOKEN.fetch_add(1, Ordering::Relaxed);
         self.with(|handlers| {
-            let handlers = handlers.get_or_insert_with(|| Rc::new(SmallVec::new()));
-            Rc::make_mut_or_clone(handlers).push((id, handler));
+            let state = handlers.get_or_insert_with(|| Rc::new(HandlerState::Compact(SmallVec::new())));
+            match Rc::make_mut_or_clone(state) {
+                HandlerState::Compact(entries) => entries.push((id, handler)),
+                HandlerState::Sparse { entries, live } => {
+                    entries.push((id, Some(handler)));
+                    *live += 1;
+                }
+            }
         });
         id
     }
 
     /// Removes the handler registered under `token`.
     pub fn remove(&self, token: u64) -> bool {
-        let removed = self.with(|handlers| {
-            let handlers = handlers.as_mut()?;
-            // Tokens only grow and a handler is added at the end: the list is in their order.
-            let index = handlers.binary_search_by_key(&token, |(id, _)| *id).ok()?;
-            Some(Rc::make_mut_or_clone(handlers).remove(index))
+        let removed: Option<Rc<F>> = self.with(|handlers| {
+            let state_rc = handlers.as_mut()?;
+            match &**state_rc {
+                HandlerState::Compact(entries) => {
+                    // Tokens only grow and a handler is added at the end: the list is in their order.
+                    let index = entries.binary_search_by_key(&token, |(id, _)| *id).ok()?;
+                    if entries.len() <= SPARSE_THRESHOLD {
+                        let HandlerState::Compact(entries) = Rc::make_mut_or_clone(state_rc) else { unreachable!() };
+                        let (_, handler) = entries.remove(index);
+                        if entries.is_empty() {
+                            *handlers = None;
+                        }
+                        Some(handler)
+                    } else {
+                        let live = entries.len() - 1;
+                        let mut sparse = Vec::with_capacity(entries.len());
+                        let mut taken = None;
+                        for (i, (id, f)) in entries.iter().enumerate() {
+                            if i == index {
+                                taken = Some(f.clone());
+                                sparse.push((*id, None));
+                            } else {
+                                sparse.push((*id, Some(f.clone())));
+                            }
+                        }
+                        *state_rc = Rc::new(HandlerState::Sparse { entries: sparse, live });
+                        taken
+                    }
+                }
+                HandlerState::Sparse { entries, .. } => {
+                    let index = entries.binary_search_by_key(&token, |(id, _)| *id).ok()?;
+                    entries[index].1.as_ref()?;
+                    let HandlerState::Sparse { entries, live } = Rc::make_mut_or_clone(state_rc) else { unreachable!() };
+                    let taken = entries[index].1.take();
+                    *live -= 1;
+                    if *live == 0 {
+                        *handlers = None;
+                    } else if *live * 2 <= entries.len() {
+                        if *live <= SPARSE_THRESHOLD {
+                            let compact: CompactHandlers<F> =
+                                entries.drain(..).filter_map(|(id, h)| h.map(|f| (id, f))).collect();
+                            *state_rc = Rc::new(HandlerState::Compact(compact));
+                        } else {
+                            entries.retain(|(_, h)| h.is_some());
+                        }
+                    }
+                    taken
+                }
+            }
         });
         // The handler is released with the list whole again: what it owns
         // may unsubscribe from this list as it goes.
@@ -111,7 +177,29 @@ impl<F: ?Sized> HandlerList<F> {
     /// Returns the current handlers; later modifications do not affect it.
     #[inline]
     pub fn snapshot(&self) -> HandlerSnapshot<F> {
-        HandlerSnapshot(self.with(|handlers| handlers.clone()))
+        HandlerSnapshot(self.with(|handlers| {
+            let state_rc = handlers.as_mut()?;
+            if matches!(&**state_rc, HandlerState::Sparse { .. }) {
+                let compact: CompactHandlers<F> = match &**state_rc {
+                    HandlerState::Sparse { entries, live } => {
+                        let mut out = CompactHandlers::with_capacity(*live);
+                        for (id, h) in entries {
+                            if let Some(f) = h {
+                                out.push((*id, f.clone()));
+                            }
+                        }
+                        out
+                    }
+                    HandlerState::Compact(_) => unreachable!(),
+                };
+                if compact.is_empty() {
+                    *handlers = None;
+                    return None;
+                }
+                *state_rc = Rc::new(HandlerState::Compact(compact));
+            }
+            Some(state_rc.clone())
+        }))
     }
 }
 
@@ -119,10 +207,18 @@ trait MakeMutOrClone<T> {
     fn make_mut_or_clone(this: &mut Self) -> &mut T;
 }
 
-impl<F: ?Sized> MakeMutOrClone<Handlers<F>> for Rc<Handlers<F>> {
-    fn make_mut_or_clone(this: &mut Self) -> &mut Handlers<F> {
+impl<F: ?Sized> MakeMutOrClone<HandlerState<F>> for Rc<HandlerState<F>> {
+    fn make_mut_or_clone(this: &mut Self) -> &mut HandlerState<F> {
         if Rc::get_mut(this).is_none() {
-            let copy: Handlers<F> = this.iter().map(|(id, f)| (*id, f.clone())).collect();
+            let copy = match &**this {
+                HandlerState::Compact(entries) => {
+                    HandlerState::Compact(entries.iter().map(|(id, f)| (*id, f.clone())).collect())
+                }
+                HandlerState::Sparse { entries, live } => HandlerState::Sparse {
+                    entries: entries.iter().map(|(id, f)| (*id, f.clone())).collect(),
+                    live: *live,
+                },
+            };
             *this = Rc::new(copy);
         }
         Rc::get_mut(this).expect("uniquely owned after copy")
@@ -180,5 +276,45 @@ mod tests {
         assert!(list.remove(last));
         assert!(list.is_empty());
         assert!(!list.remove(last));
+    }
+
+    #[test]
+    fn sparse_fifo_removal_preserves_order_and_compacts() {
+        assert_eq!(std::mem::size_of::<HandlerList<dyn Fn()>>(), std::mem::size_of::<usize>());
+
+        let list: HandlerList<dyn Fn()> = HandlerList::new();
+        let mut added = Vec::with_capacity(2_000);
+        for _ in 0..2_000 {
+            added.push(list.add(Rc::new(|| {})));
+        }
+        assert_eq!(tokens(&list), added);
+
+        // Remove the first half in FIFO order (the theme-switch shared-brush churn pattern),
+        // exercising Sparse tombstoning and automatic compaction.
+        for &token in &added[..1_000] {
+            assert!(list.remove(token));
+            assert!(!list.remove(token));
+        }
+        assert_eq!(tokens(&list), added[1_000..]);
+
+        // Snapshot taken before further removals stays isolated.
+        let snap = list.snapshot();
+        assert_eq!(snap.len(), 1_000);
+
+        for &token in &added[1_000..1_990] {
+            assert!(list.remove(token));
+        }
+        assert_eq!(snap.len(), 1_000);
+        assert_eq!(tokens(&list), added[1_990..]);
+
+        let extra = list.add(Rc::new(|| {}));
+        let mut expected = added[1_990..].to_vec();
+        expected.push(extra);
+        assert_eq!(tokens(&list), expected);
+
+        for token in expected {
+            assert!(list.remove(token));
+        }
+        assert!(list.is_empty());
     }
 }

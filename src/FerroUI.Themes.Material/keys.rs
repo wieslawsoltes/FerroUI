@@ -36,8 +36,8 @@ ferroui_base::theme_keys! {
         TextControlButtonBorderBrush, TextControlButtonBorderBrushPointerOver, TextControlButtonBorderBrushPressed, TextControlForegroundDisabled,
         TitleBarContentHorizontalAlignment, TitleBarContentVerticalAlignment, TitleBarLeftHeaderHorizontalAlignment, TitleBarLeftHeaderVerticalAlignment,
         TitleBarRightHeaderHorizontalAlignment, TitleBarRightHeaderVerticalAlignment, ToggleButtonCheckedStateBackgroundSizing, ToggleButtonForegroundCheckedDisabled,
-        TopCornerRadiusFilterConverter, TopLeftCornerRadiusDoubleValueConverter, TopThicknessFilterConverter, TreeViewItemIndentationConverter,
-        WinUIRichEditBoxContextFlyout,
+        TopCornerRadiusFilterConverter, TopLeftCornerRadiusDoubleValueConverter, TopThicknessFilterConverter, TouchPasswordBoxContextFlyout,
+        TouchTextBoxContextFlyout, TreeViewItemIndentationConverter, WinUIRichEditBoxContextFlyout,
     ;
     ::ferroui_base::CornerRadius =>
         ComboBoxDropDownButtonBackgroundCornerRadius, ComboBoxHiglightBorderCornerRadius, ComboBoxItemCornerRadius, ComboBoxItemPillCornerRadius,
@@ -128,7 +128,8 @@ ferroui_base::theme_keys! {
         TabbedPageTabItemTheme, TableViewColumnHeaderResizerStyle, TableViewScrollViewerStyle, TextBlockButtonStyle,
         TextBoxDeleteButtonStyle, TimePickerFlyoutButtonStyle, TitleBarBackButtonStyle, TitleBarPaneToggleButtonStyle,
         TitleContentControlStyle, TitleLargeTextBlockStyle, TitleTextBlockStyle, TooltipDataValidationErrors,
-        TreeViewItemExpandCollapseChevron, WindowCaptionButton, WindowChromeStyle, WindowDrawnDecorationsCloseButton,
+        TouchMenuFlyoutPresenter, TouchMenuItem, TreeViewItemExpandCollapseChevron, WindowCaptionButton,
+        WindowChromeStyle, WindowDrawnDecorationsCloseButton,
     ;
     ::ferroui_base::Thickness =>
         AppBarBottomBorderThemeThickness, AppBarBottomThemePadding, AppBarButtonContentViewboxCollapsedMargin, AppBarButtonContentViewboxCompactMargin,

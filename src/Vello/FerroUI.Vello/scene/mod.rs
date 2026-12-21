@@ -8,7 +8,6 @@
 //! feature of the crate (`hybrid`, `gpu`) and in need of a graphics device.
 
 mod i_vello_scene_sink;
-#[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl", test))]
 pub(crate) mod image_textures;
 mod vello_cpu_scene_sink;
 #[cfg(feature = "gpu")]
@@ -26,12 +25,19 @@ pub use i_vello_scene_sink::{VelloSceneFilter, VelloSceneFilterCapabilities, Vel
 #[cfg(any(feature = "hybrid", feature = "gpu"))]
 pub use i_vello_scene_sink::VelloSceneTexture;
 pub use vello_cpu_scene_sink::VelloCpuSceneSink;
+pub(crate) use vello_cpu_scene_sink::trim_cpu_renderer_pool;
 #[cfg(test)]
 pub(crate) use vello_cpu_scene_sink::cpu_scenes_made;
 #[cfg(feature = "gpu")]
 pub use vello_gpu_scene_sink::{VelloGpuAntiAliasing, VelloGpuSceneSink};
+#[cfg(feature = "gpu")]
+pub(crate) use vello_gpu_scene_sink::{gpu_try_pin_cached, trim_gpu_renderer_state};
 #[cfg(feature = "hybrid")]
 pub use vello_hybrid_scene_sink::VelloHybridSceneSink;
+#[cfg(feature = "hybrid")]
+pub(crate) use vello_hybrid_scene_sink::{hybrid_try_pin_cached, trim_hybrid_renderer_state};
+#[cfg(all(test, feature = "hybrid"))]
+pub(crate) use vello_hybrid_scene_sink::hybrid_image_cache_stats;
 #[cfg(feature = "hybrid-webgl")]
 pub use vello_web_gl_scene_sink::VelloWebGlSceneSink;
 

@@ -47,7 +47,7 @@
           "name": "Strings/InvariantResources.xaml",
           "index": 2,
           "documents": ["Strings/InvariantResources.xaml"],
-          "keys": ["StringCalendarWeekNumberHeader", "StringDatePickerDayText", "StringDatePickerMonthText", "StringDatePickerYearText", "StringManagedFileChooserCancelText", "StringManagedFileChooserDateModifiedColumn", "StringManagedFileChooserFileNamePlaceholder", "StringManagedFileChooserNameColumn", "StringManagedFileChooserOkText", "StringManagedFileChooserOverwritePromptCancelText", "StringManagedFileChooserOverwritePromptConfirmText", "StringManagedFileChooserOverwritePromptFileAlreadyExistsText", "StringManagedFileChooserShowHiddenFilesText", "StringManagedFileChooserSizeColumn", "StringManagedFileChooserTypeColumn", "StringScrollBarBottom", "StringScrollBarLeftEdge", "StringScrollBarPageDown", "StringScrollBarPageLeft", "StringScrollBarPageRight", "StringScrollBarPageUp", "StringScrollBarRightEdge", "StringScrollBarScrollDown", "StringScrollBarScrollHere", "StringScrollBarScrollLeft", "StringScrollBarScrollRight", "StringScrollBarScrollUp", "StringScrollBarTop", "StringTextFlyoutCopyText", "StringTextFlyoutCutText", "StringTextFlyoutPasteText", "StringTimePickerHourText", "StringTimePickerMinuteText", "StringTimePickerSecondText"],
+          "keys": ["StringCalendarWeekNumberHeader", "StringDatePickerDayText", "StringDatePickerMonthText", "StringDatePickerYearText", "StringManagedFileChooserCancelText", "StringManagedFileChooserDateModifiedColumn", "StringManagedFileChooserFileNamePlaceholder", "StringManagedFileChooserNameColumn", "StringManagedFileChooserOkText", "StringManagedFileChooserOverwritePromptCancelText", "StringManagedFileChooserOverwritePromptConfirmText", "StringManagedFileChooserOverwritePromptFileAlreadyExistsText", "StringManagedFileChooserShowHiddenFilesText", "StringManagedFileChooserSizeColumn", "StringManagedFileChooserTypeColumn", "StringScrollBarBottom", "StringScrollBarLeftEdge", "StringScrollBarPageDown", "StringScrollBarPageLeft", "StringScrollBarPageRight", "StringScrollBarPageUp", "StringScrollBarRightEdge", "StringScrollBarScrollDown", "StringScrollBarScrollHere", "StringScrollBarScrollLeft", "StringScrollBarScrollRight", "StringScrollBarScrollUp", "StringScrollBarTop", "StringTextFlyoutCopyText", "StringTextFlyoutCutText", "StringTextFlyoutPasteText", "StringTextFlyoutSelectAllText", "StringTimePickerHourText", "StringTimePickerMinuteText", "StringTimePickerSecondText"],
           "type_keys": [],
           "references": [],
           "types": ["ResourceDictionary"]
@@ -227,9 +227,9 @@
           "name": "Controls/TextBox.xaml",
           "index": 22,
           "documents": ["Controls/TextBox.xaml"],
-          "keys": ["PasswordBoxHideButtonData", "PasswordBoxRevealButtonData", "SimplePasswordBoxRevealButtonTheme", "SimpleTextBoxClearButtonTheme", "SimpleTextBoxContextFlyout", "TextBoxClearButtonData"],
+          "keys": ["PasswordBoxHideButtonData", "PasswordBoxRevealButtonData", "SimplePasswordBoxRevealButtonTheme", "SimpleTextBoxClearButtonTheme", "SimpleTextBoxContextFlyout", "TextBoxClearButtonData", "TouchTextBoxContextFlyout"],
           "type_keys": ["TextBox"],
-          "references": ["ErrorBrush", "FontSizeSmall", "HighlightBrush", "HighlightForegroundBrush", "PasswordBoxHideButtonData", "PasswordBoxRevealButtonData", "SimplePasswordBoxRevealButtonTheme", "SimpleTextBoxClearButtonTheme", "SimpleTextBoxContextFlyout", "StringTextFlyoutCopyText", "StringTextFlyoutCutText", "StringTextFlyoutPasteText", "TextBoxClearButtonData", "TextControlPlaceholderOpacity", "ThemeBackgroundBrush", "ThemeBorderHighBrush", "ThemeBorderMidBrush", "ThemeBorderThickness", "ThemeDisabledOpacity", "ThemeForegroundBrush", "ThemeForegroundColor", "ThemeForegroundLowBrush"],
+          "references": ["ErrorBrush", "FontSizeSmall", "HighlightBrush", "HighlightForegroundBrush", "PasswordBoxHideButtonData", "PasswordBoxRevealButtonData", "SimplePasswordBoxRevealButtonTheme", "SimpleTextBoxClearButtonTheme", "SimpleTextBoxContextFlyout", "StringTextFlyoutCopyText", "StringTextFlyoutCutText", "StringTextFlyoutPasteText", "StringTextFlyoutSelectAllText", "TextBoxClearButtonData", "TextControlPlaceholderOpacity", "ThemeBackgroundBrush", "ThemeBorderHighBrush", "ThemeBorderMidBrush", "ThemeBorderThickness", "ThemeDisabledOpacity", "ThemeForegroundBrush", "ThemeForegroundColor", "ThemeForegroundLowBrush", "TouchMenuFlyoutPresenter", "TouchMenuItem", "TouchTextBoxContextFlyout"],
           "types": ["Binding", "Border", "Button", "ContentPresenter", "ControlTemplate", "ControlTheme", "DataValidationErrors", "DockPanel", "Grid", "MenuFlyout", "MenuItem", "MultiBinding", "Panel", "Path", "ResourceDictionary", "ScrollViewer", "Setter", "StreamGeometry", "Style", "Template", "TextBlock", "TextBox", "TextPresenter", "ToggleButton"]
         },
         {
@@ -263,10 +263,10 @@
           "name": "Controls/MenuFlyoutPresenter.xaml",
           "index": 26,
           "documents": ["Controls/MenuFlyoutPresenter.xaml"],
-          "keys": [],
+          "keys": ["TouchMenuFlyoutPresenter"],
           "type_keys": ["MenuFlyoutPresenter"],
           "references": ["SimpleMenuScrollViewer", "ThemeBackgroundBrush", "ThemeBorderMidBrush"],
-          "types": ["Border", "ControlTemplate", "ControlTheme", "ItemsPresenter", "MenuFlyoutPresenter", "ResourceDictionary", "ScrollViewer", "Setter"]
+          "types": ["Border", "ControlTemplate", "ControlTheme", "ItemsPanelTemplate", "ItemsPresenter", "MenuFlyoutPresenter", "ResourceDictionary", "ScrollViewer", "Setter", "StackPanel"]
         },
         {
           "name": "Controls/GroupBox.xaml",
@@ -470,9 +470,9 @@
           "name": "Controls/MenuItem.xaml",
           "index": 49,
           "documents": ["Controls/MenuItem.xaml"],
-          "keys": ["KeyGestureConverter"],
+          "keys": ["KeyGestureConverter", "TouchMenuItem"],
           "type_keys": ["MenuItem"],
-          "references": ["KeyGestureConverter", "SimpleMenuScrollViewer", "ThemeAccentBrush", "ThemeAccentBrush4", "ThemeBackgroundBrush", "ThemeBorderMidBrush", "ThemeDisabledOpacity", "ThemeForegroundBrush"],
+          "references": ["KeyGestureConverter", "SimpleMenuScrollViewer", "ThemeAccentBrush", "ThemeAccentBrush4", "ThemeBackgroundBrush", "ThemeBorderMidBrush", "ThemeControlHighlightMidBrush", "ThemeControlMidBrush", "ThemeDisabledOpacity", "ThemeForegroundBrush"],
           "types": ["AccessText", "Border", "ColumnDefinition", "ContentControl", "ContentPresenter", "ControlTemplate", "ControlTheme", "DataTemplate", "Ellipse", "Grid", "ItemsPresenter", "MenuItem", "Path", "PlatformKeyGestureConverter", "Popup", "ResourceDictionary", "ScrollViewer", "Separator", "Setter", "Style", "Template", "TextBlock"]
         },
         {

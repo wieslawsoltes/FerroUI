@@ -76,7 +76,17 @@ impl ChoreographerTimer {
 }
 
 impl Shared {
+    fn elevate_display_priority() {
+        // Android `Process.THREAD_PRIORITY_DISPLAY` (-4) prioritizes VSync wakeup and render ticks
+        // over background threads without requiring root privileges.
+        #[cfg(target_os = "android")]
+        unsafe {
+            let _ = libc::setpriority(libc::PRIO_PROCESS, 0, -4);
+        }
+    }
+
     fn looper_thread(&'static self) {
+        Self::elevate_display_priority();
         looper_prepare();
         let choreographer = Choreographer::instance();
         *self.choreographer.lock().unwrap_or_else(PoisonError::into_inner) = choreographer;
@@ -94,6 +104,7 @@ impl Shared {
     }
 
     fn render_loop(&self) {
+        Self::elevate_display_priority();
         loop {
             self.event.wait_one();
             let (time, tick) = {

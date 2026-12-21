@@ -4,6 +4,7 @@ use crate::geometry_group_impl::GeometryGroupImpl;
 use crate::gpu::ISkiaGpu;
 use crate::immutable_bitmap::ImmutableBitmap;
 use crate::line_geometry_impl::LineGeometryImpl;
+#[cfg(feature = "metal")]
 use crate::metal::IMetalDevice;
 use crate::rectangle_geometry_impl::RectangleGeometryImpl;
 use crate::render_target_bitmap_impl::RenderTargetBitmapImpl;
@@ -27,7 +28,9 @@ use crate::skia_typeface::SkiaTypeface;
 use ferroui_base::media::text_formatting::GlyphInfo;
 use ferroui_base::media::{GlyphRun, GlyphTypeface};
 use ferroui_base::platform::IGlyphRunImpl;
+#[cfg(feature = "opengl")]
 use ferroui_opengl::IGlContext;
+#[cfg(feature = "vulkan-interop")]
 use ferroui_vulkan::IVulkanPlatformGraphicsContext;
 use skia_safe::{ColorType, FontHinting, PathBuilder};
 use std::fs::File;
@@ -37,7 +40,9 @@ use std::sync::Arc;
 
 /// Skia platform render interface.
 pub struct PlatformRenderInterface {
+    #[cfg_attr(not(any(feature = "opengl", feature = "metal", feature = "vulkan-interop")), allow(dead_code))]
     max_resource_bytes: Option<i64>,
+    #[cfg_attr(not(any(feature = "opengl", feature = "metal", feature = "vulkan-interop")), allow(dead_code))]
     use_stencil_buffers: Option<bool>,
     default_pixel_format: PixelFormat,
 }
@@ -49,6 +54,11 @@ impl PlatformRenderInterface {
     /// `use_stencil_buffers` opts into stencil-based path rendering; both
     /// only matter for GPU contexts.
     pub fn new(max_resource_bytes: Option<i64>, use_stencil_buffers: Option<bool>) -> Self {
+        // Skia's caches and the GPU contexts in the memory diagnostics of the developer tools (#1909).
+        #[cfg(ferro_memory_diagnostics)]
+        crate::memory_counters::register();
+        #[cfg(feature = "async-bitmap-decode")]
+        ferroui_base::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
         Self { max_resource_bytes, use_stencil_buffers, default_pixel_format: to_pixel_format(ColorType::N32) }
     }
 
@@ -64,14 +74,17 @@ impl PlatformRenderInterface {
             return skia_gpu;
         }
 
+        #[cfg(feature = "opengl")]
         if let Some(gl) = features.try_get::<dyn IGlContext>() {
             return Self::create_gl_gpu(gl, self.max_resource_bytes, self.use_stencil_buffers);
         }
 
+        #[cfg(feature = "metal")]
         if let Some(metal) = features.try_get::<dyn IMetalDevice>() {
             return Self::create_metal_gpu(metal, self.max_resource_bytes, self.use_stencil_buffers);
         }
 
+        #[cfg(feature = "vulkan-interop")]
         if let Some(vulkan) = features.try_get::<dyn IVulkanPlatformGraphicsContext>() {
             return Self::create_vulkan_gpu(vulkan, self.max_resource_bytes, self.use_stencil_buffers);
         }
@@ -97,7 +110,7 @@ impl PlatformRenderInterface {
         crate::gpu::vulkan::VulkanSkiaGpu::new(vulkan, max_resource_bytes, use_stencil_buffers)
     }
 
-    #[cfg(not(ferro_skia_vulkan))]
+    #[cfg(all(feature = "vulkan-interop", not(ferro_skia_vulkan)))]
     fn create_vulkan_gpu(
         _vulkan: Rc<dyn IVulkanPlatformGraphicsContext>,
         _max_resource_bytes: Option<i64>,
@@ -115,7 +128,7 @@ impl PlatformRenderInterface {
         crate::gpu::open_gl::GlSkiaGpu::new(gl, max_resource_bytes, use_stencil_buffers)
     }
 
-    #[cfg(not(ferro_skia_ganesh_gl))]
+    #[cfg(all(feature = "opengl", not(ferro_skia_ganesh_gl)))]
     fn create_gl_gpu(
         _gl: Rc<dyn IGlContext>,
         _max_resource_bytes: Option<i64>,
@@ -124,7 +137,7 @@ impl PlatformRenderInterface {
         panic!("Graphics context of type is not supported");
     }
 
-    #[cfg(target_vendor = "apple")]
+    #[cfg(all(target_vendor = "apple", feature = "metal"))]
     fn create_metal_gpu(
         metal: Rc<dyn IMetalDevice>,
         max_resource_bytes: Option<i64>,
@@ -133,7 +146,7 @@ impl PlatformRenderInterface {
         crate::gpu::metal::SkiaMetalGpu::new(metal, max_resource_bytes, use_stencil_buffers)
     }
 
-    #[cfg(not(target_vendor = "apple"))]
+    #[cfg(all(feature = "metal", not(target_vendor = "apple")))]
     fn create_metal_gpu(
         _metal: Rc<dyn IMetalDevice>,
         _max_resource_bytes: Option<i64>,
@@ -367,3 +380,20 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         Rc::new(SkiaRegionImpl::new())
     }
 }
+
+/// The render interface the image workers load bitmaps with (#1908): the codecs and the scaling of
+/// the bitmaps of the backend run on the CPU without state of their own, and its bitmaps are shared
+/// between threads, so an image is decoded on a worker straight into the bitmap the UI thread then
+/// takes. Its loading uses none of the options of a render interface (the limits of the GPU, the
+/// pixel format of the platform), so one for the process serves every thread.
+#[cfg(feature = "async-bitmap-decode")]
+static BITMAP_LOADING: PlatformRenderInterface = PlatformRenderInterface {
+    max_resource_bytes: None,
+    use_stencil_buffers: None,
+    default_pixel_format: PixelFormats::BGRA8888,
+};
+
+/// The decoder of the image workers: the loading of [`BITMAP_LOADING`].
+#[cfg(feature = "async-bitmap-decode")]
+static BITMAP_DECODER: ferroui_base::platform::BitmapDecoder =
+    ferroui_base::platform::BitmapDecoder::RenderInterface(&BITMAP_LOADING);

@@ -74,7 +74,10 @@ impl RenderDataResource {
             RenderDataResource::Geometry(v) => (Kind::Geometry, address(v)),
             // The glyph run itself: the recording wraps it in an `Arc` of its own every time.
             RenderDataResource::GlyphRun(v) => (Kind::GlyphRun, Arc::as_ptr(&**v) as *const () as usize),
-            RenderDataResource::Bitmap(v) => (Kind::Bitmap, Arc::as_ptr(v) as *const () as usize),
+            // The underlying counted bitmap identity: each recording clones the RefCounted handle
+            // into a fresh outer `Arc`, so keying on the outer `Arc` breaks deduplication and
+            // `same_recording()`.
+            RenderDataResource::Bitmap(v) => (Kind::Bitmap, v.counter_ptr()),
             RenderDataResource::CustomDrawOperation(v) => (Kind::Custom, Arc::as_ptr(v) as *const () as usize),
             RenderDataResource::Effect(v) => (Kind::Effect, Arc::as_ptr(v) as *const () as usize),
             RenderDataResource::Scene3D(v) => (Kind::Scene3D, Arc::as_ptr(v) as *const () as usize),
@@ -111,6 +114,23 @@ impl RenderDataResources {
 
     pub fn count(&self) -> usize {
         self.resources.len()
+    }
+
+    /// Whether this table retains external bitmap, brush, effect, 3D scene, or
+    /// custom-draw resources that should be released when a visual is hidden or
+    /// recycled offscreen.
+    pub(crate) fn has_retained_resources(&self) -> bool {
+        self.resources.iter().any(|r| {
+            matches!(
+                r,
+                RenderDataResource::Bitmap(_)
+                    | RenderDataResource::Brush(_)
+                    | RenderDataResource::ServerBrush { .. }
+                    | RenderDataResource::Effect(_)
+                    | RenderDataResource::Scene3D(_)
+                    | RenderDataResource::CustomDrawOperation(_)
+            )
+        })
     }
 
     /// Recording path: dedupes by reference equality so a resource reused

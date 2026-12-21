@@ -5,9 +5,9 @@
   <Panel.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Accents/Fluent.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/ControlStrings.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/DragPreviewControl.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Accents/Fluent.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/ControlStrings.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/DragPreviewControl.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Panel.Resources>

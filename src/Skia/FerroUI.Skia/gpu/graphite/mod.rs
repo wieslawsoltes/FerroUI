@@ -11,13 +11,14 @@ pub(crate) mod pipeline_record;
 mod pipelined_layer;
 
 pub use graphite_gr_context::GraphiteGrContext;
+pub(crate) use graphite_gr_context::default_graphite_gpu_budget;
 #[cfg(feature = "graphite-vulkan")]
 pub(crate) use graphite_gr_context::FrameTarget;
-// What the Metal tests use (`gpu/metal/tests.rs`).
-#[cfg(all(test, target_vendor = "apple"))]
+// The Metal tests use (`gpu/metal/tests.rs`).
+#[cfg(all(test, target_vendor = "apple", feature = "metal"))]
 pub(crate) use graphite_gr_context::UPLOADED_IMAGE_SWEEP_INTERVAL;
 pub use graphite_prewarm::GraphitePrewarmContext;
-#[cfg(all(test, target_vendor = "apple"))]
+#[cfg(all(test, target_vendor = "apple", feature = "metal"))]
 pub(crate) use pipelined_layer::{band_clips, band_count};
 // The Metal tests and the Graphite Vulkan tests choose the insertion with it.
 #[cfg(test)]
@@ -25,16 +26,16 @@ pub(crate) use pipelined_layer::BandInsert;
 #[cfg(feature = "graphite-vulkan")]
 pub(crate) use pipelined_layer::LayerTexture;
 pub(crate) use pipelined_layer::PipelinedLayerSurface;
-#[cfg(target_vendor = "apple")]
+#[cfg(all(target_vendor = "apple", feature = "metal"))]
 pub(crate) use crate::gpu::metal::AutoReleasePool;
 
 /// Where Metal pools the objects Skia autoreleases on a thread, other backends have nothing to
 /// pool: the scope of a pool is empty.
-#[cfg(not(target_vendor = "apple"))]
+#[cfg(not(all(target_vendor = "apple", feature = "metal")))]
 #[derive(Default)]
 pub(crate) struct AutoReleasePool;
 
-#[cfg(not(target_vendor = "apple"))]
+#[cfg(not(all(target_vendor = "apple", feature = "metal")))]
 impl AutoReleasePool {
     pub(crate) fn new() -> Self {
         Self
