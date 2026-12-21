@@ -3,6 +3,12 @@ use crate::browser_element_bridge::BrowserElementBridge;
 use crate::browser_input_handler::{BrowserInputHandler, IInputTopLevel};
 use crate::browser_insets_manager::BrowserInsetsManager;
 use crate::browser_native_control_host::BrowserNativeControlHost;
+#[cfg(feature = "haptics")]
+use crate::browser_platform_feedback::BrowserPlatformFeedback;
+#[cfg(feature = "share")]
+use crate::browser_share::BrowserShare;
+#[cfg(feature = "system-pickers")]
+use crate::browser_platform_picker::BrowserPlatformPicker;
 use crate::clipboard_impl::ClipboardImpl;
 use crate::cursor::CssCursor;
 #[cfg(target_arch = "wasm32")]
@@ -66,6 +72,10 @@ pub struct BrowserTopLevelImpl {
     acrylic_compensation_levels: AcrylicPlatformCompensationLevels,
     /// The element bridge of the view, created when a feature first asks for it.
     element_bridge: RefCell<Option<Rc<BrowserElementBridge>>>,
+    /// The pickers of the view, created when a control first asks for one; the `system-pickers`
+    /// feature.
+    #[cfg(feature = "system-pickers")]
+    platform_picker: std::cell::OnceCell<Rc<BrowserPlatformPicker>>,
 
     input: Callback<dyn Fn(Rc<dyn IRawInputEventArgs>)>,
     paint: Callback<dyn Fn(Rect)>,
@@ -142,6 +152,8 @@ impl BrowserTopLevelImpl {
                 compositor,
                 acrylic_compensation_levels: AcrylicPlatformCompensationLevels::new(1.0, 1.0, 1.0),
                 element_bridge: RefCell::new(None),
+                #[cfg(feature = "system-pickers")]
+                platform_picker: std::cell::OnceCell::new(),
                 input: RefCell::new(None),
                 paint: RefCell::new(None),
                 resized: RefCell::new(None),
@@ -188,6 +200,8 @@ impl BrowserTopLevelImpl {
                 compositor,
                 acrylic_compensation_levels: AcrylicPlatformCompensationLevels::new(1.0, 1.0, 1.0),
                 element_bridge: RefCell::new(None),
+                #[cfg(feature = "system-pickers")]
+                platform_picker: std::cell::OnceCell::new(),
                 input: RefCell::new(None),
                 paint: RefCell::new(None),
                 resized: RefCell::new(None),
@@ -433,6 +447,13 @@ impl IDisposable for BrowserTopLevelImpl {
         // The surface is gone: the renderer is handed no surfaces from here on.
         self.publish_render_surfaces();
 
+        // The open picker closes with the view, before the elements of the bridge.
+        #[cfg(feature = "system-pickers")]
+        if let Some(picker) = self.platform_picker.get() {
+            use ferroui_base::platform::IPlatformPickerImpl as _;
+            picker.dismiss();
+        }
+
         // The elements of the bridge go with the view; their requests end as released.
         let bridge = self.element_bridge.borrow_mut().take();
         if let Some(bridge) = bridge {
@@ -497,6 +518,36 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
         if feature_type == TypeId::of::<dyn ILauncher>() {
             let launcher: Rc<dyn ILauncher> = Rc::new(BrowserLauncher::new());
             return Some(Rc::new(launcher));
+        }
+
+        // Not in the original: the haptic feedback of the browser (#1838), made when a control
+        // plays one; it keeps nothing. With the `haptics` feature only: this arm names it, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "haptics")]
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformFeedback>() {
+            let feedback: Rc<dyn ferroui_controls::platform::IPlatformFeedback> =
+                Rc::new(BrowserPlatformFeedback::new());
+            return Some(Rc::new(feedback));
+        }
+
+        // Not in the original: the share UI of the browser, `navigator.share` (#1848), made when
+        // the application shares; it keeps nothing. With the `share` feature only: this arm names
+        // the share, so an application built without the feature links none of it.
+        #[cfg(feature = "share")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
+            let share: Rc<dyn ferroui_base::platform::IShareImpl> = Rc::new(BrowserShare::new(self.top_level_id));
+            return Some(Rc::new(share));
+        }
+
+        // Not in the original: the pickers of the input elements and of `<select>` (#1855), made
+        // when a control first asks for one. With the `system-pickers` feature only: this arm
+        // names the pickers, so an application built without the feature links none of them.
+        #[cfg(feature = "system-pickers")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformPickerImpl>() {
+            self.surface()?;
+            let picker: Rc<dyn ferroui_base::platform::IPlatformPickerImpl> =
+                self.platform_picker.get_or_init(|| BrowserPlatformPicker::new(self.top_level_id)).clone();
+            return Some(Rc::new(picker));
         }
 
         None

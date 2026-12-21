@@ -376,6 +376,8 @@ impl TextBlockImpl for SelectableTextBlock {
                 let selection_properties = |typeface: Typeface, font_features| -> Rc<dyn TextRunProperties> {
                     Rc::new(GenericTextRunProperties::with_all(
                         typeface,
+                        // The block's size as its text is drawn, with the text size of the
+                        // system (#1829).
                         default_properties.font_rendering_em_size(),
                         None,
                         Some(selection_foreground_brush.clone()),
@@ -571,21 +573,25 @@ impl SelectableTextBlock {
         ]);
         // The text menu of the platform for a context request, whatever menu the theme gives
         // (#1800).
-        InputElement::context_requested_event()
-            .add_class_handler::<SelectableTextBlock>(|block, e| {
-                if !e.handled() && crate::TextMenu::try_show_for_context_request(block, e) {
-                    e.set_handled(true);
-                }
-            })
-            .detach();
-        InputElement::context_canceled_event()
-            .add_class_handler::<SelectableTextBlock>(|block, _| crate::TextMenu::hide_for(block))
-            .detach();
-        crate::TextMenu::register_text_control(Self::show_text_menu_for, None);
+        #[cfg(any(feature = "text-menu", test))]
+        {
+            InputElement::context_requested_event()
+                .add_class_handler::<SelectableTextBlock>(|block, e| {
+                    if !e.handled() && crate::TextMenu::try_show_for_context_request(block, e) {
+                        e.set_handled(true);
+                    }
+                })
+                .detach();
+            InputElement::context_canceled_event()
+                .add_class_handler::<SelectableTextBlock>(|block, _| crate::TextMenu::hide_for(block))
+                .detach();
+            crate::TextMenu::register_text_control(Self::show_text_menu_for, None);
+        }
     }
 
     /// The text menu of the platform for a context request on `control` when it is a selectable
     /// text block (#1800): Copy of the selection and Select All, read-only.
+    #[cfg(any(feature = "text-menu", test))]
     fn show_text_menu_for(
         control: &crate::Control,
         e: &ferroui_base::input::ContextRequestedEventArgs,

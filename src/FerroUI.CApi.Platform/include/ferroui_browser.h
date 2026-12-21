@@ -149,6 +149,10 @@ FerroStatus ferro_browser_on_rejected(uint32_t request_id, bool has_name, const 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_browser_dark_mode_changed(bool is_dark_mode, bool is_high_contrast);
 
+// Calls `ferroui_browser::interop::dom_helper::contrast_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_contrast_changed(bool is_dark_mode, bool is_forced_colors, bool is_more_contrast);
+
 // Calls `ferroui_browser::interop::dom_helper::animations_enabled_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_browser_animations_enabled_changed(bool enabled);
@@ -578,6 +582,14 @@ FerroStatus ferro_browser_app_builder_use_platform_app_notifications(FerroHandle
 // Calls `ferroui_browser::BrowserAppBuilder::use_platform_badge_notifications`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_browser_app_builder_use_platform_badge_notifications(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserAppBuilder::with_accessibility_settings`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_app_builder_with_accessibility_settings(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserAppBuilder::with_text_scaling`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_app_builder_with_text_scaling(FerroHandle this, FerroHandle* out);
 
 // Default `sessionStorage` key used to persist open child window snapshots across page reloads. Any thread.
 //
@@ -1113,6 +1125,10 @@ FerroStatus ferro_browser_element_bridge_has_user_activation(FerroHandle this, b
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_element_bridge_acquire(FerroHandle this, FerroHandle control, FerroHandle options, FerroHandle* out);
 
+// Calls `ferroui_browser::BrowserElementBridge::acquire_at`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_element_bridge_acquire_at(FerroHandle this, FerroBaseRect rect, FerroBaseSize view, FerroHandle options, FerroHandle* out);
+
 // Calls `ferroui_browser::BrowserElementBridge::pool_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_element_bridge_pool_size(FerroHandle this, int64_t* out);
@@ -1132,6 +1148,10 @@ FerroStatus ferro_browser_element_set_value(FerroHandle this, const char* value,
 // Calls `ferroui_browser::BrowserElement::set_attribute`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_element_set_attribute(FerroHandle this, const char* name, int64_t name_length, bool has_value, const char* value, int64_t value_length_);
+
+// Calls `ferroui_browser::BrowserElement::move_to`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_element_move_to(FerroHandle this, FerroBaseRect rect, FerroBaseSize view);
 
 // Calls `ferroui_browser::BrowserElement::update_placement`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1272,6 +1292,10 @@ FerroStatus ferro_browser_platform_settings_new(FerroHandle* out);
 // Calls `ferroui_browser::BrowserPlatformSettings::on_color_values_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_platform_settings_on_color_values_changed(FerroHandle this, bool is_dark_mode, bool is_high_contrast);
+
+// Calls `ferroui_browser::BrowserPlatformSettings::on_media_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_platform_settings_on_media_changed(FerroHandle this, bool is_dark_mode, bool is_high_contrast, bool is_more_contrast);
 
 // Calls `ferroui_browser::BrowserPlatformSettings::on_animations_enabled_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

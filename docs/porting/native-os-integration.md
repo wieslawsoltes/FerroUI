@@ -89,6 +89,97 @@ of Android 15 and 16 (edge-to-edge enforced at target 35, the opt-out removed at
 Tests: `android_insets_manager.rs` (the gesture zones in both modes, edge to edge or not, the
 navigation mode, the bars that follow the night mode).
 
+#### The back gesture core (#1824)
+
+The contract is the existing system navigation of a top level, `ISystemNavigationManagerImpl`
+(an optional feature of the platform implementation, so a top level without one runs none of
+this). Beside `back_requested`, a platform with an interactive back gesture reports
+`back_gesture_started`, `back_gesture_progressed` and `back_gesture_cancelled` with
+`BackGestureEventArgs` (progress 0 to 1, the touch position in device-independent pixels of the
+top level, the edge: `Left`, `Right` or `None`); `back_requested` is the completion. The top level
+tells the platform whether it follows the gesture (`set_is_back_gesture_enabled`, from the inherited
+attached property `SystemNavigationManager.IsBackGestureEnabled`), and the platform names its own
+transition (`back_gesture_transition`: `Slide` for iOS, `ScaleAndSlide` for Android). The methods
+of the gesture have defaults, so the existing platforms compile unchanged.
+
+The top level raises the routed events `BackGestureStarted`, `BackGestureProgressed` and
+`BackGestureCancelled` and then `BackRequested`. A system back the application leaves unhandled
+goes to the navigation controls of the top level, which register themselves when they are
+attached (nothing runs for a top level without them). A back from input on the desktop (Alt+Left,
+BrowserBack, the back mouse button) raises `BackRequested` only and navigates nothing, as in WinUI,
+where the application wires it to `Frame.GoBack`; the top level carries the origin of a request
+(system navigation, keyboard, pointer) internally, since WinUI's arguments have only `Handled`.
+
+- The target is the deepest `Frame` that can go back; a `NavigationView` with `IsBackEnabled`
+  and a `BackRequested` handler around it (or alone) takes the back as a click of its back
+  button. The request is then handled, so the platform does not close the app.
+- While a gesture runs, the frame holds the page of its newest back entry below the current page
+  (created by the page factory or taken from the cache, as `GoBack` would) and moves both with the
+  composition facades `Translation`, `Scale` and `CenterPoint`, which the compositor draws on the
+  GPU: `Slide` moves the page with the finger and the previous page in from 30 % behind,
+  `ScaleAndSlide` shrinks the page to 90 % and moves it by a twentieth of the width less 8 dp.
+- Completion goes back with the page shown below (no second page is created, the page's own
+  navigation transition is not played), and the leaving page slides out on top of it; a
+  cancellation, a cancelled `Navigating` or a handled `BackRequested` springs back. The release
+  animates with the facades' transitions (250 ms) and the frame then resets the transforms and lets
+  go of the extra page; without a compositor it ends at once.
+- Cost. Back navigation is in use from the first navigation control attached to a top level
+  (`Frame`, `NavigationView`), the first handler of a back gesture event of a top level, or
+  `AppBuilder::with_back_navigation()`, which the Android and iOS platforms call because their
+  system back reaches the application only through it. Its first use states the functions the top
+  level calls (the default action of a system back, the connection of the gesture, the change of
+  `IsBackGestureEnabled`), connects the top levels made before it, and makes the state of a top
+  level on demand; the top level names nothing else of it. An application without navigation
+  controls links none of it, and its system back raises `BackRequested` alone, as before. A back
+  from input (the back keys, the back mouse button) raises `BackRequested` as before in either case.
+
+Left for the platform issues: Android registers its `OnBackAnimationCallback` (#1825; it also
+needs to know when nothing can go back, so the system shows back to home), iOS adds the edge pan
+recognizer (#1827).
+
+iOS (#1827). The view's system navigation (`IosSystemNavigationManager`) adds a
+`UIScreenEdgePanGestureRecognizer` for the left and right edges when the top level first follows
+the back gesture, and turns it off with `IsBackGestureEnabled="False"`. Its delegate's
+`gestureRecognizerShouldBegin:` raises `BackGestureStarted` synchronously, so the swipe begins
+only from the leading edge (left, or right in a right-to-left layout) and only when the start was
+handled (a `Frame` that can go back, or the application). Otherwise the recognizer fails and the
+touches stay with the content, so the edge is not taken from a page with nothing to go back to. The
+progress is the translation toward the far edge over the width of the view; the release goes back
+past half the width or when flung toward the far edge faster than 300 points per second (a
+FerroUI choice; UIKit publishes no threshold), and springs back otherwise. The transition is
+`Slide`. A recognized swipe cancels the touches it took from the content
+(`cancelsTouchesInView`). `use_ios` puts back navigation in use from the start
+(`AppBuilder::with_back_navigation`), so the swipe reaches an application that handles the back
+gesture events without a navigation control.
+
+#### Predictive back on Android (#1825)
+
+The activity registers a back callback with the `OnBackInvokedDispatcher` of its window only while
+the application takes a back, so otherwise the system plays its own back to home (or the
+cross-activity animation). The top level tells the platform after each layout pass (a navigation
+lays it out) whether it takes one: it has a `BackRequested` handler, or a navigation control that
+follows the back of the platform can go back (`ISystemNavigationManagerImpl::needs_can_go_back`
+and `set_can_go_back`, defaulted members that cost nothing on the other platforms). The rule
+(`back_callback_kind`):
+
+| API level | Started, application takes a back | Callback |
+|---|---|---|
+| below 33 | (any) | none; the back arrives through `onBackPressed` as before |
+| 33 | yes | `OnBackInvokedCallback`: the completion only |
+| 34 and later | yes, `IsBackGestureEnabled` `true` | `OnBackAnimationCallback`: `onBackStarted`, `onBackProgressed` and `onBackCancelled` become `BackGestureStarted`, `BackGestureProgressed` and `BackGestureCancelled` (the touch in device-independent pixels of the window, `EDGE_LEFT`, `EDGE_RIGHT`, `EDGE_NONE` for a button), `onBackInvoked` becomes `BackRequested` |
+| 34 and later | yes, `IsBackGestureEnabled` `false` | `OnBackInvokedCallback` |
+| any | no, or the activity is stopped | none: the system takes the back |
+
+The transition is `ScaleAndSlide`. A back the application leaves unhandled although the callback
+was registered still does the default action of the activity. The manifest that
+`scripts/android/apk.sh` writes sets `android:enableOnBackInvokedCallback="true"`, which is the
+default at target SDK 36, where `onBackPressed` is no longer called. Tests: the registration rule
+(`i_android_navigation_service.rs`), the gesture and the reports (`android_system_navigation_manager.rs`),
+the report after each layout (`frame_back_gesture_tests.rs`). As the callback is registered only
+while the application takes a back, `use_android` puts back navigation in use from the start
+(`AppBuilder::with_back_navigation`), so a `BackRequested` handler without a navigation control
+still gets the system back.
+
 ### 3.3 Text size, contrast and motion settings from the os (#1828)
 
 Users set a larger text size, bold text, higher contrast or reduced motion in the OS, and expect every app to follow. FerroUI draws its own text, so it has to read these settings and apply them itself. Windows says it directly: DirectWrite and custom frameworks do not get text scaling for free. Apple's guidance asks custom fonts to follow Dynamic Type and Bold Text; Android 14 scales text non-linearly up to 200 %.
@@ -101,6 +192,215 @@ Users set a larger text size, bold text, higher contrast or reduced motion in th
 1. #1831 iOS: Dynamic Type, bold text, increase contrast, reduce motion and transparency
 1. #1832 Windows, macOS and Linux: text scaling, contrast, motion and scroll bar settings
 1. #1833 Browser: prefers-reduced-motion, prefers-contrast and forced-colors
+
+The core (#1829) is in place:
+
+- **Contract.** `IPlatformAccessibilitySettings`, a trait of its own beside `IPlatformSettings`
+  (whose vtable, created at start-up by every application, stays as it was: docs/binary-size.md,
+  section 10, rule 10). A platform that reports the settings registers its settings object as this
+  service too, and a consumer reaches it with `IPlatformAccessibilitySettings::current()`; a
+  platform that registers none reports the defaults. It has `get_accessibility_values()`, one
+  query that answers
+  `PlatformAccessibilityValues` (the text scale factor, WinUI's `UISettings.TextScaleFactor`, 1;
+  bold text; the contrast the platform reports, `PlatformContrast`: normal, more, forced colors;
+  and the scroll bar setting below), and `text_scale(font_size)` (the size text is drawn with, a
+  function so that Android's non-linear curve and iOS's curves per text style are exact; by
+  default WinUI's curve `scaled_font_size`). A change of any of these values raises the existing
+  `accessibility_settings_changed`, as motion and transparency do; each consumer reads the values
+  again and acts only when what it follows changed. `contrast()` of `dyn IPlatformSettings` adds
+  forced colors where a platform reports only a high contrast theme in its colour values. Reduced
+  motion is the existing `animations_enabled`.
+- **Controls.** `IsTextScaleFactorEnabled` (inherited, `true`) on `TextElement`, `TextBlock`,
+  `RichTextBlock`, `Control` (`TemplatedControl`, so `TextBox` and the icons), `ContentPresenter`
+  and `FontIconSource`. Where it is `true`, text is drawn at `text_scale(FontSize)` and, with bold
+  text, one weight heavier. As in WinUI the glyph of `FontIcon` and `SymbolIcon` keeps its size.
+  The property is registered on the first use of one of its accessors, and with the other
+  properties of its classes where the build looks properties up by name
+  (`TypeInfo::LOOKUP_BY_NAME`: the feature `type-tables` of `ferroui-base`, which the run-time
+  XAML loader, hot reload, the designer, the tools, the behaviors and the declarative View API
+  enable, or `compiler-metadata`, the markup compiler). Compiled markup and the declarative
+  builders name its accessor, so `IsTextScaleFactorEnabled="False"` works everywhere without an
+  xmlns prefix; a build without either feature finds it by name once it was used, as a type is
+  found once it was used (docs/binary-size.md, section 4.34).
+- **Enabling.** The iOS and Android platforms turn text scaling on for every application, as
+  users of a phone expect; a desktop or browser application turns it on with one call,
+  `with_text_scaling()` of the builder extension of its platform (`AppBuilderDesktopExtensions` of
+  `ferroui-desktop`, which the `ferroui` prelude re-exports, or `BrowserAppBuilder` of
+  `ferroui-browser`). The call does two things: it registers the accessibility settings of the
+  platform (`IPlatformAccessibilitySettings`) once the platform is set up, which is
+  `with_accessibility_settings()` of the same extension, a step only a crate that knows the
+  backend can name, and it turns on the part of the controls
+  (`AppBuilder::with_controls_text_scaling`, which knows no platform). An application that follows
+  only the contrast and the scroll bar style of the system calls `with_accessibility_settings()`
+  alone. Enabling states the two
+  functions the common paths call (the subscription of a top level and the scaling of a size and
+  a weight), and the top levels and the text elements reach text scaling only through them, so an
+  application that does not call it links none of it, the platform's part included: hello world
+  does not grow (docs/binary-size.md, section 10, rule 10). No Cargo feature is involved.
+- **Changes.** With text scaling on, each top level reads the settings when it is made and, on
+  `accessibility_settings_changed`, lays its text out again when the text scale factor or bold
+  text changed; nothing re-creates the tree.
+- **Cost.** At the normal size without bold text a text path loads one process-wide flag and does
+  nothing else; no platform call, property read or allocation is added.
+- **Override.** An application overrides a setting by registering its own
+  `IPlatformAccessibilitySettings` (wrapping the platform's) before its windows are made.
+- **Property changes.** A change of `IsTextScaleFactorEnabled` lays the text out again through
+  class handlers of the text classes, so the change handlers of the text classes, which every
+  application links, do not name the property. The first top level of a thread that follows the
+  settings adds them for that thread: properties and their class handlers belong to a thread.
+- **Later.** The platform readers (#1830 to #1833); `RichEditBox` documents keep the sizes of their
+  character formats; contrast `More` is reported but no theme reacts to it yet.
+
+Scroll bars (#1832, in the core). `PlatformAccessibilityValues::auto_hide_scroll_bars` (WinUI's
+`UISettings.AutoHideScrollBars`, `true` by default), whose change raises
+`accessibility_settings_changed` (WinUI's `AutoHideScrollBarsChanged`), reports whether the user wants scroll bars that hide while they are not used ("Always show
+scrollbars" on Windows, "Show scroll bars" on macOS). While the platform asks for scroll bars that
+are always shown, a `ScrollBar` that may hide stays expanded (`IsExpanded`) as with
+`AllowAutoHide="False"`, which every theme draws as the full scroll bar, as WinUI's `ScrollViewer`
+keeps its indicators expanded. The setting is read when the first scroll bar of the UI thread is
+attached and kept in one thread-local flag, and the same first read subscribes to the change
+event; a scroll bar that is attached keeps the root of its tree (the top level or the popup root)
+in a short thread-local list, and a change expands or collapses the scroll bars of those trees
+again. A scroll bar reads the flag when it is attached, on pointer enter and exit and at the end of
+a thumb drag; nothing else is added. All of it lives with `ScrollBar`, and the top levels do not
+name it, so an application without scroll bars links none of it. The platform parts report the
+setting in `get_accessibility_values` of their `IPlatformAccessibilitySettings` and raise
+`accessibility_settings_changed` when it changes; a platform that does not keeps the default, and
+scroll bars hide as before. On the desktop and in the browser an application follows the setting
+with `with_accessibility_settings()` of the builder extension of its platform (or
+`with_text_scaling()`, which includes it), which registers those settings; Android and iOS register
+theirs for every application.
+
+#### Browser settings (#1833)
+
+`BrowserPlatformSettings` reads the media queries of the page (`dom.ts`, `getDarkMode`):
+
+- **Contrast.** `forced-colors: active` is `PlatformContrast::ForcedColors` and the high contrast
+  of the theme (its high contrast dictionary), with the CSS system colours of the page (#560);
+  `prefers-contrast: more` without forced colours is `PlatformContrast::More` and keeps the
+  colours. Before, more contrast also chose the high contrast of the theme.
+- **Motion.** `prefers-reduced-motion: reduce` turns `animations_enabled` off; it is read for each
+  animation, so a change applies to the next one.
+- **Changes.** The page listens to the change events of the four queries: a change of the colour
+  scheme or of forced colours raises `color_values_changed`; a change of the contrast or of
+  reduced motion raises `accessibility_settings_changed`.
+- **Text size.** A browser has no text scale setting for a page (its zoom changes the device pixel
+  ratio, which the view follows already); `text_scale_factor` stays 1.
+- **Registration.** The `IPlatformAccessibilitySettings` of `BrowserPlatformSettings` (the
+  contrast it reports) is registered by `with_accessibility_settings()` of `BrowserAppBuilder`
+  (which `with_text_scaling()` includes) once the platform is set up; nothing else names it, so an
+  application that makes neither call links none of it and the page reports the default values. Forced colours reach the theme through the
+  colour values, and reduced motion is reported, either way.
+
+Linux (#1832), through the settings portal the backend already reads (`DBusPlatformSettings`,
+namespace `org.freedesktop.appearance`):
+
+- **Motion.** `reduced-motion` (1 is reduced) is `animations_enabled`, read at start and on
+  `SettingChanged`.
+- **Contrast.** `contrast` (1 is higher contrast) was already the contrast preference of the colour
+  values (#560); `contrast()` reports it as forced colours. A change of either now also raises
+  `accessibility_settings_changed`, as does a first read that differs from the defaults.
+- **Accent colour.** `accent-color`, as before.
+- **Text size and scroll bars.** Not in the portal namespace. GNOME folds `text-scaling-factor`
+  into `Xft.dpi`, which the X11 backend can take as its scaling; reading it again could scale text
+  twice. The scroll bar setting stays the default (scroll bars hide).
+- **Cost.** One more read in the task that reads the colour values at start; no new connection.
+Windows (#1832):
+
+- **Text size.** `UISettings.TextScaleFactor` (`IUISettings2`, 1 to 2.25), the `text_scale_factor`
+  of `get_accessibility_values`, read on first use and kept; `TextScaleFactorChanged` is
+  registered then. Text follows WinUI's curve, the default of
+  `text_scale`, in an application that turns text scaling on (`with_text_scaling()` of the desktop builder extension;
+  WinUI always follows it, FerroUI leaves the choice to a desktop application for binary size).
+- **Scroll bars.** `UISettings.AutoHideScrollBars` (`IUISettings5`) is the core's
+  `auto_hide_scroll_bars` of `get_accessibility_values`, read on first use and kept; its change
+  raises `accessibility_settings_changed`. With "Always show scrollbars" the scroll bars stay expanded (the
+  core's scroll bar setting above). Before Windows 10 version 1903 there is no `IUISettings5`:
+  scroll bars hide.
+- **Events.** The system raises the `UISettings` events on a thread of its own; their handlers post
+  the change to the dispatcher of the UI thread, which reads the setting again and raises
+  `accessibility_settings_changed` only when it changed. The message window of the platform has
+  nothing for them.
+- **Motion and contrast.** `AnimationsEnabled` is read for each animation as before, and
+  `SPI_SETCLIENTAREAANIMATION` now raises `accessibility_settings_changed`. High contrast is the
+  contrast theme reading of #560, reported by `contrast()` as forced colors.
+- **Cost.** Nothing at start-up: with text scaling on, the factor is read when the first window
+  is made (one `UISettings` activation, which also registers the events); the scroll bar setting
+  is read when the first scroll bar is attached. An application without text scaling and without
+  scroll bars reads neither and registers no event.
+- **Registration.** The text size and the scroll bar setting are the
+  `IPlatformAccessibilitySettings` of `Win32PlatformSettings`, which
+  `ferroui_win32::register_accessibility_settings` registers once the platform is set up;
+  `with_accessibility_settings()` of the builder extension of `ferroui-desktop` (in the `ferroui`
+  prelude) calls it, `with_text_scaling()` includes that call, and nothing else names the
+  accessibility settings or the `UISettings` events, so an application that makes neither call
+  links none of it and reports the default values.
+  Motion and the contrast theme are reported either way.
+
+macOS (#1832). macOS has no system text size for applications (no Dynamic Type) and no bold
+text setting, so the text scale factor stays 1. Motion and transparency stay members of the
+platform settings (`NativePlatformSettings`); the contrast and the scroller style are the
+`IPlatformAccessibilitySettings` of `MacAccessibilitySettings` (`mac_os_accessibility_settings.rs`),
+over the platform settings, whose members it forwards:
+
+| Setting | macOS | FerroUI |
+|---|---|---|
+| Reduce motion | `accessibilityDisplayShouldReduceMotion` (`IFrnAccessibilitySettings`) | `animations_enabled` `false` |
+| Reduce transparency | `accessibilityDisplayShouldReduceTransparency` (`IFrnAccessibilitySettings`) | `transparency_enabled` `false` |
+| Increase contrast | `NSWorkspace.accessibilityDisplayShouldIncreaseContrast` | `contrast` `More`; the colour values keep the high contrast preference and system colours of #560 |
+| A high contrast appearance of the application | `NSAppearanceNameAccessibilityHighContrast*` | `contrast` `ForcedColors` |
+| Show scroll bars | `NSScroller.preferredScrollerStyle`: overlay or legacy | `auto_hide_scroll_bars` `true` for overlay, `false` for legacy |
+
+The first four change with `NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification`, which
+the native accessibility observer of the platform settings follows, so each raises
+`accessibility_settings_changed` (and `color_values_changed` when the colours change). The
+scroller style changes with `NSPreferredScrollerStyleDidChangeNotification`, which macOS also posts
+when "Automatically based on mouse or trackpad" switches with the devices connected:
+`MacAccessibilitySettings` observes it and raises its own `accessibility_settings_changed`.
+
+The contrast and the scroller style are read from AppKit through the Objective-C runtime, so the
+native library, which every application links whole, carries nothing for them.
+`ferroui_native::register_accessibility_settings` registers the service once the platform is set
+up; `with_accessibility_settings()` of the builder extension of `ferroui-desktop` (in the
+`ferroui` prelude) calls it, and `with_text_scaling()` includes that call. Nothing else names it,
+so an application that makes neither call links none of it and reports the default values (forced colours from a high contrast appearance still reach the
+theme through the colour values).
+
+iOS (#1831). `PlatformSettings` of `ferroui-ios` reads the preferred content size category of the
+application and scales text on the curve of the iOS text styles: the sizes of caption 2, caption 1,
+footnote, subheadline, callout, body, title 3, title 2, title 1 and large title at the default
+category (11 to 34 points) and at the user's (`UIFontMetrics.scaledValue(for:compatibleWith:)`),
+joined by straight lines, so FerroUI's 14-pixel body text scales between footnote and
+subheadline and large text as the titles do. `text_scale_factor` (of `get_accessibility_values`)
+is the scale of the body style.
+At the default category (`Large`) no curve is made and text keeps its size. The curve is read
+when first asked for and again on `UIContentSizeCategory.didChangeNotification`, which raises
+`accessibility_settings_changed` when it changed. Bold text (`isBoldTextEnabled`, its notification
+raises `accessibility_settings_changed` when it changed), reduce motion (`animations_enabled`), reduce transparency
+(`transparency_enabled`) and increase contrast (the contrast `More`; iOS has no forced colours) are
+read from UIAccessibility when asked; their notifications raise `accessibility_settings_changed`.
+`use_ios()` turns text scaling on (`AppBuilder::with_controls_text_scaling`), so every iOS application
+follows Dynamic Type and Bold Text.
+
+Android (#1830). `AndroidPlatformSettings` reads the font scale and the font weight adjustment of
+the configuration, the high contrast text and whether animators play, at start and again when the
+configuration changes (the existing receiver) or the high contrast text or the animator duration
+scale changes (a `HighContrastTextStateChangeListener` from API 36, content observers of the
+settings below and for the animator scale). The values of `get_accessibility_values` and the
+members:
+
+| Value or member | Android |
+|---|---|
+| `text_scale_factor` | `Configuration.fontScale` (0.85 to 2 in the system settings) |
+| `text_scale(size)` | below API 34 the size times the font scale; from API 34 `TypedValue.applyDimension(COMPLEX_UNIT_SP, size, metrics) / density`, the non-linear curve, one JNI call per size, kept until the font scale changes (at most 256 sizes) |
+| `bold_text_enabled` | `Configuration.fontWeightAdjustment` positive (API 31) |
+| `contrast` | `More` while the high contrast text is on (`AccessibilityManager.isHighContrastTextEnabled` from API 36, the secure setting below); Android has no forced colours |
+| `animations_enabled` | `ValueAnimator.areAnimatorsEnabled()`: false with "remove animations" (an animator duration scale of 0) |
+
+A font scale, weight, contrast or animator change raises `accessibility_settings_changed`. `use_android()` turns text scaling on
+(`AppBuilder::with_controls_text_scaling`), so every Android application follows the font scale and the
+font weight adjustment. Tests: `android_platform_settings.rs` (the linear and the non-linear
+curve, the cache and its bound, the events).
 
 ### 3.4 Haptic and sound feedback (#1834)
 
@@ -151,6 +451,79 @@ that sets `IsEnabled`. The initialisation states that `perform_feedback`, which 
 rule 10); until then that path is upstream's and names nothing of `HapticFeedback`, so a window
 application without such controls links none of it. The long press a hold adds to an element
 without a feedback type of its own plays once `HapticFeedback` is in use.
+#### Haptics in the browser (#1838)
+
+The browser top level answers `IPlatformFeedback` with `BrowserPlatformFeedback`
+(`src/Browser/FerroUI.Browser/browser_platform_feedback.rs`, `webapp/modules/ferroui/feedback.ts`),
+made when a control plays a feedback; it keeps nothing.
+
+- **Moments.** Only the strong moments vibrate, each with one short pattern: `LongPress` (the
+  hold) 25 ms, `Confirm` 15 ms, `Reject` 20, 60 and 20 ms, `ThresholdReached` 12 ms, for a haptic
+  or automatic feedback type. Clicks, toggles, selection ticks, alignment and text handle moves
+  vibrate never: they repeat while a finger moves, and a vibration motor is too coarse for them.
+- **Support.** `navigator.vibrate`, feature-detected: Chromium on Android vibrates; Safari has no
+  `vibrate` and desktop Firefox removed it, so the feedback performs nothing and answers `false`.
+  The browser accepts a vibration only after the user has interacted with the page; where the
+  page tells (`navigator.userActivation.hasBeenActive`), nothing is asked before.
+- **Option.** `HapticFeedback.IsEnabled="False"` turns it off as on every platform.
+- **Feature.** `BrowserPlatformFeedback`, its helper and the feature arm of the top level are the
+  `haptics` feature of `ferroui-browser`, off by default: an application turns it on through
+  `ferroui/haptics`. Without it the controls play no haptic feedback in the browser.
+
+macOS (#1837). The top level of the macOS backend answers `IPlatformFeedback` with
+`MacPlatformFeedback` (`src/FerroUI.Native/mac_os_platform_feedback.rs`), made at the first
+request, which plays the patterns of the default performer of `NSHapticFeedbackManager` through
+the optional native interface `IFrnHapticFeedback` of the top level (`TopLevelImpl.mm`, patch
+`0011`): `SelectionChanged` and `Alignment` play `alignment`, `LevelChanged` plays `levelChange`,
+at the default performance time. macOS has no click sound, and the kinds of a phone (`Click`,
+`LongPress`, `ToggleOn`, `ToggleOff`, `Confirm`, `Reject`, `ThresholdReached`,
+`TextHandleMove`) perform nothing and answer `false`. The system plays a pattern only on a Force
+Touch trackpad that the user is touching. All of it, the Rust part (`MacPlatformFeedback` and the
+feature arm of the top level) and the Objective-C part (`FRN_HAPTICS`: `IFrnHapticFeedback` and
+`PerformHapticFeedback` of the top level), is the `haptics` feature of `ferroui-native`, off by
+default: an application turns it on through `ferroui-desktop/haptics` (or `ferroui/haptics`).
+Without it the controls of a macOS application play no haptic feedback.
+
+iOS (#1837). `IosPlatformFeedback` keeps one UIKit generator per kind, created the first time the
+kind plays (nothing at start-up), from the view on iOS 17.5 and later
+(`feedbackGeneratorForView:`) and from the application before:
+
+| Kind | Generator |
+|---|---|
+| `SelectionChanged`, `LevelChanged`, `TextHandleMove` | `UISelectionFeedbackGenerator.selectionChanged` |
+| `Click`, `ToggleOn`, `ToggleOff` | `UIImpactFeedbackGenerator` light |
+| `LongPress` (`Hold`), `ThresholdReached` | `UIImpactFeedbackGenerator` medium |
+| `Alignment` | `UIImpactFeedbackGenerator` rigid |
+| `Confirm`, `Reject` | `UINotificationFeedbackGenerator` success, error |
+
+`touchesBegan:withEvent:` of the view calls `prepare()` on the generators that exist, so the
+feedback of the interaction that begins plays without the start-up latency of the Taptic Engine.
+The sound of a click (`FeedbackType` `Sound` or `Auto`) stays the system click sound. The user's
+System Haptics setting is honoured by UIKit; the simulator plays no haptics.
+Android (#1836). `AndroidPlatformFeedback` maps each kind to the `HapticFeedbackConstants` constant
+that fits it on the API level of the device and performs it with one
+`View.performHapticFeedback(int)` call on the view of the top level (no `VIBRATE` permission; the
+platform plays nothing where the user turned touch feedback off). The constants added in API 30
+(`CONFIRM`, `REJECT`) and API 34 (`TOGGLE_ON`, `TOGGLE_OFF`, `GESTURE_THRESHOLD_ACTIVATE`,
+`SEGMENT_TICK`, `SEGMENT_FREQUENT_TICK`) fall back to an older one that feels alike:
+
+| Kind | API 34 and later | API 30 to 33 | API 26 to 29 |
+|---|---|---|---|
+| `Click` | `CONTEXT_CLICK` | `CONTEXT_CLICK` | `CONTEXT_CLICK` |
+| `LongPress` | `LONG_PRESS` | `LONG_PRESS` | `LONG_PRESS` |
+| `SelectionChanged` | `SEGMENT_FREQUENT_TICK` | `CLOCK_TICK` | `CLOCK_TICK` |
+| `ToggleOn` | `TOGGLE_ON` | `CONTEXT_CLICK` | `CONTEXT_CLICK` |
+| `ToggleOff` | `TOGGLE_OFF` | `CLOCK_TICK` | `CLOCK_TICK` |
+| `Confirm` | `CONFIRM` | `CONFIRM` | `VIRTUAL_KEY` |
+| `Reject` | `REJECT` | `REJECT` | `LONG_PRESS` |
+| `ThresholdReached` | `GESTURE_THRESHOLD_ACTIVATE` | `LONG_PRESS` | `LONG_PRESS` |
+| `Alignment`, `LevelChanged` | `SEGMENT_TICK` | `CONTEXT_CLICK` | `CONTEXT_CLICK` |
+| `TextHandleMove` | `TEXT_HANDLE_MOVE` | `TEXT_HANDLE_MOVE` | `TEXT_HANDLE_MOVE` from 27, none on 26 |
+
+The sound of a click (`FeedbackType` `Auto` or `Sound`) is `View.playSoundEffect(SoundEffectConstants.CLICK)`,
+which follows the touch sounds setting as the buttons of the platform do; the other kinds have no
+sound. The answer of `perform` is the answer of `performHapticFeedback`. Tests: the mapping table
+for every kind and API level in `android_platform_feedback.rs`.
 
 ### 3.5 Platform scrolling physics and overscroll (#1839)
 
@@ -176,6 +549,124 @@ Sharing a link, text, an image or a file is a platform service everywhere: users
 1. #1847 Share on Android and iOS: Sharesheet and UIActivityViewController
 1. #1848 Share on Windows, macOS and the browser: ShowShareUIForWindow, NSSharingServicePicker, navigator.share
 
+#### Share core (#1846)
+
+`DataTransferManager::for_top_level(top_level)` is the manager of a top level, created on first use and kept on the top level. `show_share_ui(ShareUIOptions)` raises `DataRequested`, whose handlers fill the `DataPackage` of the `DataRequest` (title, description, text, web and application links, a bitmap, storage items of the storage API, values of any clipboard format) or fail it with `fail_with_display_text`; a handler that needs time takes a `DataRequestDeferral`. The package then goes to `IShareImpl::show_share_ui`, an optional feature of the platform implementation of the top level, with the options (the anchor in device-independent pixels of the top level, `ShareUIOptions::selection_rect`, from `DataTransferManager::selection_rect_of(element)`, and the theme). The result is a future: shared (with the target where the platform tells), cancelled, or an error (`NotSupported`, `NoData`, `Failed`, `Platform`).
+
+- Without a deferral the platform is asked within the call to `show_share_ui`, inside the user's gesture; the browser part (#1848) relies on it, and a deferral there loses the gesture.
+- `DataPackage` keeps its values in a `DataTransferItem` under the clipboard's formats, so the platform parts reuse the clipboard conversions, and `to_data_transfer` puts the same package on the clipboard. `encoded_bitmap` reads and encodes the bitmap once (PNG) for the platforms that share an image as bytes or a file.
+- Nothing runs at start-up: the manager is created by `for_top_level`, the platform feature is looked up when the share UI is asked for, and `DataRequested` is not raised where there is no share UI. `DataTransferManager` is in the default XML namespace.
+- Differences from WinUI: docs/porting/DEVIATIONS.md, section Input (#1846).
+- Linking: each platform part is the `share` feature of its backend crate. A feature arm of the top
+  level that makes the share UI names all of its code, so without the feature an application links
+  none of it, and `is_supported` is `false`. On by default on Android and iOS, as users of a phone
+  expect the share sheet; opt-in on the desktop and in the browser (`ferroui-desktop/share`,
+  `ferroui-browser/share`), as the native text menu of the desktop, so that hello world does not
+  grow (docs/binary-size.md, section 10, rule 10).
+
+#### Share in the browser (#1848)
+
+The browser top level answers `IShareImpl` with `BrowserShare`
+(`src/Browser/FerroUI.Browser/browser_share.rs`, `webapp/modules/ferroui/share.ts`), made when
+the application shares; it keeps nothing.
+
+- **Data.** `navigator.share` gets the package's title, its text (or else its description), its
+  web link (or else its application link, or else the web link of its content source) and as
+  files its bitmap (encoded as PNG, `image.png`) and its storage items that are files of the page
+  (read with `getFile` first). Files the browser cannot share (`navigator.canShare({ files })`)
+  are left out; a share left with nothing fails.
+- **Gesture.** The browser shares only in a secure context and within the transient activation
+  of a user gesture. `DataTransferManager::show_share_ui` asks the platform within its call, so a
+  share started in a click or key handler is asked within that event; the activation is read
+  through the element bridge (`BrowserElementBridge::has_user_activation`: the page's
+  `navigator.userActivation`, or the pointer or key event being dispatched where the page cannot
+  tell). Without it the browser is not asked and the share fails with `ShareError::Platform`; a
+  `DataRequestDeferral` loses the gesture.
+- **Result.** A fulfilled promise is `Shared` (the browser does not tell the target), an
+  `AbortError` (the user closed the sheet) `Cancelled`, anything else `ShareError::Platform`.
+- **Support.** `is_supported` is `navigator.share` in a secure context: Chrome and Edge on
+  Android, Windows and ChromeOS, Safari on iOS, iPadOS and macOS; not desktop Firefox.
+- **Linking.** The Rust part is the `share` feature of `ferroui-browser` (or `ferroui/share`), off
+  by default, so a module that does not share carries none of it; without it `is_supported` is
+  `false`. The script helper stays in `ferroui.js`.
+
+#### Share on Windows and Linux (#1848)
+
+- **Windows.** Each window answers `IShareImpl` (`win32_share.rs`), made when it is asked for:
+  `IDataTransferManagerInterop::GetForWindow` and `ShowShareUIForWindow`. The package is turned into
+  values of the Windows Runtime on the UI thread first (title, description, application name, text,
+  web and application links, the bitmap as a PNG stream, files as `StorageFile`), so `DataRequested`,
+  on whatever thread the system raises it, only fills the system's package. A title is always given,
+  since the share UI of Windows shows nothing without one. `ShareCompleted` resolves to shared with
+  the target's application user model ID; `ShareCanceled` (Windows 10 version 2004 and later), or
+  before it the destruction of the package, to cancelled. The desktop interop takes no anchor and no
+  theme, so `ShareUIOptions` is not used; folders are not shared. `is_supported` is `true` where
+  `DataTransferManager` and its interop interface are present. It is the `share` feature of
+  `ferroui-win32`, off by default; an application that shares turns it on through
+  `ferroui-desktop/share`.
+- **Linux.** There is no share portal: the X11 and Wayland top levels have no `IShareImpl`, so
+  `DataTransferManager::is_supported` is `false` and `show_share_ui` fails with `NotSupported`
+  without raising `DataRequested`. An application offers its own targets there (the Email portal is
+  reached through the launcher).
+
+#### macOS (#1848)
+
+The top level of the macOS backend answers `IShareImpl` with `MacShare`
+(`src/FerroUI.Native/mac_os_share.rs`), made at the first share. It shows the sharing service
+picker (`NSSharingServicePicker`, `showRelativeToRect:ofView:preferredEdge:`) at
+`ShareUIOptions::selection_rect`, or at the top of the view without one, through the optional
+native interface `IFrnSharePicker` of the top level (`FrnSharePicker.mm`, patch `0017`). The items
+are the text of the package as a string, its web and application links as URLs, its storage items
+of the local file system as file URLs and its bitmap as an image (`encoded_bitmap`, PNG); a package
+with none of them fails with `NoData`. The title of the package is the subject of the services
+that take one (mail). The share resolves `Shared` with the title of the service when the user
+chooses one (the end of the share for the framework, as not every service reports when it is
+done), `Cancelled` when the picker closes without one; a new share cancels an open one. The picker
+follows the appearance of the window; the theme of the options is not used. All of it, the Rust part
+and the Objective-C part (`FRN_SHARE`: the picker class, the interface of the top level and its
+methods), is the `share` feature of `ferroui-native`, off by default: an application that shares
+turns it on through `ferroui-desktop/share` (or `ferroui/share`).
+
+#### iOS (#1847)
+
+`IosShare` (`ferroui-ios`, `ios_share.rs`) is created the first time the share UI is asked for. It
+shows a `UIActivityViewController` with the activity items of the package: the text (a string), the
+web link and the application link (URLs), the bitmap as a `UIImage` of `encoded_bitmap` (so the
+targets get a picture, with no temporary file), and the storage items as their URLs (the files and
+folders of the iOS storage provider, or their `file:` paths). The sheet is presented from the top of
+the presented controllers of the view's window; on the iPad it is a popover whose source rectangle
+is `ShareUIOptions::selection_rect`, or the middle of the view without one. `ShareUITheme` sets
+the controller's interface style. `completionWithItemsHandler` resolves the share: `Shared` with
+the activity type as the target, `Cancelled`, or `ShareError::Platform` with the error's
+description; a sheet released without calling it is a cancellation. A package without any of these
+items is `NoData`. The `share` feature of `ferroui-ios` (on by default) compiles it. Tests: the
+items of a package and the result mapping.
+
+#### Android (#1847)
+
+`AndroidShare`, created by the top level of an activity on first use, shows the Sharesheet:
+`ACTION_SEND` (one stream or none) or `ACTION_SEND_MULTIPLE` through `Intent.createChooser`
+(`org.ferroui.android.FerroShare`).
+
+| DataPackage | Intent |
+|---|---|
+| text, web link, application link | `EXTRA_TEXT`, one per line (a link the text holds is not repeated) |
+| `Properties.Title` | `EXTRA_SUBJECT` and `EXTRA_TITLE` (the title of the preview) |
+| bitmap | a PNG file in the share folder of the cache, as a content URI of `FerroShareProvider` |
+| storage items | `file:` items copied to the share folder and handed over as content URIs; `content:` items as they are; folders left out |
+
+Streams get `FLAG_GRANT_READ_URI_PERMISSION` and a `ClipData` with their URIs, which gives the
+Sharesheet its preview. The type is the type of the streams (`text/plain` for text only, the
+common major type, else `*/*`). The chooser reports the chosen target through its
+`IntentSender` (`ShareResult::Shared` with `package/activity`); when the chooser closes without
+one, the share is `Cancelled`. A new share cancels the running one and removes the files of the
+earlier shares; the files of the last share stay until the next one, since a target may read them
+after the Sharesheet closed. `FerroShareProvider` (read only, not exported, files directly in the
+share folder only) is declared by the manifest of `scripts/android/apk.sh`; an application with
+its own manifest declares it the same way. The theme of `ShareUIOptions` is not applied: the
+Sharesheet follows the system. The `share` feature of `ferroui-android` (on by default) compiles
+the Rust part. Tests: `android_share.rs`.
+
 ### 3.7 Native pickers and dropdowns on mobile (#1851)
 
 On a phone users expect the system date and time pickers, the system color picker with their saved colors, and the system menu or wheel for a dropdown. These are the platform's own dialogs and menus, each a separate surface, so FerroUI keeps drawing everything else. The pickers are also correctly localized and accessible by construction.
@@ -187,6 +678,144 @@ On a phone users expect the system date and time pickers, the system color picke
 1. #1853 Android: DatePickerDialog, TimePickerDialog and PopupMenu for ComboBox
 1. #1854 iOS: UIDatePicker, UIColorPickerViewController, UIFontPickerViewController and pop-up menus
 1. #1855 macOS color and font panels, and the browser's input pickers
+
+#### The core (#1852)
+
+- **Contract.** `IPlatformPickerImpl` (`ferroui_base::platform`), an optional feature of the
+  platform implementation of a top level: `is_supported(kind)` and `is_default(kind)` for the kinds
+  of `PlatformPickerKind` (`Date`, `Time`, `Color`, `Font`, `Item`), then `pick_date`,
+  `pick_time`, `pick_color`, `pick_font` and `pick_item`, `dismiss` and `is_open`. A request
+  carries the anchor (the control, in device-independent pixels of the top level), the current
+  value and its constraints: the date range, the first day of the week, the calendar identifier
+  and the culture (`DatePickRequest`); the 12- or 24-hour clock and the minute increment
+  (`TimePickRequest`); whether alpha can change (`ColorPickRequest`); the family and size
+  (`FontPickRequest`); the items with their enabled state, the selected index and a title
+  (`ItemPickRequest`). A `pick_*` returns whether the picker is shown; `false` drops the request
+  and the control opens its drawn flyout. The `completed` of a shown picker runs once, on the UI
+  thread, with the value or `None` when dismissed.
+- **Choice.** `PlatformPicker.UseSystemPicker` (`Option<bool>`, attached, inherited). `None`, the
+  default, lets the platform decide through `is_default`: Android and iOS say `true`, macOS says
+  `false` for its color and font panels. `PlatformPicker::get_system_picker(element, kind)` gives
+  an application the pickers for its own use, as the font picker, which no control uses.
+- **Controls.** `DatePicker` and `TimePicker` (the flyout button), `CalendarDatePicker` (the
+  drop-down button and Alt+Down), `ComboBox` when not editable (click, F4, Alt+Up or Down, Enter
+  and Space), a `DropDownButton` or `SplitButton` whose `MenuFlyout` holds radio items of one group
+  (the picked item is checked and clicked), and a `ColorView` in the `Flyout` of a
+  `DropDownButton` or `SplitButton` or the flyout of a `ColorPicker`. The check sits in
+  `DropDownButton::open_flyout` and `SplitButton::open_flyout`, so plain `Button`, `Flyout`,
+  `MenuFlyout` (used by `TextBox` spell-check context menus), and applications without drop-down
+  or split buttons link no picker code; a drawn picker class makes itself known with
+  `PlatformPicker::register_flyout_content` from its class initialisation.
+- **Stays drawn.** A `DatePicker` that hides the day, month or year; a `TimePicker` with seconds;
+  a `CalendarDatePicker` with blackout dates; an editable `ComboBox` or one whose items only a
+  template can present; a `MenuFlyout` with other items; and any control with
+  `UseSystemPicker="False"`. Setting `IsDropDownOpen` in code opens the drawn popup.
+- **Events.** `ComboBox.DropDownOpened` and `DropDownClosed`, and `CalendarDatePicker.CalendarOpened`
+  and `CalendarClosed`, are raised for the picker of the platform as for the drawn popup.
+- **Linking.** Each platform part is the `system-pickers` feature of its backend crate. A feature
+  arm of the top level that makes the pickers names all of their code, so without the feature an
+  application links none of it, and the controls show their drawn flyouts. On by default on
+  Android and iOS, where the system pickers are the default; opt-in on macOS (where the panels are
+  an option anyway) and in the browser (`ferroui-desktop/system-pickers`,
+  `ferroui-browser/system-pickers`), as the native text menu of the desktop, so that hello world
+  does not grow (docs/binary-size.md, section 10, rule 10).
+- **Tests.** `src/FerroUI.Controls/platform_picker_tests.rs`, against a fake platform.
+
+#### The browser's input pickers (#1855)
+
+The browser top level answers `IPlatformPickerImpl` with `BrowserPlatformPicker`
+(`src/Browser/FerroUI.Browser/browser_platform_picker.rs`, `webapp/modules/ferroui/pickers.ts`),
+made when a control first asks for a picker.
+
+- **Elements.** A date, a time and a color are picked with the picker of an
+  `<input type=date|time|color>`, an item with a `<select>`: on a phone the system's own picker
+  (the wheels of iOS, the dialogs of Android), on a desktop the browser's. The element is an
+  element of the element bridge held over the anchor of the request
+  (`BrowserElementBridge::acquire_at`, added to the bridge for features that know a rectangle
+  rather than a control, with `BrowserElement::move_to`).
+- **Values.** The date as `yyyy-mm-dd` with `min` and `max` from the date range; the time as
+  `hh:mm` with `step` from the minute increment (the 12- or 24-hour display is the browser's);
+  the color as `#rrggbb`, the alpha of the request kept; the enabled items as the options of the
+  `<select>` (their index as the value, the title as its `aria-label`), the selected one chosen.
+- **Gesture.** `showPicker()` runs within the pointer or key event that opened the control; where
+  the browser has no `showPicker()` for the element (or the event gave no activation) the element
+  is armed and the picker opens with the next press over the control.
+- **End.** The `change` of the element completes the request with its value; a press elsewhere in
+  the view, `dismiss`, a newer picker or a `cancel` of the element complete it with `None`. A
+  picker closed without a change ends with the next press in the view.
+- **Default.** `is_default` is `true` where the primary pointer is coarse (`(pointer: coarse)`, a
+  phone or a tablet), asked once, and `false` on desktops; `PlatformPicker.UseSystemPicker`
+  chooses otherwise. There is no font picker in a browser (`is_supported(Font)` is `false`).
+- **Linking.** The Rust part is the `system-pickers` feature of `ferroui-browser` (or
+  `ferroui/system-pickers`), off by default, so a module without it carries none of the pickers
+  and the controls show their drawn flyouts. The script helper stays in `ferroui.js`.
+
+#### macOS (#1855)
+
+The top level of the macOS backend answers `IPlatformPickerImpl` with `MacPlatformPickers`
+(`src/FerroUI.Native/mac_os_platform_pickers.rs`), made at the first request, for `Color` and
+`Font` only, and `is_default` is `false` for both: the macOS theme draws pickers that look like
+the system's, so a control opens the shared `NSColorPanel` only with
+`PlatformPicker.UseSystemPicker="True"`, and an application opens the font panel with
+`PlatformPicker::get_system_picker(element, PlatformPickerKind::Font)`. Through the optional
+native interface `IFrnPickerPanels` of the top level (`FrnPickerPanels.mm`, patch `0015`):
+
+- **Color.** The panel shows the color of the request (sRGB) and its alpha slider when alpha can
+  change; it reports continuous changes to its target. When the user closes it, `completed` gets
+  the last color, or `None` when nothing was changed.
+- **Font.** The font manager selects the family and size of the request (the system font when the
+  family is unknown, the system size when none is given) and opens the font panel, which sends
+  `changeFont:` to the target of the font manager. When the user closes it, `completed` gets the
+  family and the size of the last font (points are device-independent pixels on macOS), or `None`.
+- **One at a time.** The panels belong to the application: a picker that opens a panel dismisses
+  the one before (it gets its last value), and `dismiss` closes the panel and completes with
+  `None`. The panels position themselves; the anchor is not used.
+- **Linking.** All of it, the Rust part and the Objective-C part (`FRN_SYSTEM_PICKERS`: the panels
+  class, the interface of the top level and its methods), is the `system-pickers` feature of
+  `ferroui-native`, off by default: an application that uses the panels turns it on through
+  `ferroui-desktop/system-pickers` (or `ferroui/system-pickers`). Without it the top level has no
+  pickers and `get_system_picker` gives `None`.
+
+#### iOS (#1854)
+
+`IosPlatformPicker` (`ferroui-ios`, `ios_platform_picker.rs`) is created the first time a control
+asks the top level for its pickers, and is the default for every kind:
+
+| Kind | Picker | Presentation | Result |
+|---|---|---|---|
+| `Date` | `UIDatePicker`, `.date`, `.inline` | popover at the control, also on the iPhone | a tap on a day picks it and closes |
+| `Time` | `UIDatePicker`, `.time`, `.wheels` | popover, also on the iPhone | the time shown when it closes |
+| `Color` | `UIColorPickerViewController` (`supportsAlpha` from the request) | popover on the iPad, sheet on the iPhone | the color shown when it closes |
+| `Font` | `UIFontPickerViewController` | popover on the iPad, sheet on the iPhone | a tap on a family picks it (with the requested size) |
+| `Item` | `UIPickerView` wheel | popover, also on the iPhone | the item shown when it closes |
+
+The pickers are presented from the top of the presented controllers of the view's window, with
+the control's rectangle as the popover's source rectangle. The date picker works in GMT with the
+`NSCalendar` of the request's calendar identifier and first day of the week and the locale of its
+culture, and honours the range; the time wheels use the locale with the requested hour cycle
+(`@hours=h23` or `h12`) and the largest minute interval not above the increment that divides an
+hour. A picker closed without a change reports `None`. An item that cannot be picked sends the wheel
+back to the last one that could. UIKit has no public way to show a pop-up `UIMenu` except from a
+tap on its own button, so lists use the wheel; the request's title is not shown. The
+`system-pickers` feature of `ferroui-ios` (on by default) compiles it. Tests: the conversions
+(dates, times, colors, intervals, calendars, locales, rows) in `ios_platform_picker.rs`.
+
+#### Android (#1853)
+
+`AndroidPlatformPickers`, created by the top level on first use, shows the pickers of the system
+through `org.ferroui.android.FerroPickers`:
+
+| Kind | Android | Notes |
+|---|---|---|
+| `Date` | `DatePickerDialog` | the range with `DatePicker.setMinDate` and `setMaxDate` (an empty range shows its minimum), a date outside it opens at the nearest end, the first day of the week of the request; only `GregorianCalendar` (other calendars keep the drawn flyout) |
+| `Time` | `TimePickerDialog` | the 12- or 24-hour clock of the control; the dialog shows every minute, so a picked time snaps down to `MinuteIncrement` |
+| `Item` | `ListPopupWindow` | anchored to a transparent view placed over the control inside the FerroUI view (a `FrameLayout`), as wide as the control, scrolled to the selected item, disabled items not pickable, long lists scroll |
+| `Color`, `Font` | none | the drawn pickers |
+
+The dialogs and the list follow the theme variant of the frame (`set_frame_theme_variant`), else
+the night mode of the system. A new picker closes the open one as dismissed; the result of an
+earlier picker is never read. The `system-pickers` feature of `ferroui-android` (on by default)
+compiles the Rust part. Tests: `android_platform_pickers.rs`.
 
 ### 3.8 Native context menus, menu bar, keyboard shortcuts and pointer (#1856)
 
@@ -354,6 +983,434 @@ When the app is not in front, the only way to reach the user is the platform's n
 1. #1866 Notifications core: AppNotificationManager, AppNotificationBuilder and activation
 1. #1867 Notifications on Android and iOS
 1. #1868 Notifications on Windows, macOS, Linux and the browser
+
+The core (#1866) extends the system notifications of `ferroui_base::platform::notifications`
+(#1276): there is one `AppNotificationManager`, `AppNotificationBuilder` and `AppNotification`, and
+the platforms implement its contract, `IAppNotificationManagerImpl`, registered by their
+`use_platform_app_notifications()`. The stack adds to them:
+
+- **The content.** An inline image (`set_inline_image`), the priority (`AppNotificationPriority`),
+  the expiration, the expiry on reboot and the suppressed display of `AppNotification`, and the
+  invoke URI, icon, tool tip and style (`AppNotificationButtonStyle`) of `AppNotificationButton`;
+  the toast XML (`payload`) writes them. The images have alternate texts
+  (`set_app_logo_override_with_alternate_text`, `set_hero_image_with_alternate_text`,
+  `set_inline_image_with_alternate_text`, the overloads of the Windows App SDK that take one),
+  which the XML writes as `alt`; the XML leaves out the control characters XML does not allow.
+  `add_encoded_arguments` takes the arguments in the encoded form (`key=value;key=value`), as
+  markup gives them.
+- **The manager.** `setting()` (`AppNotificationSetting`, with `NotDetermined` for a platform that
+  has not asked yet), `request_permission()` (a future of `bool`; `register` asks too, as before),
+  `unregister_all()`, and the activation that started the application: `register` takes it from the
+  platform (`IAppNotificationManagerImpl::take_launch_activation`), raises `notification_invoked`
+  with it and keeps it in `launch_activated_event_args`. Subscribe before `register`.
+  `register_with(display_name, icon_uri)` is the `Register(String, Uri)` of the Windows App SDK:
+  an application without an identity of its own on the platform (an unpackaged Windows
+  application) calls it in place of `register`, and the platform registers it with the name and
+  the icon. The other platforms take the name and icon from the bundle, package or manifest, and
+  do what `register` does: `Ok(())`, or `NotSupported` where notifications are not supported.
+- **The contract.** `IAppNotificationManagerImpl` gains `setting`, `request_permission`,
+  `register_with`, `unregister_all` and `take_launch_activation`, each with a default, so a
+  platform implements what it has.
+
+The manager and the builder are code-only, as in the Windows App SDK. Markup shows a system
+notification with `ShowAppNotificationAction` of the behaviors library, next to the actions of the
+in-app notifications; it builds the notification with `AppNotificationBuilder` and shows it through
+`AppNotificationManager`, and `AppNotificationScenario` and `AppNotificationButtonStyle` are in the
+default XML namespace (registered by the behaviors library, so an application without it links none
+of their markup):
+
+```xml
+<Button Content="Remind me">
+  <Interaction.Behaviors>
+    <EventTriggerBehavior EventName="Click">
+      <ShowAppNotificationAction Title="Meeting at 10:00" Text="Room 4, second floor"
+                                 Arguments="meeting=42" Tag="meeting-42" Scenario="Reminder">
+        <AppNotificationButtonDefinition Content="Open" Arguments="action=open" />
+        <AppNotificationButtonDefinition Content="Dismiss" Arguments="action=dismiss"
+                                         ButtonStyle="Critical" />
+      </ShowAppNotificationAction>
+    </EventTriggerBehavior>
+  </Interaction.Behaviors>
+</Button>
+```
+
+#### Android (#1867)
+
+`AndroidAppNotificationManager` of `ferroui-android` is the service of #1276, registered only by
+`use_platform_app_notifications()`; the stack extends it (`org.ferroui.android.NotificationHelper`):
+
+- **Channels.** `register` creates three channels: the default one
+  (`org.ferroui.android.notifications`) and the silent one
+  (`org.ferroui.android.notifications.silent`, low importance: a muted notification and one whose
+  display is suppressed) of #1276, whose IDs keep the settings of the users, and the important one
+  (`org.ferroui.android.notifications.important`, high importance: the `High` priority and the
+  `Reminder`, `Alarm`, `IncomingCall` and `Urgent` scenarios, which also set the category
+  `reminder`, `alarm`, `call` or `msg`). Each channel is named after the application (its label),
+  as the channels of #1276 are. `unregister_all` removes the notifications and deletes the
+  channels.
+- **Content.** The first text is the title, the other texts and the status of the progress bar the
+  body (big text style); the attribution text is the sub text; the time stamp is shown; the
+  expiration is `setTimeoutAfter` (an Android notification is always removed on reboot); the
+  progress bar is the progress of the notification. A logo and a hero image (else the inline
+  image) of a `file:` or `content:` URI are the large icon and the big picture. The small icon is a
+  drawable named `ferroui_notification` when the application has one, else the application icon.
+  A notification with a scenario or inputs stays when it is tapped; another is removed (auto
+  cancel).
+- **Buttons.** Each button is an action, and the system shows the first three; a button with an
+  `input_id` sends the text box of that ID as a `RemoteInput` reply, and a button with an invoke
+  URI opens the URI (`ACTION_VIEW`) without activating the application. Text boxes that no button
+  sends, combo boxes, button styles, icons and tool tips, and sound events are not shown.
+- **Activation.** A notification and each button carry a `PendingIntent` to the launch activity
+  (`NEW_TASK`, `CLEAR_TOP`, `SINGLE_TOP`) with the encoded arguments. `FerroActivity` hands every
+  intent to `NotificationHelper.handleIntent`, next to `ShortcutHelper.received`: while the service
+  is registered, the activation raises `AppNotificationManager::raise_notification_invoked` on the
+  UI thread, with the text of the reply as the user input; the activation that started the
+  application waits for `take_launch_activation`, which `AppNotificationManager::register` reads.
+  An application that registers in its start-up (`Application.onCreate`, before its activity is
+  created) is given that activation as a click when the activity is created, and
+  `launch_activated_event_args` stays `None`. A button removes its notification.
+- **Tags.** A notification is posted with its group and tag as the tag of the system; one with a
+  tag has the ID 0, so it replaces the one with the same tag and group, and one without is
+  replaced by its ID. The removals by ID, tag, tag and group, or group look through the active
+  notifications, so they also reach the notifications of an earlier run, and return nothing.
+- **Permission.** `register` asks for `POST_NOTIFICATIONS` on API 33, as #1276 does. `show` fails
+  with `Disabled` while the application may not post and with `Failed` when the system refuses the
+  notification. `setting` is `Enabled` while the application may post, `NotDetermined` on API 33
+  before the permission was asked for, else `DisabledForApplication`; `request_permission` asks
+  for `POST_NOTIFICATIONS` through the activity on API 33, resolves with the answer, and resolves
+  at once below. The application declares the permission (the catalog's manifest in
+  `scripts/android/apk.sh` does).
+
+Tests: `android_app_notification_manager.rs` (the content, the channels and flags, the progress
+bar, the images, the removals, the settings, the activation with text boxes, the launch
+activation, the errors of `show`).
+
+#### iOS (#1867)
+
+`IosAppNotificationManager` of `ferroui-ios` (`app_notification_manager.rs`) is the service of
+#1276, registered only by `use_platform_app_notifications()`; the stack extends it. It drives
+`UNUserNotificationCenter`, whose classes it finds at run time (the UserNotifications framework is
+opened on first use; the crate does not link it).
+
+- **Show.** A request with no trigger. The title is the first text, the subtitle the attribution
+  text, the body the other texts and the status of the progress bar, and the thread identifier the
+  group. A notification with a tag has a request identifier of its tag and group, so a
+  notification with the same tag and group replaces it; one without a tag has an identifier of its
+  ID in the session of the process, as the IDs start again in every process. The sound is the
+  default one unless the notification is muted or its display is suppressed. On iOS 15 and later
+  the `Alarm`, `IncomingCall` and `Urgent` scenarios and the `High` priority are time sensitive
+  only when the application has the time-sensitive entitlement
+  (`com.apple.developer.usernotifications.time-sensitive`); without it the system ignores the
+  level. A suppressed display is passive.
+- **Images.** The hero image and the inline image of a `file:` URI, of at most 10 MB, are the
+  attachments, in that order. The framework moves an attached file into its own store, so it is
+  given a copy under a name of its own in the temporary directory of the application and the
+  application's file stays; a copy the framework does not take (an image it refuses, a request it
+  does not schedule) is removed. Other URIs are left out.
+- **Buttons.** Each set of actions is a category registered with the center the first time it is
+  used. Each button is an action that brings the application to the front, destructive for
+  `Critical`. A button whose `input_id` names a text box is a text input action (the placeholder of
+  the text box, else its title); when no button names a text box, the first button sends the first
+  one, as #1276 does. A button with an invoke URI opens the URI (`openURL:`) without activating the
+  application. The arguments of the notification and of its buttons, the IDs of the text boxes the
+  buttons send, the invoke URIs and the tag are in the user info.
+- **Activation.** One delegate of the center, kept by the module, presents the notifications while
+  the application is in front (banner, list, sound; a suppressed one in the list only). It turns a
+  response into `AppNotificationActivatedEventArgs` on the UI thread: the notification's arguments
+  for a tap, the button's for a button, and the typed text under the ID of the button's text box.
+  While the service is registered, the activation raises
+  `AppNotificationManager::raise_notification_invoked`; the one before the first `register` of the
+  process waits for `take_launch_activation`, which `AppNotificationManager::register` reads.
+- **Cold start.** `register` records in the user defaults that the application registered. From
+  then on `FerroAppDelegate` sets the center's delegate at the end of `didFinishLaunching`, after
+  the setup of the application, when the setup created the service: UIKit delivers the response
+  that launched the application to the delegate the center has then. The delegate belongs to the
+  module, not to the service, so it exists before `register`. An application that registers in its
+  setup is given that activation as a click, and `launch_activated_event_args` stays `None`. At
+  launch an application without the service reads a value of its thread, and one that never
+  registered reads the flag; neither opens the framework.
+- **Permission.** `register` sets the delegate and asks for alerts, sounds and badges, as #1276
+  does. `request_permission` asks the same and resolves with the answer. `setting` maps the last
+  authorization status the center reported (not determined; denied: `DisabledForApplication`;
+  authorized, provisional or ephemeral: `Enabled`) and asks for it again. `show` fails with
+  `NotSupported` for an application without a bundle, and never with `Disabled`: iOS reports a
+  refusal only asynchronously, to the completion handler of the request after `show` returned,
+  and `setting` and `request_permission` report it. `unregister_all` also clears the flag and the
+  categories.
+- **Removal.** By ID, and by tag and group, through the request identifiers. By tag alone or by
+  group, through the notifications the center shows, which it lists in the background, so they
+  also reach those of an earlier run. `remove_all` removes every delivered and pending
+  notification. The removals return nothing.
+- **Not shown.** Combo boxes, sound events, the time stamp, the expiration, the expiry on reboot,
+  and the icons, tool tips and `Success` style of the buttons.
+
+Tests: `app_notification_manager.rs` (the text, the identifiers, the actions and categories, the
+text boxes the buttons send, the user info, the responses and invoke URIs, the images and their
+copies, the settings, the removals, the interruption levels and the sound), on the development
+machine.
+
+#### macOS (#1868)
+
+`MacOSAppNotificationManager` of `ferroui-native` (`app_notification_manager.rs`) is the service of
+#1276, registered only by `use_platform_app_notifications()` of `ferroui-desktop`; the stack
+extends it with the design of the iOS service. It drives `UNUserNotificationCenter` through the
+Objective-C runtime and finds its classes at run time: the UserNotifications framework is opened
+on first use, and the crate does not link it.
+
+- **Show.** As on iOS: a request with no trigger; the first text is the title, the attribution
+  text the subtitle, the other texts and the status of the progress bar the body, the group the
+  thread identifier; a request identifier of the tag and group for a notification with a tag, else
+  of its ID in the session of the process; the default sound unless the notification is muted or
+  its display suppressed. On macOS 12 and later the `Alarm`, `IncomingCall` and `Urgent` scenarios
+  and the `High` priority are time sensitive only when the application has the time-sensitive
+  entitlement (`com.apple.developer.usernotifications.time-sensitive`); without it the system
+  ignores the level. A suppressed display is passive.
+- **Images.** The hero image and the inline image of a `file:` URI, of at most 10 MB, are the
+  attachments, in that order. The framework moves an attached file into its own store, so it is
+  given a copy under a name of its own in the temporary directory of the application and the
+  application's file stays; a copy the framework does not take (an image it refuses, a request it
+  does not schedule) is removed. Other URIs are left out.
+- **Buttons.** As on iOS: the actions of a category for each set of actions, all bringing the
+  application to the front, destructive for `Critical`; a text input action for the text box a
+  button's `input_id` names (the first button the first text box when no button names one); a
+  button with an invoke URI opens the URI (`NSWorkspace`) without activating the application. The
+  arguments, the IDs of the text boxes the buttons send, the invoke URIs and the tag are in the user
+  info.
+- **Activation.** One delegate of the center, kept by the module, presents the notifications while
+  the application is in front (banner, list, sound, and a suppressed one in the list only; before
+  macOS 11 the alert, and no presentation for a suppressed one) and turns a response into
+  `AppNotificationActivatedEventArgs` on the UI thread. While the service is registered, the
+  activation raises `AppNotificationManager::raise_notification_invoked`; the one before the first
+  `register` of the process waits for `take_launch_activation`, which
+  `AppNotificationManager::register` reads.
+- **Launch.** macOS delivers the response that launched the application to the delegate the
+  center has when the launch ends. `register` records in the user defaults that the application
+  registered; from then on the service sets the delegate when it is created, and
+  `use_platform_app_notifications()` creates it in the setup of the application, before the run
+  loop starts (`[NSApp run]` finishes the launch). An application that registers in
+  `OnFrameworkInitializationCompleted` is given that activation as a click, and
+  `launch_activated_event_args` stays `None`; one that registers later is given it by `register`,
+  which keeps it in `launch_activated_event_args`. An application that never registered reads the
+  flag at start-up and does not open the framework.
+- **Permission.** `register` sets the delegate and asks for alerts, sounds and badges, as #1276
+  does. `request_permission` asks the same and resolves with the answer. `setting` maps the last
+  authorization status the center reported (not determined; denied: `DisabledForApplication`;
+  authorized, provisional or ephemeral: `Enabled`) and asks for it again. `show` never fails with
+  `Disabled`: macOS reports a refusal only asynchronously, to the completion handler of the
+  request after `show` returned, and `setting` and `request_permission` report it.
+  `unregister_all` also clears the flag and the categories.
+- **Bundle.** The center serves an application bundle only (it raises an exception otherwise):
+  without an `.app` bundle, also for an executable that embeds an information property list,
+  `is_supported` is `false`, `setting` is `Unsupported` and `show` fails with `NotSupported`.
+- **Removal.** As on iOS: by ID, and by tag and group, through the request identifiers; by tag
+  alone or by group, through the notifications the center shows, so they also reach those of an
+  earlier run. The removals return nothing.
+- **Not shown.** Combo boxes, sound events, the logo override (the center shows the application's
+  icon), the time stamp, the expiration, the expiry on reboot, and the icons, tool tips and
+  `Success` style of the buttons.
+
+Tests: `app_notification_manager.rs` (the text, the identifiers, the actions and categories, the
+text boxes the buttons send, the user info, the responses and invoke URIs, the activations before
+`register`, the images and their copies, the presentation, the settings, the bundle, the removals,
+the interruption levels and the sound), on every system; the service without an application
+bundle, on macOS.
+
+#### Windows (#1868)
+
+`Win32AppNotificationManager` of `ferroui-win32` (`app_notification_manager.rs`) is the service of
+#1276, registered only by `use_platform_app_notifications()` of `ferroui-desktop`; the stack
+extends it. It shows toasts of `Windows.UI.Notifications` for the application user model ID of the
+application, without the Windows App SDK runtime.
+
+- **Identity.** A packaged application has the ID of its package. An unpackaged one has the ID it
+  set with `SetCurrentProcessExplicitAppUserModelID` and registered (a Start menu shortcut, or the
+  `AppUserModelId` key of the registry), as #1276 asks, or the one `register_with` gives it.
+  Without an identity `is_supported` is `false`, and nothing is written to the registry or to the
+  disk unless the application calls `register_with`.
+- **`register_with`.** An unpackaged application calls `AppNotificationManager::register_with`
+  (`Register(String, Uri)`) in every run, in place of `register`, before its first window is
+  shown. A packaged application keeps the identity of its package, and nothing is written. An
+  unpackaged one keeps the ID the process set, or is given `FerroUI.<executable>.<hash of the
+  path>`, which is set for the process; the call then writes for the current user the values
+  `DisplayName` (the name, or the executable's), `IconUri` and `CustomActivator` of
+  `Software\Classes\AppUserModelId\<ID>`, replacing those it finds, and the key
+  `Software\Classes\CLSID\{activator}` whose `LocalServer32` is the executable. The activator is
+  a GUID derived from the ID. `IconUri` is the file of the icon (a `file:` URI or a path; another
+  URI fails with `Failed`); without one, a PNG of the executable's first icon (256 pixels where it
+  has that size, `SHDefExtractIconW`, its color bitmap read with `GetDIBits`) written to
+  `%LOCALAPPDATA%\FerroUI\Notifications\<ID>.png`, and no value for an executable without an
+  icon. The PNG writer is the module's own (stored deflate blocks: no compressor is linked).
+- **`unregister_all`.** Removes the notifications of the application and exactly what
+  `register_with` wrote: for the ID of the identity and the ID `register_with` makes for the
+  executable (also in a run that did not call it), when the `CustomActivator` of the ID is the
+  activator derived from it, the three values, the key of the ID when nothing else is left in it,
+  the key of the activator and the PNG (and its folders when they are empty). A registration the
+  application made itself has an activator of its own and is left.
+- **Content.** The XML of `payload()`, with the alternate texts of the images. The tag (one made
+  from the ID for a notification without one), the group, the suppressed display, the priority
+  (Windows 10 version 1709 and later), the expiration and the expiry on reboot (version 1903 and
+  later) are properties of the toast. A button with an invoke URI is a protocol button.
+- **Activation.** When the identity has an activator, `register` registers its class object
+  (`INotificationActivationCallback`): the `ToastActivatorCLSID` the manifest of a package
+  declares for the application, or the `CustomActivator` of the registry for an unpackaged one
+  (the one `register_with` wrote, or the application's own). The activator queues each activation,
+  with the text typed into the inputs by their IDs, and the UI thread raises
+  `AppNotificationManager::raise_notification_invoked`. When COM starts the application from a
+  toast (`-Embedding`, or the `-ToastActivated` a package declares by convention), `register`
+  waits up to 5 seconds, dispatching the calls of COM, for that activation and keeps it for
+  `take_launch_activation`. Without an activator, #1276's `Activated` event of the toast reports a
+  click while the application runs, without the values of the inputs.
+- **Setting.** `setting` maps the `Setting` of the toast notifier; `request_permission` asks
+  nothing (Windows does not ask) and resolves with whether it is `Enabled`.
+- **Removal.** By ID through the tags and groups of the notifications shown in this run; by tag
+  (without a group and in the groups it was shown in), by tag and group, and by group through the
+  history of the notification center, so they also reach those of an earlier run. The removals
+  return nothing.
+- **The Windows App SDK runtime.** The system toast API serves both packaged and unpackaged
+  applications, so the service uses it also where the Windows App SDK runtime is present (an
+  application that bootstraps it for WinUI, or a package that depends on it): the SDK's
+  `AppNotificationManager` is a layer over the same toasts, and for an unpackaged application it
+  registers its own activator and identity, which would compete with the ones above. Binding the
+  SDK's classes would also need their interface IDs from the SDK's metadata
+  (`Microsoft.Windows.AppNotifications.winmd`), which the tree does not have: the WinUI crate's
+  bindings cover WinUI only.
+
+Tests: `app_notification_manager.rs` (the IDs and the activator, the registration and what
+`unregister_all` removes, the icon file and the PNG writer, the manifest of a package, the
+removals, the settings, the launch and the input, the times, the interface IDs), on every system;
+the XML in the XML document of the system, on Windows.
+
+#### Linux (#1868)
+
+`DBusAppNotificationManager` of `ferroui-freedesktop` (`dbus_app_notification_manager.rs`) is the
+service of #1276, registered only by `use_platform_app_notifications()` of `ferroui-desktop`; the
+stack extends it.
+
+- **Service.** Outside a sandbox the notification server of the desktop
+  (`org.freedesktop.Notifications`: `Notify`, `CloseNotification`, `GetCapabilities`,
+  `ActionInvoked`, `NotificationClosed`, and KDE's `NotificationReplied`), as in #1276. In a
+  Flatpak or Snap sandbox, where the server would not know the application, the notification portal
+  (`org.freedesktop.portal.Notification`: `AddNotification`, `RemoveNotification`, `ActionInvoked`,
+  and its `version`).
+- **Content.** As in #1276: the first text is the summary; the other texts, the attribution and the
+  status of the progress bar are the body; the sound event is `sound-name`, the progress bar
+  `value`. The body is escaped where the server reads markup (`body-markup`). The image is the first
+  of a `file:` URI among the hero image, the inline image and the logo override (`image-path`); the
+  logo override is also the icon of the application, and the portal is given the icon (the logo,
+  else the image) as bytes, of at most 4 MiB. Alarms, calls and urgent notifications are critical
+  (`urgent` on the portal), and so is the `High` priority (`high`); a suppressed display is of low
+  urgency without a sound (`low`); reminders, alarms and calls are resident, and a notification
+  with a scenario or inputs stays until it is closed. A muted notification plays no sound (`silent`
+  on version 2 of the portal).
+- **Activation.** The body and the buttons are actions. The first button whose input id names a
+  text box is the reply: `inline-reply`, with the placeholder of the text box, on servers that have
+  it, `im.reply-with-text` on version 2 of the portal, and a plain button elsewhere; its text
+  arrives in `user_input`. Every action of the portal carries its activation in its target. A
+  button with an invoke URI opens it with the launcher and activates nothing. While the service is
+  registered, an activation raises `AppNotificationManager::raise_notification_invoked` on the UI
+  thread. Outside a sandbox the activations are those of the notifications shown in this run: the
+  server signals the running process only, so the notification of an application that is no longer
+  running activates nothing.
+- **Launch activation in a Flatpak.** With an application ID (`FLATPAK_ID`), `register` makes the
+  process own that name on the session bus and serve `org.freedesktop.Application` at its path
+  (`/org/example/App`). Only `register` does it, which the application calls anyway, and
+  `unregister_all` releases the name and the object again; an application that never registers
+  does not take the name. The notifications shown afterwards are `app.ferroui-notification`
+  actions whose targets carry the activation (the arguments, the text box of the reply or the URI).
+  The portal then calls `ActivateAction` instead of emitting `ActionInvoked`, also for the
+  notifications of an earlier run, and when the application is not running D-Bus activation starts
+  it with the call: a process the bus started (`DBUS_STARTER_BUS_TYPE`) takes the name at once in
+  `register` and waits up to five seconds, on the D-Bus library's own thread, for that call, which
+  `take_launch_activation` gives to `AppNotificationManager::register` (raised through
+  `notification_invoked` and kept in `launch_activated_event_args`, as on Windows). An `Activate`
+  or `Open` call ends the wait without an activation, so an ordinary start by D-Bus activation does
+  not wait. The application's Flatpak is D-Bus activatable (`DBusActivatable=true` in its desktop
+  file, with the D-Bus service file the Flatpak tools generate from it); without that the
+  notifications still activate the running application. A reply text is taken after the target or
+  from the platform data, where the portal puts it.
+- **Order and replacement.** Calls go out one at a time (`DBusCallQueue`): a removal never
+  overtakes the notification it removes. A notification with the id, or the tag and group, of one
+  that is shown replaces it: `replaces_id` on the server; on the portal the same identifier (of the
+  tag and group, so also of an earlier run, or of the id in the session of the process). One that is
+  replaced before its call went out is never shown.
+- **Setting and removal.** Neither service says whether the user turned the notifications off, and
+  neither asks: `setting` is `Enabled` with a session bus and `Unsupported` without one, and
+  `request_permission` resolves at once, as the defaults of the contract do. The removals reach the
+  notifications shown in this run and return nothing; `unregister_all` removes them too.
+- **Not shown.** Combo boxes, the text boxes no button sends (and the one a button sends where
+  there are no replies), the styles, icons and tool tips of the buttons, the time stamp, the
+  expiration, the expiry on reboot, and on the portal the sound event.
+
+Tests: `dbus_app_notification_manager_tests.rs` (the content, the actions, the hints and the
+markup, the replacement and the removals, the activations and the inline reply through a double of
+the server; the identifiers, the payload of both versions, the activations and the replies through
+a double of the portal; the application of a Flatpak, its actions, the launch activation, the end of
+the wait and `unregister_all`), on every Unix system.
+
+#### Browser (#1868)
+
+`BrowserAppNotificationManager` of `ferroui-browser` (`browser_app_notification_manager.rs`) is the
+service of #1276, registered only by `use_platform_app_notifications()` of `BrowserAppBuilder`; the
+stack extends it. The page side is `NotificationHelper` of the script module
+(`webapp/modules/ferroui/notifications.ts`, with the data of `notificationData.ts`), reached through
+`interop::notification_helper`, and the click handler of the FerroUI service worker
+(`ferroui-sw.ts`). The clicks come back to a closure the service gives the page on its first
+`show` or `register`, so an application that does neither links and runs none of it.
+
+- **Show.** Where a service worker controls the page, the service worker's registration shows the
+  notification (`ServiceWorkerRegistration.showNotification`), with the buttons as its actions, as
+  many as the browser shows; this is the only way on Android, and on iOS and iPadOS, where
+  notifications are for web applications on the Home Screen. Elsewhere it is a `new Notification`,
+  without buttons, as in #1276, and where the browser refuses the constructor (Chrome on Android)
+  the registration of the page shows it.
+- **Content.** As in #1276: the first text is the title; the other texts and the attribution text
+  the body; a scenario other than the default, or inputs, keep the notification until the user
+  closes it (`requireInteraction`); a muted notification is `silent`; the time stamp is
+  `timestamp`. The stack adds: the hero image, else the inline image, is the image; a suppressed
+  display is `silent`; the icon of a button is the icon of its action; an image may also have a
+  relative URI, which the page resolves against its address, besides `http:`, `https:`, `data:`
+  and `blob:` (an image of another URI is left out).
+- **Tags.** The tag of the browser is made from the tag and the group of the application
+  (`ferroui:<group>:<tag>`, with `%` and `:` escaped, so that a group and a tag cannot run into each
+  other), so a notification replaces the one with its tag and group, also one an earlier page
+  showed through the service worker. A notification without a tag has a tag of its id in the page
+  that shows it (`ferroui#<page>#<id>`), as the ids start again in every page: it never replaces a
+  notification of an earlier page.
+- **Permission.** `setting` is `Notification.permission` (granted: `Enabled`; denied:
+  `DisabledForUser`; default: `NotDetermined`), and `Unsupported` without the Notifications API.
+  `register` asks the user when the user was not asked yet, as #1276 does. `request_permission`
+  calls `Notification.requestPermission()` within the call (older Safari answers through the
+  callback), so that it runs within the caller's user gesture, the only time browsers show the
+  prompt: call it from a click or key handler. `show` fails with `NotSupported` without the API and
+  with `Disabled` until the user allowed notifications, as in #1276, and with `Failed` when the page
+  refuses the notification.
+- **Clicks.** From the first `show` or `register` of the service, a click focuses the page and
+  raises `AppNotificationManager::raise_notification_invoked` with the arguments of the
+  notification or of its button, on the UI thread (the main thread of the page). Unlike the
+  wording of the contract, the browser reports clicks from the first show without `register`, and
+  `unregister` does not stop them, as #1276 did. A button
+  with an invoke URI opens the URI (`clients.openWindow`) and activates nothing. The FerroUI
+  service worker sends the clicks of its notifications to an open page of the application (a
+  message the page reports); with no page open it opens one at its scope with the arguments in the
+  fragment of the address (`#ferroui-notification=`, never sent to a server), which
+  `take_launch_activation` reads once and removes from the address (`history.replaceState`), so
+  `AppNotificationManager::register` raises it and keeps it in `launch_activated_event_args`. A
+  service worker of the application's own reports nothing unless it handles `notificationclick`
+  as `ferroui-sw.ts` does.
+- **Removal.** By id (the notifications of this page), tag, tag and group, group or all, from the
+  notifications of the page and from those of the service worker's registration, so a removal by
+  tag or group also reaches the notifications of an earlier page. The removals return nothing.
+  `unregister_all` removes every notification: a page cannot take its permission back.
+- **Not shown.** Text boxes and combo boxes (the Notifications API has no inputs), the progress
+  bar, sound events, the priority, the expiration, the expiry on reboot, the alternate texts of the
+  images, and the styles and tool tips of the buttons.
+
+Tests: `browser_app_notification_manager_tests.rs` (the content, the images, the setting, the
+errors of `show`, the request of `register`, the removals, the clicks from the first show or
+`register`, the launch activation and `unregister_all`, through a double of the page), on every
+system;
+`webapp/tests/notifications.test.mjs` (the tags, the removals, the clicks and the fragment), with
+node.
 
 ### 3.11 Browser native element bridges (#1869)
 

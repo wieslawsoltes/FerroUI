@@ -45,13 +45,13 @@
     {
       "path": "native/FerroUI.Native",
       "domain": "platformOs",
-      "fileCount": 65,
+      "fileCount": 72,
       "primaryLaw": "FerroLean.Native.FerroUINative.Inc.native_com_weak_never_resurrects_zero"
     },
     {
       "path": "src/Android/FerroUI.Android",
       "domain": "platformOs",
-      "fileCount": 87,
+      "fileCount": 92,
       "primaryLaw": "FerroLean.Src.Android.FerroUIAndroid.RootPart01.android_buffer_stride_exact"
     },
     {
@@ -75,7 +75,7 @@
     {
       "path": "src/Behaviors/FerroUI.Xaml.Interactions.Custom",
       "domain": "controlsAndThemes",
-      "fileCount": 428,
+      "fileCount": 430,
       "primaryLaw": "FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.RootPart01.behaviors_custom_range_rule_empty_and_monotone"
     },
     {
@@ -117,7 +117,7 @@
     {
       "path": "src/Browser/FerroUI.Browser",
       "domain": "platformOs",
-      "fileCount": 140,
+      "fileCount": 162,
       "primaryLaw": "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even"
     },
     {
@@ -249,7 +249,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1821,
+      "fileCount": 1834,
       "primaryLaw": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"
     },
     {
@@ -309,7 +309,7 @@
     {
       "path": "src/FerroUI.Controls",
       "domain": "controlsAndThemes",
-      "fileCount": 1225,
+      "fileCount": 1239,
       "primaryLaw": "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"
     },
     {
@@ -365,6 +365,12 @@
       "domain": "controlsAndThemes",
       "fileCount": 26,
       "primaryLaw": "FerroLean.Src.FerroUIControlsLiveCharts.Root.controls_livecharts_tooltip_progress_unit_and_zero_dur_safe"
+    },
+    {
+      "path": "src/FerroUI.Controls.Map",
+      "domain": "controlsAndThemes",
+      "fileCount": 12,
+      "primaryLaw": "FerroLean.Src.FerroUIControlsMap.Root.controls_map_web_mercator_tile_bounds_and_zoom_clamped"
     },
     {
       "path": "src/FerroUI.Controls.Markdown",
@@ -531,7 +537,7 @@
     {
       "path": "src/FerroUI.Edit",
       "domain": "textAndEdit",
-      "fileCount": 110,
+      "fileCount": 112,
       "primaryLaw": "FerroLean.Src.FerroUIEdit.Root.edit_bracket_bitset_slot_in_bounds"
     },
     {
@@ -789,7 +795,7 @@
     {
       "path": "src/FerroUI.Native",
       "domain": "platformOs",
-      "fileCount": 66,
+      "fileCount": 72,
       "primaryLaw": "FerroLean.Src.FerroUINative.Root.native_deferred_framebuffer_bgra8_aligned4"
     },
     {
@@ -831,7 +837,7 @@
     {
       "path": "src/FerroUI.ReactiveUI.Controls",
       "domain": "dataReactiveDi",
-      "fileCount": 64,
+      "fileCount": 65,
       "primaryLaw": "FerroLean.Src.FerroUIReactiveUIControls.Root.reactiveui_controls_scheduler_single_in_flight_drain"
     },
     {
@@ -1131,13 +1137,13 @@
     {
       "path": "src/Windows/FerroUI.Direct2D",
       "domain": "graphicsAndGpu",
-      "fileCount": 21,
+      "fileCount": 22,
       "primaryLaw": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"
     },
     {
       "path": "src/Windows/FerroUI.Win32",
       "domain": "platformOs",
-      "fileCount": 165,
+      "fileCount": 168,
       "primaryLaw": "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"
     },
     {
@@ -1149,7 +1155,7 @@
     {
       "path": "src/iOS/FerroUI.iOS",
       "domain": "platformOs",
-      "fileCount": 52,
+      "fileCount": 57,
       "primaryLaw": "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area"
     },
     {
@@ -1177,5 +1183,5 @@
       "primaryLaw": "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_single_root_invariant"
     }
   ],
-  "totalUnits": 183
+  "totalUnits": 185
 }

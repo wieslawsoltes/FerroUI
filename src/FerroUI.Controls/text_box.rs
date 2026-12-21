@@ -5,8 +5,10 @@ use crate::primitives::{
 };
 use crate::text_box_text_input_method_client::{PreeditSelectionError, TextBoxTextInputMethodClient};
 use crate::utils::{ClipboardHelper, IUndoRedoHost, PrimarySelectionHelper, StringUtils, UndoRedoHelper};
+#[cfg(any(feature = "text-menu", test))]
+use crate::Control;
 use crate::{
-    Application, Border, ContentControl, Control, ControlImpl, Decorator, PastingFromClipboardEventArgs, ScrollViewer,
+    Application, Border, ContentControl, ControlImpl, Decorator, PastingFromClipboardEventArgs, ScrollViewer,
     SelectableTextBlock, TextBlock, TextBoxTextChange, TextChangedEventArgs, TextChangingEventArgs, TopLevel,
 };
 use ferroui_base::input::platform::{ClipboardError, ClipboardExtensions, ClipboardType, IClipboard};
@@ -129,6 +131,7 @@ struct TextBoxState {
     /// The subscription of `presenter_property_changed` to the presenter.
     presenter_property_changed: RefCell<Option<Subscription>>,
     /// The text menu of the platform while it is open for this text box (#1792).
+    #[cfg(any(feature = "text-menu", test))]
     system_text_menu: RefCell<Option<Rc<dyn ferroui_base::platform::ITextMenuImpl>>>,
     /// The state of spell checking while the box checks its spelling (#1261).
     spell_check: RefCell<Option<Box<text_box_spell_check::SpellCheckState>>>,
@@ -1593,20 +1596,27 @@ impl TextBox {
     fn static_constructor() {
         crate::visual_state::state_mappers::register::<TextBox>(crate::visual_state::state_mappers::text_box);
         InputElement::focusable_property().override_default_value::<TextBox>(true);
-        // Not ported: the `Auto` default of `PlatformFeedback.FeedbackType` (waits for `PlatformFeedback`).
+        // The platform's feedback of a long press that selects a word and of a dragged selection
+        // handle (#1794).
+        crate::platform::PlatformFeedback::feedback_type_property()
+            .override_default_value::<TextBox>(crate::platform::FeedbackType::Auto);
         // The text menu of the platform for a context request, whatever menu the theme gives
         // (#1792, #1800).
-        InputElement::context_requested_event()
-            .add_class_handler::<TextBox>(|text_box, e| {
-                if !e.handled() && crate::TextMenu::try_show_for_context_request(text_box, e) {
-                    e.set_handled(true);
-                }
-            })
-            .detach();
-        InputElement::context_canceled_event()
-            .add_class_handler::<TextBox>(|text_box, _| crate::TextMenu::hide_for(text_box))
-            .detach();
-        crate::TextMenu::register_text_control(Self::show_text_menu_for, Some(Self::hide_text_menu_for));
+        #[cfg(any(feature = "text-menu", test))]
+        {
+            InputElement::context_requested_event()
+                .add_class_handler::<TextBox>(|text_box, e| {
+                    if !e.handled() && crate::TextMenu::try_show_for_context_request(text_box, e) {
+                        e.set_handled(true);
+                    }
+                })
+                .detach();
+            InputElement::context_canceled_event()
+                .add_class_handler::<TextBox>(|text_box, _| crate::TextMenu::hide_for(text_box))
+                .detach();
+            crate::TextMenu::register_text_control(Self::show_text_menu_for, Some(Self::hide_text_menu_for));
+        }
+        #[cfg(any(feature = "text-menu", test))]
         crate::TopLevel::set_input_pane_focus_rect(Self::input_pane_focus_rect);
         InputElement::text_input_method_client_requested_event().add_class_handler::<TextBox>(|tb, e| {
             if !tb.is_read_only() {
@@ -1670,6 +1680,7 @@ impl TextBox {
                 has_done_snapshot_once: Cell::new(false),
                 current_click_count: Cell::new(0),
                 is_double_tapped: Cell::new(false),
+                #[cfg(any(feature = "text-menu", test))]
                 system_text_menu: RefCell::new(None),
                 is_in_touch_mode: Cell::new(false),
                 last_point: Cell::new(Point::default()),
@@ -2878,6 +2889,7 @@ impl TextBox {
     /// coordinates), when `TextMenu.UseSystemMenu` asks for it and the platform has one
     /// (docs/porting/native-text-services.md, #1792). Returns whether it is shown; otherwise the
     /// caller shows the text box's own menu.
+    #[cfg(any(feature = "text-menu", test))]
     pub(crate) fn try_show_system_text_menu(
         &self,
         kind: ferroui_base::platform::TextMenuKind,
@@ -2904,6 +2916,12 @@ impl TextBox {
             .with(TextMenuCommands::REDO, self.can_redo())
             .with(TextMenuCommands::DELETE, has_selection && !self.is_read_only());
         let selected_text = (has_selection && !is_password).then(|| self.selected_text());
+        // The selection the menu is shown for: a replacement that arrives later (the text action
+        // of another application, #1808) replaces it while it holds the same text, even when the
+        // selection was cleared meanwhile (the box lost the focus to the other application).
+        let shown_selection = selected_text.clone().map(|text| {
+            (self.selection_start().min(self.selection_end()), self.selection_start().max(self.selection_end()), text)
+        });
         let invoked = {
             let weak = self.to_ref().downgrade();
             Rc::new(move |command: TextMenuCommand| {
@@ -2929,6 +2947,16 @@ impl TextBox {
                     TextMenuCommand::Redo => text_box.redo(),
                     TextMenuCommand::Delete if !text_box.is_read_only() => text_box.set_selected_text(None),
                     TextMenuCommand::Replace(text) if !text_box.is_read_only() => {
+                        if let Some((start, end, shown)) = &shown_selection {
+                            let current = (text_box.selection_start(), text_box.selection_end());
+                            text_box.set_selection_start(*start);
+                            text_box.set_selection_end(*end);
+                            if text_box.selected_text() != *shown {
+                                text_box.set_selection_start(current.0);
+                                text_box.set_selection_end(current.1);
+                                return;
+                            }
+                        }
                         text_box.set_selected_text(Some(&text))
                     }
                     TextMenuCommand::Delete | TextMenuCommand::Replace(_) => {}
@@ -2962,6 +2990,7 @@ impl TextBox {
     /// The text menu of the platform for a context request on `control` when it is a text box
     /// ([`TextMenu::register_text_control`](crate::TextMenu::register_text_control)): at the
     /// pointer, at the placement the request gave, or at the caret.
+    #[cfg(any(feature = "text-menu", test))]
     fn show_text_menu_for(
         control: &Control,
         e: &ContextRequestedEventArgs,
@@ -2973,6 +3002,7 @@ impl TextBox {
 
     /// Closes the text menu of the platform of `control` when it is a text box, which keeps its
     /// own.
+    #[cfg(any(feature = "text-menu", test))]
     fn hide_text_menu_for(control: &Control) -> bool {
         let Some(text_box) = control.downcast_ref::<TextBox>() else {
             return false;
@@ -2984,6 +3014,7 @@ impl TextBox {
     /// What of a focused text box is kept above the input pane (#1810): a single-line box whole,
     /// as platform text fields are; the line of the caret of a multi-line one (the whole box may
     /// be taller than the room above the keyboard). `None` when `control` is not a text box.
+    #[cfg(any(feature = "text-menu", test))]
     fn input_pane_focus_rect(control: &Control) -> Option<Rect> {
         let text_box = control.downcast_ref::<TextBox>()?;
         Some(if text_box.accepts_return() {
@@ -2994,17 +3025,20 @@ impl TextBox {
     }
 
     /// The caret, in the text box's coordinates.
+    #[cfg(any(feature = "text-menu", test))]
     pub(crate) fn caret_rect(&self) -> Rect {
         use ferroui_base::input::text_input::TextInputMethodClient;
         self.state.im_client.cursor_rectangle()
     }
 
     /// Whether the text menu of the platform is open for this text box.
+    #[cfg(any(feature = "text-menu", test))]
     pub(crate) fn is_system_text_menu_open(&self) -> bool {
         self.state.system_text_menu.borrow().as_ref().is_some_and(|menu| menu.is_open())
     }
 
     /// Moves the open text menu of the platform to `anchor` (in the text box's coordinates).
+    #[cfg(any(feature = "text-menu", test))]
     pub(crate) fn update_system_text_menu_anchor(&self, anchor: Rect) {
         let menu = self.state.system_text_menu.borrow().clone();
         if let (Some(menu), Some(anchor)) = (menu, crate::TextMenu::to_top_level(self, anchor)) {
@@ -3013,12 +3047,16 @@ impl TextBox {
     }
 
     /// Closes the text menu of the platform when it is open for this text box.
+    #[cfg(any(feature = "text-menu", test))]
     pub(crate) fn hide_system_text_menu(&self) {
         let menu = self.state.system_text_menu.borrow_mut().take();
         if let Some(menu) = menu {
             menu.hide();
         }
     }
+
+    #[cfg(not(any(feature = "text-menu", test)))]
+    pub(crate) fn hide_system_text_menu(&self) {}
 
     /// Selects all text in the text box.
     pub fn select_all(&self) {
@@ -3268,9 +3306,9 @@ impl TextBox {
 
     /// The layout of `lines` empty lines in the font of the text box.
     fn create_lines_text_layout(&self, lines: i32) -> TextLayout {
-        let font_size = self.font_size();
-        let typeface =
-            Typeface::with_style(self.font_family(), self.font_style(), self.font_weight(), self.font_stretch());
+        // The text size and bold text settings of the system (#1829), as the presenter's text.
+        let (font_size, font_weight) = crate::text_scaling::apply(self, self.font_size(), self.font_weight());
+        let typeface = Typeface::with_style(self.font_family(), self.font_style(), font_weight, self.font_stretch());
 
         let text_run_style: Rc<dyn TextRunProperties> = Rc::new(GenericTextRunProperties::with_all(
             typeface,
