@@ -11,8 +11,10 @@ use ferroui_printing::devmode::{
 };
 use ferroui_printing::{
     Collation, Duplexing, OutputColor, PageMediaSize, PageMediaSizeName, PageOrientation, PageRange, PageResolution,
-    PrintTicket, DIPS_PER_INCH, DIPS_PER_MILLIMETER,
+    PrintTicket, DIPS_PER_INCH,
 };
+#[cfg(test)]
+use ferroui_printing::DIPS_PER_MILLIMETER;
 use ferroui_base::{Rect, Size, Thickness};
 
 /// The `PD_*` flags of `PRINTDLGEX` the provider sets and reads.
