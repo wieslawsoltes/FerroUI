@@ -860,6 +860,15 @@ impl TopLevelImpl {
             return Some(Rc::new(input_method));
         }
 
+        // The autofill of the platform is the input method of the top level (#1819), with the
+        // `autofill` feature only: this arm names the autofill, so an application built without
+        // the feature links none of it.
+        #[cfg(feature = "autofill")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IAutofillImpl>() {
+            let autofill: Rc<dyn ferroui_base::platform::IAutofillImpl> = self.input_method()?;
+            return Some(Rc::new(autofill));
+        }
+
         if feature_type == TypeId::of::<dyn INativeControlHostImpl>() {
             let native_control_host: Rc<dyn INativeControlHostImpl> = self.native_control_host.borrow().clone()?;
             return Some(Rc::new(native_control_host));
@@ -886,6 +895,17 @@ impl TopLevelImpl {
         if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformDialogImpl>() {
             let dialogs: Rc<dyn ferroui_controls::platform::IPlatformDialogImpl> = self.dialogs()?;
             return Some(Rc::new(dialogs));
+        }
+
+        // The passkeys of AuthenticationServices (#1821), made for each request of the feature;
+        // with the `passkeys` feature only: this arm names the passkeys, so an application built
+        // without the feature links none of it.
+        #[cfg(feature = "passkeys")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
+            let factory = FerroLocator::current().get_service::<ComPtr<IFerroNativeFactory>>()?;
+            let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
+                Rc::new(crate::mac_os_credentials::MacCredentials::new(&factory, self.native()?)?);
+            return Some(Rc::new(credentials));
         }
 
         // The haptic feedback with the `haptics` feature only: this arm names it, so an application

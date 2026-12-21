@@ -15,6 +15,7 @@ import { FerroExports } from "./ferroui/ferroExports";
 import { CompletionHelper } from "./ferroui/completionHelper";
 import { ScreenHelper } from "./ferroui/screens";
 import { NavigationHelper } from "./ferroui/navigationHelper";
+import { Passkeys } from "./ferroui/passkeys";
 import { StreamHelper } from "./ferroui/stream";
 import { NativeControlHost } from "./ferroui/nativeControlHost";
 import { FeedbackHelper } from "./ferroui/feedback";
@@ -25,6 +26,7 @@ import { EditContextHelper } from "./ferroui/editContext";
 import { ElementBridge } from "./ferroui/elementBridge";
 import { BrowserWindowManager } from "./ferroui/browserWindows";
 import { AppStateHelper } from "./ferroui/appState";
+import { FormAutofill } from "./ferroui/autofill";
 import { ShareHelper } from "./ferroui/share";
 import { PickerHelper } from "./ferroui/pickers";
 import { ImageFetcher } from "./ferroui/imageFetcher";
@@ -72,6 +74,7 @@ export {
     CompletionHelper,
     ScreenHelper,
     NavigationHelper,
+    Passkeys,
     StreamHelper,
     NativeControlHost,
     FeedbackHelper,
@@ -82,6 +85,7 @@ export {
     ElementBridge,
     BrowserWindowManager,
     AppStateHelper,
+    FormAutofill,
     ShareHelper,
     PickerHelper,
     ImageFetcher,
