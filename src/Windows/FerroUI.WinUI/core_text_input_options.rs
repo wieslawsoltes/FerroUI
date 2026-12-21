@@ -164,7 +164,7 @@ fn native_scope(
     }
 
     // Empty or absent Names preserve the established FerroUI content hints.
-    match options.content_type {
+    match options.content_type.keyboard_content_type() {
         TextInputContentType::Pin => Native::PinNumeric,
         TextInputContentType::Name => Native::PersonalFullName,
         content_type => legacy_scope(content_type),
