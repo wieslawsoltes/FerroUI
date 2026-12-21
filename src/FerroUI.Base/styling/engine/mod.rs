@@ -301,7 +301,45 @@ pub(crate) fn has_nothing(element: &StyledElement, scope: u32) -> Option<bool> {
         return Some(!could);
     }
     let mut activated = Vec::new();
-    Some(matches!(list.resolve(element, &mut activated), Ok(None)) && activated.is_empty())
+    let found = list.resolve(element, &mut activated);
+    let nothing = matches!(found, Ok(None)) && activated.is_empty();
+    if !nothing {
+        // The styling of the element comes next and takes what was resolved here (`resolve_kept`).
+        RESOLVED.with(|resolved| {
+            *resolved.borrow_mut() =
+                Some(Resolved { element: element.to_ref().downgrade(), list: Rc::downgrade(&list), generation: generation(), found, activated });
+        });
+    }
+    Some(nothing)
+}
+
+/// What `has_nothing` resolved for an element that has rules.
+struct Resolved {
+    element: WeakRef<StyledElement>,
+    list: Weak<RuleList>,
+    generation: (u32, u32),
+    found: Result<Option<Rc<StyleSet>>, OneByOne>,
+    activated: Vec<Activated>,
+}
+
+crate::ferro_thread_local! {
+    /// What `has_nothing` resolved last, for the styling of the same element right after it: the rules are resolved
+    /// once, and the activators made for them are the ones the element keeps.
+    static RESOLVED: RefCell<Option<Resolved>> = const { RefCell::new(None) };
+}
+
+/// `RuleList::resolve`, or what `has_nothing` resolved for the same element and list with the sets as they are.
+fn resolve_kept(list: &Rc<RuleList>, element: &StyledElement, activated: &mut Vec<Activated>) -> Result<Option<Rc<StyleSet>>, OneByOne> {
+    if let Some(kept) = RESOLVED.with(|resolved| resolved.borrow_mut().take()) {
+        let is_it = kept.list.upgrade().is_some_and(|held| Rc::ptr_eq(&held, list))
+            && kept.generation == generation()
+            && kept.element.upgrade().is_some_and(|held| std::ptr::eq(&*held, element));
+        if is_it {
+            activated.extend(kept.activated);
+            return kept.found;
+        }
+    }
+    list.resolve(element, activated)
 }
 
 /// The rules, or an error when they are applied one by one.
@@ -560,7 +598,7 @@ pub(crate) fn find(
         None => find_joined(element, theme, parent_theme, above)?,
     };
     let mut activated = Vec::new();
-    let found = if list.items.is_empty() { None } else { list.resolve(element, &mut activated)? };
+    let found = if list.items.is_empty() { None } else { resolve_kept(&list, element, &mut activated)? };
     if !has_own {
         return Ok((found, activated));
     }
