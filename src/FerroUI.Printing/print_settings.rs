@@ -2,7 +2,7 @@
 
 use crate::print_ticket::PrintTicket;
 use crate::printer_info::PrinterInfo;
-use ferroui_base::platform::storage::IStorageFile;
+use ferroui_base::platform::storage::{IStorageFile, IStorageFolder};
 use std::fmt;
 use std::rc::Rc;
 
@@ -16,6 +16,8 @@ pub struct PrintSettings {
     /// The file a virtual printer writes; `None` to ask for one with the storage provider of the
     /// top level when the job starts.
     pub output_file: Option<Rc<dyn IStorageFile>>,
+    /// The folder the image printer writes its pages to; `None` to ask for one.
+    pub output_folder: Option<Rc<dyn IStorageFolder>>,
 }
 
 impl fmt::Debug for PrintSettings {
@@ -24,6 +26,7 @@ impl fmt::Debug for PrintSettings {
             .field("printer", &self.printer)
             .field("ticket", &self.ticket)
             .field("output_file", &self.output_file.as_ref().map(|file| file.name()))
+            .field("output_folder", &self.output_folder.as_ref().map(|folder| folder.name()))
             .finish()
     }
 }
@@ -31,13 +34,37 @@ impl fmt::Debug for PrintSettings {
 impl PrintSettings {
     /// Settings with a printer and a ticket.
     pub fn new(printer: Option<PrinterInfo>, ticket: PrintTicket) -> Self {
-        Self { printer, ticket, output_file: None }
+        Self { printer, ticket, output_file: None, output_folder: None }
     }
 
     /// The settings with the file a virtual printer writes.
     pub fn with_output_file(mut self, file: Rc<dyn IStorageFile>) -> Self {
         self.output_file = Some(file);
         self
+    }
+
+    /// The settings with the folder the image printer writes its pages to.
+    pub fn with_output_folder(mut self, folder: Rc<dyn IStorageFolder>) -> Self {
+        self.output_folder = Some(folder);
+        self
+    }
+
+    /// Settings for the printer named `name` (its identifier or the name a dialog shows): what
+    /// an application saves to print again without a dialog.
+    pub fn for_printer_named(name: impl Into<String>, ticket: PrintTicket) -> Self {
+        let name = name.into();
+        Self::new(Some(PrinterInfo::new(name.clone(), name)), ticket)
+    }
+
+    /// The settings to save: the ticket in the Print Schema with the printer. The output file
+    /// and folder are not saved.
+    pub fn to_print_schema(&self) -> String {
+        crate::print_schema::settings_to_print_schema(self)
+    }
+
+    /// Settings saved with [`to_print_schema`](Self::to_print_schema).
+    pub fn from_print_schema(xml: &str) -> Result<Self, crate::PrintTicketParseError> {
+        crate::print_schema::settings_from_print_schema(xml)
     }
 }
 
