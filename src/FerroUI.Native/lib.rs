@@ -10,7 +10,8 @@
 //! [`FerroNativePlatformExtensions::use_ferro_native`] on its application
 //! builder; a host without one calls [`FerroNativePlatform::initialize`].
 //!
-//! The crate is empty on every other target.
+//! The crate is empty on every other target, but for the parts of the notification service that
+//! are not calls into the system, which build and are tested there too.
 
 #[cfg(target_os = "macos")]
 mod callback_base;
@@ -72,9 +73,13 @@ mod helpers;
 #[cfg(target_os = "macos")]
 mod icon_loader;
 #[cfg(target_os = "macos")]
+mod mac_os_accessibility_settings;
+#[cfg(target_os = "macos")]
 mod mac_os_activatable_lifetime;
 #[cfg(all(target_os = "macos", feature = "passkeys"))]
 mod mac_os_credentials;
+#[cfg(all(target_os = "macos", feature = "image-fetcher"))]
+mod mac_os_image_fetcher;
 
 #[cfg(target_os = "macos")]
 mod mac_os_mounted_volume_info_provider;
@@ -82,6 +87,15 @@ mod mac_os_mounted_volume_info_provider;
 mod mac_os_native_menu_commands;
 #[cfg(all(target_os = "macos", feature = "alerts"))]
 mod mac_os_platform_dialog;
+#[cfg(all(target_os = "macos", feature = "haptics"))]
+mod mac_os_platform_feedback;
+#[cfg(all(target_os = "macos", feature = "share"))]
+mod mac_os_share;
+#[cfg(all(target_os = "macos", feature = "system-pickers"))]
+mod mac_os_platform_pickers;
+// The context menu of a text view (#1797): the `text-menu` feature.
+#[cfg(all(target_os = "macos", feature = "text-menu"))]
+mod mac_os_text_menu;
 #[cfg(all(target_os = "macos", feature = "trackpad-scroll"))]
 mod mac_os_scroll_phase;
 #[cfg(target_os = "macos")]
@@ -103,7 +117,9 @@ mod popup_impl;
 mod predicate_callback;
 #[cfg(target_os = "macos")]
 mod screen_impl;
-#[cfg(target_os = "macos")]
+// The notification service: what is not a call into the system builds and is tested on every
+// system, and is used on macOS.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod app_notification_manager;
 #[cfg(target_os = "macos")]
 mod badge_notification_manager;
@@ -133,6 +149,7 @@ pub use ferro_native_platform_extensions::{FerroNativePlatformOptions, FerroNati
 
 #[cfg(target_os = "macos")]
 pub use self::{
+    mac_os_accessibility_settings::register_accessibility_settings,
     app_notification_manager::MacOSAppNotificationManager,
     badge_notification_manager::MacOSBadgeNotificationManager,
     jump_list::MacOSJumpList,

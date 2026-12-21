@@ -555,7 +555,7 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = -899287299476857910
+_API_FINGERPRINT = 6047541553785843756
 _SELECTION_FINGERPRINT = 0
 
 
@@ -1433,6 +1433,15 @@ class DayOfWeek(_enum.IntEnum):
     SATURDAY = 6
 
 
+class DecodePixelType(_enum.IntEnum):
+    """How [`BitmapImage::decode_pixel_width`](super::BitmapImage::decode_pixel_width) and
+    [`decode_pixel_height`](super::BitmapImage::decode_pixel_height) are read (WinUI's
+    `DecodePixelType`).
+    """
+    PHYSICAL = 0
+    LOGICAL = 1
+
+
 class Dock(_enum.IntEnum):
     """Defines the available docking modes for a control in a [`DockPanel`]."""
     LEFT = 0
@@ -1901,6 +1910,8 @@ class Key(_enum.IntEnum):
     MEDIA_SUBTITLE = 100025
     MEDIA_TV_GUIDE = 100026
     MEDIA_PREVIOUS_CHANNEL = 100027
+    GAMEPAD_LEFT_SHOULDER = 200000
+    GAMEPAD_RIGHT_SHOULDER = 200001
 
 
 class KeyboardAcceleratorPlacementMode(_enum.IntEnum):
@@ -2065,6 +2076,15 @@ class NavigationViewSelectionFollowsFocus(_enum.IntEnum):
     """
     DISABLED = 0
     ENABLED = 1
+
+
+class NavigationViewShoulderNavigationEnabled(_enum.IntEnum):
+    """When the shoulder buttons of a gamepad move the selection between the items of the top pane
+    (WinUI's `NavigationViewShoulderNavigationEnabled`, with its values).
+    """
+    WHEN_SELECTION_FOLLOWS_FOCUS = 0
+    ALWAYS = 1
+    NEVER = 2
 
 
 class NotificationPosition(_enum.IntEnum):
@@ -3609,6 +3629,20 @@ class TextBlock(Control):
         _set_str(self.handle, 415, value)
 
     @property
+    def is_text_scale_factor_enabled(self) -> bool:
+        """IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
+        text follows the text size and bold text settings of the system (WinUI's
+        `TextBlock.IsTextScaleFactorEnabled`,
+        [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
+        and with the class where the build looks properties up by name.
+        """
+        return _get_bool(self.handle, 1162)
+
+    @is_text_scale_factor_enabled.setter
+    def is_text_scale_factor_enabled(self, value: bool) -> None:
+        _set_bool(self.handle, 1162, value)
+
+    @property
     def is_text_trimmed(self) -> bool:
         """IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the
         text, read only.
@@ -4172,6 +4206,20 @@ class TemplatedControl(Control):
     @foreground.setter
     def foreground(self, value: str) -> None:
         _set_str(self.handle, 333, value)
+
+    @property
+    def is_text_scale_factor_enabled(self) -> bool:
+        """IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
+        text follows the text size and bold text settings of the system (WinUI's
+        `Control.IsTextScaleFactorEnabled`,
+        [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
+        and with the class where the build looks properties up by name.
+        """
+        return _get_bool(self.handle, 1162)
+
+    @is_text_scale_factor_enabled.setter
+    def is_text_scale_factor_enabled(self, value: bool) -> None:
+        _set_bool(self.handle, 1162, value)
 
     @property
     def letter_spacing(self) -> float:
@@ -5330,6 +5378,28 @@ class TextElement(StyledElement):
     @staticmethod
     def set_foreground(target: "FerroObject", value: str) -> None:
         _set_str(target.handle, 966, value)
+
+    @staticmethod
+    def get_is_text_scale_factor_enabled(target: "FerroObject") -> bool:
+        """TextElement.IsTextScaleFactorEnabled (attached). Defines the `IsTextScaleFactorEnabled`
+        property (WinUI's `TextElement.IsTextScaleFactorEnabled`,
+        `Control.IsTextScaleFactorEnabled`, ...): whether text follows the text size of the
+        system ([`IPlatformAccessibilitySettings::text_scale`]) and its bold text setting
+        ([`PlatformAccessibilityValues::bold_text_enabled`]). `true` by default and inherited,
+        as WinUI's (it inherits through `TextFormatting`), so `False` on a page or a control
+        keeps the text under it at the sizes and weights it sets (#1829). Registered on the
+        first use of an accessor of the property, and with the properties of the class where the
+        build looks properties up by name (`TypeInfo::LOOKUP_BY_NAME`), so that an application
+        without text scaling links none of it. [`IPlatformAccessibilitySettings::text_scale`]:
+        ferroui_base::platform::IPlatformAccessibilitySettings::text_scale
+        [`PlatformAccessibilityValues::bold_text_enabled`]:
+        ferroui_base::platform::PlatformAccessibilityValues::bold_text_enabled
+        """
+        return _get_bool(target.handle, 1163)
+
+    @staticmethod
+    def set_is_text_scale_factor_enabled(target: "FerroObject", value: bool) -> None:
+        _set_bool(target.handle, 1163, value)
 
     @staticmethod
     def get_language(target: "FerroObject") -> str:
@@ -8029,6 +8099,20 @@ class ContentPresenter(Control):
         _set_i64(self.handle, 381, value)
 
     @property
+    def is_text_scale_factor_enabled(self) -> bool:
+        """IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
+        text follows the text size and bold text settings of the system (WinUI's
+        `ContentPresenter.IsTextScaleFactorEnabled`,
+        [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
+        and with the class where the build looks properties up by name.
+        """
+        return _get_bool(self.handle, 1162)
+
+    @is_text_scale_factor_enabled.setter
+    def is_text_scale_factor_enabled(self, value: bool) -> None:
+        _set_bool(self.handle, 1162, value)
+
+    @property
     def letter_spacing(self) -> float:
         """LetterSpacing. Defines the `LetterSpacing` property."""
         return _get_f64(self.handle, 568)
@@ -9545,6 +9629,19 @@ class TopLevel(ContentControl):
         return _get_str(self.handle, 336)
 
     @staticmethod
+    def get_auto_input_pane_padding(target: "FerroObject") -> bool:
+        """TopLevel.AutoInputPanePadding (attached). Defines the AutoInputPanePadding attached
+        property: whether the main view of the top-level gets bottom padding for the part of it
+        the input pane (the soft keyboard) covers, so that the focused element can be scrolled
+        above it (#1810). Not in the original.
+        """
+        return _get_bool(target.handle, 1172)
+
+    @staticmethod
+    def set_auto_input_pane_padding(target: "FerroObject", value: bool) -> None:
+        _set_bool(target.handle, 1172, value)
+
+    @staticmethod
     def get_auto_safe_area_padding(target: "FerroObject") -> bool:
         """TopLevel.AutoSafeAreaPadding (attached). Defines the AutoSafeAreaPadding attached
         property.
@@ -9581,6 +9678,24 @@ class TopLevel(ContentControl):
     @transparency_level_hint.setter
     def transparency_level_hint(self, value: str) -> None:
         _set_str(self.handle, 1041, value)
+
+    def on_back_gesture_cancelled(self, handler) -> Subscription:
+        """BackGestureCancelled: `handler(sender)`, the sender valid for the call. Defines the
+        `BackGestureCancelled` event: a running back gesture is cancelled.
+        """
+        return _subscribe(self.handle, 105, lambda sender: handler(TopLevel(sender)))
+
+    def on_back_gesture_progressed(self, handler) -> Subscription:
+        """BackGestureProgressed: `handler(sender)`, the sender valid for the call. Defines the
+        `BackGestureProgressed` event: a running back gesture moves.
+        """
+        return _subscribe(self.handle, 106, lambda sender: handler(TopLevel(sender)))
+
+    def on_back_gesture_started(self, handler) -> Subscription:
+        """BackGestureStarted: `handler(sender)`, the sender valid for the call. Defines the
+        `BackGestureStarted` event: a back gesture of the platform starts.
+        """
+        return _subscribe(self.handle, 107, lambda sender: handler(TopLevel(sender)))
 
     def on_back_requested(self, handler) -> Subscription:
         """BackRequested: `handler(sender)`, the sender valid for the call. Defines the
@@ -9922,9 +10037,11 @@ class FontIcon(IconElement):
     in the WinUI theme), set by the theme, where WinUI takes it from the default font of a font
     icon. The font is not bundled: off Windows an application supplies a symbol font and sets
     `SymbolThemeFontFamily` or the icon's `FontFamily` (docs/porting/winui-controls.md, section
-    5.2). The WinUI theme has the template; the Fluent and Simple themes have none. Missing
-    (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled` (FerroUI has no text
-    scale factor).
+    5.2). The WinUI theme has the template; the Fluent and Simple themes have none.
+    `IsTextScaleFactorEnabled` is the property of the control
+    ([`TemplatedControl::is_text_scale_factor_enabled_property`]); as in WinUI, the glyph keeps
+    its size and weight with the text size and bold text settings of the system: the text part
+    of the template has text scaling off (`CFontIcon::ApplyTemplate`, #1829).
     """
     __slots__ = ()
     TYPE_ID = 134
@@ -9979,9 +10096,7 @@ class IconSource(FerroObject):
 
 
 class FontIconSource(IconSource):
-    """The description of a [`FontIcon`] (WinUI's `FontIconSource`). Missing
-    (docs/porting/winui-controls.md, FontIcon): `IsTextScaleFactorEnabled`.
-    """
+    """The description of a [`FontIcon`] (WinUI's `FontIconSource`)."""
     __slots__ = ()
     TYPE_ID = 135
     CREATABLE = True
@@ -10032,6 +10147,18 @@ class FontIconSource(IconSource):
     @glyph.setter
     def glyph(self, value: str) -> None:
         _set_str(self.handle, 346, value)
+
+    @property
+    def is_text_scale_factor_enabled(self) -> bool:
+        """IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: the value of
+        the property of the icons the source makes (WinUI's
+        `FontIconSource.IsTextScaleFactorEnabled`). `true` by default.
+        """
+        return _get_bool(self.handle, 1162)
+
+    @is_text_scale_factor_enabled.setter
+    def is_text_scale_factor_enabled(self, value: bool) -> None:
+        _set_bool(self.handle, 1162, value)
 
     @property
     def mirrored_when_right_to_left(self) -> bool:
@@ -13099,9 +13226,13 @@ class NavigationView(ContentControl):
     `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their
     order, the selected item stays in the pane, and an item selected in the menu moves into the
     pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a
-    hierarchical `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md,
-    section 10.4): the animations of the pane, the shadow of the pane, the padding of the title
-    bar, the shoulder navigation and the selectors of templates and styles.
+    hierarchical `SelectionModel` (follow-up F1). While the pane overlays the content,
+    `ShadowCaster` casts its theme shadow and moves and fades with the pane by composition
+    animations (`SetDropShadow`, `PaneOverlayGroup`); `TemplateSettings.TopPadding` keeps the
+    panes clear of the title bar of a window extended into its decorations
+    (`IsTitleBarAutoPaddingEnabled`); the shoulder keys of a gamepad move the selection in the
+    top pane (`ShoulderNavigationEnabled`). Missing (docs/porting/winui-controls.md, section
+    10.4): the selectors of templates and styles.
     """
     __slots__ = ()
     TYPE_ID = 250
@@ -13268,6 +13399,18 @@ class NavigationView(ContentControl):
         _set_bool(self.handle, 488, value)
 
     @property
+    def is_title_bar_auto_padding_enabled(self) -> bool:
+        """IsTitleBarAutoPaddingEnabled. Defines the `IsTitleBarAutoPaddingEnabled` property:
+        whether the panes keep clear of the title bar of a window extended into its decorations
+        (`TemplateSettings.TopPadding`). `true` by default.
+        """
+        return _get_bool(self.handle, 1160)
+
+    @is_title_bar_auto_padding_enabled.setter
+    def is_title_bar_auto_padding_enabled(self, value: bool) -> None:
+        _set_bool(self.handle, 1160, value)
+
+    @property
     def menu_item_container_style(self) -> "FerroObject | None":
         """MenuItemContainerStyle. Defines the `MenuItemContainerStyle` property: the control theme
         of the containers.
@@ -13397,6 +13540,18 @@ class NavigationView(ContentControl):
     @property
     def settings_item_object(self) -> "FerroObject | None":
         return _get_object(self.handle, 856)
+
+    @property
+    def shoulder_navigation_enabled(self) -> "NavigationViewShoulderNavigationEnabled":
+        """ShoulderNavigationEnabled. Defines the `ShoulderNavigationEnabled` property: when the
+        shoulder buttons of a gamepad move the selection in the top pane.
+        `WhenSelectionFollowsFocus` by default.
+        """
+        return _enum_value(NavigationViewShoulderNavigationEnabled, _get_i64(self.handle, 1161))
+
+    @shoulder_navigation_enabled.setter
+    def shoulder_navigation_enabled(self, value: "NavigationViewShoulderNavigationEnabled") -> None:
+        _set_i64(self.handle, 1161, value)
 
     @property
     def template_settings(self) -> "FerroObject | None":
@@ -17791,6 +17946,20 @@ class RichTextBlock(Control):
     def has_overflow_content(self) -> bool:
         """HasOverflowContent."""
         return _get_bool(self.handle, 362)
+
+    @property
+    def is_text_scale_factor_enabled(self) -> bool:
+        """IsTextScaleFactorEnabled. Defines the `IsTextScaleFactorEnabled` property: whether the
+        text follows the text size and bold text settings of the system (WinUI's
+        `RichTextBlock.IsTextScaleFactorEnabled`,
+        [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
+        and with the class where the build looks properties up by name.
+        """
+        return _get_bool(self.handle, 1162)
+
+    @is_text_scale_factor_enabled.setter
+    def is_text_scale_factor_enabled(self, value: bool) -> None:
+        _set_bool(self.handle, 1162, value)
 
     @property
     def is_text_selection_enabled(self) -> bool:
@@ -23315,3 +23484,77 @@ class XamlAmbientLight(XamlLight):
     @staticmethod
     def set_is_target(target: "FerroObject", value: bool) -> None:
         _set_bool(target.handle, 1146, value)
+
+
+class BitmapImage(FerroObject):
+    """An image loaded from a URI (WinUI's `BitmapImage`): an application asset, a file, or an
+    `http:`/`https:` URL. The load is asynchronous and starts when something asks for the image:
+    an `Image` that shows it, or a handler of [`image_opened`](Self::image_opened),
+    [`image_failed`](Self::image_failed) or [`download_progress`](Self::download_progress).
+    Files are read on a worker thread, URLs are fetched by the
+    [`IImageFetcher`](super::IImageFetcher) an application binds in the locator, else by the
+    platform's ([`set_platform_image_fetcher`](super::set_platform_image_fetcher); the framework
+    crates have no HTTP client), and the bitmap is published on the UI thread. A load is
+    cancelled when the URI or the decode size changes, and when the last subscription goes away
+    (the last `Image` showing the image unloads); a later subscription loads it again. Neither
+    the image nor the load keeps an `Image` alive. Unless
+    [`create_options`](Self::create_options) has
+    [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the
+    shared [`ImageCache`](super::ImageCache): images with the same URI and decode size share one
+    bitmap, and their loads that run at the same time share one download and one decode.
+    [`decode_pixel_width`](Self::decode_pixel_width) and
+    [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with
+    one of them the aspect ratio is kept, with both the image is decoded to exactly that size.
+    With [`DecodePixelType::Logical`] they are device-independent pixels, multiplied by the
+    render scaling of the `Image` that shows the bitmap. In XAML, `<Image
+    Source="https://..."/>` makes a `BitmapImage`, and a binding of text or of a `Uri` to an
+    image source converts it to one.
+    """
+    __slots__ = ()
+    TYPE_ID = 544
+    CREATABLE = True
+
+    @property
+    def create_options(self) -> str:
+        """CreateOptions. Defines the `CreateOptions` property."""
+        return _get_str(self.handle, 1166)
+
+    @create_options.setter
+    def create_options(self, value: str) -> None:
+        _set_str(self.handle, 1166, value)
+
+    @property
+    def decode_pixel_height(self) -> int:
+        """DecodePixelHeight. Defines the `DecodePixelHeight` property."""
+        return _get_i64(self.handle, 1167)
+
+    @decode_pixel_height.setter
+    def decode_pixel_height(self, value: int) -> None:
+        _set_i64(self.handle, 1167, value)
+
+    @property
+    def decode_pixel_type(self) -> "DecodePixelType":
+        """DecodePixelType. Defines the `DecodePixelType` property."""
+        return _enum_value(DecodePixelType, _get_i64(self.handle, 1168))
+
+    @decode_pixel_type.setter
+    def decode_pixel_type(self, value: "DecodePixelType") -> None:
+        _set_i64(self.handle, 1168, value)
+
+    @property
+    def decode_pixel_width(self) -> int:
+        """DecodePixelWidth. Defines the `DecodePixelWidth` property."""
+        return _get_i64(self.handle, 1169)
+
+    @decode_pixel_width.setter
+    def decode_pixel_width(self, value: int) -> None:
+        _set_i64(self.handle, 1169, value)
+
+    @property
+    def uri_source(self) -> str:
+        """UriSource. Defines the `UriSource` property."""
+        return _get_str(self.handle, 1170)
+
+    @uri_source.setter
+    def uri_source(self, value: str) -> None:
+        _set_str(self.handle, 1170, value)
