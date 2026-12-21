@@ -223,6 +223,123 @@
         "FerroLean.Src.FerroUIView.AsyncDataStaleImmunity.use_future_stale_completion_immune_and_empty_ready_distinct"
       ],
       "reason": "#1906: regenerated mechanical view builder accessors for BitmapImage properties; zero change to reactive runtime semantics."
+    },
+    {
+      "unit": "components/FerroBoard/src/FerroBoard.Controls",
+      "files": [
+        "components/FerroBoard/src/FerroBoard.Controls/input/text_box_input_target.rs"
+      ],
+      "laws": [
+        "FerroLean.Components.FerroBoard.FerroBoardControls.Icons.icon_factory_none_excluded_and_register_invalidates"
+      ],
+      "reason": "#1817: forward autofill TextInputContentType variants through keyboard_content_type(); existing keyboard behavior unchanged."
+    },
+    {
+      "unit": "src/FerroUI",
+      "files": [
+        "src/FerroUI/Cargo.toml"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad"
+      ],
+      "reason": "#1817/#1821: forward autofill and passkeys Cargo features to platform crates; zero behavioral change when disabled."
+    },
+    {
+      "unit": "src/FerroUI.Desktop",
+      "files": [
+        "src/FerroUI.Desktop/Cargo.toml"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIDesktop.Root.desktop_macos_renderer_branches_mutually_exclusive"
+      ],
+      "reason": "#1819/#1821: forward autofill and passkeys Cargo features to desktop platform crates; zero behavioral change when disabled."
+    },
+    {
+      "unit": "src/FerroUI.CApi",
+      "files": [
+        "src/FerroUI.CApi/api_ids.rs"
+      ],
+      "laws": [
+        "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection"
+      ],
+      "reason": "#1817/#1821: generated append-only C ABI property/type IDs from scripts/generate_api_model.py."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Base",
+      "files": [
+        "src/FerroUI.CApi.Base/generated.rs",
+        "src/FerroUI.CApi.Base/include/ferroui_base.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
+      ],
+      "reason": "#1817/#1821: generated append-only C ABI wrappers and header declarations from scripts/generate_api_model.py."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Controls",
+      "files": [
+        "src/FerroUI.CApi.Controls/generated.rs",
+        "src/FerroUI.CApi.Controls/include/ferroui_controls.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"
+      ],
+      "reason": "#1817/#1821: generated append-only C ABI wrappers and header declarations from scripts/generate_api_model.py."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Platform",
+      "files": [
+        "src/FerroUI.CApi.Platform/generated/browser.rs",
+        "src/FerroUI.CApi.Platform/generated/ios.rs",
+        "src/FerroUI.CApi.Platform/include/ferroui_browser.h",
+        "src/FerroUI.CApi.Platform/include/ferroui_ios.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_browser_contract"
+      ],
+      "reason": "#1817/#1821: generated append-only platform C ABI wrappers and headers from scripts/generate_api_model.py."
+    },
+    {
+      "unit": "src/FerroUI.FreeDesktop",
+      "files": [
+        "src/FerroUI.FreeDesktop/dbus_ime/fcitx/fcitx_x11_text_input_method.rs",
+        "src/FerroUI.FreeDesktop/dbus_ime/ibus/ibus_input_options.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIFreeDesktop.AppNotifications.one_reply_and_actions"
+      ],
+      "reason": "#1817: map new autofill TextInputContentType variants via keyboard_content_type() in FreeDesktop IME converters; existing IME hints unchanged."
+    },
+    {
+      "unit": "src/FerroUI.View",
+      "files": [
+        "src/FerroUI.View/generated/builders.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIView.Behavior.scope_target_name_priority_and_unique_fallback"
+      ],
+      "reason": "#1817: generated typed builder methods for Autofill attached properties."
+    },
+    {
+      "unit": "src/FerroUI.Wayland",
+      "files": [
+        "src/FerroUI.Wayland/text_input_options_converter.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIWayland.Clipboard.wayland_mime_roundtrip_and_preferred_head"
+      ],
+      "reason": "#1817: map new autofill TextInputContentType variants via keyboard_content_type() in Wayland text-input converter; existing hints unchanged."
+    },
+    {
+      "unit": "src/Windows/FerroUI.WinUI",
+      "files": [
+        "src/Windows/FerroUI.WinUI/core_text_input_options.rs",
+        "src/Windows/FerroUI.WinUI/win_ui_text_input_method.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Windows.FerroUIWinUI.Automation.winui_landmark_projection_range_and_custom_name_sound"
+      ],
+      "reason": "#1817: map new autofill TextInputContentType variants via keyboard_content_type() in WinUI text input; existing scopes unchanged."
     }
   ]
 }

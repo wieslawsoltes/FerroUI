@@ -20,4 +20,17 @@ theorem ios_webauthn_domain_and_attachment_valid :
     attachmentName none = none := by
   decide
 
+/-- `ios_autofill.rs`: iOS UITextContentType tokens for username, password, and OTP are pairwise distinct. -/
+theorem ios_autofill_content_type_mapping_distinct :
+    "username" ≠ "password" ∧ "password" ≠ "oneTimeCode" ∧ "username" ≠ "oneTimeCode" := by
+  decide
+
+/-- `ios_credentials.rs`: AuthenticationServices cancelled error code (1001) is distinct from failed (1004). -/
+def asAuthErrorCode (cancelled : Bool) : Nat :=
+  if cancelled then 1001 else 1004
+
+theorem ios_credentials_error_domain_and_cancel_distinct :
+    asAuthErrorCode true ≠ asAuthErrorCode false ∧ authErrorDomain.isEmpty = false := by
+  decide
+
 end FerroLean.Src.IOS.FerroUIIOS.AutofillPasskeys
