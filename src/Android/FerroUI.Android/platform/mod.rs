@@ -17,6 +17,7 @@ pub(crate) mod android_platform_dialog;
 pub(crate) mod android_platform_feedback;
 #[cfg(feature = "system-pickers")]
 pub(crate) mod android_platform_pickers;
+pub(crate) mod android_text_menu;
 pub(crate) mod android_platform_settings;
 #[cfg(feature = "share")]
 pub(crate) mod android_share;
