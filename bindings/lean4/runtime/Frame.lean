@@ -1,4 +1,6 @@
-import FerroUI.Abi
+import FerroUI.Abi.Types
+import FerroUI.Abi.Core
+import FerroUI.Abi.Frames
 import FerroUI.Ids
 
 /-!

@@ -1,32 +1,47 @@
 #!/usr/bin/env python3
 """The Lean 4 backend of the bindings of FerroUI: reads the API model
-(`bindings/model/ferroui-api.json`) and writes a complete, verified Lean 4.36.0 Lake package
-over the C ABI (`ferroui-capi`):
+(`bindings/model/ferroui-api.json`) and writes a complete, modular, pay-for-use trimmable,
+kernel-verified Lean 4.36.0 Lake package over the full C ABI (`ferroui-capi`):
 
-    FerroUI.Abi       low-level @[extern] FFI over a C11 shim (`c/ferro_lean_shim.c`) with
-                      dynamic loading (`FERROUI_LIBRARY`), fingerprint check, status codes,
-                      and lazy model-format-2 showcase bindings
-    FerroUI.Enums     typed Lean 4 inductive enumerations with `toInt64` / `ofInt64?`
-    FerroUI.Ids       stable type/property/event IDs, ancestor chains, and decidable kernel
-                      membership predicates (`ClassIds.hasProp`, `ClassIds.hasEvent`,
-                      `ClassIds.isSubclassOf`)
-    FerroUI.Frame     zero-copy `ByteArray` 8-byte little-endian binary frame encoder with
-                      machine-checked wire alignment and open/close nesting balance proofs
-    FerroUI.Signals   mapped shared-memory `FerroSignalTable` atomic slots + reactive `Signal`/`Memo`
-    FerroUI.Handles   zero-cost typed `HandleOf cls` wrappers with compile-time kernel-checked
-                      getters, setters, events, and verified upcasting
-    FerroUI.Builders  fluent declarative `Builder cls` API matching Rust `ferroui-view` builders
-    FerroUI.View      React-like `HookContext` (`useSignal`, `useMemo`, `useMountEffect`),
-                      declarative `App.runDeclarative` / `App.runReactive`, custom controls,
-                      and GPU/headless PNG capture
-    FerroUI.Syntax    hygienic Lean 4 macros for Rust-style `rsx! { ... }` and JSX `ui! { <.../> }`
-    FerroUI.Verified  kernel-verified ABI, frame, undo/redo history, bounded timer, and cycle-safe
-                      DAG evaluator theorems (zero `sorry`, zero custom axioms)
+    FerroUI.Abi.Types        shared value types (`Handle`, `Status`, `FerroRect`, `FerroBuffer`,
+                             `FerroValue`, `GradientStop`, `FerroTextMetrics`, `FerroTextLine`)
+    FerroUI.Abi.Constants    all 316 `FERRO_*` status/flag/feature constants as zero-runtime `abbrev`s
+    FerroUI.Abi.<Area>       granular per-area `@[extern]` FFI modules covering 100% of `ferroui.h`
+                             (401 functions across 26 areas), each backed by its own zero-global-root
+                             per-function lazy C11 translation unit (`c/ferro_shim_<area>.c`)
+    FerroUI.Generated        model-format-2 (`c_model_v2`) `Operation`, `SliceView`, `OpaqueHandle`,
+                             `MemorySpan`, structs, defines, and showcase or manifest-selected
+                             `functions` / `generated_areas` across all 148 generated areas
+    FerroUI.Abi              umbrella re-exporting core + enabled areas for ergonomic imports
+    FerroUI.Enums            typed Lean 4 inductive enumerations with `toInt64` / `ofInt64?`
+    FerroUI.Ids              stable type/property/event IDs, ancestor chains, and decidable kernel
+                             membership predicates (`ClassIds.hasProp`, `ClassIds.hasEvent`,
+                             `ClassIds.isSubclassOf`) — 100% erased from runtime code!
+    FerroUI.Frame            zero-copy `ByteArray` 8-byte little-endian binary frame encoder with
+                             machine-checked wire alignment and open/close nesting balance proofs
+    FerroUI.Signals          mapped shared-memory `FerroSignalTable` atomic slots + `BEq`-guarded
+                             batched reactive `Signal`/`Memo`
+    FerroUI.Controls         custom Lean 4 controls (`CustomControlSpec`, `DrawContext`), emitted
+                             only when the `controls` area is selected
+    FerroUI.Handles          zero-cost typed `HandleOf cls` wrappers with raw constant-folded IDs and
+                             compile-time kernel-checked getters, setters, events, and upcasts
+    FerroUI.Builders         fluent declarative `Builder cls` API matching Rust `ferroui-view` builders
+    FerroUI.View             React-like `HookContext` (`useSignal`, `useState`, `useRef`, `useMemo`,
+                             `useMountEffect`, `batch`), declarative `App.runDeclarative` /
+                             `App.runComponent` / `App.runReactive`
+    FerroUI.Syntax           hygienic Lean 4 macros for Rust-style `rsx! { ... }` and JSX `ui! { <.../> }`
+    FerroUI.Verified         kernel-verified ABI, frame, undo/redo history, bounded timer, cycle-safe
+                             DAG evaluator, and trimming theorems (zero `sorry`, zero custom axioms)
 
-Two kinds of output, matching the other backends (`bindings/README.md`):
-
-    the full bindings   bindings/lean4/full/
-    a selection         <application>/ferroui/, from <application>/ferroui.json
+Pay-for-use trimming guarantees:
+  1. Zero monolithic global symbol table (`FERRO_RESOLVE` per-function lazy resolution in C11).
+  2. One `.c` -> `.o` static archive member per ABI area compiled with `-ffunction-sections -fdata-sections`.
+  3. `moreLeancArgs := #["-ffunction-sections", "-fdata-sections"]` + `-Wl,-dead_strip` (macOS) /
+     `-Wl,--gc-sections` (Linux/Windows) strips every uncalled Lean def, C wrapper, and symbol string.
+  4. Raw constant-folded property/event IDs in `Handles`/`Builders` keep `Props.*`/`Events.*`/
+     `ClassIds.ancestors` strictly inside erased `Prop` proofs (0 bytes in compiled binaries).
+  5. `--select <ferroui.json>` emits ONLY selected classes, properties, events, ABI areas, and
+     model-format-2 `functions` / `generated_areas`.
 
 How to run (from the repository root; Python 3, standard library only):
 
@@ -41,13 +56,21 @@ import argparse
 import glob
 import json
 import os
+from pathlib import Path
 import sys
 
-from generate_cpp_bindings import kinds_of, ordered
-from generate_dart_bindings import camel, pascal
-from generate_osprey_bindings import Selection
+SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, SCRIPTS_DIR)
+if os.path.join(SCRIPTS_DIR, "capi") not in sys.path:
+    sys.path.insert(0, os.path.join(SCRIPTS_DIR, "capi"))
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from generate_cpp_bindings import kinds_of, ordered  # noqa: E402
+from generate_dart_bindings import camel, pascal  # noqa: E402
+from generate_osprey_bindings import Selection  # noqa: E402
+import lean4_abi_emit as abi_emit  # noqa: E402
+
+ROOT = os.path.dirname(SCRIPTS_DIR)
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
 RUNTIME_DIR = os.path.join(ROOT, "bindings", "lean4", "runtime")
 OVERRIDES_PATH = os.path.join(ROOT, "bindings", "lean4", "overrides.json")
@@ -58,7 +81,7 @@ LEAN_TOOLCHAIN = "leanprover/lean4:v4.36.0\n"
 LEAN_HEADER = """/- @generated by scripts/generate_lean4_bindings.py from bindings/model/ferroui-api.json:
    do not edit. Regenerate with: python3 scripts/generate_lean4_bindings.py -/"""
 
-C_HEADER = """/* @generated by scripts/generate_lean4_bindings.py from bindings/lean4/runtime/c/ferro_lean_shim.c:
+C_HEADER = """/* @generated by scripts/generate_lean4_bindings.py from bindings/lean4/runtime/c/:
  * do not edit. Regenerate with: python3 scripts/generate_lean4_bindings.py. */"""
 
 # Lean 4 reserved keywords and reserved member names on HandleOf / Builder.
@@ -72,7 +95,7 @@ RESERVED = {
     "protected", "rec", "renaming", "return", "section", "set_option", "show", "structure",
     "syntax", "termination_by", "then", "theorem", "true", "try", "type", "universe",
     "unless", "unsafe", "using", "variable", "where", "with", "without", "initialize",
-    "builtin_initialize", "local", "scoped", "nonrec", "of", "fun", "do",
+    "builtin_initialize", "local", "scoped", "nonrec", "of",
     # Base methods on HandleOf / Builder that generated property names must not collide with
     "raw", "typeId", "key", "keyStr", "memo", "child", "children", "textChild", "toVNode",
     "attrs", "node", "create", "retain", "release", "addChild", "removeChild", "clear",
@@ -104,7 +127,6 @@ def safe_ctor(name: str) -> str:
 def safe_doc(text: str) -> str:
     if not text:
         return ""
-    # Strip any /- or -/ to keep Lean doc comments well-formed
     return " ".join(text.replace("/-", "/ -").replace("-/", "- /").split())
 
 
@@ -141,7 +163,26 @@ def lean_kind(kind: str) -> tuple[str, str]:
     return ("String", "text")
 
 
-def emit_lakefile(pkg_name: str = "ferroui") -> str:
+def emit_lakefile(c_stems: list[str], pkg_name: str = "ferroui") -> str:
+    targets_lines: list[str] = []
+    fetch_lines: list[str] = []
+    job_vars: list[str] = []
+    for stem in c_stems:
+        tgt = f"ferro_shim_{stem}.o"
+        var = f"o_{stem}"
+        targets_lines.append(f"""target {tgt} pkg : System.FilePath := do
+  let oFile := pkg.buildDir / "c" / "{tgt}"
+  let srcJob ← inputTextFile <| pkg.dir / "c" / "ferro_shim_{stem}.c"
+  let cDir := (pkg.dir / "c").toString
+  if System.Platform.isWindows then
+    buildLeanO oFile srcJob #["-I", cDir] #["-std=c11", "-O2", "-ffunction-sections", "-fdata-sections", "-Wall", "-Wextra"]
+  else
+    let leanInc := (← getLeanIncludeDir).toString
+    buildO oFile srcJob #["-I", leanInc, "-I", cDir] #["-std=c11", "-O2", "-fPIC", "-fvisibility=hidden", "-ffunction-sections", "-fdata-sections", "-Wall", "-Wextra", "-Werror"] "cc" getLeanTrace
+""")
+        fetch_lines.append(f"  let {var} ← {tgt}.fetch")
+        job_vars.append(var)
+
     return f"""{LEAN_HEADER}
 import Lake
 open Lake DSL
@@ -153,265 +194,65 @@ package {pkg_name} where
     ⟨`warningAsError, true⟩,
     ⟨`warn.sorry, true⟩
   ]
+  moreLeancArgs := #["-ffunction-sections", "-fdata-sections"]
 
-target ferro_lean_shim.o pkg : System.FilePath := do
-  let oFile := pkg.buildDir / "c" / "ferro_lean_shim.o"
-  let srcJob ← inputTextFile <| pkg.dir / "c" / "ferro_lean_shim.c"
-  if System.Platform.isWindows then
-    buildLeanO oFile srcJob #[] #["-std=c11", "-O2", "-Wall", "-Wextra"]
-  else
-    let leanInc := (← getLeanIncludeDir).toString
-    buildO oFile srcJob #["-I", leanInc] #["-std=c11", "-O2", "-fPIC", "-Wall", "-Wextra", "-Werror"] "cc" getLeanTrace
-
+{chr(10).join(targets_lines)}
 extern_lib libferro_lean_shim pkg := do
   let name := nameToStaticLib "ferro_lean_shim"
-  let oJob ← ferro_lean_shim.o.fetch
-  buildStaticLib (pkg.staticLibDir / name) #[oJob]
+{chr(10).join(fetch_lines)}
+  buildStaticLib (pkg.staticLibDir / name) #[{", ".join(job_vars)}]
 
 @[default_target]
 lean_lib FerroUI where
   moreLinkArgs :=
-    if System.Platform.isWindows || System.Platform.isOSX then #[] else #["-ldl"]
+    if System.Platform.isOSX then #["-Wl,-dead_strip"]
+    else if System.Platform.isWindows then #["-Wl,--gc-sections"]
+    else #["-ldl", "-Wl,--gc-sections"]
 """
 
 
-def emit_umbrella() -> str:
-    return f"""{LEAN_HEADER}
-import FerroUI.Abi
-import FerroUI.Enums
-import FerroUI.Ids
-import FerroUI.Frame
-import FerroUI.Signals
-import FerroUI.Handles
-import FerroUI.Builders
-import FerroUI.View
-import FerroUI.Syntax
-import FerroUI.Verified
-"""
-
-
-def emit_abi(model: dict, selection: Selection) -> str:
-    entries = [] if selection.full else [
-        cls["entry"] for cls in model["classes"]
-        if cls.get("entry") and selection.cls(cls)
+def emit_abi_umbrella(area_mods: list[str], has_generated: bool) -> str:
+    lines = [
+        LEAN_HEADER,
+        "import FerroUI.Abi.Types",
     ]
-    reg_lines = []
-    if entries:
-        reg_lines.append("def registerTypes : IO Unit := do")
-        for e in entries:
-            reg_lines.append(f'  let _ ← registerTypeEntry "{e}"')
-        reg_lines.append("  pure ()")
-    else:
-        reg_lines.append("def registerTypes : IO Unit := pure ()")
+    for mod in area_mods:
+        lines.append(f"import FerroUI.Abi.{mod}")
+    if has_generated:
+        lines.append("import FerroUI.Generated")
+    lines.append("")
+    return "\n".join(lines)
 
-    # Extract canonical status codes from model
-    status_map = {s["name"]: s["value"] for s in model["abi"]["statuses"]}
-    status_ok = status_map.get("FERRO_OK", 0)
-    status_err = status_map.get("FERRO_ERROR", -1)
-    status_not_supported = status_map.get("FERRO_NOT_SUPPORTED", -12)
-    status_buf_small = status_map.get("FERRO_BUFFER_TOO_SMALL", -14)
-    status_canceled = status_map.get("FERRO_CANCELED", -17)
-    status_pending = status_map.get("FERRO_PENDING", 1)
 
-    return f"""{LEAN_HEADER}
-
-/-!
-  # FerroUI C ABI Low-Level FFI Layer (`ferroui-capi`)
-
-  Direct `@[extern]` bindings to `c/ferro_lean_shim.c` wrapping `ferroui.h`
-  (`FERRO_ABI_VERSION = {model["abi_version"]}`).
--/
-
-namespace FerroUI
-
-/-- Opaque 64-bit generational FerroUI object handle (`FerroHandle = uint64_t`). `0` is null. -/
-abbrev Handle := UInt64
-
-/-- C ABI status code (`FerroStatus = int32_t`). `0` is `FERRO_OK`; negative values are failures. -/
-abbrev Status := Int32
-
-namespace Abi
-
-/-- ABI version this binding was generated against (`FERRO_ABI_VERSION`). -/
-def abiVersion : Int32 := {model["abi_version"]}
-
-/-- API ID-table fingerprint (`ferro_api_fingerprint`). -/
-def apiFingerprint : Int64 := {lean_i64(model["fingerprint"])}
-
-/-- Selection fingerprint (`ferro_selection_fingerprint`). -/
-def selectionFingerprint : Int64 := {lean_i64(selection.fingerprint)}
-
-/-- Model-format-2 fingerprint. -/
-def modelFingerprint : Int64 := {lean_i64(model.get("model_fingerprint", 0))}
-
-/-- Canonical status codes from `ferroui.h`. -/
-def statusOk : Status := {status_ok}
-def statusError : Status := {status_err}
-def statusNotSupported : Status := {status_not_supported}
-def statusBufferTooSmall : Status := {status_buf_small}
-def statusCanceled : Status := {status_canceled}
-def statusPending : Status := {status_pending}
-
-/-! ## Core C ABI Externals (`ferroui.h`) -/
-
-@[extern "ferro_lean_abi_version"] opaque ferroAbiVersion : IO Int32
-@[extern "ferro_lean_api_fingerprint"] opaque ferroApiFingerprint : IO Int64
-@[extern "ferro_lean_selection_fingerprint"] opaque ferroSelectionFingerprint : IO Int64
-@[extern "ferro_lean_init"] opaque init : IO Status
-@[extern "ferro_lean_last_error"] opaque lastErrorMessage : IO String
-@[extern "ferro_lean_last_error_code"] opaque lastErrorCode : IO Status
-@[extern "ferro_lean_clear_error"] opaque clearError : IO Unit
-@[extern "ferro_lean_is_ui_thread"] opaque isUiThread : IO Bool
-@[extern "ferro_lean_run_jobs"] opaque runJobs : IO Status
-@[extern "ferro_lean_type_id"] opaque typeId (name : @& String) : IO Int64
-@[extern "ferro_lean_property_id"] opaque propertyId (name : @& String) : IO Int64
-@[extern "ferro_lean_event_id"] opaque eventId (name : @& String) : IO Int64
-@[extern "ferro_lean_register_type_entry"] opaque registerTypeEntry (entry : @& String) : IO Int64
-@[extern "ferro_lean_has_symbol"] opaque hasSymbol (name : @& String) : IO Bool
-
-@[extern "ferro_lean_create"] opaque create (typeId : Int64) : IO Handle
-@[extern "ferro_lean_retain"] opaque retain (obj : Handle) : IO Status
-@[extern "ferro_lean_release"] opaque release (obj : Handle) : IO Status
-@[extern "ferro_lean_add_child"] opaque addChild (parent child : Handle) : IO Status
-@[extern "ferro_lean_remove_child"] opaque removeChild (parent child : Handle) : IO Status
-@[extern "ferro_lean_clear"] opaque clear (obj : Handle) (prop : Int64) : IO Status
-@[extern "ferro_lean_show"] opaque showWindow (win : Handle) : IO Status
-@[extern "ferro_lean_close"] opaque close (win : Handle) : IO Status
-@[extern "ferro_lean_focus"] opaque focus (obj : Handle) : IO Status
-@[extern "ferro_lean_raise"] opaque raise (obj : Handle) (ev : Int64) : IO Status
-@[extern "ferro_lean_quit"] opaque quit : IO Status
-@[extern "ferro_lean_app_run"] opaque appRun (onStart : IO Int64) : IO Status
-@[extern "ferro_lean_app_set_name"] opaque appSetName (name : @& String) : IO Status
-@[extern "ferro_lean_app_init_hosted"] opaque appInitHosted (flags : Int64) : IO Status
-@[extern "ferro_lean_app_pump"] opaque appPump (timeoutMs : Int64) : IO Status
-@[extern "ferro_lean_post"] opaque post (cb : IO Unit) : IO Status
-
-/-! ## Zero-Copy Scalar & String Property Accessors -/
-
-@[extern "ferro_lean_set_f64"] opaque setF64 (obj : Handle) (prop : Int64) (val : Float) : IO Status
-@[extern "ferro_lean_set_i64"] opaque setI64 (obj : Handle) (prop : Int64) (val : Int64) : IO Status
-@[extern "ferro_lean_set_bool"] opaque setBool (obj : Handle) (prop : Int64) (val : Bool) : IO Status
-@[extern "ferro_lean_set_handle"] opaque setHandle (obj : Handle) (prop : Int64) (val : Handle) : IO Status
-@[extern "ferro_lean_set_str"] opaque setStr (obj : Handle) (prop : Int64) (val : @& String) : IO Status
-
-@[extern "ferro_lean_get_f64_or"] opaque getF64Or (obj : Handle) (prop : Int64) (fallback : Float) : IO Float
-@[extern "ferro_lean_get_i64_or"] opaque getI64Or (obj : Handle) (prop : Int64) (fallback : Int64) : IO Int64
-@[extern "ferro_lean_get_bool_or"] opaque getBoolOr (obj : Handle) (prop : Int64) (fallback : Bool) : IO Bool
-@[extern "ferro_lean_get_handle"] opaque getHandle (obj : Handle) (prop : Int64) : IO Handle
-@[extern "ferro_lean_get_str"] opaque getStr (obj : Handle) (prop : Int64) : IO String
-
-/-! ## Events & Timers -/
-
-@[extern "ferro_lean_subscribe"] opaque subscribe (obj : Handle) (ev : Int64) (cb : Handle → Int64 → IO Int64) : IO Int64
-@[extern "ferro_lean_unsubscribe"] opaque unsubscribe (subId : Int64) : IO Status
-@[extern "ferro_lean_timer_start"] opaque timerStart (intervalMs : Int64) (cb : Int64 → IO Int64) : IO Int64
-@[extern "ferro_lean_timer_stop"] opaque timerStop (timerId : Int64) : IO Status
-@[extern "ferro_lean_event_x"] opaque eventX (relativeTo : Handle) : IO Float
-@[extern "ferro_lean_event_y"] opaque eventY (relativeTo : Handle) : IO Float
-@[extern "ferro_lean_event_button"] opaque eventButton : IO Int64
-@[extern "ferro_lean_event_key"] opaque eventKey : IO String
-
-/-! ## High-Performance Binary Frames -/
-
-@[extern "ferro_lean_frame_commit_bytes"] opaque frameCommitBytes (root : Handle) (bytes : @& ByteArray) : IO Status
-@[extern "ferro_lean_frame_set_dispatcher"] opaque frameSetDispatcher (cb : Int64 → Handle → Int64 → IO Int64) : IO Status
-@[extern "ferro_lean_frame_dispatch"] opaque frameDispatch (tag : Int64) (sender : Handle) (arg : Int64) : IO Int64
-@[extern "ferro_lean_subscribe_dispatch"] opaque subscribeDispatch (obj : Handle) (ev : Int64) (tag : Int64) : IO Int64
-@[extern "ferro_lean_frame_event_text"] opaque frameEventText : IO String
-@[extern "ferro_lean_frame_event_f64"] opaque frameEventF64 : IO Float
-@[extern "ferro_lean_frame_find"] opaque frameFind (root : Handle) (key : Int64) : IO Handle
-@[extern "ferro_lean_frame_clear"] opaque frameClear (root : Handle) : IO Status
-@[extern "ferro_lean_frame_reuse"] opaque frameReuse (root : Handle) (key version tagBase : Int64) : IO Int64
-
-/-! ## Shared-Memory Signal Table -/
-
-@[extern "ferro_lean_signals_init"] opaque signalsInit (capacity : Int64) : IO Status
-@[extern "ferro_lean_signal_new"] opaque signalNew (kind : Int32) : IO Int64
-@[extern "ferro_lean_signal_free"] opaque signalFree (slot : Int64) : IO Status
-@[extern "ferro_lean_signal_set_f64"] opaque signalSetF64 (slot : Int64) (val : Float) : IO Status
-@[extern "ferro_lean_signal_set_i64"] opaque signalSetI64 (slot : Int64) (val : Int64) : IO Status
-@[extern "ferro_lean_signal_set_bool"] opaque signalSetBool (slot : Int64) (val : Bool) : IO Status
-@[extern "ferro_lean_signal_set_str"] opaque signalSetStr (slot : Int64) (val : @& String) : IO Status
-@[extern "ferro_lean_signal_get_f64"] opaque signalGetF64 (slot : Int64) : IO Float
-@[extern "ferro_lean_signal_get_i64"] opaque signalGetI64 (slot : Int64) : IO Int64
-@[extern "ferro_lean_signal_get_bool"] opaque signalGetBool (slot : Int64) : IO Bool
-@[extern "ferro_lean_signal_get_str"] opaque signalGetStr (slot : Int64) : IO String
-@[extern "ferro_lean_signal_version"] opaque signalVersion (slot : Int64) : IO Int64
-@[extern "ferro_lean_signal_take_changed"] opaque signalTakeChanged (slot : Int64) : IO Bool
-@[extern "ferro_lean_signal_bind"] opaque signalBind (slot : Int64) (obj : Handle) (prop : Int64) : IO Int64
-@[extern "ferro_lean_signal_watch"] opaque signalWatch (slot : Int64) (obj : Handle) (prop : Int64) : IO Int64
-@[extern "ferro_lean_signal_unbind"] opaque signalUnbind (binding : Int64) : IO Status
-@[extern "ferro_lean_signals_apply"] opaque signalsApply : IO Int64
-
-/-! ## Custom Controls & Drawing -/
-
-@[extern "ferro_lean_class_register"] opaque classRegister (name : @& String) (base : Int32) : IO Int64
-@[extern "ferro_lean_property_register"] opaque propertyRegister (owner : Int64) (name : @& String) (kind : Int32) (defNum : Float) (defText : @& String) (flags : Int64) : IO Int64
-@[extern "ferro_lean_class_set_callbacks"] opaque classSetCallbacks
-  (classId : Int64)
-  (onMeasure : Handle → Float → Float → IO (Float × Float))
-  (onArrange : Handle → Float → Float → IO (Float × Float))
-  (onRender : Handle → Int64 → IO Status)
-  (onPointer : Handle → Int32 → Float → Float → Int64 → IO Status) : IO Status
-@[extern "ferro_lean_draw_brush"] opaque drawBrush (argb : Int64) : IO Int64
-@[extern "ferro_lean_draw_pen"] opaque drawPen (argb : Int64) (thickness : Float) : IO Int64
-@[extern "ferro_lean_draw_rect"] opaque drawRect (ctx : Int64) (x y w h rx ry : Float) (brush pen : Int64) : IO Status
-@[extern "ferro_lean_draw_ellipse"] opaque drawEllipse (ctx : Int64) (x y w h : Float) (brush pen : Int64) : IO Status
-@[extern "ferro_lean_draw_line"] opaque drawLine (ctx : Int64) (x1 y1 x2 y2 : Float) (pen : Int64) : IO Status
-@[extern "ferro_lean_draw_text"] opaque drawText (ctx : Int64) (text : @& String) (x y size : Float) (brush : Int64) : IO Status
-@[extern "ferro_lean_draw_push_clip"] opaque drawPushClip (ctx : Int64) (x y w h : Float) : IO Status
-@[extern "ferro_lean_draw_push_opacity"] opaque drawPushOpacity (ctx : Int64) (opacity : Float) : IO Status
-@[extern "ferro_lean_draw_pop"] opaque drawPop (ctx : Int64) : IO Status
-
-/-! ## Capture, Headless, Markup, Model-v2 Showcase & Timing -/
-
-@[extern "ferro_lean_window_capture_png"] opaque windowCapturePng (win : Handle) (path : @& String) : IO Status
-@[extern "ferro_lean_window_client_size"] opaque windowClientSize (win : Handle) : IO (Float × Float × Float)
-@[extern "ferro_lean_headless_init"] opaque headlessInit (theme : Int32) (accent : Int64) : IO Status
-@[extern "ferro_lean_headless_render"] opaque headlessRender (win : Handle) : IO Int64
-@[extern "ferro_lean_headless_png_write"] opaque headlessPngWrite (obj : Handle) (path : @& String) : IO Status
-@[extern "ferro_lean_headless_capture"] opaque headlessCapture (elem : Handle) (scale : Float) : IO Handle
-@[extern "ferro_lean_markup_load"] opaque markupLoad (xaml : @& String) : IO Handle
-@[extern "ferro_lean_markup_find"] opaque markupFind (root : Handle) (name : @& String) : IO Handle
-
-@[extern "ferro_lean_v2_bidi_is_ltr"] opaque v2BidiIsLtr (text : @& String) : IO Status
-@[extern "ferro_lean_v2_button_set_click_mode"] opaque v2ButtonSetClickMode (btn : Handle) (mode : Int32) : IO Status
-@[extern "ferro_lean_v2_border_set_thickness"] opaque v2BorderSetThickness (border : Handle) (left top right bottom : Float) : IO Status
-
-@[extern "ferro_lean_mono_ns"] opaque monoNs : IO UInt64
-
-/-! ## Error Helpers & Library Verification -/
-
-def lastError : IO IO.Error := do
-  let code ← lastErrorCode
-  let msg ← lastErrorMessage
-  pure (IO.userError s!"FerroError({{code}}): {{msg}}")
-
-@[inline] def check (status : Status) : IO Unit := do
-  if status != statusOk then
-    throw (← lastError)
-
-/-- Verify ABI version (`1`) and API ID-table fingerprint match the loaded `libferroui_capi`. -/
-def checkLibrary : IO Unit := do
-  let v ← ferroAbiVersion
-  if v != abiVersion then
-    throw (IO.userError s!"ferroui: ABI version mismatch: binding expects {{abiVersion}}, library has {{v}}")
-  let fp ← ferroApiFingerprint
-  if fp != apiFingerprint then
-    let sel ← ferroSelectionFingerprint
-    if sel != selectionFingerprint then
-      throw (IO.userError s!"ferroui: API fingerprint mismatch: binding expects {{apiFingerprint}}, library has {{fp}}")
-
-{chr(10).join(reg_lines)}
-
-end Abi
-
-end FerroUI
-"""
+def emit_umbrella(has_frames: bool, has_signals: bool, has_controls: bool, has_generated: bool) -> str:
+    lines = [
+        LEAN_HEADER,
+        "import FerroUI.Abi",
+        "import FerroUI.Enums",
+        "import FerroUI.Ids",
+    ]
+    if has_frames:
+        lines.append("import FerroUI.Frame")
+    if has_signals:
+        lines.append("import FerroUI.Signals")
+    if has_controls:
+        lines.append("import FerroUI.Controls")
+    lines.append("import FerroUI.Handles")
+    if has_frames:
+        lines.append("import FerroUI.Builders")
+        lines.append("import FerroUI.View")
+        lines.append("import FerroUI.Syntax")
+    if has_frames and has_signals:
+        lines.append("import FerroUI.Verified")
+    if has_generated:
+        lines.append("import FerroUI.Generated")
+    return "\n".join(lines) + "\n"
 
 
 def collect_properties(model: dict, selection: Selection, classes: list[dict], by_name: dict[str, dict]):
-    """Collect deduplicated, ranked property descriptors for the current selection."""
+    """Collect deduplicated, ranked property descriptors for the current selection.
+    Multi-enum properties (e.g. `DisplayMode`) get distinct enum-name suffixes so zero
+    declarations are ever dropped."""
     in_selection = {cls["name"] for cls in classes}
     chains = {cls["name"]: {c["name"] for c in chain_of(cls, by_name)} for cls in classes}
 
@@ -445,7 +286,10 @@ def collect_properties(model: dict, selection: Selection, classes: list[dict], b
                 used_enums.add(kind[5:])
             base = camel(prop["words"])
             if rank:
-                base += suffixes.get(kind, "Enum")
+                if kind.startswith("enum:"):
+                    base += kind[5:]
+                else:
+                    base += suffixes.get(kind, "Enum")
             ident_name = safe_ident(base)
             if ident_name in seen_names:
                 continue
@@ -570,7 +414,7 @@ def emit_enums(model: dict, used_enums: set[str]) -> str:
 def emit_ids(classes: list[dict], by_name: dict[str, dict], props_out: list[dict], events_out: list[dict]) -> str:
     lines = [
         LEAN_HEADER,
-        "import FerroUI.Abi",
+        "import FerroUI.Abi.Types",
         "import FerroUI.Enums",
         "",
         "namespace FerroUI",
@@ -593,22 +437,26 @@ def emit_ids(classes: list[dict], by_name: dict[str, dict], props_out: list[dict
     for cls in classes:
         lines.append(f"abbrev {cls['name']} : ClassId := {cls['id']}")
     lines.append("")
-    lines.append("/-- Complete ancestor chain `[self, base, ..., FerroObject]` for compile-time membership proofs. -/")
-    lines.append("def ancestors (c : ClassId) : List ClassId := match c with")
+    lines.append("/-- Single shared `by decide` tactic anchor so all typed property/event methods emit ZERO")
+    lines.append("    per-method `___auto__1` runtime syntax initializers in C codegen. -/")
+    lines.append("def decideAnchor (_ : True := by decide) : Unit := ()")
+    lines.append("")
+    lines.append("/-- Complete ancestor chain `[self, base, ..., FerroObject]` (compile-time only; 0 bytes in binary). -/")
+    lines.append("noncomputable def ancestors (c : ClassId) : List ClassId := match c with")
     for cls in classes:
         ch = ", ".join(str(x["id"]) for x in chain_of(cls, by_name))
         lines.append(f"  | {cls['id']} => [{ch}]")
     lines.append("  | _ => [c]")
     lines.append("")
-    lines.append("/-- Decidable subclass predicate verified at compile time via `by decide`. -/")
-    lines.append("def isSubclassOf (sub base : ClassId) : Bool := (ancestors sub).contains base")
+    lines.append("/-- Decidable subclass predicate verified at compile time (0 bytes in binary). -/")
+    lines.append("noncomputable def isSubclassOf (sub base : ClassId) : Bool := (ancestors sub).contains base")
     lines.append("")
-    lines.append("/-- Decidable property-ownership predicate verified at compile time via `by decide`. -/")
-    lines.append("def hasProp (cls : ClassId) (owners : List ClassId) (attached : Bool) : Bool :=")
+    lines.append("/-- Decidable property-ownership predicate verified at compile time (0 bytes in binary). -/")
+    lines.append("noncomputable def hasProp (cls : ClassId) (owners : List ClassId) (attached : Bool) : Bool :=")
     lines.append("  attached || (ancestors cls).any (fun a => owners.contains a)")
     lines.append("")
-    lines.append("/-- Decidable event-ownership predicate verified at compile time via `by decide`. -/")
-    lines.append("def hasEvent (cls : ClassId) (owners : List ClassId) : Bool :=")
+    lines.append("/-- Decidable event-ownership predicate verified at compile time (0 bytes in binary). -/")
+    lines.append("noncomputable def hasEvent (cls : ClassId) (owners : List ClassId) : Bool :=")
     lines.append("  (ancestors cls).any (fun a => owners.contains a)")
     lines.append("")
     lines.append("/-- Children placement kind for each class (drives `rsx!` / `ui!` string-child semantics). -/")
@@ -623,38 +471,29 @@ def emit_ids(classes: list[dict], by_name: dict[str, dict], props_out: list[dict
     lines.append("")
     lines.append("end ClassIds")
     lines.append("")
-    lines.append("/-- Typed property descriptor carrying stable ID, owners, attached flag, and writability. -/")
-    lines.append("structure PropDef (α : Type) where")
+    lines.append("/-- Zero-overhead typed property descriptor: `owners` and `attached` live purely as erased")
+    lines.append("    type indices; at runtime `PropDef` unboxes to a single `Int64` ID (0 heap allocations). -/")
+    lines.append("structure PropDef (α : Type) (owners : List ClassId := []) (attached : Bool := false) where")
     lines.append("  id : Int64")
-    lines.append("  name : String")
-    lines.append("  owners : List ClassId")
-    lines.append("  attached : Bool := false")
-    lines.append("  readOnly : Bool := false")
     lines.append("")
-    lines.append("/-- Routed event descriptor carrying stable ID, owners, and frame value property ID. -/")
-    lines.append("structure EventDef where")
+    lines.append("/-- Zero-overhead routed event descriptor: `owners` is an erased type index. -/")
+    lines.append("structure EventDef (owners : List ClassId := []) where")
     lines.append("  id : Int64")
-    lines.append("  name : String")
-    lines.append("  owners : List ClassId")
     lines.append("  valuePropId : Int64 := 0")
-    lines.append("  raisable : Bool := false")
     lines.append("")
     lines.append("namespace Props")
     lines.append("")
     for p in props_out:
         owners_str = ", ".join(str(x) for x in p["owners"])
         att_str = "true" if p["attached"] else "false"
-        ro_str = "true" if p["read_only"] else "false"
         lines.append(
-            f'abbrev {p["ident"]} : PropDef {p["lean_ty"]} := '
-            f'⟨{lean_i64(p["id"])}, "{p["raw_name"]}", [{owners_str}], {att_str}, {ro_str}⟩'
+            f'abbrev {p["ident"]} : PropDef {p["lean_ty"]} [{owners_str}] {att_str} := '
+            f'⟨{lean_i64(p["id"])}⟩'
         )
-    # Ensure core props exist even for minimal selections used by App.runDeclarative
     prop_idents = {p["ident"] for p in props_out}
-    for req_ident, req_raw in (("title", "Title"), ("width", "Width"), ("height", "Height"),
-                               ("content", "Content"), ("text", "Text")):
+    for req_ident in ("title", "width", "height", "content", "text"):
         if req_ident not in prop_idents:
-            lines.append(f'abbrev {req_ident} : PropDef String := ⟨0, "{req_raw}", [], false, false⟩')
+            lines.append(f'abbrev {req_ident} : PropDef String [] false := ⟨0⟩')
     lines.append("")
     lines.append("end Props")
     lines.append("")
@@ -662,10 +501,9 @@ def emit_ids(classes: list[dict], by_name: dict[str, dict], props_out: list[dict
     lines.append("")
     for ev in events_out:
         owners_str = ", ".join(str(x) for x in ev["owners"])
-        raisable_str = "true" if ev["raisable"] else "false"
         lines.append(
-            f'abbrev {ev["ident"]} : EventDef := '
-            f'⟨{lean_i64(ev["id"])}, "{ev["raw_name"]}", [{owners_str}], {lean_i64(ev["value_prop_id"])}, {raisable_str}⟩'
+            f'abbrev {ev["ident"]} : EventDef [{owners_str}] := '
+            f'⟨{lean_i64(ev["id"])}, {lean_i64(ev["value_prop_id"])}⟩'
         )
     lines.append("")
     lines.append("end Events")
@@ -674,19 +512,34 @@ def emit_ids(classes: list[dict], by_name: dict[str, dict], props_out: list[dict
     return "\n".join(lines) + "\n"
 
 
-def emit_handles(classes: list[dict], props_out: list[dict], events_out: list[dict]) -> str:
-    lines = [
-        LEAN_HEADER,
-        "import FerroUI.Abi",
+def emit_handles(
+    classes: list[dict],
+    props_out: list[dict],
+    events_out: list[dict],
+    has_controls: bool,
+    has_capture: bool,
+) -> str:
+    imports = [
+        "import FerroUI.Abi.Types",
+        "import FerroUI.Abi.Core",
         "import FerroUI.Enums",
         "import FerroUI.Ids",
+    ]
+    if has_controls:
+        imports.append("import FerroUI.Abi.Controls")
+    if has_capture:
+        imports.append("import FerroUI.Abi.Headless" if has_capture == "headless" else "import FerroUI.Abi.Capture")
+
+    lines = [
+        LEAN_HEADER,
+        *imports,
         "",
         "/-!",
         "  # FerroUI Zero-Cost Typed Handle Wrappers (Layer 1)",
         "",
         "  `HandleOf (cls : ClassId)` erases at runtime to a single unboxed `UInt64` handle.",
-        "  Every property read/write, event subscription, and `upcast` is statically checked against",
-        "  the class's ancestor chain at compile time by Lean 4's kernel (`:= by decide`).",
+        "  Property/event IDs are constant-folded directly into `@[inline]` bodies so `Props.*`,",
+        "  `Events.*`, and `ClassIds.ancestors` exist ONLY in erased `Prop` proofs (0 bytes in binaries).",
         "-/",
         "",
         "namespace FerroUI",
@@ -715,8 +568,8 @@ def emit_handles(classes: list[dict], props_out: list[dict], events_out: list[di
         "@[inline] def removeChild {p c : ClassId} (parent : HandleOf p) (child : HandleOf c) : IO Unit := do",
         "  Abi.check (← Abi.removeChild parent.raw child.raw)",
         "",
-        "@[inline] def clearProp {cls : ClassId} {α : Type} (h : HandleOf cls) (p : PropDef α)",
-        "    (_hValid : ClassIds.hasProp cls p.owners p.attached = true := by decide) : IO Unit := do",
+        "@[inline] def clearProp {cls : ClassId} {α : Type} {owners : List ClassId} {attached : Bool} (h : HandleOf cls) (p : PropDef α owners attached)",
+        "    (_hValid : autoParam (ClassIds.hasProp cls owners attached = true) ClassIds.decideAnchor._auto_1) : IO Unit := do",
         "  Abi.check (← Abi.clear h.raw p.id)",
         "",
         "@[inline] def showWindow {cls : ClassId} (h : HandleOf cls) : IO Unit := do",
@@ -728,88 +581,96 @@ def emit_handles(classes: list[dict], props_out: list[dict], events_out: list[di
         "@[inline] def focus {cls : ClassId} (h : HandleOf cls) : IO Unit := do",
         "  Abi.check (← Abi.focus h.raw)",
         "",
-        "@[inline] def capturePng {cls : ClassId} (h : HandleOf cls) (path : String) : IO Unit := do",
-        "  Abi.check (← Abi.windowCapturePng h.raw path)",
-        "",
+    ]
+    if has_capture:
+        lines.extend([
+            "@[inline] def capturePng {cls : ClassId} (h : HandleOf cls) (path : String) : IO Unit := do",
+            "  Abi.check (← Abi.windowCapturePng h.raw path)",
+            "",
+        ])
+    lines.extend([
         "/-- Zero-cost verified upcast to any ancestor class in the inheritance chain. -/",
         "@[inline] def upcast {cls : ClassId} (h : HandleOf cls) (target : ClassId)",
-        "    (_hSub : ClassIds.isSubclassOf cls target = true := by decide) : HandleOf target :=",
+        "    (_hSub : autoParam (ClassIds.isSubclassOf cls target = true) ClassIds.decideAnchor._auto_1) : HandleOf target :=",
         "  ⟨h.raw⟩",
         "",
-        "/-- Typed property accessors (compile-time verified against `ClassIds.hasProp`). -/",
+        "/-- Typed property accessors (raw constant-folded IDs; compile-time verified via `ClassIds.hasProp`). -/",
         "",
-    ]
+    ])
 
     for p in props_out:
         pid = p["ident"]
+        prop_id_lit = lean_i64(p["id"])
+        owners_str = ", ".join(str(x) for x in p["owners"])
+        att_str = "true" if p["attached"] else "false"
         cap = pid[:1].upper() + pid[1:]
         ty = p["lean_ty"]
         cat = p["cat"]
-        # Setter (for non-read-only properties)
         if not p["read_only"]:
             if cat == "number":
-                body = f"Abi.check (← Abi.setF64 h.raw Props.{pid}.id value)"
+                body = f"Abi.check (← Abi.setF64 h.raw ({prop_id_lit}) value)"
             elif cat == "integer":
-                body = f"Abi.check (← Abi.setI64 h.raw Props.{pid}.id value)"
+                body = f"Abi.check (← Abi.setI64 h.raw ({prop_id_lit}) value)"
             elif cat == "bool":
-                body = f"Abi.check (← Abi.setBool h.raw Props.{pid}.id value)"
+                body = f"Abi.check (← Abi.setBool h.raw ({prop_id_lit}) value)"
             elif cat == "text":
-                body = f"Abi.check (← Abi.setStr h.raw Props.{pid}.id value)"
+                body = f"Abi.check (← Abi.setStr h.raw ({prop_id_lit}) value)"
             elif cat == "object":
-                body = f"Abi.check (← Abi.setHandle h.raw Props.{pid}.id value)"
+                body = f"Abi.check (← Abi.setHandle h.raw ({prop_id_lit}) value)"
             elif cat == "enum":
-                body = f"Abi.check (← Abi.setI64 h.raw Props.{pid}.id value.toInt64)"
+                body = f"Abi.check (← Abi.setI64 h.raw ({prop_id_lit}) value.toInt64)"
             else:
-                body = f"Abi.check (← Abi.setStr h.raw Props.{pid}.id value)"
+                body = f"Abi.check (← Abi.setStr h.raw ({prop_id_lit}) value)"
             lines.append(
                 f"@[inline] def set{cap} {{cls : ClassId}} (h : HandleOf cls) (value : {ty}) "
-                f"(_hValid : ClassIds.hasProp cls Props.{pid}.owners Props.{pid}.attached = true := by decide) : IO Unit := do "
+                f"(_hValid : autoParam (ClassIds.hasProp cls [{owners_str}] {att_str} = true) ClassIds.decideAnchor._auto_1) : IO Unit := do "
                 f"{body}"
             )
-        # Getter
         if cat == "number":
-            gbody = f"Abi.getF64Or h.raw Props.{pid}.id 0.0"
+            gbody = f"Abi.getF64Or h.raw ({prop_id_lit}) 0.0"
             rty = "Float"
         elif cat == "integer":
-            gbody = f"Abi.getI64Or h.raw Props.{pid}.id 0"
+            gbody = f"Abi.getI64Or h.raw ({prop_id_lit}) 0"
             rty = "Int64"
         elif cat == "bool":
-            gbody = f"Abi.getBoolOr h.raw Props.{pid}.id false"
+            gbody = f"Abi.getBoolOr h.raw ({prop_id_lit}) false"
             rty = "Bool"
         elif cat == "text":
-            gbody = f"Abi.getStr h.raw Props.{pid}.id"
+            gbody = f"Abi.getStr h.raw ({prop_id_lit})"
             rty = "String"
         elif cat == "object":
-            gbody = f"Abi.getHandle h.raw Props.{pid}.id"
+            gbody = f"Abi.getHandle h.raw ({prop_id_lit})"
             rty = "Handle"
         elif cat == "enum":
-            gbody = f"do pure ({ty}.ofInt64? (← Abi.getI64Or h.raw Props.{pid}.id 0))"
+            gbody = f"do pure ({ty}.ofInt64? (← Abi.getI64Or h.raw ({prop_id_lit}) 0))"
             rty = f"Option {ty}"
         else:
-            gbody = f"Abi.getStr h.raw Props.{pid}.id"
+            gbody = f"Abi.getStr h.raw ({prop_id_lit})"
             rty = "String"
         lines.append(
             f"@[inline] def get{cap} {{cls : ClassId}} (h : HandleOf cls) "
-            f"(_hValid : ClassIds.hasProp cls Props.{pid}.owners Props.{pid}.attached = true := by decide) : IO ({rty}) := "
+            f"(_hValid : autoParam (ClassIds.hasProp cls [{owners_str}] {att_str} = true) ClassIds.decideAnchor._auto_1) : IO ({rty}) := "
             f"{gbody}"
         )
 
     lines.append("")
-    lines.append("/-- Typed event subscriptions and raisers (compile-time verified against `ClassIds.hasEvent`). -/")
+    lines.append("/-- Typed event subscriptions and raisers (raw constant-folded IDs; verified via `ClassIds.hasEvent`). -/")
     lines.append("")
     for ev in events_out:
         eid = ev["ident"]
+        ev_id_lit = lean_i64(ev["id"])
+        owners_str = ", ".join(str(x) for x in ev["owners"])
         epascal = ev["pascal"]
         lines.append(
             f"@[inline] def on{epascal} {{cls : ClassId}} (h : HandleOf cls) (cb : Handle → Int64 → IO Int64) "
-            f"(_hValid : ClassIds.hasEvent cls Events.{eid}.owners = true := by decide) : IO Int64 := do "
-            f"let id ← Abi.subscribe h.raw Events.{eid}.id cb; if id < 0 then throw (← Abi.lastError) else pure id"
+            f"(_hValid : autoParam (ClassIds.hasEvent cls [{owners_str}] = true) ClassIds.decideAnchor._auto_1) : IO Int64 := do "
+            f"let id ← Abi.subscribe h.raw ({ev_id_lit}) cb; if id < 0 then throw (← Abi.lastError) else pure id"
         )
-        if ev["raisable"]:
+        if ev["raisable"] and has_controls:
             lines.append(
                 f"@[inline] def raise{epascal} {{cls : ClassId}} (h : HandleOf cls) "
-                f"(_hValid : ClassIds.hasEvent cls Events.{eid}.owners = true := by decide) : IO Unit := do "
-                f"Abi.check (← Abi.raise h.raw Events.{eid}.id)"
+                f"(_hValid : autoParam (ClassIds.hasEvent cls [{owners_str}] = true) ClassIds.decideAnchor._auto_1) : IO Unit := do "
+                f"Abi.check (← Abi.raise h.raw ({ev_id_lit}))"
             )
 
     lines.append("")
@@ -828,62 +689,60 @@ def emit_handles(classes: list[dict], props_out: list[dict], events_out: list[di
     return "\n".join(lines) + "\n"
 
 
-def emit_builders(classes: list[dict], props_out: list[dict], events_out: list[dict]) -> str:
-    # Check whether TextBlock/TextBox/Content/Text exist in selection for textChild
+def emit_builders(classes: list[dict], props_out: list[dict], events_out: list[dict], has_signals: bool) -> str:
     cls_names = {c["name"] for c in classes}
-    prop_idents = {p["ident"] for p in props_out}
+    prop_by_ident = {p["ident"]: p for p in props_out}
     has_text_block = "TextBlock" in cls_names
     has_text_box = "TextBox" in cls_names
-    has_content_prop = "content" in prop_idents
-    has_text_prop = "text" in prop_idents
+    content_prop = prop_by_ident.get("content")
+    text_prop = prop_by_ident.get("text")
 
     text_child_lines = [
         "/-- Place a string literal child inside `rsx!` or `ui!` (e.g. `Button { \"Count\" }`):",
         "    sets `Content` on content controls, `Text` on text controls, or adds a `TextBlock` child. -/",
         "def textChild {cls : ClassId} (b : Builder cls) (s : String) : Builder cls :=",
     ]
-    if has_content_prop:
+    if content_prop:
         text_child_lines.append("  if ClassIds.childrenKind cls == .content then")
-        text_child_lines.append("    { b with attrs := b.attrs.push (.text Props.content.id s) }")
+        text_child_lines.append(f"    {{ b with attrs := b.attrs.push (.text ({lean_i64(content_prop['id'])}) s) }}")
     else:
         text_child_lines.append("  if false then b")
-    if has_text_prop and (has_text_block or has_text_box):
+    if text_prop and (has_text_block or has_text_box):
         cond_parts = []
         if has_text_block:
             cond_parts.append("cls == ClassIds.TextBlock")
         if has_text_box:
             cond_parts.append("cls == ClassIds.TextBox")
         text_child_lines.append(f"  else if {' || '.join(cond_parts)} then")
-        text_child_lines.append("    { b with attrs := b.attrs.push (.text Props.text.id s) }")
-    if has_text_block and has_text_prop:
+        text_child_lines.append(f"    {{ b with attrs := b.attrs.push (.text ({lean_i64(text_prop['id'])}) s) }}")
+    if has_text_block and text_prop:
         text_child_lines.append("  else")
         text_child_lines.append(
-            "    { b with childrenArr := b.childrenArr.push (VNode.element ClassIds.TextBlock.toInt64 0 #[.text Props.text.id s] #[]) }"
+            f"    {{ b with childrenArr := b.childrenArr.push (VNode.element ClassIds.TextBlock.toInt64 0 #[.text ({lean_i64(text_prop['id'])}) s] #[]) }}"
         )
     else:
         text_child_lines.append("  else b")
 
-    lines = [
-        LEAN_HEADER,
-        "import FerroUI.Abi",
+    imports = [
+        "import FerroUI.Abi.Types",
         "import FerroUI.Enums",
         "import FerroUI.Ids",
         "import FerroUI.Frame",
-        "import FerroUI.Signals",
-        "import FerroUI.Handles",
+    ]
+    if has_signals:
+        imports.append("import FerroUI.Signals")
+    imports.append("import FerroUI.Handles")
+
+    lines = [
+        LEAN_HEADER,
+        *imports,
         "",
         "/-!",
         "  # FerroUI Fluent Declarative Builders (Layer 2)",
         "",
-        "  Mirrors Rust `ferroui-view` builders (`samples/SevenGuis/Builders`) and backs `rsx!` / `ui!`:",
-        "  ```lean",
-        "  StackPanel.build",
-        "    |>.orientation .horizontal",
-        "    |>.spacing 8.0",
-        "    |>.child (Button.build |>.content \"Count\" |>.onClick inc |>.toVNode)",
-        "    |>.toVNode",
-        "  ```",
-        "  Every property and event is verified against `cls`'s ancestor chain by Lean 4's kernel!",
+        "  Mirrors Rust `ferroui-view` builders (`samples/SevenGuis/Builders`) and backs `rsx!` / `ui!`.",
+        "  Property/event IDs are constant-folded directly into `@[inline]` bodies so `Props.*` and",
+        "  `Events.*` stay strictly inside erased `Prop` proofs (0 bytes in compiled binaries).",
         "-/",
         "",
         "namespace FerroUI",
@@ -906,10 +765,15 @@ def emit_builders(classes: list[dict], props_out: list[dict], events_out: list[d
         "@[inline] def memo {cls : ClassId} (b : Builder cls) (version : Int64) (tagBase : Int64 := 0) : Builder cls :=",
         "  { b with attrs := b.attrs.push (.memo version tagBase) }",
         "",
-        "@[inline] def bindSlot {cls : ClassId} {α : Type} (b : Builder cls) (p : PropDef α) (slot : SharedSlot α)",
-        "    (_hValid : ClassIds.hasProp cls p.owners p.attached = true := by decide) : Builder cls :=",
-        "  { b with attrs := b.attrs.push (.bind p.id slot.slot) }",
-        "",
+    ]
+    if has_signals:
+        lines.extend([
+            "@[inline] def bindSlot {cls : ClassId} {α : Type} {owners : List ClassId} {attached : Bool} (b : Builder cls) (p : PropDef α owners attached) (slot : SharedSlot α)",
+            "    (_hValid : autoParam (ClassIds.hasProp cls owners attached = true) ClassIds.decideAnchor._auto_1) : Builder cls :=",
+            "  { b with attrs := b.attrs.push (.bind p.id slot.slot) }",
+            "",
+        ])
+    lines.extend([
         "@[inline] def child {cls : ClassId} (b : Builder cls) (c : VNode) : Builder cls :=",
         "  { b with childrenArr := b.childrenArr.push c }",
         "",
@@ -922,48 +786,54 @@ def emit_builders(classes: list[dict], props_out: list[dict], events_out: list[d
         "instance {cls : ClassId} : CoeHead (Builder cls) VNode where",
         "  coe := Builder.toVNode",
         "",
-    ]
+    ])
     lines += text_child_lines
     lines.append("")
-    lines.append("/-- Typed declarative property builders (compile-time verified via `ClassIds.hasProp`). -/")
+    lines.append("/-- Typed declarative property builders (raw constant-folded IDs; verified via `ClassIds.hasProp`). -/")
     lines.append("")
 
     for p in props_out:
         if p["read_only"]:
             continue
         pid = p["ident"]
+        prop_id_lit = lean_i64(p["id"])
+        owners_str = ", ".join(str(x) for x in p["owners"])
+        att_str = "true" if p["attached"] else "false"
         ty = p["lean_ty"]
         cat = p["cat"]
         if cat == "number":
-            attr = f".number Props.{pid}.id value"
+            attr = f".number ({prop_id_lit}) value"
         elif cat == "integer":
-            attr = f".integer Props.{pid}.id value"
+            attr = f".integer ({prop_id_lit}) value"
         elif cat == "bool":
-            attr = f".bool Props.{pid}.id value"
+            attr = f".bool ({prop_id_lit}) value"
         elif cat == "text":
-            attr = f".text Props.{pid}.id value"
+            attr = f".text ({prop_id_lit}) value"
         elif cat == "enum":
-            attr = f".integer Props.{pid}.id value.toInt64"
+            attr = f".integer ({prop_id_lit}) value.toInt64"
         elif cat == "object":
-            attr = f".integer Props.{pid}.id value.toInt64"
+            attr = f".integer ({prop_id_lit}) value.toInt64"
         else:
-            attr = f".text Props.{pid}.id value"
+            attr = f".text ({prop_id_lit}) value"
         lines.append(
             f"@[inline] def {pid} {{cls : ClassId}} (b : Builder cls) (value : {ty}) "
-            f"(_hValid : ClassIds.hasProp cls Props.{pid}.owners Props.{pid}.attached = true := by decide) : Builder cls := "
+            f"(_hValid : autoParam (ClassIds.hasProp cls [{owners_str}] {att_str} = true) ClassIds.decideAnchor._auto_1) : Builder cls := "
             f"{{ b with attrs := b.attrs.push ({attr}) }}"
         )
 
     lines.append("")
-    lines.append("/-- Typed declarative event builders (compile-time verified via `ClassIds.hasEvent`). -/")
+    lines.append("/-- Typed declarative event builders (raw constant-folded IDs; verified via `ClassIds.hasEvent`). -/")
     lines.append("")
     for ev in events_out:
         eid = ev["ident"]
+        ev_id_lit = lean_i64(ev["id"])
+        vp_id_lit = lean_i64(ev["value_prop_id"])
+        owners_str = ", ".join(str(x) for x in ev["owners"])
         epascal = ev["pascal"]
         lines.append(
             f"@[inline] def on{epascal} {{cls : ClassId}} (b : Builder cls) (handler : EventHandler) "
-            f"(_hValid : ClassIds.hasEvent cls Events.{eid}.owners = true := by decide) : Builder cls := "
-            f"{{ b with attrs := b.attrs.push (.on Events.{eid}.id Events.{eid}.valuePropId handler) }}"
+            f"(_hValid : autoParam (ClassIds.hasEvent cls [{owners_str}] = true) ClassIds.decideAnchor._auto_1) : Builder cls := "
+            f"{{ b with attrs := b.attrs.push (.on ({ev_id_lit}) ({vp_id_lit}) handler) }}"
         )
 
     lines.append("")
@@ -981,6 +851,32 @@ def emit_builders(classes: list[dict], props_out: list[dict], events_out: list[d
     return "\n".join(lines) + "\n"
 
 
+def emit_view(has_app_name: bool, has_capture: str | bool, has_signals: bool) -> str:
+    """Emit `FerroUI/View.lean` trimmed cleanly to the enabled areas of the selection."""
+    src = read_runtime("View.lean", LEAN_HEADER)
+    extra_imports: list[str] = []
+    if has_app_name:
+        extra_imports.append("import FerroUI.Abi.AppName")
+    if has_capture == "headless":
+        extra_imports.append("import FerroUI.Abi.Headless")
+    elif has_capture == "capture":
+        extra_imports.append("import FerroUI.Abi.Capture")
+    if extra_imports:
+        src = src.replace("import FerroUI.Abi.Frames\n", "import FerroUI.Abi.Frames\n" + "\n".join(extra_imports) + "\n", 1)
+    if not has_signals:
+        # Minimal selections without signals still compile by omitting Signal hooks if needed
+        src = src.replace("import FerroUI.Signals\n", "", 1)
+    if not has_app_name:
+        src = src.replace("  let _ ← Abi.appSetName opts.appName\n", "")
+        src = src.replace("  let _ ← Abi.appSetName appName\n", "  let _ := appName\n")
+    if not has_capture:
+        src = src.replace(
+            "def captureWindowPng (win : Handle) (path : String) : IO Unit := do\n  Abi.check (← Abi.windowCapturePng win path)",
+            "def captureWindowPng (_win : Handle) (_path : String) : IO Unit := pure ()",
+        )
+    return src
+
+
 def read_runtime(rel_path: str, header: str) -> str:
     with open(os.path.join(RUNTIME_DIR, rel_path), encoding="utf-8") as f:
         src = f.read()
@@ -994,28 +890,107 @@ def generate_files(model: dict, manifest: dict | None = None, pkg_name: str = "f
     props_out, used_enums = collect_properties(model, selection, classes, by_name)
     events_out = collect_events(model, selection, classes, by_name)
 
+    # Partition all 401 `abi.functions` by canonical area
+    by_area: dict[str, list[dict]] = {}
+    for fn in model["abi"]["functions"]:
+        by_area.setdefault(abi_emit.area_of_fn(fn["name"]), []).append(fn)
+
+    # Determine which ABI areas are active in this build (full = all 26; selection = core + manifest groups)
+    if selection.full:
+        active_areas = [a for a in abi_emit.AREA_META if a in by_area]
+        # Self-verification: 100% of `abi.functions` covered!
+        covered = {fn["name"] for a in active_areas for fn in by_area[a]}
+        expected = {fn["name"] for fn in model["abi"]["functions"]}
+        if covered != expected:
+            raise AssertionError(f"Missing ABI functions in Lean 4 generator: {sorted(expected - covered)}")
+    else:
+        active_areas = ["core"]
+        for a in abi_emit.AREA_META:
+            if a == "core":
+                continue
+            if a in selection.groups and a in by_area:
+                active_areas.append(a)
+        if "capture" in selection.groups and "headless" not in selection.groups:
+            active_areas.append("capture")
+        if manifest and (manifest.get("markup") or manifest.get("enable_markup")):
+            if "markup" not in active_areas:
+                active_areas.append("markup")
+
+    has_frames = "frames" in active_areas
+    has_signals = "signals" in active_areas
+    has_controls = "controls" in active_areas
+    has_app_name = "app-name" in active_areas
+    has_capture: str | bool = "headless" if "headless" in active_areas else ("capture" if "capture" in active_areas else False)
+
+    register_entries = [] if selection.full else [
+        cls["entry"] for cls in model["classes"]
+        if cls.get("entry") and selection.cls(cls)
+    ]
+
     files: dict[str, str] = {
         "lean-toolchain": LEAN_TOOLCHAIN,
-        "lakefile.lean": emit_lakefile(pkg_name),
-        "c/ferro_lean_shim.c": read_runtime(os.path.join("c", "ferro_lean_shim.c"), C_HEADER),
-        "FerroUI.lean": emit_umbrella(),
-        "FerroUI/Abi.lean": emit_abi(model, selection),
-        "FerroUI/Enums.lean": emit_enums(model, used_enums),
-        "FerroUI/Ids.lean": emit_ids(classes, by_name, props_out, events_out),
-        "FerroUI/Frame.lean": read_runtime("Frame.lean", LEAN_HEADER),
-        "FerroUI/Signals.lean": read_runtime("Signals.lean", LEAN_HEADER),
-        "FerroUI/Handles.lean": emit_handles(classes, props_out, events_out),
-        "FerroUI/Builders.lean": emit_builders(classes, props_out, events_out),
-        "FerroUI/View.lean": read_runtime("View.lean", LEAN_HEADER),
-        "FerroUI/Syntax.lean": read_runtime("Syntax.lean", LEAN_HEADER),
-        "FerroUI/Verified.lean": read_runtime("Verified.lean", LEAN_HEADER),
+        "c/ferro_shim_common.h": read_runtime(os.path.join("c", "ferro_shim_common.h"), C_HEADER),
+        "c/ferro_shim_common.c": read_runtime(os.path.join("c", "ferro_shim_common.c"), C_HEADER),
+        "FerroUI/Abi/Types.lean": abi_emit.emit_abi_types(model, selection.fingerprint),
+        "FerroUI/Abi/Constants.lean": abi_emit.emit_abi_constants(model),
     }
+
+    c_stems: list[str] = ["common"]
+    area_mods: list[str] = []
+
+    for area in active_areas:
+        mod_name, stem = abi_emit.AREA_META[area]
+        if area == "capture":
+            # `capture` extends `ferro_window_capture_png` and `ferro_window_compare_frame` without headless
+            fns = [fn for fn in by_area.get("headless", [])
+                   if fn["name"] in ("ferro_window_capture_png", "ferro_window_compare_frame")]
+        else:
+            fns = by_area.get(area, [])
+        c_src, lean_src = abi_emit.emit_area_pair(
+            area,
+            fns,
+            model,
+            register_entries=register_entries if area == "core" else None,
+        )
+        files[f"c/ferro_shim_{stem}.c"] = c_src
+        files[f"FerroUI/Abi/{mod_name}.lean"] = lean_src
+        c_stems.append(stem)
+        area_mods.append(mod_name)
+
+    # Model format 2 (`c_model_v2`): showcase in full, or manifest `functions` / `generated_areas`
+    v2_pair = abi_emit.emit_model_v2(Path(ROOT), model, manifest)
+    has_generated = v2_pair is not None
+    if v2_pair is not None:
+        v2_c, v2_lean = v2_pair
+        files["c/ferro_shim_generated.c"] = v2_c
+        files["FerroUI/Generated.lean"] = v2_lean
+        c_stems.append("generated")
+
+    files["lakefile.lean"] = emit_lakefile(c_stems, pkg_name=pkg_name)
+    files["FerroUI/Abi.lean"] = emit_abi_umbrella(area_mods, has_generated)
+    files["FerroUI/Enums.lean"] = emit_enums(model, used_enums)
+    files["FerroUI/Ids.lean"] = emit_ids(classes, by_name, props_out, events_out)
+    if has_frames:
+        files["FerroUI/Frame.lean"] = read_runtime("Frame.lean", LEAN_HEADER)
+    if has_signals:
+        files["FerroUI/Signals.lean"] = read_runtime("Signals.lean", LEAN_HEADER)
+    if has_controls:
+        files["FerroUI/Controls.lean"] = read_runtime("Controls.lean", LEAN_HEADER)
+    files["FerroUI/Handles.lean"] = emit_handles(classes, props_out, events_out, has_controls, has_capture)
+    if has_frames:
+        files["FerroUI/Builders.lean"] = emit_builders(classes, props_out, events_out, has_signals)
+        files["FerroUI/View.lean"] = emit_view(has_app_name, has_capture, has_signals)
+        files["FerroUI/Syntax.lean"] = read_runtime("Syntax.lean", LEAN_HEADER)
+    if has_frames and has_signals:
+        files["FerroUI/Verified.lean"] = read_runtime("Verified.lean", LEAN_HEADER)
+    files["FerroUI.lean"] = emit_umbrella(has_frames, has_signals, has_controls, has_generated)
+
     return files
 
 
 def generate(model: dict, manifest: dict | None = None) -> str:
-    """Convenience helper returning the primary `FerroUI/Abi.lean` text (mirrors other backends)."""
-    return generate_files(model, manifest)["FerroUI/Abi.lean"]
+    """Convenience helper returning the primary `FerroUI/Abi/Core.lean` text."""
+    return generate_files(model, manifest)["FerroUI/Abi/Core.lean"]
 
 
 def targets(selected: str | None = None) -> list[tuple[str, str | None]]:
@@ -1025,6 +1000,30 @@ def targets(selected: str | None = None) -> list[tuple[str, str | None]]:
         (os.path.join(os.path.dirname(path), "ferroui"), path)
         for path in sorted(glob.glob(SAMPLE_MANIFESTS))
     ]
+
+
+def _stale_generated_files(directory: str, expected_rel_paths: set[str]) -> list[str]:
+    """Find previously @generated files under `directory` that are no longer emitted."""
+    if not os.path.isdir(directory):
+        return []
+    extras: list[str] = []
+    for root_dir, dirs, filenames in os.walk(directory):
+        dirs[:] = [d for d in dirs if d != ".lake"]
+        for fname in filenames:
+            full = os.path.join(root_dir, fname)
+            rel = os.path.relpath(full, directory).replace(os.sep, "/")
+            if rel in expected_rel_paths:
+                continue
+            if not rel.endswith((".lean", ".c", ".h")):
+                continue
+            try:
+                with open(full, encoding="utf-8") as f:
+                    head = f.readline()
+                if "@generated" in head:
+                    extras.append(rel)
+            except OSError:
+                pass
+    return sorted(extras)
 
 
 def main() -> None:
@@ -1045,6 +1044,17 @@ def main() -> None:
                 manifest = json.load(file)
             pkg_name = "ferroui_sel"
         files = generate_files(model, manifest, pkg_name=pkg_name)
+        expected_set = set(files.keys())
+
+        for extra_rel in _stale_generated_files(directory, expected_set):
+            extra_path = os.path.join(directory, extra_rel)
+            if options.check:
+                print(f"stale extra: {os.path.relpath(extra_path, ROOT)}")
+                stale = True
+            else:
+                os.remove(extra_path)
+                print(f"removed stale {os.path.relpath(extra_path, ROOT)}")
+
         for rel_path, content in sorted(files.items()):
             out_path = os.path.join(directory, rel_path)
             current = None

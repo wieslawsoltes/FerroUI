@@ -20,10 +20,10 @@ import FerroUI.Builders
     }
   }
 
-  -- JSX/React-style ui! syntax:
+  -- JSX/React-style ui! syntax (supports boolean shorthand, conditionals, and loops):
   ui! {
     <StackPanel orientation={.horizontal} spacing={8.0} margin="16">
-      <TextBox name="Count" text={toString n} isReadOnly={true} width={80.0} />
+      <TextBox name="Count" text={toString n} isReadOnly width={80.0} />
       <Button name="Increment" onClick={inc}>"Count"</Button>
     </StackPanel>
   }
@@ -82,6 +82,7 @@ declare_syntax_cat ferro_jsx_child
 
 syntax ident "=" "{" term "}" : ferro_jsx_attr
 syntax ident "=" str : ferro_jsx_attr
+syntax ident : ferro_jsx_attr
 
 syntax "<" ident ferro_jsx_attr* "/>" : ferro_jsx_node
 syntax "<" ident ferro_jsx_attr* ">" ferro_jsx_child* "</" ident ">" : ferro_jsx_node
@@ -90,6 +91,8 @@ syntax ferro_jsx_node : ferro_jsx_child
 syntax str : ferro_jsx_child
 syntax "{" term "}" : ferro_jsx_child
 syntax "{" "..." term "}" : ferro_jsx_child
+syntax "{" "if" term "then" ferro_jsx_node ("else" ferro_jsx_node)? "}" : ferro_jsx_child
+syntax "{" "for" ident "in" term "=>" ferro_jsx_node "}" : ferro_jsx_child
 
 syntax "ferro_expand_jsx_node% " ferro_jsx_node : term
 syntax "ferro_expand_jsx_attr% " term " => " ferro_jsx_attr : term
@@ -118,6 +121,8 @@ macro_rules
     `(($b).$k $v)
   | `(ferro_expand_jsx_attr% $b:term => $k:ident = $s:str) =>
     `(($b).$k $s)
+  | `(ferro_expand_jsx_attr% $b:term => $k:ident) =>
+    `(($b).$k true)
   | `(ferro_expand_jsx_child% $b:term => $n:ferro_jsx_node) =>
     `(FerroUI.Builder.child $b (ferro_expand_jsx_node% $n))
   | `(ferro_expand_jsx_child% $b:term => $s:str) =>
@@ -126,5 +131,11 @@ macro_rules
     `(FerroUI.Builder.child $b $t)
   | `(ferro_expand_jsx_child% $b:term => { ... $t:term }) =>
     `(FerroUI.Builder.children $b $t)
+  | `(ferro_expand_jsx_child% $b:term => { if $c:term then $t:ferro_jsx_node }) =>
+    `(if $c then FerroUI.Builder.child $b (ferro_expand_jsx_node% $t) else $b)
+  | `(ferro_expand_jsx_child% $b:term => { if $c:term then $t:ferro_jsx_node else $e:ferro_jsx_node }) =>
+    `(if $c then FerroUI.Builder.child $b (ferro_expand_jsx_node% $t) else FerroUI.Builder.child $b (ferro_expand_jsx_node% $e))
+  | `(ferro_expand_jsx_child% $b:term => { for $x:ident in $xs:term => $body:ferro_jsx_node }) =>
+    `(FerroUI.Builder.children $b (($xs).map fun $x => ferro_expand_jsx_node% $body))
 
 end FerroUI

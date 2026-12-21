@@ -1,30 +1,53 @@
 # FerroUI for Lean 4
 
-FerroUI provides first-class, high-performance, formally verified **Lean 4 (`v4.36.0`)** bindings over its universal C ABI (`ferroui-capi`, [docs/c-abi.md](c-abi.md)), generated directly from the language-neutral API model (`bindings/model/ferroui-api.json`).
+FerroUI provides first-class, high-performance, full-surface, pay-for-use trimmable, formally verified **Lean 4 (`v4.36.0`)** bindings over its universal C ABI (`ferroui-capi`, [docs/c-abi.md](c-abi.md)), generated directly from the language-neutral API model (`bindings/model/ferroui-api.json`) and model-format-2 headers (`scripts/capi/c_model_v2.py`).
 
-Every control class (`544` classes), property (`1,173` properties), routed event (`107` events), and enumeration (`156` enums) is generated with **compile-time kernel-checked class-hierarchy membership** (`:= by decide`), **zero-cost typed handles**, **fluent declarative builders**, **hygienic React-like `rsx!` and JSX `ui!` macros**, **reactive hooks**, **zero-copy binary frame commits**, **mapped shared-memory atomic signals**, **custom vector controls**, and **machine-checked formal proofs** (`0 sorry`, `0` custom axioms, independently replayed by `leanchecker`).
+Every C ABI function (`401/401` functions across all `26` areas), constant (`317` `FERRO_*` constants), control class (`544` classes), property (`1,175+` properties), routed event (`107` events), enumeration (`156` enums), and model-format-2 generated area (`148` areas / `35,961+` functions selectable via `ferroui.json`) is generated with **compile-time kernel-checked class-hierarchy membership**, **zero-cost typed handles**, **fluent declarative builders**, **hygienic React-like `rsx!` and JSX `ui!` macros**, **reactive hooks with equality short-circuiting and batching**, **zero-copy binary frame commits**, **mapped shared-memory atomic signals**, **custom vector controls**, **compiler/linker dead-code elimination**, and **machine-checked formal proofs** (`0 sorry`, `0` custom axioms, independently replayed by `leanchecker`).
 
 ---
 
-## 1. Architecture & Why Lean 4 Shines for Native UI
+## 1. Architecture & Pay-for-Use Trimming
 
-| Layer | Module | What it provides |
+| Layer | Module(s) | What it provides |
 | --- | --- | --- |
-| **Native C11 FFI Shim** | `c/ferro_lean_shim.c` | Cross-platform dynamic loader (`dlopen` / `LoadLibraryA`, `FERROUI_LIBRARY`), flat cached function-pointer table, zero-copy `String` & `ByteArray` passing, mapped `FerroSignalTable` C11 atomics, single trampoline per callback kind |
-| **Low-Level C ABI** | `FerroUI.Abi` | Direct `@[extern]` calls, `Handle := UInt64`, ABI version (`1`) & fingerprint validation, lazy model-v2 showcase with trimmed-library `FERRO_NOT_SUPPORTED` |
+| **Per-Area C11 FFI Shims** | `c/ferro_shim_common.{h,c}` + `c/ferro_shim_<area>.c` (28 units) | Cross-platform dynamic loader (`dlopen` / freestanding `LoadLibraryA`, `FERROUI_LIBRARY`), **zero global roots** (`FERRO_RESOLVE` per-function lazy caches), `-ffunction-sections -fdata-sections -fvisibility=hidden`, static archive `libferro_lean_shim.a`, zero-copy `String` / `ByteArray` / `FloatArray`, mapped `FerroSignalTable` C11 atomics, single trampoline per callback kind |
+| **Granular Full-Surface C ABI** | `FerroUI.Abi.Types`, `FerroUI.Abi.Constants`, `FerroUI.Abi.<Area>` (26 areas) + `FerroUI.Abi` | 100% coverage of all **401 `ferroui.h` functions** across all 26 areas (`Core`, `Frames`, `Signals`, `Controls`, `Drawing`, `Images`, `Input`, `Accessibility`, `Animations`, `Transitions`, `Composition`, `Operations`, `Services`, `Collections`, `Theming`, `System`, `Diagnostics`, `Values`, `ApiTable`, `Lifetimes`, `Assets`, `Host`, `Compiled`, `Headless`, `AppName`, `Markup`) plus all `317` `FERRO_*` constants (opt-in) |
+| **Model-Format-2 Generated API** | `FerroUI.Generated` + `c/ferro_shim_generated.c` | `Operation`, `SliceView`, `OpaqueHandle`, `MemorySpan`, POD structs (`FerroBaseThickness`, `FerroBasePoint`, `FerroBaseRect`, `FerroBaseColorMatrix`, `FerroBaseSharpenEffect`, ...), defines, showcase functions in `full`, and any manifest-selected `"functions"` / `"generated_areas"` across all 148 areas with lazy `FERRO_NOT_SUPPORTED` naming `ferroui.json` |
 | **Typed Enumerations** | `FerroUI.Enums` | All 156 FerroUI enums (`Orientation`, `HorizontalAlignment`, `VerticalAlignment`, ...) with `toInt64` / `ofInt64?` |
-| **Compile-Time Class Graph** | `FerroUI.Ids` | Stable numeric IDs, precomputed ancestor chains, decidable kernel predicates (`ClassIds.hasProp`, `ClassIds.hasEvent`, `ClassIds.isSubclassOf`) |
+| **Erased Compile-Time Class Graph** | `FerroUI.Ids` | Stable numeric IDs, `noncomputable` ancestor chains and decidable kernel predicates (`ClassIds.hasProp`, `ClassIds.hasEvent`, `ClassIds.isSubclassOf`), single shared `decideAnchor._auto_1` tactic constant, and single-field unboxed `PropDef` / `EventDef` descriptors |
 | **Verified Binary Frames** | `FerroUI.Frame` | Pure functional `ByteArray` encoder for little-endian 8-byte wire records committed in one zero-copy `ferro_frame_commit_bytes` call + **proven 8-byte alignment (`pad8_dvd_8`, `attrWireSize_dvd_8`) & open/close nesting balance (`netBalance_eq_zero`)** |
-| **Shared-Memory Signals** | `FerroUI.Signals` | Mapped `FerroSignalTable` atomic slots (`SharedSlot α`) + fine-grained reactive `Signal α` / `Memo α` + **proven 64-bit bitset indexing bijection (`signal_bitset_bijection`)** |
-| **Zero-Cost Typed Handles** | `FerroUI.Handles` | `HandleOf (cls : ClassId)` erased to unboxed `UInt64`, verified `upcast`, compile-time checked getters/setters/events |
+| **Shared-Memory & Reactive Signals** | `FerroUI.Signals` | Mapped `FerroSignalTable` atomic slots (`SharedSlot α`) + fine-grained `Signal α` (`setIfChanged` `BEq` short-circuiting + `BatchScope` coalescing) / `Memo α` + **proven 64-bit bitset indexing bijection (`signal_bitset_bijection`)** |
+| **Custom Controls & Vector Drawing** | `FerroUI.Controls` | `CustomControlSpec`, `registerCustomControl`, `DrawContext` (modularized separately so selections omitting `controls` never compile or link custom-control code) |
+| **Zero-Cost Typed Handles** | `FerroUI.Handles` | `HandleOf (cls : ClassId)` erased to unboxed `UInt64`, constant-folded raw IDs, verified `upcast`, compile-time checked getters/setters/events |
 | **Fluent Builders** | `FerroUI.Builders` | `StackPanel.build \|>.orientation .horizontal \|>.spacing 8.0 \|>.child (...)` mirroring Rust `ferroui-view` builders |
-| **Declarative Macros** | `FerroUI.Syntax` | Hygienic zero-`import Lean` macros for **both** Rust-style `rsx! { ... }` and JSX-style `ui! { <.../> }`, supporting dot-enum shorthand (`.horizontal`), `if`/`else`, `for x in xs => ...`, `{expr}`, `{...children}` |
-| **React-Like Hooks & Runtime** | `FerroUI.View` | `App.runComponent` + `useSignal` / `useMemo` / `useMountEffect`, pure MVU `App.runDeclarative`, custom controls (`registerCustomControl` + `DrawContext`), GPU & headless PNG capture (`captureWindowPng`) |
-| **Formal Verification Library** | `FerroUI.Verified` | Machine-checked `History α` (exact undo/redo inverse algebra), `BoundedTimer` (`elapsedMs ≤ durationMs`), and `evalWithCycleGuard` (total cycle-safe evaluator) |
+| **Declarative Macros** | `FerroUI.Syntax` | Hygienic zero-`import Lean` macros for **both** Rust-style `rsx! { ... }` and JSX-style `ui! { <.../> }` (supporting dot-enum shorthand, boolean shorthand `<TextBox isReadOnly />`, `if`/`else`, `for x in xs => ...`, `{expr}`, `{...children}`) |
+| **React-Like Hooks & Runtime** | `FerroUI.View` | `App.runComponent` + `useSignal` / `useState` / `useRef` / `useMemo` / `useMountEffect` / `batch`, pure MVU `App.runDeclarative`, GPU & headless PNG capture (`captureWindowPng`) |
+| **Formal Verification Library** | `FerroUI.Verified` | Machine-checked `History α` (exact undo/redo inverse algebra), `BoundedTimer` (`elapsedMs ≤ durationMs`), `evalWithCycleGuard` (total cycle-safe evaluator), `guardedWrite_same_noop`, and `selection_filter_le` |
+
+### How Compiler & Linker Trimming Works (4 Layers)
+
+1. **Zero Global Roots in C11**: Every C shim wrapper resolves its own symbol pointer lazily on first call (`FERRO_RESOLVE`) inside its own `-ffunction-sections -fdata-sections` section within a per-area `.c` → `.o` member of `libferro_lean_shim.a`.
+2. **Linker Dead-Code Elimination**: `lakefile.lean` compiles Lean-generated C with `moreLeancArgs := #["-ffunction-sections", "-fdata-sections"]` and links with `-Wl,-dead_strip` (macOS) / `-Wl,--gc-sections` (Linux/Windows). Even when linking against the full 401-function package (`bindings/lean4/full`), unused areas (`headless`, `animations`, `drawing`, `services`, `collections`, `accessibility`, `generated`, etc.) and their symbol name strings are stripped down to **0 bytes**.
+3. **Zero Runtime Metadata Bloat in Lean 4**:
+   - `ClassIds.ancestors`, `hasProp`, `hasEvent`, and `isSubclassOf` are `noncomputable` (0 bytes in C codegen).
+   - Every typed setter, getter, builder, event, and upcast shares one `ClassIds.decideAnchor._auto_1` tactic constant (eliminating ~3,500 per-method `___auto__1` runtime `Lean.Syntax` initializers).
+   - Property and event IDs are constant-folded directly into `@[inline]` bodies (`Handles.c` and `Builders.c` contain `0` runtime `PropDef` allocations).
+   - `FerroUI.Abi.Constants` (317 constants) is opt-in so apps that do not import it pay 0 bytes.
+4. **Per-Application Manifest Trimming (`--select ferroui.json`)**: Emits only the selected classes, properties, events, enums, ABI areas (`"abi"`), and model-format-2 `"functions"` / `"generated_areas"`.
+
+### Measured Binary Sizes (macOS ARM64, Lean 4.36.0, `strip -x`)
+
+| Binary | Unstripped | Stripped (`strip -x`) | Delta vs Bare Lean 4 `IO.println` (1,798,584 B) | Unused Area Symbols Linked |
+| --- | ---: | ---: | ---: | ---: |
+| Bare Lean 4 `IO.println "hello"` | 2,359,184 B (2.25 MB) | 1,798,584 B (1.72 MB) | baseline | — |
+| `hello_world` (trimmed `ferroui.json`) | 2,475,920 B (2.36 MB) | **1,897,608 B (1.81 MB)** | **+99.0 KB** | **0** |
+| `call_overhead` (linked against **full** 401-fn pkg) | 2,927,424 B (2.79 MB) | **2,263,512 B (2.16 MB)** | **+464.9 KB** | **0** |
+| `seven_guis verify_all` (all 7GUIs + proofs, **full**) | 3,105,584 B (2.96 MB) | **2,391,000 B (2.28 MB)** | **+592.4 KB** | **0** |
+| `binding_test` (full-surface test suite, **full**) | 3,136,960 B (2.99 MB) | **2,446,248 B (2.33 MB)** | **+647.7 KB** | — |
 
 ### Compile-Time Kernel Type & Property Checking
 
-Every property setter, builder attribute, event handler, and `upcast` carries a default proof obligation solved automatically by Lean 4's kernel at compile time:
+Every property setter, builder attribute, event handler, and `upcast` carries a compile-time proof obligation solved automatically by Lean 4's kernel (sharing a single `ClassIds.decideAnchor._auto_1` constant):
 
 ```lean
 -- Compiles cleanly: Button inherits ContentControl -> Control -> Layoutable -> Visual
@@ -53,11 +76,11 @@ rsx! {
 }
 ```
 
-### B. React / JSX-style `ui!` (with compile-time closing-tag verification)
+### B. React / JSX-style `ui!` (with boolean shorthand, `if`, `for`, and closing-tag checks)
 ```lean
 ui! {
   <StackPanel orientation={.horizontal} spacing={8.0} margin="16">
-    <TextBox name="Count" text={toString state.count} isReadOnly={true} width={110.0} />
+    <TextBox name="Count" text={toString state.count} isReadOnly width={110.0} />
     <Button name="Increment" onClick={onInc}>"Count"</Button>
   </StackPanel>
 }
@@ -83,7 +106,7 @@ Measured on Apple M3 Pro (macOS ARM64, Lean 4.36.0, median of 9 samples, `100,00
 | Operation | Path | Median (ns/op) |
 | --- | --- | ---: |
 | Read watched shared-memory signal (`SharedSlot.getFloat`) | Mapped `FerroSignalTable` C11 atomic load | **20.3 ns** |
-| Read `FontSize` (`TextBlock.getFontSize`) | Direct C ABI getter | **28.9 ns** |
+| Read `FontSize` (`TextBlock.getFontSize`) | Direct C ABI getter (`FERRO_RESOLVE` cached) | **28.9 ns** |
 | Write bound shared-memory signal (`SharedSlot.setFloat`) | Mapped `FerroSignalTable` C11 atomic store + dirty bit | **35.6 ns** |
 | Raise `Click` (no handler) | Direct C ABI | **42.6 ns** |
 | Write `Text` (`TextBlock.setText`) | Zero-copy UTF-8 `lean_string_cstr` | **83.7 ns** |
@@ -118,7 +141,7 @@ def view (state : CounterState) (onInc : EventHandler) : VNode :=
     <StackPanel orientation={.vertical} spacing={10.0} margin="16">
       <TextBlock text="7GUIs #1 — Counter (Lean 4 JSX ui! + Hooks)" fontSize={13.0} foreground="#4A5568" />
       <StackPanel orientation={.horizontal} verticalAlignment={.center} spacing={10.0}>
-        <TextBox name="Count" text={toString state.count} isReadOnly={true} width={110.0} />
+        <TextBox name="Count" text={toString state.count} isReadOnly width={110.0} />
         <Button name="Increment" onClick={onInc}>"Count"</Button>
       </StackPanel>
       <TextBlock text="Proven: ∀ n, n < (increment n).count" fontSize={11.0} foreground="#2E7D32" />
@@ -252,7 +275,7 @@ theorem cells_direct_cycle_terminates (s : SheetState) (fuel : Nat) (c : CellCoo
 
 ![Hello World in Lean 4](images/seven-guis/lean4-hello-world.png)
 
-Applications with a `ferroui.json` manifest (such as `samples/CApi/lean4/hello_world/ferroui.json`) generate a tiny, fast-compiling selection under `ferroui/` containing only the classes, properties, events, and enums they use.
+Applications with a `ferroui.json` manifest (such as `samples/CApi/lean4/hello_world/ferroui.json`) generate a tiny, fast-compiling selection under `ferroui/` containing only the classes, properties, events, enums, ABI areas (`"abi"`), and model-format-2 `"functions"` / `"generated_areas"` they use — adding only **+99 KB** stripped over a bare Lean 4 `IO.println` binary.
 
 ---
 

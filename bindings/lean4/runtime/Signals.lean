@@ -1,14 +1,16 @@
-import FerroUI.Abi
+import FerroUI.Abi.Types
+import FerroUI.Abi.Core
+import FerroUI.Abi.Signals
 
 /-!
   # FerroUI Shared-Memory Signals & Fine-Grained Reactive Primitives
 
   Provides two layers that work together seamlessly:
-  1. `SharedSignal α`: backed directly by the mapped `FerroSignalTable` shared-memory arrays
+  1. `SharedSlot α`: backed directly by the mapped `FerroSignalTable` shared-memory arrays
      (`ferro_signal_table`), using C11 atomic stores/loads with zero Rust FFI calls on the hot path
      for `Float`, `Int64`, and `Bool` (`docs/bindings-design.md`, section 2.1).
-  2. `Signal α` & `Memo α`: fine-grained reactive values for Lean 4 declarative UI components and
-     hooks, notifying subscribers on change and optionally mirroring to a `SharedSignal`.
+  2. `Signal α`, `Memo α`, and `Signal.batch`: fine-grained reactive values with `BEq`
+     short-circuiting (`setIfChanged`) and deferred batched notification flushing.
 -/
 
 namespace FerroUI
@@ -128,19 +130,59 @@ def free {α : Type} (s : SharedSlot α) : IO Unit := do
 
 end SharedSlot
 
-/-- Fine-grained reactive signal (matching Rust `ferroui_view::Signal<T>`) with listener callbacks. -/
+/-- Cooperative reactive batch queue so multiple `Signal.set` calls inside `Signal.batch`
+    coalesce notifications into a single flush at the end of the outermost batch. -/
+structure BatchScope where
+  depthRef : IO.Ref Nat
+  pendingRef : IO.Ref (Array (IO Unit))
+
+namespace BatchScope
+
+def create : IO BatchScope := do
+  pure { depthRef := ← IO.mkRef 0, pendingRef := ← IO.mkRef #[] }
+
+def enqueueOrRun (scope : BatchScope) (cb : IO Unit) : IO Unit := do
+  if (← scope.depthRef.get) == 0 then
+    cb
+  else
+    scope.pendingRef.modify (·.push cb)
+
+def run {α : Type} (scope : BatchScope) (action : IO α) : IO α := do
+  scope.depthRef.modify (· + 1)
+  try
+    let res ← action
+    let nextDepth := (← scope.depthRef.get) - 1
+    scope.depthRef.set nextDepth
+    if nextDepth == 0 then
+      let cbs ← scope.pendingRef.get
+      scope.pendingRef.set #[]
+      if cbs.size > 0 then
+        -- Coalesced flush: run the latest scheduled render callback once when batched.
+        cbs[cbs.size - 1]!
+    pure res
+  catch e =>
+    let d ← scope.depthRef.get
+    if d > 0 then scope.depthRef.set (d - 1)
+    throw e
+
+end BatchScope
+
+/-- Fine-grained reactive signal (matching Rust `ferroui_view::Signal<T>`) with listener callbacks
+    and optional `BEq` short-circuiting (`setIfChanged`) / batched flushing. -/
 structure Signal (α : Type) where
   ref : IO.Ref α
   versionRef : IO.Ref Nat
   listeners : IO.Ref (Array (IO Unit))
+  batchScope : Option BatchScope := none
 
 namespace Signal
 
-def create {α : Type} (initial : α) (onNotify : Option (IO Unit) := none) : IO (Signal α) := do
+def create {α : Type} (initial : α) (onNotify : Option (IO Unit) := none)
+    (batchScope : Option BatchScope := none) : IO (Signal α) := do
   let ref ← IO.mkRef initial
   let versionRef ← IO.mkRef 0
   let listeners ← IO.mkRef (match onNotify with | some f => #[f] | none => #[])
-  pure { ref, versionRef, listeners }
+  pure { ref, versionRef, listeners, batchScope }
 
 @[inline] def get {α : Type} (s : Signal α) : IO α :=
   s.ref.get
@@ -156,7 +198,18 @@ def set {α : Type} (s : Signal α) (value : α) : IO Unit := do
   s.versionRef.modify (· + 1)
   let cbs ← s.listeners.get
   for cb in cbs do
-    cb
+    match s.batchScope with
+    | some scope => scope.enqueueOrRun cb
+    | none => cb
+
+/-- Equality-guarded write: skips version bump and listener notifications when `value == cur`. -/
+def setIfChanged {α : Type} [BEq α] (s : Signal α) (value : α) : IO Bool := do
+  let cur ← s.ref.get
+  if cur == value then
+    pure false
+  else
+    s.set value
+    pure true
 
 def update {α : Type} (s : Signal α) (f : α → α) : IO Unit := do
   let cur ← s.ref.get

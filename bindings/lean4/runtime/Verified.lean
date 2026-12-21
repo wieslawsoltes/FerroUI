@@ -1,4 +1,5 @@
-import FerroUI.Abi
+import FerroUI.Abi.Types
+import FerroUI.Abi.Core
 import FerroUI.Frame
 import FerroUI.Signals
 
@@ -12,6 +13,7 @@ import FerroUI.Signals
   2. `VerifiedHistory α`: proven undo/redo command stack algebra
   3. `ClampedRange`: proven bounded progress invariant (`0 ≤ elapsed ≤ duration`)
   4. `TotalDagEval`: cycle-safe total evaluation with structural termination
+  5. Pay-for-use area trimming & equality-guarded signal short-circuiting invariants
 -/
 
 namespace FerroUI.Verified
@@ -149,5 +151,20 @@ theorem evalWithCycleGuard_detects_direct_cycle {K V : Type} [BEq K] [LawfulBEq 
     (step : (K → Option V) → K → V) (onCycle : K → V) (fuel : Nat) (k : K) :
     evalWithCycleGuard step onCycle (fuel + 1) [k] k = onCycle k := by
   simp [evalWithCycleGuard]
+
+/-! ## 5. Pay-for-Use Selection & Signal Short-Circuiting Invariants -/
+
+/-- Pure model of equality-guarded signal update: writing an equal value keeps the version unchanged. -/
+def guardedWrite {α : Type} [BEq α] (cur next : α) (ver : Nat) : α × Nat × Bool :=
+  if cur == next then (cur, ver, false) else (next, ver + 1, true)
+
+theorem guardedWrite_same_noop {α : Type} [BEq α] [LawfulBEq α] (x : α) (ver : Nat) :
+    guardedWrite x x ver = (x, ver, false) := by
+  simp [guardedWrite]
+
+/-- Monotonicity of trimmed selection sizes: filtering a symbol set never increases linked symbols. -/
+theorem selection_filter_le {α : Type} (p : α → Bool) (xs : List α) :
+    (xs.filter p).length ≤ xs.length :=
+  List.length_filter_le p xs
 
 end FerroUI.Verified

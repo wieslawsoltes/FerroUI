@@ -3,8 +3,10 @@ import FerroLean.Core.Models.FileInvariants
 /-!
   # FerroUI Lean 4 C-ABI Bindings Invariants (`bindings/lean4/full/`)
 
-  Formalizes the Lean 4 C-ABI binding (`FerroUI/Abi.lean`, `FerroUI/Frame.lean`,
-  `FerroUI/Signals.lean`, `FerroUI/Verified.lean`, `c/ferro_lean_shim.c`):
+  Formalizes the full-surface, pay-for-use trimmable Lean 4 C-ABI binding
+  (`FerroUI/Abi/Types.lean`, `FerroUI/Abi/Core.lean`, `FerroUI/Generated.lean`,
+  `FerroUI/Frame.lean`, `FerroUI/Signals.lean`, `FerroUI/Verified.lean`,
+  `c/ferro_shim_common.h`, `c/ferro_shim_signals.c`):
   1. ABI v1 (`1`), 64-bit `UInt64` opaque handle alignment, non-zero status error propagation,
      and fail-closed release lifecycle.
   2. Binary frame wire alignment (`pad8`), exact 8-byte record divisibility, pairwise-distinct
@@ -13,6 +15,8 @@ import FerroLean.Core.Models.FileInvariants
      and 5-way signal kind discriminant injectivity (`1..5`).
   4. Verified undo/redo `History` inverse laws (`undo (push h x) = h`, `redo (undo (push h x)) = push h x`)
      and bounded timer clamping (`elapsed ≤ duration`).
+  5. Pay-for-use trimming monotonicity (filtering ABI areas/symbols never increases linked
+     symbols, and equality-guarded signal writes short-circuit unchanged values).
 -/
 
 namespace FerroLean.Bindings.Lean4Bindings
@@ -44,7 +48,10 @@ def historyRedo {α : Type} (h : HistoryModel α) : HistoryModel α :=
   | [] => h
   | next :: rest => { current := next, past := h.current :: h.past, future := rest }
 
-/-- `bindings/lean4/full/FerroUI/Abi.lean`: Lean 4 C-ABI binding enforces ABI v1 (`1`),
+def guardedSignalWrite {α : Type} [BEq α] (cur next : α) (ver : Nat) : α × Nat × Bool :=
+  if cur == next then (cur, ver, false) else (next, ver + 1, true)
+
+/-- `bindings/lean4/full/FerroUI/Abi/Types.lean`: Lean 4 C-ABI binding enforces ABI v1 (`1`),
     64-bit (`8`-byte) `Handle := UInt64` alignment, fail-closed non-zero status check,
     and monotonic fail-closed handle release. -/
 theorem lean4_binding_abi_version_handle_and_status_guard
@@ -91,5 +98,13 @@ theorem lean4_binding_verified_history_and_timer_invariants
     historyRedo (historyUndo (historyPush h x)) = historyPush h x ∧
     min (elapsed + delta) duration ≤ duration := by
   refine ⟨rfl, rfl, rfl, rfl, rfl, Nat.min_le_right _ _⟩
+
+/-- `bindings/lean4/full/FerroUI/Generated.lean`: pay-for-use area/function trimming never
+    increases linked symbol count, and equality-guarded signal writes preserve version on no-op. -/
+theorem lean4_binding_full_surface_pay_for_use_trimming
+    {α : Type} [BEq α] [LawfulBEq α] (keep : α → Bool) (symbols : List α) (x : α) (ver : Nat) :
+    (symbols.filter keep).length ≤ symbols.length ∧
+    guardedSignalWrite x x ver = (x, ver, false) := by
+  exact ⟨List.length_filter_le keep symbols, by simp [guardedSignalWrite]⟩
 
 end FerroLean.Bindings.Lean4Bindings

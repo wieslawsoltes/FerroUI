@@ -35,7 +35,7 @@ BINDING_TARGETS = {
     "csharp": "bindings/csharp/full/FerroUI.cs",
     "dart": "bindings/dart/full/ferroui.dart",
     "go": "bindings/go/full/api.go",
-    "lean4": "bindings/lean4/full/FerroUI/Abi.lean",
+    "lean4": "bindings/lean4/full/FerroUI/Abi/Types.lean",
     "osprey": "bindings/osprey/full/abi.osp",
     "python": "bindings/python/full/ferroui/__init__.py",
     "swift": "bindings/swift/full/FerroUI.swift",
