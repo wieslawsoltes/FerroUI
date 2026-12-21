@@ -17,6 +17,8 @@ public unsafe struct FerroSlotProperty
     public uint Kind;
     /// <summary>How many objects hold a value of it, where it is inherited: without one all have the default.</summary>
     public uint* Holders;
+    /// <summary>What an object inherited last of it (<see cref="FerroSlots.Inherited"/>): eight numbers.</summary>
+    public ulong* Seen;
 }
 
 /// <summary>The values of properties where FerroUI keeps them: an object has eight slots, each with the number of its property. Reading
@@ -29,7 +31,7 @@ public static unsafe partial class FerroSlots
     public const uint Element = 16;
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct Layout { public uint Payloads, Ids, Meta, Presence, Generation, Slots, ArenaBit, Rare, State, HigherBit, InitCount; }
+    private struct Layout { public uint Payloads, Ids, Meta, Presence, Generation, Slots, ArenaBit, Rare, State, HigherBit, InitCount, Holder; }
 
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_layout")] private static partial Layout StoreLayout();
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_property")] [return: MarshalAs(UnmanagedType.U1)]
@@ -87,6 +89,8 @@ public static unsafe partial class FerroSlots
     // Here and not beside their use: the fields of a class get their values in the order of one file after the other.
     private static readonly nint s_state = (nint)s_layout.State, s_generation = (nint)s_layout.Generation, s_initCount = (nint)s_layout.InitCount;
     private static readonly ulong s_higher = 1UL << (int)s_layout.HigherBit;
+    private static readonly nint s_holder = (nint)s_layout.Holder;
+    private static readonly ulong* s_versions = FerroImports.InheritedVersions();
 
     /// <summary>How many times the initialization of an element has begun and not ended, where FerroUI counts it.</summary>
     public static ref int InitCount(nint element) => ref *(int*)(element + s_initCount);
@@ -111,6 +115,22 @@ public static unsafe partial class FerroSlots
     /// <summary>Whether an object may have a value of its own for a property: where not, nothing has to be asked.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool MayHave(nint target, uint id) => (*(ulong*)((byte*)target + s_presence) & 1UL << (int)(id & 63)) != 0;
+
+    /// <summary>The value of a property an object has none of its own for, null for the default. All that inherit from the same holder have
+    /// it, so that only the first asks, until an inherited value changes: the property has the holder, the version, whether there is a value, and it.</summary>
+    public static ulong* Inherited(nint target, in FerroSlotProperty property)
+    {
+        var seen = property.Seen;
+        var holder = (ulong*)((byte*)target + s_holder);
+        ulong version = s_versions[0] + s_versions[1];
+        if (seen[0] != holder[0] || seen[1] != holder[1] || seen[2] != version)
+        {
+            seen[3] = Read(target, property.Address, property.Kind, seen + 4) >= 0 ? 1UL : 0;
+            // Reading may look something up; what it changes is another version.
+            (seen[0], seen[1], seen[2]) = (holder[0], holder[1], s_versions[0] + s_versions[1]);
+        }
+        return seen[3] != 0 ? seen + 4 : null;
+    }
 
     /// <summary>The address of the value an object has for a property, or null. <paramref name="elsewhere"/>: it may have one that is in no slot.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

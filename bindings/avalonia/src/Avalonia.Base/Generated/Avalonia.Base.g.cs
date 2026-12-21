@@ -2234,9 +2234,6 @@ namespace Avalonia.Interactivity
         public CancelRoutedEventArgs(global::Avalonia.Interactivity.RoutedEvent routedEvent, object source) : base(routedEvent, source) { }
         public bool Cancel { get; set; }
     }
-    public partial class EventRoute : global::System.IDisposable
-    {
-    }
     public partial class Interactive : global::Avalonia.Layout.Layoutable
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.Interactive;

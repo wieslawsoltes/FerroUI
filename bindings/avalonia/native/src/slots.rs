@@ -564,6 +564,11 @@ impl IDisposable for EnumerationValues {
 /// Room for two values of every kind.
 pub(crate) type Room = [u64; 8];
 
+/// Eight numbers that stay as long as the program, for a property that is inherited.
+fn seen(property: &FerroProperty) -> *mut u64 {
+    if property.inherits() { std::ptr::from_mut(Box::leak(Box::new([0_u64; 8]))).cast() } else { std::ptr::null_mut() }
+}
+
 /// What .NET knows of a property it reads in memory.
 #[repr(C)]
 pub struct SlotProperty {
@@ -572,6 +577,8 @@ pub struct SlotProperty {
     kind: u32,
     /// How many objects hold a value of it, where it is inherited: without one all have the default.
     holders: *const u32,
+    /// Eight numbers for .NET: what an object inherited last of it.
+    seen: *mut u64,
 }
 
 ferroui_base::ferro_thread_local! {
@@ -610,7 +617,7 @@ pub unsafe extern "C" fn ferro_avalonia_property(
         return false;
     }
     // SAFETY: the caller's.
-    unsafe { out.write(SlotProperty { property, id: property.id(), kind, holders: property.holders_address() }) };
+    unsafe { out.write(SlotProperty { property, id: property.id(), kind, holders: property.holders_address(), seen: seen(property) }) };
     true
 }
 
@@ -640,6 +647,12 @@ pub extern "C" fn ferro_avalonia_store_layout() -> StoreLayout {
     FerroObject::store_layout()
 }
 
+/// The address of two numbers that grow whenever an object may inherit another value than before (`property_store::inherited_versions`).
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_inherited_versions() -> *const u64 {
+    ferroui_base::property_store::inherited_versions().as_ptr().cast()
+}
+
 /// The address of an object, which it has as long as the handle is held. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_object_address(handle: FerroHandle) -> *const FerroObject {
@@ -663,7 +676,7 @@ pub unsafe extern "C" fn ferro_avalonia_slot_property(owner: *const u8, owner_le
     }
     let kind = kind_of(property);
     // SAFETY: the caller's.
-    unsafe { out.write(SlotProperty { property, id: property.id(), kind, holders: property.holders_address() }) };
+    unsafe { out.write(SlotProperty { property, id: property.id(), kind, holders: property.holders_address(), seen: seen(property) }) };
     true
 }
 

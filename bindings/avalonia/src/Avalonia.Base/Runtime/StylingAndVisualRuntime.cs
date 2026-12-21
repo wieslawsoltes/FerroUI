@@ -374,7 +374,6 @@ namespace Avalonia
             if (this is ILogicalRoot) NativeResources.Notify(this);
         }
 
-
         protected virtual void OnDataContextBeginUpdate() { }
         protected virtual void OnDataContextChanged(EventArgs e) => _extra?.DataContextChanged?.Invoke(this, e);
         protected virtual void OnDataContextEndUpdate() { }
@@ -1189,88 +1188,6 @@ namespace Avalonia.Interactivity
                 });
             return AddClassHandlerInternal(entry);
         }
-    }
-
-
-    public partial class EventRoute
-    {
-        private readonly record struct RouteItem(Interactive Target, Delegate? Handler, RoutingStrategies Routes, bool HandledToo, Action<Delegate, object, RoutedEventArgs>? Adapter);
-        private readonly RoutedEvent _event = null!;
-        private readonly List<RouteItem> _route = new();
-
-        public EventRoute(RoutedEvent e) { _event = e ?? throw new ArgumentNullException(nameof(e)); }
-        protected internal EventRoute() { }
-
-        public bool HasHandlers => _route.Count > 0;
-
-        public void Add(
-            Interactive target,
-            Delegate handler,
-            RoutingStrategies routes,
-            bool handledEventsToo = false,
-            Action<Delegate, object, RoutedEventArgs>? adapter = null)
-        {
-            _route.Add(new RouteItem(target, handler, routes, handledEventsToo, adapter));
-        }
-
-        public void AddClassHandler(Interactive target)
-        {
-            _route.Add(new RouteItem(target, null, RoutingStrategies.Direct | RoutingStrategies.Tunnel | RoutingStrategies.Bubble, true, null));
-        }
-
-        public void RaiseEvent(Interactive source, RoutedEventArgs e)
-        {
-            if (e is null) throw new ArgumentNullException(nameof(e));
-            e.Source ??= source;
-            e.RoutedEvent ??= _event;
-            var strategies = _event.RoutingStrategies;
-
-            if ((strategies & RoutingStrategies.Direct) != 0 && (strategies & (RoutingStrategies.Tunnel | RoutingStrategies.Bubble)) == 0)
-            {
-                e.Route = RoutingStrategies.Direct;
-                InvokeTargets(e);
-            }
-            else
-            {
-                if ((strategies & RoutingStrategies.Tunnel) != 0)
-                {
-                    e.Route = RoutingStrategies.Tunnel;
-                    InvokeTargets(e);
-                }
-                if ((strategies & RoutingStrategies.Bubble) != 0)
-                {
-                    e.Route = RoutingStrategies.Bubble;
-                    InvokeTargets(e);
-                }
-                else if ((strategies & RoutingStrategies.Direct) != 0)
-                {
-                    e.Route = RoutingStrategies.Direct;
-                    InvokeTargets(e);
-                }
-            }
-
-            _event.InvokeRouteFinished(e);
-        }
-
-        private void InvokeTargets(RoutedEventArgs e)
-        {
-            bool isTunnel = e.Route == RoutingStrategies.Tunnel;
-            Interactive? target = null;
-            for (int n = 0; n < _route.Count; n++)
-            {
-                var item = _route[isTunnel ? _route.Count - 1 - n : n];
-                if (!ReferenceEquals(item.Target, target))
-                {
-                    if (target is not null && e.Route == RoutingStrategies.Direct) return;
-                    _event.InvokeClassHandlers(target = item.Target, e, e.Route);
-                }
-                if (item.Handler is null || (item.Routes & e.Route) == 0 || e.Handled && !item.HandledToo) continue;
-                if (item.Adapter != null) item.Adapter(item.Handler, target, e);
-                else _event.InvokeHandler(item.Handler, target, e);
-            }
-        }
-
-        public void Dispose() => _route.Clear();
     }
 
     public partial class Interactive

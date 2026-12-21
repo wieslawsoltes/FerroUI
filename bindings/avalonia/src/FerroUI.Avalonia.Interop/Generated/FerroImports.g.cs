@@ -1771,6 +1771,11 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool Thrown();
 
+    /// <summary>The address of two numbers that grow whenever an object may inherit another value than
+    /// before (<c>property_store::inherited_versions</c>).</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_inherited_versions")]
+    public static partial ulong* InheritedVersions();
+
     /// <summary>Writes an object of .NET to the property .NET has for it, and what it is in FerroUI to the
     /// property of FerroUI beside it, when the object has the value now: .NET is not told, for nobody there
     /// hears it. UI thread only.</summary>

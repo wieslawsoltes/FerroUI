@@ -350,6 +350,7 @@ namespace Avalonia.Data
             if (_binding == 0 || _accessors[step] == null) return;
             // Data may change on any thread; what is bound to it is of the UI thread.
             if (!Dispatcher.UIThread.CheckAccess()) { Dispatcher.UIThread.Post(() => Changed(step, value)); return; }
+            if (_isInStore && step == _accessors.Length - 1 && _mode == BindingMode.OneWay && _priority == BindingPriority.LocalValue && !_converts && !_validates && _errorType == BindingErrorType.None && _targetProperty!.WriteShared(_target, value)) return;
             // A string for a text goes as it is, kept once: by the target.
             bool isText = value is string && step == _accessors.Length - 1 && _isInStore && _converter is null && _sink is null && _format is null && _targetProperty is StyledProperty<string> { ValidateValue: null } && _target.TakesBeside(_targetProperty);
             ManagedItem item;
@@ -1004,11 +1005,14 @@ namespace Avalonia
     public abstract partial class AvaloniaProperty
     {
         /// <summary>Writes a value as the store of FerroUI has it for an object.</summary>
+        /// <summary>Writes a value of a binding where both sides have it, without a call: false where somebody hears it, or it has no place there.</summary>
+        internal virtual bool WriteShared(AvaloniaObject owner, object? value) => false;
         internal virtual unsafe void WriteForm(AvaloniaObject owner, object? value, void* room) => throw new InvalidOperationException($"{this} has no values in a store.");
     }
 
     public partial class StyledProperty<TValue>
     {
+        internal override bool WriteShared(AvaloniaObject owner, object? value) => !HasObjects && value is TValue typed && _validate?.Invoke(typed) != false && owner.WritesShared(this, typed);
         internal override unsafe void WriteForm(AvaloniaObject owner, object? value, void* room)
         {
             var allowed = Allowed(owner, value is TValue typed ? typed : default!);

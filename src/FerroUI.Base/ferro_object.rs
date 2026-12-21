@@ -1274,12 +1274,13 @@ impl FerroObject {
         token
     }
 
-    /// The properties the listeners of the object were added for, by their IDs modulo 64.
+    /// The properties the listeners of the object were added for.
     #[cfg(feature = "language-binding")]
-    pub(crate) fn listened_properties(&self) -> u64 {
+    pub(crate) fn listened_properties(&self) -> crate::language_binding::Marks {
+        use crate::language_binding::Marks;
         self.property_changed.with(|state| {
             let entries = state.iter().flat_map(|state| state.entries.iter());
-            entries.fold(0, |bits, (_, id, _)| bits | if *id == WILDCARD_PROPERTY_ID { u64::MAX } else { 1 << (id & 63) })
+            entries.fold(Marks::default(), |marks, (_, id, _)| marks.and(if *id == WILDCARD_PROPERTY_ID { Marks::ALL } else { Marks::of(*id) }))
         })
     }
 
@@ -1429,6 +1430,11 @@ impl FerroObject {
         priority: BindingPriority,
         is_effective_value: bool,
     ) {
+        // Before anybody hears of it: who does may read what an object inherits.
+        #[cfg(feature = "language-binding")]
+        if is_effective_value && property.inherits() {
+            crate::property_store::inherited_value_changes();
+        }
         let e = FerroPropertyChangedEventArgs::new(self, property, old_value, new_value, priority, is_effective_value);
         self.notify_property_changed(&e);
     }

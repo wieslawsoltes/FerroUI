@@ -12,8 +12,9 @@ public struct FerroRecord
 {
     /// <summary>The weak handle of the object of .NET.</summary>
     [FieldOffset(8)] public nint Data;
-    /// <summary>The properties whose changes are heard at once, by their IDs modulo 64.</summary>
+    /// <summary>The properties whose changes are heard at once: a mark for the lower part of the ID, and one for the upper part.</summary>
     [FieldOffset(16)] public ulong Watch;
+    [FieldOffset(36)] public uint WatchHigh;
     /// <summary>The effects of what was written and not taken yet.</summary>
     [FieldOffset(24)] public uint Dirty;
     /// <summary>FerroUI tells the object what happens to it: it was made after its class was told (<see cref="FerroClasses.SetHooks"/>).</summary>
@@ -22,6 +23,9 @@ public struct FerroRecord
     [FieldOffset(52)] public int Class;
     /// <summary>Those of <see cref="Watch"/> somebody in .NET listens to: FerroUI tells .NET no others.</summary>
     [FieldOffset(56)] public ulong Heard;
+
+    /// <summary>Whether somebody may hear a property at once: both its marks are set.</summary>
+    public readonly bool Hears(uint id) => (Watch >> (int)id & WatchHigh >> (int)(id >> 6) & 1) != 0;
 }
 
 /// <summary>The object of FerroUI for one of .NET, its record and its handle.</summary>
@@ -71,6 +75,30 @@ public static unsafe partial class FerroChanges
     {
         if (!FerroSlots.Put(target, id, answer, value, size, out bool isNew)) return false;
         if (isNew) Note((FerroRecord*)record, (uint)answer & 0xff);
+        return true;
+    }
+
+    /// <summary>Somebody in .NET hears the properties with these marks. From any thread: FerroUI adds to them on its own.</summary>
+    public static void Hear(nint record, ulong low, uint high)
+    {
+        System.Threading.Interlocked.Or(ref ((FerroRecord*)record)->Heard, low);
+        System.Threading.Interlocked.Or(ref ((FerroRecord*)record)->Watch, low);
+        System.Threading.Interlocked.Or(ref ((FerroRecord*)record)->WatchHigh, high);
+    }
+
+    /// <summary>Whether nobody hears the changes of a property on the object with a record, and the number of its class.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsUnheard(nint record, uint id, out int type)
+    {
+        type = ((FerroRecord*)record)->Class;
+        return !((FerroRecord*)record)->Hears(id);
+    }
+
+    /// <summary>Takes the value of a property that nobody hears out of its slot: false where something else gives one, or FerroUI has to.</summary>
+    public static bool Clear(nint target, nint record, uint id, long answer, bool isDefault)
+    {
+        if (!FerroSlots.Take(target, id, answer)) return false;
+        if (!isDefault) Note((FerroRecord*)record, (uint)answer & 0xff);
         return true;
     }
 
@@ -143,6 +171,29 @@ public static unsafe partial class FerroSlots
         // Never zero: that is a copy that was not read yet.
         if (++*(uint*)(store + s_generation) == 0) *(uint*)(store + s_generation) = 1;
         isNew = true;
+        return true;
+    }
+
+    /// <summary>Empties the slot of a property on an object with nothing but slots: no styles, sources or bindings, and nothing going on.</summary>
+    internal static bool Take(nint target, uint id, long answer)
+    {
+        var store = (byte*)target;
+        ulong state = *(ulong*)(store + s_state);
+        if (*(nint*)(store + s_rare) != 0 || (state >> 16 & 0xffff) != 0) return false;
+        var ids = (ushort*)(store + s_ids);
+        var metas = (ushort*)(store + s_meta);
+        var payloads = (ulong*)(store + s_payloads);
+        int last = (int)(state & 15) - 1, slot = last;
+        while (slot >= 0 && ids[slot] != id) slot--;
+        // Only a value that nobody borrows, and that owns nothing.
+        if (slot < 0 || metas[slot] != (ushort)(answer >> 16)) return slot < 0;
+        (ids[slot], metas[slot], payloads[slot]) = (ids[last], metas[last], payloads[last]);
+        (ids[last], metas[last], payloads[last]) = (ushort.MaxValue, 0, 0);
+        *(ulong*)(store + s_state) = state - 1;
+        ulong presence = 0;
+        for (int i = 0; i < last; i++) presence |= 1UL << (ids[i] & 63);
+        *(ulong*)(store + s_presence) = presence;
+        if (++*(uint*)(store + s_generation) == 0) *(uint*)(store + s_generation) = 1;
         return true;
     }
 }

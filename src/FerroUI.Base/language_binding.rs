@@ -18,8 +18,40 @@ pub const MEASURE: u8 = 1;
 pub const ARRANGE: u8 = 2;
 /// It makes the drawing invalid.
 pub const RENDER: u8 = 4;
-/// Every property of an object is heard: the watch of an object with a listener for all of them.
-pub const ALL: u64 = u64::MAX;
+
+/// Properties by their numbers, as two marks each: one of 64 for the lower part of the number and one of 32 for the upper part. A property
+/// is one of them where both its marks are set, so that the listener of one property does not make another one heard. With several, one
+/// that has a mark of each may count as heard though nobody hears it, never the other way round.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Marks {
+    /// By the number modulo 64.
+    pub low: u64,
+    /// By the number divided by 64, modulo 32.
+    pub high: u32,
+}
+
+impl Marks {
+    /// Every property of an object: what one with a listener for all of them hears.
+    pub const ALL: Self = Self { low: u64::MAX, high: u32::MAX };
+
+    /// The marks of the property with a number.
+    pub const fn of(id: u32) -> Self {
+        Self { low: 1 << (id & 63), high: 1 << (id >> 6 & 31) }
+    }
+
+    /// These and those of `other`.
+    #[must_use]
+    pub const fn and(self, other: Self) -> Self {
+        Self { low: self.low | other.low, high: self.high | other.high }
+    }
+
+    /// Whether the property with a number may be one of these.
+    pub const fn have(self, id: u32) -> bool {
+        let one = Self::of(id);
+        self.low & one.low != 0 && self.high & one.high != 0
+    }
+}
 
 static HEARING: AtomicU32 = AtomicU32::new(1);
 
@@ -37,7 +69,7 @@ pub(crate) fn advance_hearing() {
 #[derive(Clone, Copy)]
 pub struct Hooks {
     /// An object with a record has another listener: the properties it hears now, as [`watched_by`] has them.
-    pub watch: fn(&FerroObject, u64),
+    pub watch: fn(&FerroObject, Marks),
     /// Something is about to look at what changes have an effect on.
     pub look: fn(),
 }
@@ -70,11 +102,11 @@ pub(crate) fn look() {
     }
 }
 
-/// The properties whose changes the object itself hears at once, by their IDs modulo 64: those its listeners were added for, and all
-/// of them with a listener for every property or with transitions.
-pub fn watched_by(object: &FerroObject) -> u64 {
+/// The properties whose changes the object itself hears at once: those its listeners were added for, and all of them with a listener for
+/// every property or with transitions.
+pub fn watched_by(object: &FerroObject) -> Marks {
     if starts_transitions(object) {
-        return ALL;
+        return Marks::ALL;
     }
     object.listened_properties()
 }

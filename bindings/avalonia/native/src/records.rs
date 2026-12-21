@@ -4,12 +4,12 @@
 //! (`FerroObject::record_number`), so that no object of FerroUI is larger for it, and none is looked up in a map. Records lie in
 //! blocks that never move and are never given back: .NET keeps the address of one as long as it holds its object.
 
-use ferroui_base::language_binding::watched_by;
+use ferroui_base::language_binding::{watched_by, Marks};
 use ferroui_base::{FerroObject, Ref};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::mem::{offset_of, size_of};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
 /// The records of a block.
 const BLOCK: usize = 1024;
@@ -20,8 +20,8 @@ pub struct Record {
     object: Cell<*const FerroObject>,
     /// The weak `GCHandle` of the object of .NET.
     pub(crate) data: Cell<*mut c_void>,
-    /// The properties whose changes must be heard at once, by their numbers modulo 64: by somebody in FerroUI or in .NET.
-    /// .NET adds to them from any thread.
+    /// The properties whose changes must be heard at once, by somebody in FerroUI or in .NET: their lower marks
+    /// (`ferroui_base::language_binding::Marks`). .NET adds to them from any thread.
     pub(crate) watch: AtomicU64,
     /// What the values .NET wrote since the last look have an effect on.
     pub(crate) dirty: Cell<u32>,
@@ -29,7 +29,8 @@ pub struct Record {
     pub(crate) hooks: Cell<u32>,
     /// The events of the input the object has handlers for (`managed_input`).
     pub(crate) interest: Cell<u32>,
-    _rest: u32,
+    /// The upper marks of those of `watch`.
+    pub(crate) watch_high: AtomicU32,
     /// The address of the child a .NET template built, 0 for none.
     pub(crate) template_child: Cell<usize>,
     /// FerroUI tells .NET what happens to the element.
@@ -42,7 +43,7 @@ pub struct Record {
 
 const _: () = {
     assert!(size_of::<Record>() == 64 && offset_of!(Record, object) == 0 && offset_of!(Record, data) == 8);
-    assert!(offset_of!(Record, watch) == 16 && offset_of!(Record, dirty) == 24 && offset_of!(Record, hooks) == 28 && offset_of!(Record, class) == 52 && offset_of!(Record, heard) == 56);
+    assert!(offset_of!(Record, watch) == 16 && offset_of!(Record, dirty) == 24 && offset_of!(Record, hooks) == 28 && offset_of!(Record, watch_high) == 36 && offset_of!(Record, class) == 52 && offset_of!(Record, heard) == 56);
 };
 
 impl Record {
@@ -58,6 +59,12 @@ impl Record {
         (!object.is_null()).then(|| unsafe { &*object }.to_ref())
     }
 
+    /// Somebody hears these properties from now on.
+    pub(crate) fn add_watch(&self, properties: Marks) {
+        self.watch.fetch_or(properties.low, Ordering::Relaxed);
+        self.watch_high.fetch_or(properties.high, Ordering::Relaxed);
+    }
+
     fn new() -> Self {
         Self {
             object: Cell::new(std::ptr::null()),
@@ -66,7 +73,7 @@ impl Record {
             dirty: Cell::new(0),
             hooks: Cell::new(0),
             interest: Cell::new(0),
-            _rest: 0,
+            watch_high: AtomicU32::new(0),
             template_child: Cell::new(0),
             is_known: Cell::new(false),
             class: Cell::new(0),
@@ -134,7 +141,7 @@ pub(crate) fn give_record(object: &FerroObject) -> &'static Record {
         &records.blocks[number / BLOCK][number % BLOCK]
     });
     record.object.set(object);
-    record.watch.fetch_or(watched_by(object), Ordering::Relaxed);
+    record.add_watch(watched_by(object));
     record
 }
 
@@ -144,6 +151,7 @@ pub(crate) fn take_record(object: &FerroObject) {
     record.object.set(std::ptr::null());
     record.data.set(std::ptr::null_mut());
     record.watch.store(0, Ordering::Relaxed);
+    record.watch_high.store(0, Ordering::Relaxed);
     let effects = record.dirty.replace(0);
     if effects != 0 {
         // .NET wrote a value and let go of the object before anything looked. The object may be shown on.

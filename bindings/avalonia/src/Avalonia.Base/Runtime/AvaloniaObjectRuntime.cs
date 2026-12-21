@@ -268,15 +268,12 @@ namespace Avalonia
             remove => _propertyChanged -= value;
         }
 
-        private void HearAll() => Hear(ulong.MaxValue);
+        private void HearAll() => Hear(ulong.MaxValue, uint.MaxValue);
 
-        /// <summary>Somebody listens to the properties with these IDs modulo 64: their changes are told, one by one.</summary>
-        private unsafe void Hear(ulong properties)
+        /// <summary>Somebody listens to the properties with these marks: their changes are told, one by one.</summary>
+        private void Hear(ulong properties, uint high)
         {
-            if (_record == 0) return;
-            // From any thread: FerroUI adds to the first on its own.
-            System.Threading.Interlocked.Or(ref ((FerroRecord*)_record)->Heard, properties);
-            System.Threading.Interlocked.Or(ref ((FerroRecord*)_record)->Watch, properties);
+            if (_record != 0) FerroChanges.Hear(_record, properties, high);
         }
 
         /// <summary>The event for a listener that wants one property: only one that wants the bounds has FerroUI tell them.</summary>
@@ -292,7 +289,7 @@ namespace Avalonia
             if (property.ReportedBy is not null) OnReportRequested();
             if (property.Name == "Bounds") OnBoundsRequested();
             // Who sets a direct property tells its change itself.
-            if (!property.IsDirect) Hear(1UL << (int)(property.Slot.Id & 63));
+            if (!property.IsDirect) Hear(1UL << (int)property.Slot.Id, 1U << (int)(property.Slot.Id >> 6));
             _propertyChanged += handler;
         }
 
@@ -380,14 +377,15 @@ namespace Avalonia
             ref readonly var slot = ref property.Slot;
             byte* value = FerroSlots.Find(_address, slot.Id, out bool elsewhere);
             if (typeof(T) == typeof(decimal) || typeof(T) == typeof(decimal?)) return ReadElsewhere(property);
-            return value != null ? StyledProperty<T>.HasObjects ? property.IsElement ? ReadElsewhere(property) : Object(property, *(FerroObjectForm**)value) : Unsafe.ReadUnaligned<T>(value) : elsewhere || property._inherits && *slot.Holders != 0 ? ReadElsewhere(property)
+            return value != null ? StyledProperty<T>.HasObjects ? property.IsElement ? ReadElsewhere(property) : Object(property, *(FerroObjectForm**)value) : Unsafe.ReadUnaligned<T>(value) : elsewhere || property._inherits && *slot.Holders != 0 ? ReadElsewhere(property, !elsewhere)
                 : StyledProperty<T>.HasObjects && _isMadeInFerro ? property.OfFerro(this) : property.GetDefaultValue(this);
         }
 
         /// <summary>A value that is in no slot of this object: one it inherits, one of a style or an animation, or one too many.</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private unsafe T ReadElsewhere<T>(StyledProperty<T> property)
+        private unsafe T ReadElsewhere<T>(StyledProperty<T> property, bool isInherited = false)
         {
+            if (isInherited) return FerroSlots.Inherited(Address, in property.Slot) is var seen && seen != null ? FromForm(property, seen) : property.GetDefaultValue(this);
             ulong* room = stackalloc ulong[4];
             return FerroSlots.Read(Address, property.Slot.Address, property.Slot.Kind, room) >= 0 ? FromForm(property, room) : property.GetDefaultValue(this);
         }
@@ -509,12 +507,7 @@ namespace Avalonia
             ulong* room = stackalloc ulong[4];
             if (!StyledProperty<T>.HasObjects)
             {
-                if (!current && _record != 0)
-                {
-                    var record = (FerroRecord*)_record;
-                    if ((record->Watch & 1UL << (int)(slot.Id & 63)) == 0 && property.AnswerFor(this, _address, record->Class) is >= 0 and var answer
-                        && FerroChanges.Write(_address, _record, slot.Id, answer, StyledProperty<T>.ToSlot(value, slot.Kind, room), StyledProperty<T>.SlotSize)) return;
-                }
+                if (!current && WritesShared(property, value)) return;
                 FerroNative.Check(FerroSlots.Write(Address, slot.Address, slot.Kind, StyledProperty<T>.ToSlot(value, slot.Kind, room), current));
                 return;
             }
@@ -526,6 +519,21 @@ namespace Avalonia
             if (property.IsElement) OnElementWritten();
         }
 
+        /// <summary>Writes a value that nobody hears where both sides have it.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal unsafe bool WritesShared<T>(StyledProperty<T> property, T value)
+        {
+            if (_record == 0) return false;
+            ref readonly var slot = ref property.Slot;
+            ulong* room = stackalloc ulong[4];
+            return FerroChanges.IsUnheard(_record, slot.Id, out int type) && property.AnswerFor(this, _address, type) is >= 0 and var answer
+                && FerroChanges.Write(_address, _record, slot.Id, answer, StyledProperty<T>.ToSlot(value, slot.Kind, room), StyledProperty<T>.SlotSize);
+        }
+
+        private bool ClearsShared<T>(StyledProperty<T> property)
+            => FerroChanges.IsUnheard(_record, property.Slot.Id, out int type) && property.AnswerFor(this, _address, type) is >= 0 and var answer && (answer & 1L << 32) != 0
+                && FerroChanges.Clear(_address, _record, property.Slot.Id, answer, EqualityComparer<T>.Default.Equals(GetValue(property), property.GetDefaultValue(this)));
+
         /// <summary>Whether FerroUI may give the property beside one of .NET its value with that: nothing waits for it, and it does not change it itself.</summary>
         internal bool TakesBeside(AvaloniaProperty property) => property.OwnKind != 0 && _ferroHandle != 0 && !IsSyncSuspended && FerroSharedRing.ActiveBatchRing is null && (property.ReportedBy is null || !property.IsReportedBy(this));
 
@@ -534,7 +542,7 @@ namespace Avalonia
         {
             // Writes that wait in the ring come first.
             if (_record == 0 || !TakesBeside(property) || _propertyChanged != null || _inpcHandler != null
-                || (((FerroRecord*)_record)->Watch & 1UL << (int)(property.Slot.Id & 63)) != 0 || property.IsHeardBesidesItsOwn(this, ((FerroRecord*)_record)->Class)) return false;
+                || ((FerroRecord*)_record)->Hears(property.Slot.Id) || property.IsHeardBesidesItsOwn(this, ((FerroRecord*)_record)->Class)) return false;
             var own = new Counterpart { Property = (void*)property.Own, Id = property.FerroPropertyId };
             string? text = null;
             switch ((object?)value)
@@ -557,7 +565,6 @@ namespace Avalonia
             FerroFreed.Take();
             return true;
         }
-
         /// <summary>A child was set, and FerroUI has done with it what it does. It tells the change before.</summary>
         private protected virtual void OnElementWritten() { }
 
@@ -580,6 +587,7 @@ namespace Avalonia
         {
             VerifyAccessIfStrict();
             if (property is null) throw new ArgumentNullException(nameof(property));
+            if (!StyledProperty<T>.HasObjects && _record != 0 && ClearsShared(property)) return;
             FerroNative.Check(FerroSlots.Clear(Address, property.Slot.Address));
             if (StyledProperty<T>.HasObjects) FerroFreed.Take();
         }

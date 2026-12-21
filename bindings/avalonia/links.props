@@ -39,6 +39,8 @@
     <Linked Include="Avalonia.Base/Controls/NameScopeExtensions.cs" />
     <Linked Include="Avalonia.Base/Controls/NameScopeLocator.cs" />
     <Linked Include="Avalonia.Base/Controls/PseudoClassesExtensions.cs" />
+    <Linked Include="Avalonia.Base/Controls/ResourceNodeExtensions.cs" />
+    <Linked Include="Avalonia.Base/Controls/ResourcesChangedEventArgs.cs" />
     <Linked Include="Avalonia.Base/Controls/Templates/TemplateResult.cs" />
     <Linked Include="Avalonia.Base/CornerRadius.cs" />
     <Linked Include="Avalonia.Base/Data/AssignBindingAttribute.cs" />
@@ -81,12 +83,10 @@
     <Linked Include="Avalonia.Base/Data/IndexerDescriptor.cs" />
     <Linked Include="Avalonia.Base/Data/Optional.cs" />
     <Linked Include="Avalonia.Base/Data/RelativeSource.cs" />
-    <Linked Include="Avalonia.Base/Controls/ResourceNodeExtensions.cs" />
-    <Linked Include="Avalonia.Base/Controls/ResourcesChangedEventArgs.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/AvaloniaPropertyValue.cs" />
+    <Linked Include="Avalonia.Base/Diagnostics/DebugDisplayHelper.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/Diagnostic.Activities.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/Diagnostic.Consts.cs" />
-    <Linked Include="Avalonia.Base/Diagnostics/DebugDisplayHelper.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/INotifyCollectionChangedDebug.cs" />
     <Linked Include="Avalonia.Base/Diagnostics/TrimmingMessages.cs" />
     <Linked Include="Avalonia.Base/DirectPropertyMetadata`1.cs" />
@@ -134,9 +134,11 @@
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransferItem.cs" />
     <Linked Include="Avalonia.Base/Input/TextInput/TextInputMethodClient.cs" />
+    <Linked Include="Avalonia.Base/Interactivity/EventRoute.cs" />
     <Linked Include="Avalonia.Base/Interactivity/RoutedEventRegistry.cs" />
     <Linked Include="Avalonia.Base/Layout/ILayoutRoot.cs" />
     <Linked Include="Avalonia.Base/Layout/LayoutInformation.cs" />
+    <Linked Include="Avalonia.Base/Layout/MinMax.cs" />
     <Linked Include="Avalonia.Base/Logging/LogArea.cs" />
     <Linked Include="Avalonia.Base/Logging/Logger.cs" />
     <Linked Include="Avalonia.Base/Logging/ParametrizedLogger.cs" />
@@ -207,6 +209,7 @@
     <Linked Include="Avalonia.Base/Platform/IRenderTarget.cs" />
     <Linked Include="Avalonia.Base/Platform/IRuntimePlatform.cs" />
     <Linked Include="Avalonia.Base/Platform/IScopedResource.cs" />
+    <Linked Include="Avalonia.Base/Platform/Internal/AssemblyDescriptor.cs" />
     <Linked Include="Avalonia.Base/Platform/Internal/AssemblyDescriptorResolver.cs" />
     <Linked Include="Avalonia.Base/Platform/Internal/AssetDescriptor.cs" />
     <Linked Include="Avalonia.Base/Platform/Internal/Constants.cs" />
@@ -329,6 +332,7 @@
     <Linked Include="Avalonia.Controls/ApplicationLifetimes/StartupEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Automation/AutomationElementIdentifiers.cs" />
     <Linked Include="Avalonia.Controls/Automation/AutomationLiveSetting.cs" />
+    <Linked Include="Avalonia.Controls/Automation/AutomationProperties.cs" />
     <Linked Include="Avalonia.Controls/Automation/AutomationProperty.cs" />
     <Linked Include="Avalonia.Controls/Automation/AutomationPropertyChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Automation/ElementNotEnabledException.cs" />
@@ -348,6 +352,7 @@
     <Linked Include="Avalonia.Controls/Automation/Peers/ExpanderAutomationPeer.cs" />
     <Linked Include="Avalonia.Controls/Automation/Peers/ImageAutomationPeer.cs" />
     <Linked Include="Avalonia.Controls/Automation/Peers/ItemsControlAutomationPeer.cs" />
+    <Linked Include="Avalonia.Controls/Automation/Peers/LabelAutomationPeer.cs" />
     <Linked Include="Avalonia.Controls/Automation/Peers/ListBoxAutomationPeer.cs" />
     <Linked Include="Avalonia.Controls/Automation/Peers/ListItemAutomationPeer.cs" />
     <Linked Include="Avalonia.Controls/Automation/Peers/NativeMenuBarAutomationPeer.cs" />
@@ -369,6 +374,8 @@
     <Linked Include="Avalonia.Controls/Automation/Peers/TimePickerAutomationPeer.cs" />
     <Linked Include="Avalonia.Controls/Automation/Peers/ToggleButtonAutomationPeer.cs" />
     <Linked Include="Avalonia.Controls/Automation/Peers/ToolTipAutomationPeer.cs" />
+    <Linked Include="Avalonia.Controls/Automation/Peers/TreeViewAutomationPeer.cs" />
+    <Linked Include="Avalonia.Controls/Automation/Peers/TreeViewItemAutomationPeer.cs" />
     <Linked Include="Avalonia.Controls/Automation/Peers/UnrealizedElementAutomationPeer.cs" />
     <Linked Include="Avalonia.Controls/Automation/Peers/UserControlAutomationPeer.cs" />
     <Linked Include="Avalonia.Controls/Automation/RangeValuePatternIdentifiers.cs" />
@@ -462,9 +469,6 @@
     <Linked Include="Avalonia.Controls/TableViewColumn.cs" />
     <Linked Include="Avalonia.Controls/TableViewColumnHeader.cs" />
     <Linked Include="Avalonia.Controls/TableViewRow.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/LabelAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/TreeViewAutomationPeer.cs" />
-    <Linked Include="Avalonia.Controls/Automation/Peers/TreeViewItemAutomationPeer.cs" />
     <Linked Include="Avalonia.Controls/Templates/DataTemplateExtensions.cs" />
     <Linked Include="Avalonia.Controls/Templates/FuncControlTemplate.cs" />
     <Linked Include="Avalonia.Controls/Templates/FuncControlTemplate`2.cs" />

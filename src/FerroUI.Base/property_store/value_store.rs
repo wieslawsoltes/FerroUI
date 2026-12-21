@@ -192,6 +192,9 @@ pub(crate) struct ValueStore {
     local_write_versions: RefCell<Vec<(u32, u64, u64)>>,
 }
 
+#[cfg(all(feature = "language-binding", target_pointer_width = "64", not(feature = "tagged-weak-references")))]
+const _: () = assert!(std::mem::size_of::<OptionCell<WeakRef<FerroObject>>>() == 16);
+
 #[cfg(all(
     target_pointer_width = "64",
     not(feature = "tagged-weak-references"),
@@ -223,6 +226,8 @@ pub struct StoreLayout {
     pub higher_bit: u32,
     /// In a styled element, how many times its initialization has begun and not ended, in 32 bits.
     pub init_count: u32,
+    /// The nearest holder of inherited values, in 16 bytes that say nothing but whether two objects have the same one.
+    pub holder: u32,
 }
 
 impl StoreLayout {
@@ -239,6 +244,7 @@ impl StoreLayout {
             state: (store + std::mem::offset_of!(ValueStore, packed)) as u32,
             higher_bit: FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES.trailing_zeros(),
             init_count: crate::StyledElement::INIT_COUNT as u32,
+            holder: (store + std::mem::offset_of!(ValueStore, inheritance_ancestor)) as u32,
         }
     }
 }
@@ -1047,8 +1053,13 @@ impl ValueStore {
             }
         } else if has_value_changed {
             if priority == BindingPriority::LocalValue {
-                let effective = self.get_or_add_effective_value(owner, property);
-                effective.set_local_value_and_raise_entry(owner, &**entry);
+                // What a binding gives is a local value, and has the place of one: in the object, where it is read and laid
+                // out from, and where a language binding writes it itself.
+                let value = if self.get_rare_effective_value(property).is_none() { entry.get_value_boxed() } else { None };
+                match (value.filter(|value| (**value).type_id() == property.property_type()), property.styled_codec_if_any()) {
+                    (Some(value), Some(codec)) => codec.set_local_boxed(owner, value),
+                    _ => self.get_or_add_effective_value(owner, property).set_local_value_and_raise_entry(owner, &**entry),
+                }
             } else if priority > BindingPriority::LocalValue
                 && !self.has_higher_than_local_frames()
                 && self.has_inline_slot_id(property.id())
@@ -2957,17 +2968,36 @@ impl Drop for InlineSlotBorrowGuard<'_> {
 #[path = "value_store_default_coercion_tests.rs"]
 mod default_coercion_tests;
 
+/// Two numbers that only grow: the first with every change of who holds inherited values and of who inherits from whom, the second with every
+/// change of an inherited value. While both stay the same, all objects with the same nearest holder ([`StoreLayout::holder`]) and no value of
+/// their own inherit the same value of a property.
+#[cfg(feature = "language-binding")]
+pub fn inherited_versions() -> &'static [std::sync::atomic::AtomicU64; 2] {
+    &inheritance_generation::VERSIONS
+}
+
+/// An object is about to tell the change of an inherited value.
+#[cfg(feature = "language-binding")]
+pub(crate) fn inherited_value_changes() {
+    inheritance_generation::VERSIONS[1].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+
 mod inheritance_generation {
     use std::sync::atomic::{AtomicU64, Ordering};
 
-    static GENERATION: AtomicU64 = AtomicU64::new(1);
+    #[cfg(feature = "language-binding")]
+    pub(super) static VERSIONS: [AtomicU64; 2] = [AtomicU64::new(1), AtomicU64::new(1)];
+    #[cfg(feature = "language-binding")]
+    use VERSIONS as GENERATIONS;
+    #[cfg(not(feature = "language-binding"))]
+    static GENERATIONS: [AtomicU64; 1] = [AtomicU64::new(1)];
 
     #[inline]
     pub(super) fn current() -> u64 {
-        GENERATION.load(Ordering::Relaxed)
+        GENERATIONS[0].load(Ordering::Relaxed)
     }
 
     pub(super) fn advance() {
-        GENERATION.fetch_add(1, Ordering::Relaxed);
+        GENERATIONS[0].fetch_add(1, Ordering::Relaxed);
     }
 }

@@ -31,28 +31,39 @@ fn a_handler_of_the_property_is_heard_until_it_is_gone() {
 
 #[test]
 fn a_listener_of_the_object_is_told() {
-    crate::ferro_thread_local! { static TOLD: Cell<u64> = const { Cell::new(0) }; }
+    crate::ferro_thread_local! { static TOLD: Cell<Marks> = const { Cell::new(Marks { low: 0, high: 0 }) }; }
     set_hooks(Hooks { watch: |_, bits| TOLD.set(bits), look: || {} });
     let element = element();
     let id = Layoutable::width_property().as_property().id();
     let guard = element.property_changed_for(id, |_| {});
-    assert_eq!(TOLD.get(), 0, "an object without a record tells nobody");
+    assert_eq!(TOLD.get(), Marks::default(), "an object without a record tells nobody");
     element.set_record_number(5);
     drop(guard);
     let _one = element.property_changed_for(id, |_| {});
-    assert_eq!(TOLD.get(), 1 << (id & 63));
+    assert_eq!(TOLD.get(), Marks::of(id));
     let _all = element.property_changed(|_| {});
-    assert_eq!(TOLD.get(), ALL);
+    assert_eq!(TOLD.get(), Marks::ALL);
+}
+
+#[test]
+fn the_listener_of_one_property_does_not_make_another_one_heard() {
+    let one = Marks::of(29);
+    assert!(one.have(29) && !one.have(29 + 64) && !one.have(28) && !one.have(29 + 64 * 31));
+    let two = one.and(Marks::of(64 * 3 + 7));
+    assert!(two.have(29) && two.have(64 * 3 + 7));
+    assert!((0..4096).all(|id| Marks::ALL.have(id)));
+    // Of the numbers below 2048 none has the marks of another one.
+    assert_eq!((0..2048).filter(|id| one.have(*id)).count(), 1);
 }
 
 #[test]
 fn an_object_with_transitions_hears_everything() {
     let element = element();
-    assert_eq!(watched_by(&element), 0);
+    assert_eq!(watched_by(&element), Marks::default());
     element.enable_transitions();
     let animated: &Animatable = (*element).upcast();
     animated.set_transitions(Some(Transitions::new()));
-    assert_eq!(watched_by(&element), ALL);
+    assert_eq!(watched_by(&element), Marks::ALL);
 }
 
 #[test]

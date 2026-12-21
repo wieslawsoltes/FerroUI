@@ -12,6 +12,8 @@ mod immediate_value_frame;
 mod local_value_binding_observer;
 mod resource_entry;
 mod setter_binding_entry;
+#[cfg(all(test, feature = "language-binding"))]
+mod inherited_version_tests;
 mod value_entry;
 mod value_frame;
 mod value_store;
@@ -33,6 +35,10 @@ pub(crate) use compact_store::bloom_bit;
 #[cfg(feature = "language-binding")]
 pub(crate) use compact_store::word_meta;
 pub use value_store::StoreLayout;
+#[cfg(feature = "language-binding")]
+pub use value_store::inherited_versions;
+#[cfg(feature = "language-binding")]
+pub(crate) use value_store::inherited_value_changes;
 pub(crate) use value_frame::{frame_ptr_eq, SharedEntries, ValueFrame, ValueFrameBase};
 pub(crate) use value_store::ValueStore;
 #[cfg(any(test, feature = "testing"))]

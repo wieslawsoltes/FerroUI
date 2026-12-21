@@ -32,37 +32,6 @@ namespace Avalonia
 
 namespace Avalonia.Automation
 {
-    public enum AccessibilityView : int
-    {
-        Default = unchecked((int)0),
-        Raw = unchecked((int)1),
-        Control = unchecked((int)2),
-        Content = unchecked((int)3),
-    }
-    public static unsafe partial class AutomationProperties
-    {
-        public static readonly global::Avalonia.AttachedProperty<string> AcceleratorKeyProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("AcceleratorKey", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<string> AccessKeyProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("AccessKey", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Automation.AccessibilityView> AccessibilityViewProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::Avalonia.Automation.AccessibilityView>("AccessibilityView", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<string> AutomationIdProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("AutomationId", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<string> ClassNameOverrideProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("ClassNameOverride", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<global::System.Nullable<global::Avalonia.Automation.Peers.AutomationControlType>> ControlTypeOverrideProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::System.Nullable<global::Avalonia.Automation.Peers.AutomationControlType>>("ControlTypeOverride", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<int> HeadingLevelProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, int>("HeadingLevel", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<string> HelpTextProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("HelpText", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<bool> IsColumnHeaderProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, bool>("IsColumnHeader", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<global::System.Nullable<bool>> IsControlElementOverrideProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::System.Nullable<bool>>("IsControlElementOverride", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Automation.IsOffscreenBehavior> IsOffscreenBehaviorProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::Avalonia.Automation.IsOffscreenBehavior>("IsOffscreenBehavior", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<bool> IsRequiredForFormProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, bool>("IsRequiredForForm", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<bool> IsRowHeaderProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, bool>("IsRowHeader", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<string> ItemStatusProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("ItemStatus", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<string> ItemTypeProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("ItemType", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Controls.Control> LabeledByProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::Avalonia.Controls.Control>("LabeledBy", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<global::System.Nullable<global::Avalonia.Automation.Peers.AutomationLandmarkType>> LandmarkTypeProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::System.Nullable<global::Avalonia.Automation.Peers.AutomationLandmarkType>>("LandmarkType", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Automation.AutomationLiveSetting> LiveSettingProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::Avalonia.Automation.AutomationLiveSetting>("LiveSetting", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<string> NameProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("Name", typeof(global::Avalonia.Automation.AutomationProperties));
-        public static readonly global::Avalonia.AttachedProperty<int> PositionInSetProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, int>("PositionInSet", typeof(global::Avalonia.Automation.AutomationProperties), defaultValue: -1);
-        public static readonly global::Avalonia.AttachedProperty<int> SizeOfSetProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, int>("SizeOfSet", typeof(global::Avalonia.Automation.AutomationProperties), defaultValue: -1);
-    }
 }
 
 namespace Avalonia.Automation.Peers

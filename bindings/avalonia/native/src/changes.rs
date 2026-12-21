@@ -7,7 +7,7 @@
 
 use crate::records::{record_of, Record};
 use crate::slots::quiet;
-use ferroui_base::language_binding::{apply_effects, set_hooks, Hooks};
+use ferroui_base::language_binding::{apply_effects, set_hooks, Hooks, Marks};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{FerroObject, FerroProperty, Ref};
 use ferroui_capi::{call, FerroStatus};
@@ -66,9 +66,9 @@ pub(crate) fn listen() {
 }
 
 /// An object hears more than it did.
-fn watch(object: &FerroObject, properties: u64) {
+fn watch(object: &FerroObject, properties: Marks) {
     if let Some(record) = record_of(object) {
-        record.watch.fetch_or(properties, Ordering::Relaxed);
+        record.add_watch(properties);
     }
 }
 

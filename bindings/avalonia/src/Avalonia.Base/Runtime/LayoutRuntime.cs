@@ -5,36 +5,6 @@ using FerroUI.Avalonia.Interop;
 
 namespace Avalonia.Layout
 {
-    internal readonly struct MinMax
-    {
-        public double MinWidth { get; }
-        public double MaxWidth { get; }
-        public double MinHeight { get; }
-        public double MaxHeight { get; }
-
-        public MinMax(Layoutable e)
-        {
-            MaxHeight = e.MaxHeight;
-            MinHeight = e.MinHeight;
-            double h = e.Height;
-
-            double height = double.IsNaN(h) ? double.PositiveInfinity : h;
-            MaxHeight = Math.Max(Math.Min(height, MaxHeight), MinHeight);
-
-            height = double.IsNaN(h) ? 0.0 : h;
-            MinHeight = Math.Max(Math.Min(MaxHeight, height), MinHeight);
-
-            MaxWidth = e.MaxWidth;
-            MinWidth = e.MinWidth;
-            double w = e.Width;
-
-            double width = double.IsNaN(w) ? double.PositiveInfinity : w;
-            MaxWidth = Math.Max(Math.Min(width, MaxWidth), MinWidth);
-
-            width = double.IsNaN(w) ? 0.0 : w;
-            MinWidth = Math.Max(Math.Min(MaxWidth, width), MinWidth);
-        }
-    }
 
     public static partial class LayoutHelper
     {
