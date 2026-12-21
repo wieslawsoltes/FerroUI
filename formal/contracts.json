@@ -20772,7 +20772,7 @@
       "id": "src.ferro_ui_base.markup_types_enums_color_premul8_bounds",
       "file": "src/FerroUI.Base/markup_types/enums.rs",
       "law": "FerroLean.Src.FerroUIBase.MarkupTypesFiles.markup_types_enums_color_premul8_bounds",
-      "pattern": "Normal,\\ Alpha,\\ Digits,\\ Pin,\\ Number,\\ Email,\\ Url,\\ Name,\\ Password,\\ Social,\\ Search,"
+      "pattern": "Default,\\ Return,\\ Done,\\ Go,\\ Send,\\ Search,\\ Next,\\ Previous,"
     },
     {
       "id": "src.ferro_ui_base.markup_types_mod_module_exports_contract",
@@ -62509,6 +62509,126 @@
       "file": "src/FerroUI.Native/mac_os_text_menu.rs",
       "pattern": "pub\\(crate\\) fn native_commands\\(",
       "law": "FerroLean.Src.FerroUINative.MacOsMenus.mac_text_menu_command_bits_distinct"
+    },
+    {
+      "id": "autofill.ios.rs",
+      "file": "src/iOS/FerroUI.iOS/ios_autofill.rs",
+      "pattern": "pub\\(crate\\) struct IosAutofill",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.AutofillPasskeys.ios_webauthn_domain_and_attachment_valid"
+    },
+    {
+      "id": "passkeys.ios.rs",
+      "file": "src/iOS/FerroUI.iOS/ios_credentials.rs",
+      "pattern": "pub use uikit::IosCredentials;",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.AutofillPasskeys.ios_webauthn_domain_and_attachment_valid"
+    },
+    {
+      "id": "passkeys.ios.webauthn_json",
+      "file": "src/iOS/FerroUI.iOS/webauthn_json.rs",
+      "pattern": "pub const AUTHORIZATION_ERROR_DOMAIN",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.AutofillPasskeys.ios_webauthn_domain_and_attachment_valid"
+    },
+    {
+      "id": "passkeys.osx.mm",
+      "file": "native/FerroUI.Native/src/OSX/FrnPasskeys.mm",
+      "pattern": "@implementation FrnPasskeyDelegate",
+      "law": "FerroLean.Native.FerroUINative.OSXPasskeys.osx_passkeys_min_macos_version"
+    },
+    {
+      "id": "autofill.android.rs",
+      "file": "src/Android/FerroUI.Android/platform/android_autofill.rs",
+      "pattern": "pub\\(crate\\) fn autofill_hint\\(",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AutofillPasskeys.android_autofill_password_hint_preserves_secret"
+    },
+    {
+      "id": "autofill.android.java",
+      "file": "src/Android/FerroUI.Android/java/org/ferroui/android/FerroAutofill.java",
+      "pattern": "final class FerroAutofill",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AutofillPasskeys.android_autofill_password_hint_preserves_secret"
+    },
+    {
+      "id": "passkeys.android.rs",
+      "file": "src/Android/FerroUI.Android/platform/android_credentials.rs",
+      "pattern": "pub\\(crate\\) const MIN_SDK: i32 = 34;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AutofillPasskeys.android_credential_sdk_and_kinds_valid"
+    },
+    {
+      "id": "passkeys.android.java",
+      "file": "src/Android/FerroUI.Android/java/org/ferroui/android/CredentialHelper.java",
+      "pattern": "final class CredentialHelper",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.AutofillPasskeys.android_credential_sdk_and_kinds_valid"
+    },
+    {
+      "id": "autofill.browser.rs",
+      "file": "src/Browser/FerroUI.Browser/browser_autofill.rs",
+      "pattern": "pub\\(crate\\) fn webauthn_token\\(",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys.browser_autofill_webauthn_token_conditional"
+    },
+    {
+      "id": "autofill.browser.interop",
+      "file": "src/Browser/FerroUI.Browser/interop/autofill_helper.rs",
+      "pattern": "pub fn on_fill\\(",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys.browser_autofill_webauthn_token_conditional"
+    },
+    {
+      "id": "autofill.browser.ts",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/autofill.ts",
+      "pattern": "export const AUTOFILL_ATTRIBUTE",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys.browser_autofill_webauthn_token_conditional"
+    },
+    {
+      "id": "passkeys.browser.rs",
+      "file": "src/Browser/FerroUI.Browser/browser_credential_impl.rs",
+      "pattern": "pub struct BrowserCredentialImpl",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys.browser_passkeys_base64url_excludes_padding"
+    },
+    {
+      "id": "passkeys.browser.interop",
+      "file": "src/Browser/FerroUI.Browser/interop/passkeys_helper.rs",
+      "pattern": "pub fn is_conditional_mediation_available\\(",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys.browser_passkeys_base64url_excludes_padding"
+    },
+    {
+      "id": "passkeys.browser.ts",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/passkeys.ts",
+      "pattern": "export function toBase64Url\\(",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.AutofillPasskeys.browser_passkeys_base64url_excludes_padding"
+    },
+    {
+      "id": "autofill.base.ids",
+      "file": "src/FerroUI.Base/platform/i_autofill_impl.rs",
+      "pattern": "pub struct AutofillFieldId\\(pub u64\\);",
+      "law": "FerroLean.Src.FerroUIBase.PlatformAutofillPasskeys.autofill_ids_injective"
+    },
+    {
+      "id": "passkeys.base.trait",
+      "file": "src/FerroUI.Base/platform/i_credential_impl.rs",
+      "pattern": "pub trait ICredentialImpl",
+      "law": "FerroLean.Src.FerroUIBase.PlatformAutofillPasskeys.default_credential_impl_fails_closed"
+    },
+    {
+      "id": "passkeys.win32.rs",
+      "file": "src/Windows/FerroUI.Win32/win32_credentials.rs",
+      "pattern": "pub\\(crate\\) fn transports_of\\(",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.Win32Credentials.win32_webauthn_transports_disjoint"
+    },
+    {
+      "id": "autofill.controls.attached",
+      "file": "src/FerroUI.Controls/autofill.rs",
+      "pattern": "pub struct Autofill;",
+      "law": "FerroLean.Src.FerroUIControls.AutofillCredentials.autofill_requires_enabled_and_service"
+    },
+    {
+      "id": "passkeys.controls.manager",
+      "file": "src/FerroUI.Controls/credential_manager.rs",
+      "pattern": "pub struct CredentialManager;",
+      "law": "FerroLean.Src.FerroUIControls.AutofillCredentials.credential_manager_fails_closed_without_impl"
+    },
+    {
+      "id": "passkeys.mac.rs",
+      "file": "src/FerroUI.Native/mac_os_credentials.rs",
+      "pattern": "pub\\(crate\\) fn credential_error\\(",
+      "law": "FerroLean.Src.FerroUINative.MacOsCredentials.mac_credential_error_cancel_exclusive"
     },
     {
       "id": "src.ferro_ui_printing.lib_exports",

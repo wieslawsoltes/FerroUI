@@ -201,9 +201,9 @@ public:
 
 static ComPtr<IFrnGCHandleDeallocatorCallback> _deallocator;
 static ComPtr<IFrnDispatcher> _dispatcher;
-// FrnPrinting.mm (#1888), with the `printing` feature: without it the factory has no extension
-// and is the single interface object it was.
-#ifdef FRN_PRINTING
+#if FRN_PRINTING
+// FrnPrinting.mm (#1888), with the `printing` feature: without it the factory does not answer
+// IFrnPrinting.
 extern HRESULT FrnGetPrinterNames(IFrnStringArray** ppv);
 extern HRESULT FrnShowPageLayout(IFrnTopLevel* topLevel, FrnPrintSettings settings, IFrnPrintEvents* events);
 extern HRESULT FrnShowPrintPanel(IFrnTopLevel* topLevel, FrnPrintSettings settings, const char* printerName,
@@ -211,11 +211,25 @@ extern HRESULT FrnShowPrintPanel(IFrnTopLevel* topLevel, FrnPrintSettings settin
 extern HRESULT FrnRunPrintOperation(IFrnTopLevel* topLevel, const void* pdf, int length, FrnPrintSettings settings,
                                     const char* printerName, const char* jobName, bool showPanel,
                                     IFrnPrintEvents* events);
+#endif
+#if FRN_PASSKEYS
+// FrnPasskeys.mm (#1821), with the `passkeys` feature: without it the factory does not answer
+// IFrnPasskeys.
+extern HRESULT FrnStartPasskeyRequest(bool create, IFrnTopLevel* topLevel, const char* optionsJson,
+                                      IFrnPasskeyEvents* events, IFrnPasskeyRequest** ppv);
+extern bool FrnIsPasskeySupported();
+#endif
 // The factory, and the optional extensions queried from it (their vtables are their own, so the
 // one of IFerroNativeFactory stays unchanged).
+#if FRN_PRINTING || FRN_PASSKEYS
 class FerroNative : public ComObject,
-                    public virtual IFerroNativeFactory,
-                    public virtual IFrnPrinting
+                    public virtual IFerroNativeFactory
+#if FRN_PRINTING
+                  , public virtual IFrnPrinting
+#endif
+#if FRN_PASSKEYS
+                  , public virtual IFrnPasskeys
+#endif
 #else
 class FerroNative : public ComSingleObject<IFerroNativeFactory, &IID_IFerroNativeFactory>
 #endif
@@ -223,10 +237,15 @@ class FerroNative : public ComSingleObject<IFerroNativeFactory, &IID_IFerroNativ
     
 public:
     FORWARD_IUNKNOWN()
-#ifdef FRN_PRINTING
+#if FRN_PRINTING || FRN_PASSKEYS
     BEGIN_INTERFACE_MAP()
     INTERFACE_MAP_ENTRY(IFerroNativeFactory, IID_IFerroNativeFactory)
+#if FRN_PRINTING
     INTERFACE_MAP_ENTRY(IFrnPrinting, IID_IFrnPrinting)
+#endif
+#if FRN_PASSKEYS
+    INTERFACE_MAP_ENTRY(IFrnPasskeys, IID_IFrnPasskeys)
+#endif
     END_INTERFACE_MAP()
 #endif
     
@@ -519,7 +538,7 @@ public:
         }
     }
 
-#ifdef FRN_PRINTING
+#if FRN_PRINTING
     // IFrnPrinting: the print panel, the page layout and the print operation (FrnPrinting.mm).
     virtual HRESULT GetPrinterNames(IFrnStringArray** ppv) override
     {
@@ -546,6 +565,28 @@ public:
     {
         START_COM_CALL;
         return FrnRunPrintOperation(topLevel, pdf, length, settings, printerName, jobName, showPanel, events);
+    }
+#endif
+
+#if FRN_PASSKEYS
+    // IFrnPasskeys: passkeys through AuthenticationServices (FrnPasskeys.mm).
+    virtual bool IsPasskeySupported() override
+    {
+        return FrnIsPasskeySupported();
+    }
+
+    virtual HRESULT CreatePasskey(IFrnTopLevel* topLevel, const char* optionsJson, IFrnPasskeyEvents* events,
+                                  IFrnPasskeyRequest** ppv) override
+    {
+        START_COM_CALL;
+        return FrnStartPasskeyRequest(true, topLevel, optionsJson, events, ppv);
+    }
+
+    virtual HRESULT GetPasskey(IFrnTopLevel* topLevel, const char* optionsJson, IFrnPasskeyEvents* events,
+                               IFrnPasskeyRequest** ppv) override
+    {
+        START_COM_CALL;
+        return FrnStartPasskeyRequest(false, topLevel, optionsJson, events, ppv);
     }
 #endif
 
