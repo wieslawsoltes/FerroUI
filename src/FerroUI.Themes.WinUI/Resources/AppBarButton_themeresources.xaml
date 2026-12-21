@@ -8,7 +8,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.WinUI"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -83,7 +82,7 @@
       <Thickness x:Key="AppBarButtonSubItemChevronLabelOnRightMargin">-7,20,12,0</Thickness>
       <Thickness x:Key="AppBarButtonSecondarySubItemChevronMargin">0,0,16,0</Thickness>
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:WinUITheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static WinUITheme.HighContrast}">
       <StaticResource x:Key="AppBarButtonBackground" ResourceKey="SystemControlTransparentBrush" />
       <StaticResource x:Key="AppBarButtonBackgroundPointerOver" ResourceKey="SystemControlHighlightListLowBrush" />
       <StaticResource x:Key="AppBarButtonBackgroundPressed" ResourceKey="SystemControlHighlightListMediumBrush" />

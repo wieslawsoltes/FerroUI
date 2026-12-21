@@ -1,32 +1,29 @@
-<ResourceDictionary xmlns:fd="using:FerroDock.Ferro.Controls"
-                    xmlns:pc="using:FerroDock.Ferro.Converters"
-                    xmlns:sp="using:FerroDock.Settings" xmlns="https://github.com/ferroui"
+<ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:dmc="using:FerroDock.Model.Controls"
-                    x:DataType="dmc:ISplitViewDock"
+                    x:DataType="ISplitViewDock"
                     x:CompileBindings="True">
   <Design.PreviewWith>
-    <fd:SplitViewDockControl Width="400" Height="300" />
+    <SplitViewDockControl Width="400" Height="300" />
   </Design.PreviewWith>
 
-  <ControlTheme x:Key="{x:Type fd:SplitViewDockControl}" TargetType="fd:SplitViewDockControl" x:DataType="dmc:ISplitViewDock">
+  <ControlTheme x:Key="{x:Type SplitViewDockControl}" TargetType="SplitViewDockControl" x:DataType="ISplitViewDock">
 
     <Setter Property="(AutomationProperties.AutomationId)" Value="{Binding Id}" />
     <Setter Property="(AutomationProperties.Name)" Value="{Binding Title}" />
 
-    <Setter Property="(sp:DockProperties.IsDragEnabled)" Value="{Binding CanDrag}" />
-    <Setter Property="(sp:DockProperties.IsDropEnabled)" Value="{Binding CanDrop}" />
-    <Setter Property="(sp:DockProperties.DockGroup)" Value="{Binding DockGroup}" />
+    <Setter Property="(DockProperties.IsDragEnabled)" Value="{Binding CanDrag}" />
+    <Setter Property="(DockProperties.IsDropEnabled)" Value="{Binding CanDrop}" />
+    <Setter Property="(DockProperties.DockGroup)" Value="{Binding DockGroup}" />
 
     <Setter Property="Template">
       <ControlTemplate>
-        <fd:DockableControl TrackingMode="Visible">
+        <DockableControl TrackingMode="Visible">
           <SplitView x:Name="PART_SplitView"
                      CompactPaneLength="{Binding CompactPaneLength}"
-                     DisplayMode="{Binding DisplayMode, Converter={x:Static pc:SplitViewDisplayModeConverter.Instance}}"
+                     DisplayMode="{Binding DisplayMode, Converter={x:Static SplitViewDisplayModeConverter.Instance}}"
                      IsPaneOpen="{Binding IsPaneOpen, Mode=OneWay}"
                      OpenPaneLength="{Binding OpenPaneLength}"
-                     PanePlacement="{Binding PanePlacement, Converter={x:Static pc:SplitViewPanePlacementConverter.Instance}}"
+                     PanePlacement="{Binding PanePlacement, Converter={x:Static SplitViewPanePlacementConverter.Instance}}"
                      UseLightDismissOverlayMode="{Binding UseLightDismissOverlayMode}">
             <SplitView.Pane>
               <DeferredContentControl Content="{Binding PaneDockable}"
@@ -41,7 +38,7 @@
                                     HorizontalContentAlignment="Stretch"
                                     VerticalContentAlignment="Stretch" />
           </SplitView>
-        </fd:DockableControl>
+        </DockableControl>
       </ControlTemplate>
     </Setter>
 
