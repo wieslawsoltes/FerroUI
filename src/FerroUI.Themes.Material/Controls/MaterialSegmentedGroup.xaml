@@ -2,7 +2,6 @@
      Native radio/toggle children; group geometry and label/check motion are shared. -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:material="using:FerroUI.Themes.Material"
                     x:ClassModifier="internal">
   <ControlTheme x:Key="MaterialSegmentedGroupItem" TargetType="ToggleButton" BasedOn="{StaticResource MaterialSegmentedButton}">
     <Setter Property="MinWidth" Value="58" />
@@ -17,18 +16,18 @@
           <Border x:Name="ChipContainer" Height="40" VerticalAlignment="Center"
                   Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                   BorderThickness="{TemplateBinding BorderThickness}"
-                  CornerRadius="{TemplateBinding (material:MaterialSegmentedGroup.ItemCornerRadius)}">
+                  CornerRadius="{TemplateBinding (MaterialSegmentedGroup.ItemCornerRadius)}">
             <Panel>
               <Border x:Name="StateLayer" Background="Transparent" IsHitTestVisible="False"
-                      CornerRadius="{TemplateBinding (material:MaterialSegmentedGroup.ItemCornerRadius)}">
+                      CornerRadius="{TemplateBinding (MaterialSegmentedGroup.ItemCornerRadius)}">
                 <Border.Transitions><Transitions>
                   <BrushTransition Property="Background" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" />
                 </Transitions></Border.Transitions>
               </Border>
-              <material:MaterialRipple x:Name="Ripple" Fill="{TemplateBinding Foreground}"
-                      CornerRadius="{TemplateBinding (material:MaterialSegmentedGroup.ItemCornerRadius)}"
+              <MaterialRipple x:Name="Ripple" Fill="{TemplateBinding Foreground}"
+                      CornerRadius="{TemplateBinding (MaterialSegmentedGroup.ItemCornerRadius)}"
                       ReducedMotion="{DynamicResource MaterialReducedMotion}" />
-              <material:MaterialSegmentedContent x:Name="SegmentContent" Margin="{TemplateBinding Padding}"
+              <MaterialSegmentedContent x:Name="SegmentContent" Margin="{TemplateBinding Padding}"
                       HorizontalAlignment="Center" VerticalAlignment="Center"
                       MotionScheme="{DynamicResource MaterialMotionScheme}"
                       ReducedMotion="{DynamicResource MaterialReducedMotion}">
@@ -44,10 +43,10 @@
                 <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
                         ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}"
                         HorizontalContentAlignment="Center" VerticalContentAlignment="Center" RecognizesAccessKey="True" />
-              </material:MaterialSegmentedContent>
+              </MaterialSegmentedContent>
               <Border x:Name="SegmentFocusRing" BorderBrush="{DynamicResource MaterialSecondaryBrush}"
                       BorderThickness="3" Margin="-3" IsVisible="False" IsHitTestVisible="False"
-                      CornerRadius="{TemplateBinding (material:MaterialSegmentedGroup.ItemCornerRadius)}" />
+                      CornerRadius="{TemplateBinding (MaterialSegmentedGroup.ItemCornerRadius)}" />
             </Panel>
           </Border>
         </Border>
@@ -56,7 +55,7 @@
     <Style Selector="^:not(RadioButton)">
       <Setter Property="AutomationProperties.ControlTypeOverride" Value="CheckBox" />
     </Style>
-    <Style Selector="^:checked /template/ material|MaterialSegmentedContent#SegmentContent">
+    <Style Selector="^:checked /template/ MaterialSegmentedContent#SegmentContent">
       <Setter Property="IsSelected" Value="True" />
     </Style>
     <Style Selector="^:focus-visible /template/ Border#SegmentFocusRing">
@@ -66,7 +65,7 @@
       <Setter Property="IsVisible" Value="False" />
     </Style>
   </ControlTheme>
-  <ControlTheme x:Key="{x:Type material:MaterialSegmentedGroup}" TargetType="material:MaterialSegmentedGroup">
+  <ControlTheme x:Key="{x:Type MaterialSegmentedGroup}" TargetType="MaterialSegmentedGroup">
     <Setter Property="ItemTheme" Value="{StaticResource MaterialSegmentedGroupItem}" />
     <Setter Property="MinHeight" Value="48" />
   </ControlTheme>

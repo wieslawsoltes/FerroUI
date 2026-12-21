@@ -1,14 +1,9 @@
-<ResourceDictionary xmlns:fd="using:FerroDock.Ferro.Controls"
-                    xmlns:pc="using:FerroDock.Ferro.Converters"
-                    xmlns:sp="using:FerroDock.Settings" xmlns="https://github.com/ferroui"
+<ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:core="using:FerroDock.Model.Core"
-                    xmlns:controls="using:FerroDock.Model.Controls"
-                    x:DataType="controls:IToolDock"
-                    xmlns:converters="using:FerroDock.Ferro.Converters"
+                    x:DataType="IToolDock"
                     x:CompileBindings="True">
   <Design.PreviewWith>
-  <fd:ToolChromeControl Width="300" Height="400" />
+  <ToolChromeControl Width="300" Height="400" />
   </Design.PreviewWith>
 
   <MenuFlyout x:Key="ToolChromeControlContextMenu">
@@ -17,15 +12,15 @@
               CommandParameter="{Binding ActiveDockable}">
       <MenuItem.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
-          <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanFloatMultiConverter}">
+          <MultiBinding Converter="{x:Static DockCapabilityConverters.CanFloatMultiConverter}">
             <Binding Path="ActiveDockable" />
             <Binding Path="ActiveDockable.CanFloat" />
             <Binding Path="ActiveDockable.DockCapabilityOverrides.CanFloat" />
-            <Binding Path="(core:IDock).DockCapabilityPolicy.CanFloat" />
+            <Binding Path="(IDock).DockCapabilityPolicy.CanFloat" />
           </MultiBinding>
-          <MultiBinding Converter="{x:Static converters:CanRemoveDockableConverter.Instance}">
-            <Binding Path="(core:IDock).CanCloseLastDockable" FallbackValue="{x:True}" />
-            <Binding Path="(core:IDock).VisibleDockables.Count" FallbackValue="0" />
+          <MultiBinding Converter="{x:Static CanRemoveDockableConverter.Instance}">
+            <Binding Path="(IDock).CanCloseLastDockable" FallbackValue="{x:True}" />
+            <Binding Path="(IDock).VisibleDockables.Count" FallbackValue="0" />
           </MultiBinding>
         </MultiBinding>
       </MenuItem.IsVisible>
@@ -35,11 +30,11 @@
               CommandParameter="{Binding ActiveDockable}"
               IsEnabled="{Binding ActiveDockable.OriginalOwner, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
       <MenuItem.IsVisible>
-        <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanPinMultiConverter}">
+        <MultiBinding Converter="{x:Static DockCapabilityConverters.CanPinMultiConverter}">
           <Binding Path="ActiveDockable" />
           <Binding Path="ActiveDockable.CanPin" />
           <Binding Path="ActiveDockable.DockCapabilityOverrides.CanPin" />
-          <Binding Path="(core:IDock).DockCapabilityPolicy.CanPin" />
+          <Binding Path="(IDock).DockCapabilityPolicy.CanPin" />
         </MultiBinding>
       </MenuItem.IsVisible>
     </MenuItem>
@@ -48,13 +43,13 @@
               CommandParameter="{Binding ActiveDockable}">
       <MenuItem.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
-          <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanDockAsDocumentMultiConverter}">
+          <MultiBinding Converter="{x:Static DockCapabilityConverters.CanDockAsDocumentMultiConverter}">
             <Binding Path="ActiveDockable" />
             <Binding Path="ActiveDockable.CanDockAsDocument" />
             <Binding Path="ActiveDockable.DockCapabilityOverrides.CanDockAsDocument" />
-            <Binding Path="(core:IDock).DockCapabilityPolicy.CanDockAsDocument" />
+            <Binding Path="(IDock).DockCapabilityPolicy.CanDockAsDocument" />
           </MultiBinding>
-          <Binding Path="ActiveDockable.Owner" Converter="{x:Static pc:OwnerIsToolDockConverter.Instance}" />
+          <Binding Path="ActiveDockable.Owner" Converter="{x:Static OwnerIsToolDockConverter.Instance}" />
         </MultiBinding>
       </MenuItem.IsVisible>
     </MenuItem>
@@ -64,13 +59,13 @@
               IsEnabled="{Binding ActiveDockable.OriginalOwner, Converter={x:Static ObjectConverters.IsNull}, FallbackValue=False}">
       <MenuItem.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
-          <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanPinMultiConverter}">
+          <MultiBinding Converter="{x:Static DockCapabilityConverters.CanPinMultiConverter}">
             <Binding Path="ActiveDockable" />
             <Binding Path="ActiveDockable.CanPin" />
             <Binding Path="ActiveDockable.DockCapabilityOverrides.CanPin" />
-            <Binding Path="(core:IDock).DockCapabilityPolicy.CanPin" />
+            <Binding Path="(IDock).DockCapabilityPolicy.CanPin" />
           </MultiBinding>
-          <Binding Path="$parent[fd:ToolChromeControl].IsFloating" Converter="{x:Static BoolConverters.Not}" />
+          <Binding Path="$parent[ToolChromeControl].IsFloating" Converter="{x:Static BoolConverters.Not}" />
         </MultiBinding>
       </MenuItem.IsVisible>
     </MenuItem>
@@ -79,22 +74,22 @@
               CommandParameter="{Binding ActiveDockable}">
       <MenuItem.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
-          <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanCloseMultiConverter}">
+          <MultiBinding Converter="{x:Static DockCapabilityConverters.CanCloseMultiConverter}">
             <Binding Path="ActiveDockable" />
             <Binding Path="ActiveDockable.CanClose" />
             <Binding Path="ActiveDockable.DockCapabilityOverrides.CanClose" />
-            <Binding Path="(core:IDock).DockCapabilityPolicy.CanClose" />
+            <Binding Path="(IDock).DockCapabilityPolicy.CanClose" />
           </MultiBinding>
-          <MultiBinding Converter="{x:Static converters:CanRemoveDockableConverter.Instance}">
-            <Binding Path="(core:IDock).CanCloseLastDockable" FallbackValue="{x:True}" />
-            <Binding Path="(core:IDock).VisibleDockables.Count" FallbackValue="0" />
+          <MultiBinding Converter="{x:Static CanRemoveDockableConverter.Instance}">
+            <Binding Path="(IDock).CanCloseLastDockable" FallbackValue="{x:True}" />
+            <Binding Path="(IDock).VisibleDockables.Count" FallbackValue="0" />
           </MultiBinding>
         </MultiBinding>
       </MenuItem.IsVisible>
     </MenuItem>
   </MenuFlyout>
 
-  <ControlTheme x:Key="ChromeButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"  x:DataType="controls:IToolDock">
+  <ControlTheme x:Key="ChromeButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"  x:DataType="IToolDock">
     <Setter Property="Margin" Value="{DynamicResource DockChromeButtonMargin}" />
     <Setter Property="Padding" Value="{DynamicResource DockChromeButtonPadding}" />
     <Setter Property="Background" Value="Transparent" />
@@ -109,29 +104,29 @@
     </Style>
   </ControlTheme>
 
-  <ControlTheme x:Key="{x:Type fd:ToolChromeControl}" TargetType="fd:ToolChromeControl" x:DataType="controls:IToolDock">
+  <ControlTheme x:Key="{x:Type ToolChromeControl}" TargetType="ToolChromeControl" x:DataType="IToolDock">
 
-    <Setter Property="(sp:DockProperties.IsDragEnabled)">
+    <Setter Property="(DockProperties.IsDragEnabled)">
       <Setter.Value>
-        <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanDragMultiConverter}">
+        <MultiBinding Converter="{x:Static DockCapabilityConverters.CanDragMultiConverter}">
           <Binding />
           <Binding Path="CanDrag" />
           <Binding Path="DockCapabilityOverrides.CanDrag" />
-          <Binding Path="(core:IDock).DockCapabilityPolicy.CanDrag" />
+          <Binding Path="(IDock).DockCapabilityPolicy.CanDrag" />
         </MultiBinding>
       </Setter.Value>
     </Setter>
-    <Setter Property="(sp:DockProperties.IsDropEnabled)">
+    <Setter Property="(DockProperties.IsDropEnabled)">
       <Setter.Value>
-        <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanDropMultiConverter}">
+        <MultiBinding Converter="{x:Static DockCapabilityConverters.CanDropMultiConverter}">
           <Binding />
           <Binding Path="CanDrop" />
           <Binding Path="DockCapabilityOverrides.CanDrop" />
-          <Binding Path="(core:IDock).DockCapabilityPolicy.CanDrop" />
+          <Binding Path="(IDock).DockCapabilityPolicy.CanDrop" />
         </MultiBinding>
       </Setter.Value>
     </Setter>
-    <Setter Property="(sp:DockProperties.DockGroup)" Value="{Binding DockGroup}" />
+    <Setter Property="(DockProperties.DockGroup)" Value="{Binding DockGroup}" />
     <Setter Property="MinWidth" Value="{Binding MinWidth}" />
     <Setter Property="MaxWidth" Value="{Binding MaxWidth}" />
     <Setter Property="MinHeight" Value="{Binding MinHeight}" />
@@ -142,7 +137,7 @@
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="IsPinned" Value="{Binding ActiveDockable.OriginalOwner, FallbackValue=False, Converter={x:Static ObjectConverters.IsNotNull}}" />
-    <Setter Property="IsMaximized" Value="{Binding $parent[Window].WindowState, FallbackValue=False, Converter={x:Static pc:IsMaximizedConverter.Instance}}" />
+    <Setter Property="IsMaximized" Value="{Binding $parent[Window].WindowState, FallbackValue=False, Converter={x:Static IsMaximizedConverter.Instance}}" />
     <Setter Property="ToolFlyout" Value="{DynamicResource ToolChromeControlContextMenu}" />
     <Setter Property="CloseButtonTheme" Value="{StaticResource ChromeButton}" />
     <Setter Property="MaximizeButtonTheme" Value="{StaticResource ChromeButton}" />
@@ -164,7 +159,7 @@
                   BorderBrush="{TemplateBinding BorderBrush}"
                   VerticalAlignment="Top"
                   ContextFlyout="{TemplateBinding ToolFlyout}"
-                  Grid.Row="{Binding GripMode, Converter={x:Static pc:GripModeConverters.GridRowAutoHideConverter}}">
+                  Grid.Row="{Binding GripMode, Converter={x:Static GripModeConverters.GridRowAutoHideConverter}}">
             <Grid x:Name="PART_Grip">
               <Grid ColumnDefinitions="Auto,*,Auto"
                     Margin="{DynamicResource DockToolChromeHeaderMargin}">
@@ -187,11 +182,11 @@
                           Theme="{TemplateBinding PinButtonTheme}">
                     <Button.IsVisible>
                       <MultiBinding Converter="{x:Static BoolConverters.And}">
-                        <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanPinMultiConverter}">
+                        <MultiBinding Converter="{x:Static DockCapabilityConverters.CanPinMultiConverter}">
                           <Binding Path="ActiveDockable" />
                           <Binding Path="ActiveDockable.CanPin" />
                           <Binding Path="ActiveDockable.DockCapabilityOverrides.CanPin" />
-                          <Binding Path="(core:IDock).DockCapabilityPolicy.CanPin" />
+                          <Binding Path="(IDock).DockCapabilityPolicy.CanPin" />
                         </MultiBinding>
                         <TemplateBinding Property="IsFloating" Converter="{x:Static BoolConverters.Not}" />
                       </MultiBinding>
@@ -213,15 +208,15 @@
                           Theme="{TemplateBinding CloseButtonTheme}">
                     <Button.IsVisible>
                       <MultiBinding Converter="{x:Static BoolConverters.And}">
-                        <MultiBinding Converter="{x:Static converters:DockCapabilityConverters.CanCloseMultiConverter}">
+                        <MultiBinding Converter="{x:Static DockCapabilityConverters.CanCloseMultiConverter}">
                           <Binding Path="ActiveDockable" />
                           <Binding Path="ActiveDockable.CanClose" />
                           <Binding Path="ActiveDockable.DockCapabilityOverrides.CanClose" />
-                          <Binding Path="(core:IDock).DockCapabilityPolicy.CanClose" />
+                          <Binding Path="(IDock).DockCapabilityPolicy.CanClose" />
                         </MultiBinding>
-                        <MultiBinding Converter="{x:Static converters:CanRemoveDockableConverter.Instance}">
-                          <Binding Path="(core:IDock).CanCloseLastDockable" FallbackValue="{x:True}" />
-                          <Binding Path="(core:IDock).VisibleDockables.Count" FallbackValue="0" />
+                        <MultiBinding Converter="{x:Static CanRemoveDockableConverter.Instance}">
+                          <Binding Path="(IDock).CanCloseLastDockable" FallbackValue="{x:True}" />
+                          <Binding Path="(IDock).VisibleDockables.Count" FallbackValue="0" />
                         </MultiBinding>
                       </MultiBinding>
                     </Button.IsVisible>
@@ -238,7 +233,7 @@
                  Background="{TemplateBinding BorderBrush}"
                  Height="{DynamicResource DockToolChromeDividerThickness}"
                  VerticalAlignment="Top"
-                 Grid.Row="{Binding GripMode, Converter={x:Static pc:GripModeConverters.GridRowAutoHideConverter}}" />
+                 Grid.Row="{Binding GripMode, Converter={x:Static GripModeConverters.GridRowAutoHideConverter}}" />
         </Grid>
       </ControlTemplate>
     </Setter>
@@ -246,12 +241,12 @@
     <Style Selector="^/template/ Border#PART_Border">
       <Setter Property="BorderThickness" Value="1 1 1 0" />
       <Setter Property="IsVisible"
-              Value="{Binding GripMode, Converter={x:Static pc:GripModeConverters.IsVisibleVisibleConverter}}" />
+              Value="{Binding GripMode, Converter={x:Static GripModeConverters.IsVisibleVisibleConverter}}" />
     </Style>
 
     <Style Selector="^:pointerover /template/ Border#PART_Border">
       <Setter Property="IsVisible"
-              Value="{Binding GripMode, Converter={x:Static pc:GripModeConverters.IsVisibleAutoHideOrVisibleConverter}}" />
+              Value="{Binding GripMode, Converter={x:Static GripModeConverters.IsVisibleAutoHideOrVisibleConverter}}" />
     </Style>
 
     <Style Selector="^:floating /template/ Border#PART_Border">
@@ -260,12 +255,12 @@
 
     <Style Selector="^/template/ Panel#PART_Panel">
       <Setter Property="IsVisible"
-              Value="{Binding GripMode, Converter={x:Static pc:GripModeConverters.IsVisibleAutoHideOrHiddenConverter}}" />
+              Value="{Binding GripMode, Converter={x:Static GripModeConverters.IsVisibleAutoHideOrHiddenConverter}}" />
     </Style>
 
     <Style Selector="^:pointerover /template/ Panel#PART_Panel">
       <Setter Property="IsVisible"
-              Value="{Binding GripMode, Converter={x:Static pc:GripModeConverters.IsVisibleVisibleOrHiddenConverter}}" />
+              Value="{Binding GripMode, Converter={x:Static GripModeConverters.IsVisibleVisibleOrHiddenConverter}}" />
     </Style>
 
     <Style Selector="^:floating:pointerover /template/ Panel#PART_Panel">
@@ -292,11 +287,11 @@
     </Style>
 
     <Style Selector="^/template/ Grid#PART_Grip">
-      <Setter Property="(sp:DockProperties.IsDragArea)" Value="True" />
+      <Setter Property="(DockProperties.IsDragArea)" Value="True" />
     </Style>
 
     <Style Selector="^:floating /template/ Grid#PART_Grip">
-      <Setter Property="(sp:DockProperties.IsDragArea)" Value="{Binding $parent[fd:HostWindow].ToolChromeControlsWholeWindow, Mode=OneWay, Converter={x:Static BoolConverters.Not}}" />
+      <Setter Property="(DockProperties.IsDragArea)" Value="{Binding $parent[HostWindow].ToolChromeControlsWholeWindow, Mode=OneWay, Converter={x:Static BoolConverters.Not}}" />
     </Style>
 
     <Style Selector="^:active /template/ Grid#PART_Grip">
