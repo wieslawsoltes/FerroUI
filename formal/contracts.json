@@ -63135,6 +63135,18 @@
       "law": "FerroLean.Src.FerroUIBase.StyleTurns.a_look_of_or_is_its_evaluation"
     },
     {
+      "id": "src.ferro_ui_base.style_turns_strongest_giver",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "if\\ change\\.place\\ !=\\ Place::Here\\ \\&\\&\\ Place::of\\(\\&state,\\ rule,\\ place\\)\\ !=\\ change\\.place\\ \\{",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.a_look_takes_the_strongest_giver"
+    },
+    {
+      "id": "src.ferro_ui_base.style_turns_lost_value",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "else\\ \\{\\ return\\ self\\.tell_lost_value\\(owner,\\ change\\.property,\\ known\\)\\ \\};",
+      "law": "FerroLean.Src.FerroUIBase.StyleTurns.a_look_without_givers_ends_the_value"
+    },
+    {
       "id": "src.ferro_ui_base.style_turns_reads_the_name",
       "file": "src/FerroUI.Base/styling/engine/compile.rs",
       "pattern": "if\\ result\\ ==\\ NeverThisInstance\\ \\{",

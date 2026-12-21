@@ -113,6 +113,9 @@ gives the value, the change is told as without it; where it is stronger, or no r
 any more, the frame gives the value. Several frames, a frame of the rule's rank, or an animation go
 to a look at the property.
 
+**Values that end.** Where no rule of the state and no frame gives a property any more, a look would
+meet nothing: the value ends without one (`tell_lost_value`).
+
 **Current values.** A value set by `SetCurrentValue` is replaced by a look only through a giver of its
 property: where no rule, frame or edge gives the property, the look keeps it, so the element takes the
 shared edge (`looks_change_current_values`). The end of a look does not coerce the default over a
@@ -209,6 +212,7 @@ build (`scripts/perf/style-engine.py`, 190 cases on real controls of three theme
 | One invalidation handler per visual, a token per brush (both engines) | focus the next text box | 64,228 | 60,103 | 1.1x faster |
 | Combined activators look at each input once: this engine before and after | focus the next text box | 60,103 | 55,776 | 1.08x faster |
 | The order of a template part's changes without allocations: this engine before and after | select the next item | 30,142 | 27,388 | 1.1x faster |
+| Values that end, and values told where they stand, without a look: this engine before and after | select the next item | 27,389 | 26,040 | 1.05x faster |
 | Selectors keep the numbers of their classes and give their name once: this engine before and after | the first window, Fluent | 24,733,636 | 24,124,810 | 1.03x faster |
 | Lists of rules kept by what making them read: this engine before and after | the first window, Fluent | 24,124,810 | 23,914,079 | 1.01x faster |
 | Values looked up by key kept by the element | four values looked up by key | 26,555 | 22,045 | 1.2x faster |
@@ -270,9 +274,9 @@ borrows and hash lookups, spread over all modules.
 
 What comes next, each keeping the same values and notifications:
 
-1. **One state machine per template**: the parts of one template in one theme react alike to a change
-   of their control's classes; the control computes one edge for all its parts, cached like the edges
-   of an element, and applies each part's piece in their order.
+1. **One state machine per template**: the control computes one edge for all the parts of its template.
+   Measured before it was begun: it would save finding the state of each part, 2 to 5% of an operation,
+   while telling the values takes 41 to 61% and stays. It waits behind the items below.
 2. **Activators that report their own bit**, instead of all of them read again for each change (each
    is read once per change now).
 3. **Change routes per class**: what a change of a property does at a class (invalidation, handlers,

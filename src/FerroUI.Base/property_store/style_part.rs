@@ -1175,12 +1175,14 @@ impl ValueStore {
                 _ => return self.tell_frame_value(owner, change.property, known, &frame, &given),
             }
         }
-        let Place::Of(..) = change.place else { return false };
-        let Some((rule, place)) = state.on_for(id).next() else { return false };
-        let priority = state.set().rules[rule as usize].priority;
-        let Some(entry) = self.rule_entry(owner, &state, rule, place).filter(|_| Place::of(&state, rule, place) == change.place) else {
+        let Some((rule, place)) = state.on_for(id).next() else { return self.tell_lost_value(owner, change.property, known) };
+        // A change with a place of a rule is told there only while that rule gives the value. One told where it stands takes
+        // the strongest rule that is on, as a look at the property does.
+        if change.place != Place::Here && Place::of(&state, rule, place) != change.place {
             return false;
-        };
+        }
+        let priority = state.set().rules[rule as usize].priority;
+        let Some(entry) = self.rule_entry(owner, &state, rule, place) else { return false };
         self.set_is_evaluating_count(self.is_evaluating_count() + 1);
         let _guard = EvaluatingGuard(self);
         if let Some(known) = known {
@@ -1198,6 +1200,17 @@ impl ValueStore {
         if let Some(value) = self.get_rare_effective_value(change.property).filter(|_| !is_diverted) {
             self.end_evaluation_of(owner, change.property, &value);
         }
+        true
+    }
+
+    /// Tells that a property has no value any more, where no rule of the state and no frame gives one: a look would begin,
+    /// meet nothing and end. Whether it was told.
+    fn tell_lost_value(&self, owner: &FerroObject, property: &'static FerroProperty, known: Option<&EffectiveValueRef>) -> bool {
+        let Some(known) = known.filter(|_| self.styling_count() == 0) else { return false };
+        self.set_is_evaluating_count(self.is_evaluating_count() + 1);
+        let _guard = EvaluatingGuard(self);
+        known.begin_reevaluation(false, false);
+        self.end_evaluation_of(owner, property, known);
         true
     }
 

@@ -20,6 +20,8 @@
   * Looks of combined activators (`styling/activators/style_activator_base.rs`, `look`; `look_at_sources` of the and,
     or and not activators): the value is that of the inputs just looked at, which an evaluation would read again and
     find the same, and an evaluation right after records nothing more.
+  * Values told without a look (`property_store/style_part.rs`, `tell_kept`, `tell_lost_value`): a look takes the first
+    giver with a value, so the strongest rule that is on is told where it has one, and an end where nothing gives.
 -/
 
 namespace FerroLean.Src.FerroUIBase.StyleTurns
@@ -246,5 +248,17 @@ theorem a_look_of_or_is_its_evaluation (looks : List Bool) :
     | nil => intro r; simp [orLook]
     | cons v vs ih => intro r; cases v <;> simp [orLook, ih]
   rw [h]; cases looks <;> simp
+
+/-! ## Values told without a look -/
+
+/-- A look at a property: its givers from the strongest, each with its value if it has one. -/
+def lookFor (givers : List (Option Nat)) : Option Nat := givers.findSome? id
+
+/-- The strongest giver is told without a look where it has a value. -/
+theorem a_look_takes_the_strongest_giver (value : Nat) (weaker : List (Option Nat)) :
+    lookFor (some value :: weaker) = some value := rfl
+
+/-- Where nothing gives a value a look meets nothing, so the value ends. -/
+theorem a_look_without_givers_ends_the_value : lookFor [] = none := rfl
 
 end FerroLean.Src.FerroUIBase.StyleTurns
