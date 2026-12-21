@@ -274,7 +274,14 @@ impl SwapchainParameters {
             } else {
                 capabilities.current_transform
             },
-            composite_alpha: if capabilities
+            // On Android prefer OPAQUE composite alpha so SurfaceFlinger HWC can scan out directly
+            // without a full-screen alpha-blending pass; on desktop preserve PRE_MULTIPLIED for
+            // transparent windows when supported.
+            composite_alpha: if cfg!(target_os = "android")
+                && capabilities.supported_composite_alpha.contains(vk::CompositeAlphaFlagsKHR::OPAQUE)
+            {
+                vk::CompositeAlphaFlagsKHR::OPAQUE
+            } else if capabilities
                 .supported_composite_alpha
                 .contains(vk::CompositeAlphaFlagsKHR::PRE_MULTIPLIED)
             {

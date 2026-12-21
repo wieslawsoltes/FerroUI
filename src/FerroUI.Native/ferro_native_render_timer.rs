@@ -1,4 +1,5 @@
-//! The render timer over the native display link.
+//! The render timer over the native display link (with native macOS fallback
+//! when every display is asleep; #2369).
 
 use crate::interop::*;
 use ferroui_base::rendering::{IRenderTimer, RenderTimerTick};
@@ -28,7 +29,8 @@ impl IFrnActionCallbackImpl for TickCallback {
     }
 }
 
-/// A render timer that ticks with the display refresh.
+/// A render timer that ticks with the display refresh (or the native fallback
+/// timer when displays are asleep).
 pub struct FerroNativeRenderTimer {
     platform_render_timer: ComPtr<IFrnPlatformRenderTimer>,
     shared: Arc<Shared>,
@@ -36,9 +38,9 @@ pub struct FerroNativeRenderTimer {
 }
 
 // SAFETY: the render loop changes the tick from whichever thread adds or
-// removes its last task, never concurrently. The native timer only wraps a
-// display link: starting, stopping and querying it are thread-safe Core Video
-// calls, and reference counting of native objects is atomic.
+// removes its last task, never concurrently. The native timer wraps a display
+// link (or GCD fallback timer) guarded by an unfair lock, and reference
+// counting of native objects is atomic.
 unsafe impl Send for FerroNativeRenderTimer {}
 // SAFETY: see `Send`.
 unsafe impl Sync for FerroNativeRenderTimer {}
@@ -52,16 +54,15 @@ impl FerroNativeRenderTimer {
         }
     }
 
-    fn ensure_registered(&self) {
-        if !self.registered.swap(true, Ordering::SeqCst) {
+    fn ensure_registered(&self) -> bool {
+        if !self.registered.load(Ordering::SeqCst) {
             let callback = IFrnActionCallback::from_impl(TickCallback(self.shared.clone()));
-            let registration_result = self.platform_render_timer.register_tick(Some(&callback));
-            if registration_result != 0 {
-                panic!(
-                    "The native backend was not able to start the render timer. Native error code is: {registration_result}"
-                );
+            if self.platform_render_timer.register_tick(Some(&callback)) != 0 {
+                return false;
             }
+            self.registered.store(true, Ordering::SeqCst);
         }
+        true
     }
 }
 
@@ -74,11 +75,14 @@ impl IRenderTimer for FerroNativeRenderTimer {
         match value {
             Some(value) => {
                 *self.shared.tick.lock().unwrap_or_else(PoisonError::into_inner) = Some(value);
-                self.ensure_registered();
-                self.platform_render_timer.start();
+                if self.ensure_registered() {
+                    self.platform_render_timer.start();
+                }
             }
             None => {
-                self.platform_render_timer.stop();
+                if self.registered.load(Ordering::SeqCst) {
+                    self.platform_render_timer.stop();
+                }
                 *self.shared.tick.lock().unwrap_or_else(PoisonError::into_inner) = None;
             }
         }
@@ -86,5 +90,86 @@ impl IRenderTimer for FerroNativeRenderTimer {
 
     fn runs_in_background(&self) -> bool {
         self.platform_render_timer.runs_in_background()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicI32, AtomicUsize};
+
+    struct StubPlatformRenderTimer {
+        register_result: Arc<AtomicI32>,
+        starts: Arc<AtomicUsize>,
+        stops: Arc<AtomicUsize>,
+    }
+
+    impl IFrnPlatformRenderTimerImpl for StubPlatformRenderTimer {
+        fn register_tick(&self, _callback: Option<&IFrnActionCallback>) -> i32 {
+            self.register_result.load(Ordering::SeqCst)
+        }
+
+        fn start(&self) {
+            self.starts.fetch_add(1, Ordering::SeqCst);
+        }
+
+        fn stop(&self) {
+            self.stops.fetch_add(1, Ordering::SeqCst);
+        }
+
+        fn runs_in_background(&self) -> bool {
+            true
+        }
+    }
+
+    #[test]
+    fn does_not_panic_when_native_register_tick_fails_and_retries_later() {
+        let register_result = Arc::new(AtomicI32::new(-6661));
+        let starts = Arc::new(AtomicUsize::new(0));
+        let stops = Arc::new(AtomicUsize::new(0));
+        let native = IFrnPlatformRenderTimer::from_impl(StubPlatformRenderTimer {
+            register_result: register_result.clone(),
+            starts: starts.clone(),
+            stops: stops.clone(),
+        });
+        let timer = FerroNativeRenderTimer::new(native);
+
+        timer.set_tick(Some(Arc::new(|_| {})));
+        assert!(timer.tick().is_some(), "tick callback is recorded without panicking");
+        assert!(timer.runs_in_background());
+        assert_eq!(starts.load(Ordering::SeqCst), 0, "native start is skipped while unregistered");
+
+        timer.set_tick(None);
+        assert!(timer.tick().is_none());
+        assert_eq!(stops.load(Ordering::SeqCst), 0, "native stop is skipped while unregistered");
+
+        // Once native registration succeeds, a subsequent start registers and starts.
+        register_result.store(0, Ordering::SeqCst);
+        timer.set_tick(Some(Arc::new(|_| {})));
+        assert_eq!(starts.load(Ordering::SeqCst), 1);
+
+        timer.set_tick(None);
+        assert_eq!(stops.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn uses_native_timer_when_register_tick_succeeds() {
+        let register_result = Arc::new(AtomicI32::new(0));
+        let starts = Arc::new(AtomicUsize::new(0));
+        let stops = Arc::new(AtomicUsize::new(0));
+        let native = IFrnPlatformRenderTimer::from_impl(StubPlatformRenderTimer {
+            register_result,
+            starts: starts.clone(),
+            stops: stops.clone(),
+        });
+        let timer = FerroNativeRenderTimer::new(native);
+
+        timer.set_tick(Some(Arc::new(|_| {})));
+        assert_eq!(starts.load(Ordering::SeqCst), 1);
+        assert!(timer.tick().is_some());
+
+        timer.set_tick(None);
+        assert_eq!(stops.load(Ordering::SeqCst), 1);
+        assert!(timer.tick().is_none());
     }
 }

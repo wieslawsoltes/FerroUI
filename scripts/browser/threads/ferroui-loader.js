@@ -97,7 +97,13 @@ const read = (key) => session((storage) => storage.getItem(key));
 const write = (key, value) => session((storage) => { storage.setItem(key, value); return true; }) === true;
 const forget = (key) => { session((storage) => storage.removeItem(key)); };
 
-const resolve = (address) => new URL(address, globalThis.document.baseURI).href;
+const defaultBase = () => {
+    const url = import.meta.url;
+    if (typeof url === "string" && /^https?:|^file:/i.test(url)) { return url; }
+    return globalThis.document.baseURI;
+};
+const resolveBase = (base) => (base === undefined || base === null ? defaultBase() : new URL(base, globalThis.document.baseURI).href);
+const resolve = (address, base = defaultBase()) => new URL(address, base).href;
 
 // What the page says of a site with both modules, or null for a site with one.
 function siteModules() {
@@ -171,7 +177,7 @@ function workerHasFrames() {
 // be; and does not resolve when the service worker was registered and the page is being reloaded,
 // which happens once: the reload is counted as ferroui-threads.js counts it, and a page that is
 // still not isolated after it is recorded for the session.
-async function isolate() {
+async function isolate(base = defaultBase()) {
     if (globalThis.crossOriginIsolated) {
         forget(RELOADED);
         forget(NOT_ISOLATED);
@@ -186,7 +192,7 @@ async function isolate() {
         return "the page is still not isolated after the reload that follows the registration of the service worker";
     }
     try {
-        await globalThis.navigator.serviceWorker.register(SERVICE_WORKER);
+        await globalThis.navigator.serviceWorker.register(resolve(SERVICE_WORKER, base));
         // Resolves once a worker of the scope is active; the next load of the page goes through it.
         let timer;
         const active = await Promise.race([
@@ -229,7 +235,7 @@ function reload() {
 // that cannot run the module with threads registers no service worker and is never reloaded:
 // the parameter of the address; an earlier failure of the session; what the thread of the page can
 // see; what only a worker can see; and last the isolation, which may reload the page once.
-async function choose() {
+async function choose(base = defaultBase()) {
     const force = forced();
     if (force === false) { return { threads: false, reason: "Threads=false in the address of the page" }; }
     if (force === null) {
@@ -241,7 +247,7 @@ async function choose() {
         }
         if (!await workerHasFrames()) { return { threads: false, reason: "a worker of the browser has no animation frames or no canvas, or did not answer" }; }
     }
-    const notIsolated = await isolate();
+    const notIsolated = await isolate(base);
     if (notIsolated !== null) { return { threads: false, reason: notIsolated }; }
     return { threads: true, reason: force === true ? "Threads=true in the address of the page" : "the page is cross-origin isolated and the browser can render from a worker" };
 }
@@ -274,11 +280,11 @@ function siteEncoding() {
     } catch { return null; }
 }
 
-// The module of the marker that sits in the directory of the script `script` (relative to the page):
-// `<name>.wasm` for `./<application>.js`, `threads/<name>.wasm` for `./threads/<application>.js`.
-function moduleOf(encoding, script) {
-    const directory = new URL(".", resolve(script)).href;
-    return Object.keys(encoding.modules).find((name) => new URL(".", resolve(`./${name}`)).href === directory) ?? null;
+// The module of the marker that sits in the directory of the script `script` (relative to the loader
+// or `base`): `<name>.wasm` for `./<application>.js`, `threads/<name>.wasm` for `./threads/<application>.js`.
+function moduleOf(encoding, script, base = defaultBase()) {
+    const directory = new URL(".", resolve(script, base)).href;
+    return Object.keys(encoding.modules).find((name) => new URL(".", resolve(`./${name}`, base)).href === directory) ?? null;
 }
 
 // Repeat visits (#1555). A module compiled from a response the page builds is compiled anew at every
@@ -362,11 +368,21 @@ async function instantiateResponse(response, imports) {
     return WebAssembly.instantiate(await response.arrayBuffer(), imports);
 }
 
+function hasNativeBrotli() {
+    try {
+        // eslint-disable-next-line no-new
+        new DecompressionStream("brotli");
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 // Starts to load the module `name` of a site packaged with brotli: the download of its `.wasm.br`
 // file and the decoder, now. Resolves `instantiate(imports)` to `{ instance, module }`. `wasm` is
 // filled in with what was done.
-function brotliModule(encoding, name, wasm) {
-    const address = resolve(`./${name}`);
+function brotliModule(encoding, name, wasm, base = defaultBase()) {
+    const address = resolve(`./${name}`, base);
     const entry = encoding.modules[name];
     // The module decoded at an earlier visit; only without it is anything downloaded or decoded.
     const cached = cachedModule(address, entry.hash);
@@ -374,10 +390,24 @@ function brotliModule(encoding, name, wasm) {
     // started is used and not repeated.
     const download = () => fetch(`${address}.br`, { credentials: "same-origin" })
         .catch((error) => { throw new Error(`${address}.br could not be downloaded (${error?.message ?? error})`); });
-    const loadDecoder = () => import(resolve("./ferroui-brotli.js")).then(async (brotli) => {
-        const native = brotli.hasNativeBrotli();
-        return { brotli, native, module: native ? null : await brotli.loadDecoder() };
-    }).catch((error) => { throw new Error(`the brotli decoder of the site could not be loaded (${error?.message ?? error})`); });
+    // On browsers with native `DecompressionStream("brotli")` (Chromium), avoid fetching
+    // `ferroui-brotli.js` completely on cold visits.
+    const loadDecoder = () => {
+        if (hasNativeBrotli()) {
+            return Promise.resolve({
+                brotli: {
+                    decodeStream: async (body) => body.pipeThrough(new DecompressionStream("brotli")),
+                    decompress: async (bytes) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("brotli"))).arrayBuffer())
+                },
+                native: true,
+                module: null
+            });
+        }
+        return import(resolve("./ferroui-brotli.js", base)).then(async (brotli) => {
+            const native = brotli.hasNativeBrotli();
+            return { brotli, native, module: native ? null : await brotli.loadDecoder() };
+        }).catch((error) => { throw new Error(`the brotli decoder of the site could not be loaded (${error?.message ?? error})`); });
+    };
     // Started as soon as the cache has no module, in parallel with the import of the script.
     const compressed = cached.then((hit) => (hit ? null : download()));
     compressed.catch(() => { });
@@ -453,9 +483,9 @@ function brotliModule(encoding, name, wasm) {
 // `createRuntime` that loads the module `name` of a site packaged with brotli through Emscripten's
 // `instantiateWasm`; `createRuntime` itself on any other site. The download and the decoder start
 // now. A failure makes the returned promise reject (Emscripten would wait for ever).
-function withSiteEncoding(createRuntime, encoding, name, wasm) {
+function withSiteEncoding(createRuntime, encoding, name, wasm, base = defaultBase()) {
     if (encoding === null || name === null) { return createRuntime; }
-    const loading = brotliModule(encoding, name, wasm);
+    const loading = brotliModule(encoding, name, wasm, base);
     return async (options = {}) => {
         if (typeof options?.instantiateWasm === "function") { return createRuntime(options); }
         let fail;
@@ -471,27 +501,28 @@ function withSiteEncoding(createRuntime, encoding, name, wasm) {
     };
 }
 
-// The factory of the module of `script` (relative to the page), for a host page that imports the
-// script itself instead of through `loadModule`: on a site packaged with brotli it loads the
-// `.wasm.br` file as `loadModule` does (and starts its download now); on any other site it is
+// The factory of the module of `script` (relative to the loader or `base`), for a host page that
+// imports the script itself instead of through `loadModule`: on a site packaged with brotli it loads
+// the `.wasm.br` file as `loadModule` does (and starts its download now); on any other site it is
 // `createRuntime`.
-export function withSiteModule(createRuntime, script) {
+export function withSiteModule(createRuntime, script, { base } = {}) {
+    const siteBase = resolveBase(base);
     const encoding = siteEncoding();
     const wasm = {};
     globalThis.ferrouiModule ??= { wasm };
-    return withSiteEncoding(createRuntime, encoding, encoding === null ? null : moduleOf(encoding, script), wasm);
+    return withSiteEncoding(createRuntime, encoding, encoding === null ? null : moduleOf(encoding, script, siteBase), wasm, siteBase);
 }
 
 // The asset files the page names (`<meta name="ferroui-assets">`), fetched: a promise of
 // `[uri, bytes]` pairs, or null when the page names none.
-function fetchSiteAssets() {
+function fetchSiteAssets(base = defaultBase()) {
     const content = globalThis.document.querySelector("meta[name=\"ferroui-assets\"]")?.getAttribute("content");
     if (!content) { return null; }
     const lists = JSON.parse(content);
     const files = [];
     for (const { assembly, directory, files: names } of lists) {
         for (const name of names) {
-            const address = resolve(`./${directory}${name.split("/").map(encodeURIComponent).join("/")}`);
+            const address = resolve(`./${directory}${name.split("/").map(encodeURIComponent).join("/")}`, base);
             files.push(fetch(address).then((response) => {
                 if (!response.ok) { throw new Error(`${address}: ${response.status} ${response.statusText}`); }
                 return response.arrayBuffer();
@@ -524,8 +555,27 @@ function withSiteAssets(createRuntime, assets) {
 // The promise resolves to `{ device, info, forcedFallback }`, or null: with the information of the
 // adapter and whether it was asked for with `forceFallbackAdapter`, the bridge tells a software
 // adapter from a GPU as it does for a device it asks for itself (progpuWebGpuBridge.ts).
-function startEarlyWebGpu() {
+function shouldStartEarlyWebGpu() {
     if (globalThis.__ferrouiEarlyWebGpuDevice || typeof globalThis.navigator?.gpu?.requestAdapter !== "function") {
+        return false;
+    }
+    const search = globalThis.location?.search ?? "";
+    if (search.length > 1) {
+        const params = new URLSearchParams(search);
+        const renderer = params.get("Renderer")?.toLowerCase();
+        if (renderer && renderer !== "progpu") {
+            return false;
+        }
+        const mode = params.get("RenderingMode")?.toLowerCase();
+        if (mode && !mode.split(";").some((entry) => entry.trim() === "webgpu")) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function startEarlyWebGpu() {
+    if (!shouldStartEarlyWebGpu()) {
         return;
     }
     globalThis.__ferrouiEarlyWebGpuDevice = (async () => {
@@ -556,9 +606,10 @@ function startEarlyWebGpu() {
     globalThis.__ferrouiEarlyWebGpuDevice.catch(() => { });
 }
 
-export async function loadModule({ script, element } = {}) {
+export async function loadModule({ script, element, base } = {}) {
     startEarlyWebGpu();
-    const assets = fetchSiteAssets();
+    const siteBase = resolveBase(base);
+    const assets = fetchSiteAssets(siteBase);
     // Not left unhandled while the module downloads: `createRuntime` rejects with the error.
     assets?.catch(() => { });
     const encoding = siteEncoding();
@@ -567,14 +618,14 @@ export async function loadModule({ script, element } = {}) {
     const site = siteModules();
     if (site === null) {
         // The download of a `.wasm.br` file starts with the import of the script.
-        const encoded = (createRuntime) => withSiteEncoding(createRuntime, encoding, encoding === null ? null : moduleOf(encoding, script), wasm);
+        const encoded = (createRuntime) => withSiteEncoding(createRuntime, encoding, encoding === null ? null : moduleOf(encoding, script, siteBase), wasm, siteBase);
         const pending = encoded((options) => moduleScript.default(options));
-        const moduleScript = await import(resolve(script));
+        const moduleScript = await import(resolve(script, siteBase));
         const createRuntime = withSiteAssets(pending, assets);
         if (moduleScript.ferrouiThreads !== true) {
             return record({ createRuntime, threads: false, reason: "the site has one module, built without threads", site: "one", wasm });
         }
-        const { ensureCrossOriginIsolated } = await import(resolve("./ferroui-threads.js"));
+        const { ensureCrossOriginIsolated } = await import(resolve("./ferroui-threads.js", siteBase));
         if (!await ensureCrossOriginIsolated({ element })) { return null; }
         return record({ createRuntime, threads: true, reason: "the site has one module, built with threads", site: "one", wasm });
     }
@@ -583,22 +634,22 @@ export async function loadModule({ script, element } = {}) {
     // A site packaged with brotli: no preload, the download of the `.wasm.br` file starts here.
     const start = (directory) => {
         const module = `${directory}${site.wasm}`;
-        if (encoding === null) { preload(resolve(`./${module}`)); return (createRuntime) => createRuntime; }
-        const encoded = withSiteEncoding((options) => factory(options), encoding, module, wasm);
+        if (encoding === null) { preload(resolve(`./${module}`, siteBase)); return (createRuntime) => createRuntime; }
+        const encoded = withSiteEncoding((options) => factory(options), encoding, module, wasm, siteBase);
         let factory;
         return (createRuntime) => { factory = createRuntime; return encoded; };
     };
     const plain = async () => {
         const encoded = start("");
-        return withSiteAssets(encoded((await import(resolve(`./${name}`))).default), assets);
+        return withSiteAssets(encoded((await import(resolve(`./${name}`, siteBase))).default), assets);
     };
-    const { threads, reason } = await choose();
+    const { threads, reason } = await choose(siteBase);
     if (!threads) {
         return record({ createRuntime: await plain(), threads: false, reason, site: "both", wasm });
     }
     const threadsDirectory = site.threads.replace(/^\.\//, "");
     const encodedThreaded = start(threadsDirectory);
-    const threaded = withSiteAssets(encodedThreaded((await import(resolve(site.threads + name))).default), assets);
+    const threaded = withSiteAssets(encodedThreaded((await import(resolve(site.threads + name, siteBase))).default), assets);
     const loaded = record({ createRuntime: undefined, threads: true, reason, site: "both", wasm });
     // A module with threads that cannot be created after all (its memory, which has its whole size
     // from the start, is refused, for one) is replaced by the other one: this is the only case in
