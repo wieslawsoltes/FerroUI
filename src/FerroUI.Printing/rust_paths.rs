@@ -6,6 +6,7 @@
 
 ferroui_base::ferro_rust_paths! {
     classes: [
+        crate::ManagedPrintDialog,
         crate::PrintDocument,
         crate::PrintPreview,
         crate::PrintPreviewPage,

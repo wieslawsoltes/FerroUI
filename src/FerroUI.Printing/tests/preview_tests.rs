@@ -53,7 +53,7 @@ fn load(xaml: &str) -> Option<BoxedValue> {
 }
 
 /// An application in the WinUI theme with the styles of the crate, included by URI.
-fn start() -> UnitTestApplicationScope {
+pub(crate) fn start() -> UnitTestApplicationScope {
     register_types();
     let services = TestServices::styled_window()
         .with_global_clock(Rc::new(MockGlobalClock {

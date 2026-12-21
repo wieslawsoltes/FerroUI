@@ -3684,6 +3684,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
+ "ferroui-system",
  "ferroui-themes-fluent",
  "ferroui-themes-simple",
  "ferroui-themes-winui",
