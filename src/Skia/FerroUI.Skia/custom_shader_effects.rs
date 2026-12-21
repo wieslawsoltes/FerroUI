@@ -430,6 +430,11 @@ pub(crate) fn release_dropped_images() {
     EFFECT_IMAGES.with(|images| images.borrow_mut().retain(|_, entry| entry.handle.is_alive()));
 }
 
+/// Drops all cached effect images on the current thread during background/critical memory trims.
+pub(crate) fn clear_effect_images() {
+    EFFECT_IMAGES.with(|images| images.borrow_mut().clear());
+}
+
 /// How many Skia images this thread made of effect images: constant over
 /// frames that only change uniforms.
 #[cfg(test)]
@@ -483,6 +488,7 @@ pub(crate) fn effect_image(image: &EffectImage) -> Option<sk::Image> {
 /// raster image of the pixels of another readable bitmap.
 fn skia_image_of(image: &EffectImage) -> Option<sk::Image> {
     use crate::immutable_bitmap::ImmutableBitmap;
+    use crate::render_target_bitmap_impl::RenderTargetBitmapImpl;
     use crate::surface_render_target::SurfaceRenderTarget;
     use crate::writeable_bitmap_impl::WriteableBitmapImpl;
 
@@ -492,6 +498,9 @@ fn skia_image_of(image: &EffectImage) -> Option<sk::Image> {
         return Some(bitmap.image());
     }
     if let Some(bitmap) = any.downcast_ref::<WriteableBitmapImpl>() {
+        return Some(bitmap.get_snapshot());
+    }
+    if let Some(bitmap) = any.downcast_ref::<RenderTargetBitmapImpl>() {
         return Some(bitmap.get_snapshot());
     }
     if let Some(bitmap) = any.downcast_ref::<SurfaceRenderTarget>() {

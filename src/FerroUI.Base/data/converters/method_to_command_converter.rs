@@ -2,7 +2,7 @@ use crate::data::core::plugins::InpcPropertyAccessor;
 use crate::data::core::{ValueType, ValueTypes};
 use crate::data::model::{Event, ICommand};
 use crate::metadata::{attributes, MarkupAttributeValue, MarkupDelegate, MarkupMethod, MarkupValue};
-use crate::reactive::{Disposable, IDisposable};
+use crate::reactive::{Disposable, Subscription};
 use crate::threading::{Dispatcher, DispatcherPriority};
 use crate::BoxedValue;
 use std::cell::Cell;
@@ -157,14 +157,14 @@ impl ICommand for MethodToCommandConverter {
         }
     }
 
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
         let token = self.can_execute_changed.add(Rc::new(move |_: &()| handler()));
         let weak = self.this.clone();
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
                 this.can_execute_changed.remove(token);
             }
-        })
+        }))
     }
 }
 

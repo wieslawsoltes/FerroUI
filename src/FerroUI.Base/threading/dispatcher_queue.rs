@@ -212,6 +212,7 @@ impl Dispatcher {
         let mut notify = false;
 
         let mut st = self.lock();
+        operation.store_priority(priority);
         if operation.is_queued() {
             st.queue.change_item_priority(operation, priority);
             notify = true;
