@@ -900,15 +900,23 @@ impl ValueStore {
                 (None, None) => (i64::MAX, i64::from(u32::MAX - id)),
             }
         };
-        let rest: Vec<&engine::Change> = edge.changes[edge.all_from..].iter().collect();
-        let keys: Vec<(i64, i64)> = rest.iter().map(|change| key(change)).collect();
-        if keys.is_sorted() {
+        // Most edges are in that order already: the keys are kept inline and checked as they are made.
+        let rest = &edge.changes[edge.all_from..];
+        let mut keys: SmallVec<[(i64, i64); 16]> = SmallVec::with_capacity(rest.len());
+        let mut is_sorted = true;
+        for change in rest {
+            let at = key(change);
+            is_sorted &= keys.last().is_none_or(|last| *last <= at);
+            keys.push(at);
+        }
+        if is_sorted {
             return None;
         }
-        let mut order: Vec<usize> = (0..keys.len()).collect();
-        order.sort_by_key(|index| keys[*index]);
-        let mut changes: Vec<engine::Change> = edge.changes[..edge.all_from].to_vec();
-        changes.extend(order.into_iter().map(|index| rest[index].clone()));
+        let mut order: SmallVec<[u32; 16]> = (0..keys.len() as u32).collect();
+        order.sort_by_key(|index| keys[*index as usize]);
+        let mut changes: Vec<engine::Change> = Vec::with_capacity(edge.changes.len());
+        changes.extend_from_slice(&edge.changes[..edge.all_from]);
+        changes.extend(order.into_iter().map(|index| rest[index as usize].clone()));
         Some(Edge::new(changes.into(), edge.all_from, edge.looks_at_all))
     }
 

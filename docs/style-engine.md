@@ -130,6 +130,9 @@ animated rules, and the values it looked up by key.
   each activator keeps its place in the list, which is shortened when half is empty.
 - **Class tests** of activators compare bits (`ClassMatch`, shared by a selector): one mask test instead
   of comparing names, with the name comparison kept where a class is named twice.
+- **Looks of combined activators** (`and`, `or`, `not`, and those of container queries): a look at
+  the element's state looks at each input once and takes its answer from those looks; an evaluation
+  after it would read every input a second time and find the same.
 - **Property tests** of activators (`[Property=value]`) compare the value the store lends
   (`FerroObject::with_value_untyped`, the codec's `with_value`) instead of a boxed copy: no allocation
   for each test.
@@ -200,6 +203,8 @@ build (`scripts/perf/style-engine.py`, 190 cases on real controls of three theme
 | One invalidation handler per visual, a token per brush (both engines) | pointer over a button | 55,794 | 36,874 | 1.5x faster |
 | One invalidation handler per visual, a token per brush (both engines) | select the next item | 76,063 | 30,071 | 2.5x faster |
 | One invalidation handler per visual, a token per brush (both engines) | focus the next text box | 64,228 | 60,103 | 1.1x faster |
+| Combined activators look at each input once: this engine before and after | focus the next text box | 60,103 | 55,776 | 1.08x faster |
+| The order of a template part's changes without allocations: this engine before and after | select the next item | 30,142 | 27,388 | 1.1x faster |
 | Values looked up by key kept by the element | four values looked up by key | 26,555 | 22,045 | 1.2x faster |
 | Values looked up by key kept by the element | one changed under 1,000 elements | 3,562 | 2,972 | 1.2x faster |
 | Rules resolved once per styling | nth-child, attach | 20,526 | 14,748 | 1.4x faster |
@@ -262,7 +267,8 @@ What comes next, each keeping the same values and notifications:
 1. **One state machine per template**: the parts of one template in one theme react alike to a change
    of their control's classes; the control computes one edge for all its parts, cached like the edges
    of an element, and applies each part's piece in their order.
-2. **Activators that report their own bit**, instead of all of them read again for each change.
+2. **Activators that report their own bit**, instead of all of them read again for each change (each
+   is read once per change now).
 3. **Change routes per class**: what a change of a property does at a class (invalidation, handlers,
    inheritance, transitions) as one precomputed route instead of a walk through each class.
 4. **Themes and templates built ahead of time** for the first window: the parts of a template, their
