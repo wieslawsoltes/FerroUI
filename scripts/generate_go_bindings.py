@@ -32,6 +32,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import sys
 
 from pathlib import Path
@@ -44,6 +45,7 @@ import c_model_v2 as _cm2  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
+C_HEADER = os.path.join(ROOT, "src", "FerroUI.CApi", "include", "ferroui.h")
 OUT = os.path.join(ROOT, "bindings", "go", "full")
 SAMPLE_MANIFESTS = os.path.join(ROOT, "samples", "CApi", "go", "*", "ferroui.json")
 
@@ -63,15 +65,82 @@ RUNTIME_NAMES = {"Object", "Error", "Subscription", "Wrapper", "As", "RunApp", "
                  "KeyFrameAnimation", "AnimationRun", "NewKeyFrameAnimation", "AnimationClockManual", "AnimationClockAdvance",
                  "EventModifiers", "EventKey", "EventPhysicalKey", "EventKeyDevice", "EventRepeat", "EventPointerId", "EventPointerType", "EventPrimary", "EventPressure", "EventTwist", "EventTiltX", "EventTiltY", "EventContactWidth", "EventContactHeight", "EventButtons", "EventClickCount", "EventTimestamp", "EventWheelX", "EventWheelY", "EventWheelPixelsX", "EventWheelPixelsY", "EventScale", "EventAngle", "EventAngleDelta", "EventDeltaX", "EventDeltaY", "EventHandled", "EventRoute", "EventNavigationMethod", "EventCaret", "EventFromInputMethod"}
 
-# The data of the event being handled (docs/c-abi.md, section 34): `input.go`.
+_GO_LAZY_RESOLVE_C = """#if defined(_WIN32)
+#include <windows.h>
+#else
+#include <dlfcn.h>
+#endif
+static void* ferroui_go_resolve_sym(const char* name) {
+#if defined(_WIN32)
+    static HMODULE mod = NULL;
+    if (!mod) {
+        const char* p = getenv("FERROUI_LIBRARY");
+        mod = (p && *p) ? LoadLibraryA(p) : GetModuleHandleA(NULL);
+    }
+    return mod ? (void*)GetProcAddress(mod, name) : NULL;
+#else
+    static void* handle = NULL;
+    static int init = 0;
+    if (!init) {
+        init = 1;
+        const char* p = getenv("FERROUI_LIBRARY");
+        handle = (p && *p) ? dlopen(p, RTLD_LAZY | RTLD_LOCAL) : RTLD_DEFAULT;
+    }
+    void* sym = dlsym(handle, name);
+    if (!sym && handle != RTLD_DEFAULT) sym = dlsym(RTLD_DEFAULT, name);
+    return sym;
+#endif
+}"""
+
+# The data of the event being handled (docs/c-abi.md, section 34): `input.go` (lazy symbol caches).
 INPUT = HEADER + r"""
 
 package ferroui
 
 /*
+#include <math.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include <stdlib.h>
 #include "ferroui.h"
+""" + _GO_LAZY_RESOLVE_C + r"""
+
+static double ferroui_go_event_value(int32_t field) {
+    typedef double (*fn_t)(int32_t);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_event_value");
+    return f ? f(field) : NAN;
+}
+static const char* ferroui_go_event_text(void) {
+    typedef const char* (*fn_t)(void);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_event_text");
+    return f ? f() : NULL;
+}
+static FerroStatus ferroui_go_event_set_handled(bool handled, int* missing) {
+    typedef FerroStatus (*fn_t)(bool);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_event_set_handled");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(handled);
+}
+static FerroHandle ferroui_go_event_source(void) {
+    typedef FerroHandle (*fn_t)(void);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_event_source");
+    return f ? f() : 0;
+}
+static FerroStatus ferroui_go_event_capture(FerroHandle target, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_event_capture");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(target);
+}
+static FerroStatus ferroui_go_focus_move(FerroHandle el, int32_t dir, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, int32_t);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_focus_move");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(el, dir);
+}
 */
 import "C"
 
@@ -111,11 +180,11 @@ const (
 )
 
 // EventValue is one field of the event being handled; NaN when it has none. From a handler.
-func EventValue(field int32) float64 { return float64(C.ferro_event_value(C.int32_t(field))) }
+func EventValue(field int32) float64 { return float64(C.ferroui_go_event_value(C.int32_t(field))) }
 
 // EventText is the text of the event being handled (text input, a composition, a key).
 func EventText() string {
-	text := C.ferro_event_text()
+	text := C.ferroui_go_event_text()
 	if text == nil {
 		return ""
 	}
@@ -123,10 +192,17 @@ func EventText() string {
 }
 
 // EventSetHandled marks the event being handled as handled, or not.
-func EventSetHandled(handled bool) error { return check(C.ferro_event_set_handled(C.bool(handled))) }
+func EventSetHandled(handled bool) error {
+	var missing C.int
+	st := C.ferroui_go_event_set_handled(C.bool(handled), &missing)
+	if missing != 0 {
+		return notSupportedError("ferro_event_set_handled")
+	}
+	return check(st)
+}
 
 // EventSource is the element the event being handled was raised on first, with one reference.
-func EventSource() Object { return Object{h: uint64(C.ferro_event_source())} }
+func EventSource() Object { return Object{h: uint64(C.ferroui_go_event_source())} }
 
 // EventCapture captures the pointer of the event being handled to target (nil releases it).
 func EventCapture(target Wrapper) error {
@@ -134,18 +210,27 @@ func EventCapture(target Wrapper) error {
 	if target != nil {
 		handle = target.Handle()
 	}
-	return check(C.ferro_event_capture(C.FerroHandle(handle)))
+	var missing C.int
+	st := C.ferroui_go_event_capture(C.FerroHandle(handle), &missing)
+	if missing != 0 {
+		return notSupportedError("ferro_event_capture")
+	}
+	return check(st)
 }
 
 // FocusMove moves the focus of the window of element: 0 next, 1 previous, 2 first, 3 last, 4 left,
 // 5 right, 6 up, 7 down (XY navigation).
 func FocusMove(element Wrapper, direction int32) error {
-	return check(C.ferro_focus_move(C.FerroHandle(element.Handle()), C.int32_t(direction)))
+	var missing C.int
+	st := C.ferroui_go_focus_move(C.FerroHandle(element.Handle()), C.int32_t(direction), &missing)
+	if missing != 0 {
+		return notSupportedError("ferro_focus_move")
+	}
+	return check(st)
 }
 """
 
-# Animations (docs/c-abi.md, section 36): `animations.go`, written when the selection has the group of
-# calls `animations`.
+# Animations (docs/c-abi.md, section 36): `animations.go`, written when the selection has `animations`.
 ANIMATIONS = HEADER + r"""
 
 package ferroui
@@ -155,6 +240,74 @@ package ferroui
 #include <stdbool.h>
 #include <stdlib.h>
 #include "ferroui.h"
+""" + _GO_LAZY_RESOLVE_C + r"""
+
+static FerroHandle ferroui_go_anim_create(double d, int* missing) {
+    typedef FerroHandle (*fn_t)(double);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_animation_create");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(d);
+}
+static FerroStatus ferroui_go_anim_kf(FerroHandle a, double cue, int64_t p, double v, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, double, int64_t, double);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_animation_key_frame");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(a, cue, p, v);
+}
+static FerroStatus ferroui_go_anim_easing(FerroHandle a, const char* s, int64_t l, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, const char*, int64_t);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_animation_set_easing");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(a, s, l);
+}
+static FerroStatus ferroui_go_anim_timing(FerroHandle a, double d, int64_t it, int32_t dir, int32_t fill, double spd, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, double, int64_t, int32_t, int32_t, double);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_animation_set_timing");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(a, d, it, dir, fill, spd);
+}
+static int64_t ferroui_go_anim_start(FerroHandle a, FerroHandle t, int* missing) {
+    typedef int64_t (*fn_t)(FerroHandle, FerroHandle, FerroAnimationFn, int64_t);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_animation_start");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(a, t, NULL, 0);
+}
+static FerroStatus ferroui_go_anim_pause(int64_t r, int* missing) {
+    typedef FerroStatus (*fn_t)(int64_t);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_animation_pause");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(r);
+}
+static FerroStatus ferroui_go_anim_resume(int64_t r, int* missing) {
+    typedef FerroStatus (*fn_t)(int64_t);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_animation_resume");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(r);
+}
+static FerroStatus ferroui_go_anim_seek(int64_t r, double s, int* missing) {
+    typedef FerroStatus (*fn_t)(int64_t, double);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_animation_seek");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(r, s);
+}
+static FerroStatus ferroui_go_anim_stop(int64_t r, int* missing) {
+    typedef FerroStatus (*fn_t)(int64_t);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_animation_stop");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(r);
+}
+static FerroStatus ferroui_go_anim_clock_manual(bool en, int* missing) {
+    typedef FerroStatus (*fn_t)(bool);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_animation_clock_manual");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(en);
+}
+static FerroStatus ferroui_go_anim_clock_advance(double s, int* missing) {
+    typedef FerroStatus (*fn_t)(double);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_animation_clock_advance");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(s);
+}
 */
 import "C"
 
@@ -168,7 +321,11 @@ type AnimationRun struct{ id int64 }
 
 // NewKeyFrameAnimation makes an animation of duration seconds, with one reference counted.
 func NewKeyFrameAnimation(duration float64) (KeyFrameAnimation, error) {
-	handle := C.ferro_animation_create(C.double(duration))
+	var missing C.int
+	handle := C.ferroui_go_anim_create(C.double(duration), &missing)
+	if missing != 0 {
+		return KeyFrameAnimation{}, notSupportedError("ferro_animation_create")
+	}
 	if handle == 0 {
 		return KeyFrameAnimation{}, LastError()
 	}
@@ -177,25 +334,44 @@ func NewKeyFrameAnimation(duration float64) (KeyFrameAnimation, error) {
 
 // KeyFrame sets the property (an ID of PropertyID) to value at cue (0 to 1).
 func (a KeyFrameAnimation) KeyFrame(cue float64, property int64, value float64) error {
-	return check(C.ferro_animation_key_frame(C.FerroHandle(a.h), C.double(cue), C.int64_t(property), C.double(value)))
+	var missing C.int
+	st := C.ferroui_go_anim_kf(C.FerroHandle(a.h), C.double(cue), C.int64_t(property), C.double(value), &missing)
+	if missing != 0 {
+		return notSupportedError("ferro_animation_key_frame")
+	}
+	return check(st)
 }
 
 // SetEasing sets an easing of the framework by name (CubicEaseOut) or a spline (0.25,0.1,0.25,1).
 func (a KeyFrameAnimation) SetEasing(name string) error {
 	text := C.CString(name)
 	defer C.free(unsafe.Pointer(text))
-	return check(C.ferro_animation_set_easing(C.FerroHandle(a.h), text, C.int64_t(len(name))))
+	var missing C.int
+	st := C.ferroui_go_anim_easing(C.FerroHandle(a.h), text, C.int64_t(len(name)), &missing)
+	if missing != 0 {
+		return notSupportedError("ferro_animation_set_easing")
+	}
+	return check(st)
 }
 
 // SetTiming sets the delay, the iterations (0: until stopped), the direction, the fill and the speed.
 func (a KeyFrameAnimation) SetTiming(delay float64, iterations int64, direction, fill int32, speed float64) error {
-	return check(C.ferro_animation_set_timing(C.FerroHandle(a.h), C.double(delay), C.int64_t(iterations),
-		C.int32_t(direction), C.int32_t(fill), C.double(speed)))
+	var missing C.int
+	st := C.ferroui_go_anim_timing(C.FerroHandle(a.h), C.double(delay), C.int64_t(iterations),
+		C.int32_t(direction), C.int32_t(fill), C.double(speed), &missing)
+	if missing != 0 {
+		return notSupportedError("ferro_animation_set_timing")
+	}
+	return check(st)
 }
 
 // Start starts the animation on target.
 func (a KeyFrameAnimation) Start(target Wrapper) (AnimationRun, error) {
-	run := int64(C.ferro_animation_start(C.FerroHandle(a.h), C.FerroHandle(target.Handle()), nil, 0))
+	var missing C.int
+	run := int64(C.ferroui_go_anim_start(C.FerroHandle(a.h), C.FerroHandle(target.Handle()), &missing))
+	if missing != 0 {
+		return AnimationRun{}, notSupportedError("ferro_animation_start")
+	}
 	if run <= 0 {
 		return AnimationRun{}, LastError()
 	}
@@ -203,37 +379,143 @@ func (a KeyFrameAnimation) Start(target Wrapper) (AnimationRun, error) {
 }
 
 // Pause pauses the run.
-func (r AnimationRun) Pause() error { return check(C.ferro_animation_pause(C.int64_t(r.id))) }
+func (r AnimationRun) Pause() error {
+	var missing C.int
+	st := C.ferroui_go_anim_pause(C.int64_t(r.id), &missing)
+	if missing != 0 {
+		return notSupportedError("ferro_animation_pause")
+	}
+	return check(st)
+}
 
 // Resume resumes the run.
-func (r AnimationRun) Resume() error { return check(C.ferro_animation_resume(C.int64_t(r.id))) }
+func (r AnimationRun) Resume() error {
+	var missing C.int
+	st := C.ferroui_go_anim_resume(C.int64_t(r.id), &missing)
+	if missing != 0 {
+		return notSupportedError("ferro_animation_resume")
+	}
+	return check(st)
+}
 
 // Seek moves the run to seconds from its start.
 func (r AnimationRun) Seek(seconds float64) error {
-	return check(C.ferro_animation_seek(C.int64_t(r.id), C.double(seconds)))
+	var missing C.int
+	st := C.ferroui_go_anim_seek(C.int64_t(r.id), C.double(seconds), &missing)
+	if missing != 0 {
+		return notSupportedError("ferro_animation_seek")
+	}
+	return check(st)
 }
 
 // Stop stops the run.
-func (r AnimationRun) Stop() error { return check(C.ferro_animation_stop(C.int64_t(r.id))) }
+func (r AnimationRun) Stop() error {
+	var missing C.int
+	st := C.ferroui_go_anim_stop(C.int64_t(r.id), &missing)
+	if missing != 0 {
+		return notSupportedError("ferro_animation_stop")
+	}
+	return check(st)
+}
 
 // AnimationClockManual makes runs started from now on follow AnimationClockAdvance (tests).
-func AnimationClockManual(enabled bool) error { return check(C.ferro_animation_clock_manual(C.bool(enabled))) }
+func AnimationClockManual(enabled bool) error {
+	var missing C.int
+	st := C.ferroui_go_anim_clock_manual(C.bool(enabled), &missing)
+	if missing != 0 {
+		return notSupportedError("ferro_animation_clock_manual")
+	}
+	return check(st)
+}
 
 // AnimationClockAdvance advances the manual clock by seconds.
 func AnimationClockAdvance(seconds float64) error {
-	return check(C.ferro_animation_clock_advance(C.double(seconds)))
+	var missing C.int
+	st := C.ferroui_go_anim_clock_advance(C.double(seconds), &missing)
+	if missing != 0 {
+		return notSupportedError("ferro_animation_clock_advance")
+	}
+	return check(st)
 }
 """
 
-# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 32): `images.go`, written when the
-# selection has the group of calls `images` (a library built without it does not export them).
+# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 32): `images.go` (lazy symbol caches).
 IMAGES = HEADER + r"""
 
 package ferroui
 
 /*
 #include <stdint.h>
+#include <stdlib.h>
 #include "ferroui.h"
+""" + _GO_LAZY_RESOLVE_C + r"""
+
+static FerroHandle ferroui_go_bitmap_create(int32_t w, int32_t h, int32_t fmt, int32_t a, int* missing) {
+    typedef FerroHandle (*fn_t)(int32_t, int32_t, int32_t, int32_t);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_bitmap_create");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(w, h, fmt, a);
+}
+static FerroHandle ferroui_go_bitmap_from_pixels(int32_t w, int32_t h, int32_t fmt, int32_t a, int32_t stride, const uint8_t* p, int64_t len, int* missing) {
+    typedef FerroHandle (*fn_t)(int32_t, int32_t, int32_t, int32_t, int32_t, const uint8_t*, int64_t);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_bitmap_from_pixels");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(w, h, fmt, a, stride, p, len);
+}
+static FerroHandle ferroui_go_bitmap_decode(const uint8_t* d, int64_t l, int32_t flags, int* missing) {
+    typedef FerroHandle (*fn_t)(const uint8_t*, int64_t, int32_t);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_bitmap_decode");
+    if (!f) { *missing = 1; return 0; } *missing = 0; return f(d, l, flags);
+}
+static int64_t ferroui_go_bitmap_native_format(int* missing) {
+    typedef int64_t (*fn_t)(void);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_bitmap_native_format");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f();
+}
+static int64_t ferroui_go_bitmap_pixel_width(FerroHandle h, int* missing) {
+    typedef int64_t (*fn_t)(FerroHandle);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_bitmap_pixel_width");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(h);
+}
+static int64_t ferroui_go_bitmap_pixel_height(FerroHandle h, int* missing) {
+    typedef int64_t (*fn_t)(FerroHandle);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_bitmap_pixel_height");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(h);
+}
+static int64_t ferroui_go_buffer_generation(FerroHandle h, int* missing) {
+    typedef int64_t (*fn_t)(FerroHandle);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_buffer_generation");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(h);
+}
+static FerroStatus ferroui_go_buffer_write(FerroHandle h, int32_t x, int32_t y, int32_t w, int32_t ht, int32_t s, const uint8_t* p, int64_t l, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, int32_t, int32_t, int32_t, int32_t, int32_t, const uint8_t*, int64_t);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_buffer_write");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(h, x, y, w, ht, s, p, l);
+}
+static FerroStatus ferroui_go_buffer_read(FerroHandle h, int32_t x, int32_t y, int32_t w, int32_t ht, int32_t s, uint8_t* p, int64_t l, int* missing) {
+    typedef FerroStatus (*fn_t)(FerroHandle, int32_t, int32_t, int32_t, int32_t, int32_t, uint8_t*, int64_t);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_buffer_read");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(h, x, y, w, ht, s, p, l);
+}
+static int64_t ferroui_go_buffer_lock(FerroHandle h, int32_t access, FerroBuffer* buf, int* missing) {
+    typedef int64_t (*fn_t)(FerroHandle, int32_t, FerroBuffer*);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_buffer_lock");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(h, access, buf);
+}
+static FerroStatus ferroui_go_buffer_release(int64_t lock, int* missing) {
+    typedef FerroStatus (*fn_t)(int64_t);
+    static fn_t f = NULL;
+    if (!f) f = (fn_t)ferroui_go_resolve_sym("ferro_buffer_release");
+    if (!f) { *missing = 1; return -12; } *missing = 0; return f(lock);
+}
 */
 import "C"
 
@@ -280,13 +562,23 @@ func bytesOf(data []byte) *C.uint8_t {
 
 // NewBitmap makes a writeable bitmap, transparent, with one reference counted.
 func NewBitmap(width, height, format, alpha int32) (Bitmap, error) {
-	return issuedBitmap(C.ferro_bitmap_create(C.int32_t(width), C.int32_t(height), C.int32_t(format), C.int32_t(alpha)))
+	var missing C.int
+	h := C.ferroui_go_bitmap_create(C.int32_t(width), C.int32_t(height), C.int32_t(format), C.int32_t(alpha), &missing)
+	if missing != 0 {
+		return Bitmap{}, notSupportedError("ferro_bitmap_create")
+	}
+	return issuedBitmap(h)
 }
 
 // NewBitmapFromPixels makes a bitmap with a copy of pixels, rows stride bytes apart.
 func NewBitmapFromPixels(width, height int32, pixels []byte, stride, format, alpha int32) (Bitmap, error) {
-	return issuedBitmap(C.ferro_bitmap_from_pixels(C.int32_t(width), C.int32_t(height), C.int32_t(format),
-		C.int32_t(alpha), C.int32_t(stride), bytesOf(pixels), C.int64_t(len(pixels))))
+	var missing C.int
+	h := C.ferroui_go_bitmap_from_pixels(C.int32_t(width), C.int32_t(height), C.int32_t(format),
+		C.int32_t(alpha), C.int32_t(stride), bytesOf(pixels), C.int64_t(len(pixels)), &missing)
+	if missing != 0 {
+		return Bitmap{}, notSupportedError("ferro_bitmap_from_pixels")
+	}
+	return issuedBitmap(h)
 }
 
 // DecodeBitmap decodes the bytes of a PNG, a JPEG or a WebP.
@@ -295,43 +587,78 @@ func DecodeBitmap(data []byte, writeable bool) (Bitmap, error) {
 	if writeable {
 		flags = C.FERRO_BITMAP_WRITEABLE
 	}
-	return issuedBitmap(C.ferro_bitmap_decode(bytesOf(data), C.int64_t(len(data)), flags))
+	var missing C.int
+	h := C.ferroui_go_bitmap_decode(bytesOf(data), C.int64_t(len(data)), flags, &missing)
+	if missing != 0 {
+		return Bitmap{}, notSupportedError("ferro_bitmap_decode")
+	}
+	return issuedBitmap(h)
 }
 
 // BitmapNativeFormat is the pixel format the renderer keeps without a conversion.
 func BitmapNativeFormat() (int32, error) {
-	value, err := valueOf(C.ferro_bitmap_native_format())
+	var missing C.int
+	r := C.ferroui_go_bitmap_native_format(&missing)
+	if missing != 0 {
+		return 0, notSupportedError("ferro_bitmap_native_format")
+	}
+	value, err := valueOf(r)
 	return int32(value), err
 }
 
 // PixelWidth is the width in pixels.
 func (b Bitmap) PixelWidth() (int32, error) {
-	value, err := valueOf(C.ferro_bitmap_pixel_width(C.FerroHandle(b.h)))
+	var missing C.int
+	r := C.ferroui_go_bitmap_pixel_width(C.FerroHandle(b.h), &missing)
+	if missing != 0 {
+		return 0, notSupportedError("ferro_bitmap_pixel_width")
+	}
+	value, err := valueOf(r)
 	return int32(value), err
 }
 
 // PixelHeight is the height in pixels.
 func (b Bitmap) PixelHeight() (int32, error) {
-	value, err := valueOf(C.ferro_bitmap_pixel_height(C.FerroHandle(b.h)))
+	var missing C.int
+	r := C.ferroui_go_bitmap_pixel_height(C.FerroHandle(b.h), &missing)
+	if missing != 0 {
+		return 0, notSupportedError("ferro_bitmap_pixel_height")
+	}
+	value, err := valueOf(r)
 	return int32(value), err
 }
 
 // Generation is raised by every release of a lock that wrote.
 func (b Bitmap) Generation() (uint64, error) {
-	value, err := valueOf(C.ferro_buffer_generation(C.FerroHandle(b.h)))
+	var missing C.int
+	r := C.ferroui_go_buffer_generation(C.FerroHandle(b.h), &missing)
+	if missing != 0 {
+		return 0, notSupportedError("ferro_buffer_generation")
+	}
+	value, err := valueOf(r)
 	return uint64(value), err
 }
 
 // WritePixels copies pixels into a rectangle (one copy, a lock and a release).
 func (b Bitmap) WritePixels(x, y, width, height int32, pixels []byte, stride int32) error {
-	return check(C.ferro_buffer_write(C.FerroHandle(b.h), C.int32_t(x), C.int32_t(y), C.int32_t(width),
-		C.int32_t(height), C.int32_t(stride), bytesOf(pixels), C.int64_t(len(pixels))))
+	var missing C.int
+	st := C.ferroui_go_buffer_write(C.FerroHandle(b.h), C.int32_t(x), C.int32_t(y), C.int32_t(width),
+		C.int32_t(height), C.int32_t(stride), bytesOf(pixels), C.int64_t(len(pixels)), &missing)
+	if missing != 0 {
+		return notSupportedError("ferro_buffer_write")
+	}
+	return check(st)
 }
 
 // ReadPixels copies the pixels of a rectangle into pixels, rows stride bytes apart.
 func (b Bitmap) ReadPixels(x, y, width, height int32, pixels []byte, stride int32) error {
-	return check(C.ferro_buffer_read(C.FerroHandle(b.h), C.int32_t(x), C.int32_t(y), C.int32_t(width),
-		C.int32_t(height), C.int32_t(stride), bytesOf(pixels), C.int64_t(len(pixels))))
+	var missing C.int
+	st := C.ferroui_go_buffer_read(C.FerroHandle(b.h), C.int32_t(x), C.int32_t(y), C.int32_t(width),
+		C.int32_t(height), C.int32_t(stride), bytesOf(pixels), C.int64_t(len(pixels)), &missing)
+	if missing != 0 {
+		return notSupportedError("ferro_buffer_read")
+	}
+	return check(st)
 }
 
 // BufferLock is the memory of an object locked (docs/c-abi.md, section 32): Memory is its bytes,
@@ -351,7 +678,12 @@ type BufferLock struct {
 // LockBuffer locks the memory of an object for access (BufferRead, BufferWrite, BufferReadWrite).
 func LockBuffer(object Wrapper, access int32) (*BufferLock, error) {
 	var buffer C.FerroBuffer
-	lock, err := valueOf(C.ferro_buffer_lock(C.FerroHandle(object.Handle()), C.int32_t(access), &buffer))
+	var missing C.int
+	r := C.ferroui_go_buffer_lock(C.FerroHandle(object.Handle()), C.int32_t(access), &buffer, &missing)
+	if missing != 0 {
+		return nil, notSupportedError("ferro_buffer_lock")
+	}
+	lock, err := valueOf(r)
 	if err != nil {
 		return nil, err
 	}
@@ -366,7 +698,12 @@ func LockBuffer(object Wrapper, access int32) (*BufferLock, error) {
 func (l *BufferLock) Release() error {
 	lock := l.lock
 	l.lock, l.Memory = 0, nil
-	return check(C.ferro_buffer_release(C.int64_t(lock)))
+	var missing C.int
+	st := C.ferroui_go_buffer_release(C.int64_t(lock), &missing)
+	if missing != 0 {
+		return notSupportedError("ferro_buffer_release")
+	}
+	return check(st)
 }
 """
 
@@ -906,39 +1243,68 @@ def generate_model_v2(model, manifest):
         "}",
         "",
         "static int64_t ferroui_go_call_op_new(int* missing) {",
-        '    typedef int64_t (*fn_t)(void); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_new");',
+        '    typedef int64_t (*fn_t)(void); static fn_t f = NULL;',
+        '    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_new");',
         "    if (!f) { *missing = 1; return -12; } *missing = 0; return f();",
         "}",
-        "static int32_t ferroui_go_call_op_i64_s(const char* name, int64_t op, int* missing) {",
-        "    typedef int32_t (*fn_t)(int64_t); fn_t f = (fn_t)ferroui_go_resolve(name);",
+        "static int32_t ferroui_go_call_op_status(int64_t op, int* missing) {",
+        '    typedef int32_t (*fn_t)(int64_t); static fn_t f = NULL;',
+        '    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_status");',
         "    if (!f) { *missing = 1; return -12; } *missing = 0; return f(op);",
         "}",
         "static double ferroui_go_call_op_progress(int64_t op, int* missing) {",
-        '    typedef double (*fn_t)(int64_t); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_progress");',
+        '    typedef double (*fn_t)(int64_t); static fn_t f = NULL;',
+        '    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_progress");',
         "    if (!f) { *missing = 1; return 0.0; } *missing = 0; return f(op);",
         "}",
         "static int32_t ferroui_go_call_op_set_progress(int64_t op, double v, int* missing) {",
-        '    typedef int32_t (*fn_t)(int64_t, double); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_set_progress");',
+        '    typedef int32_t (*fn_t)(int64_t, double); static fn_t f = NULL;',
+        '    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_set_progress");',
         "    if (!f) { *missing = 1; return -12; } *missing = 0; return f(op, v);",
         "}",
         "static int64_t ferroui_go_call_op_value(int64_t op, int* missing) {",
-        '    typedef int64_t (*fn_t)(int64_t); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_value");',
+        '    typedef int64_t (*fn_t)(int64_t); static fn_t f = NULL;',
+        '    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_value");',
         "    if (!f) { *missing = 1; return -12; } *missing = 0; return f(op);",
         "}",
         "static int32_t ferroui_go_call_op_set_value(int64_t op, int64_t v, int* missing) {",
-        '    typedef int32_t (*fn_t)(int64_t, int64_t); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_set_value");',
+        '    typedef int32_t (*fn_t)(int64_t, int64_t); static fn_t f = NULL;',
+        '    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_set_value");',
         "    if (!f) { *missing = 1; return -12; } *missing = 0; return f(op, v);",
         "}",
         "static const char* ferroui_go_call_op_error(int64_t op, int* missing) {",
-        '    typedef const char* (*fn_t)(int64_t); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_error");',
+        '    typedef const char* (*fn_t)(int64_t); static fn_t f = NULL;',
+        '    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_error");',
         "    if (!f) { *missing = 1; return NULL; } *missing = 0; return f(op);",
         "}",
         "static int32_t ferroui_go_call_op_complete(int64_t op, int32_t st, const char* msg, int64_t len, int* missing) {",
-        '    typedef int32_t (*fn_t)(int64_t, int32_t, const char*, int64_t); fn_t f = (fn_t)ferroui_go_resolve("ferro_operation_complete");',
+        '    typedef int32_t (*fn_t)(int64_t, int32_t, const char*, int64_t); static fn_t f = NULL;',
+        '    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_complete");',
         "    if (!f) { *missing = 1; return -12; } *missing = 0; return f(op, st, msg, len);",
         "}",
-        "static int32_t ferroui_go_call_u64_s(const char* name, uint64_t h, int* missing) {",
-        "    typedef int32_t (*fn_t)(uint64_t); fn_t f = (fn_t)ferroui_go_resolve(name);",
+        "static int32_t ferroui_go_call_op_cancel(int64_t op, int* missing) {",
+        '    typedef int32_t (*fn_t)(int64_t); static fn_t f = NULL;',
+        '    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_cancel");',
+        "    if (!f) { *missing = 1; return -12; } *missing = 0; return f(op);",
+        "}",
+        "static int32_t ferroui_go_call_op_release(int64_t op, int* missing) {",
+        '    typedef int32_t (*fn_t)(int64_t); static fn_t f = NULL;',
+        '    if (!f) f = (fn_t)ferroui_go_resolve("ferro_operation_release");',
+        "    if (!f) { *missing = 1; return -12; } *missing = 0; return f(op);",
+        "}",
+        "static int32_t ferroui_go_call_slice_release(int64_t tok, int* missing) {",
+        '    typedef int32_t (*fn_t)(int64_t); static fn_t f = NULL;',
+        '    if (!f) f = (fn_t)ferroui_go_resolve("ferro_slice_release");',
+        "    if (!f) { *missing = 1; return -12; } *missing = 0; return f(tok);",
+        "}",
+        "static int32_t ferroui_go_call_opaque_retain(uint64_t h, int* missing) {",
+        '    typedef int32_t (*fn_t)(uint64_t); static fn_t f = NULL;',
+        '    if (!f) f = (fn_t)ferroui_go_resolve("ferro_opaque_retain");',
+        "    if (!f) { *missing = 1; return -12; } *missing = 0; return f(h);",
+        "}",
+        "static int32_t ferroui_go_call_opaque_release(uint64_t h, int* missing) {",
+        '    typedef int32_t (*fn_t)(uint64_t); static fn_t f = NULL;',
+        '    if (!f) f = (fn_t)ferroui_go_resolve("ferro_opaque_release");',
         "    if (!f) { *missing = 1; return -12; } *missing = 0; return f(h);",
         "}",
     ]
@@ -1004,8 +1370,8 @@ def generate_model_v2(model, manifest):
         "func (o Operation) ID() int64 { return o.id }",
         "",
         "func (o Operation) Status() (int32, error) {",
-        '\tvar missing C.int; cs := C.CString("ferro_operation_status"); defer C.free(unsafe.Pointer(cs))',
-        "\tst := int32(C.ferroui_go_call_op_i64_s(cs, C.int64_t(o.id), &missing))",
+        "\tvar missing C.int",
+        "\tst := int32(C.ferroui_go_call_op_status(C.int64_t(o.id), &missing))",
         '\tif missing != 0 { return StatusNotSupported, notSupportedError("ferro_operation_status") }',
         "\treturn st, nil",
         "}",
@@ -1056,8 +1422,8 @@ def generate_model_v2(model, manifest):
         "}",
         "",
         "func (o Operation) Cancel() error {",
-        '\tvar missing C.int; cs := C.CString("ferro_operation_cancel"); defer C.free(unsafe.Pointer(cs))',
-        "\tst := C.ferroui_go_call_op_i64_s(cs, C.int64_t(o.id), &missing)",
+        "\tvar missing C.int",
+        "\tst := C.ferroui_go_call_op_cancel(C.int64_t(o.id), &missing)",
         '\tif missing != 0 { return notSupportedError("ferro_operation_cancel") }',
         "\treturn check(st)",
         "}",
@@ -1065,8 +1431,8 @@ def generate_model_v2(model, manifest):
         "func (o *Operation) Release() error {",
         "\tif o.id == 0 { return nil }",
         "\tid := o.id; o.id = 0",
-        '\tvar missing C.int; cs := C.CString("ferro_operation_release"); defer C.free(unsafe.Pointer(cs))',
-        "\tst := C.ferroui_go_call_op_i64_s(cs, C.int64_t(id), &missing)",
+        "\tvar missing C.int",
+        "\tst := C.ferroui_go_call_op_release(C.int64_t(id), &missing)",
         '\tif missing != 0 { return notSupportedError("ferro_operation_release") }',
         "\treturn check(st)",
         "}",
@@ -1091,8 +1457,8 @@ def generate_model_v2(model, manifest):
         "func (s *SliceView[T]) Release() error {",
         "\tif s.token == 0 { return nil }",
         "\ttok := s.token; s.token = 0; s.data = nil; s.count = 0",
-        '\tvar missing C.int; cs := C.CString("ferro_slice_release"); defer C.free(unsafe.Pointer(cs))',
-        "\tst := C.ferroui_go_call_op_i64_s(cs, C.int64_t(tok), &missing)",
+        "\tvar missing C.int",
+        "\tst := C.ferroui_go_call_slice_release(C.int64_t(tok), &missing)",
         '\tif missing != 0 { return notSupportedError("ferro_slice_release") }',
         "\treturn check(st)",
         "}",
@@ -1101,15 +1467,15 @@ def generate_model_v2(model, manifest):
         "type OpaqueHandle uint64",
         "",
         "func (h OpaqueHandle) Retain() error {",
-        '\tvar missing C.int; cs := C.CString("ferro_opaque_retain"); defer C.free(unsafe.Pointer(cs))',
-        "\tst := C.ferroui_go_call_u64_s(cs, C.uint64_t(h), &missing)",
+        "\tvar missing C.int",
+        "\tst := C.ferroui_go_call_opaque_retain(C.uint64_t(h), &missing)",
         '\tif missing != 0 { return notSupportedError("ferro_opaque_retain") }',
         "\treturn check(st)",
         "}",
         "",
         "func (h OpaqueHandle) Release() error {",
-        '\tvar missing C.int; cs := C.CString("ferro_opaque_release"); defer C.free(unsafe.Pointer(cs))',
-        "\tst := C.ferroui_go_call_u64_s(cs, C.uint64_t(h), &missing)",
+        "\tvar missing C.int",
+        "\tst := C.ferroui_go_call_opaque_release(C.uint64_t(h), &missing)",
         '\tif missing != 0 { return notSupportedError("ferro_opaque_release") }',
         "\treturn check(st)",
         "}",
@@ -1134,17 +1500,474 @@ def generate_model_v2(model, manifest):
     return "\n".join(lines)
 
 
+SIGNALS_AND_FRAMES = HEADER + r"""
+
+package ferroui
+
+/*
+#include <stdint.h>
+#include "ferroui.h"
+*/
+import "C"
+
+import (
+	"encoding/binary"
+	"math"
+	"sync/atomic"
+	"unsafe"
+)
+
+var batchDepth int
+
+// WithBatch coalesces signal writes so ferro_signals_apply runs once on outermost exit.
+func WithBatch(fn func() error) error {
+	batchDepth++
+	err := fn()
+	batchDepth--
+	if batchDepth == 0 {
+		applied := int64(C.ferro_signals_apply())
+		if err == nil && applied < 0 {
+			return &Error{Status: int32(applied), Message: C.GoString(C.ferro_last_error())}
+		}
+	}
+	return err
+}
+
+// Signal is a lock-free shared-memory signal slot (0 cgo calls per read/write; equality short-circuiting).
+type Signal struct {
+	values []uint64
+	dirty  []uint64
+	slot   int64
+}
+
+func (s Signal) Slot() int64 { return s.slot }
+
+func (s Signal) GetF64() float64 {
+	return math.Float64frombits(atomic.LoadUint64(&s.values[s.slot]))
+}
+
+func (s Signal) GetI64() int64 {
+	return int64(atomic.LoadUint64(&s.values[s.slot]))
+}
+
+func (s Signal) GetBool() bool {
+	return atomic.LoadUint64(&s.values[s.slot]) != 0
+}
+
+func (s Signal) writeBits(bits uint64) {
+	atomic.StoreUint64(&s.values[s.slot], bits)
+	word := s.slot >> 6
+	mask := uint64(1) << uint(s.slot&63)
+	for {
+		old := atomic.LoadUint64(&s.dirty[word])
+		if old&mask != 0 || atomic.CompareAndSwapUint64(&s.dirty[word], old, old|mask) {
+			return
+		}
+	}
+}
+
+func (s Signal) writeBitsIfChanged(bits uint64) bool {
+	if atomic.LoadUint64(&s.values[s.slot]) == bits {
+		return false
+	}
+	s.writeBits(bits)
+	return true
+}
+
+func (s Signal) SetF64(v float64)            { s.writeBits(math.Float64bits(v)) }
+func (s Signal) SetI64(v int64)              { s.writeBits(uint64(v)) }
+func (s Signal) SetBool(v bool)              { if v { s.writeBits(1) } else { s.writeBits(0) } }
+func (s Signal) SetF64IfChanged(v float64) bool { return s.writeBitsIfChanged(math.Float64bits(v)) }
+func (s Signal) SetI64IfChanged(v int64) bool   { return s.writeBitsIfChanged(uint64(v)) }
+func (s Signal) SetBoolIfChanged(v bool) bool {
+	if v {
+		return s.writeBitsIfChanged(1)
+	}
+	return s.writeBitsIfChanged(0)
+}
+
+func (s Signal) Bind(element Wrapper, propertyID int64) (int64, error) {
+	binding := int64(C.ferro_signal_bind(C.int64_t(s.slot), C.FerroHandle(element.Handle()), C.int64_t(propertyID)))
+	if binding <= 0 {
+		return 0, &Error{Status: int32(binding), Message: C.GoString(C.ferro_last_error())}
+	}
+	return binding, nil
+}
+
+func UnbindSignal(binding int64) error {
+	if binding > 0 {
+		return check(C.ferro_signal_unbind(C.int64_t(binding)))
+	}
+	return nil
+}
+
+func (s *Signal) Free() {
+	if s.slot >= 0 {
+		slot := s.slot
+		s.slot = -1
+		C.ferro_signal_free(C.int64_t(slot))
+	}
+}
+
+// SignalTable wraps the process-wide shared-memory FerroSignalTable.
+type SignalTable struct {
+	values   []uint64
+	dirty    []uint64
+	Capacity uint32
+}
+
+func NewSignalTable(capacity int64) (SignalTable, error) {
+	raw := C.ferro_signal_table(C.int64_t(capacity))
+	if raw == nil {
+		return SignalTable{}, LastError()
+	}
+	capN := int(raw.capacity)
+	return SignalTable{
+		values:   unsafe.Slice((*uint64)(unsafe.Pointer(raw.values)), capN),
+		dirty:    unsafe.Slice((*uint64)(unsafe.Pointer(raw.dirty)), capN/64),
+		Capacity: uint32(capN),
+	}, nil
+}
+
+func (t SignalTable) CreateF64(initial float64) (Signal, error) {
+	slot := int64(C.ferro_signal_new(2))
+	if slot < 0 {
+		return Signal{slot: -1}, &Error{Status: int32(slot), Message: C.GoString(C.ferro_last_error())}
+	}
+	s := Signal{values: t.values, dirty: t.dirty, slot: slot}
+	s.SetF64(initial)
+	return s, nil
+}
+
+func (t SignalTable) CreateI64(initial int64) (Signal, error) {
+	slot := int64(C.ferro_signal_new(1))
+	if slot < 0 {
+		return Signal{slot: -1}, &Error{Status: int32(slot), Message: C.GoString(C.ferro_last_error())}
+	}
+	s := Signal{values: t.values, dirty: t.dirty, slot: slot}
+	s.SetI64(initial)
+	return s, nil
+}
+
+func (t SignalTable) CreateBool(initial bool) (Signal, error) {
+	slot := int64(C.ferro_signal_new(3))
+	if slot < 0 {
+		return Signal{slot: -1}, &Error{Status: int32(slot), Message: C.GoString(C.ferro_last_error())}
+	}
+	s := Signal{values: t.values, dirty: t.dirty, slot: slot}
+	s.SetBool(initial)
+	return s, nil
+}
+
+func (t SignalTable) Apply() (int64, error) {
+	if batchDepth == 0 {
+		applied := int64(C.ferro_signals_apply())
+		if applied < 0 {
+			return 0, &Error{Status: int32(applied), Message: C.GoString(C.ferro_last_error())}
+		}
+		return applied, nil
+	}
+	return 0, nil
+}
+
+// FrameEncoder encodes an 8-byte aligned binary frame for ferro_frame_commit_bytes.
+type FrameEncoder struct {
+	buf []byte
+}
+
+func NewFrameEncoder() *FrameEncoder { return &FrameEncoder{buf: make([]byte, 0, 4096)} }
+func (e *FrameEncoder) Reset()       { e.buf = e.buf[:0] }
+func (e *FrameEncoder) Len() int     { return len(e.buf) }
+
+func (e *FrameEncoder) appendU32(v uint32) { e.buf = binary.LittleEndian.AppendUint32(e.buf, v) }
+func (e *FrameEncoder) appendU64(v uint64) { e.buf = binary.LittleEndian.AppendUint64(e.buf, v) }
+func (e *FrameEncoder) appendI64(v int64)  { e.appendU64(uint64(v)) }
+
+func (e *FrameEncoder) Open(typeID, key int64) *FrameEncoder {
+	e.appendU32(1); e.appendU32(24); e.appendI64(typeID); e.appendI64(key)
+	return e
+}
+func (e *FrameEncoder) Close() *FrameEncoder {
+	e.appendU32(2); e.appendU32(8)
+	return e
+}
+func (e *FrameEncoder) Str(propID int64, value string) *FrameEncoder {
+	padded := (len(value) + 7) &^ 7
+	e.appendU32(3); e.appendU32(uint32(24 + padded)); e.appendI64(propID); e.appendI64(int64(len(value)))
+	e.buf = append(e.buf, value...)
+	for i := len(value); i < padded; i++ {
+		e.buf = append(e.buf, 0)
+	}
+	return e
+}
+func (e *FrameEncoder) F64(propID int64, value float64) *FrameEncoder {
+	e.appendU32(4); e.appendU32(24); e.appendI64(propID); e.appendU64(math.Float64bits(value))
+	return e
+}
+func (e *FrameEncoder) I64(propID, value int64) *FrameEncoder {
+	e.appendU32(5); e.appendU32(24); e.appendI64(propID); e.appendI64(value)
+	return e
+}
+func (e *FrameEncoder) Bool(propID int64, value bool) *FrameEncoder {
+	e.appendU32(6); e.appendU32(24); e.appendI64(propID)
+	if value {
+		e.appendI64(1)
+	} else {
+		e.appendI64(0)
+	}
+	return e
+}
+func (e *FrameEncoder) On(eventID, tag, valueProp int64) *FrameEncoder {
+	e.appendU32(7); e.appendU32(32); e.appendI64(eventID); e.appendI64(tag); e.appendI64(valueProp)
+	return e
+}
+func (e *FrameEncoder) Bind(propID, slot int64) *FrameEncoder {
+	e.appendU32(12); e.appendU32(24); e.appendI64(propID); e.appendI64(slot)
+	return e
+}
+func (e *FrameEncoder) Commit(root Wrapper) error {
+	var ptr *C.uint8_t
+	if len(e.buf) > 0 {
+		ptr = (*C.uint8_t)(unsafe.Pointer(&e.buf[0]))
+	}
+	return check(C.ferro_frame_commit_bytes(C.FerroHandle(root.Handle()), ptr, C.int64_t(len(e.buf))))
+}
+func FrameFind(root Wrapper, key int64) (Object, bool) {
+	h := C.ferro_frame_find(C.FerroHandle(root.Handle()), C.int64_t(key))
+	if h == 0 {
+		return Object{}, false
+	}
+	return Object{h: uint64(h)}, true
+}
+func FrameClear(root Wrapper) error {
+	return check(C.ferro_frame_clear(C.FerroHandle(root.Handle())))
+}
+"""
+
+
+_C_DECL_RE = re.compile(
+    r"^(?!typedef\b|#|//|struct\b|enum\b|union\b|\})"
+    r"([A-Za-z_][^;\n]*?\b(ferro_[a-z0-9_]+)\s*\([^;]*?\))\s*;",
+    re.M | re.S,
+)
+
+_CORE_DEFAULT_AREAS = {"core", "frames", "signals", "controls"}
+
+_GO_MODEL_TYPES = {
+    "void": ("", "void", ""),
+    "bool": ("bool", "bool", "C.bool"),
+    "i32": ("int32", "int32_t", "C.int32_t"),
+    "i64": ("int64", "int64_t", "C.int64_t"),
+    "u64": ("uint64", "uint64_t", "C.uint64_t"),
+    "f64": ("float64", "double", "C.double"),
+    "handle": ("uint64", "FerroHandle", "C.FerroHandle"),
+    "status": ("int32", "FerroStatus", "C.FerroStatus"),
+}
+
+_GO_KEYWORDS = {"type", "func", "map", "range", "chan", "select", "case", "default", "interface", "struct", "var", "const", "package", "import", "return", "defer", "go", "if", "else", "for", "switch", "break", "continue", "goto", "fallthrough"}
+
+
+def _go_param_ident(name, idx):
+    raw = name or f"arg{idx}"
+    if raw in _GO_KEYWORDS:
+        return raw + "Val"
+    return raw
+
+
+def _area_of_function(fn_name, area_prefixes):
+    if fn_name.startswith("ferro_markup_"):
+        return "markup"
+    if fn_name.startswith("ferro_view_"):
+        return "host"
+    for pfx, area_name in area_prefixes:
+        if fn_name.startswith(pfx):
+            return area_name
+    return "core"
+
+
+def _parse_ferro_constants():
+    text = Path(C_HEADER).read_text(encoding="utf-8")
+    consts = {}
+    for m in re.finditer(r"^#define\s+(FERRO_[A-Z0-9_]+)\s+([^\n/]+)", text, re.M):
+        name, val = m.group(1), m.group(2).strip()
+        val_clean = re.sub(r"\b(0x[0-9a-fA-F]+|\d+)[uUlL]+\b", r"\1", val)
+        try:
+            consts[name] = int(eval(val_clean, {"__builtins__": {}}, consts))
+        except Exception:
+            pass
+    return consts
+
+
+def _go_abi_types(kind):
+    if kind in _GO_MODEL_TYPES:
+        return _GO_MODEL_TYPES[kind]
+    return ("unsafe.Pointer", "void*", "unsafe.Pointer")
+
+
+def generate_abi_subpackages(model, selection):
+    """Emit 26 pay-for-use Go subpackages `abi/<area>/<area>.go` covering all 401 ferroui.h
+    functions with per-function C static lazy symbol caches (0 bytes if not imported) plus
+    opt-in `abi/constants/constants.go` (319 FERRO_* constants)."""
+    area_prefixes = []
+    for area in model.get("areas", []):
+        for pfx in area.get("prefixes", []):
+            area_prefixes.append((pfx, area["name"]))
+    area_prefixes.sort(key=lambda kv: -len(kv[0]))
+
+    by_area = {}
+    for fn in model["abi"]["functions"]:
+        fname = fn["name"]
+        area = _area_of_function(fname, area_prefixes)
+        if not selection.full and area not in _CORE_DEFAULT_AREAS and area not in selection.groups:
+            continue
+        by_area.setdefault(area, []).append(fn)
+
+    out = []
+    for area in sorted(by_area):
+        pkg = area.replace("-", "_")
+        c_helpers = [
+            "#include <stdbool.h>",
+            "#include <stdint.h>",
+            "#include <stdlib.h>",
+            '#include "ferroui.h"',
+            _GO_LAZY_RESOLVE_C,
+        ]
+        go_funcs = []
+        needs_unsafe = False
+        for fn in by_area[area]:
+            fname = fn["name"]
+            short = "".join(w.capitalize() for w in (fname[6:] if fname.startswith("ferro_") else fname).split("_"))
+            ret_go, ret_c, _ = _go_abi_types(fn["returns"])
+            if ret_go == "unsafe.Pointer":
+                needs_unsafe = True
+            c_sig_types = []
+            c_helper_params = []
+            c_call_args = []
+            go_params = []
+            go_call_args = []
+            for idx, p in enumerate(fn["params"]):
+                p_go, p_c, p_cast = _go_abi_types(p["type"])
+                if p_go == "unsafe.Pointer":
+                    needs_unsafe = True
+                pname = _go_param_ident(p.get("name"), idx)
+                c_sig_types.append(p_c)
+                c_helper_params.append(f"{p_c} p_{idx}")
+                c_call_args.append(f"p_{idx}")
+                go_params.append(f"{pname} {p_go}")
+                go_call_args.append(f"{p_cast}({pname})" if p_cast != "unsafe.Pointer" else pname)
+            c_helper_params.append("int* missing")
+            go_call_args.append("&missing")
+            c_fn_sig = ", ".join(c_sig_types) if c_sig_types else "void"
+            c_helper_name = f"ferroui_go_abi_{fname}"
+            if ret_c == "void":
+                c_helpers.append(f"static void {c_helper_name}({', '.join(c_helper_params)}) {{")
+                c_helpers.append(f"    typedef void (*fn_t)({c_fn_sig}); static fn_t f = NULL;")
+                c_helpers.append(f'    if (!f) f = (fn_t)ferroui_go_resolve_sym("{fname}");')
+                c_helpers.append(f"    if (!f) {{ *missing = 1; return; }} *missing = 0; f({', '.join(c_call_args)});")
+                c_helpers.append("}")
+                go_funcs.append(f"func {short}({', '.join(go_params)}) error {{")
+                go_funcs.append("\tvar missing C.int")
+                go_funcs.append(f"\tC.{c_helper_name}({', '.join(go_call_args)})")
+                go_funcs.append(f'\tif missing != 0 {{ return notSupported("{fname}") }}')
+                go_funcs.append("\treturn nil")
+                go_funcs.append("}")
+            else:
+                zero_c = "NULL" if ret_c == "void*" else "0"
+                zero_go = "nil" if ret_go == "unsafe.Pointer" else ("false" if ret_go == "bool" else "0")
+                c_helpers.append(f"static {ret_c} {c_helper_name}({', '.join(c_helper_params)}) {{")
+                c_helpers.append(f"    typedef {ret_c} (*fn_t)({c_fn_sig}); static fn_t f = NULL;")
+                c_helpers.append(f'    if (!f) f = (fn_t)ferroui_go_resolve_sym("{fname}");')
+                c_helpers.append(f"    if (!f) {{ *missing = 1; return {zero_c}; }} *missing = 0; return f({', '.join(c_call_args)});")
+                c_helpers.append("}")
+                go_funcs.append(f"func {short}({', '.join(go_params)}) ({ret_go}, error) {{")
+                go_funcs.append("\tvar missing C.int")
+                go_funcs.append(f"\tres := C.{c_helper_name}({', '.join(go_call_args)})")
+                go_funcs.append(f'\tif missing != 0 {{ return {zero_go}, notSupported("{fname}") }}')
+                conv = "res" if ret_go == "unsafe.Pointer" else f"{ret_go}(res)"
+                go_funcs.append(f"\treturn {conv}, nil")
+                go_funcs.append("}")
+            go_funcs.append("")
+        imports = ['\t"fmt"'] + (['\t"unsafe"'] if needs_unsafe else [])
+        file_lines = [
+            HEADER,
+            "",
+            f"// Package {pkg} exposes lazy C ABI wrappers for FerroUI area '{area}' (pay-for-use; 0 bytes if unimported).",
+            f"package {pkg}",
+            "",
+            "/*",
+            *c_helpers,
+            "*/",
+            'import "C"',
+            "",
+            "import (",
+            *imports,
+            ")",
+            "",
+            'func notSupported(symbol string) error {',
+            '\treturn fmt.Errorf("ferroui (-12): symbol \'%s\' is not exported by the loaded FerroUI library; add its area or function to ferroui.json and rebuild the library", symbol)',
+            "}",
+            "",
+            *go_funcs,
+        ]
+        out.append((f"abi/{pkg}/{pkg}.go", "\n".join(file_lines).rstrip("\n") + "\n"))
+
+    consts = _parse_ferro_constants()
+    const_lines = [
+        HEADER,
+        "",
+        "// Package constants provides all FERRO_* integer constants from ferroui.h (opt-in; 0 bytes if unimported).",
+        "package constants",
+        "",
+        "const (",
+    ]
+    for name in sorted(consts):
+        const_lines.append(f"\t{name} int64 = {consts[name]}")
+    const_lines += [")", ""]
+    out.append(("abi/constants/constants.go", "\n".join(const_lines)))
+    return out
+
+
+def generate_ids(model, selection):
+    classes = ordered(model, selection)
+    lines = [HEADER, "", "package ferroui", "", "// Compile-time type, property, and event IDs (0 runtime string lookups).", "const ("]
+    for cls in classes:
+        lines.append(f"\tTypeID{cls['name']} int64 = {cls['id']}")
+    seen_props = set()
+    for prop in model["properties"]:
+        if not selection.prop(prop):
+            continue
+        key = pascal(prop["words"])
+        if key in seen_props:
+            continue
+        seen_props.add(key)
+        lines.append(f"\tPropID{key} int64 = {prop['id']}")
+    seen_events = set()
+    for event in model["events"]:
+        if not selection.event(event):
+            continue
+        key = pascal(event["words"])
+        if key in seen_events:
+            continue
+        seen_events.add(key)
+        lines.append(f"\tEventID{key} int64 = {event['id']}")
+    lines += [")", ""]
+    return "\n".join(lines)
+
+
 def generate(model, manifest=None):
     selection = Selection(model, manifest)
     files = [("runtime.go", RUNTIME), ("api.go", generate_api(model, selection)),
              ("entries.go", generate_entries(model, selection)),
-             ("model_v2.go", generate_model_v2(model, manifest))]
+             ("model_v2.go", generate_model_v2(model, manifest)),
+             ("signals.go", SIGNALS_AND_FRAMES),
+             ("ids.go", generate_ids(model, selection))]
     if "input" in selection.groups:
         files.append(("input.go", INPUT))
     if "images" in selection.groups:
         files.append(("images.go", IMAGES))
     if "animations" in selection.groups:
         files.append(("animations.go", ANIMATIONS))
+    files += generate_abi_subpackages(model, selection)
     return files
 
 
@@ -1188,7 +2011,7 @@ def main():
                 print(f"stale: {os.path.relpath(path, ROOT)}")
                 stale = True
                 continue
-            os.makedirs(directory, exist_ok=True)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "w", encoding="utf-8", newline="\n") as file:
                 file.write(text)
             print(f"wrote {os.path.relpath(path, ROOT)} ({len(text.encode('utf-8'))} bytes)")
