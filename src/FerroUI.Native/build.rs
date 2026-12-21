@@ -166,6 +166,10 @@ fn main() {
         if env::var_os("CARGO_FEATURE_CHROMIUM_CLIPBOARD_MAP").is_some() {
             b.define("FRN_WEB_CUSTOM_FORMATS", "1");
         }
+        // The NSURLSession image fetcher of the `image-fetcher` feature (FrnUrlSession.mm).
+        if env::var_os("CARGO_FEATURE_IMAGE_FETCHER").is_some() {
+            b.define("FRN_IMAGE_FETCHER", "1");
+        }
         if debug {
             b.define("DEBUG", "1");
         } else {
