@@ -155,6 +155,48 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_ios::ios_platform_menu::Presentation` with the value `value`.
+    pub fn presentation_from(value: i32) -> Outcome<::ferroui_ios::ios_platform_menu::Presentation> {
+        match value {
+            0 => Ok(::ferroui_ios::ios_platform_menu::Presentation::Closed),
+            1 => Ok(::ferroui_ios::ios_platform_menu::Presentation::Awaiting),
+            2 => Ok(::ferroui_ios::ios_platform_menu::Presentation::ContextMenu),
+            3 => Ok(::ferroui_ios::ios_platform_menu::Presentation::EditMenu),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_ios::ios_platform_menu::Presentation`.
+    pub fn presentation_to(value: ::ferroui_ios::ios_platform_menu::Presentation) -> i32 {
+        match value {
+            ::ferroui_ios::ios_platform_menu::Presentation::Closed => 0,
+            ::ferroui_ios::ios_platform_menu::Presentation::Awaiting => 1,
+            ::ferroui_ios::ios_platform_menu::Presentation::ContextMenu => 2,
+            ::ferroui_ios::ios_platform_menu::Presentation::EditMenu => 3,
+        }
+    }
+
+    /// The member of `ferroui_ios::ios_platform_menu::ShowAction` with the value `value`.
+    pub fn show_action_from(value: i32) -> Outcome<::ferroui_ios::ios_platform_menu::ShowAction> {
+        match value {
+            0 => Ok(::ferroui_ios::ios_platform_menu::ShowAction::Captured),
+            1 => Ok(::ferroui_ios::ios_platform_menu::ShowAction::Replaced),
+            2 => Ok(::ferroui_ios::ios_platform_menu::ShowAction::Await),
+            3 => Ok(::ferroui_ios::ios_platform_menu::ShowAction::PresentEditMenu),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_ios::ios_platform_menu::ShowAction`.
+    pub fn show_action_to(value: ::ferroui_ios::ios_platform_menu::ShowAction) -> i32 {
+        match value {
+            ::ferroui_ios::ios_platform_menu::ShowAction::Captured => 0,
+            ::ferroui_ios::ios_platform_menu::ShowAction::Replaced => 1,
+            ::ferroui_ios::ios_platform_menu::ShowAction::Await => 2,
+            ::ferroui_ios::ios_platform_menu::ShowAction::PresentEditMenu => 3,
+        }
+    }
+
     /// The member of `ferroui_ios::ios_pointer_interaction::PointerKind` with the value `value`.
     pub fn pointer_kind_from(value: i32) -> Outcome<::ferroui_ios::ios_pointer_interaction::PointerKind> {
         match value {
@@ -1071,6 +1113,68 @@ pub unsafe extern "C" fn ferro_ios_feedback_to_haptic(feedback: FerroHandle, out
         let feedback = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls::FeedbackAction>(feedback)?;
         let result = ::ferroui_ios::ios_platform_feedback::feedback_to_haptic(feedback);
         out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_ios::ios_platform_feedback::Haptic>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_menu::key_input` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_key_input(key: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_ios::ios_platform_menu::key_input(::ferroui_capi_base::enums::key_from(key)?);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_ios::ios_platform_menu::KeyInput>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_menu::menu_title` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_menu_title(header: *const c_char, header_length: i64, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        shim::ui()?;
+        let header = unsafe { shim::text(header, header_length) }?;
+        let result = ::ferroui_ios::ios_platform_menu::menu_title(header);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_menu::action_identifier` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_action_identifier(id: u32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        shim::ui()?;
+        let result = ::ferroui_ios::ios_platform_menu::action_identifier(id);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_menu::item_of_action_identifier` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_item_of_action_identifier(identifier: *const c_char, identifier_length: i64, out: *mut u32, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        shim::ui()?;
+        let identifier = unsafe { shim::text(identifier, identifier_length) }?;
+        let result = ::ferroui_ios::ios_platform_menu::item_of_action_identifier(identifier);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_menu::ADOPTION_GRACE` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_adoption_grace(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_ios::ios_platform_menu::ADOPTION_GRACE;
+        out.set(shim::microseconds(result));
         Ok(())
     })
 }
@@ -2225,6 +2329,149 @@ pub unsafe extern "C" fn ferro_insets_manager_display_edge_to_edge_changed(this:
         ::ferroui_capi_base::opaque::with::<::ferroui_ios::insets_manager::InsetsManager, _>(this, |receiver| {
             let result = ::ferroui_ios::insets_manager::InsetsManager::display_edge_to_edge_changed(receiver, std::rc::Rc::new(handler));
             out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_menu::MenuState::presentation` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_menu_state_presentation(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ios_platform_menu::MenuState, _>(this, |receiver| {
+            let result = ::ferroui_ios::ios_platform_menu::MenuState::presentation(receiver);
+            out.set(crate::ios::enums::presentation_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_menu::MenuState::is_open` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_menu_state_is_open(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ios_platform_menu::MenuState, _>(this, |receiver| {
+            let result = ::ferroui_ios::ios_platform_menu::MenuState::is_open(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_menu::MenuState::generation` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_menu_state_generation(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ios_platform_menu::MenuState, _>(this, |receiver| {
+            let result = ::ferroui_ios::ios_platform_menu::MenuState::generation(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_menu::MenuState::request` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_menu_state_request(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ios_platform_menu::MenuState, _>(this, |receiver| {
+            let result = ::ferroui_ios::ios_platform_menu::MenuState::request(receiver);
+            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::platform::PlatformMenuRequest>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_menu::MenuState::capture` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_menu_state_capture(this: FerroHandle, ask: Option<unsafe extern "C" fn(*mut std::ffi::c_void)>, ask_data: *mut std::ffi::c_void, ask_release: shim::FerroReleaseFn) -> FerroStatus {
+    shim::run(|| {
+        let ask = unsafe { shim::callback(ask, ask_data, ask_release) }?;
+        let ask = move || {
+            let function = ask.function();
+            unsafe { function(ask.user_data()) }
+        };
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ios_platform_menu::MenuState, _>(this, |receiver| {
+            ::ferroui_ios::ios_platform_menu::MenuState::capture(receiver, ask);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_menu::MenuState::show` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_menu_state_show(this: FerroHandle, request: FerroHandle, has_interaction: bool, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let request = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::platform::PlatformMenuRequest>(request)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ios_platform_menu::MenuState, _>(this, |receiver| {
+            let result = ::ferroui_ios::ios_platform_menu::MenuState::show(receiver, request, has_interaction);
+            out.set(crate::ios::enums::show_action_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_menu::MenuState::abandon` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_menu_state_abandon(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ios_platform_menu::MenuState, _>(this, |receiver| {
+            ::ferroui_ios::ios_platform_menu::MenuState::abandon(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_menu::MenuState::adopt` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_menu_state_adopt(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ios_platform_menu::MenuState, _>(this, |receiver| {
+            let result = ::ferroui_ios::ios_platform_menu::MenuState::adopt(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_menu::MenuState::await_elapsed` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_menu_state_await_elapsed(this: FerroHandle, generation: u64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ios_platform_menu::MenuState, _>(this, |receiver| {
+            let result = ::ferroui_ios::ios_platform_menu::MenuState::await_elapsed(receiver, generation);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_menu::MenuState::hide` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_menu_state_hide(this: FerroHandle, out: *mut i32, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ios_platform_menu::MenuState, _>(this, |receiver| {
+            let result = ::ferroui_ios::ios_platform_menu::MenuState::hide(receiver);
+            match result { Some(result) => { present.set(true); out.set(crate::ios::enums::presentation_to(result)); } None => present.set(false), }
             Ok(())
         })?;
         Ok(())

@@ -225,6 +225,81 @@
       "reason": "#1906: regenerated mechanical view builder accessors for BitmapImage properties; zero change to reactive runtime semantics."
     },
     {
+      "unit": "src/FerroUI",
+      "files": [
+        "src/FerroUI/Cargo.toml"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad"
+      ],
+      "reason": "#1858: Cargo feature forwarding for opt-in `platform-menu` feature; no runtime code change."
+    },
+    {
+      "unit": "src/FerroUI.Desktop",
+      "files": [
+        "src/FerroUI.Desktop/Cargo.toml"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIDesktop.Root.desktop_macos_renderer_branches_mutually_exclusive"
+      ],
+      "reason": "#1858: Cargo feature forwarding for opt-in `platform-menu` feature; no runtime code change."
+    },
+    {
+      "unit": "src/FerroUI.View",
+      "files": [
+        "src/FerroUI.View/Cargo.toml",
+        "src/FerroUI.View/generated/builders.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIView.AsyncDataStaleImmunity.use_future_stale_completion_immune_and_empty_ready_distinct"
+      ],
+      "reason": "#1857/#1858: Cargo feature forwarding for `platform-menu` and generated declarative builder accessor for PlatformMenu.UseSystemMenu; no handwritten logic."
+    },
+    {
+      "unit": "src/FerroUI.CApi",
+      "files": [
+        "src/FerroUI.CApi/Cargo.toml",
+        "src/FerroUI.CApi/api_ids.rs"
+      ],
+      "laws": [
+        "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection"
+      ],
+      "reason": "#1857/#1858: Cargo feature forwarding for `platform-menu` and generated C ABI ID table entries for PlatformMenu; no handwritten logic."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Base",
+      "files": [
+        "src/FerroUI.CApi.Base/generated.rs",
+        "src/FerroUI.CApi.Base/include/ferroui_base.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
+      ],
+      "reason": "#1857: generated C ABI base bindings for IPlatformMenuImpl, PlatformMenuKind, and PlatformMenuToggleType; no handwritten logic."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Controls",
+      "files": [
+        "src/FerroUI.CApi.Controls/generated.rs",
+        "src/FerroUI.CApi.Controls/include/ferroui_controls.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"
+      ],
+      "reason": "#1857: generated C ABI controls bindings for PlatformMenu; no handwritten logic."
+    },
+    {
+      "unit": "src/FerroUI.CApi.Platform",
+      "files": [
+        "src/FerroUI.CApi.Platform/generated/ios.rs",
+        "src/FerroUI.CApi.Platform/include/ferroui_ios.h"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_android_contract"
+      ],
+      "reason": "#1859: generated C ABI platform bindings for iOS MenuState and platform menu helpers; no handwritten logic."
+    },
+    {
       "unit": "components/FerroBoard/src/FerroBoard.Controls",
       "files": [
         "components/FerroBoard/src/FerroBoard.Controls/input/text_box_input_target.rs"

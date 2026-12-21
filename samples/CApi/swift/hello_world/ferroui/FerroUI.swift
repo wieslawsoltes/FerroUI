@@ -324,8 +324,8 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = -7213890681309250644
-let ferroSelectionFingerprintOfBindings: Int64 = 838153907321346096
+let ferroApiFingerprintOfBindings: Int64 = -4511169567853926625
+let ferroSelectionFingerprintOfBindings: Int64 = 179633804311959859
 
 typealias CompletionDataFunction = @convention(c) (UnsafeMutableRawPointer?, Int64, Int32) -> Int64
 

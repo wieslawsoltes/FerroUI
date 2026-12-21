@@ -188,7 +188,9 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformFilesPart04.platform_i_bitmap_decoder_stride_and_size_dispatch" "coreFramework" "src/FerroUI.Base/platform/i_bitmap_decoder.rs" "L35-L106" "DecodedImage row stride covers all w*bpp bits with minimal byte rounding and BitmapDecoder variants are distinct.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformFilesPart04.platform_i_text_menu_impl_commands_bitflags_disjoint" "coreFramework" "src/FerroUI.Base/platform/i_text_menu_impl.rs" "L30-L71" "i_text_menu_impl.rs: TextMenuCommands 7 bitflags are pairwise disjoint and TextMenuKind discriminants [0, 1] are distinct.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformAutofillPasskeys.autofill_ids_injective" "coreFramework" "src/FerroUI.Base/platform/i_autofill_impl.rs" "L13-L21" "AutofillFieldId and AutofillSessionId wrap u64 handles injectively.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformAutofillPasskeys.default_credential_impl_fails_closed" "coreFramework" "src/FerroUI.Base/platform/i_credential_impl.rs" "L207-L260" "Default ICredentialImpl reports unsupported and fails closed with NotSupported."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformAutofillPasskeys.default_credential_impl_fails_closed" "coreFramework" "src/FerroUI.Base/platform/i_credential_impl.rs" "L207-L260" "Default ICredentialImpl reports unsupported and fails closed with NotSupported.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformMenus.menu_kind_and_toggle_codes_roundtrip" "coreFramework" "src/FerroUI.Base/platform/i_platform_menu_impl.rs" "L12-L34" "PlatformMenuKind and PlatformMenuToggleType discriminants 0..2 roundtrip cleanly.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformMenus.default_menu_show_fails_closed" "coreFramework" "src/FerroUI.Base/platform/i_platform_menu_impl.rs" "L140-L147" "Default IPlatformMenuImpl::show fails closed (false) so controls fall back to drawn flyouts."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06

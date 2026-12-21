@@ -309,7 +309,9 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIControls.DataTransferManager.data_transfer_deferral_balanced" "controlsAndThemes" "src/FerroUI.Controls/data_transfer_manager.rs" "L1-L45" "DataTransferManager deferral acquire/complete preserves balance and dispatches iff pending hits zero.",
   LawEntry.mk "FerroLean.Src.FerroUIControls.RootFilesPart08.text_menu_use_system_menu_slot_and_owner_lifecycle" "controlsAndThemes" "src/FerroUI.Controls/text_menu.rs" "L31-L70" "text_menu.rs: TextMenu.UseSystemMenu slot obeys local-override/clear laws and menu close is fail-closed.",
   LawEntry.mk "FerroLean.Src.FerroUIControls.AutofillCredentials.autofill_requires_enabled_and_service" "controlsAndThemes" "src/FerroUI.Controls/autofill.rs" "L32-L60" "Autofill activates only when enabled and backed by a platform IAutofillImpl service.",
-  LawEntry.mk "FerroLean.Src.FerroUIControls.AutofillCredentials.credential_manager_fails_closed_without_impl" "controlsAndThemes" "src/FerroUI.Controls/credential_manager.rs" "L22-L55" "CredentialManager::is_supported fails closed without a supported platform ICredentialImpl."
+  LawEntry.mk "FerroLean.Src.FerroUIControls.AutofillCredentials.credential_manager_fails_closed_without_impl" "controlsAndThemes" "src/FerroUI.Controls/credential_manager.rs" "L22-L55" "CredentialManager::is_supported fails closed without a supported platform ICredentialImpl.",
+  LawEntry.mk "FerroLean.Src.FerroUIControls.PlatformMenu.context_request_anchor_precedence" "controlsAndThemes" "src/FerroUI.Controls/menu_request.rs" "L28-L34" "context_request_anchor selects pointer position over placement rect over fallback.",
+  LawEntry.mk "FerroLean.Src.FerroUIControls.PlatformMenu.platform_menu_open_dismiss_lifecycle" "controlsAndThemes" "src/FerroUI.Controls/platform_menu.rs" "L36-L54" "PlatformMenu open/dismiss lifecycle supersedes active menus cleanly and makes repeat dismiss idempotent."
 ]
 
 end FerroLean.Registry.ControlsAndThemesPart08

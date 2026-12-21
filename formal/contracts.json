@@ -6446,7 +6446,7 @@
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_icons_color_premul8_bounds",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/model/ribbon_icons.rs",
       "law": "FerroLean.Components.FerroRibbon.FerroRibbonCore.ModelFiles.model_ribbon_icons_color_premul8_bounds",
-      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\";"
+      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\ue790\";"
     },
     {
       "id": "components.ferro_ribbon_ferro_ribbon_core.model_ribbon_item_containers_ribbon_button_group_model_type_contract",
@@ -13157,7 +13157,7 @@
       "id": "src.ferro_ui_controls.flyouts_menu_flyout_property_slot_precedence",
       "file": "src/FerroUI.Controls/flyouts/menu_flyout.rs",
       "law": "FerroLean.Src.FerroUIControls.FlyoutsFiles.flyouts_menu_flyout_property_slot_precedence",
-      "pattern": "FerroObjectImplExt,\\ FerroProperty,\\ FerroPropertyChangedEventArgs,\\ Nullable,\\ Ref,\\ StyledElement,\\ StyledProperty"
+      "pattern": "FerroObjectImplExt,\\ FerroProperty,\\ FerroPropertyChangedEventArgs,\\ Nullable,\\ Rect,\\ Ref,\\ StyledElement,\\ StyledProperty"
     },
     {
       "id": "src.ferro_ui_controls.flyouts_menu_flyout_presenter_property_slot_precedence",
@@ -20772,7 +20772,7 @@
       "id": "src.ferro_ui_base.markup_types_enums_color_premul8_bounds",
       "file": "src/FerroUI.Base/markup_types/enums.rs",
       "law": "FerroLean.Src.FerroUIBase.MarkupTypesFiles.markup_types_enums_color_premul8_bounds",
-      "pattern": "Default,\\ Return,\\ Done,\\ Go,\\ Send,\\ Search,\\ Next,\\ Previous,"
+      "pattern": "Normal,\\ Alpha,\\ Digits,\\ Pin,\\ Number,\\ Email,\\ Url,\\ Name,\\ Password,\\ Social,\\ Search,"
     },
     {
       "id": "src.ferro_ui_base.markup_types_mod_module_exports_contract",
@@ -62419,6 +62419,108 @@
       "file": "src/FerroUI.View/Cargo.toml",
       "pattern": "text-menu = \\[\"ferroui-desktop\\?/text-menu\"\\]",
       "law": "FerroLean.Src.FerroUIView.RootPart01.view_async_stale_generation_ignored"
+    },
+    {
+      "id": "menus.ios.platform_menu",
+      "file": "src/iOS/FerroUI.iOS/ios_platform_menu.rs",
+      "pattern": "pub const ADOPTION_GRACE: Duration = Duration::from_millis\\(750\\);",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.PlatformMenu.ios_menu_adoption_grace_bounded"
+    },
+    {
+      "id": "menus.osx.presenter_h",
+      "file": "native/FerroUI.Native/src/OSX/FrnMenuPresenter.h",
+      "pattern": "void FrnPopUpMenu\\(",
+      "law": "FerroLean.Native.FerroUINative.OSXMenus.osx_menu_presenter_anchor_classification"
+    },
+    {
+      "id": "menus.osx.presenter_mm",
+      "file": "native/FerroUI.Native/src/OSX/FrnMenuPresenter.mm",
+      "pattern": "void FrnPopUpMenu\\(",
+      "law": "FerroLean.Native.FerroUINative.OSXMenus.osx_menu_presenter_anchor_classification"
+    },
+    {
+      "id": "menus.osx.platform_menu_h",
+      "file": "native/FerroUI.Native/src/OSX/FrnPlatformMenu.h",
+      "pattern": "@interface FrnPlatformMenu",
+      "law": "FerroLean.Native.FerroUINative.OSXMenus.osx_native_menu_slot_begin_and_hide"
+    },
+    {
+      "id": "menus.osx.platform_menu_mm",
+      "file": "native/FerroUI.Native/src/OSX/FrnPlatformMenu.mm",
+      "pattern": "@implementation FrnPlatformMenu",
+      "law": "FerroLean.Native.FerroUINative.OSXMenus.osx_native_menu_slot_begin_and_hide"
+    },
+    {
+      "id": "menus.osx.text_menu_h",
+      "file": "native/FerroUI.Native/src/OSX/FrnTextMenu.h",
+      "pattern": "@interface FrnTextMenu",
+      "law": "FerroLean.Native.FerroUINative.OSXMenus.osx_native_menu_slot_begin_and_hide"
+    },
+    {
+      "id": "menus.osx.text_menu_mm",
+      "file": "native/FerroUI.Native/src/OSX/FrnTextMenu.mm",
+      "pattern": "@implementation FrnTextMenu",
+      "law": "FerroLean.Native.FerroUINative.OSXMenus.osx_native_menu_slot_begin_and_hide"
+    },
+    {
+      "id": "menus.android.platform_menu",
+      "file": "src/Android/FerroUI.Android/platform/android_platform_menu.rs",
+      "pattern": "pub\\(crate\\) const FLAG_ENABLED: i32 = 1;",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformMenus.android_menu_flags_and_results_disjoint"
+    },
+    {
+      "id": "menus.android.ferro_menu_java",
+      "file": "src/Android/FerroUI.Android/java/org/ferroui/android/FerroMenu.java",
+      "pattern": "final class FerroMenu",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformMenus.android_menu_flags_and_results_disjoint"
+    },
+    {
+      "id": "menus.base.kind_and_toggle",
+      "file": "src/FerroUI.Base/platform/i_platform_menu_impl.rs",
+      "pattern": "pub enum PlatformMenuKind",
+      "law": "FerroLean.Src.FerroUIBase.PlatformMenus.menu_kind_and_toggle_codes_roundtrip"
+    },
+    {
+      "id": "menus.base.default_show",
+      "file": "src/FerroUI.Base/platform/i_platform_menu_impl.rs",
+      "pattern": "pub trait IPlatformMenuImpl",
+      "law": "FerroLean.Src.FerroUIBase.PlatformMenus.default_menu_show_fails_closed"
+    },
+    {
+      "id": "menus.controls.menu_request_anchor",
+      "file": "src/FerroUI.Controls/menu_request.rs",
+      "pattern": "pub\\(crate\\) fn context_request_anchor\\(",
+      "law": "FerroLean.Src.FerroUIControls.PlatformMenu.context_request_anchor_precedence"
+    },
+    {
+      "id": "menus.controls.platform_menu",
+      "file": "src/FerroUI.Controls/platform_menu.rs",
+      "pattern": "pub struct PlatformMenu;",
+      "law": "FerroLean.Src.FerroUIControls.PlatformMenu.platform_menu_open_dismiss_lifecycle"
+    },
+    {
+      "id": "menus.native.mac_os_platform_menu",
+      "file": "src/FerroUI.Native/mac_os_platform_menu.rs",
+      "pattern": "pub\\(crate\\) const ROOT: i32 = -1;",
+      "law": "FerroLean.Src.FerroUINative.MacOsMenus.mac_menu_root_distinct_from_items"
+    },
+    {
+      "id": "menus.native.mac_os_text_menu",
+      "file": "src/FerroUI.Native/mac_os_text_menu.rs",
+      "pattern": "pub\\(crate\\) fn native_commands\\(",
+      "law": "FerroLean.Src.FerroUINative.MacOsMenus.mac_text_menu_command_bits_distinct"
+    },
+    {
+      "id": "src.ferro_ui_controls.flyouts_menu_flyout_property_slot_precedence",
+      "file": "src/FerroUI.Controls/flyouts/menu_flyout.rs",
+      "law": "FerroLean.Src.FerroUIControls.FlyoutsFiles.flyouts_menu_flyout_property_slot_precedence",
+      "pattern": "FerroObjectImplExt,\\ FerroProperty,\\ FerroPropertyChangedEventArgs,\\ Nullable,\\ Ref,\\ StyledElement,\\ StyledProperty"
+    },
+    {
+      "id": "src.ferro_ui_base.markup_types_enums_color_premul8_bounds",
+      "file": "src/FerroUI.Base/markup_types/enums.rs",
+      "law": "FerroLean.Src.FerroUIBase.MarkupTypesFiles.markup_types_enums_color_premul8_bounds",
+      "pattern": "Default,\\ Return,\\ Done,\\ Go,\\ Send,\\ Search,\\ Next,\\ Previous,"
     },
     {
       "id": "autofill.ios.rs",

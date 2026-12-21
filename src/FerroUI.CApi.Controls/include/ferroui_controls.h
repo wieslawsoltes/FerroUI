@@ -20193,6 +20193,18 @@ FerroStatus ferro_text_menu_update_anchor_for(FerroHandle control, FerroBaseRect
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_menu_hide_for(FerroHandle control);
 
+// Calls `ferroui_controls::PlatformMenu::enable`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_menu_enable(void);
+
+// Calls `ferroui_controls::PlatformMenu::get_use_system_menu`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_menu_get_use_system_menu(FerroHandle element, bool* out);
+
+// Calls `ferroui_controls::PlatformMenu::set_use_system_menu`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_platform_menu_set_use_system_menu(FerroHandle element, bool value);
+
 // Calls `ferroui_controls::MaskedTextBox::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_masked_text_box_new(FerroHandle* out);
