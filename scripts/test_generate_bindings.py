@@ -611,6 +611,17 @@ class ZigTests(unittest.TestCase):
     def test_the_generated_files_are_up_to_date(self):
         up_to_date(self, ZIG)
 
+    def test_full_abi_surface_and_lazy_caches(self):
+        for fn in self.model["abi"]["functions"]:
+            self.assertIn(f'"{fn["name"]}"', self.text, f"missing C ABI function {fn['name']} in ferroui.zig")
+        self.assertIn("pub const abi = struct {", self.text)
+        self.assertIn("pub const constants = struct {", self.text)
+        self.assertIn("pub const FERRO_ABI_VERSION: i64 = 1;", self.text)
+        self.assertIn("pub const SignalTable = struct {", self.text)
+        self.assertIn("pub const BatchScope = struct {", self.text)
+        self.assertIn("pub const FrameEncoder = struct {", self.text)
+        self.assertIn("requireSymbolCached(", self.text)
+
 
 class CSharpTests(unittest.TestCase):
     """What can be checked without a .NET SDK; the job of capi.yml compiles and runs it."""
