@@ -605,6 +605,9 @@ pub(crate) struct Edge {
     /// The reference looks at every property on this edge (a rule with several setters turns, or the rules change): a
     /// value that a look changes (a current value, an explicit coercion) may change too.
     pub looks_at_all: bool,
+    /// For each place in `changes`, the presence bits of the properties from there on that had a value before: what an
+    /// element that has told the changes before that place still reads from its old state. Made the first time asked.
+    untold_old: std::cell::OnceCell<Box<[u64]>>,
 }
 
 fn change(
@@ -644,6 +647,23 @@ fn givers(state: Option<&StyleState>, id: u32) -> Vec<(*const Rule, u32)> {
 }
 
 impl Edge {
+    pub fn new(changes: Box<[Change]>, all_from: usize, looks_at_all: bool) -> Edge {
+        Edge { changes, all_from, looks_at_all, untold_old: std::cell::OnceCell::new() }
+    }
+
+    /// The presence bits of the properties that change at `told` and after and had a value before.
+    pub fn untold_old(&self, told: usize) -> u64 {
+        let bits = self.untold_old.get_or_init(|| {
+            let mut bits = vec![0u64; self.changes.len() + 1];
+            for (at, change) in self.changes.iter().enumerate().rev() {
+                let own = if change.old.is_some() { crate::property_store::bloom_bit(change.property.id()) } else { 0 };
+                bits[at] = bits[at + 1] | own;
+            }
+            bits.into()
+        });
+        bits.get(told).copied().unwrap_or(0)
+    }
+
     /// All that differs, as one evaluation of every property tells it: the winners, the strongest rule first, and then
     /// the properties without a value any more, by number downwards.
     fn full(from: Option<&StyleState>, to: Option<&StyleState>, class: &'static TypeInfo) -> Edge {
@@ -658,7 +678,7 @@ impl Edge {
             change.place = giver.unwrap_or(Place::Lost(u32::MAX - property.id()));
             Some(change)
         };
-        Edge { changes: order.into_iter().filter_map(of).collect(), all_from: 0, looks_at_all: true }
+        Edge::new(order.into_iter().filter_map(of).collect(), 0, true)
     }
 
     fn of(
@@ -739,18 +759,19 @@ impl Edge {
             }
             break;
         }
-        Edge { all_from: all_from.unwrap_or(changes.len()), looks_at_all: all_from.is_some(), changes: changes.into() }
+        let count = changes.len();
+        Edge::new(changes.into(), all_from.unwrap_or(count), all_from.is_some())
     }
 
     pub fn nothing() -> Edge {
-        Edge { changes: Box::default(), all_from: 0, looks_at_all: false }
+        Edge::new(Box::default(), 0, false)
     }
 
     /// The values of a state, all of them untold.
     pub fn untold(to: &StyleState) -> Edge {
         let class = to.set().class;
         let of = |winner: &Winner| change(winner.property, class, None, Some(winner.clone()), false);
-        Edge { changes: to.winners.iter().map(of).collect(), all_from: 0, looks_at_all: true }
+        Edge::new(to.winners.iter().map(of).collect(), 0, true)
     }
 
     /// The edge between two states. `turned`: the classes changed, the rules are the same.
@@ -758,7 +779,7 @@ impl Edge {
         let (keeper, other) = match (from, to) {
             (Some(from), to) => (from, to.map_or(0, |to| to.serial)),
             (None, Some(to)) => (to, 0),
-            (None, None) => return Rc::new(Edge { changes: Box::default(), all_from: 0, looks_at_all: false }),
+            (None, None) => return Rc::new(Edge::new(Box::default(), 0, false)),
         };
         // To the keeper itself is from nothing.
         let other = if from.is_none() { keeper.serial } else { other };

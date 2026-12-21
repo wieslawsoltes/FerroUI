@@ -278,9 +278,7 @@ impl ValueStore {
     #[inline(never)]
     fn untold_presence(&self) -> u64 {
         let Some(going) = self.going() else { return 0 };
-        let edge = going.edge();
-        let untold = edge.changes.get(going.told.get()..).unwrap_or_default();
-        untold.iter().filter(|change| change.old.is_some()).fold(0, |bits, change| bits | bloom_bit(change.property.id()))
+        going.edge().untold_old(going.told.get())
     }
 
     /// Calls `read` with the value a style gives the property without an effective value. `read` runs no code that
@@ -451,7 +449,7 @@ impl ValueStore {
         });
         self.rename_extra(set.as_ref());
         let parent = self.parent_classes();
-        let state = set.map(|set| engine::state(&set, owner, parent.as_ref(), self.open_rules()));
+        let state = set.map(|set| engine::state(&set, owner, parent.as_ref(), self.open_rules(&set)));
         // The animations of a style are told whether it is on at the first look, before its values.
         self.tell_animations(state.as_deref());
         if (is_pending || is_renewed) && !self.flag(FLAG_STYLE_GOING) {
@@ -461,8 +459,11 @@ impl ValueStore {
     }
 
     /// What the activators of the element say, a bit for each open rule of its set.
-    fn open_rules(&self) -> SmallVec<[u64; 1]> {
+    fn open_rules(&self, set: &StyleSet) -> SmallVec<[u64; 1]> {
         let mut bits = SmallVec::new();
+        if set.open.is_empty() {
+            return bits;
+        }
         let Some(rare) = self.rare.get() else { return bits };
         let activators: SmallVec<[Rc<dyn IStyleActivator>; 4]> = {
             let extra = rare.style_extra.borrow();
@@ -717,7 +718,7 @@ impl ValueStore {
             self.set_flag(FLAG_REEVALUATION_PENDING, true);
             return;
         }
-        let next = engine::state(&state.set_rc(), owner, self.parent_classes().as_ref(), self.open_rules());
+        let next = engine::state(&state.set_rc(), owner, self.parent_classes().as_ref(), self.open_rules(state.set()));
         if self.flag(FLAG_STYLE_GOING) {
             self.go_on_the_way(owner, Some(next), true, only);
         } else if next != state {
@@ -729,6 +730,10 @@ impl ValueStore {
 
     /// Tells the animations of the rules whether their rules are on in `state`, where that is not what they were told.
     fn tell_animations(&self, state: Option<&StyleState>) {
+        // A set without animated rules leaves none at the element: those of the set before ended with it.
+        if !state.is_some_and(|state| state.set().animated) {
+            return;
+        }
         let Some(rare) = self.rare.get() else { return };
         let told: SmallVec<[(crate::reactive::LightweightSubject<bool>, bool); 2]> = {
             let extra = rare.style_extra.borrow();
@@ -803,11 +808,12 @@ impl ValueStore {
         self.rare.set_state(to);
         self.bump_frame_generation();
         self.advance_value_generation();
-        self.rebuild_bloom_mask();
 
         if edge.changes.is_empty() {
+            self.rebuild_bloom_mask();
             return;
         }
+        // The presence bits are made once the element is going: they take in what it has not told yet.
         let going = Going::new(self, edge.clone(), from, turned);
         let _end = self.begin_going(&going);
         let state = self.rare.state();
@@ -895,7 +901,7 @@ impl ValueStore {
         order.sort_by_key(|index| keys[*index]);
         let mut changes: Vec<engine::Change> = edge.changes[..edge.all_from].to_vec();
         changes.extend(order.into_iter().map(|index| rest[index].clone()));
-        Some(Edge { changes: changes.into(), all_from: edge.all_from, looks_at_all: edge.looks_at_all })
+        Some(Edge::new(changes.into(), edge.all_from, edge.looks_at_all))
     }
 
     /// Whether a frame of the element has a property that changes: what it gives has its place among the rules.

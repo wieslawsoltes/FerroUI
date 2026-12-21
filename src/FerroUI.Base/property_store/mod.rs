@@ -29,6 +29,7 @@ pub(crate) use local_value_binding_observer::{DirectBindingObserver, DirectBoxed
 pub(crate) use setter_binding_entry::SetterBindingEntry;
 pub(crate) use value_entry::entry_ptr_eq;
 pub use value_entry::IValueEntry;
+pub(crate) use compact_store::bloom_bit;
 #[cfg(feature = "language-binding")]
 pub(crate) use compact_store::word_meta;
 pub use value_store::StoreLayout;
