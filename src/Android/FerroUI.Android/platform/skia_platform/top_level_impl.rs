@@ -30,7 +30,14 @@ use crate::platform::android_platform_dialog::{AndroidPlatformDialog, ViewAlertH
 use ferroui_controls::platform::IPlatformDialogImpl;
 use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
 use crate::platform::android_platform_menu::{AndroidPlatformMenu, ViewMenuHost};
-use crate::platform::android_text_menu::{AndroidTextMenu, ViewTextMenu};
+#[cfg(feature = "share")]
+use crate::platform::android_share::{ActivityShareHost, AndroidShare};
+#[cfg(feature = "system-pickers")]
+use crate::platform::android_platform_pickers::{AndroidPlatformPickers, ViewPickerHost};
+#[cfg(feature = "system-pickers")]
+use ferroui_base::platform::IPlatformPickerImpl;
+use crate::platform::android_text_magnifier::{AndroidTextMagnifier, ViewMagnifier};
+use crate::platform::android_text_menu::{begin_process_text, AndroidTextMenu, ViewTextMenu};
 use crate::platform::clipboard_impl::ClipboardImpl;
 use crate::platform::storage::android_storage_provider::AndroidStorageProvider;
 use ferroui_base::input::platform::{Clipboard, IClipboard};
@@ -43,9 +50,8 @@ use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::{IInputDevice, IInputRoot, NavigationDirection};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
-    ITextMenuImpl,
-    ICursorImpl, IOptionalFeatureProvider, IPlatformMenuImpl, IPlatformSettings, ISystemNavigationManagerImpl,
-    PlatformThemeVariant,
+    ITextMagnifierImpl, ITextMenuImpl,
+    ICursorImpl, IOptionalFeatureProvider, IPlatformMenuImpl, ISystemNavigationManagerImpl, PlatformThemeVariant,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::Compositor;
@@ -156,6 +162,8 @@ pub struct TopLevelImpl {
     feedback: Rc<AndroidPlatformFeedback>,
     /// The floating text toolbar of the system (#1793).
     text_menu: Rc<AndroidTextMenu>,
+    /// The magnifier of the system over dragged text handles, from API 28 (#1794).
+    text_magnifier: Option<Rc<AndroidTextMagnifier>>,
     clipboard: Rc<Clipboard>,
     storage_provider: Option<Rc<dyn IStorageProvider>>,
     launcher: Option<Rc<AndroidLauncher>>,
@@ -170,7 +178,13 @@ pub struct TopLevelImpl {
     #[cfg(feature = "alerts")]
     platform_dialog: std::cell::OnceCell<Rc<AndroidPlatformDialog>>,
     /// The menus of the platform, created on first use (#1860).
-    platform_menu: OnceCell<Rc<AndroidPlatformMenu>>,
+    platform_menu: std::cell::OnceCell<Rc<AndroidPlatformMenu>>,
+    /// The Sharesheet of the platform, created on first use (#1847); the `share` feature.
+    #[cfg(feature = "share")]
+    share: std::cell::OnceCell<Rc<AndroidShare>>,
+    /// The pickers of the platform, created on first use (#1853); the `system-pickers` feature.
+    #[cfg(feature = "system-pickers")]
+    pickers: std::cell::OnceCell<Rc<AndroidPlatformPickers>>,
     screens: Rc<AndroidScreens>,
     view: RefCell<Option<Rc<InvalidationAwareSurfaceView>>>,
     transparency_level: Cell<WindowTransparencyLevel>,
@@ -197,6 +211,12 @@ impl TopLevelImpl {
         &self.text_menu
     }
 
+    /// A text action of another application starts from the toolbar (#1808): the request code to
+    /// start it for a result with, or `0` to start it read-only.
+    pub(crate) fn begin_process_text(&self) -> i32 {
+        begin_process_text(&self.text_menu, &self.context)
+    }
+
     /// Creates the top-level of the Java view `ferro_view` in `context`,
     /// with its surface view.
     pub(crate) fn new(ferro_view: &JavaObject, context: &JavaObject, place_on_top: bool) -> Rc<TopLevelImpl> {
@@ -215,8 +235,11 @@ impl TopLevelImpl {
             AndroidInputMethod::new(host, sdk_int())
         };
 
-        let feedback = Rc::new(AndroidPlatformFeedback::new(Box::new(ViewFeedback::new(ferro_view.clone()))));
+        let feedback =
+            Rc::new(AndroidPlatformFeedback::new(Box::new(ViewFeedback::new(ferro_view.clone())), sdk_int()));
         let text_menu = Rc::new(AndroidTextMenu::new(Box::new(ViewTextMenu::new(ferro_view.clone()))));
+        let text_magnifier = AndroidTextMagnifier::is_supported(sdk_int())
+            .then(|| Rc::new(AndroidTextMagnifier::new(Box::new(ViewMagnifier::new(ferro_view.clone())))));
         let clipboard = Clipboard::new(ClipboardImpl::new(context));
         let storage_provider: Option<Rc<dyn IStorageProvider>> =
             is_activity.then(|| AndroidStorageProvider::new(context.clone()) as Rc<dyn IStorageProvider>);
@@ -265,6 +288,7 @@ impl TopLevelImpl {
                 native_control_host,
                 feedback,
                 text_menu,
+                text_magnifier,
                 clipboard,
                 storage_provider,
                 launcher,
@@ -274,7 +298,11 @@ impl TopLevelImpl {
                 frame_theme_variant: Rc::new(Cell::new(None)),
                 #[cfg(feature = "alerts")]
                 platform_dialog: std::cell::OnceCell::new(),
-                platform_menu: OnceCell::new(),
+                platform_menu: std::cell::OnceCell::new(),
+                #[cfg(feature = "share")]
+                share: std::cell::OnceCell::new(),
+                #[cfg(feature = "system-pickers")]
+                pickers: std::cell::OnceCell::new(),
                 screens: AndroidScreens::new(context),
                 handle: Rc::new(AndroidViewControlHandle::new(view.view().clone())),
                 view: RefCell::new(Some(view)),
@@ -592,6 +620,10 @@ impl IDisposable for TopLevelImpl {
         self.pointer_helper.dispose();
         // The keyboard helper ignores the key events that still arrive after the top level is gone.
         self.keyboard_helper.dispose();
+        #[cfg(feature = "system-pickers")]
+        if let Some(pickers) = self.pickers.get() {
+            pickers.dismiss();
+        }
         let view = self.view.borrow_mut().take();
         if let Some(view) = view {
             view.dispose();
@@ -636,6 +668,11 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(text_menu));
         }
 
+        if feature_type == TypeId::of::<dyn ITextMagnifierImpl>() {
+            let text_magnifier: Rc<dyn ITextMagnifierImpl> = self.text_magnifier.clone()?;
+            return Some(Rc::new(text_magnifier));
+        }
+
         if feature_type == TypeId::of::<dyn IPlatformFeedback>() {
             let feedback: Rc<dyn IPlatformFeedback> = self.feedback.clone();
             return Some(Rc::new(feedback));
@@ -671,6 +708,26 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(menu));
         }
 
+        // The Sharesheet with the `share` feature only: this arm names the share, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "share")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
+            let share: Rc<dyn ferroui_base::platform::IShareImpl> = self
+                .share
+                .get_or_init(|| AndroidShare::new(Box::new(ActivityShareHost::new(self.context.clone()))))
+                .clone();
+            return Some(Rc::new(share));
+        }
+
+        // The pickers with the `system-pickers` feature only: this arm names them, so an
+        // application built without the feature links none of them.
+        #[cfg(feature = "system-pickers")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformPickerImpl>() {
+            let pickers: Rc<dyn ferroui_base::platform::IPlatformPickerImpl> =
+                self.pickers.get_or_init(|| self.create_pickers()).clone();
+            return Some(Rc::new(pickers));
+        }
+
         None
     }
 }
@@ -696,6 +753,18 @@ impl TopLevelImpl {
             Box::new(ViewMenuHost::new(self.ferro_view.clone())),
             Box::new(move || is_dark_theme(theme.get())),
             Box::new(move || view.as_ref().and_then(Weak::upgrade).map_or(1.0, |view| view.scaling())),
+        )
+    }
+}
+
+#[cfg(feature = "system-pickers")]
+impl TopLevelImpl {
+    /// The pickers of the platform (#1853), in the theme the frame shows.
+    fn create_pickers(&self) -> Rc<AndroidPlatformPickers> {
+        let theme = self.frame_theme_variant.clone();
+        AndroidPlatformPickers::new(
+            Box::new(ViewPickerHost::new(self.ferro_view.clone())),
+            Box::new(move || is_dark_theme(theme.get())),
         )
     }
 }

@@ -26,6 +26,7 @@ mod browser_app_builder;
 mod browser_app_notification_manager;
 mod browser_app_state;
 mod browser_badge_notification_manager;
+mod browser_bitmap_decoder;
 mod browser_clipboard_data_transfer;
 mod browser_clipboard_data_transfer_item;
 mod browser_data_format_helper;
@@ -33,16 +34,23 @@ mod browser_data_transfer_helper;
 mod browser_drag_data_transfer;
 mod browser_drag_data_transfer_item;
 mod browser_element_bridge;
+mod browser_image_fetcher;
 mod browser_input_handler;
 mod browser_input_pane;
 mod browser_insets_manager;
 mod browser_mouse_device;
 mod browser_native_control_host;
 mod browser_navigation_history;
+#[cfg(feature = "haptics")]
+mod browser_platform_feedback;
 mod browser_platform_lifetime_events;
+#[cfg(feature = "system-pickers")]
+mod browser_platform_picker;
 mod browser_platform_settings;
 mod browser_runtime_platform;
 mod browser_screens;
+#[cfg(feature = "share")]
+mod browser_share;
 mod browser_single_threaded_dispatcher_impl;
 mod browser_single_view_lifetime;
 mod browser_system_navigation_manager;
@@ -70,6 +78,8 @@ pub use browser_app_builder::{
 pub use browser_app_state::{BrowserAppState, BrowserWindowSnapshot, DEFAULT_WINDOWS_STORAGE_KEY};
 pub use browser_app_notification_manager::BrowserAppNotificationManager;
 pub use browser_badge_notification_manager::BrowserBadgeNotificationManager;
+pub use browser_image_fetcher::BrowserImageFetcher;
+pub use browser_bitmap_decoder::BrowserBitmapDecoder;
 pub use browser_element_bridge::{
     BrowserElement, BrowserElementAction, BrowserElementBridge, BrowserElementCompletion, BrowserElementError,
     BrowserElementEvent, BrowserElementKind, BrowserElementOptions, BrowserElementRequestState,

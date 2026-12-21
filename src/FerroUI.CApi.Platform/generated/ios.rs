@@ -118,6 +118,9 @@ pub mod enums {
         match value {
             0 => Ok(::ferroui_ios::ios_platform_feedback::ImpactStyle::Light),
             1 => Ok(::ferroui_ios::ios_platform_feedback::ImpactStyle::Medium),
+            2 => Ok(::ferroui_ios::ios_platform_feedback::ImpactStyle::Heavy),
+            3 => Ok(::ferroui_ios::ios_platform_feedback::ImpactStyle::Soft),
+            4 => Ok(::ferroui_ios::ios_platform_feedback::ImpactStyle::Rigid),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -127,6 +130,28 @@ pub mod enums {
         match value {
             ::ferroui_ios::ios_platform_feedback::ImpactStyle::Light => 0,
             ::ferroui_ios::ios_platform_feedback::ImpactStyle::Medium => 1,
+            ::ferroui_ios::ios_platform_feedback::ImpactStyle::Heavy => 2,
+            ::ferroui_ios::ios_platform_feedback::ImpactStyle::Soft => 3,
+            ::ferroui_ios::ios_platform_feedback::ImpactStyle::Rigid => 4,
+        }
+    }
+
+    /// The member of `ferroui_ios::ios_platform_feedback::NotificationKind` with the value `value`.
+    pub fn notification_kind_from(value: i32) -> Outcome<::ferroui_ios::ios_platform_feedback::NotificationKind> {
+        match value {
+            0 => Ok(::ferroui_ios::ios_platform_feedback::NotificationKind::Success),
+            1 => Ok(::ferroui_ios::ios_platform_feedback::NotificationKind::Warning),
+            2 => Ok(::ferroui_ios::ios_platform_feedback::NotificationKind::Error),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_ios::ios_platform_feedback::NotificationKind`.
+    pub fn notification_kind_to(value: ::ferroui_ios::ios_platform_feedback::NotificationKind) -> i32 {
+        match value {
+            ::ferroui_ios::ios_platform_feedback::NotificationKind::Success => 0,
+            ::ferroui_ios::ios_platform_feedback::NotificationKind::Warning => 1,
+            ::ferroui_ios::ios_platform_feedback::NotificationKind::Error => 2,
         }
     }
 
@@ -187,6 +212,28 @@ pub mod enums {
         }
     }
 
+}
+
+/// `ferroui_ios::platform_settings::SystemAccessibility` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroIosSystemAccessibility {
+    pub bold_text: bool,
+    pub darker_system_colors: bool,
+    pub reduce_motion: bool,
+    pub reduce_transparency: bool,
+}
+
+impl FerroIosSystemAccessibility {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_ios::platform_settings::SystemAccessibility> {
+        Ok(::ferroui_ios::platform_settings::SystemAccessibility { bold_text: self.bold_text, darker_system_colors: self.darker_system_colors, reduce_motion: self.reduce_motion, reduce_transparency: self.reduce_transparency })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_ios::platform_settings::SystemAccessibility) -> Self {
+        Self { bold_text: value.bold_text, darker_system_colors: value.darker_system_colors, reduce_motion: value.reduce_motion, reduce_transparency: value.reduce_transparency }
+    }
 }
 
 /// `ferroui_ios::text_input_responder::TextRangeIndices` as a C struct.
@@ -349,6 +396,64 @@ pub unsafe extern "C" fn ferro_ios_user_activity_type_browsing_web(buffer: *mut 
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let result = ::ferroui_ios::ferro_app_delegate::USER_ACTIVITY_TYPE_BROWSING_WEB;
         buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::image_fetcher::outcome_of_response` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_outcome_of_response(has_status: bool, status: i64, bytes: *const u8, bytes_count: i64, buffer: *mut u8, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        let bytes = unsafe { shim::slice(bytes, bytes_count) }?;
+        let result = match ::ferroui_ios::image_fetcher::outcome_of_response(if has_status { Some(shim::signed_index(status)?) } else { None }, bytes.to_vec()) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        buffer.copy(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::image_fetcher::outcome_of_response` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_outcome_of_response_view(has_status: bool, status: i64, bytes: *const u8, bytes_count: i64, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let bytes = unsafe { shim::slice(bytes, bytes_count) }?;
+        let result = match ::ferroui_ios::image_fetcher::outcome_of_response(if has_status { Some(shim::signed_index(status)?) } else { None }, bytes.to_vec()) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        ::ferroui_capi_base::memory::view(result.to_vec(), out)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::image_fetcher::error_of_url_error` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_error_of_url_error(code: i64, description: *const c_char, description_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let description = unsafe { shim::text(description, description_length) }?;
+        let result = ::ferroui_ios::image_fetcher::error_of_url_error(shim::signed_index(code)?, description.to_owned());
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::imaging::ImageFetchError>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::image_fetcher::expected_total` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_expected_total(expected: i64, out: *mut u64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        shim::ui()?;
+        let result = ::ferroui_ios::image_fetcher::expected_total(expected);
+        match result { Some(result) => { present.set(true); out.set(result); } None => present.set(false), }
         Ok(())
     })
 }
@@ -792,6 +897,54 @@ pub unsafe extern "C" fn ferro_ios_failed(out: *mut i64) -> FerroStatus {
     })
 }
 
+/// Calls `ferroui_ios::ios_back_gesture::COMPLETE_VELOCITY` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_complete_velocity(out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_ios::ios_back_gesture::COMPLETE_VELOCITY;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_back_gesture::leading_edge` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_leading_edge(start_x: f64, width: f64, right_to_left: bool, out: *mut i32, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        shim::ui()?;
+        let result = ::ferroui_ios::ios_back_gesture::leading_edge(start_x, width, right_to_left);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::enums::back_gesture_edge_to(result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_back_gesture::progress` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_progress(translation_x: f64, width: f64, edge: i32, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_ios::ios_back_gesture::progress(translation_x, width, ::ferroui_capi_base::enums::back_gesture_edge_from(edge)?);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_back_gesture::completes` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_completes(progress: f64, velocity_x: f64, edge: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_ios::ios_back_gesture::completes(progress, velocity_x, ::ferroui_capi_base::enums::back_gesture_edge_from(edge)?);
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_ios::native_control_host_impl::hidden_frame` (generated; see `include/ferroui_ios.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ios_hidden_frame(size: ::ferroui_capi_base::FerroBaseSize, out: *mut ::ferroui_capi_base::FerroBaseRect) -> FerroStatus {
@@ -840,6 +993,35 @@ pub unsafe extern "C" fn ferro_ios_feedback_plan(feedback: FerroHandle, type_: i
         let tuple_result = result;
         { let result = tuple_result.0; out.set(result); }
         { let result = tuple_result.1; match result { Some(result) => { present.set(true); out_.set(crate::ios::enums::impact_style_to(result)); } None => present.set(false), } }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_feedback::feedback_haptic_plan` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_feedback_haptic_plan(feedback: FerroHandle, type_: i32, out: *mut bool, out_: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let out_ = unsafe { shim::out(out_) }?;
+        shim::ui()?;
+        let feedback = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls::FeedbackAction>(feedback)?;
+        let result = ::ferroui_ios::ios_platform_feedback::feedback_haptic_plan(feedback, ::ferroui_capi_controls::enums::feedback_type_from(type_)?);
+        let tuple_result = result;
+        { let result = tuple_result.0; out.set(result); }
+        { let result = tuple_result.1; out_.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_ios::ios_platform_feedback::Haptic>(result)); }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_platform_feedback::feedback_to_haptic` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_feedback_to_haptic(feedback: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let feedback = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls::FeedbackAction>(feedback)?;
+        let result = ::ferroui_ios::ios_platform_feedback::feedback_to_haptic(feedback);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_ios::ios_platform_feedback::Haptic>(result));
         Ok(())
     })
 }
@@ -991,6 +1173,32 @@ pub unsafe extern "C" fn ferro_i_system_settings_colors(this: FerroHandle, out: 
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_ios::platform_settings::SystemColors>(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::platform_settings::ISystemSettings::accessibility` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_system_settings_accessibility(this: FerroHandle, out: *mut crate::ios::FerroIosSystemAccessibility) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_ios::platform_settings::ISystemSettings, _>(this, |receiver| {
+            let result = ::ferroui_ios::platform_settings::ISystemSettings::accessibility(receiver);
+            out.set(crate::ios::FerroIosSystemAccessibility::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::platform_settings::BODY_TEXT_SIZE` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_body_text_size(out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_ios::platform_settings::BODY_TEXT_SIZE;
+        out.set(result);
         Ok(())
     })
 }
@@ -1772,6 +1980,98 @@ pub extern "C" fn ferro_momentum_scrolling_stop(this: FerroHandle) -> FerroStatu
     })
 }
 
+/// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::new` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_system_navigation_manager_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_ios::ios_back_gesture::IosSystemNavigationManager::new();
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_ios::ios_back_gesture::IosSystemNavigationManager>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::is_enabled` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_system_navigation_manager_is_enabled(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ios_back_gesture::IosSystemNavigationManager, _>(this, |receiver| {
+            let result = ::ferroui_ios::ios_back_gesture::IosSystemNavigationManager::is_enabled(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::is_running` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_system_navigation_manager_is_running(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ios_back_gesture::IosSystemNavigationManager, _>(this, |receiver| {
+            let result = ::ferroui_ios::ios_back_gesture::IosSystemNavigationManager::is_running(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::begin` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_system_navigation_manager_begin(this: FerroHandle, position: ::ferroui_capi_base::FerroBasePoint, edge: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ios_back_gesture::IosSystemNavigationManager, _>(this, |receiver| {
+            let result = ::ferroui_ios::ios_back_gesture::IosSystemNavigationManager::begin(receiver, position.into_rust()?, ::ferroui_capi_base::enums::back_gesture_edge_from(edge)?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::edge` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_system_navigation_manager_edge(this: FerroHandle, out: *mut i32, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ios_back_gesture::IosSystemNavigationManager, _>(this, |receiver| {
+            let result = ::ferroui_ios::ios_back_gesture::IosSystemNavigationManager::edge(receiver);
+            match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::enums::back_gesture_edge_to(result)); } None => present.set(false), }
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::update` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_ios_system_navigation_manager_update(this: FerroHandle, progress: f64, position: ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ios_back_gesture::IosSystemNavigationManager, _>(this, |receiver| {
+            ::ferroui_ios::ios_back_gesture::IosSystemNavigationManager::update(receiver, progress, position.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_back_gesture::IosSystemNavigationManager::end` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_ios_system_navigation_manager_end(this: FerroHandle, complete: bool) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::ios_back_gesture::IosSystemNavigationManager, _>(this, |receiver| {
+            ::ferroui_ios::ios_back_gesture::IosSystemNavigationManager::end(receiver, complete);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_ios::insets_manager::InsetsManager::new` (generated; see `include/ferroui_ios.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_insets_manager_new(out: *mut FerroHandle) -> FerroStatus {
@@ -1796,6 +2096,84 @@ pub unsafe extern "C" fn ferro_insets_manager_display_edge_to_edge_changed(this:
         ::ferroui_capi_base::opaque::with::<::ferroui_ios::insets_manager::InsetsManager, _>(this, |receiver| {
             let result = ::ferroui_ios::insets_manager::InsetsManager::display_edge_to_edge_changed(receiver, std::rc::Rc::new(handler));
             out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::platform_settings::TextScaleCurve::is_identity` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_scale_curve_is_identity(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::platform_settings::TextScaleCurve, _>(this, |receiver| {
+            let result = ::ferroui_ios::platform_settings::TextScaleCurve::is_identity(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::platform_settings::TextScaleCurve::scale` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_scale_curve_scale(this: FerroHandle, font_size: f64, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::platform_settings::TextScaleCurve, _>(this, |receiver| {
+            let result = ::ferroui_ios::platform_settings::TextScaleCurve::scale(receiver, font_size);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::platform_settings::TextScaleCurve::factor` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_scale_curve_factor(this: FerroHandle, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::platform_settings::TextScaleCurve, _>(this, |receiver| {
+            let result = ::ferroui_ios::platform_settings::TextScaleCurve::factor(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::platform_settings::PlatformSettings::content_size_category_did_change` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_platform_settings_content_size_category_did_change(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::platform_settings::PlatformSettings, _>(this, |receiver| {
+            ::ferroui_ios::platform_settings::PlatformSettings::content_size_category_did_change(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::platform_settings::PlatformSettings::bold_text_status_did_change` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_platform_settings_bold_text_status_did_change(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::platform_settings::PlatformSettings, _>(this, |receiver| {
+            ::ferroui_ios::platform_settings::PlatformSettings::bold_text_status_did_change(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::platform_settings::PlatformSettings::accessibility_status_did_change` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_platform_settings_accessibility_status_did_change(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::platform_settings::PlatformSettings, _>(this, |receiver| {
+            ::ferroui_ios::platform_settings::PlatformSettings::accessibility_status_did_change(receiver);
             Ok(())
         })?;
         Ok(())

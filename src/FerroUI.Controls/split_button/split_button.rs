@@ -559,6 +559,10 @@ impl SplitButton {
     /// Opens the secondary button's flyout.
     pub fn open_flyout(&self) {
         if let Some(flyout) = self.flyout() {
+            // The picker of the platform in place of a flyout that is a picker (#1852).
+            if crate::PlatformPicker::try_show_for_button_flyout(self, &flyout) {
+                return;
+            }
             flyout.show_at(self);
         }
     }

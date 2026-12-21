@@ -2971,3 +2971,9 @@ pub extern "C" fn ferro_type_xaml_light() -> i64 {
 pub extern "C" fn ferro_type_xaml_ui_command() -> i64 {
     entry::<::ferroui_controls::XamlUICommand>(543, units!())
 }
+
+/// Registers `BitmapImage` (with its default constructor) and returns its type ID, 544. Never fails. Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_type_bitmap_image() -> i64 {
+    entry::<::ferroui_base::media::imaging::BitmapImage>(544, units!())
+}

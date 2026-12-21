@@ -752,6 +752,10 @@ fn define_base(ts: &Rc<FakeTypeSystem>, asm: &Rc<FakeAssembly>) {
     let bitmap = d.class("FerroUI.Media.Imaging", "Bitmap", None);
     bitmap.add_interface(d.t("FerroUI.Media.IImage"));
     bitmap.add_interface(d.t("FerroUI.Media.IImageBrushSource"));
+    // Not upstream (#1906): the bitmap image the text of a web URL set to an image becomes.
+    let bitmap_image = d.class("FerroUI.Media.Imaging", "BitmapImage", None);
+    bitmap_image.add_interface(d.t("FerroUI.Media.IImage"));
+    bitmap_image.add_constructor(vec![d.t("System.Uri")]);
     let color = d.structure("FerroUI.Media", "Color");
     color.add_method("FromUInt32", color.as_type(), vec![uint32.clone()], true);
     color.add_method("Parse", color.as_type(), vec![string.clone()], true);
