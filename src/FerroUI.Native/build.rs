@@ -189,6 +189,12 @@ fn main() {
         if env::var_os("CARGO_FEATURE_CHROMIUM_CLIPBOARD_MAP").is_some() {
             b.define("FRN_WEB_CUSTOM_FORMATS", "1");
         }
+        // The print panel, page layout and print operation of the `printing` feature (FrnPrinting.mm):
+        // without it the file is empty, so an application that does not print links none of it.
+        if env::var_os("CARGO_FEATURE_PRINTING").is_some() {
+            b.define("FRN_PRINTING", "1");
+        }
+
         // The NSURLSession image fetcher of the `image-fetcher` feature (FrnUrlSession.mm).
         if env::var_os("CARGO_FEATURE_IMAGE_FETCHER").is_some() {
             b.define("FRN_IMAGE_FETCHER", "1");
