@@ -2887,6 +2887,35 @@ pub trait BitmapCacheProps: ElementBuilder {
 }
 impl<T: ObjectType + Upcast<ferroui_base::media::BitmapCache>> BitmapCacheProps for El<T> {}
 
+/// The properties and routed events of [`BitmapImage`](ferroui_base::media::imaging::BitmapImage).
+pub trait BitmapImageProps: ElementBuilder {
+    /// Sets [`BitmapImage::uri_source_property`](ferroui_base::media::imaging::BitmapImage::uri_source_property).
+    fn uri_source<M>(self, value: impl IntoProp<Option<ferroui_base::utilities::Uri>, M>) -> Self {
+        self.prop(<ferroui_base::media::imaging::BitmapImage>::uri_source_property(), value)
+    }
+
+    /// Sets [`BitmapImage::decode_pixel_width_property`](ferroui_base::media::imaging::BitmapImage::decode_pixel_width_property).
+    fn decode_pixel_width<M>(self, value: impl IntoProp<i32, M>) -> Self {
+        self.prop(<ferroui_base::media::imaging::BitmapImage>::decode_pixel_width_property(), value)
+    }
+
+    /// Sets [`BitmapImage::decode_pixel_height_property`](ferroui_base::media::imaging::BitmapImage::decode_pixel_height_property).
+    fn decode_pixel_height<M>(self, value: impl IntoProp<i32, M>) -> Self {
+        self.prop(<ferroui_base::media::imaging::BitmapImage>::decode_pixel_height_property(), value)
+    }
+
+    /// Sets [`BitmapImage::decode_pixel_type_property`](ferroui_base::media::imaging::BitmapImage::decode_pixel_type_property).
+    fn decode_pixel_type<M>(self, value: impl IntoProp<ferroui_base::media::imaging::DecodePixelType, M>) -> Self {
+        self.prop(<ferroui_base::media::imaging::BitmapImage>::decode_pixel_type_property(), value)
+    }
+
+    /// Sets [`BitmapImage::create_options_property`](ferroui_base::media::imaging::BitmapImage::create_options_property).
+    fn create_options<M>(self, value: impl IntoProp<ferroui_base::media::imaging::BitmapCreateOptions, M>) -> Self {
+        self.prop(<ferroui_base::media::imaging::BitmapImage>::create_options_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_base::media::imaging::BitmapImage>> BitmapImageProps for El<T> {}
+
 /// The properties and routed events of [`Block`](ferroui_controls::documents::Block).
 pub trait BlockProps: ElementBuilder {
     /// Sets [`Block::text_alignment_property`](ferroui_controls::documents::Block::text_alignment_property).
@@ -3995,6 +4024,11 @@ pub trait ContentPresenterProps: ElementBuilder {
         self.prop(<ferroui_controls::presenters::ContentPresenter>::letter_spacing_property(), value)
     }
 
+    /// Sets [`ContentPresenter::is_text_scale_factor_enabled_property`](ferroui_controls::presenters::ContentPresenter::is_text_scale_factor_enabled_property).
+    fn is_text_scale_factor_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::presenters::ContentPresenter>::is_text_scale_factor_enabled_property(), value)
+    }
+
     /// Sets [`ContentPresenter::max_lines_property`](ferroui_controls::presenters::ContentPresenter::max_lines_property).
     fn max_lines<M>(self, value: impl IntoProp<i32, M>) -> Self {
         self.prop(<ferroui_controls::presenters::ContentPresenter>::max_lines_property(), value)
@@ -4952,6 +4986,11 @@ pub trait FontIconSourceProps: ElementBuilder {
     /// Sets [`FontIconSource::mirrored_when_right_to_left_property`](ferroui_controls::FontIconSource::mirrored_when_right_to_left_property).
     fn mirrored_when_right_to_left<M>(self, value: impl IntoProp<bool, M>) -> Self {
         self.prop(<ferroui_controls::FontIconSource>::mirrored_when_right_to_left_property(), value)
+    }
+
+    /// Sets [`FontIconSource::is_text_scale_factor_enabled_property`](ferroui_controls::FontIconSource::is_text_scale_factor_enabled_property).
+    fn is_text_scale_factor_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::FontIconSource>::is_text_scale_factor_enabled_property(), value)
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::FontIconSource>> FontIconSourceProps for El<T> {}
@@ -6427,6 +6466,16 @@ pub trait NavigationViewProps: ElementBuilder {
     /// Sets [`NavigationView::selection_follows_focus_property`](ferroui_controls::NavigationView::selection_follows_focus_property).
     fn selection_follows_focus<M>(self, value: impl IntoProp<ferroui_controls::NavigationViewSelectionFollowsFocus, M>) -> Self {
         self.prop(<ferroui_controls::NavigationView>::selection_follows_focus_property(), value)
+    }
+
+    /// Sets [`NavigationView::shoulder_navigation_enabled_property`](ferroui_controls::NavigationView::shoulder_navigation_enabled_property).
+    fn shoulder_navigation_enabled<M>(self, value: impl IntoProp<ferroui_controls::NavigationViewShoulderNavigationEnabled, M>) -> Self {
+        self.prop(<ferroui_controls::NavigationView>::shoulder_navigation_enabled_property(), value)
+    }
+
+    /// Sets [`NavigationView::is_title_bar_auto_padding_enabled_property`](ferroui_controls::NavigationView::is_title_bar_auto_padding_enabled_property).
+    fn is_title_bar_auto_padding_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::NavigationView>::is_title_bar_auto_padding_enabled_property(), value)
     }
 
     /// Sets [`NavigationView::pane_title_property`](ferroui_controls::NavigationView::pane_title_property).
@@ -8576,6 +8625,11 @@ pub trait RichTextBlockProps: ElementBuilder {
         self.prop(<ferroui_controls::RichTextBlock>::letter_spacing_property(), value)
     }
 
+    /// Sets [`RichTextBlock::is_text_scale_factor_enabled_property`](ferroui_controls::RichTextBlock::is_text_scale_factor_enabled_property).
+    fn is_text_scale_factor_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::RichTextBlock>::is_text_scale_factor_enabled_property(), value)
+    }
+
     /// Sets [`RichTextBlock::text_alignment_property`](ferroui_controls::RichTextBlock::text_alignment_property).
     fn text_alignment<M>(self, value: impl IntoProp<ferroui_base::media::TextAlignment, M>) -> Self {
         self.prop(<ferroui_controls::RichTextBlock>::text_alignment_property(), value)
@@ -10350,6 +10404,11 @@ pub trait TemplatedControlProps: ElementBuilder {
         self.prop(<ferroui_controls::primitives::TemplatedControl>::letter_spacing_property(), value)
     }
 
+    /// Sets [`TemplatedControl::is_text_scale_factor_enabled_property`](ferroui_controls::primitives::TemplatedControl::is_text_scale_factor_enabled_property).
+    fn is_text_scale_factor_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::TemplatedControl>::is_text_scale_factor_enabled_property(), value)
+    }
+
     /// Sets [`TemplatedControl::padding_property`](ferroui_controls::primitives::TemplatedControl::padding_property).
     ///
     /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
@@ -10450,6 +10509,11 @@ pub trait TextBlockProps: ElementBuilder {
     /// Sets [`TextBlock::letter_spacing_property`](ferroui_controls::TextBlock::letter_spacing_property).
     fn letter_spacing<M>(self, value: impl IntoProp<f64, M>) -> Self {
         self.prop(<ferroui_controls::TextBlock>::letter_spacing_property(), value)
+    }
+
+    /// Sets [`TextBlock::is_text_scale_factor_enabled_property`](ferroui_controls::TextBlock::is_text_scale_factor_enabled_property).
+    fn is_text_scale_factor_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TextBlock>::is_text_scale_factor_enabled_property(), value)
     }
 
     /// Sets [`TextBlock::max_lines_property`](ferroui_controls::TextBlock::max_lines_property).
@@ -10806,6 +10870,11 @@ pub trait TextElementProps: ElementBuilder {
     /// Sets [`TextElement::letter_spacing_property`](ferroui_controls::documents::TextElement::letter_spacing_property).
     fn letter_spacing<M>(self, value: impl IntoProp<f64, M>) -> Self {
         self.prop(<ferroui_controls::documents::TextElement>::letter_spacing_property(), value)
+    }
+
+    /// Sets [`TextElement::is_text_scale_factor_enabled_property`](ferroui_controls::documents::TextElement::is_text_scale_factor_enabled_property).
+    fn is_text_scale_factor_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::documents::TextElement>::is_text_scale_factor_enabled_property(), value)
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::documents::TextElement>> TextElementProps for El<T> {}
@@ -11342,6 +11411,11 @@ pub trait TopLevelProps: ElementBuilder {
     /// Sets [`TopLevel::system_bar_color_property`](ferroui_controls::TopLevel::system_bar_color_property).
     fn system_bar_color<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_base::media::SolidColorBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::TopLevel>::system_bar_color_property(), value)
+    }
+
+    /// Sets [`TopLevel::auto_input_pane_padding_property`](ferroui_controls::TopLevel::auto_input_pane_padding_property).
+    fn auto_input_pane_padding<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TopLevel>::auto_input_pane_padding_property(), value)
     }
 
     /// Sets [`TopLevel::auto_safe_area_padding_property`](ferroui_controls::TopLevel::auto_safe_area_padding_property).
@@ -12398,6 +12472,11 @@ pub trait AttachedProps: ElementBuilder {
         self.prop(<ferroui_controls::PlatformFeedback>::feedback_type_property(), value)
     }
 
+    /// Sets the attached [`PlatformPicker::use_system_picker_property`](ferroui_controls::PlatformPicker::use_system_picker_property).
+    fn platform_picker_use_system_picker<M>(self, value: impl IntoProp<Option<bool>, M>) -> Self {
+        self.prop(<ferroui_controls::PlatformPicker>::use_system_picker_property(), value)
+    }
+
     /// Sets the attached [`Popup::takes_focus_from_native_control_property`](ferroui_controls::primitives::Popup::takes_focus_from_native_control_property).
     fn popup_takes_focus_from_native_control<M>(self, value: impl IntoProp<bool, M>) -> Self {
         self.prop(<ferroui_controls::primitives::Popup>::takes_focus_from_native_control_property(), value)
@@ -12598,6 +12677,11 @@ pub trait AttachedProps: ElementBuilder {
         self.prop(<ferroui_controls::animation::Storyboard>::target_property_property(), value)
     }
 
+    /// Sets the attached [`SystemNavigationManager::is_back_gesture_enabled_property`](ferroui_controls::SystemNavigationManager::is_back_gesture_enabled_property).
+    fn system_navigation_manager_is_back_gesture_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::SystemNavigationManager>::is_back_gesture_enabled_property(), value)
+    }
+
     /// Sets the attached [`TabbedPage::is_tab_enabled_property`](ferroui_controls::TabbedPage::is_tab_enabled_property).
     fn tabbed_page_is_tab_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
         self.prop(<ferroui_controls::TabbedPage>::is_tab_enabled_property(), value)
@@ -12720,6 +12804,11 @@ pub trait AttachedProps: ElementBuilder {
         self.prop(<ferroui_controls::documents::TextElement>::letter_spacing_property(), value)
     }
 
+    /// Sets the attached [`TextElement::is_text_scale_factor_enabled_property`](ferroui_controls::documents::TextElement::is_text_scale_factor_enabled_property).
+    fn text_element_is_text_scale_factor_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::documents::TextElement>::is_text_scale_factor_enabled_property(), value)
+    }
+
     /// Sets the attached [`TextInputOptions::input_scope_names_property`](ferroui_base::input::text_input::TextInputOptions::input_scope_names_property).
     fn text_input_options_input_scope_names<M>(self, value: impl IntoProp<Option<std::rc::Rc<[ferroui_base::input::InputScopeNameValue]>>, M>) -> Self {
         self.prop(<ferroui_base::input::text_input::TextInputOptions>::input_scope_names_property(), value)
@@ -12768,6 +12857,11 @@ pub trait AttachedProps: ElementBuilder {
     /// Sets the attached [`TextInputOptions::locale_hints_property`](ferroui_base::input::text_input::TextInputOptions::locale_hints_property).
     fn text_input_options_locale_hints<M>(self, value: impl IntoProp<Option<std::rc::Rc<[String]>>, M>) -> Self {
         self.prop(<ferroui_base::input::text_input::TextInputOptions>::locale_hints_property(), value)
+    }
+
+    /// Sets the attached [`TextMenu::use_system_menu_property`](ferroui_controls::TextMenu::use_system_menu_property).
+    fn text_menu_use_system_menu<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TextMenu>::use_system_menu_property(), value)
     }
 
     /// Sets the attached [`TextPresenter::text_alignment_property`](ferroui_controls::presenters::TextPresenter::text_alignment_property).
@@ -12868,6 +12962,11 @@ pub trait AttachedProps: ElementBuilder {
     /// Sets the attached [`TopLevel::system_bar_color_property`](ferroui_controls::TopLevel::system_bar_color_property).
     fn top_level_system_bar_color<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_base::media::SolidColorBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::TopLevel>::system_bar_color_property(), value)
+    }
+
+    /// Sets the attached [`TopLevel::auto_input_pane_padding_property`](ferroui_controls::TopLevel::auto_input_pane_padding_property).
+    fn top_level_auto_input_pane_padding<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TopLevel>::auto_input_pane_padding_property(), value)
     }
 
     /// Sets the attached [`TopLevel::auto_safe_area_padding_property`](ferroui_controls::TopLevel::auto_safe_area_padding_property).

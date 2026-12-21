@@ -77,6 +77,19 @@ pub trait TextLine: 'static {
     /// Draws the text line onto the drawing context at the given origin.
     fn draw(&self, drawing_context: &mut dyn ITextDrawingSink, line_origin: Point);
 
+    /// Draws the text line using `foreground` in place of each run's foreground brush, allowing
+    /// color-only theme switches to repaint without re-shaping or re-measuring text.
+    #[doc(hidden)]
+    fn draw_with_foreground(
+        &self,
+        drawing_context: &mut dyn ITextDrawingSink,
+        line_origin: Point,
+        foreground: (Option<&Rc<dyn crate::media::IBrush>>,),
+    ) {
+        let _ = foreground;
+        self.draw(drawing_context, line_origin);
+    }
+
     /// Create a collapsed line based on collapsed text properties. Returns
     /// the line itself when nothing has to be collapsed.
     fn collapse(

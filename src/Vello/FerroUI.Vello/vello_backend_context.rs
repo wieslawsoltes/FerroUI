@@ -5,6 +5,7 @@ use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
     IDrawingContextLayerImpl, IExternalObjectsHandleWrapRenderInterfaceContextFeature,
     IExternalObjectsRenderInterfaceContextFeature, IOptionalFeatureProvider, IPlatformRenderInterfaceContext, IRenderTarget,
+    MemoryTrimLevel,
 };
 use ferroui_base::{PixelSize, Vector};
 use std::any::{Any, TypeId};
@@ -199,6 +200,10 @@ impl IPlatformRenderInterfaceContext for VelloContext {
         if let Some(gpu) = &self.gpu {
             return gpu.device().is_lost();
         }
+        #[cfg(feature = "hybrid-webgl")]
+        if let Some(web_gl) = &self.web_gl {
+            return web_gl.is_context_lost();
+        }
 
         false
     }
@@ -232,8 +237,37 @@ impl IPlatformRenderInterfaceContext for VelloContext {
         false
     }
 
+    fn trim_memory(&self, level: MemoryTrimLevel) {
+        if matches!(level, MemoryTrimLevel::Background | MemoryTrimLevel::Critical) {
+            crate::helpers::mipmap_helper::clear_cache();
+        }
+        crate::scene::trim_cpu_renderer_pool(level);
+
+        #[cfg(any(feature = "hybrid", feature = "gpu"))]
+        {
+            crate::gpu::effect_passes::trim_pools(level);
+            let device = self
+                .gpu
+                .as_ref()
+                .map(|gpu| gpu.device().clone())
+                .or_else(|| crate::gpu::VelloWgpuDevice::shared().ok());
+            if let Some(device) = device {
+                #[cfg(feature = "gpu")]
+                crate::scene::trim_gpu_renderer_state(&device, level);
+                #[cfg(feature = "hybrid")]
+                crate::scene::trim_hybrid_renderer_state(&device, level);
+            }
+        }
+
+        #[cfg(feature = "hybrid-webgl")]
+        if let Some(web_gl) = &self.web_gl {
+            web_gl.trim_memory(level);
+        }
+    }
+
     fn dispose(&self) {
         crate::perf::print_summary();
+        self.trim_memory(MemoryTrimLevel::Critical);
 
         #[cfg(any(feature = "hybrid", feature = "gpu"))]
         if let Some(gpu) = &self.gpu {

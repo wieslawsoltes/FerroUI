@@ -16,7 +16,7 @@ use ferroui_base::metadata::{from_markup_value, IServiceProvider};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::styling::{IStyle, Styles, ThemeVariant};
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_markup_enum, ferro_properties, instantiate, BoxedValue, DirectProperty,
+    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, DirectProperty,
     FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref,
 };
 use ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
@@ -33,17 +33,7 @@ ferroui_base::ferro_thread_local! {
     static SYSTEM_HIGH_CONTRAST_USERS: Cell<usize> = const { Cell::new(0) };
 }
 
-/// How much space the controls of the WinUI theme take: the normal density, or the compact one of
-/// WinUI (`compact_themeresources.xaml`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-#[repr(i32)]
-pub enum DensityStyle {
-    #[default]
-    Normal,
-    Compact,
-}
-
-ferro_markup_enum!(DensityStyle { Normal, Compact }, { namespace: "FerroUI.Themes.WinUI" });
+pub use ferroui_controls::DensityStyle;
 
 /// Includes the WinUI theme in an application.
 #[repr(C)]
@@ -301,6 +291,55 @@ impl WinUITheme {
         found
     }
 
+    #[doc(hidden)]
+    pub fn resource_key_variance(&self, key: &ResourceKey) -> (bool, bool) {
+        if self.density_style.get() == DensityStyle::Compact {
+            if let Some(styles) = self.compact_styles.get() {
+                let (contains, varies) = styles.resource_key_variance(key);
+                if varies {
+                    return (true, true);
+                }
+                if contains {
+                    return (true, false);
+                }
+            }
+        }
+        let styles: &Styles = self;
+        styles.resource_key_variance(key)
+    }
+
+    #[doc(hidden)]
+    pub fn may_vary_by_theme(&self, key: &ResourceKey) -> bool {
+        self.resource_key_variance(key).1
+    }
+
+    #[doc(hidden)]
+    pub fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        let mut saw_theme_dicts = false;
+        if self.density_style.get() == DensityStyle::Compact {
+            if let Some(styles) = self.compact_styles.get() {
+                if let Some((value, inv)) = styles.try_get_resource_with_variance(key, theme) {
+                    return Some((value, inv));
+                }
+                saw_theme_dicts = styles.resource_key_variance(key).1;
+            }
+        }
+
+        let styles: &Styles = self;
+        let found = styles
+            .try_get_resource_with_variance(key, theme)
+            .map(|(value, inv)| (value, inv && !saw_theme_dicts));
+        #[cfg(debug_assertions)]
+        if found.is_none() {
+            rt::report_trimmed_theme("WinUI", key, &self.trimmed.borrow());
+        }
+        found
+    }
+
     /// The theme as a style, for the style collections of applications and
     /// elements (`application.styles().add(theme.as_style())`).
     pub fn as_style(&self) -> Rc<dyn IStyle> {
@@ -346,6 +385,18 @@ impl IResourceNode for WinUIThemeHandle {
 
     fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
         self.0.try_get_resource(key, theme)
+    }
+
+    fn resource_key_variance(&self, key: (&ResourceKey,)) -> (bool, bool) {
+        self.0.resource_key_variance(key.0)
+    }
+
+    fn try_get_resource_with_variance(
+        &self,
+        key: &ResourceKey,
+        theme: Option<&ThemeVariant>,
+    ) -> Option<(ResourceValue, bool)> {
+        self.0.try_get_resource_with_variance(key, theme)
     }
 }
 

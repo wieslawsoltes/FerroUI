@@ -15,7 +15,7 @@ use ferroui_base::platform::{
     RenderTargetSceneInfo,
 };
 use ferroui_base::{PixelSize, RenderTargetNotReadyError};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// Target used when no GPU device or compatible surface is available.
@@ -64,6 +64,7 @@ pub(crate) struct FramebufferRenderTarget {
     gpu: Rc<Gpu>,
     target: RefCell<Option<Rc<dyn IFramebufferRenderTarget>>>,
     frame: Rc<RefCell<Frame>>,
+    frame_target_scaling: Rc<Cell<f64>>,
 }
 
 impl FramebufferRenderTarget {
@@ -75,6 +76,7 @@ impl FramebufferRenderTarget {
                 scene: None,
                 texture: None,
             })),
+            frame_target_scaling: Rc::new(Cell::new(1.0)),
         }
     }
 }
@@ -96,6 +98,9 @@ impl IRenderTarget for FramebufferRenderTarget {
         &self,
         scene_info: &RenderTargetSceneInfo,
     ) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
+        if scene_info.scaling.is_finite() && scene_info.scaling > 0.0 {
+            self.frame_target_scaling.set(scene_info.scaling);
+        }
         let Some(target) = self.target.borrow().clone() else {
             return (
                 Box::new(ProGpuDrawingContext::new(SceneBuilder::new(), None)),
@@ -169,7 +174,9 @@ impl IRenderTarget for FramebufferRenderTarget {
                 frame.texture = if drawn { texture } else { None };
             })),
         )
-        .with_viewport(PixelSize::new(width as i32, height as i32));
+        .with_viewport(PixelSize::new(width as i32, height as i32))
+        .with_scene_info(scene_info)
+        .with_frame_target_scaling(self.frame_target_scaling.clone());
         (
             Box::new(context),
             RenderTargetDrawingContextProperties {
@@ -213,6 +220,7 @@ mod metal {
         target: RefCell<Option<Rc<dyn IMetalPlatformSurfaceRenderTarget>>>,
         scene: Rc<RefCell<Option<SceneBuilder>>>,
         tree: Rc<RefCell<GroupTree>>,
+        frame_target_scaling: Rc<Cell<f64>>,
     }
 
     fn groups_on() -> bool {
@@ -238,6 +246,7 @@ mod metal {
                 target: RefCell::new(Some(target)),
                 scene: Rc::new(RefCell::new(None)),
                 tree: Rc::new(RefCell::new(GroupTree::new())),
+                frame_target_scaling: Rc::new(Cell::new(1.0)),
             })
         }
     }
@@ -251,7 +260,10 @@ mod metal {
             }
         }
 
-        fn prepare_frame_ahead(&self, _scene_info: &RenderTargetSceneInfo) -> bool {
+        fn prepare_frame_ahead(&self, scene_info: &RenderTargetSceneInfo) -> bool {
+            if scene_info.scaling.is_finite() && scene_info.scaling > 0.0 {
+                self.frame_target_scaling.set(scene_info.scaling);
+            }
             !groups_on()
         }
 
@@ -277,11 +289,14 @@ mod metal {
 
         fn try_create_drawing_context(
             &self,
-            _scene_info: &RenderTargetSceneInfo,
+            scene_info: &RenderTargetSceneInfo,
         ) -> Result<
             (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties),
             RenderTargetError,
         > {
+            if scene_info.scaling.is_finite() && scene_info.scaling > 0.0 {
+                self.frame_target_scaling.set(scene_info.scaling);
+            }
             let Some(target) = self.target.borrow().clone() else {
                 return Err(RenderTargetCorruptedError::new_with_message(
                     "The render target of the window was disposed.",
@@ -519,6 +534,8 @@ mod metal {
                 })),
             )
             .with_viewport(PixelSize::new(width as i32, height as i32))
+            .with_scene_info(scene_info)
+            .with_frame_target_scaling(self.frame_target_scaling.clone())
             .with_metal_target();
             let context = if use_groups {
                 context.with_groups()

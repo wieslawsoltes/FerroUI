@@ -457,7 +457,7 @@ impl ObjectPropertyChangedObservable {
                 if e.property() == property {
                     handler(e);
                 }
-            }),
+            }).detach(),
             None => Disposable::empty(),
         })
     }
@@ -527,8 +527,7 @@ impl<TResult: Clone + 'static> PropertyObservable<TResult> {
         // The handler keeps the observable alive for as long as it has
         // observers, even if the caller dropped its own reference.
         let Some(this) = self.this.upgrade() else { return };
-        let subscription = target.property_changed(move |e| this.property_changed(e));
-        *self.subscription.borrow_mut() = Some(Subscription::new(subscription));
+        *self.subscription.borrow_mut() = Some(target.property_changed(move |e| this.property_changed(e)));
     }
 
     fn deinitialize(&self) {
