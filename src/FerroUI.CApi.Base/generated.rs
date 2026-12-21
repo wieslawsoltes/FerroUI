@@ -121835,6 +121835,20 @@ pub unsafe extern "C" fn ferro_compositor_new(gpu: FerroHandle, use_ui_thread_fo
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::Compositor::platform_graphics` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_compositor_platform_graphics(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::composition::Compositor, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::composition::Compositor::platform_graphics(receiver);
+            out.set(crate::opaque::optional_insert_arc_dyn::<dyn ::ferroui_base::platform::IPlatformGraphics>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::Compositor::render_loop` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_compositor_render_loop(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -122744,6 +122758,20 @@ pub unsafe extern "C" fn ferro_platform_render_interface_context_manager_new(gra
         let graphics = crate::opaque::optional_get_arc_dyn::<dyn ::ferroui_base::platform::IPlatformGraphics>(graphics)?;
         let result = ::ferroui_base::rendering::PlatformRenderInterfaceContextManager::new(graphics);
         out.set(crate::opaque::insert_rc::<::ferroui_base::rendering::PlatformRenderInterfaceContextManager>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::PlatformRenderInterfaceContextManager::platform_graphics` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_platform_render_interface_context_manager_platform_graphics(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        crate::opaque::with::<::ferroui_base::rendering::PlatformRenderInterfaceContextManager, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::PlatformRenderInterfaceContextManager::platform_graphics(receiver);
+            out.set(crate::opaque::optional_insert_arc_dyn::<dyn ::ferroui_base::platform::IPlatformGraphics>(result));
+            Ok(())
+        })?;
         Ok(())
     })
 }

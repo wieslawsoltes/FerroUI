@@ -559,6 +559,16 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
             return Some(Rc::new(launcher));
         }
 
+        // The browser's print dialog (#1892), created when the print provider of the top level
+        // is first asked for. Only with the feature `printing`.
+        #[cfg(feature = "printing")]
+        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
+            let graphics = self.compositor.platform_graphics();
+            let provider: Rc<dyn ferroui_printing::IPrintProvider> =
+                Rc::new(crate::printing::BrowserPrintProvider::new(graphics));
+            return Some(Rc::new(provider));
+        }
+
         // Passkeys through navigator.credentials (#1821), created on use; one per view, which
         // holds its conditional request. With the `passkeys` feature only: this arm names the
         // passkeys, so an application built without the feature links none of it.

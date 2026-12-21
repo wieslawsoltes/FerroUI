@@ -1,0 +1,88 @@
+<!-- The control theme of PrintPreview for an application with the WinUI theme. -->
+<ResourceDictionary xmlns="https://github.com/ferroui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    x:ClassModifier="internal">
+  <ControlTheme x:Key="{x:Type PrintPreview}" TargetType="PrintPreview">
+    <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Template">
+      <ControlTemplate TargetType="PrintPreview">
+        <Border Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                ClipToBounds="True">
+          <DockPanel>
+            <Border DockPanel.Dock="Top"
+                    Padding="8,4"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="0,0,0,1">
+              <WrapPanel Orientation="Horizontal">
+                <Button x:Name="PART_FirstPageButton"
+                        Content="First"
+                        Margin="0,0,4,0"
+                        IsEnabled="{TemplateBinding CanGoToPreviousPage}"
+                        AutomationProperties.Name="First page" />
+                <Button x:Name="PART_PreviousPageButton"
+                        Content="Previous"
+                        Margin="0,0,4,0"
+                        IsEnabled="{TemplateBinding CanGoToPreviousPage}"
+                        AutomationProperties.Name="Previous page" />
+                <TextBlock x:Name="PART_PageText"
+                           Text="{TemplateBinding PageText}"
+                           Margin="8,0"
+                           VerticalAlignment="Center"
+                           AutomationProperties.LiveSetting="Polite" />
+                <Button x:Name="PART_NextPageButton"
+                        Content="Next"
+                        Margin="0,0,4,0"
+                        IsEnabled="{TemplateBinding CanGoToNextPage}"
+                        AutomationProperties.Name="Next page" />
+                <Button x:Name="PART_LastPageButton"
+                        Content="Last"
+                        Margin="0,0,16,0"
+                        IsEnabled="{TemplateBinding CanGoToNextPage}"
+                        AutomationProperties.Name="Last page" />
+                <Button x:Name="PART_ZoomOutButton"
+                        Content="Zoom out"
+                        Margin="0,0,4,0"
+                        AutomationProperties.Name="Zoom out" />
+                <Button x:Name="PART_ZoomInButton"
+                        Content="Zoom in"
+                        Margin="0,0,4,0"
+                        AutomationProperties.Name="Zoom in" />
+                <Button x:Name="PART_FitPageButton"
+                        Content="Fit page"
+                        Margin="0,0,4,0"
+                        AutomationProperties.Name="Fit the page" />
+                <Button x:Name="PART_FitWidthButton"
+                        Content="Fit width"
+                        AutomationProperties.Name="Fit the width" />
+              </WrapPanel>
+            </Border>
+            <ScrollViewer x:Name="PART_ThumbnailsScrollViewer"
+                          DockPanel.Dock="Left"
+                          Width="160"
+                          IsVisible="{TemplateBinding ShowThumbnails}"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto"
+                          AutomationProperties.Name="Pages">
+              <StackPanel x:Name="PART_Thumbnails" Spacing="8" Margin="8" />
+            </ScrollViewer>
+            <ScrollViewer x:Name="PART_ScrollViewer"
+                          Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Auto">
+              <UniformGrid x:Name="PART_PagesPanel"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Margin="{TemplateBinding Padding}" />
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>
