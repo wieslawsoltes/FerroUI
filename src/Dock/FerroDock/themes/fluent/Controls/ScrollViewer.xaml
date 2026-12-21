@@ -1,14 +1,12 @@
 <ResourceDictionary x:DataType="ScrollViewer" x:CompileBindings="True" xmlns="https://github.com/ferroui"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:commands="using:FerroDock.Ferro.Commands"
-                    xmlns:converters="using:FerroDock.Ferro.Converters">
-  <commands:ScrollViewerLineCommand x:Key="ScrollViewerLineLeftCommand"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewerLineCommand x:Key="ScrollViewerLineLeftCommand"
                                     Direction="Left" />
-  <commands:ScrollViewerLineCommand x:Key="ScrollViewerLineRightCommand"
+  <ScrollViewerLineCommand x:Key="ScrollViewerLineRightCommand"
                                     Direction="Right" />
-  <commands:ScrollViewerLineCommand x:Key="ScrollViewerLineUpCommand"
+  <ScrollViewerLineCommand x:Key="ScrollViewerLineUpCommand"
                                     Direction="Up" />
-  <commands:ScrollViewerLineCommand x:Key="ScrollViewerLineDownCommand"
+  <ScrollViewerLineCommand x:Key="ScrollViewerLineDownCommand"
                                     Direction="Down" />
   <ControlTheme x:Key="DockTabStripScrollViewerHorizontal" TargetType="ScrollViewer" x:DataType="ScrollViewer">
     <Setter Property="Background" Value="Transparent" />
@@ -26,7 +24,7 @@
                         Command="{StaticResource ScrollViewerLineLeftCommand}"
                         CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}">
             <RepeatButton.IsVisible>
-              <MultiBinding Converter="{x:Static converters:ScrollViewerScrollButtonVisibilityConverter.Instance}"
+              <MultiBinding Converter="{x:Static ScrollViewerScrollButtonVisibilityConverter.Instance}"
                             ConverterParameter="Left">
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="HorizontalScrollBarVisibility" />
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Offset.X" />
@@ -54,7 +52,7 @@
                         Command="{StaticResource ScrollViewerLineRightCommand}"
                         CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}">
             <RepeatButton.IsVisible>
-              <MultiBinding Converter="{x:Static converters:ScrollViewerScrollButtonVisibilityConverter.Instance}"
+              <MultiBinding Converter="{x:Static ScrollViewerScrollButtonVisibilityConverter.Instance}"
                             ConverterParameter="Right">
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="HorizontalScrollBarVisibility" />
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Offset.X" />
@@ -82,7 +80,7 @@
                         Command="{StaticResource ScrollViewerLineUpCommand}"
                         CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}">
             <RepeatButton.IsVisible>
-              <MultiBinding Converter="{x:Static converters:ScrollViewerScrollButtonVisibilityConverter.Instance}"
+              <MultiBinding Converter="{x:Static ScrollViewerScrollButtonVisibilityConverter.Instance}"
                             ConverterParameter="Up">
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="VerticalScrollBarVisibility" />
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Offset.Y" />
@@ -110,7 +108,7 @@
                         Command="{StaticResource ScrollViewerLineDownCommand}"
                         CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}">
             <RepeatButton.IsVisible>
-              <MultiBinding Converter="{x:Static converters:ScrollViewerScrollButtonVisibilityConverter.Instance}"
+              <MultiBinding Converter="{x:Static ScrollViewerScrollButtonVisibilityConverter.Instance}"
                             ConverterParameter="Down">
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="VerticalScrollBarVisibility" />
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Offset.Y" />
@@ -163,7 +161,7 @@
                         Command="{StaticResource ScrollViewerLineLeftCommand}"
                         CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}">
             <RepeatButton.IsVisible>
-              <MultiBinding Converter="{x:Static converters:ScrollViewerScrollButtonVisibilityConverter.Instance}"
+              <MultiBinding Converter="{x:Static ScrollViewerScrollButtonVisibilityConverter.Instance}"
                             ConverterParameter="Left">
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="HorizontalScrollBarVisibility" />
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Offset.X" />
@@ -190,7 +188,7 @@
                         Command="{StaticResource ScrollViewerLineRightCommand}"
                         CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}">
             <RepeatButton.IsVisible>
-              <MultiBinding Converter="{x:Static converters:ScrollViewerScrollButtonVisibilityConverter.Instance}"
+              <MultiBinding Converter="{x:Static ScrollViewerScrollButtonVisibilityConverter.Instance}"
                             ConverterParameter="Right">
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="HorizontalScrollBarVisibility" />
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Offset.X" />
@@ -217,7 +215,7 @@
                         Command="{StaticResource ScrollViewerLineUpCommand}"
                         CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}">
             <RepeatButton.IsVisible>
-              <MultiBinding Converter="{x:Static converters:ScrollViewerScrollButtonVisibilityConverter.Instance}"
+              <MultiBinding Converter="{x:Static ScrollViewerScrollButtonVisibilityConverter.Instance}"
                             ConverterParameter="Up">
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="VerticalScrollBarVisibility" />
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Offset.Y" />
@@ -244,7 +242,7 @@
                         Command="{StaticResource ScrollViewerLineDownCommand}"
                         CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}">
             <RepeatButton.IsVisible>
-              <MultiBinding Converter="{x:Static converters:ScrollViewerScrollButtonVisibilityConverter.Instance}"
+              <MultiBinding Converter="{x:Static ScrollViewerScrollButtonVisibilityConverter.Instance}"
                             ConverterParameter="Down">
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="VerticalScrollBarVisibility" />
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Offset.Y" />
