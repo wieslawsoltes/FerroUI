@@ -104,6 +104,11 @@ in the conventions job.
 
 ## C ABI: pay only for what you use
 
+The comprehensive C ABI and language binding guidelines — covering full API surface coverage
+(`ferroui.h` + model format 2), 4-layer pay-for-use binary size optimization, zero-copy
+shared-memory performance optimization, and verification gates — are in
+[docs/c-abi-guidelines.md](docs/c-abi-guidelines.md).
+
 A C application links the part of the ABI it uses, and nothing else may grow its library. The
 gate is docs/c-abi.md, section 17.2; the design is #2118.
 
