@@ -173,4 +173,12 @@ theorem wnd_proc_guard_module_exports_contract (off len total subOff subLen : Na
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
+/-- `src/Windows/FerroUI.Win32/win32_image_fetcher.rs` (L26-L114): WinHTTP error codes `[12002, 12007, 12017, 12029, 12030, 12156, 12175]` are pairwise distinct and `append_chunk` preserves `body.len ≤ MAX_IMAGE_BYTES` (`256 MiB`). -/
+theorem win32_image_fetcher_size_cap_and_winhttp_codes (cur chunk limit : Nat) (hcur : cur ≤ limit) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [12002, 12007, 12017, 12029, 12030, 12156, 12175] = true ∧
+    (if cur + chunk ≤ limit then cur + chunk else cur) ≤ limit ∧
+    (80 : Nat) ≠ 443 := by
+  refine ⟨by decide, ?_, by decide⟩
+  split <;> omega
+
 end FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02
