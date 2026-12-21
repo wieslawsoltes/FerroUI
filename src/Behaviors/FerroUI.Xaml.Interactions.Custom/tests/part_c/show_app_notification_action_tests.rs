@@ -5,7 +5,7 @@ use super::support::{as_bool, start_app};
 use crate::{AppNotificationButtonDefinition, ShowAppNotificationAction, ASSEMBLY};
 use ferroui_base::metadata::from_markup_value;
 use ferroui_base::utilities::Uri;
-use ferroui_base::{FerroLocator, Ref};
+use ferroui_base::Ref;
 use ferroui_base::platform::notifications::{
     register_app_notification_manager_impl, AppNotification, AppNotificationButtonStyle, AppNotificationError,
     AppNotificationScenario, IAppNotificationManagerImpl,
