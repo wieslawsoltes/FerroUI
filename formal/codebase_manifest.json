@@ -1155,7 +1155,7 @@
     {
       "path": "src/iOS/FerroUI.iOS",
       "domain": "platformOs",
-      "fileCount": 55,
+      "fileCount": 56,
       "primaryLaw": "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area"
     },
     {

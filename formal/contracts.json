@@ -62209,6 +62209,20 @@
       "law": "FerroLean.Src.Android.FerroUIAndroid.PlatformFilesPart02.platform_android_image_fetcher_size_cap_and_codes",
       "pattern": "pub\\(crate\\) const MAX_IMAGE_BYTES: u64 = 128 \\* 1024 \\* 1024;[\\s\\S]*?bytes\\.len\\(\\) as u64 \\+ chunk\\.len\\(\\) as u64 > MAX_IMAGE_BYTES",
       "dotall": true
+    },
+    {
+      "id": "src.ios.ferro_ui_ios.image_fetcher_response_and_error_mapping",
+      "file": "src/iOS/FerroUI.iOS/image_fetcher.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.RootFiles.image_fetcher_response_and_url_error_codes",
+      "pattern": "pub fn outcome_of_response\\([\\s\\S]*?pub fn error_of_url_error\\(",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.image_fetcher_on_cancelled_lock_check",
+      "file": "src/FerroUI.Base/media/imaging/image_fetcher.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart14.media_imaging_image_fetcher_first_outcome_and_progress_bounds",
+      "pattern": "pub fn on_cancelled\\(&self, handler: impl FnOnce\\(\\) \\+ Send \\+ 'static\\)[\\s\\S]*?if self\\.is_cancelled\\(\\)",
+      "dotall": true
     }
   ]
 }
