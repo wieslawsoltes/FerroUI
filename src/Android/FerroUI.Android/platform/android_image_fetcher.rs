@@ -92,6 +92,7 @@ pub(crate) fn status_outcome(code: i32, error: Option<String>) -> Result<(), Ima
     match code {
         CANCELLED => Err(ImageFetchError::Canceled),
         FAILED_FORBIDDEN => Err(ImageFetchError::Forbidden(reason("the request is not allowed"))),
+        FAILED_NETWORK => Err(ImageFetchError::Network(reason("the connection failed"))),
         code if code < 0 => Err(ImageFetchError::Network(reason("the connection failed"))),
         200..=299 => Ok(()),
         404 | 410 => Err(ImageFetchError::NotFound),
