@@ -2,7 +2,6 @@
 //! reference).
 
 pub(crate) mod android_activatable_lifetime;
-#[cfg(target_os = "android")]
 pub(crate) mod android_app_notification_manager;
 #[cfg(target_os = "android")]
 pub(crate) mod android_jump_list;
@@ -15,7 +14,11 @@ pub(crate) mod android_native_control_host_impl;
 #[cfg(feature = "alerts")]
 pub(crate) mod android_platform_dialog;
 pub(crate) mod android_platform_feedback;
+#[cfg(feature = "system-pickers")]
+pub(crate) mod android_platform_pickers;
 pub(crate) mod android_platform_settings;
+#[cfg(feature = "share")]
+pub(crate) mod android_share;
 pub(crate) mod android_screens;
 pub(crate) mod android_system_navigation_manager;
 #[cfg(target_os = "android")]
