@@ -24,13 +24,18 @@ pub mod combined_span3;
 pub mod extensions;
 pub mod ferro_app_delegate;
 pub mod input_handler;
+pub mod ios_back_gesture;
 pub mod insets_manager;
 pub mod native_control_host_impl;
 #[cfg(feature = "alerts")]
 pub mod ios_platform_dialog;
 pub mod ios_platform_feedback;
+#[cfg(feature = "system-pickers")]
+pub mod ios_platform_picker;
 pub mod ios_pointer_interaction;
 pub mod ios_screens;
+#[cfg(feature = "share")]
+pub mod ios_share;
 pub mod platform;
 pub mod platform_settings;
 pub mod storage;
@@ -44,7 +49,9 @@ pub mod dispatcher_impl;
 #[cfg(target_vendor = "apple")]
 pub mod interop;
 
-#[cfg(target_os = "ios")]
+// The notification service: what is not a call into the system builds and is tested on every
+// system, and is used on iOS.
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
 mod app_notification_manager;
 #[cfg(target_os = "ios")]
 mod badge_notification_manager;
