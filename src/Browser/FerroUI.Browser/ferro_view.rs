@@ -145,7 +145,9 @@ impl FerroView {
         self.accessibility.as_ref()
     }
 
-    pub(crate) fn top_level(&self) -> Ref<TopLevel> {
+    /// The top level of the view: the root a host that embeds the view (the C ABI, #2113) gives
+    /// its content.
+    pub fn top_level(&self) -> Ref<TopLevel> {
         self.top_level.clone().upcast()
     }
 
