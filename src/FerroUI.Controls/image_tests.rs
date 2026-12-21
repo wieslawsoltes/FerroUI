@@ -549,7 +549,7 @@ impl ferroui_base::media::imaging::IImageFetcher for RecordingFetcher {
 fn a_bitmap_image_downloads_while_shown_and_is_cancelled_when_its_image_unloads() {
     use ferroui_base::media::imaging::{BitmapImage, IImageFetcher};
     use ferroui_base::utilities::Uri;
-    use ferroui_base::{FerroLocator, LocatorExtensions};
+    use ferroui_base::FerroLocator;
 
     let _scope = test_scope();
     let locator = FerroLocator::enter_scope();
