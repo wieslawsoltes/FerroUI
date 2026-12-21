@@ -3,73 +3,68 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:controls="clr-namespace:FerroDock.Model.Controls;assembly=FerroDock"
-             xmlns:core="clr-namespace:FerroDock.Model.Core;assembly=FerroDock"
-             xmlns:converters="clr-namespace:FerroDock.Ferro.Converters;assembly=FerroDock"
-             xmlns:behaviors="using:FerroDock.Ferro.Diagnostics.Behaviors"
-             behaviors:RootDockDebugBehavior.IsEnabled="True"
-             xmlns:diagnostics="clr-namespace:FerroDock.Ferro.Diagnostics.Controls"
+             RootDockDebugBehavior.IsEnabled="True"
              mc:Ignorable="d"
              d:DesignWidth="300" d:DesignHeight="680"
-             x:DataType="controls:IRootDock"
+             x:DataType="IRootDock"
              x:CompileBindings="True">
   <UserControl.Resources>
     <x:Double x:Key="TabItemHeaderFontSize">14</x:Double>
   </UserControl.Resources>
   <UserControl.DataTemplates>
-    <DataTemplate DataType="core:IDock" x:DataType="core:IDock">
-      <diagnostics:DockDebugView />
+    <DataTemplate DataType="IDock" x:DataType="IDock">
+      <DockDebugView />
     </DataTemplate>
-    <DataTemplate DataType="core:IDockable" x:DataType="core:IDockable">
-      <diagnostics:DockableDebugView />
+    <DataTemplate DataType="IDockable" x:DataType="IDockable">
+      <DockableDebugView />
     </DataTemplate>
-    <DataTemplate DataType="controls:IProportionalDock" x:DataType="controls:IProportionalDock">
-      <diagnostics:ProportionalDockDebugView />
+    <DataTemplate DataType="IProportionalDock" x:DataType="IProportionalDock">
+      <ProportionalDockDebugView />
     </DataTemplate>
-    <DataTemplate DataType="controls:IStackDock" x:DataType="controls:IStackDock">
-      <diagnostics:StackDockDebugView />
+    <DataTemplate DataType="IStackDock" x:DataType="IStackDock">
+      <StackDockDebugView />
     </DataTemplate>
-    <DataTemplate DataType="controls:IDockDock" x:DataType="controls:IDockDock">
-      <diagnostics:DockDockDebugView />
+    <DataTemplate DataType="IDockDock" x:DataType="IDockDock">
+      <DockDockDebugView />
     </DataTemplate>
-    <DataTemplate DataType="controls:IGridDock" x:DataType="controls:IGridDock">
-      <diagnostics:GridDockDebugView />
+    <DataTemplate DataType="IGridDock" x:DataType="IGridDock">
+      <GridDockDebugView />
     </DataTemplate>
-    <DataTemplate DataType="controls:IUniformGridDock" x:DataType="controls:IUniformGridDock">
-      <diagnostics:UniformGridDockDebugView />
+    <DataTemplate DataType="IUniformGridDock" x:DataType="IUniformGridDock">
+      <UniformGridDockDebugView />
     </DataTemplate>
-    <DataTemplate DataType="controls:IWrapDock" x:DataType="controls:IWrapDock">
-      <diagnostics:WrapDockDebugView />
+    <DataTemplate DataType="IWrapDock" x:DataType="IWrapDock">
+      <WrapDockDebugView />
     </DataTemplate>
-    <DataTemplate DataType="controls:IToolDock" x:DataType="controls:IToolDock">
-      <diagnostics:ToolDockDebugView />
+    <DataTemplate DataType="IToolDock" x:DataType="IToolDock">
+      <ToolDockDebugView />
     </DataTemplate>
-    <DataTemplate DataType="controls:IDocumentDock" x:DataType="controls:IDocumentDock">
-      <diagnostics:DocumentDockDebugView />
+    <DataTemplate DataType="IDocumentDock" x:DataType="IDocumentDock">
+      <DocumentDockDebugView />
     </DataTemplate>
-    <DataTemplate DataType="controls:IDocumentDockContent" x:DataType="controls:IDocumentDockContent">
-      <diagnostics:DocumentDockContentDebugView />
+    <DataTemplate DataType="IDocumentDockContent" x:DataType="IDocumentDockContent">
+      <DocumentDockContentDebugView />
     </DataTemplate>
-    <DataTemplate DataType="core:IDockWindow" x:DataType="core:IDockWindow">
-      <diagnostics:DockWindowDebugView />
+    <DataTemplate DataType="IDockWindow" x:DataType="IDockWindow">
+      <DockWindowDebugView />
     </DataTemplate>
-    <DataTemplate DataType="controls:IProportionalDockSplitter" x:DataType="controls:IProportionalDockSplitter">
-      <diagnostics:ProportionalDockSplitterDebugView />
+    <DataTemplate DataType="IProportionalDockSplitter" x:DataType="IProportionalDockSplitter">
+      <ProportionalDockSplitterDebugView />
     </DataTemplate>
-    <DataTemplate DataType="controls:IGridDockSplitter" x:DataType="controls:IGridDockSplitter">
-      <diagnostics:GridDockSplitterDebugView />
+    <DataTemplate DataType="IGridDockSplitter" x:DataType="IGridDockSplitter">
+      <GridDockSplitterDebugView />
     </DataTemplate>
-    <DataTemplate DataType="controls:IToolContent" x:DataType="controls:IToolContent">
-      <diagnostics:ToolContentDebugView />
+    <DataTemplate DataType="IToolContent" x:DataType="IToolContent">
+      <ToolContentDebugView />
     </DataTemplate>
-    <DataTemplate DataType="controls:IDocumentContent" x:DataType="controls:IDocumentContent">
-      <diagnostics:DocumentContentDebugView />
+    <DataTemplate DataType="IDocumentContent" x:DataType="IDocumentContent">
+      <DocumentContentDebugView />
     </DataTemplate>
-    <DataTemplate DataType="controls:IDocumentTemplate" x:DataType="controls:IDocumentTemplate">
-      <diagnostics:DocumentTemplateDebugView />
+    <DataTemplate DataType="IDocumentTemplate" x:DataType="IDocumentTemplate">
+      <DocumentTemplateDebugView />
     </DataTemplate>
-    <DataTemplate DataType="controls:IRootDock" x:DataType="controls:IRootDock">
-      <diagnostics:RootDockInfoDebugView />
+    <DataTemplate DataType="IRootDock" x:DataType="IRootDock">
+      <RootDockInfoDebugView />
     </DataTemplate>
   </UserControl.DataTemplates>
   <DockPanel>
@@ -83,70 +78,70 @@
           </Style>
         </TreeView.Styles>
         <TreeView.DataTemplates>
-          <TreeDataTemplate DataType="controls:IRootDock" x:DataType="controls:IRootDock"
+          <TreeDataTemplate DataType="IRootDock" x:DataType="IRootDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="controls:IProportionalDock" x:DataType="controls:IProportionalDock"
+          <TreeDataTemplate DataType="IProportionalDock" x:DataType="IProportionalDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="controls:IStackDock" x:DataType="controls:IStackDock"
+          <TreeDataTemplate DataType="IStackDock" x:DataType="IStackDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="controls:IDockDock" x:DataType="controls:IDockDock"
+          <TreeDataTemplate DataType="IDockDock" x:DataType="IDockDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="controls:IGridDock" x:DataType="controls:IGridDock"
+          <TreeDataTemplate DataType="IGridDock" x:DataType="IGridDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="controls:IUniformGridDock" x:DataType="controls:IUniformGridDock"
+          <TreeDataTemplate DataType="IUniformGridDock" x:DataType="IUniformGridDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="controls:IWrapDock" x:DataType="controls:IWrapDock"
+          <TreeDataTemplate DataType="IWrapDock" x:DataType="IWrapDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="controls:IToolDock" x:DataType="controls:IToolDock"
+          <TreeDataTemplate DataType="IToolDock" x:DataType="IToolDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="controls:IDocumentDock" x:DataType="controls:IDocumentDock"
+          <TreeDataTemplate DataType="IDocumentDock" x:DataType="IDocumentDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="controls:IDocumentDockContent" x:DataType="controls:IDocumentDockContent"
+          <TreeDataTemplate DataType="IDocumentDockContent" x:DataType="IDocumentDockContent"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="core:IDock" x:DataType="core:IDock"
+          <TreeDataTemplate DataType="IDock" x:DataType="IDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <DataTemplate DataType="controls:IGridDockSplitter" x:DataType="controls:IGridDockSplitter">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+          <DataTemplate DataType="IGridDockSplitter" x:DataType="IGridDockSplitter">
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </DataTemplate>
-          <DataTemplate DataType="controls:IProportionalDockSplitter" x:DataType="controls:IProportionalDockSplitter">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+          <DataTemplate DataType="IProportionalDockSplitter" x:DataType="IProportionalDockSplitter">
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </DataTemplate>
-          <DataTemplate DataType="controls:ITool" x:DataType="controls:ITool">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+          <DataTemplate DataType="ITool" x:DataType="ITool">
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </DataTemplate>
-          <DataTemplate DataType="controls:IToolContent" x:DataType="controls:IToolContent">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+          <DataTemplate DataType="IToolContent" x:DataType="IToolContent">
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </DataTemplate>
-          <DataTemplate DataType="controls:IDocument" x:DataType="controls:IDocument">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+          <DataTemplate DataType="IDocument" x:DataType="IDocument">
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </DataTemplate>
-          <DataTemplate DataType="controls:IDocumentContent" x:DataType="controls:IDocumentContent">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+          <DataTemplate DataType="IDocumentContent" x:DataType="IDocumentContent">
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </DataTemplate>
-          <DataTemplate DataType="core:IDockable" x:DataType="core:IDockable">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+          <DataTemplate DataType="IDockable" x:DataType="IDockable">
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </DataTemplate>
         </TreeView.DataTemplates>
       </TreeView>
@@ -161,87 +156,87 @@
       <TreeView x:Name="Windows"
                 DataContext="{Binding #Visible.SelectedItem}"
                 ItemsSource="{Binding Windows}"
-                x:DataType="controls:IRootDock">
+                x:DataType="IRootDock">
         <TreeView.Styles>
           <Style Selector="TreeViewItem">
             <Setter Property="IsExpanded" Value="True" />
           </Style>
         </TreeView.Styles>
         <TreeView.DataTemplates>
-          <TreeDataTemplate DataType="controls:IRootDock" x:DataType="controls:IRootDock"
+          <TreeDataTemplate DataType="IRootDock" x:DataType="IRootDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="controls:IProportionalDock" x:DataType="controls:IProportionalDock"
+          <TreeDataTemplate DataType="IProportionalDock" x:DataType="IProportionalDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="controls:IStackDock" x:DataType="controls:IStackDock"
+          <TreeDataTemplate DataType="IStackDock" x:DataType="IStackDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="controls:IDockDock" x:DataType="controls:IDockDock"
+          <TreeDataTemplate DataType="IDockDock" x:DataType="IDockDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="controls:IGridDock" x:DataType="controls:IGridDock"
+          <TreeDataTemplate DataType="IGridDock" x:DataType="IGridDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="controls:IUniformGridDock" x:DataType="controls:IUniformGridDock"
+          <TreeDataTemplate DataType="IUniformGridDock" x:DataType="IUniformGridDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="controls:IWrapDock" x:DataType="controls:IWrapDock"
+          <TreeDataTemplate DataType="IWrapDock" x:DataType="IWrapDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="controls:IToolDock" x:DataType="controls:IToolDock"
+          <TreeDataTemplate DataType="IToolDock" x:DataType="IToolDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="controls:IDocumentDock" x:DataType="controls:IDocumentDock"
+          <TreeDataTemplate DataType="IDocumentDock" x:DataType="IDocumentDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="controls:IDocumentDockContent" x:DataType="controls:IDocumentDockContent"
+          <TreeDataTemplate DataType="IDocumentDockContent" x:DataType="IDocumentDockContent"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <TreeDataTemplate DataType="core:IDock" x:DataType="core:IDock"
+          <TreeDataTemplate DataType="IDock" x:DataType="IDock"
                             ItemsSource="{Binding VisibleDockables}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
-          <DataTemplate DataType="controls:IGridDockSplitter" x:DataType="controls:IGridDockSplitter">
-            <diagnostics:GridDockSplitterDebugView />
+          <DataTemplate DataType="IGridDockSplitter" x:DataType="IGridDockSplitter">
+            <GridDockSplitterDebugView />
           </DataTemplate>
-          <DataTemplate DataType="controls:IProportionalDockSplitter" x:DataType="controls:IProportionalDockSplitter">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+          <DataTemplate DataType="IProportionalDockSplitter" x:DataType="IProportionalDockSplitter">
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </DataTemplate>
-          <DataTemplate DataType="controls:ITool" x:DataType="controls:ITool">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+          <DataTemplate DataType="ITool" x:DataType="ITool">
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </DataTemplate>
-          <DataTemplate DataType="controls:IToolContent" x:DataType="controls:IToolContent">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+          <DataTemplate DataType="IToolContent" x:DataType="IToolContent">
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </DataTemplate>
-          <DataTemplate DataType="controls:IDocument" x:DataType="controls:IDocument">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+          <DataTemplate DataType="IDocument" x:DataType="IDocument">
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </DataTemplate>
-          <DataTemplate DataType="controls:IDocumentContent" x:DataType="controls:IDocumentContent">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+          <DataTemplate DataType="IDocumentContent" x:DataType="IDocumentContent">
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </DataTemplate>
-          <DataTemplate DataType="core:IDockable" x:DataType="core:IDockable">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+          <DataTemplate DataType="IDockable" x:DataType="IDockable">
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </DataTemplate>
-          <TreeDataTemplate DataType="core:IDockWindow" x:DataType="core:IDockWindow"
+          <TreeDataTemplate DataType="IDockWindow" x:DataType="IDockWindow"
                             ItemsSource="{Binding Layout.VisibleDockables, FallbackValue={x:Null}}">
-            <TextBlock Text="{Binding Converter={x:Static converters:TitleOrTypeNameConverter.Instance}}" />
+            <TextBlock Text="{Binding Converter={x:Static TitleOrTypeNameConverter.Instance}}" />
           </TreeDataTemplate>
         </TreeView.DataTemplates>
       </TreeView>
     </TabItem>
     <TabItem Header="{DynamicResource RootDockDebugEventsTabString}">
-      <DockPanel DataContext="{Binding #Root}" x:DataType="diagnostics:RootDockDebug">
+      <DockPanel DataContext="{Binding #Root}" x:DataType="RootDockDebug">
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Top" Margin="0,0,0,4">
           <TextBlock Text="{DynamicResource RootDockDebugFilterString}" VerticalAlignment="Center" />
           <TextBox Width="120" Margin="2" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" />

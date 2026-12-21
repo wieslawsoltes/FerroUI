@@ -1,7 +1,6 @@
 ﻿<Styles x:Class="FerroUI.Themes.Fluent.FluentTheme"
         xmlns="https://github.com/ferroui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:fluent="using:FerroUI.Themes.Fluent"
         xmlns:accents="using:FerroUI.Themes.Fluent.Internal.Accents">
   <Styles.Resources>
     <ResourceDictionary>
@@ -10,7 +9,7 @@
              As that's an only place for user to redefine palette in a good way -->
         <ResourceInclude Source="/Accents/BaseColorsPalette.xaml" />
         <accents:SystemAccentColors />
-        <fluent:ColorPaletteResourcesCollection />
+        <ColorPaletteResourcesCollection />
 
         <!-- Resources and brushes will be merged into current dictionary for slightly better performance and possible optimizations -->
         <MergeResourceInclude Source="/Accents/BaseResources.xaml" />

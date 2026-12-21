@@ -1,7 +1,7 @@
 <!-- Material 3 Expressive templates using FerroUI controls and bounded MaterialRipple.
      Reference AndroidX Material3 1.5.0-beta02, e4d933c98df7baa7ea2b83eea6e086915961e0ff.
      Structural heritage: FerroUI WinUI theme, Microsoft Corporation, MIT; see NOTICE.md. -->
-<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:material="using:FerroUI.Themes.Material" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:ClassModifier="internal">
+<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:ClassModifier="internal">
   <ControlTheme x:Key="TabbedPageTabControlTheme" TargetType="TabControl" BasedOn="{StaticResource DefaultTabViewStyle}">
     <Setter Property="Background" Value="{DynamicResource MaterialSurfaceContainerBrush}" />
     <Setter Property="ItemsPanel">
@@ -42,12 +42,12 @@
                   <Transitions>
                     <BrushTransition Property="Background" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" />
                     <TransformOperationsTransition Property="RenderTransform" Duration="{DynamicResource MaterialMotionDefaultSpatialDuration}" Easing="{DynamicResource MaterialMotionDefaultSpatialEasing}" />
-                    <material:MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" />
+                    <MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" />
                   </Transitions>
                 </Border.Transitions>
               </Border>
               <Border x:Name="StateLayer" Background="Transparent" CornerRadius="16" IsHitTestVisible="False" />
-              <material:MaterialRipple x:Name="Ripple" Fill="{TemplateBinding Foreground}" CornerRadius="16" ReducedMotion="{DynamicResource MaterialReducedMotion}" />
+              <MaterialRipple x:Name="Ripple" Fill="{TemplateBinding Foreground}" CornerRadius="16" ReducedMotion="{DynamicResource MaterialReducedMotion}" />
               <ContentPresenter x:Name="CustomIndicator" Content="{TemplateBinding DataContext}" ContentTemplate="{TemplateBinding IndicatorTemplate}" IsVisible="{TemplateBinding IndicatorTemplate, Converter={x:Static ObjectConverters.IsNotNull}}" Opacity="0" />
               <ContentPresenter x:Name="Icon" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center" Content="{TemplateBinding Icon}" ContentTemplate="{TemplateBinding IconTemplate}" Foreground="{TemplateBinding Foreground}" />
             </Grid>
@@ -73,7 +73,7 @@
       <Style Selector="^ /template/ ContentPresenter#Icon">
         <Setter Property="Foreground" Value="{DynamicResource MaterialOnSecondaryContainerBrush}" />
       </Style>
-      <Style Selector="^ /template/ material|MaterialRipple#Ripple">
+      <Style Selector="^ /template/ MaterialRipple#Ripple">
         <Setter Property="Fill" Value="{DynamicResource MaterialOnSecondaryContainerBrush}" />
       </Style>
     </Style>
@@ -90,7 +90,7 @@
     <Style Selector="^:disabled /template/ ContentPresenter#Icon">
       <Setter Property="Foreground" Value="{DynamicResource MaterialDisabledContentBrush}" />
     </Style>
-    <Style Selector="^:disabled /template/ material|MaterialRipple#Ripple">
+    <Style Selector="^:disabled /template/ MaterialRipple#Ripple">
       <Setter Property="IsVisible" Value="False" />
     </Style>
     <Style Selector="^:disabled /template/ Border#StateLayer">
