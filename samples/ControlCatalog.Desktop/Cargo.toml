@@ -48,7 +48,8 @@ ferroui-media-windows = {workspace=true,features=["controls"]}
 ferroui-media-video-windows.workspace=true
 ferroui-media-camera-windows.workspace=true
 ferroui-media-opengl.workspace=true
-ferroui-win32 = { workspace = true, default-features = false, features = ["share"] }
+# The edit control menu as the text menu of the platform (`text-menu`) and share UI (`share`).
+ferroui-win32 = { workspace = true, default-features = false, features = ["share", "text-menu"] }
 ferroui-direct2d = { workspace = true, optional = true, features = ["media-controls"] }
 
 # The options of a smoke run on macOS (`FERROUI_SMOKE_RENDERING`).
@@ -57,8 +58,8 @@ ferroui-media-apple = { workspace=true, features=["controls"] }
 ferroui-media-video-apple.workspace=true
 ferroui-media-camera-apple.workspace=true
 ferroui-media-qr-apple.workspace=true
-# The features of the native backend the catalog uses: `alerts`, `haptics`, `share`, `system-pickers`, `trackpad-scroll`.
-ferroui-native = { workspace = true, features = ["alerts", "haptics", "share", "system-pickers", "trackpad-scroll"] }
+# The features of the native backend the catalog uses: `alerts`, `haptics`, `share`, `system-pickers`, `text-menu`, `trackpad-scroll`.
+ferroui-native = { workspace = true, features = ["alerts", "haptics", "share", "system-pickers", "text-menu", "trackpad-scroll"] }
 ferroui-quartz = { workspace = true, optional = true }
 
 # The native control demo of Linux: a window of the X server and a file chooser of GTK.

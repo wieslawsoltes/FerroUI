@@ -63,6 +63,13 @@ share = ["ferroui-native/share", "ferroui-win32/share"]
 # (`ferroui-native/system-pickers`, #1855). Opt-in on the desktop, so an application without them
 # links none of it; without it the controls show their drawn flyouts.
 system-pickers = ["ferroui-native/system-pickers"]
+# The text menus of the platform for the text controls: the context menu of a text view on macOS
+# and of an edit control on Windows (`ferroui-native/text-menu`, `ferroui-win32/text-menu`, #1792).
+# Opt-in on the desktop: an application with text controls names it, `features = ["text-menu"]`,
+# and `TextMenu.UseSystemMenu` (default `true`) then chooses per window, page or control at run
+# time. Without it the text controls show the menus of the framework. Android and iOS always link
+# their text menus (docs/porting/native-text-services.md).
+text-menu = ["ferroui-native/text-menu", "ferroui-win32/text-menu"]
 # The scroll gestures of a trackpad on macOS (`ferroui-native/trackpad-scroll`, #1842): the elastic
 # edges and the momentum of the system in the scroll viewers. Opt-in on the desktop, so an
 # application that does not ask for them links none of it.

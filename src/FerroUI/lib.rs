@@ -56,6 +56,12 @@
 //! | `dock_serializer_json` | `ferrodock-serializer-json` (the JSON serializer of layouts) | `dock-serializer` | no |
 //! | `opengl`, `metal`, `vulkan` | the platform graphics contracts | `opengl`, `metal`, `vulkan` | no |
 //!
+//! The feature `text-menu` adds no module: with `desktop` it links the text
+//! menus of the platform on macOS and Windows (the context menu of a text view
+//! and of an edit control), which the text controls then show instead of the
+//! menus of the framework, as chosen at run time by `TextMenu.UseSystemMenu`
+//! (default `true`). It is off by default; Android and iOS always link theirs.
+//!
 //! The facade is MIT. The crates of `board` are Apache-2.0 and `ferroribbon`
 //! has Apache-2.0 portions: an application that turns those features on ships
 //! code under that licence, whose text and notices are in their packages.
