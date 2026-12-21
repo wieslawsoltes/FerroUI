@@ -1,13 +1,12 @@
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:converters="clr-namespace:FerroUI.Controls.Converters;assembly=FerroUI.Controls"
                     x:ClassModifier="internal">
   <Design.PreviewWith>
     <GroupBox Padding="10" Margin="10">
       <TextBlock Text="Hello World" />
     </GroupBox>
   </Design.PreviewWith>
-  <converters:BorderGapMaskConverter x:Key="BorderGapMaskConverter" />
+  <BorderGapMaskConverter x:Key="BorderGapMaskConverter" />
 
   <ControlTheme x:Key="{x:Type GroupBox}"
                 TargetType="GroupBox">

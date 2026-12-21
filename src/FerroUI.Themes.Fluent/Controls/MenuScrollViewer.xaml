@@ -1,6 +1,5 @@
 ﻿<ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:converters="using:FerroUI.Controls.Converters"
                     x:ClassModifier="internal">
 
   <Design.PreviewWith>
@@ -33,7 +32,7 @@
                         RenderTransform="{x:Null}"
                         Command="{Binding LineUp, RelativeSource={RelativeSource TemplatedParent}}">
             <RepeatButton.IsVisible>
-              <MultiBinding Converter="{x:Static converters:MenuScrollingVisibilityConverter.Instance}"
+              <MultiBinding Converter="{x:Static MenuScrollingVisibilityConverter.Instance}"
                             ConverterParameter="0">
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="VerticalScrollBarVisibility" />
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Offset.Y" />
@@ -59,7 +58,7 @@
                         RenderTransform="{x:Null}"
                         Command="{Binding LineDown, RelativeSource={RelativeSource TemplatedParent}}">
             <RepeatButton.IsVisible>
-              <MultiBinding Converter="{x:Static converters:MenuScrollingVisibilityConverter.Instance}"
+              <MultiBinding Converter="{x:Static MenuScrollingVisibilityConverter.Instance}"
                             ConverterParameter="100">
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="VerticalScrollBarVisibility" />
                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Offset.Y" />
