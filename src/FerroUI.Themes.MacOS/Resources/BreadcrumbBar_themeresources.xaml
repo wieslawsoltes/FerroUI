@@ -10,7 +10,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.MacOS"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -75,7 +74,7 @@
       <StaticResource x:Key="BreadcrumbBarItemThemeFontSize" ResourceKey="ControlContentThemeFontSize" />
       <x:Double x:Key="BreadcrumbBarChevronFontSize">12</x:Double>
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:MacOSTheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static MacOSTheme.HighContrast}">
       <x:String x:Key="BreadcrumbBarChevronLeftToRight">&#xE974;</x:String>
       <x:String x:Key="BreadcrumbBarChevronRightToLeft">&#xE973;</x:String>
       <Thickness x:Key="BreadcrumbBarChevronPadding">2,0</Thickness>
