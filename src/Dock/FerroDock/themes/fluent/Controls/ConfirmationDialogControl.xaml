@@ -1,9 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/ferroui"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:o="using:FerroDock.Ferro.Controls.Overlays" x:CompileBindings="True">
-  <ControlTheme x:Key="{x:Type o:ConfirmationDialogControl}" TargetType="o:ConfirmationDialogControl" x:DataType="o:ConfirmationDialogControl">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:CompileBindings="True">
+  <ControlTheme x:Key="{x:Type ConfirmationDialogControl}" TargetType="ConfirmationDialogControl" x:DataType="ConfirmationDialogControl">
     <Setter Property="Template">
-      <ControlTemplate x:DataType="o:ConfirmationDialogControl">
+      <ControlTemplate x:DataType="ConfirmationDialogControl">
         <Border Background="{DynamicResource DockSurfaceEditorBrush}"
                 BorderBrush="{DynamicResource DockBorderSubtleBrush}"
                 BorderThickness="1"

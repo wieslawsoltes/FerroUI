@@ -6,14 +6,13 @@
      increases the painted height just as a native interactive trailing composable does. -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:material="using:FerroUI.Themes.Material"
                     x:ClassModifier="internal">
-  <ControlTemplate x:Key="MaterialChipDismissTemplate" TargetType="material:MaterialChipDismissButton">
+  <ControlTemplate x:Key="MaterialChipDismissTemplate" TargetType="MaterialChipDismissButton">
     <Panel Background="Transparent">
       <Border x:Name="DismissStateLayer" Background="{TemplateBinding Foreground}" CornerRadius="24" Opacity="0" IsHitTestVisible="False">
-        <Border.Transitions><Transitions><material:MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" /></Transitions></Border.Transitions>
+        <Border.Transitions><Transitions><MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" /></Transitions></Border.Transitions>
       </Border>
-      <material:MaterialRipple x:Name="DismissRipple" Fill="{TemplateBinding Foreground}" CornerRadius="24" ReducedMotion="{DynamicResource MaterialReducedMotion}" />
+      <MaterialRipple x:Name="DismissRipple" Fill="{TemplateBinding Foreground}" CornerRadius="24" ReducedMotion="{DynamicResource MaterialReducedMotion}" />
       <Viewbox Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
         <Canvas Width="24" Height="24">
           <Path x:Name="DismissGlyph" FlowDirection="LeftToRight" Data="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12Z" Width="24" Height="24" Stretch="None" Fill="{TemplateBinding Foreground}" />
@@ -22,7 +21,7 @@
       <Border x:Name="DismissFocusRing" BorderBrush="{DynamicResource MaterialSecondaryBrush}" BorderThickness="3" CornerRadius="24" Margin="2" IsVisible="False" IsHitTestVisible="False" />
     </Panel>
   </ControlTemplate>
-  <ControlTheme x:Key="MaterialChipDismissAction" TargetType="material:MaterialChipDismissButton">
+  <ControlTheme x:Key="MaterialChipDismissAction" TargetType="MaterialChipDismissButton">
     <Setter Property="Width" Value="48" /><Setter Property="Height" Value="48" />
     <Setter Property="MinWidth" Value="48" /><Setter Property="MinHeight" Value="48" />
     <Setter Property="Padding" Value="0" /><Setter Property="CornerRadius" Value="24" />
@@ -50,27 +49,27 @@
     <Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="FocusAdorner" Value="{x:Null}" /><Setter Property="ClipToBounds" Value="False" />
     <Setter Property="Template"><ControlTemplate>
-      <material:MaterialChipLayout x:Name="ChipLayout" Background="Transparent"
-          Kind="{TemplateBinding (material:MaterialChip.Kind)}"
-          LeadingIcon="{TemplateBinding (material:MaterialChip.LeadingIcon)}"
-          TrailingIcon="{TemplateBinding (material:MaterialChip.TrailingIcon)}"
-          Avatar="{TemplateBinding (material:MaterialChip.Avatar)}"
-          ShowSelectedIcon="{TemplateBinding (material:MaterialChip.ShowSelectedIcon)}"
-          IsExpressive="{TemplateBinding (material:MaterialChip.IsExpressive)}"
-          IsDismissible="{TemplateBinding (material:MaterialChip.IsDismissible)}"
+      <MaterialChipLayout x:Name="ChipLayout" Background="Transparent"
+          Kind="{TemplateBinding (MaterialChip.Kind)}"
+          LeadingIcon="{TemplateBinding (MaterialChip.LeadingIcon)}"
+          TrailingIcon="{TemplateBinding (MaterialChip.TrailingIcon)}"
+          Avatar="{TemplateBinding (MaterialChip.Avatar)}"
+          ShowSelectedIcon="{TemplateBinding (MaterialChip.ShowSelectedIcon)}"
+          IsExpressive="{TemplateBinding (MaterialChip.IsExpressive)}"
+          IsDismissible="{TemplateBinding (MaterialChip.IsDismissible)}"
           MotionScheme="{DynamicResource MaterialMotionScheme}" ReducedMotion="{DynamicResource MaterialReducedMotion}">
         <Border x:Name="ChipContainer" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                 BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
           <Border.Transitions><Transitions>
-            <material:MaterialCornerRadiusTransition Property="CornerRadius" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
+            <MaterialCornerRadiusTransition Property="CornerRadius" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
             <BrushTransition Property="Background" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" />
             <BoxShadowsTransition Property="BoxShadow" Duration="{DynamicResource MaterialMotionFastSpatialDuration}" Easing="{DynamicResource MaterialMotionFastSpatialEasing}" />
           </Transitions></Border.Transitions>
           <Panel>
             <Border x:Name="StateLayer" Background="{TemplateBinding Foreground}" CornerRadius="{Binding #ChipContainer.CornerRadius}" Opacity="0" IsHitTestVisible="False">
-              <Border.Transitions><Transitions><material:MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" /></Transitions></Border.Transitions>
+              <Border.Transitions><Transitions><MaterialDoubleTransition Property="Opacity" Duration="{DynamicResource MaterialMotionFastEffectsDuration}" Easing="{DynamicResource MaterialMotionFastEffectsEasing}" /></Transitions></Border.Transitions>
             </Border>
-            <material:MaterialRipple x:Name="Ripple" Fill="{TemplateBinding Foreground}" CornerRadius="{Binding #ChipContainer.CornerRadius}" ReducedMotion="{DynamicResource MaterialReducedMotion}" />
+            <MaterialRipple x:Name="Ripple" Fill="{TemplateBinding Foreground}" CornerRadius="{Binding #ChipContainer.CornerRadius}" ReducedMotion="{DynamicResource MaterialReducedMotion}" />
             <Border x:Name="ChipFocusRing" BorderBrush="{DynamicResource MaterialSecondaryBrush}" BorderThickness="3" CornerRadius="{Binding #ChipContainer.CornerRadius}" Margin="-4" IsVisible="False" IsHitTestVisible="False" />
           </Panel>
         </Border>
@@ -97,16 +96,16 @@
               <ContentPresenter x:Name="TrailingIcon" Content="{Binding #ChipLayout.DisplayedTrailingIcon}" />
             </Viewbox>
             <!-- An enclosing Button theme also styles Button template children; pin this independent action template. -->
-            <material:MaterialChipDismissButton x:Name="PART_DismissButton" Theme="{StaticResource MaterialChipDismissAction}"
+            <MaterialChipDismissButton x:Name="PART_DismissButton" Theme="{StaticResource MaterialChipDismissAction}"
                 Template="{StaticResource MaterialChipDismissTemplate}"
-                IsVisible="{Binding #ChipLayout.ShowDismiss}" IsEnabled="{TemplateBinding (material:MaterialChip.IsDismissible)}"
+                IsVisible="{Binding #ChipLayout.ShowDismiss}" IsEnabled="{TemplateBinding (MaterialChip.IsDismissible)}"
                 Foreground="{Binding #TrailingIcon.Foreground}"
-                Command="{TemplateBinding (material:MaterialChip.DismissCommand)}"
-                CommandParameter="{TemplateBinding (material:MaterialChip.DismissCommandParameter)}"
-                AutomationProperties.Name="{TemplateBinding (material:MaterialChip.DismissLabel)}" />
+                Command="{TemplateBinding (MaterialChip.DismissCommand)}"
+                CommandParameter="{TemplateBinding (MaterialChip.DismissCommandParameter)}"
+                AutomationProperties.Name="{TemplateBinding (MaterialChip.DismissLabel)}" />
           </Panel>
         </Border>
-      </material:MaterialChipLayout>
+      </MaterialChipLayout>
     </ControlTemplate></Setter>
     <Style Selector="^ /template/ Border#ChipContainer"><Setter Property="BoxShadow" Value="{DynamicResource MaterialElevation0BoxShadow}" /></Style>
     <Style Selector="^ /template/ ContentPresenter#LeadingIcon, ^ /template/ ContentPresenter#TrailingIcon"><Setter Property="Foreground" Value="{DynamicResource MaterialPrimaryBrush}" /></Style>
@@ -120,17 +119,17 @@
     <Style Selector="^:disabled /template/ Border#ChipContainer"><Setter Property="BoxShadow" Value="{DynamicResource MaterialElevation0BoxShadow}" /></Style>
     <Style Selector="^:disabled /template/ Border#StateLayer"><Setter Property="Opacity" Value="0" /></Style>
     <Style Selector="^:disabled /template/ Border#ChipFocusRing"><Setter Property="IsVisible" Value="False" /></Style>
-    <Style Selector="^:disabled /template/ material|MaterialRipple#Ripple"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="^:disabled /template/ MaterialRipple#Ripple"><Setter Property="IsVisible" Value="False" /></Style>
   </ControlTheme>
   <ControlTheme x:Key="MaterialAssistChip" TargetType="Button" BasedOn="{StaticResource MaterialChipBase}">
-    <Setter Property="material:MaterialChip.Kind" Value="Assist" />
+    <Setter Property="MaterialChip.Kind" Value="Assist" />
   </ControlTheme>
   <ControlTheme x:Key="MaterialSuggestionChip" TargetType="Button" BasedOn="{StaticResource MaterialChipBase}">
-    <Setter Property="material:MaterialChip.Kind" Value="Suggestion" />
+    <Setter Property="MaterialChip.Kind" Value="Suggestion" />
     <Setter Property="Foreground" Value="{DynamicResource MaterialOnSurfaceVariantBrush}" />
   </ControlTheme>
   <ControlTheme x:Key="MaterialFilterChip" TargetType="ToggleButton" BasedOn="{StaticResource MaterialChipBase}">
-    <Setter Property="material:MaterialChip.Kind" Value="Filter" />
+    <Setter Property="MaterialChip.Kind" Value="Filter" />
     <Setter Property="AutomationProperties.ControlTypeOverride" Value="CheckBox" />
     <Setter Property="Foreground" Value="{DynamicResource MaterialOnSurfaceVariantBrush}" />
     <Style Selector="^ /template/ ContentPresenter#TrailingIcon"><Setter Property="Foreground" Value="{DynamicResource MaterialOnSurfaceVariantBrush}" /></Style>
@@ -138,7 +137,7 @@
     <Style Selector="^:pointerover /template/ Border#ChipContainer"><Setter Property="BoxShadow" Value="{DynamicResource MaterialElevation1BoxShadow}" /></Style>
     <Style Selector="^:focus-visible /template/ Border#ChipContainer, ^:pressed /template/ Border#ChipContainer"><Setter Property="BoxShadow" Value="{DynamicResource MaterialElevation0BoxShadow}" /></Style>
     <Style Selector="^:checked"><Setter Property="Background" Value="{DynamicResource MaterialSecondaryContainerBrush}" /><Setter Property="Foreground" Value="{DynamicResource MaterialOnSecondaryContainerBrush}" /><Setter Property="BorderBrush" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /></Style>
-    <Style Selector="^:checked /template/ material|MaterialChipLayout#ChipLayout"><Setter Property="IsSelected" Value="True" /></Style>
+    <Style Selector="^:checked /template/ MaterialChipLayout#ChipLayout"><Setter Property="IsSelected" Value="True" /></Style>
     <Style Selector="^:checked /template/ ContentPresenter#LeadingIcon, ^:checked /template/ ContentPresenter#TrailingIcon"><Setter Property="Foreground" Value="{DynamicResource MaterialOnSecondaryContainerBrush}" /></Style>
     <Style Selector="^:dragging /template/ Border#ChipContainer"><Setter Property="BoxShadow" Value="{DynamicResource MaterialElevation4BoxShadow}" /></Style>
     <Style Selector="^:disabled:checked"><Setter Property="Foreground" Value="{DynamicResource MaterialDisabledOnSurfaceBrush}" /><Setter Property="Background" Value="{DynamicResource MaterialChipDisabledContainerBrush}" /><Setter Property="BorderBrush" Value="Transparent" /></Style>
@@ -146,7 +145,7 @@
     <Style Selector="^:disabled /template/ Border#ChipContainer"><Setter Property="BoxShadow" Value="{DynamicResource MaterialElevation0BoxShadow}" /></Style>
   </ControlTheme>
   <ControlTheme x:Key="MaterialInputChip" TargetType="ToggleButton" BasedOn="{StaticResource MaterialFilterChip}">
-    <Setter Property="material:MaterialChip.Kind" Value="Input" />
+    <Setter Property="MaterialChip.Kind" Value="Input" />
     <Style Selector="^ /template/ ContentPresenter#LeadingIcon"><Setter Property="Foreground" Value="{DynamicResource MaterialOnSurfaceVariantBrush}" /></Style>
     <Style Selector="^:checked /template/ ContentPresenter#LeadingIcon"><Setter Property="Foreground" Value="{DynamicResource MaterialPrimaryBrush}" /></Style>
     <Style Selector="^:pointerover /template/ Border#ChipContainer"><Setter Property="BoxShadow" Value="{DynamicResource MaterialElevation0BoxShadow}" /></Style>
@@ -182,19 +181,19 @@
     <Style Selector="^:disabled /template/ Border#ChipContainer"><Setter Property="BoxShadow" Value="{DynamicResource MaterialElevation0BoxShadow}" /></Style>
   </ControlTheme>
   <ControlTheme x:Key="MaterialExpressiveFilterChip" TargetType="ToggleButton" BasedOn="{StaticResource MaterialFilterChip}">
-    <Setter Property="material:MaterialChip.IsExpressive" Value="True" /><Setter Property="CornerRadius" Value="12" />
+    <Setter Property="MaterialChip.IsExpressive" Value="True" /><Setter Property="CornerRadius" Value="12" />
     <Style Selector="^ /template/ ContentPresenter#LeadingIcon"><Setter Property="Foreground" Value="{DynamicResource MaterialOnSurfaceVariantBrush}" /></Style>
     <Style Selector="^:checked"><Setter Property="CornerRadius" Value="{Binding $self.(MaterialChip.FullCornerRadius)}" /></Style>
     <Style Selector="^:pressed"><Setter Property="CornerRadius" Value="8" /></Style>
   </ControlTheme>
   <ControlTheme x:Key="MaterialExpressiveInputChip" TargetType="ToggleButton" BasedOn="{StaticResource MaterialInputChip}">
-    <Setter Property="material:MaterialChip.IsExpressive" Value="True" /><Setter Property="CornerRadius" Value="12" />
+    <Setter Property="MaterialChip.IsExpressive" Value="True" /><Setter Property="CornerRadius" Value="12" />
     <Style Selector="^ /template/ ContentPresenter#LeadingIcon"><Setter Property="Foreground" Value="{DynamicResource MaterialOnSurfaceVariantBrush}" /></Style>
     <Style Selector="^:checked"><Setter Property="CornerRadius" Value="{Binding $self.(MaterialChip.FullCornerRadius)}" /></Style>
     <Style Selector="^:pressed"><Setter Property="CornerRadius" Value="8" /></Style>
   </ControlTheme>
   <ControlTheme x:Key="MaterialExpressiveElevatedFilterChip" TargetType="ToggleButton" BasedOn="{StaticResource MaterialElevatedFilterChip}">
-    <Setter Property="material:MaterialChip.IsExpressive" Value="True" /><Setter Property="CornerRadius" Value="12" />
+    <Setter Property="MaterialChip.IsExpressive" Value="True" /><Setter Property="CornerRadius" Value="12" />
     <Style Selector="^ /template/ ContentPresenter#LeadingIcon"><Setter Property="Foreground" Value="{DynamicResource MaterialOnSurfaceVariantBrush}" /></Style>
     <Style Selector="^:checked"><Setter Property="CornerRadius" Value="{Binding $self.(MaterialChip.FullCornerRadius)}" /></Style>
     <Style Selector="^:pressed"><Setter Property="CornerRadius" Value="8" /></Style>
