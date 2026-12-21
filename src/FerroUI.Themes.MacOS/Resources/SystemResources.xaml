@@ -11,7 +11,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.MacOS"
                     x:ClassModifier="internal">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
@@ -34,7 +33,7 @@
       <Color x:Key="SystemColorHotlightColor">#FF007AFF</Color>
       <Color x:Key="SystemColorGrayTextColor">#FF808080</Color>
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:MacOSTheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static MacOSTheme.HighContrast}">
       <Color x:Key="SystemColorWindowColor">#FF1C1C1E</Color>
       <Color x:Key="SystemColorWindowTextColor">#FFFFFFFF</Color>
       <Color x:Key="SystemColorButtonFaceColor">#FF2C2C2E</Color>
