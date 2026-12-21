@@ -194,11 +194,31 @@ public:
 // Not released at exit: .NET is already shut down by then
 static ComStaticPtr<IFrnGCHandleDeallocatorCallback> _deallocator;
 static ComStaticPtr<IFrnDispatcher> _dispatcher;
+// The passkeys of the `passkeys` feature of ferroui-native (FRN_PASSKEYS): without it the factory
+// has no extension and is the single interface object it was.
+#if FRN_PASSKEYS
+// FrnPasskeys.mm (#1821).
+extern HRESULT FrnStartPasskeyRequest(bool create, IFrnTopLevel* topLevel, const char* optionsJson,
+                                      IFrnPasskeyEvents* events, IFrnPasskeyRequest** ppv);
+extern bool FrnIsPasskeySupported();
+// The factory, and the optional extensions queried from it (their vtables are their own, so the
+// one of IFerroNativeFactory stays unchanged).
+class FerroNative : public ComObject,
+                    public virtual IFerroNativeFactory,
+                    public virtual IFrnPasskeys
+#else
 class FerroNative : public ComSingleObject<IFerroNativeFactory, &IID_IFerroNativeFactory>
+#endif
 {
     
 public:
     FORWARD_IUNKNOWN()
+#if FRN_PASSKEYS
+    BEGIN_INTERFACE_MAP()
+    INTERFACE_MAP_ENTRY(IFerroNativeFactory, IID_IFerroNativeFactory)
+    INTERFACE_MAP_ENTRY(IFrnPasskeys, IID_IFrnPasskeys)
+    END_INTERFACE_MAP()
+#endif
     
     virtual ~FerroNative() override
     {
@@ -371,6 +391,28 @@ public:
         ::SetDockMenu(nativeMenu ? nativeMenu->GetNative() : nil);
         return S_OK;
     }
+
+#if FRN_PASSKEYS
+    // IFrnPasskeys: passkeys through AuthenticationServices (FrnPasskeys.mm).
+    virtual bool IsPasskeySupported() override
+    {
+        return FrnIsPasskeySupported();
+    }
+
+    virtual HRESULT CreatePasskey(IFrnTopLevel* topLevel, const char* optionsJson, IFrnPasskeyEvents* events,
+                                  IFrnPasskeyRequest** ppv) override
+    {
+        START_COM_CALL;
+        return FrnStartPasskeyRequest(true, topLevel, optionsJson, events, ppv);
+    }
+
+    virtual HRESULT GetPasskey(IFrnTopLevel* topLevel, const char* optionsJson, IFrnPasskeyEvents* events,
+                               IFrnPasskeyRequest** ppv) override
+    {
+        START_COM_CALL;
+        return FrnStartPasskeyRequest(false, topLevel, optionsJson, events, ppv);
+    }
+#endif
 
 };
 
