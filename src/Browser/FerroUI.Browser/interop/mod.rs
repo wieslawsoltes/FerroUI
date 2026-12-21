@@ -12,6 +12,8 @@
 //! only for what the runtime carried to the main thread.
 
 pub mod accessibility_helper;
+#[cfg(feature = "autofill")]
+pub mod autofill_helper;
 pub mod canvas_helper;
 pub mod completion_helper;
 pub mod dom_helper;
@@ -27,6 +29,8 @@ pub mod native_control_host_helper;
 pub mod navigation_helper;
 #[cfg(feature = "printing")]
 pub mod printing_helper;
+#[cfg(feature = "passkeys")]
+pub mod passkeys_helper;
 #[cfg(feature = "system-pickers")]
 pub mod picker_helper;
 pub mod notification_helper;
