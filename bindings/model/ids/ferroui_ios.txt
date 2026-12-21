@@ -194,3 +194,6 @@
 193	enum ferroui_ios::ios_platform_feedback::Haptic
 194	function ferroui_ios::ios_platform_feedback::feedback_haptic_plan
 195	function ferroui_ios::ios_platform_feedback::feedback_to_haptic
+196	function ferroui_ios::image_fetcher::outcome_of_response
+197	function ferroui_ios::image_fetcher::error_of_url_error
+198	function ferroui_ios::image_fetcher::expected_total

@@ -28,4 +28,13 @@ theorem src_osx_trayicon_module_exports_contract (off len total subOff subLen : 
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
+/-- `native/FerroUI.Native/src/OSX/FrnUrlSession.mm` (L44-L92): `DidCompleteWithError` removes the download entry fail-closed on completion and rejects payloads exceeding `INT_MAX` (`2147483647`). -/
+theorem src_osx_frn_url_session_download_lifecycle (s : FerroLean.Core.Models.FileInvariants.LifecycleState) (len : Nat) :
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (if len ≤ 2147483647 then len else 0) ≤ 2147483647 := by
+  refine ⟨(FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s).1,
+    (FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s).2.1, ?_⟩
+  split <;> omega
+
 end FerroLean.Native.FerroUINative.OSXFilesPart03

@@ -3,6 +3,7 @@
 pub mod surfaces;
 
 mod alpha_format;
+mod i_bitmap_decoder;
 mod i_bitmap_impl;
 mod i_drawing_context_impl;
 mod i_external_objects_render_interface_context_feature;
@@ -28,6 +29,13 @@ mod surface_orientation;
 mod system_navigation_manager_impl;
 
 pub use alpha_format::AlphaFormat;
+pub use i_bitmap_decoder::{
+    set_backend_bitmap_decoder, set_platform_bitmap_decoder, BitmapDecoder, DecodedImage, DecodedImageFuture,
+    IAsyncBitmapDecoder, IBitmapDecoder, PlatformBitmapDecoderFactory,
+};
+pub(crate) use i_bitmap_decoder::{current_async_bitmap_decoder, current_backend_bitmap_decoder, load_to_size};
+#[cfg(test)]
+pub(crate) use i_bitmap_decoder::set_test_backend_bitmap_decoder;
 pub use i_bitmap_impl::{
     IBitmapImpl, IReadableBitmapImpl, IRenderTargetBitmapImpl, IWriteableBitmapImpl,
     SharedBitmapImpl,
