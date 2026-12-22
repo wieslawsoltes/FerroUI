@@ -86,6 +86,8 @@ struct RareState {
     initialized: HandlerList<dyn Fn()>,
     resources: OptionCell<Ref<ResourceDictionary>>,
     styles: OnceCell<Ref<Styles>>,
+    /// Ends the scopes of resources the element is a host of.
+    host_of_scopes: engine::HostOfScopes,
 }
 
 ferro_class! {
@@ -635,7 +637,7 @@ impl StyledElement {
     /// styles collection.
     pub fn styles(&self) -> Ref<Styles> {
         let make = || {
-            shared_lookups::changed();
+            self.begins_to_answer();
             Styles::with_owner(self.to_ref())
         };
         self.rare().styles.get_or_init(make).clone()
@@ -657,9 +659,15 @@ impl StyledElement {
             return resources;
         }
         let resources = ResourceDictionary::with_owner(self.to_ref());
-        shared_lookups::changed();
+        self.begins_to_answer();
         self.rare().resources.set(Some(resources.clone()));
         resources
+    }
+
+    /// The element begins to have resources or styles: it may answer a lookup from now on.
+    fn begins_to_answer(&self) {
+        shared_lookups::begins(self.address());
+        self.rare().host_of_scopes.begins(self);
     }
 
     /// The resource dictionary of the element if it has been created; unlike `resources`, this
@@ -670,6 +678,7 @@ impl StyledElement {
 
     pub fn set_resources(&self, value: Ref<ResourceDictionary>) {
         let this = ResourceHostRef::Element(self.to_ref());
+        self.rare().host_of_scopes.begins(self);
         let old = self.rare().resources.take();
         if let Some(old) = old {
             old.remove_owner(&this);
@@ -731,8 +740,16 @@ impl StyledElement {
         shared_lookups::find(self.address(), key, theme, || self.look_up_with_variance(key, theme))
     }
 
-    fn address(&self) -> usize {
+    pub(crate) fn address(&self) -> usize {
         std::ptr::from_ref(self) as usize
+    }
+
+    /// Whether a lookup of a resource can find one at the element itself.
+    #[inline]
+    pub(crate) fn answers_lookups(&self) -> bool {
+        let Some(rare) = self.rare.get() else { return false };
+        rare.resources.with(|resources| resources.is_some_and(|resources| !resources.is_bare()))
+            || rare.styles.get().is_some_and(|styles| !styles.has_bare_resources())
     }
 
     /// Whether the element has a dictionary or styles at all.
@@ -791,7 +808,7 @@ impl StyledElement {
         let old = self.templated_parent();
         if old != value {
             self.templated_parent.set(value.as_ref().map(Ref::downgrade));
-            self.values().templated_parent_changed();
+            self.values().templated_parent_changed(self);
             self.raise_direct_property_changed(Self::templated_parent_property(), &old, &value);
         }
     }
@@ -1199,6 +1216,9 @@ impl StyledElement {
             crate::perf_count!(LogicalTreeDetachments);
             self.logical_root.set(None);
             self.style_scope.set(0);
+            if self.may_have_resources() {
+                engine::host_leaves(self.address());
+            }
             self.invalidate_styles(false);
             self.on_detached_from_logical_tree(e);
             if let Some(events) = self.rare.get().filter(|events| !events.detached_from_logical_tree.is_empty())
@@ -1290,6 +1310,10 @@ impl StyledElement {
             let mut lists: smallvec::SmallVec<[u32; 6]> = smallvec::SmallVec::new();
             let mut host = self.styling_parent();
             while let Some(current) = host {
+                // A host that is in no tree itself does not say when it begins to have styles.
+                if current.as_element().is_some_and(|element| !element.logical_root.is_some()) {
+                    return None;
+                }
                 host = current.styling_parent();
                 if current.is_styles_initialized() && current.styles().count() > 0 {
                     lists.push(engine::list_number(&current.styles()));
@@ -1331,18 +1355,29 @@ impl StyledElement {
         } else {
             None
         };
+        // A list with nothing for elements of this kind is none of those that say what the element is like: the few styles
+        // that each instance of a template has for one of its parts leave what all other parts share as it is.
+        let key = self.style_key();
+        let speaks = |host: &StyleHostRef| host.styles().speaks_to(key);
         let mut all: smallvec::SmallVec<[StyleHostRef; 4]> = smallvec::SmallVec::new();
-        let (above, has_own) = hosts.unwrap_or_else(|| {
-            let mut host = StyleHostRef::Element(self.to_ref()).styling_parent().filter(|_| asked.styles);
-            while let Some(current) = host {
-                host = current.styling_parent();
-                if current.is_styles_initialized() && current.styles().count() > 0 {
-                    all.push(current);
-                }
+        let (above, has_own) = match hosts {
+            Some((above, has_own)) if !asked.styles || above.iter().all(speaks) => (above, has_own),
+            Some((above, has_own)) => {
+                all.extend(above.iter().filter(|host| speaks(host)).cloned());
+                (&*all, has_own)
             }
-            all.reverse();
-            (&all, self.is_styles_initialized() && self.styles().count() > 0)
-        });
+            None => {
+                let mut host = StyleHostRef::Element(self.to_ref()).styling_parent().filter(|_| asked.styles);
+                while let Some(current) = host {
+                    host = current.styling_parent();
+                    if current.is_styles_initialized() && current.styles().count() > 0 && speaks(&current) {
+                        all.push(current);
+                    }
+                }
+                all.reverse();
+                (&*all, self.is_styles_initialized() && self.styles().count() > 0)
+            }
+        };
         let give = |asked: engine::Asked| {
             let theme = theme.as_ref().filter(|_| asked.theme);
             let parent_theme = parent_theme.as_ref().filter(|_| asked.parent_theme);

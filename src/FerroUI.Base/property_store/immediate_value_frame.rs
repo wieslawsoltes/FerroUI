@@ -125,3 +125,32 @@ impl<T: StyledValue> IDisposable for ImmediateValueEntry<T> {
         }
     }
 }
+
+/// A value as an entry that nobody has a handle to: one that a template gives a part of a control, made when something asks
+/// for the entries of the part (`value_store::template_part`), or the resource that a setter gives the elements that find it
+/// (`styling::engine::scope`).
+pub(crate) struct FixedValueEntry {
+    pub property: &'static FerroProperty,
+    /// Of the value type of the property.
+    pub value: BoxedValue,
+}
+
+impl IValueEntry for FixedValueEntry {
+    fn property(&self) -> &'static FerroProperty {
+        self.property
+    }
+
+    fn has_value(&self) -> bool {
+        true
+    }
+
+    fn try_get_value(&self, out: &mut dyn Any) -> bool {
+        self.property.styled_codec().copy_value((*self.value).as_any(), out)
+    }
+
+    fn get_value_boxed(&self) -> Option<BoxedValue> {
+        Some(self.value.clone())
+    }
+
+    fn unsubscribe(&self) {}
+}

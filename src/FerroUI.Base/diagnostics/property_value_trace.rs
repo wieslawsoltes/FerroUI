@@ -82,6 +82,7 @@ impl PropertyValueTrace {
         }
 
         let store = object.values();
+        store.write_out_template(object);
         let selected = store.get_effective_value(property);
         let overridden = effective.is_overridden_current_value();
         let animated = priority == Priority::Animation;

@@ -257,6 +257,11 @@ impl StyleBase {
         parent.as_ref().and_then(WeakRef::upgrade)
     }
 
+    /// Whether the style has no resource that could answer a lookup.
+    pub(super) fn has_bare_resources(&self) -> bool {
+        self.resources.borrow().as_ref().is_none_or(|resources| resources.is_bare())
+    }
+
     /// The dictionary of style resources.
     pub fn resources(&self) -> Ref<ResourceDictionary> {
         if let Some(resources) = &*self.resources.borrow() {

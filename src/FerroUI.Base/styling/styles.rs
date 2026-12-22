@@ -228,6 +228,28 @@ impl Styles {
         self.styles.snapshot()
     }
 
+    /// Whether a style of the collection may be for elements with this style key, as far as the classes its selectors ask
+    /// for say. A longer collection is not looked through: it is that of an application or a theme, the same for all.
+    pub(crate) fn speaks_to(&self, key: &'static crate::TypeInfo) -> bool {
+        const MOST: usize = 4;
+        let styles = self.snapshot();
+        styles.len() > MOST || styles.iter().any(|style| style.indexed_style().is_none_or(|style| style.may_match(key)))
+    }
+
+    /// Whether neither the collection nor a style in it has a resource that could answer a lookup. A style of other code may
+    /// answer as it likes.
+    pub(crate) fn has_bare_resources(&self) -> bool {
+        self.resources.borrow().as_ref().is_none_or(|resources| resources.is_bare())
+            && self.styles.snapshot().iter().all(|style| {
+                let Some(object) = style.as_object() else { return false };
+                match (object.downcast_ref::<Styles>(), object.downcast_ref::<super::StyleBase>()) {
+                    (Some(styles), _) => styles.has_bare_resources(),
+                    (_, Some(style)) => style.has_bare_resources(),
+                    _ => false,
+                }
+            })
+    }
+
     pub(crate) fn candidates<'a>(&self, target: &'a crate::StyledElement) -> super::StyleCandidates<'a> {
         self.candidates.select(self.snapshot(), target)
     }
@@ -468,8 +490,8 @@ impl Styles {
         self.known.touched();
         let count = self.count();
         let added = e.new_items.len() as isize - e.old_items.len() as isize;
-        if (count == 0) != (count as isize - added == 0) {
-            // A host has styles now, or has none any more.
+        if (count == 0) != (count as isize - added == 0) && !self.owner().is_some_and(|owner| owner.as_element().is_some_and(|owner| !owner.is_attached_to_logical_tree())) {
+            // A host has styles now, or has none any more. Below an element that is in no tree nobody knows its hosts.
             super::engine::hosts_changed();
         }
         let list = self.known.list();

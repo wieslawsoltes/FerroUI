@@ -106,7 +106,8 @@ Where this started (20 December 2026, the comparison's screens with the objects 
 | No finalizer: after a collection there is one look over the weak handles of those it may have taken (`FerroElements`) | Every element | In use |
 | A small object owns the handle and has the finalizer, not the object of the application | Every other owner of a handle | In use |
 | An object of FerroUI is made where it stays, and not copied from the stack (`instantiate_with`) | Elements | In use |
-| A block of memory the UI thread frees goes to the next that needs one of its size; 8 MB wait at most (`pool.rs`) | Elements and what they own | In use |
+| A block of memory the UI thread frees goes to the next that needs one of its size; 8 MB wait at most (`ferroui_system::memory::ThreadMemory`, set up in `pool.rs`) | Elements and what they own | In use |
+| What a template gives a part is one list of the part, with one handler at the templated parent, and not an entry, an effective value and an expression for each property (section 3.7) | Parts of FerroUI's templates | In use |
 | What the collector took is released in one pass at a time without input; what is known by the address of an object is looked for only if something is (`records.rs`) | Elements | In use |
 | The thin object: no field for what FerroUI stores (section 3.5) | Every element | Partly: the fields of the trees, of layout and of styles are gone |
 | An object without state of the application is not kept, but made again when somebody asks for it | Template parts, plain elements | Next |
@@ -391,6 +392,24 @@ What it costs: 64 bytes for each element that is attached. The still wall of the
 4. Bounds, for walks that look for what lies at a place without asking for the elements. If nothing in .NET needs that, the column goes, and a row is 32 bytes.
 
 A new budget comes with step 2, *walk the tree (1000)*: no call and no byte for each visual, up and down.
+
+### 3.7 A Control Appears
+
+A control is not one element: a text box has 22, a slider 14, and each instance of the control builds them. The work for one part (values, template bindings, styles, names, the places in the trees) is what a control costs when it appears. It is done in FerroUI for applications of both languages; .NET makes no object for a part nobody asks for (section 3.6). What each part no longer makes for itself:
+
+1. **What the template gives it is a list, not machinery** (`property_store/template_part.rs`). A fixed value of a template is the box the template has, held once more. A one-way template binding is a row that names the property of the templated parent, and all rows of a part have one handler there. Before, each of them was an entry in a frame, an effective value, and for a binding an expression with an observer and a subscription.
+2. **Properties that follow another control are rows of one subscription** (`property_store/follow_entry.rs`): the eight a scroll bar and the five a scroll content presenter take from their scroll viewer. Before, each was an observable, an observer, a subscription and an entry with its handle.
+3. **What the parts share is found, not made again** (`styling/engine`). The styles that one instance of a template has for one of its parts do not take away what all other parts have in common ([the style engine](style-engine.md), section 3).
+4. **A binding to a property of a named element is an expression of its own** (`data/core/element_property_binding_expression.rs`): no nodes of a path, no observer for each step, one handler for the name and one for the property.
+5. **The context of a build makes what is asked for** (`xaml_il/runtime/xaml_il_context.rs`). The parents of a part are boxed, and the services of the document are made, when a markup extension wants them; most templates have none that does. What all builds of a document have (its base URI, its services, its namespaces) is made once.
+6. **The resources of styles are looked up once** (`styling/engine/scope.rs`). Elements with the same hosts of resources above them and the same theme variant have the values of `DynamicResource` setters in the state they share. A control that leaves its tree, and one whose theme variant changes, goes along one edge for them ([the style engine](style-engine.md), section 3).
+7. **Events that go to one element are not made when it has no handler** (`Interactive::has_handler_for`): `Loaded`, `Unloaded` and `SizeChanged`, unless a class overrides or handles them.
+
+**The order a handler sees** is the one before. The values of a part are told as they are set, one after the other in the order of the template. A change of the templated parent reaches the parts that follow it in the order in which they began to, together with other listeners of that property, because each row has a token of its own among those of the parent. A name scope gives the same elements and refuses the same names. When resources or the theme variant change, an element is told the values of its styles in the order of a look, the strongest style first; before, a value of a style that turned on later came after the others ([deviations](porting/DEVIATIONS.md), styling). `OnApplyTemplate`, `TemplatedParent` and the order of the children are those of the build, which nobody skips: a template still runs, and makes new elements each time.
+
+**Where the order could be seen differently, the old way stays.** A property that inherits, is coerced or says that it is about to change, a value that is not valid, and a binding with a converter, a format or another mode are set as before. When somebody asks for the expression, an entry or the diagnostics of a part, or a stronger style of the part takes a property of the list, the list is written out as the entries it stands for, without a notice. `StyleTemplateList.lean` has the laws (what is read, what is told and when the list is written out), and the differential tests run both forms side by side. A resource that is made for each question is looked up by each element, as before (`StyleScopes.lean`).
+
+**Tests.** `styling::differential_tests` (`both_forms_of_a_template_give_and_tell_the_same`, `both_ways_to_the_resources_give_and_tell_the_same`), `styling::resource_scope_tests`, `tests::ferro_object_tests_follow`, `tests::element_property_binding_tests`, `styling::style_host_tests`, and the `memory` tests of `ferroui-system`.
 
 ## 4. Automatic 100% API Shim Generation Pipeline
 

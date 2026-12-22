@@ -2,14 +2,16 @@
 
 use super::compile::{ClassTest, When};
 use super::names::Mask;
-use crate::data::BindingPriority;
-use crate::property_store::{FramePriority, FrameType, IValueEntry};
-use crate::styling::{Setter, SetterBase, StyleBase, StyleInstance};
-use crate::{AnyValue, BoxedValue, FerroProperty, TypeInfo, WeakRef};
+use crate::controls::shared_lookups;
+use crate::data::core::ValueTypes;
+use crate::data::{BindingPriority, ResourceFound};
+use crate::property_store::{FramePriority, FrameType, IValueEntry, FixedValueEntry};
+use crate::styling::{Setter, SetterBase, SetterValue, StyleBase, StyleInstance};
+use crate::{AnyValue, BoxedValue, FerroProperty, StyledElement, TypeInfo, UnsetValueType, WeakRef};
 use smallvec::SmallVec;
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::ptr::NonNull;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 /// The bits of the rules of a set that are on.
 pub(crate) type On = SmallVec<[u64; 1]>;
@@ -35,6 +37,63 @@ pub(crate) enum EntryKind {
     Shared { entry: Rc<dyn IValueEntry>, value: BoxedValue, plain: bool },
     /// A binding or a template: every element has an entry of its own, made when its value is asked for.
     Own(Rc<Setter>),
+    /// A binding that only looks a resource up: as [`EntryKind::Own`], and a value that elements share in the forms the set
+    /// has for the resources of the elements ([`Resources`]).
+    Resource(Rc<Setter>),
+}
+
+/// The value that a setter of a resource gives the elements that find the same resources.
+#[derive(Clone)]
+pub(crate) struct Given {
+    pub entry: Rc<dyn IValueEntry>,
+    pub value: BoxedValue,
+    /// There is no such resource: the value is the default one of the class.
+    is_unset: bool,
+}
+
+impl Given {
+    fn is_same(&self, other: &Given) -> bool {
+        self.is_unset == other.is_unset && (self.is_unset || ValueTypes::identity_equals(Some(&self.value), Some(&other.value)))
+    }
+}
+
+/// What the form of a set for some elements has beside the set: the values of the setters of resources, each looked up when
+/// a state first asks for it, for all that find the same.
+struct Resources {
+    of: Rc<StyleSet>,
+    values: Box<[OnceCell<Given>]>,
+    known: Cell<u32>,
+    /// The number of the scope that has the form, [`MANY`] for more than one, and the number of changes of resources when it was
+    /// last seen to be right there.
+    right: Cell<(u64, u64)>,
+    /// The sets with states that keep an edge to a state of this form, which has its values.
+    led_to_by: RefCell<SmallVec<[Weak<StyleSet>; 2]>>,
+}
+
+/// More than one scope has the form.
+const MANY: u64 = u64::MAX;
+
+/// The values of a form end with it: an edge to one of its states has them too.
+impl Drop for StyleSet {
+    fn drop(&mut self) {
+        let Some(resources) = self.resources.take() else { return };
+        let serials: SmallVec<[u64; 8]> = self.all.borrow().iter().map(|state| state.serial).collect();
+        let mut gone: Vec<(u64, bool, Rc<Edge>)> = Vec::new();
+        for set in resources.led_to_by.take().iter().filter_map(Weak::upgrade) {
+            for state in set.all.borrow().iter() {
+                let Ok(mut edges) = state.edges.try_borrow_mut() else { continue };
+                edges.retain(|edge| {
+                    let stays = !serials.contains(&edge.0);
+                    if !stays {
+                        gone.push(edge.clone());
+                    }
+                    stays
+                });
+            }
+        }
+        // Here, where nothing is borrowed.
+        drop(gone);
+    }
 }
 
 /// A style as it applies to elements: where it comes from, when it is on, and what it gives.
@@ -67,6 +126,12 @@ pub(crate) struct Winner {
 }
 
 impl Winner {
+    /// Where the value is, of the value type of the property. The box of the winner keeps it there.
+    #[inline(always)]
+    pub fn data(&self) -> *const () {
+        self.data
+    }
+
     /// The value as the value type of the property.
     ///
     /// # Safety
@@ -114,6 +179,14 @@ pub(crate) struct StyleSet {
     kept: Box<[u32]>,
     /// The entries an element makes for itself: the rule, and the place in it.
     pub own_entries: Box<[(u32, u32)]>,
+    /// The entries that look up a resource, in the same order.
+    looked_up: Box<[(u32, u32)]>,
+    /// The values of these, in a form of a set for elements that find the same.
+    resources: Option<Resources>,
+    /// The forms of the set.
+    forms: RefCell<SmallVec<[Weak<StyleSet>; 2]>>,
+    /// Some resource is one that elements do not share, as one that is made for each question.
+    has_unshared: Cell<bool>,
     /// The properties of which one look can become a look at all: a rule that turns has only this one, and another that
     /// turns has more.
     pub uncertain: Box<[u32]>,
@@ -192,12 +265,18 @@ impl StyleSet {
         set
     }
 
-    pub fn new(mut rules: Vec<Rc<Rule>>, class: &'static TypeInfo, batches: u8) -> Rc<Self> {
+    pub fn new(rules: Vec<Rc<Rule>>, class: &'static TypeInfo, batches: u8) -> Rc<Self> {
+        Self::make(rules, class, batches, None)
+    }
+
+    /// The set with these rules, or (`of`) a form of a set with the same rules.
+    fn make(mut rules: Vec<Rc<Rule>>, class: &'static TypeInfo, batches: u8, of: Option<&Rc<StyleSet>>) -> Rc<Self> {
         // The order of `ValueStore::insert_frame`: behind all that are weaker or equal.
         rules.sort_by_key(|rule| std::cmp::Reverse(rule.rank));
         let (mut own, mut parent, mut high, mut open) = (0, 0, Vec::new(), Vec::new());
         let mut by_property = Vec::with_capacity(rules.iter().map(|rule| rule.entries.len()).sum());
         let mut own_entries = Vec::new();
+        let mut looked_up = Vec::new();
         let mut kept = Vec::new();
         for (index, rule) in rules.iter().enumerate() {
             if let Some(when) = &rule.when {
@@ -218,6 +297,15 @@ impl StyleSet {
                     EntryKind::Own(_) => {
                         kept.push(id);
                         own_entries.push((index as u32, place as u32));
+                    }
+                    EntryKind::Resource(_) => {
+                        looked_up.push((index as u32, place as u32));
+                        if of.is_none() {
+                            own_entries.push((index as u32, place as u32));
+                        }
+                        if of.is_none() || !can_be_plain(entry.property) {
+                            kept.push(id);
+                        }
                     }
                 }
             }
@@ -255,6 +343,16 @@ impl StyleSet {
             by_property: by_property.into(),
             kept: kept.into(),
             own_entries: own_entries.into(),
+            resources: of.map(|of| Resources {
+                of: of.clone(),
+                values: looked_up.iter().map(|_| OnceCell::new()).collect(),
+                known: Cell::new(0),
+                right: Cell::new((0, 0)),
+                led_to_by: RefCell::default(),
+            }),
+            looked_up: looked_up.into(),
+            forms: RefCell::default(),
+            has_unshared: Cell::new(false),
             uncertain: uncertain.into(),
             states: RefCell::default(),
             all: RefCell::default(),
@@ -277,7 +375,7 @@ impl StyleSet {
         }
         let is_stale = self.rules.iter().flat_map(|rule| rule.entries.iter()).any(|entry| match &entry.kind {
             EntryKind::Shared { entry, value, .. } => !entry.get_value_boxed().is_some_and(|now| Rc::ptr_eq(&now, value)),
-            EntryKind::Own(_) => false,
+            EntryKind::Own(_) | EntryKind::Resource(_) => false,
         });
         self.looked_at.set((version, is_stale));
         is_stale
@@ -305,6 +403,182 @@ impl StyleSet {
         self.own_entries.binary_search(&(rule, place)).ok()
     }
 
+    /// The set for elements in any scope of resources: itself, or the one it is a form of.
+    #[inline]
+    pub fn of_every_scope(self: &Rc<Self>) -> &Rc<Self> {
+        self.resources.as_ref().map_or(self, |resources| &resources.of)
+    }
+
+    /// Whether elements can share the resources the setters look up, where there are some.
+    #[inline]
+    pub fn looks_up(&self) -> bool {
+        !self.looked_up.is_empty() && !self.has_unshared.get()
+    }
+
+    /// Whether the set is a form with values of resources.
+    #[inline]
+    pub fn is_form(&self) -> bool {
+        self.resources.is_some()
+    }
+
+    /// A state of another set keeps an edge to one of this set.
+    fn is_led_to_by(&self, other: &StyleState) {
+        let Some(resources) = self.resources.as_ref().filter(|_| !std::ptr::eq(self, other.set())) else { return };
+        let mut sets = resources.led_to_by.borrow_mut();
+        if !sets.iter().any(|known| std::ptr::eq(known.as_ptr(), other.set())) {
+            sets.retain(|set| set.strong_count() > 0);
+            sets.push(Rc::downgrade(&other.set_rc()));
+        }
+    }
+
+    /// The number of values of resources the form has so far.
+    pub fn known_values(&self) -> u32 {
+        self.resources.as_ref().map_or(0, |resources| resources.known.get())
+    }
+
+    /// The elements of a scope find what the form has.
+    pub(super) fn is_right_in(&self, scope: u64, changes: u64) {
+        let Some(resources) = &self.resources else { return };
+        let (known, _) = resources.right.get();
+        resources.right.set((if known == 0 || known == scope { scope } else { MANY }, changes));
+    }
+
+    /// Whether the elements of the only scope that has the form found what it has after so many changes of resources.
+    pub(super) fn is_right_at(&self, changes: u64) -> bool {
+        self.resources.as_ref().is_some_and(|resources| {
+            let (scope, seen) = resources.right.get();
+            scope != 0 && scope != MANY && seen == changes
+        })
+    }
+
+    /// The form of the set for `element`: the first one all of whose values are those the element finds, or a new one.
+    /// `before`: the one that elements like it had. `None` where each element finds values of its own.
+    pub fn in_scope_of(self: &Rc<Self>, element: &StyledElement, before: Option<Rc<StyleSet>>) -> Option<Rc<StyleSet>> {
+        /// Of the forms that elements have at a time. With more of them few would share one.
+        const MOST: usize = 8;
+        let forms: SmallVec<[Rc<StyleSet>; 4]> = before.into_iter().chain(self.forms.borrow().iter().filter_map(Weak::upgrade)).collect();
+        let mut found: SmallVec<[Option<Given>; 8]> = smallvec::smallvec![None; self.looked_up.len()];
+        for form in &forms {
+            if form.has_what(element, &mut found)? {
+                return Some(form.clone());
+            }
+        }
+        let mut forms = self.forms.borrow_mut();
+        forms.retain(|form| form.strong_count() > 0);
+        if forms.len() >= MOST {
+            return None;
+        }
+        let form = Self::make(self.rules.to_vec(), self.class, self.batches, Some(self));
+        form.is_single.set(self.is_single.get());
+        for (place, given) in found.into_iter().enumerate() {
+            given.into_iter().for_each(|given| form.give(place, given));
+        }
+        forms.push(Rc::downgrade(&form));
+        Some(form)
+    }
+
+    /// Whether every value the form has is what `element` finds. `found`: what it is known to find. `None` where something it
+    /// finds is not for others.
+    fn has_what(&self, element: &StyledElement, found: &mut [Option<Given>]) -> Option<bool> {
+        let resources = self.resources.as_ref()?;
+        for (place, known) in resources.values.iter().enumerate() {
+            let Some(known) = known.get() else { continue };
+            let is_same = match &found[place] {
+                Some(found) => found.is_same(known),
+                None => {
+                    let Some(looked_up) = self.look_up(place, element) else {
+                        self.of_no_scope();
+                        return None;
+                    };
+                    let is_same = looked_up.is_same(known);
+                    // Equal values have one entry, whichever form gives them: between two such forms nothing changes.
+                    found[place] = Some(if is_same { known.clone() } else { looked_up });
+                    is_same
+                }
+            };
+            if !is_same {
+                return Some(false);
+            }
+        }
+        Some(true)
+    }
+
+    fn give(&self, place: usize, given: Given) {
+        if let Some(resources) = &self.resources {
+            if resources.values[place].set(given).is_ok() {
+                resources.known.set(resources.known.get() + 1);
+            }
+        }
+    }
+
+    /// What `element` finds for a setter of a resource, as the entry of an element gives it (`ResourceEntry`); `None` where
+    /// it is not a value for others too.
+    fn look_up(&self, place: usize, element: &StyledElement) -> Option<Given> {
+        let (rule, entry) = self.looked_up[place];
+        let entry = &self.rules[rule as usize].entries[entry as usize];
+        let EntryKind::Resource(setter) = &entry.kind else { return None };
+        let SetterValue::BindingBase(binding) = setter.value()? else { return None };
+        let look = || {
+            let before = shared_lookups::stamp();
+            let found = (*binding).resolve_resource(element, entry.property, &mut ResourceFound::default());
+            (shared_lookups::stamp() == before).then_some(found)
+        };
+        // A resource that is made the first time it is asked for may change others by that; the second time it is there. One
+        // that is made for each question is no value for others.
+        let value = look().or_else(look)???;
+        let is_unset = value.is::<UnsetValueType>();
+        let value = if is_unset { entry.property.routes().route_get_default_value(self.class) } else { value };
+        let is_value = value.value_type_id() == entry.property.property_type() && entry.property.is_valid_value((*value).as_any());
+        is_value.then(|| Given { entry: Rc::new(FixedValueEntry { property: entry.property, value: value.clone() }), value, is_unset })
+    }
+
+    /// Something is not for others: from now on each element looks up its own values.
+    fn of_no_scope(&self) {
+        self.has_unshared.set(true);
+        if let Some(resources) = &self.resources {
+            resources.of.has_unshared.set(true);
+        }
+    }
+
+    /// Looks up the resources that a state with the rules in `on` can be asked for: for each property those of the strongest
+    /// rules down to the first with a value. Whether elements share them.
+    fn look_up_for(&self, on: &On, element: Option<&StyledElement>) -> bool {
+        let Some(resources) = &self.resources else { return true };
+        if resources.known.get() as usize == resources.values.len() {
+            return true;
+        }
+        let Some(element) = element else { return false };
+        let mut index = 0;
+        while index < self.by_property.len() {
+            let group = self.of_property(self.by_property[index].0);
+            index += group.len();
+            for (_, rule, entry) in group.iter().rev().filter(|(_, rule, _)| is_on(on, *rule as usize)) {
+                match &self.rules[*rule as usize].entries[*entry as usize].kind {
+                    EntryKind::Shared { .. } => break,
+                    EntryKind::Own(_) => {}
+                    EntryKind::Resource(_) => {
+                        let Ok(place) = self.looked_up.binary_search(&(*rule, *entry)) else { return false };
+                        if resources.values[place].get().is_none() {
+                            let Some(given) = self.look_up(place, element) else {
+                                self.of_no_scope();
+                                return false;
+                            };
+                            self.give(place, given);
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        true
+    }
+
+    /// The value a setter of a resource gives in this form, if a state asked for it.
+    pub fn given(&self, rule: u32, place: u32) -> Option<&Given> {
+        let resources = self.resources.as_ref()?;
+        resources.values[self.looked_up.binary_search(&(rule, place)).ok()?].get()
+    }
+
     /// Whether the rules test a class of the templated parent.
     pub fn asks_parent(&self) -> bool {
         self.parent != 0 || self.high.last().is_some_and(|class| class & OF_PARENT != 0)
@@ -326,26 +600,26 @@ impl StyleSet {
         }
     }
 
-    /// The state for a key.
-    pub fn state(self: &Rc<Self>, key: Key) -> StateRef {
+    /// The state for a key. `None` in a form of a set, where `element` finds a resource that is not for others.
+    pub fn state(self: &Rc<Self>, key: Key, element: Option<&StyledElement>) -> Option<StateRef> {
         if let Some((_, state)) = self.states.borrow().iter().find(|(known, _)| *known == key) {
-            return StateRef::new(self, *state);
+            return Some(StateRef::new(self, *state));
         }
         let has = |is_parent: bool, test: &ClassTest| {
             let (mask, of) = if is_parent { (key.parent, OF_PARENT) } else { (key.own, 0) };
             !test.is_twice && mask & test.mask == test.mask && test.high.iter().all(|class| key.high.contains(&(class | of)))
         };
-        let state = self.state_where(&key.open, &has);
+        let state = self.state_where(&key.open, &has, element)?;
         self.states.borrow_mut().push((key, state));
-        StateRef::new(self, state)
+        Some(StateRef::new(self, state))
     }
 
     /// The state where `has` tells of the classes, one test after the other: for lists that have a class twice.
-    pub fn state_by_tests(self: &Rc<Self>, open: &[u64], has: &dyn Fn(bool, &ClassTest) -> bool) -> StateRef {
-        StateRef::new(self, self.state_where(open, has))
+    pub fn state_by_tests(self: &Rc<Self>, open: &[u64], has: &dyn Fn(bool, &ClassTest) -> bool, element: Option<&StyledElement>) -> Option<StateRef> {
+        Some(StateRef::new(self, self.state_where(open, has, element)?))
     }
 
-    fn state_where(self: &Rc<Self>, open: &[u64], has: &dyn Fn(bool, &ClassTest) -> bool) -> NonNull<StyleState> {
+    fn state_where(self: &Rc<Self>, open: &[u64], has: &dyn Fn(bool, &ClassTest) -> bool, element: Option<&StyledElement>) -> Option<NonNull<StyleState>> {
         let mut on: On = smallvec::smallvec![0; self.rules.len().div_ceil(64).max(1)];
         for (index, rule) in self.rules.iter().enumerate() {
             let is = match &rule.when {
@@ -360,7 +634,8 @@ impl StyleSet {
                 set_on(&mut on, index, true);
             }
         }
-        self.state_with(on)
+        // Before anything is borrowed: a resource may be made for it.
+        self.look_up_for(&on, element).then(|| self.state_with(on))
     }
 
     fn state_with(self: &Rc<Self>, on: On) -> NonNull<StyleState> {
@@ -379,9 +654,15 @@ impl StyleSet {
             if self.is_kept(id) {
                 continue;
             }
-            let rule = &self.rules[*rule as usize];
+            let index_of_rule = *rule;
+            let rule = &self.rules[index_of_rule as usize];
+            let given = self.given(index_of_rule, *place);
             let entry = &rule.entries[*place as usize];
-            let EntryKind::Shared { entry: shared, value, .. } = &entry.kind else { continue };
+            let (shared, value) = match (&entry.kind, given) {
+                (EntryKind::Shared { entry, value, .. }, _) => (entry, value),
+                (_, Some(given)) => (&given.entry, &given.value),
+                _ => continue,
+            };
             bits |= presence(id);
             let data: &dyn AnyValue = &**value;
             winners.push(Winner {
@@ -473,6 +754,18 @@ impl StyleState {
 
     pub fn winners(&self) -> &[Winner] {
         &self.winners
+    }
+
+    /// Whether the value of a resource in the set is one the elements in this state were found to share: no stronger rule that
+    /// is on has a value of its own for the property (`StyleSet::look_up_for`).
+    pub fn asks(&self, rule: u32, place: u32) -> bool {
+        let set = self.set();
+        if !set.is_form() || !is_on(&self.on, rule as usize) {
+            return false;
+        }
+        let id = set.rules[rule as usize].entries[place as usize].property.id();
+        let mut stronger = self.on_for(id).take_while(|giver| *giver != (rule, place));
+        !stronger.any(|(rule, place)| !matches!(set.rules[rule as usize].entries[place as usize].kind, EntryKind::Own(_)))
     }
 
     /// The rules that are on and have the property, from the strongest to the weakest.
@@ -642,11 +935,21 @@ fn in_order(state: &StyleState) -> Vec<&'static FerroProperty> {
     order
 }
 
-/// The rules that are on for a kept property, for comparing two states.
-fn givers(state: Option<&StyleState>, id: u32) -> Vec<(*const Rule, u32)> {
+/// What gives a kept property its value, for comparing two states: the rules that are on, or the values of their resources.
+fn givers(state: Option<&StyleState>, id: u32) -> Vec<(*const (), u32)> {
     state.map_or(Vec::new(), |state| {
-        state.on_for(id).map(|(rule, place)| (Rc::as_ptr(&state.set().rules[rule as usize]), place)).collect()
+        let set = state.set();
+        let of = |(rule, place)| match set.given(rule, place) {
+            Some(given) => (Rc::as_ptr(&given.entry) as *const (), u32::MAX),
+            None => (Rc::as_ptr(&set.rules[rule as usize]) as *const (), place),
+        };
+        state.on_for(id).map(of).collect()
     })
+}
+
+/// Whether elements can have a value of the property without an effective value.
+pub(super) fn can_be_plain(property: &'static FerroProperty) -> bool {
+    !property.inherits() && property.notifying().is_none() && !property.styled_codec().has_coercion()
 }
 
 impl Edge {
@@ -794,11 +1097,15 @@ impl Edge {
             (true, Some(from), Some(to)) => Edge::turned(from, to, &|_| None),
             _ => Edge::full(from, to, class),
         });
-        let mut edges = keeper.edges.borrow_mut();
-        if edges.len() >= 64 {
-            edges.clear();
+        if let (Some(from), Some(to)) = (from, to) {
+            to.set().is_led_to_by(from);
         }
+        let mut edges = keeper.edges.borrow_mut();
+        let old = if edges.len() >= 64 { std::mem::take(&mut *edges) } else { Vec::new() };
         edges.push((other, turned, edge.clone()));
+        drop(edges);
+        // Not while the edges are borrowed: a value may be the last that holds an element with a state of its own.
+        drop(old);
         edge
     }
 }

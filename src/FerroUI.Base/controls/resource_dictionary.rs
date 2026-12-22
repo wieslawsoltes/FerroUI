@@ -271,6 +271,14 @@ impl ResourceProviderImpl for ResourceDictionary {
 }
 
 impl ResourceDictionary {
+    /// Whether nothing is in the dictionary that could answer a lookup. One of a class of its own may answer as it likes.
+    pub(crate) fn is_bare(&self) -> bool {
+        self.inner.borrow().is_empty()
+            && self.merged_dictionaries.get().is_none_or(|merged| merged.is_empty())
+            && self.theme_dictionaries.get().is_none_or(|themes| themes.is_empty())
+            && std::ptr::eq(self.get_type(), ResourceDictionary::TYPE)
+    }
+
     fn construct_from(base: ResourceProvider) -> Self {
         Self {
             base,

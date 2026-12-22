@@ -4,6 +4,7 @@
 //! - [`compile`]: a selector against an element, with the condition under which it holds as a formula over classes.
 //! - [`set`]: the rules an element matches, the states of such a set (which rules are on, and the value of each
 //!   property), and what changes between two states.
+//! - [`scope`]: the forms of a set for elements that find the same resources.
 //! - This file: the sets by what elements have in common ([`Facts`]), and how they are made from the styles.
 //! - `property_store::style_part`: the state of one element, and going from one state to another.
 //!
@@ -21,9 +22,13 @@
 mod above;
 mod compile;
 mod names;
+mod scope;
 mod set;
 
 pub(crate) use names::{bit, class_number, epoch as names_epoch, Mask};
+pub(crate) use scope::{has_found, has_just_found, host_leaves, in_scope, is_right_now, HostOfScopes};
+#[cfg(test)]
+pub(crate) use scope::share as share_resources;
 use set::Key;
 use set::RuleEntry;
 pub(crate) use set::{is_on, set_on, Change, Edge, EntryKind, On, Place, Rule, StateRef, StyleSet, StyleState, Winner};
@@ -175,6 +180,11 @@ impl Asks {
             *number = host.styles().known().number();
         }
         Some(Self { facts, theme, parent_theme, count: above.len() as u32, hosts })
+    }
+
+    /// Whether the list is one of those that are asked.
+    fn has(&self, list: u32) -> bool {
+        self.theme == list || self.parent_theme == list || self.hosts[..self.count as usize].contains(&list)
     }
 
     #[inline]
@@ -470,16 +480,19 @@ impl Drop for Known {
 #[cold]
 fn touched(number: u32, list: u32) {
     let _ = CHANGES.try_with(|changes| changes.set(changes.get().wrapping_add(1)));
-    forget_last();
-    let _ = ENGINE.try_with(|engine| {
+    let told = ENGINE.try_with(|engine| {
         let mut gone = Vec::new();
+        // The lists whose sets are gone; every one while the engine can not say which.
+        let mut lists: Option<SmallVec<[u32; 4]>> = None;
         if let Ok(mut engine) = engine.try_borrow_mut() {
             if list == SEVERAL {
                 gone.push(std::mem::take(&mut *engine));
             } else {
+                let mut known = SmallVec::new();
                 let mut left: SmallVec<[u32; 4]> = [number, list].into_iter().filter(|number| *number != 0).collect();
                 let mut rest = Engine::default();
                 while let Some(number) = left.pop() {
+                    known.push(number);
                     rest.parts.extend(engine.parts.remove(&number).map(|sets| (number, sets)));
                     for key in engine.joined_of.remove(&number).unwrap_or_default() {
                         rest.joined.extend(engine.joined.remove_entry(&key));
@@ -490,15 +503,39 @@ fn touched(number: u32, list: u32) {
                     rest.linked = std::mem::take(&mut engine.linked);
                 }
                 gone.push(rest);
+                lists = Some(known);
             }
+        }
+        match lists {
+            Some(lists) => forget_last_of(&lists),
+            None => forget_last(),
         }
         gone.iter().for_each(Engine::cut);
     });
+    if told.is_err() {
+        forget_last();
+    }
+    scope::forget_sets();
 }
 
 fn forget_last() {
     let last = LAST.try_with(|last| last.try_borrow_mut().map(|mut last| std::mem::take(&mut last.places)));
     drop(last);
+}
+
+/// As [`forget_last`], for what one of these lists is in.
+fn forget_last_of(lists: &[u32]) {
+    let gone = LAST.try_with(|last| {
+        last.try_borrow_mut().map(|mut last| {
+            let mut gone: SmallVec<[Rc<RuleList>; 4]> = SmallVec::new();
+            for place in &mut last.places {
+                let is_in = place.as_ref().is_some_and(|(asks, _)| lists.iter().any(|list| asks.has(*list)));
+                gone.extend(place.take_if(|_| is_in).map(|(_, list)| list));
+            }
+            gone
+        })
+    });
+    drop(gone);
 }
 
 /// The lists for what an element asks, when they were asked for since the last change.
@@ -573,6 +610,7 @@ fn with_engine<R>(work: impl FnOnce(&mut Engine) -> R) -> R {
         HAS_FOREIGN.with(|has| has.set(false));
         forget_last();
         old.cut();
+        scope::forget_sets();
     }
     ENGINE.with(|engine| work(&mut engine.borrow_mut()))
 }
@@ -1073,10 +1111,7 @@ fn make_rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>, c
             Some(entry) => {
                 let property = entry.property();
                 let value = entry.get_value_boxed().ok_or(Open)?;
-                let plain = value.value_type_id() == property.property_type()
-                    && !property.inherits()
-                    && property.notifying().is_none()
-                    && !property.styled_codec().has_coercion();
+                let plain = value.value_type_id() == property.property_type() && set::can_be_plain(property);
                 (property, EntryKind::Shared { entry, value, plain })
             }
             None => {
@@ -1089,7 +1124,8 @@ fn make_rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>, c
                 if !is_own {
                     return Err(Open);
                 }
-                (property, EntryKind::Own(setter))
+                let is_looked_up = matches!(setter.value(), Some(SetterValue::BindingBase(binding)) if binding.is_resource_reference());
+                (property, if is_looked_up { EntryKind::Resource(setter) } else { EntryKind::Own(setter) })
             }
         };
         if entries.iter().any(|known| known.property.id() == property.id()) {
@@ -1200,9 +1236,11 @@ pub(crate) fn without_styles(set: &Rc<StyleSet>, styles: &[Ref<StyleBase>]) -> O
 }
 
 /// The state of an element in a set, by its classes, those of the templated parent the set was applied with, and what
-/// its activators say, a bit for each open rule.
+/// its activators say, a bit for each open rule. In a form of a set ([`in_scope`]) whose state asks for a resource that is
+/// not for others it is a state of the set itself.
 pub(crate) fn state(set: &Rc<StyleSet>, owner: &FerroObject, parent: Option<&Classes>, open: SmallVec<[u64; 1]>) -> StateRef {
-    let own = owner.downcast_ref::<StyledElement>().and_then(StyledElement::classes_if_created);
+    let element = owner.downcast_ref::<StyledElement>();
+    let own = element.and_then(StyledElement::classes_if_created);
     let parent = parent.filter(|_| set.asks_parent());
     let mut key = Key { open, ..Key::default() };
     let mut is_twice = false;
@@ -1213,11 +1251,15 @@ pub(crate) fn state(set: &Rc<StyleSet>, owner: &FerroObject, parent: Option<&Cla
             set.add_classes(&mut key, is_parent, mask, &classes.high());
         }
     }
-    if !is_twice {
-        return set.state(key);
-    }
-    set.state_by_tests(&key.open, &|is_parent, test: &ClassTest| {
+    let has = |is_parent: bool, test: &ClassTest| {
         let classes = if is_parent { parent } else { own };
         classes.is_some_and(|classes| StyleClassActivator::are_classes_matching(&classes.snapshot(), &test.names))
-    })
+    };
+    let of = |set: &Rc<StyleSet>, key: Key| {
+        if is_twice { set.state_by_tests(&key.open, &has, element) } else { set.state(key, element) }
+    };
+    if !set.is_form() {
+        return of(set, key).expect("a set that is no form has every state");
+    }
+    of(set, key.clone()).unwrap_or_else(|| of(set.of_every_scope(), key).expect("a set that is no form has every state"))
 }

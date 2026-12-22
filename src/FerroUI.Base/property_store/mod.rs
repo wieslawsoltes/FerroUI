@@ -6,6 +6,7 @@ mod boxed_binding_entry;
 mod boxed_local_value_binding_observer;
 mod compact_store;
 mod effective_value;
+mod follow_entry;
 mod frame_priority;
 mod hot_value;
 mod immediate_value_frame;
@@ -22,11 +23,14 @@ pub(crate) use binding_entry::{BindingEntry, BindingSource};
 pub(crate) use boxed_binding_entry::BoxedBindingEntry;
 pub(crate) use boxed_local_value_binding_observer::BoxedLocalValueBindingObserver;
 pub(crate) use effective_value::{cast_effective_value, EffectiveValue, EffectiveValueDyn, ExplicitFns, UncommonFields};
+#[doc(hidden)]
+pub use follow_entry::FollowRow;
 pub(crate) use frame_priority::{FramePriority, FrameType};
 pub(crate) use hot_value::{advance_metadata_generation, metadata_generation};
 #[doc(hidden)]
 pub use hot_value::{HotStamp, HotValue};
 pub use immediate_value_frame::ImmediateValueFrame;
+pub(crate) use immediate_value_frame::FixedValueEntry;
 pub(crate) use local_value_binding_observer::{DirectBindingObserver, DirectBoxedBindingObserver, LocalValueBindingObserver};
 pub(crate) use setter_binding_entry::SetterBindingEntry;
 pub(crate) use value_entry::entry_ptr_eq;

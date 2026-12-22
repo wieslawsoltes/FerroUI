@@ -229,7 +229,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Control {
                 let event = Self::size_changed_event();
                 let overridden = (FerroObject::vtable_of::<Control>(this).on_size_changed as usize)
                     != (Control::vtable().on_size_changed as usize);
-                if overridden || event.has_raised_subscriptions() || event.has_instance_handlers() {
+                if overridden || event.has_raised_subscriptions() || this.has_handler_for(event) {
                     let size_changed_event_args = SizeChangedEventArgs::new(
                         event,
                         this.to_ref(),
@@ -789,7 +789,7 @@ impl Control {
             let event = Self::loaded_event();
             let overridden = (FerroObject::vtable_of::<Control>(self).on_loaded as usize)
                 != (Control::vtable().on_loaded as usize);
-            if overridden || event.has_raised_subscriptions() || event.has_instance_handlers() {
+            if overridden || event.has_raised_subscriptions() || self.has_handler_for(event) {
                 self.on_loaded(&RoutedEventArgs::with_event_and_source(event, self.to_ref()));
             }
         } else if self.load_state.get() == LoadState::LoadPending {
@@ -808,7 +808,7 @@ impl Control {
                 let event = Self::unloaded_event();
                 let overridden = (FerroObject::vtable_of::<Control>(self).on_unloaded as usize)
                     != (Control::vtable().on_unloaded as usize);
-                if overridden || event.has_raised_subscriptions() || event.has_instance_handlers() {
+                if overridden || event.has_raised_subscriptions() || self.has_handler_for(event) {
                     self.on_unloaded(&RoutedEventArgs::with_event_and_source(event, self.to_ref()));
                 }
             }

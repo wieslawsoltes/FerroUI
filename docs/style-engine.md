@@ -36,7 +36,9 @@ the winner of its state.
 | Rule sets, states, winners, edges | `styling/engine/set.rs` |
 | Rules that ask for classes above the element | `styling/engine/above.rs` |
 | The state of one element, going from state to state | `src/FerroUI.Base/property_store/style_part.rs` |
-| Values a setter looks up by key, kept by the element | `property_store/resource_entry.rs` |
+| Resources that setters look up, as values of a state for all that find the same | `styling/engine/scope.rs`, `set.rs` (`Resources`) |
+| Resources that only one element finds, kept by it | `property_store/resource_entry.rs` |
+| What a template gives a part: its fixed values and one-way template bindings | `property_store/template_part.rs` |
 | A local value that ends over a style | `property_store/value_store.rs` (`clear_value`), `property_store/style_part.rs` (`style_under_local`) |
 | What a change of a property has an effect on, applied at once (feature `language-binding`) | `src/FerroUI.Base/language_binding.rs` (`settle`), `ferro_property.rs` (`effects_on_class`) |
 | Class tests by bits for activators | `styling/activators/style_class_activator.rs` (`ClassMatch`) |
@@ -52,6 +54,16 @@ parent) are its `Facts`. For each list and each kind of element the engine makes
 name or at the templated parent serves every element of the kind. It joins the lists of an element
 (`join`, cached by the facts and the lists), and keeps the
 last lists asked for in `LAST`, found with one comparison.
+
+**Lists that say nothing about an element.** A template whose root has styles of its own (`Border.Styles`
+for one part) makes a list for each instance of the control. If that list were one of those every part is
+asked with, no two instances would share anything. So a short list (at most four styles, so no
+application's and no theme's) is left out for an element whose style key none of its styles can be for
+(`Styles::speaks_to`, by the class each selector begins with; a style without such a class, with styles
+inside or inside another one is never left out). The rules are the same with it and without it: it has
+none for the element. What such a list changes later is forgotten for the lists it is in
+(`forget_last_of`), and a host that is in no tree tells nobody when it gets styles: nothing below it
+has kept who its hosts are (`StyledElement::style_scope`).
 
 **Compiling a selector** (`compile.rs`) walks it as `Selector::match_` would, for the facts: the
 result is *never*, *always*, or *sometimes* with a condition (`When`) over the classes of the element
@@ -76,6 +88,28 @@ have a cheaper activator of their own (`above.rs`, section 6).
 **A rule set** sorts its rules by rank (`FramePriority`, the order in which the original inserts
 frames) and indexes them by property. It records which properties are kept, which entries elements
 make themselves, which rules are open, and whether any rule is animated.
+
+**Resources of setters** (`scope.rs`). What a `DynamicResource` setter gives an element depends on the hosts of
+resources at the element and above it, on its theme variant and on its class. Hosts that have nothing are
+left out, so all parts of a page mostly have the same ones. They and the theme variant are a *scope*, and in
+a scope a set of rules has a *form*: the same rules, where these setters have plain values. So a state of a
+form has a winner for them as for any other setter, two elements share it, and an edge between two forms has
+the changes of another theme variant.
+
+- A value is looked up when a state is first asked for it (`look_up_for`): a theme has setters for hovered
+  and pressed parts whose resources most elements never need.
+- The scope keeps the form it has seen its elements agree with, and the number of changes of resources and of
+  values of the form at that time. While both are the same, nothing is looked up. After a change the element
+  that asks looks up what the form has (`has_what`), and keeps the form where it finds the same: then nothing
+  is told.
+- Scopes that find the same share a form, up to eight forms for a set. Equal values have one entry.
+- A resource that is made for each question (`x:Shared="False"`), or that is no value of the property, is
+  not for others. The set then has no forms, and each element keeps a value of its own (section 6).
+- A scope ends when one of its hosts leaves its tree (`host_leaves`), and a form with the last element that
+  has a state of it: a resource may hold the tree it was declared in.
+
+`StyleScopes.lean` has the laws: a state of a form gives every element of the scope what it would find
+itself, and why the number of values is asked.
 
 ## 4. States and edges
 
@@ -114,6 +148,24 @@ in a frame. Such a frame has a fixed rank against the rules: where it is weaker 
 gives the value, the change is told as without it; where it is stronger, or no rule gives the property
 any more, the frame gives the value. Several frames, a frame of the rule's rank, or an animation go
 to a look at the property.
+
+**What a template gives a part.** Most parts have a few fixed values and a few one-way template bindings
+from their template, all at the priority of a template. They are one list of the part (`TemplatePart`):
+for each property its value in a box shared with whoever has it (the setter of the style that gave it to
+the templated parent, the constant of the template), and which property of the templated parent it
+follows. There is one handler at the templated parent for the whole list, no entry, no effective value,
+no expression and no observer. The list is read where an effective value of that priority would be read,
+and it tells what the entries would tell, in their order: the subscriptions at the templated parent have
+the tokens they would have had one by one.
+
+The list is a short form, not a second set of rules. Before anything needs more than it says, it is
+written out (`write_out_template`): entries in the frame at the places they would have, expressions that
+go on with the subscription and the value that is there, and effective values, without telling anybody.
+That is so for another value of a property of the list (a local value in a slot of the element only covers
+it), for a rule that is on, stronger than a template, and gives such a property a value, for a look at every
+property, and for whoever asks for an entry, a frame or the expression of a property. A property that
+inherits, is coerced or says that it is about to change, a value that is not valid, and a binding with a
+converter, a format or another mode never come into the list.
 
 **Values that end.** Where no rule of the state and no frame gives a property any more, a look would
 meet nothing: the value ends without one (`tell_lost_value`).
@@ -185,10 +237,12 @@ animated rules, and the values it looked up by key.
   classes above, whose names do not have the class keeps its answer without a look; a part whose rules
   do not ask for that class of its templated parent and have none open keeps its state. Both serve the
   original's engine as well, which runs everything through class activators.
-- **Values looked up by key** (`ResourceEntry`): the element resolves a `DynamicResource` setter itself,
+- **Values looked up by key** (`ResourceEntry`), where they are not for others (section 3) and at the
+  elements that run the original's engine: the element resolves a `DynamicResource` setter itself,
   with the lookup and the conversion of the expression it replaces, and keeps where the value was
   found, as the expression does. The element tells its store when its resources or theme variant
-  change (`style_resources_changed`); no expression and no handler per setter.
+  change (`style_resources_changed`); no expression and no handler per setter. An element whose state
+  has the values goes to the state of its form then, along one edge.
 - **Animations of rules** (`RuleAnimations`): a trigger per animated rule, told whether the rule is on
   when the element gets its rules and when the rule turns.
 
@@ -219,11 +273,16 @@ An element below more than five style hosts is not applied with frames; its list
   `FERROUI_STYLE_SEEDS=1..3000` runs more. Of 3,000, four differ in the order of notifications (never in
   values): one subject that feeds two setters is subscribed in another order, and two rules turned by one
   change of classes are told in another order. They are open.
+- **The list of a template against its entries** (the same tests, `Templates::Entries` and
+  `Templates::List`): the same random histories on parts whose template gives them values and template
+  bindings, once as entries and expressions, once as the list. `FERROUI_STYLE_TEMPLATES=entries` or `list`
+  with a `FERROUI_STYLE_SEED` runs one of the two.
 - **Specification vectors** (`formal/style_vectors.txt`, `formal/style_handler_vectors.txt`, run by
   `styling/spec_tests.rs`): cases written down from the original, replayed on both engines.
 - **Lean laws**: `formal/FerroLean/Src/FerroUIBase/Style*.lean` (the sets, states, edges, telling, the
   order of batches and places, handlers, current values, rules that ask for classes above, values looked
-  up by key, animations of rules, changes of one class, lists by what making them read), registered with the lines they cover and pinned by source contracts
+  up by key, animations of rules, changes of one class, lists by what making them read, the list of what a
+  template gives a part), registered with the lines they cover and pinned by source contracts
   (`formal/contracts.json`); `python3 formal/tools/verify.py`.
 - **Deviations** are rows of `docs/porting/DEVIATIONS.md` (sections Styling and Property system).
 

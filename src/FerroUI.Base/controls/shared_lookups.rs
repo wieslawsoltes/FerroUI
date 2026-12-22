@@ -26,8 +26,10 @@ type Answers = FxHashMap<usize, HashMap<ResourceKey, Vec<Answer>, ResourceKeyBui
 
 crate::ferro_thread_local! {
     static ANSWERS: RefCell<Answers> = RefCell::new(Answers::default());
-    /// Counts the changes, and the resources that are made anew for each question.
+    /// Counts the changes.
     static CHANGES: Cell<u64> = const { Cell::new(0) };
+    /// Counts the resources that were made anew for a question.
+    static ANEW: Cell<u64> = const { Cell::new(0) };
 }
 
 #[cfg(feature = "language-binding")]
@@ -61,10 +63,14 @@ impl Drop for AnswersOfElement {
     }
 }
 
-fn count() {
-    CHANGES.set(CHANGES.get().wrapping_add(1));
-    #[cfg(feature = "language-binding")]
-    element_answers_changed();
+/// The number of the last change: what an element found holds for all that ask the same hosts as long as it is the same.
+pub(crate) fn changes() -> u64 {
+    CHANGES.get()
+}
+
+/// Is another one after a change, and after a resource that was made for one question.
+pub(crate) fn stamp() -> (u64, u64) {
+    (CHANGES.get(), ANEW.get())
 }
 
 /// The answers of more keys than this are no longer those of a few styles.
@@ -72,9 +78,27 @@ const MOST: usize = 4096;
 
 /// A resource, or who has it, changed: what was answered before is no answer any more.
 pub(crate) fn changed() {
-    count();
+    CHANGES.set(CHANGES.get().wrapping_add(1));
+    #[cfg(feature = "language-binding")]
+    element_answers_changed();
     // Dropped outside the borrow: a resource may have anything in it.
     let before = ANSWERS.with(|answers| answers.try_borrow_mut().map(|mut answers| if answers.is_empty() { None } else { Some(std::mem::take(&mut *answers)) }));
+    drop(before);
+}
+
+/// An element begins to have resources or styles, which are empty so far: what was asked of another one at its address before is
+/// no answer of it. Nobody else has another answer than before.
+pub(crate) fn begins(host: usize) {
+    #[cfg(feature = "language-binding")]
+    element_answers_changed();
+    ends(host);
+}
+
+/// An element with resources or styles leaves its tree or ends: what it answered is not held for it, as a resource may hold
+/// the tree it was declared in. Asked again it finds the same.
+pub(crate) fn ends(host: usize) {
+    // Dropped outside the borrow, as above.
+    let before = ANSWERS.try_with(|answers| answers.try_borrow_mut().map(|mut answers| answers.remove(&host)));
     drop(before);
 }
 
@@ -82,12 +106,14 @@ pub(crate) fn changed() {
 /// where nothing may be kept.
 #[cfg(feature = "language-binding")]
 pub fn resource_answers_version() -> Option<u64> {
-    (!super::resource_preview::is_active()).then(|| CHANGES.get())
+    (!super::resource_preview::is_active()).then(|| CHANGES.get().wrapping_add(ANEW.get()))
 }
 
 /// A resource is made for the question that is answered now, which is not the answer of the next.
 pub(crate) fn is_made_anew() {
-    count();
+    ANEW.set(ANEW.get().wrapping_add(1));
+    #[cfg(feature = "language-binding")]
+    element_answers_changed();
 }
 
 /// What the host at `host` answers for `key`: what it answered before, or what `find` finds now.
@@ -104,9 +130,9 @@ pub(crate) fn find(host: usize, key: &ResourceKey, theme: Option<&ThemeVariant>,
         return found;
     }
     // Not borrowed while looking: a resource that is made may look for others, and change them.
-    let before = CHANGES.get();
+    let before = stamp();
     let found = find();
-    if CHANGES.get() == before {
+    if stamp() == before {
         ANSWERS.with(|answers| {
             let mut answers = answers.borrow_mut();
             let of_host = answers.entry(host).or_default();
@@ -148,9 +174,9 @@ pub(crate) fn find_for_target(
         return known;
     }
     let (value, is_invariant) = self::find(host, key, theme, find)?;
-    let before = CHANGES.get();
+    let before = stamp();
     let converted = convert_for_target(convert(value), target);
-    if CHANGES.get() == before {
+    if stamp() == before {
         with_answer(&mut |answer| answer.converted.push((target.id(), converted.clone())));
     }
     Some((converted, is_invariant))

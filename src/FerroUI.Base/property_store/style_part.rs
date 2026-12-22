@@ -11,6 +11,7 @@
 
 use super::*;
 use crate::controls::{ClassChange, Classes, IClassesChangedListener};
+use crate::property_store::resource_entry::ResourceEntry;
 use crate::property_store::{BoxedBindingEntry, SetterBindingEntry, ValueFrameBase};
 use crate::styling::activators::{IStyleActivator, IStyleActivatorSink};
 use crate::styling::engine::{self, is_on, set_on, Activated, Edge, EntryKind, On, Place, StateRef, StyleSet, StyleState, Winner};
@@ -36,7 +37,7 @@ pub(super) struct StyleExtra {
     /// The animations of the rules that have some, applied to the element.
     animations: Vec<RuleAnimations>,
     /// The values of resource setters the element keeps, looked up again when its resources or theme variant change.
-    resources: SmallVec<[Weak<crate::property_store::resource_entry::ResourceEntry>; 2]>,
+    resources: SmallVec<[Weak<ResourceEntry>; 2]>,
 }
 
 /// The animations of a rule at an element: they run while the rule is on, as those of a style instance do while it is
@@ -257,7 +258,7 @@ pub(crate) struct ValueGiver {
 impl ValueStore {
     /// The state as it is, which a caller keeps no longer than it runs no code of others.
     #[inline(always)]
-    fn style_now(&self) -> Option<&StyleState> {
+    pub(super) fn style_now(&self) -> Option<&StyleState> {
         // SAFETY: nothing replaces the state while the reference is used (the rule above).
         unsafe { self.rare.peek_state() }
     }
@@ -313,16 +314,14 @@ impl ValueStore {
         going.map(|going| unsafe { &*going })
     }
 
-    #[inline]
-    pub(super) fn has_style_winner(&self, id: u32) -> bool {
-        self.with_style_winner(id, |_| ()).is_some()
-    }
-
-    /// The value of a property as the store keeps values, from the state.
+    /// The value of a property as the store keeps values, from the template or the state.
     #[inline(never)]
     pub(super) fn style_stored<S: StyledValue>(&self, id: u32) -> Option<S> {
-        let entry = self.with_style_winner(id, |winner| winner.entry.clone())?;
         let mut out: Option<S> = None;
+        if self.has_template_part() && self.template_stored(id, &mut out) {
+            return out;
+        }
+        let entry = self.with_style_winner(id, |winner| winner.entry.clone())?;
         entry.try_get_value(&mut out);
         out
     }
@@ -342,7 +341,7 @@ impl ValueStore {
 
     // --- the set of the element --------------------------------------------------------------------------------------
 
-    /// The set the element has, or will have at the end of its styling pass.
+    /// The set the element has, or will have at the end of its styling pass: the one for every scope of resources.
     pub(crate) fn style_set(&self) -> Option<Rc<StyleSet>> {
         if self.flag(FLAG_STYLE_NEXT) {
             let next = NEXT.with(|next| {
@@ -353,7 +352,7 @@ impl ValueStore {
                 return next;
             }
         }
-        self.style_now().map(StyleState::set_rc)
+        self.style_now().map(|state| state.set_rc().of_every_scope().clone())
     }
 
     /// Gives the element another set, at the end of the styling pass that runs.
@@ -436,26 +435,54 @@ impl ValueStore {
     }
 
     fn go_to_set(&self, owner: &FerroObject, set: Option<Rc<StyleSet>>, removed: u8, activated: Vec<Activated>, is_pending: bool) {
+        // Rules that stay are told of a change before those that came later, as activators are in the order they listen in.
+        let set = set.map(|set| match self.style_now().map(StyleState::set) {
+            Some(before) => engine::in_batches(set.of_every_scope(), before, removed),
+            None => set,
+        });
+        // With the values of resources that elements like this one find where it is.
+        let set = set.map(|set| engine::in_scope(&set, owner));
         let is_renewed = self.prepare_extra(owner, set.as_ref(), removed, activated);
         let has_styles = |set: &StyleSet| set.has_kind(FrameType::Style);
         if self.has_frames() && set.as_ref().is_some_and(|set| has_styles(set)) && !self.style_now().is_some_and(|state| has_styles(state.set())) {
             // Frames of the same rank that are there already come before the styles.
             self.frames().iter().for_each(|frame| frame.base().set_after_styles(false));
         }
-        // Rules that stay are told of a change before those that came later, as activators are in the order they listen in.
-        let set = set.map(|set| match self.style_now().map(StyleState::set) {
-            Some(before) => engine::in_batches(&set, before, removed),
-            None => set,
-        });
-        self.rename_extra(set.as_ref());
-        let parent = self.parent_classes();
-        let state = set.map(|set| engine::state(&set, owner, parent.as_ref(), self.open_rules(&set)));
+        let state = set.map(|set| self.state_in(owner, &set));
+        if let Some(state) = &state {
+            engine::has_found(owner, state.set());
+        }
         // The animations of a style are told whether it is on at the first look, before its values.
         self.tell_animations(state.as_deref());
         if (is_pending || is_renewed) && !self.flag(FLAG_STYLE_GOING) {
             return self.go_by_looks(owner, self.rare.state(), state, false);
         }
         self.go(owner, state, false);
+    }
+
+    /// The state of the element in `set`, which its entries were made to fit. Where the state asks for a resource that is not
+    /// for others it is one of the set for every scope, and the entries are made to fit that one.
+    fn state_in(&self, owner: &FerroObject, set: &Rc<StyleSet>) -> StateRef {
+        let state = engine::state(set, owner, self.parent_classes().as_ref(), self.open_rules(set));
+        if !std::ptr::eq(state.set(), &**set) {
+            self.prepare_extra(owner, Some(&state.set_rc()), 0, Vec::new());
+        }
+        state
+    }
+
+    /// The state of the element where it is now: after a change of resources the set may have another form.
+    fn state_here(&self, owner: &FerroObject, now: &StateRef) -> StateRef {
+        let before = now.set_rc();
+        let set = if engine::is_right_now(&before) { before } else { engine::in_scope(&before, owner) };
+        self.state_of(owner, now, set)
+    }
+
+    /// The state of the element in `set`, which is the set of the state it has or another form of it.
+    fn state_of(&self, owner: &FerroObject, now: &StateRef, set: Rc<StyleSet>) -> StateRef {
+        if !std::ptr::eq(now.set(), &*set) {
+            self.prepare_extra(owner, Some(&set), 0, Vec::new());
+        }
+        self.state_in(owner, &set)
     }
 
     /// What the activators of the element say, a bit for each open rule of its set.
@@ -531,7 +558,7 @@ impl ValueStore {
                 }
                 parent = extra.parent.take();
                 resources = std::mem::take(&mut extra.resources);
-                resources.retain(|entry: &mut Weak<crate::property_store::resource_entry::ResourceEntry>| entry.strong_count() > 0);
+                resources.retain(|entry: &mut Weak<ResourceEntry>| entry.strong_count() > 0);
                 for running in std::mem::take(&mut extra.animations) {
                     let stays = set.rules.iter().any(|rule| Rc::ptr_eq(rule, &running.rule)) && removed >> running.rule.type_ as u8 & 1 == 0;
                     if stays {
@@ -598,16 +625,6 @@ impl ValueStore {
         is_renewed
     }
 
-    /// What the element keeps is for the set it has: one with the same rules.
-    fn rename_extra(&self, set: Option<&Rc<StyleSet>>) {
-        if let (Some(rare), Some(set)) = (self.rare.get(), set) {
-            if let Some(extra) = rare.style_extra.borrow_mut().as_mut() {
-                debug_assert!(extra.set.same_rules(&set.rules));
-                extra.set = set.clone();
-            }
-        }
-    }
-
     /// The entry of a rule for this element, made when it is asked for.
     fn rule_entry(&self, owner: &FerroObject, state: &StateRef, rule: u32, place: u32) -> Option<Rc<dyn IValueEntry>> {
         let set = state.set();
@@ -615,9 +632,16 @@ impl ValueStore {
         let entry = &of.entries[place as usize];
         let setter = match &entry.kind {
             EntryKind::Shared { entry, .. } => return Some(entry.clone()),
-            EntryKind::Own(setter) => setter,
+            EntryKind::Resource(_) if state.asks(rule, place) => return set.given(rule, place).map(|given| given.entry.clone()),
+            EntryKind::Own(setter) | EntryKind::Resource(setter) => setter,
         };
-        let place = set.own_entry(rule, place)?;
+        let Some(place) = set.own_entry(rule, place) else {
+            // A rule that gives the element nothing now, asked by a look that passes or by the trace of a value: what the element
+            // finds itself, which is not kept.
+            let Some(SetterValue::BindingBase(binding)) = setter.value() else { return None };
+            let made = ResourceEntry::new(owner.downcast_ref::<StyledElement>()?, entry.property, &binding, of.priority)?;
+            return Some(made);
+        };
         let rare = self.rare.get()?;
         if let Some(known) = rare.style_extra.borrow().as_ref()?.entries.get(place)? {
             return known.get();
@@ -661,7 +685,7 @@ impl ValueStore {
         binding: &Rc<dyn crate::data::BindingBase>,
         priority: crate::data::BindingPriority,
     ) -> Option<Rc<dyn IValueEntry>> {
-        let entry = crate::property_store::resource_entry::ResourceEntry::new(element, property, binding, priority)?;
+        let entry = ResourceEntry::new(element, property, binding, priority)?;
         let rare = self.rare.get()?;
         let mut extra = rare.style_extra.borrow_mut();
         let extra = extra.as_mut()?;
@@ -673,9 +697,19 @@ impl ValueStore {
     /// The resources (`Some`) or the theme variant of the element changed: the values of its resource setters are looked
     /// up again, each unless it was after the change was made (an element attached to a tree is told after the styles it
     /// gets there have looked up), before the handlers of the element are told.
+    ///
+    /// Where elements share these values the element goes to the state with those it finds now: what changes is told as by a
+    /// look, the strongest rule first.
     pub(crate) fn style_resources_changed(&self, element: &StyledElement, resources: Option<&crate::controls::ResourcesChangedEventArgs>) {
+        if let Some(state) = self.style_now().filter(|state| state.set().is_form()) {
+            // One that is attached is told right after its styles found their resources there.
+            if resources.is_none() || !engine::has_just_found(element, state.set()) {
+                self.scope_changed(element);
+            }
+            return;
+        }
         let Some(rare) = self.rare.get() else { return };
-        let entries: SmallVec<[Rc<crate::property_store::resource_entry::ResourceEntry>; 4]> = {
+        let entries: SmallVec<[Rc<ResourceEntry>; 4]> = {
             let extra = rare.style_extra.borrow();
             match extra.as_ref() {
                 Some(extra) if !extra.resources.is_empty() => extra.resources.iter().filter_map(Weak::upgrade).collect(),
@@ -686,6 +720,21 @@ impl ValueStore {
             if resources.is_none_or(|e| e.is_newer_than(entry.looked_up_at())) {
                 entry.look_up(element, resources.is_some());
             }
+        }
+    }
+
+    /// The element finds other resources, or may.
+    fn scope_changed(&self, element: &StyledElement) {
+        let owner: &FerroObject = element;
+        if self.styling_count() > 0 {
+            self.set_flag(FLAG_REEVALUATION_PENDING, true);
+            return;
+        }
+        let Some(state) = self.rare.state() else { return };
+        let set = engine::in_scope(&state.set_rc(), owner);
+        let next = self.state_of(owner, &state, set);
+        if next != state {
+            self.go(owner, Some(next), false);
         }
     }
 
@@ -726,11 +775,13 @@ impl ValueStore {
                 return;
             }
         }
-        let next = engine::state(&state.set_rc(), owner, self.parent_classes().as_ref(), self.open_rules(state.set()));
+        let next = self.state_here(owner, &state);
+        // With other resources too every property is looked at.
+        let turned = std::ptr::eq(next.set(), state.set());
         if self.flag(FLAG_STYLE_GOING) {
-            self.go_on_the_way(owner, Some(next), true, only);
+            self.go_on_the_way(owner, Some(next), turned, only.filter(|_| turned));
         } else if next != state {
-            self.go(owner, Some(next), true);
+            self.go(owner, Some(next), turned);
         }
         // After the values, as an instance tells its animations after the look its activator asked for.
         self.tell_animations(self.rare.state().as_deref());
@@ -779,6 +830,9 @@ impl ValueStore {
             #[cfg(any(test, feature = "testing"))]
             testing_note([false; 3]);
             return;
+        }
+        if self.has_template_part() && self.is_over_template(to.as_deref()) {
+            self.write_out_template(owner);
         }
         let edge = match (turned, &from, &to) {
             // Values the element holds on to decide how far a look goes.
@@ -923,7 +977,7 @@ impl ValueStore {
 
     /// Whether a frame of the element has a property that changes: what it gives has its place among the rules.
     /// Whether a frame of the element has an entry for the property.
-    fn frames_give(&self, property: &FerroProperty) -> bool {
+    pub(super) fn frames_give(&self, property: &FerroProperty) -> bool {
         self.rare.get().is_some_and(|rare| rare.frames.borrow().iter().any(|frame| frame.base().contains(property)))
     }
 
@@ -1130,7 +1184,7 @@ impl ValueStore {
     fn later_place(&self, owner: &FerroObject, change: &engine::Change, at: Place) -> Option<Place> {
         let id = change.property.id();
         // Under a value that stays the setter is not asked, and a binding does not begin.
-        if !change.is_kept || matches!(at, Place::Lost(_)) || self.held(id).is_some() {
+        if !change.is_kept || matches!(at, Place::Lost(_)) || self.held(id).is_some() || self.is_under_template(id) {
             return None;
         }
         let state = self.rare.state()?;
@@ -1175,7 +1229,7 @@ impl ValueStore {
 
     fn tell(&self, owner: &FerroObject, change: &engine::Change) {
         let id = change.property.id();
-        if self.inline_len() > 0 && self.find_inline_index(id).is_some() {
+        if self.inline_len() > 0 && self.find_inline_index(id).is_some() || self.is_under_template(id) {
             return;
         }
         let known = self.get_rare_effective_value(change.property);
@@ -1309,7 +1363,8 @@ impl ValueStore {
             // One that is not made yet is not asked: making it begins a binding.
             let giver = match &state.set().rules[rule as usize].entries[place as usize].kind {
                 EntryKind::Shared { entry, .. } => Some(entry.clone()),
-                EntryKind::Own(_) => self.made_rule_entry(&state, rule, place),
+                EntryKind::Resource(_) if state.asks(rule, place) => state.set().given(rule, place).map(|given| given.entry.clone()),
+                EntryKind::Own(_) | EntryKind::Resource(_) => self.made_rule_entry(&state, rule, place),
             };
             match giver {
                 Some(giver) if giver.has_value() => return std::ptr::addr_eq(Rc::as_ptr(&giver), Rc::as_ptr(entry)),
@@ -1387,6 +1442,7 @@ impl ValueStore {
 
     /// Makes every value of the state an effective value.
     pub(super) fn keep_style_winners(&self, owner: &FerroObject) {
+        self.write_out_template(owner);
         let state = self.rare.state();
         let mut winners: Vec<Winner> = state.as_ref().map_or(Vec::new(), |state| state.winners().to_vec());
         if self.flag(FLAG_STYLE_GOING) {
@@ -1444,6 +1500,9 @@ impl ValueStore {
         if property.inherits() || self.styling_count() != 0 || self.flag(FLAG_STYLE_GOING) || self.has_frames() && self.frames_give(property) {
             return None;
         }
+        if let Some(value) = self.template_value(property.id()) {
+            return Some((Rc::new(crate::property_store::FixedValueEntry { property, value }), BindingPriority::Template));
+        }
         self.with_style_winner(property.id(), |winner| (winner.entry.clone(), winner.priority))
     }
 
@@ -1459,6 +1518,7 @@ impl ValueStore {
     /// What gives `property` a value, the strongest first, as the trace of a value reads it: the frames that have an
     /// entry for it and the rules of the state, on or off. It begins no binding and asks no activator.
     pub(crate) fn value_givers(&self, owner: &FerroObject, property: &'static FerroProperty) -> Vec<ValueGiver> {
+        self.write_out_template(owner);
         let state = self.rare.state();
         let mut all = Vec::new();
         for (_, giver) in self.givers(Some(property), true).into_iter().rev() {
