@@ -4,8 +4,8 @@ use crate::media::{
     DrawingContext, FlowDirection, Geometry, IBrush, IEffect, ITransform, RenderOptions, TextOptions, Transform,
 };
 use crate::rendering::composition::{
-    CompositionDrawItem, CompositionDrawListVisual, CompositionEntry, CompositionVisual, Compositor,
-    KeptCompositionVisuals,
+    CompositionDrawItem, CompositionDrawListVisual, CompositionEntry, CompositionVisual, Compositor, ItemClip,
+    KeptCompositionVisuals, ScopedItem,
 };
 use crate::reactive::{Disposable, IDisposable, Subscription};
 use crate::rendering::{IPresentationSource, IRenderer};
@@ -47,11 +47,17 @@ const ELIDED_DEFERRED_OFFSCREEN: u8 = 32;
 /// This visual is a clip holder or ancestor on the path to at least one `ELIDED_DEFERRED_OFFSCREEN`
 /// visual; changing its bounds bumps `DEFERRED_GEOMETRY_VERSION`.
 const ELIDED_HAS_DEFERRED: u8 = 64;
+/// A visual without a composition visual clipped to its bounds when what is below it was listed
+/// (section 9.114).
+const ELIDED_CLIPS: u8 = 128;
 /// How many composition visuals, and how many visuals, the move of a visual without a
 /// composition visual re-positions below it before the visual gets a composition visual of
 /// its own instead.
 pub(crate) const ELIDED_MOVE_VISUALS: u32 = 16;
 const ELIDED_MOVE_NODES: u32 = 48;
+/// How many visuals may be under one that clips to its bounds and has no composition visual:
+/// more of them are found, drawn and left out as one by a composition visual (section 9.114).
+const CLIPPED_NODES: u32 = 32;
 
 /// Base class for controls that provides rendering and related visual
 /// properties.
@@ -715,17 +721,24 @@ impl VisualImpl for Visual {
         if flattened {
             let holds_items = composition_visual.holds_drawing_items();
             let mut entries = Vec::with_capacity(visual_children.len());
-            this.collect_composition_entries(&mut entries);
-            if !holds_items && entries.iter().any(|entry| matches!(entry, CompositionEntry::Item(..))) {
+            // The visuals whose clip an item cannot be: a composition visual is under them, or
+            // much else (section 9.114).
+            let mut needed = Vec::new();
+            this.list_composition_entries(&mut entries, &mut needed);
+            if !holds_items {
                 // This composition visual shows no drawing but its own (it became the nearest
                 // one above them since they drew): they get composition visuals.
-                for entry in &entries {
-                    if let CompositionEntry::Item(visual, _) = entry {
-                        visual.materialize_composition_visual();
-                    }
+                needed.extend(entries.iter().filter_map(|entry| match entry {
+                    CompositionEntry::Item(visual, _) => Some(visual.clone()),
+                    CompositionEntry::Visual(_) => None,
+                }));
+            }
+            if !needed.is_empty() {
+                for visual in needed.drain(..) {
+                    visual.materialize_composition_visual();
                 }
                 entries.clear();
-                this.collect_composition_entries(&mut entries);
+                this.list_composition_entries(&mut entries, &mut needed);
             }
             let mut nearest = Vec::with_capacity(entries.len());
             for entry in entries {
@@ -1825,10 +1838,49 @@ impl Visual {
 
     /// Whether the visual needs a composition visual of its own for something other than its
     /// drawing: it is the root, it sets something the compositor applies (a transform, an
-    /// opacity, a clip, an effect, a cache mode, options, its visibility), it uses the
-    /// composition API, or it answers hit tests itself. A visual that needs none and draws
-    /// nothing has none (section 9.41).
+    /// opacity, a geometry clip, an effect, a cache mode, options, its visibility), it uses the
+    /// composition API, it answers hit tests itself, or it clips more than a few drawings to its
+    /// bounds. A visual that needs none and draws nothing has none (section 9.41).
     pub(crate) fn needs_own_composition_visual(&self) -> bool {
+        self.sets_what_a_composition_visual_applies()
+            || (self.clips_visuals() && !self.clips_few_drawings())
+    }
+
+    /// Whether the visual clips visuals under it to its bounds.
+    #[inline]
+    pub(crate) fn clips_visuals(&self) -> bool {
+        self.visual_children_count() != 0 && self.composition_styled_inputs().clip_to_bounds
+    }
+
+    /// For a visual that clips to its bounds: whether what is under it is a few visuals that are
+    /// drawn as items. Its clip is then one of its own item, which cuts theirs (section 9.114).
+    fn clips_few_drawings(&self) -> bool {
+        // It was listed so. What came below since is found when it is listed again.
+        self.composition_item.with(|item| item.is_some_and(|item| item.below() != 0))
+            || self.has_only_drawings_below(&mut { CLIPPED_NODES })
+    }
+
+    fn has_only_drawings_below(&self, left: &mut u32) -> bool {
+        let Some(children) = self.visual_children_snapshot() else { return true };
+        children.iter().all(|child| {
+            *left != 0
+                && {
+                    *left -= 1;
+                    !child.has_composition_visual() && !child.sets_what_a_composition_visual_applies()
+                }
+                && child.has_only_drawings_below(left)
+        })
+    }
+
+    /// Whether the visual clips what is below it to its bounds, or not, unlike when the
+    /// composition visual that shows it listed that.
+    pub(crate) fn clip_is_not_as_listed(&self) -> bool {
+        self.visual_children_count() != 0
+            && self.composition_styled_inputs().clip_to_bounds != (self.elided_state.get() & ELIDED_CLIPS != 0)
+    }
+
+    /// What of a visual only a composition visual of its own can show.
+    fn sets_what_a_composition_visual_applies(&self) -> bool {
         if !Self::composition_visuals_on_demand()
             || !self.visual_parent.is_some()
             || self.composition_extras.get().is_some()
@@ -1842,9 +1894,6 @@ impl Visual {
         }
         let inputs = self.composition_styled_inputs();
         inputs.opacity != 1.0
-            // A visual that clips and has nothing under it is drawn clipped, as an item of
-            // the composition visual above (section 9.42).
-            || (inputs.clip_to_bounds && self.visual_children_count() != 0)
             || inputs.has_clip
             || inputs.has_opacity_mask
             || inputs.has_cache_mode
@@ -2150,6 +2199,11 @@ impl Visual {
     /// visual child in Z order its composition visual, or, when it has none, what it drew and
     /// then what is below it (section 9.42).
     pub(crate) fn collect_composition_entries(&self, out: &mut Vec<CompositionEntry>) {
+        self.for_each_shown_child(&mut |child| child.collect_composition_entry(out));
+    }
+
+    /// Calls `each` with the visual children in the order they are shown.
+    fn for_each_shown_child(&self, each: &mut dyn FnMut(&Ref<Visual>)) {
         let Some(children) = self.visual_children_snapshot() else { return };
         if self.has_non_uniform_z_index_children() && children.len() > 1 {
             let mut sorted: Vec<(i32, usize)> =
@@ -2157,13 +2211,71 @@ impl Visual {
             // The indices keep the order of elements with the same Z index.
             sorted.sort_unstable();
             for (_, index) in sorted {
-                children[index].collect_composition_entry(out);
+                each(&children[index]);
             }
         } else {
-            for child in children.iter() {
-                child.collect_composition_entry(out);
-            }
+            children.iter().for_each(each);
         }
+    }
+
+    /// [`collect_composition_entries`](Self::collect_composition_entries) for the lists of the
+    /// composition visual of this visual: the items of the visuals that clip to their bounds are
+    /// told how many of the entries after theirs they clip, and one that draws nothing gets an
+    /// item for its clip (section 9.114). `needed` are the visuals that clip more than an item
+    /// can.
+    fn list_composition_entries(&self, out: &mut Vec<CompositionEntry>, needed: &mut Vec<Ref<Visual>>) {
+        self.for_each_shown_child(&mut |child| child.list_composition_entry(out, needed));
+    }
+
+    fn list_composition_entry(&self, out: &mut Vec<CompositionEntry>, needed: &mut Vec<Ref<Visual>>) {
+        if self.has_composition_visual() {
+            out.push(CompositionEntry::Visual(self.to_ref()));
+            return;
+        }
+        let item = self.composition_item.get().filter(|item| !item.is_departed());
+        let at = out.len();
+        if let Some(item) = &item {
+            out.push(CompositionEntry::Item(self.to_ref(), item.clone()));
+        }
+        let first = out.len();
+        self.list_composition_entries(out, needed);
+        let below = out.len() - first;
+
+        let clips = self.composition_styled_inputs().clip_to_bounds;
+        let state = self.elided_state.get();
+        if (state & ELIDED_CLIPS != 0) != clips {
+            self.elided_state.set(state ^ ELIDED_CLIPS);
+        }
+        if !clips || below == 0 {
+            let Some(item) = item else { return };
+            if item.has_data() {
+                item.set_below(0);
+            } else {
+                // It was there for a clip that cuts nothing any more.
+                out.remove(at);
+                self.release_composition_item();
+            }
+            return;
+        }
+        if below > CLIPPED_NODES as usize
+            || out[first..].iter().any(|entry| matches!(entry, CompositionEntry::Visual(_)))
+        {
+            needed.push(self.to_ref());
+            return;
+        }
+        let item = item.unwrap_or_else(|| {
+            let offset = self.composition_offset(true);
+            let item = CompositionDrawItem::new(self, None, (offset.x, offset.y), self.composition_item_clip());
+            item.set_visible(self.is_effectively_visible());
+            self.set_composition_item(Some(item.clone()));
+            out.insert(at, CompositionEntry::Item(self.to_ref(), item.clone()));
+            item
+        });
+        // One whose clip no update pass has written yet, as that of a hidden visual.
+        if item.clip().is_none() {
+            item.set_clip(self.composition_item_clip());
+        }
+        item.set_below(below as u32);
     }
 
     fn collect_composition_entry(&self, out: &mut Vec<CompositionEntry>) {
@@ -2293,11 +2405,14 @@ impl Visual {
         }
     }
 
-    /// The size the drawing of the visual is clipped to as an item.
-    pub(crate) fn composition_item_clip(&self) -> Option<(f64, f64)> {
-        self.clip_to_bounds().then(|| {
+    /// The clip of the visual as an item.
+    pub(crate) fn composition_item_clip(&self) -> Option<ItemClip> {
+        self.composition_styled_inputs().clip_to_bounds.then(|| {
             let bounds = self.bounds();
-            (bounds.width, bounds.height)
+            ItemClip {
+                size: (bounds.width, bounds.height),
+                corners: self.clip_to_bounds_radius().unwrap_or_default(),
+            }
         })
     }
 

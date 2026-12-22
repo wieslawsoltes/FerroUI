@@ -251,6 +251,14 @@ The render thread walks the visuals and tells Skia what they draw; the threads o
 
 **Memory.** The text that waits has one coverage bitmap for each band (one bit a pixel, in blocks that are made when text falls on them), the glyphs of the frame and its last blobs. A thread keeps up to eight of them for its next frame and gives back what 120 frames in a row used less than a quarter of. A glyph run has the box of its ink (one for its life), and a thread the boxes of the glyphs of the last 16 typefaces.
 
+#### A Clip Around a Few Drawings
+
+An element that clips to its bounds had a composition visual: two objects and a draw list, 1.7 KB, a step of the walk of the render thread in every frame, and a clip that is pushed and popped. A program written in XAML clips often (`ClipToBounds="True"` on a tile, a card, a cell), so it had many that the same program in Rust does not have. Now a clip around 1 to 32 elements that only draw is an entry in the list of drawings of the nearest composition visual above: its size, its corners, and how many of the next entries it cuts (desktop-performance.md, 9.114).
+
+**What is seen.** The same pixels and the same hits. `ElementComposition.GetElementVisual` still gives a visual to every element: asking for it makes the element, and the clipping elements around it, visuals of their own.
+
+**Laws.** `ItemScopes.lean`: for every tree, one walk over the list finds for each entry the nearest element above it that clips. The test in `item_scopes.rs` compares the walk with 500 random trees.
+
 #### What Waits in a Drawing of the UI Thread
 
 A record that names an object was drawn at once, with a call for each: the object may change or go after the call. Three rules make that call unnecessary for what controls draw.

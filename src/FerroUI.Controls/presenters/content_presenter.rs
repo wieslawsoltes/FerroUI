@@ -55,17 +55,12 @@ impl VisualImpl for ContentPresenter {
         Some(this.corner_radius())
     }
 
-    // Only a presenter that clips with a corner radius pays for a composition visual of its own;
-    // the others, nearly all of them, stay as they are.
-    fn requires_composition_visual(this: &Self) -> bool {
-        this.clip_to_bounds() && this.corner_radius() != CornerRadius::default()
-    }
-
     fn create_composition_visual(
         this: &Self,
         compositor: &Rc<ferroui_base::rendering::composition::Compositor>,
     ) -> ferroui_base::rendering::composition::CompositionDrawListVisual {
-        if !Self::requires_composition_visual(this) {
+        // Only a presenter that clips with a corner radius has the visual that does so.
+        if !this.clip_to_bounds() || this.corner_radius() == CornerRadius::default() {
             return ferroui_base::rendering::composition::CompositionDrawListVisual::new(compositor, this);
         }
         let border_visual = crate::border_visual::CompositionBorderVisual::new(compositor, this);
