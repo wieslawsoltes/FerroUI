@@ -61050,7 +61050,7 @@
     {
       "id": "avalonia.values.nobody_else_follows",
       "file": "src/FerroUI.Base/language_binding.rs",
-      "pattern": "== Some\\(0\\)\\)\\s*&& !object\\.is_listened_to\\(property\\)\\s*&& !starts_transitions\\(object\\)",
+      "pattern": "== Some\\(0\\)\\)\\s*&& !object\\.is_listened_to\\(property\\)\\s*&& !starts_transition\\(object, property\\)",
       "law": "FerroLean.Bindings.Avalonia.AnswerRecords.a_value_after_the_event_is_seen"
     },
     {
@@ -61352,6 +61352,18 @@
       "file": "src/FerroUI.Base/property_store/inherited_record.rs",
       "pattern": "!known\\.points_at\\(&holder\\) \\|\\| store\\.value_generation\\(\\) != \\*generation[\\s\\S]*?if at\\.is_some\\(\\) \\{\\s*return false;\\s*\\}\\s*self\\.seen\\.set\\(now\\);",
       "law": "FerroLean.Src.FerroUIBase.InheritedRecord.what_is_told_is_what_a_walk_finds"
+    },
+    {
+      "id": "base.layers_told.a_class_that_states_nothing_reacts",
+      "file": "src/FerroUI.Base/language_binding.rs",
+      "pattern": "ChangeHandlerLayer::Stated\\(reactions\\) => reactions\\.reaction_to_any\\(property\\),\\s*ChangeHandlerLayer::Unknown => InheritedReaction::Always,",
+      "law": "FerroLean.Src.FerroUIBase.LayersTold.those_that_react_are_enough"
+    },
+    {
+      "id": "base.layers_told.effects_before_the_next_that_is_heard",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "if waiting_effects != 0 \\{\\s*crate::language_binding::apply_effects\\(owner, std::mem::take\\(&mut waiting_effects\\)\\);\\s*\\}\\s*let change = &edge\\.changes\\[index\\];",
+      "law": "FerroLean.Src.FerroUIBase.LayersTold.effects_wait_unseen"
     },
     {
       "id": "base.inherited_record.asked_for_what_it_may_hear",

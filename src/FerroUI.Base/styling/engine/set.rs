@@ -861,9 +861,9 @@ impl Edge {
         }
     }
 
-    /// Which of the changes nobody hears on an element of the class of its set, if any.
+    /// Which of the changes nobody hears on an element of the class of its set, if any, but for the properties that are heard on the element itself.
     #[cfg(feature = "language-binding")]
-    pub fn quiet(&self, element: &crate::FerroObject) -> Option<Rc<crate::language_binding::Quiet>> {
+    pub fn quiet(&self, element: &crate::FerroObject) -> Option<(Rc<crate::language_binding::Quiet>, crate::language_binding::Marks)> {
         self.quiet.on(element, element.get_type(), &self.changes)
     }
 
