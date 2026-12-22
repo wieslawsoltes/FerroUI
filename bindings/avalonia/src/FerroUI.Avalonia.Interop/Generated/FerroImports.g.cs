@@ -3101,6 +3101,25 @@ public static unsafe partial class FerroImports
         fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return Culture(__name, __length);
     }
 
+    /// <summary>Begins what the windows of an application are drawn with, for the window system and the
+    /// renderer it asks for, as <c>ferro_avalonia_init_backend</c> has them: before that, with the first
+    /// call into the library. Whether the application has windows on a screen: without one, as with the
+    /// platform without a screen, nothing is begun. Only the first call begins anything, nobody waits for it
+    /// but the first window, and a process that ends does not. UI thread only.
+    /// <c>FERROUI_FIRST_FRAME=prewarm</c> leaves it to the start of the platform, and <c>wait</c> to the
+    /// first frame.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_start_ahead")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool StartAhead(int windowing, int renderer);
+
+    /// <summary>Four numbers the library counts while the program runs, to be read where they are: the turns
+    /// of the UI thread that looked at the queue of the dispatcher, the timers that woke it, the ticks of
+    /// the render loop and the frames that were drawn. While nothing happens in an application, none of them
+    /// changes. Never fails. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_activity")]
+    [SuppressGCTransition]
+    public static partial ulong* Activity();
+
     /// <summary>The element named <c>name</c> (UTF-8) in the template of a control, where the template is
     /// one of FerroUI: its handle, or <c>0</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_part")]
