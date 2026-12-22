@@ -33,8 +33,9 @@
     <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.DesignerSupport.Tests/RemoteProtocolTests.cs" Link="Upstream/DesignerSupport/RemoteProtocolTests.cs" />
     <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.DesignerSupport.Tests/Helpers.cs" Link="Upstream/DesignerSupport/Helpers.cs" />
   </ItemGroup>
-  <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes -->
-  <ItemGroup>
+  <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes; scripts/avalonia_left_out.py finds those that compile -->
+  <Import Project="$(LeftOut)" Condition="'$(LeftOut)' != ''" />
+  <ItemGroup Condition="'$(LeftOut)' == ''">
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.LeakTests/BindingExpressionExtensions.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.LeakTests/BindingExpressionTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.LeakTests/ControlTests.cs" />

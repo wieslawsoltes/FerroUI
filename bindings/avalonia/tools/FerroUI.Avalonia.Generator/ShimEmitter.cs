@@ -807,8 +807,7 @@ internal sealed partial class ShimEmitter
         if (genName == "StyledProperty" && ft.IsGenericType && !isStaticOwner)
         {
             var valType = FormatType(ft.GetGenericArguments()[0]);
-            var registered = $"global::Avalonia.AvaloniaProperty.Register<{ownerType}, {valType}>(\"{propName}\"{known})";
-            return _table.Brought.TryGetValue(ft.GetGenericArguments()[0].FullName ?? "", out var brought) ? $"{brought}({registered})" : registered;
+            return Bringing(ft.GetGenericArguments()[0], $"global::Avalonia.AvaloniaProperty.Register<{ownerType}, {valType}>(\"{propName}\"{known})");
         }
         if (genName == "DirectProperty" && ft.IsGenericType && ft.GetGenericArguments().Length == 2)
         {
@@ -816,17 +815,20 @@ internal sealed partial class ShimEmitter
             var valType = FormatType(ft.GetGenericArguments()[1]);
             // The same property with another owner, by either of which its value is found.
             if (fact?.From is { } first) return $"global::{first}.AddOwner<{oType}>({DirectAccess(owner, propName)}{known.Replace("defaultValue:", "unsetValue:")})";
-            return $"global::Avalonia.AvaloniaProperty.RegisterDirect<{oType}, {valType}>(\"{propName}\", {DirectAccess(owner, propName)}{known.Replace("defaultValue:", "unsetValue:")})";
+            return Bringing(ft.GetGenericArguments()[1], $"global::Avalonia.AvaloniaProperty.RegisterDirect<{oType}, {valType}>(\"{propName}\", {DirectAccess(owner, propName)}{known.Replace("defaultValue:", "unsetValue:")})");
         }
         if (genName is "AttachedProperty" or "AvaloniaProperty" && ft.IsGenericType)
         {
             var valType = FormatType(ft.GetGenericArguments()[0]);
-            return isStaticOwner
+            return Bringing(ft.GetGenericArguments()[0], isStaticOwner
                 ? $"global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, {valType}>(\"{propName}\", typeof({ownerType}){known})"
-                : $"global::Avalonia.AvaloniaProperty.RegisterAttached<{ownerType}, global::Avalonia.AvaloniaObject, {valType}>(\"{propName}\"{known})";
+                : $"global::Avalonia.AvaloniaProperty.RegisterAttached<{ownerType}, global::Avalonia.AvaloniaObject, {valType}>(\"{propName}\"{known})");
         }
         return "default!";
     }
+
+    /// <summary>The registration of a property with values of a type that have code of their own (<c>brought</c> in bind.json): a program has it where it has such a property.</summary>
+    private string Bringing(Type value, string registered) => _table.Brought.TryGetValue(value.ToString(), out var brought) ? $"{brought}({registered})" : registered;
 
     /// <summary>Whether a value is an object of its own for each that has it.</summary>
     private static bool IsMade(string value) => value.StartsWith("new", StringComparison.Ordinal) && !value.StartsWith("new global::Avalonia.Media.Immutable", StringComparison.Ordinal)
@@ -1489,6 +1491,12 @@ internal sealed partial class ShimEmitter
         if (!adder.IsStatic && derivesInteractive && routedEventFields.TryGetValue(e.Name, out var reField))
         {
             sb.AppendLine($"{indent}{string.Join(" ", mods)} event {eType} {Esc(e.Name)} {{ add => AddHandler({reField.Name}, value); remove => RemoveHandler({reField.Name}, value); }}");
+            return;
+        }
+
+        if (!adder.IsStatic && Said(owner, e, eType, string.Join(" ", mods), indent) is { } said)
+        {
+            sb.Append(said);
             return;
         }
 
