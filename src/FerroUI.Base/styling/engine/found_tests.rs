@@ -203,10 +203,7 @@ fn what_elements_share_is_what_each_of_them_finds() {
             all.iter().for_each(|element| {
                 element.apply_styling();
             });
-            // The changes of one element after a change of resources come in the order of its rules, not in that of the look-ups.
-            let mut told = std::mem::take(&mut *told.borrow_mut());
-            told.sort();
-            seen.push((told, all.iter().map(|element| values(element)).collect::<Vec<_>>()));
+            seen.push((std::mem::take(&mut *told.borrow_mut()), all.iter().map(|element| values(element)).collect::<Vec<_>>()));
         }
         drop(listeners);
         ALONE.set(false);
@@ -216,6 +213,90 @@ fn what_elements_share_is_what_each_of_them_finds() {
         let (alone, shared) = (run(seed, true), run(seed, false));
         for (step, (alone, shared)) in alone.iter().zip(&shared).enumerate() {
             assert_eq!(alone, shared, "seed {seed}, step {step}");
+        }
+    }
+}
+
+/// Four properties that follow a resource, each by a rule of its own: the first always, the others with a class. What one change of the theme variant
+/// tells an element that went `way`, by the numbers of the properties: `+n` and `-n` turn a class, `n!` gives the element a value of its own and `n?`
+/// takes it off. With `reacts` the first change that is told has a handler give another property a value, and take it off again.
+fn told_after(way: &[&str], reacts: bool, alone: bool) -> Vec<usize> {
+    ALONE.set(alone);
+    let (root, asked) = (TestRoot::new(), looks());
+    let properties = [Layoutable::min_width_property(), Visual::opacity_property(), Class1::double_property(), Layoutable::min_height_property()];
+    const KEYS: [&str; 4] = ["none", "one", "two", "three"];
+    for (at, property) in properties.iter().enumerate() {
+        let style = if at == 0 { Style::with_selector(Selectors::of_type_info(None, Class1::TYPE)) } else { on_class(KEYS[at]) };
+        follow(&style, property.as_property(), KEYS[at], asked);
+        root.styles().add(&style);
+    }
+    for (variant, value) in [(ThemeVariant::light(), 0.25), (ThemeVariant::dark(), 0.5)] {
+        let themed = ResourceDictionary::new();
+        KEYS.iter().for_each(|key| themed.add_value(*key, value));
+        root.resources().add_theme_dictionary(variant, &themed);
+    }
+    root.set_value(ThemeVariant::requested_theme_variant_property(), Some(ThemeVariant::light()));
+    let element = Class1::new();
+    // What comes before `in` is so when the element comes into the tree.
+    for step in way {
+        let number = |text: &str| text.parse::<usize>().expect("a number");
+        match step.split_at(1) {
+            ("i", _) => set_child(&root, &element),
+            ("+", class) => element.classes().add(KEYS[number(class)]),
+            ("-", class) => assert!(element.classes().remove(KEYS[number(class)])),
+            (at, "!") => element.set_value(properties[number(at)], 0.75),
+            (at, _) => element.clear_value(properties[number(at)]),
+        }
+        if element.is_attached_to_logical_tree() {
+            element.apply_styling();
+        }
+    }
+    let told: Rc<RefCell<Vec<usize>>> = Rc::default();
+    let hearers: Vec<Subscription> = (0..4)
+        .map(|at| {
+            let (told, weak) = (told.clone(), element.downgrade());
+            element.property_changed_for(properties[at].as_property().id(), move |_| {
+                told.borrow_mut().push(at);
+                let element = weak.upgrade().expect("the element is there");
+                if reacts && told.borrow().len() == 1 {
+                    element.set_value(Layoutable::max_width_property(), 7.0);
+                    element.clear_value(Layoutable::max_width_property());
+                }
+            })
+        })
+        .collect();
+    root.set_value(ThemeVariant::requested_theme_variant_property(), Some(ThemeVariant::dark()));
+    drop(hearers);
+    ALONE.set(false);
+    let now = properties.map(|property| element.get_value(property));
+    assert!(told.borrow().iter().all(|at| now[*at] == 0.5), "{way:?}: {now:?}");
+    told.take()
+}
+
+/// A listener hears of a change of resources in the order in which the setters first gave the element a value.
+#[test]
+fn a_change_of_resources_is_told_in_the_order_in_which_the_setters_gave_values() {
+    let ways: [(&[&str], &[usize]); 11] = [
+        // All at once: the strongest rule first.
+        (&["+1", "+2", "+3", "in"], &[3, 2, 1, 0]),
+        // One after the other.
+        (&["in", "+1", "+2", "+3"], &[0, 1, 2, 3]),
+        (&["in", "+3", "+1", "+2"], &[0, 3, 1, 2]),
+        (&["+2", "in", "+3"], &[2, 0, 3]),
+        // A rule that is off keeps its place, and tells nothing.
+        (&["in", "+3", "-3", "+1", "+3"], &[0, 3, 1]),
+        (&["+3", "in", "-3", "+1", "+3"], &[3, 0, 1]),
+        (&["in", "+3", "-3", "+1"], &[0, 1]),
+        // A value of the element itself hid a setter, which gives its first one later.
+        (&["+1", "1!", "in", "1?"], &[0, 1]),
+        (&["+1", "+2", "2!", "in", "+3", "2?"], &[1, 0, 3, 2]),
+        // One that came over it later leaves its place.
+        (&["+1", "in", "1!", "1?"], &[1, 0]),
+        (&["+1", "in", "1!"], &[0]),
+    ];
+    for (way, told) in ways {
+        for (reacts, alone) in [(false, false), (false, true), (true, false), (true, true)] {
+            assert_eq!(told_after(way, reacts, alone), told, "{way:?}, a handler: {reacts}, each element by itself: {alone}");
         }
     }
 }

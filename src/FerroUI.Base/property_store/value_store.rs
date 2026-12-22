@@ -2788,6 +2788,15 @@ impl ValueStore {
         }
     }
 
+    /// Whether an entry of a priority is asked for a value at all: where not, it is not even made. What [`has_higher_priority`](Self::has_higher_priority)
+    /// says of the entry afterwards may still be no.
+    fn may_give(entry_priority: BindingPriority, current: Option<&dyn EffectiveValueDyn>) -> bool {
+        let Some(current) = current else { return true };
+        entry_priority < current.priority() && entry_priority < current.base_priority()
+            || entry_priority == current.priority() && current.is_overriden_current_value()
+            || entry_priority > BindingPriority::Animation && entry_priority < current.base_priority()
+    }
+
     fn has_higher_priority(
         entry: &Rc<dyn IValueEntry>,
         entry_priority: BindingPriority,

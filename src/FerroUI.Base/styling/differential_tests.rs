@@ -6,10 +6,9 @@
 //! And the two forms of what a template gives an element (`property_store::template_part`): the same histories with the
 //! values and bindings of a template given as such and as entries of the element, at the engine that shares states.
 //!
-//! And the two ways to the resources of setters (`engine::found`, with a language binding): each element looks up its own, and elements that find the
-//! same share them. A change of resources or of a theme variant is told by the first in the order in which the element
-//! looked up, by the other in the order of a look (DEVIATIONS.md, Styling): in a step that makes one the changes of an
-//! element are compared without their order, and no handler answers them.
+//! And the two ways to the resources of setters (`engine::found`, with a language binding): each element looks up its own,
+//! and elements that find the same share them. A change of resources or of a theme variant is told in the order in which
+//! the setters first gave the element a value, whatever its classes and its own values did since.
 //!
 //! `FERROUI_STYLE_SEEDS=<first>..<last>` runs other seeds, as many as there is time for; `FERROUI_STYLE_SEED=<seed>`
 //! prints the log of one (`FERROUI_STYLE_TEMPLATES=entries` or `list`: with templates, `FERROUI_STYLE_RESOURCES=element` or
@@ -99,8 +98,6 @@ struct World {
     steps: Cell<usize>,
     templates: Templates,
     resources: Resources,
-    /// What is told now has no order that the ways to the resources have in common.
-    is_loose: Cell<bool>,
 }
 
 /// Whether setters look up resources, and who does.
@@ -357,7 +354,6 @@ impl World {
         let count = self.elements.borrow().len();
         let element: Ref<StyledElement> = if self.one_in(2) { root.clone().upcast() } else { self.elements.borrow()[self.below(count)].clone() };
         let variant = |index: usize| [ThemeVariant::light(), ThemeVariant::dark()][index].clone();
-        self.is_loose.set(true);
         match self.below(6) {
             0..=2 => self.change_resource(&element.resources()),
             3 => {
@@ -368,7 +364,6 @@ impl World {
             4 => element.set_value(ThemeVariant::actual_theme_variant_property(), Some(variant(self.below(2)))),
             _ => element.clear_value(ThemeVariant::actual_theme_variant_property()),
         }
-        self.is_loose.set(false);
     }
 
     fn new(seed: u64, templates: Templates, resources: Resources) -> Rc<Self> {
@@ -386,7 +381,6 @@ impl World {
             steps: Cell::new(0),
             templates,
             resources,
-            is_loose: Cell::new(false),
         };
         for _ in 0..3 {
             let theme = ControlTheme::with_target_type([Class1::TYPE, StyledElement::TYPE][world.below(2)]);
@@ -456,9 +450,6 @@ impl World {
         } else {
             format!("{:?} {:?}", change.get_old_value::<i32>(), change.get_new_value::<i32>())
         };
-        if self.is_loose.get() {
-            return self.say(format!("  {at}.{property}~ {values} {:?}", change.priority()));
-        }
         // What a handler reads of the others while this one is told.
         self.say(format!("  {at}.{property}: {values} {:?} sees {}", change.priority(), self.values(&element)));
         if self.depth.get() > 1 {
@@ -548,7 +539,6 @@ impl World {
             60..=64 => element.set_theme(self.themes[self.below(3)].clone()),
             65..=67 => element.clear_value(StyledElement::theme_property()),
             68..=73 => {
-                self.is_loose.set(self.resources != Resources::No);
                 // Out of the tree, and back below another element.
                 if let Some(parent) = element.parent() {
                     parent.logical_children().remove(&element);
@@ -563,7 +553,6 @@ impl World {
                     }
                     above.logical_children().add(element.clone());
                 }
-                self.is_loose.set(false);
             }
             74..=79 => {
                 let styles = if self.one_in(2) { root.styles() } else { element.styles() };
@@ -698,8 +687,6 @@ fn give<T: StyledValue>(element: &StyledElement, property: &'static StyledProper
 fn by_element(log: Vec<String>) -> Vec<String> {
     let mut sorted = Vec::with_capacity(log.len());
     let mut told: Vec<(usize, String)> = Vec::new();
-    // What has no order of its own is told as sorted.
-    let order = |(element, line): &(usize, String)| (*element, if line.contains('~') { line.clone() } else { String::new() });
     for line in log {
         let is_told = line.starts_with("  ") && !line.starts_with("   ");
         if is_told {
@@ -707,7 +694,7 @@ fn by_element(log: Vec<String>) -> Vec<String> {
             told.push((element, line));
             continue;
         }
-        told.sort_by_key(order);
+        told.sort_by_key(|(element, _)| *element);
         sorted.extend(told.drain(..).map(|(_, line)| line));
         sorted.push(line);
     }

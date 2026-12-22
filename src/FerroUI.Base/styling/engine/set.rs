@@ -155,10 +155,15 @@ pub(crate) struct StyleSet {
     /// The setters that follow a resource, by rule and place, but for a set whose elements keep what they find.
     #[cfg(feature = "language-binding")]
     pub resources: Rc<[Resource]>,
+    /// A property has a setter that follows a resource and one with a binding, whose value may be none: which of them gives the value is known by the
+    /// element alone.
+    #[cfg(feature = "language-binding")]
+    pub(super) mixes: bool,
     /// The set with the rules alone, and what was found, for a set that has some.
     #[cfg(feature = "language-binding")]
     pub(super) found: Option<Found>,
-    /// The sets with these rules and what was found, and the one whose elements keep it.
+    /// The sets with these rules and what was found, or, for one of those, the sets that were told it in another order; and the one whose elements keep
+    /// what they find.
     #[cfg(feature = "language-binding")]
     pub(super) made: RefCell<Vec<Weak<StyleSet>>>,
     #[cfg(feature = "language-binding")]
@@ -178,6 +183,9 @@ pub(crate) struct StyleState {
     /// A resource of a rule that is on is not found yet: no element has the state, but one with more (`found::complete`), of which it knows some.
     #[cfg(feature = "language-binding")]
     pub(super) misses_some: bool,
+    /// A bit for each setter of a resource that gives its property the value, by its number, and the presence bits of those properties.
+    #[cfg(feature = "language-binding")]
+    pub(super) follows: (On, u64),
     #[cfg(feature = "language-binding")]
     pub(super) asked: RefCell<Vec<Asked>>,
 }
@@ -253,7 +261,7 @@ impl StyleSet {
     /// The set whose places the elements keep their own entries at: the same one whatever they found.
     pub fn layout(&self) -> *const StyleSet {
         #[cfg(feature = "language-binding")]
-        if let Some(Found::Shared(base, _)) = &self.found {
+        if let Some(Found::Shared(base, ..)) = &self.found {
             return Rc::as_ptr(base);
         }
         self
@@ -265,7 +273,7 @@ impl StyleSet {
         #[cfg(feature = "language-binding")]
         let resources: Rc<[Resource]> = match &found {
             Some(Found::Alone(_)) => Rc::default(),
-            Some(Found::Shared(base, _)) => base.resources.clone(),
+            Some(Found::Shared(base, ..)) => base.resources.clone(),
             None => {
                 let of = rules.iter().enumerate().flat_map(|(index, rule)| rule.entries.iter().enumerate().map(move |(place, entry)| (index, place, entry)));
                 of.filter_map(|(index, place, entry)| Resource::of(index as u32, place as u32, entry)).collect()
@@ -310,6 +318,11 @@ impl StyleSet {
                 }
             }
         }
+        #[cfg(feature = "language-binding")]
+        let mixes = {
+            let has_own = |id| own_entries.iter().any(|(rule, place)| rules[*rule as usize].entries[*place as usize].property.id() == id);
+            resources.iter().any(|resource| has_own(resource.property.id()))
+        };
         high.sort_unstable();
         high.dedup();
         by_property.sort();
@@ -353,6 +366,8 @@ impl StyleSet {
             with: RefCell::default(),
             #[cfg(feature = "language-binding")]
             resources,
+            #[cfg(feature = "language-binding")]
+            mixes,
             #[cfg(feature = "language-binding")]
             found,
             #[cfg(feature = "language-binding")]
@@ -501,7 +516,7 @@ impl StyleSet {
         }
         let serial = SERIAL.with(|serial| serial.replace(serial.get() + 1));
         #[cfg(feature = "language-binding")]
-        let misses_some = self.misses(&on);
+        let (misses_some, follows) = (self.misses(&on), self.follows(&on));
         all.push(Box::new(StyleState {
             set: Rc::as_ptr(self),
             serial,
@@ -512,6 +527,8 @@ impl StyleSet {
             edges: RefCell::default(),
             #[cfg(feature = "language-binding")]
             misses_some,
+            #[cfg(feature = "language-binding")]
+            follows,
             #[cfg(feature = "language-binding")]
             asked: RefCell::default(),
         }));
@@ -914,15 +931,12 @@ impl Edge {
         Edge::new(changes.into(), all_from.unwrap_or(count), all_from.is_some())
     }
 
-    /// What tells that other resources were found while the rules stay: each property whose setter found one is looked at.
+    /// What tells that other resources were found while the rules stay: each property whose setter found one is looked at, in the order in which the
+    /// setters gave their first value.
     #[cfg(feature = "language-binding")]
     fn found(from: &StyleState, to: &StyleState) -> Edge {
-        let mut changes: Vec<Change> = Vec::new();
-        for property in StyleSet::found_others(from, to) {
-            if !changes.iter().any(|known| known.property.id() == property.id()) {
-                changes.extend(Self::of(property, Some(from), Some(to), to.set().class));
-            }
-        }
+        let others = StyleSet::found_others(from, to).into_iter();
+        let changes: Vec<Change> = others.filter_map(|property| Self::of(property, Some(from), Some(to), to.set().class)).collect();
         let count = changes.len();
         Edge::new(changes.into(), count, false)
     }

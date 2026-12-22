@@ -224,6 +224,11 @@ animated rules, and the values it looked up by key.
   setter is a value like any other, without an entry or an effective value of the element. A change of
   the resources or of the theme variant is an edge between two such states. A state remembers what
   elements at a place found for a theme variant, until a resource changes, so that most look up nothing.
+  A change is told in the order in which the setters first gave the element a value. That is the order of a
+  look for an element whose classes did not turn since and that has no value over one of the setters; the
+  others have the state of a set that knows the order (`History`), one for all that came the same way. Rules
+  that give one property a resource and a binding are not shared: which of them gives the value is known by
+  the element alone.
 - **Animations of rules** (`RuleAnimations`): a trigger per animated rule, told whether the rule is on
   when the element gets its rules and when the rule turns.
 
