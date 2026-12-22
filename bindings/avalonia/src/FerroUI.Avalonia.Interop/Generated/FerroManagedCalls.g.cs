@@ -293,7 +293,7 @@ public static unsafe partial class FerroElementBridge
     }
 
     /// <summary>Runs native <c>Layoutable::measure(Size::new(width, height))</c> on any <c>Layoutable</c>
-    /// handle. UI thread only.</summary>
+    /// handle, which refuses a size that is not a number. UI thread only.</summary>
     public static void Measure(ulong handle, double width, double height)
     {
         FerroElementBridge.Enter();
@@ -303,7 +303,7 @@ public static unsafe partial class FerroElementBridge
     }
 
     /// <summary>Runs native <c>Layoutable::arrange(Rect::new(x, y, width, height))</c> on any
-    /// <c>Layoutable</c> handle. UI thread only.</summary>
+    /// <c>Layoutable</c> handle, which refuses what is no place. UI thread only.</summary>
     public static void Arrange(ulong handle, double x, double y, double width, double height)
     {
         FerroElementBridge.Enter();
