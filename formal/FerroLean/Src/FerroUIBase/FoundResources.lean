@@ -114,8 +114,8 @@ def reached (k : Known) (gives next : List Nat) : Known :=
 theorem told_of_reached (k : Known) (gives next : List Nat) : (reached k gives next).told = add k.told next := by
   show ((if add k.told next = gives then none else some (add k.told next)).getD gives) = add k.told next
   by_cases c : add k.told next = gives
-  · rw [if_pos c]; exact c.symm
-  · rw [if_neg c]; rfl
+  · rw [ite_eq_left c]; exact c.symm
+  · rw [ite_eq_right c]; rfl
 
 /-- Where all that give a value did so before, the order stays, and nothing has to be written down. -/
 theorem nothing_new_leaves_the_order (told next : List Nat) (all : ∀ a ∈ next, a ∈ told) : add told next = told := by
@@ -123,7 +123,7 @@ theorem nothing_new_leaves_the_order (told next : List Nat) (all : ∀ a ∈ nex
   | nil => rfl
   | cons a rest ih =>
     unfold add
-    rw [if_pos (all a (by simp))]
+    rw [ite_eq_left (all a (by simp))]
     exact ih (fun b hb => all b (by simp [hb]))
 
 /-- Whatever way an element came, its state knows the order in which entries of its own would have been made. -/
