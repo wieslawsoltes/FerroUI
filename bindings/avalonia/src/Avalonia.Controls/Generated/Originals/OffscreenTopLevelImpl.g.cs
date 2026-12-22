@@ -18,7 +18,6 @@ namespace Avalonia.Controls.Embedding.Offscreen
         private Size _clientSize;
         public IInputRoot? InputRoot { get; private set; }
         public bool IsDisposed { get; private set; }
-        public Compositor Compositor { get; }
 
         public OffscreenTopLevelImplBase() => Compositor = new Compositor(null);
         public virtual double DesktopScaling => _scaling;

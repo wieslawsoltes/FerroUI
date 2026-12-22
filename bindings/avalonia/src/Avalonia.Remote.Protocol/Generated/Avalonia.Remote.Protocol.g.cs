@@ -40,7 +40,7 @@ namespace Avalonia.Remote.Protocol
     {
         public BsonTcpTransport() : this(new global::Avalonia.Remote.Protocol.DefaultMessageTypeResolver(new global::System.Reflection.Assembly[] { global::System.Reflection.IntrospectionExtensions.GetTypeInfo(typeof(global::Avalonia.Remote.Protocol.BsonTcpTransport)).Assembly })) { }
         public BsonTcpTransport(global::Avalonia.Remote.Protocol.IMessageTypeResolver resolver) : base(resolver) { }
-        protected override global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection CreateTransport(global::Avalonia.Remote.Protocol.IMessageTypeResolver resolver, global::System.IO.Stream stream, global::System.Action dispose) { return default!; }
+        protected override global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection CreateTransport(global::Avalonia.Remote.Protocol.IMessageTypeResolver resolver, global::System.IO.Stream stream, global::System.Action dispose) { var made0 = new global::Avalonia.Remote.Protocol.BsonStreamTransportConnection(resolver, stream, stream, dispose); var made1 = new global::Avalonia.Remote.Protocol.TransportConnectionWrapper(made0); made0.StartReading(); return made1; }
     }
     public partial class DefaultMessageTypeResolver : global::Avalonia.Remote.Protocol.IMessageTypeResolver
     {
@@ -48,6 +48,7 @@ namespace Avalonia.Remote.Protocol
     internal partial class EventStash<T>
     {
     }
+    [global::Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute("53778004-78fa-4381-8ec3-176a6f2328b6")]
     public partial class HtmlTransportStartedMessage
     {
         public HtmlTransportStartedMessage() { }
@@ -84,11 +85,13 @@ namespace Avalonia.Remote.Protocol.Designer
         public global::System.Nullable<int> LinePosition { get; set; }
         public string Message { get; set; }
     }
+    [global::Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute("854887CF-2694-4EB6-B499-7461B6FB96C7")]
     public partial class StartDesignerSessionMessage
     {
         public StartDesignerSessionMessage() { }
         public string SessionId { get; set; }
     }
+    [global::Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute("9AEC9A2E-6315-4066-B4BA-E9A9EFD0F8CC")]
     public partial class UpdateXamlMessage
     {
         public UpdateXamlMessage() { }
@@ -96,6 +99,7 @@ namespace Avalonia.Remote.Protocol.Designer
         public string Xaml { get; set; }
         public string XamlFileProjectPath { get; set; }
     }
+    [global::Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute("B7A70093-0C5D-47FD-9261-22086D43A2E2")]
     public partial class UpdateXamlResultMessage
     {
         public UpdateXamlResultMessage() { }
@@ -349,6 +353,7 @@ namespace Avalonia.Remote.Protocol.Input
         MediaTvGuide = unchecked((int)100026),
         MediaPreviousChannel = unchecked((int)100027),
     }
+    [global::Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute("1C3B691E-3D54-4237-BFB0-9FEA83BC1DB8")]
     public partial class KeyEventMessage : global::Avalonia.Remote.Protocol.Input.InputEventMessageBase
     {
         public KeyEventMessage() { }
@@ -538,46 +543,54 @@ namespace Avalonia.Remote.Protocol.Input
         public double X { get; set; }
         public double Y { get; set; }
     }
+    [global::Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute("6228F0B9-99F2-4F62-A621-414DA2881648")]
     public partial class PointerMovedEventMessage : global::Avalonia.Remote.Protocol.Input.PointerEventMessageBase
     {
         public PointerMovedEventMessage() { }
     }
+    [global::Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute("7E9E2818-F93F-411A-800E-6B1AEB11DA46")]
     public partial class PointerPressedEventMessage : global::Avalonia.Remote.Protocol.Input.PointerEventMessageBase
     {
         public PointerPressedEventMessage() { }
         public global::Avalonia.Remote.Protocol.Input.MouseButton Button { get; set; }
     }
+    [global::Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute("4ADC84EE-E7C8-4BCF-986C-DE3A2F78EDE4")]
     public partial class PointerReleasedEventMessage : global::Avalonia.Remote.Protocol.Input.PointerEventMessageBase
     {
         public PointerReleasedEventMessage() { }
         public global::Avalonia.Remote.Protocol.Input.MouseButton Button { get; set; }
     }
+    [global::Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute("79301A05-F02D-4B90-BB39-472563B504AE")]
     public partial class ScrollEventMessage : global::Avalonia.Remote.Protocol.Input.PointerEventMessageBase
     {
         public ScrollEventMessage() { }
         public double DeltaX { get; set; }
         public double DeltaY { get; set; }
     }
+    [global::Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute("C174102E-7405-4594-916F-B10B8248A17D")]
     public partial class TextInputEventMessage : global::Avalonia.Remote.Protocol.Input.InputEventMessageBase
     {
-        public TextInputEventMessage() { }
+        public TextInputEventMessage() : base() { this.Text = string.Empty; }
         public string Text { get; set; } = "";
     }
 }
 
 namespace Avalonia.Remote.Protocol.Viewport
 {
+    [global::Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute("7A3c25d3-3652-438D-8EF1-86E942CC96C0")]
     public partial class ClientRenderInfoMessage
     {
         public ClientRenderInfoMessage() { }
         public double DpiX { get; set; }
         public double DpiY { get; set; }
     }
+    [global::Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute("63481025-7016-43FE-BADC-F2FD0F88609E")]
     public partial class ClientSupportedPixelFormatsMessage
     {
         public ClientSupportedPixelFormatsMessage() { }
         public global::Avalonia.Remote.Protocol.Viewport.PixelFormat[] Formats { get; set; }
     }
+    [global::Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute("BD7A8DE6-3DB8-4A13-8583-D6D4AB189A31")]
     public partial class ClientViewportAllocatedMessage
     {
         public ClientViewportAllocatedMessage() { }
@@ -586,6 +599,7 @@ namespace Avalonia.Remote.Protocol.Viewport
         public double Height { get; set; }
         public double Width { get; set; }
     }
+    [global::Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute("F58313EE-FE69-4536-819D-F52EDF201A0E")]
     public partial class FrameMessage
     {
         public FrameMessage() { }
@@ -598,11 +612,13 @@ namespace Avalonia.Remote.Protocol.Viewport
         public int Stride { get; set; }
         public int Width { get; set; }
     }
+    [global::Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute("68014F8A-289D-4851-8D34-5367EDA7F827")]
     public partial class FrameReceivedMessage
     {
         public FrameReceivedMessage() { }
         public long SequenceId { get; set; }
     }
+    [global::Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute("6E3C5310-E2B1-4C3D-8688-01183AA48C5B")]
     public partial class MeasureViewportMessage
     {
         public MeasureViewportMessage() { }
@@ -616,6 +632,7 @@ namespace Avalonia.Remote.Protocol.Viewport
         Bgra8888 = unchecked((int)2),
         MaxValue = unchecked((int)2),
     }
+    [global::Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute("9B47B3D8-61DF-4C38-ACD4-8C1BB72554AC")]
     public partial class RequestViewportResizeMessage
     {
         public RequestViewportResizeMessage() { }

@@ -7,9 +7,9 @@ namespace Avalonia.Controls
     {
         static AutoCompleteBox()
         {
+            TextFilterProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.AutoCompleteBox, global::Avalonia.Controls.AutoCompleteFilterPredicate<string>>("TextFilter", defaultValue: FilterOf(global::Avalonia.Controls.AutoCompleteFilterMode.StartsWith));
             global::Avalonia.Input.InputElement.FocusableProperty.OverrideDefaultValue(typeof(AutoCompleteBox), true);
             global::Avalonia.Input.KeyboardNavigation.IsTabStopProperty.OverrideDefaultValue(typeof(AutoCompleteBox), default(global::System.Boolean));
-            TextChangedEvent.AddClassHandler<AutoCompleteBox>(static (x, e) => x.OnTextChanged(e));
         }
     }
 }
@@ -138,20 +138,6 @@ namespace Avalonia.Controls.Documents
         static Italic()
         {
             global::Avalonia.Controls.Documents.TextElement.FontStyleProperty.OverrideDefaultValue(typeof(Italic), global::Avalonia.Media.FontStyle.Italic);
-        }
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class Expander
-    {
-        static Expander()
-        {
-            CollapsingEvent.AddClassHandler<Expander>(static (x, e) => x.OnCollapsing(e));
-            CollapsedEvent.AddClassHandler<Expander>(static (x, e) => x.OnCollapsed(e));
-            ExpandingEvent.AddClassHandler<Expander>(static (x, e) => x.OnExpanding(e));
-            ExpandedEvent.AddClassHandler<Expander>(static (x, e) => x.OnExpanded(e));
         }
     }
 }
@@ -418,20 +404,6 @@ namespace Avalonia.Controls
         {
             global::Avalonia.Input.InputElement.FocusableProperty.OverrideDefaultValue(typeof(Slider), true);
             global::Avalonia.Automation.AutomationProperties.ControlTypeOverrideProperty.OverrideDefaultValue(typeof(Slider), global::Avalonia.Automation.Peers.AutomationControlType.Slider);
-        }
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class SplitView
-    {
-        static SplitView()
-        {
-            PaneClosedEvent.AddClassHandler<SplitView>(static (x, e) => x.OnPaneClosed(e));
-            PaneClosingEvent.AddClassHandler<SplitView>(static (x, e) => x.OnPaneClosing(e));
-            PaneOpenedEvent.AddClassHandler<SplitView>(static (x, e) => x.OnPaneOpened(e));
-            PaneOpeningEvent.AddClassHandler<SplitView>(static (x, e) => x.OnPaneOpening(e));
         }
     }
 }
