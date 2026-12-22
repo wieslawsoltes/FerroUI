@@ -904,7 +904,7 @@ ferroui_base::ferro_impl_classes!(ManagedProperties: FerroObjectImpl);
 pub struct PropertyForm {
     /// The class that registers it, null for one that is no object of FerroUI, and where FerroUI has a property of the name.
     pub class: *const TypeInfo,
-    /// The default, as a value of the type of `kind`: a direct property has none.
+    /// The default, as a value of the type of `kind`: a direct property has none, and for one that needs it the answer is false where it is null.
     pub default: *const c_void,
     /// Where the same property of another class has its values, null for a property of its own.
     pub first: *const SlotProperty,
@@ -941,7 +941,7 @@ pub struct PropertyPlace {
 
 /// Gives the property `name` of the class `owner` of .NET its place: the property of FerroUI of the name where its values have the form of .NET, else one that is
 /// registered here, beside that one. From now on .NET is told its changes by its number, for the classes the answers say hear them. False for a direct property
-/// FerroUI has no values for, and where there are too many. UI thread only.
+/// FerroUI has no values for, for one that needs a default and has none, and where there are too many. UI thread only.
 ///
 /// # Safety
 /// The texts have their lengths, `form` has the addresses it names, and `place` is writable. It is written before .NET is told of a value.
@@ -974,7 +974,7 @@ pub unsafe extern "C" fn ferro_avalonia_property(
         // Who hears the property hears it whichever class has it.
         (Some(known), Some(first)) => SlotProperty { address: known, id: known.id(), kind, seen: seen(known), answers: first.answers },
         (None, Some(first)) => *first,
-        (None, None) if is(DIRECT) => return false,
+        (None, None) if is(DIRECT) || form.default.is_null() => return false,
         (None, None) => {
             // The one beside a property of FerroUI has a name of its own: handlers of FerroUI go by the name, too.
             let name_here = if is(KNOWN) { format!("{class}:{name}") } else { name.to_string() }.replace('.', ":");

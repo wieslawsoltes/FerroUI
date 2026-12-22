@@ -57,6 +57,13 @@
         "AvaloniaProperty.RouteCoerceDefaultValue"
       ],
       "replace": {
+        "private readonly AvaloniaPropertyMetadata _defaultMetadata;": "private AvaloniaPropertyMetadata? _known;\n        private AvaloniaPropertyMetadata _defaultMetadata { get => _known ?? MakeMetadata(); init => _known = value; }",
+        "private readonly Dictionary<Type, AvaloniaPropertyMetadata> _metadata = new(ReferenceEqualityComparer.Instance);": "private Dictionary<Type, AvaloniaPropertyMetadata> _metadata { get { if (_says != 0 && _known is null) MakeMetadata(); return field; } set; } = new(ReferenceEqualityComparer.Instance);",
+        "private readonly Dictionary<Type, AvaloniaPropertyMetadata> _metadataCache = new(ReferenceEqualityComparer.Instance);": "private Dictionary<Type, AvaloniaPropertyMetadata> _metadataCache => field ??= new(ReferenceEqualityComparer.Instance);",
+        "public string Name { get; }": "public string Name { get; private set; }",
+        "public Type PropertyType { get; }": "public Type PropertyType { get => field ??= ValueType; private set; }",
+        "public Type OwnerType { get; }": "public Type OwnerType { get; private set; }",
+        "internal int Id { get; }": "internal int Id { get; private set; }",
         "Id = s_nextId++;": "Id = Number = TakeNumber();",
         "Id = source.Id;": "(Id, Number) = (source.Id, TakeNumber());",
         "_singleHostType = null;": "_singleHostType = null;\n            Overridden(type, baseMetadata);"
@@ -211,12 +218,20 @@
         "AvaloniaObjectExtensions.GetValueStoreDiagnostic"
       ]
     },
-    "Avalonia.Base/DirectProperty.cs": {},
+    "Avalonia.Base/DirectProperty.cs": {
+      "replace": {
+        "public Func<TOwner, TValue> Getter { get; }": "public Func<TOwner, TValue> Getter { get => System.Runtime.CompilerServices.Unsafe.As<Func<TOwner, TValue>>(_first!); private init => _first = value; }",
+        "public Action<TOwner, TValue>? Setter { get; }": "public Action<TOwner, TValue>? Setter { get => System.Runtime.CompilerServices.Unsafe.As<Action<TOwner, TValue>?>(_second); private init => _second = value; }"
+      }
+    },
     "Avalonia.Base/DirectPropertyBase.cs": {
       "without": [
         "DirectPropertyBase.CreateEffectiveValue",
         "DirectPropertyBase.RouteCoerceDefaultValue"
-      ]
+      ],
+      "replace": {
+        "public Type Owner { get; }": "public Type Owner { get => OwnerType; private init { } }"
+      }
     },
     "Avalonia.Base/Input/ContextRequestedEventArgs.cs": {
       "replace": {
@@ -337,7 +352,12 @@
       "without": [
         "StyledProperty.CreateEffectiveValue",
         "StyledProperty.RouteCoerceDefaultValue"
-      ]
+      ],
+      "replace": {
+        "public Func<TValue, bool>? ValidateValue { get; }": "public Func<TValue, bool>? ValidateValue { get => Unsafe.As<Func<TValue, bool>?>(_first); private init => _first = value; }",
+        "GetMetadata(type).DefaultValue;": "HasOneDefault ? TakeDefault() : GetMetadata(type).DefaultValue;",
+        "GetMetadata(owner).DefaultValue;": "HasOneDefault ? TakeDefault() : GetMetadata(owner).DefaultValue;"
+      }
     },
     "Avalonia.Base/Styling/Style.cs": {
       "only": {
