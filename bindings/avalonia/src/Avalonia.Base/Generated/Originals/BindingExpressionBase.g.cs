@@ -25,7 +25,7 @@ public abstract partial class BindingExpressionBase : IValueEntry
     object? IValueEntry.GetValue() => GetUntypedValue();
     bool IValueEntry.GetDataValidationState(out BindingValueType state, out Exception? error) => GetDataValidationState(out state, out error);
     void IValueEntry.Unsubscribe() => Unsubscribe();
-    internal abstract void Attach(IBindingExpressionSink sink, ImmediateValueFrame? frame, AvaloniaObject target, AvaloniaProperty targetProperty, BindingPriority priority);
+    internal abstract void Attach(IBindingExpressionSink sink, object? frame, AvaloniaObject target, AvaloniaProperty targetProperty, BindingPriority priority);
     internal abstract void Start(bool produceValue);
     private protected abstract bool HasValue();
     private protected abstract object? GetUntypedValue();

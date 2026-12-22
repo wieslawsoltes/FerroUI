@@ -452,7 +452,9 @@ So that the whole surface is there, and each member does what it says:
 | `imports` | Native functions .NET calls, by source file; their C# declarations and comments come from the Rust source |
 | `calls` | The functions .NET gives FerroUI |
 | `leaves` | Functions of the table that call nobody and end at once: no transition of the collector |
-| `receivers` | What FerroUI calls in .NET through a function it was given: the method of .NET, by the class. The generated function (`Receivers.g.cs`) takes what crosses as the Rust source says, turns it into what the method takes (the object of a weak handle or of a form, a text, a flag), and gives FerroUI what the method throws. A method that is not called for an object that is gone names an argument to answer with. A class that has all functions of a table gives it to FerroUI in a static constructor written here too |
+| `receivers` | What FerroUI calls in .NET through a function it was given: the method of .NET, by the class. The generated function (`Receivers.g.cs`) takes what crosses as the Rust source says, turns it into what the method takes (the object of a weak handle or of a form, a text, a flag), and gives FerroUI what the method throws. A method that is not called for an object that is gone names an argument to answer with. A class that has all functions of a table gives it to FerroUI in a static constructor written here too. `quiet` after a method answers nothing for what it throws, and `throws M` gives the exception to the method `M`, which writes it where FerroUI reads it |
+| `described` | The values that cross as a list of numbers with their kind first (`described.rs`): the constructor of each kind, or its properties, and what each number is |
+| `path_nodes` | The nodes of the path of a binding: the class of each, and the texts of the path it is made of (`managed_paths.rs`) |
 
 The table of functions itself is the struct of `api_table.rs`; its C# form (`FerroApiTable.g.cs`) is written from it.
 
