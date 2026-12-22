@@ -1,6 +1,7 @@
 //! Fonts of .NET: its assets, which FerroUI reads the fonts of a family from, and its collections. Each collection is one of FerroUI, which
 //! matches the families and reads the files.
 
+use crate::managed::for_call;
 use crate::managed_media::{guarded, slice};
 use crate::managed_object::{Form, ManagedObject};
 use ferroui_base::media::fonts::{FontCollectionBase, FontCollectionBaseImpl, FontCollectionKey, IFontCollection, IFontCollectionBase};
@@ -181,7 +182,7 @@ struct Own(*mut c_void);
 // SAFETY of all calls: .NET gave the functions and the handle, and what they get lives through the call.
 impl Own {
     fn ask<R>(self, body: impl FnOnce(&FontCalls, *mut c_void) -> R) -> Option<R> {
-        CALLS.with(Cell::get).map(|calls| body(&calls, self.0))
+        for_call(CALLS.with(Cell::get)).map(|calls| body(&calls, self.0))
     }
 
     fn typeface(self, body: impl FnOnce(&FontCalls, *mut c_void) -> FerroHandle) -> Option<Rc<GlyphTypeface>> {

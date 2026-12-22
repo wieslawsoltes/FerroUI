@@ -55,34 +55,6 @@ public unsafe partial struct FerroTypeface
     public int Stretch;
 }
 
-/// <summary>What .NET answers for a collection of fonts, which comes first in each call by its weak handle.
-/// A typeface it finds is its own handle, <c>0</c> for none; the style, the weight and the stretch are their
-/// numbers, and a text that is not there is null.</summary>
-public unsafe partial struct FontCalls
-{
-    /// <summary>How many families there are.</summary>
-    public delegate* unmanaged[Cdecl]<void*, int> Count;
-    /// <summary>The family at a place, by its handle.</summary>
-    public delegate* unmanaged[Cdecl]<void*, int, ulong> Family;
-    /// <summary>The typeface of a family: its name, the style, the weight and the stretch.</summary>
-    public delegate* unmanaged[Cdecl]<void*, byte*, long, int, int, int, ulong> Glyphs;
-    /// <summary>The one of a family that is nearest to them.</summary>
-    public delegate* unmanaged[Cdecl]<void*, byte*, long, int, int, int, ulong> Nearest;
-    /// <summary>A typeface that is made from another one, whose handle .NET gets.</summary>
-    public delegate* unmanaged[Cdecl]<void*, ulong, int, int, int, ulong> Synthetic;
-    /// <summary>The typefaces of a family, for which it calls <c>ferro_avalonia_font_faces_give</c> with the
-    /// last value.</summary>
-    public delegate* unmanaged[Cdecl]<void*, byte*, long, void*, void> Faces;
-    /// <summary>The typeface for a character: the code point, the three numbers, the name of a family, the
-    /// culture, and the place for the answer.</summary>
-    public delegate* unmanaged[Cdecl]<void*, int, int, int, int, byte*, long, byte*, long, FerroTypeface*, byte> Matches;
-    /// <summary>The typeface for a character no font of the collection has: the code point, the three
-    /// numbers at an address, the name of a family and the culture.</summary>
-    public delegate* unmanaged[Cdecl]<void*, int, int*, byte*, long, byte*, long, ulong> FromPlatform;
-    /// <summary>Releases the collection.</summary>
-    public delegate* unmanaged[Cdecl]<void*, void> Dispose;
-}
-
 /// <summary>A frame, or a value of the one before it. For a frame <c>what</c> is its type
 /// (<c>IValueFrameDiagnostic.FrameType</c>) and <c>value</c> the object it is from; its values have the
 /// <c>priority</c>, and count where it <c>is_active</c>. They come after it, or are the setters of a style
@@ -1489,59 +1461,22 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_system_fonts")]
     public static partial ulong SystemFonts();
 
-    /// <summary>Sets what .NET answers for its collections. Once, before the first of them. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_calls")]
-    public static partial void FontCalls(FontCalls* calls);
-
-    /// <summary>Gives FerroUI the typefaces of a family it asked for.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_faces_give")]
-    public static partial void FontFacesGive(void* into, FerroTypeface* faces, long count);
-
     /// <summary>Makes a collection of fonts with a key (<c>fonts:App</c>). The handle of it as a collection
     /// that is asked, and in <c>filled</c> as one fonts are added to; <c>0</c> for a key that is no address.
-    /// <c>own</c> is the weak handle of the object where its class is one of an application, which may find
-    /// fonts itself, else null. UI thread only.</summary>
+    /// <c>own</c> is the weak handle of an object whose class finds typefaces for characters itself, with
+    /// <c>find</c>, else null. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_collection")]
-    public static partial ulong FontCollection(byte* key, long keyLength, ulong* filled, void* own);
+    public static partial ulong FontCollection(byte* key, long keyLength, ulong* filled, void* own, delegate* unmanaged[Cdecl]<void*, int, int*, byte*, long, byte*, long, ulong> find);
 
     /// <summary>Makes a collection of fonts with a key (<c>fonts:App</c>). The handle of it as a collection
     /// that is asked, and in <c>filled</c> as one fonts are added to; <c>0</c> for a key that is no address.
-    /// <c>own</c> is the weak handle of the object where its class is one of an application, which may find
-    /// fonts itself, else null. UI thread only.</summary>
+    /// <c>own</c> is the weak handle of an object whose class finds typefaces for characters itself, with
+    /// <c>find</c>, else null. UI thread only.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
-    public static ulong FontCollection(string? key, ulong* filled, void* own)
+    public static ulong FontCollection(string? key, ulong* filled, void* own, delegate* unmanaged[Cdecl]<void*, int, int*, byte*, long, byte*, long, ulong> find)
     {
         long __keyLength = 0;
-        fixed (byte* __key = key is null ? default : FerroBound.Utf8(key, stackalloc byte[256], out __keyLength)) return FontCollection(__key, __keyLength, filled, own);
-    }
-
-    /// <summary>Gives the font manager a collection of .NET, whose object it keeps until the fonts are taken
-    /// away: by its handle, or with <c>0</c> one that has nothing of FerroUI, by its key. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_collection_add")]
-    public static partial int FontCollectionAdd(ulong collection, byte* key, long keyLength, void* own, FerroObjectForm* @object);
-
-    /// <summary>Gives the font manager a collection of .NET, whose object it keeps until the fonts are taken
-    /// away: by its handle, or with <c>0</c> one that has nothing of FerroUI, by its key. UI thread
-    /// only.</summary>
-    [System.Runtime.CompilerServices.SkipLocalsInit]
-    public static int FontCollectionAdd(ulong collection, string? key, void* own, FerroObjectForm* @object)
-    {
-        long __keyLength = 0;
-        fixed (byte* __key = key is null ? default : FerroBound.Utf8(key, stackalloc byte[256], out __keyLength)) return FontCollectionAdd(collection, __key, __keyLength, own, @object);
-    }
-
-    /// <summary>Takes the collection with a key from the font manager. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_collection_remove")]
-    public static partial int FontCollectionRemove(byte* key, long keyLength);
-
-    /// <summary>Takes the collection with a key from the font manager. UI thread only.</summary>
-    [System.Runtime.CompilerServices.SkipLocalsInit]
-    public static int FontCollectionRemove(string? key)
-    {
-        long __keyLength = 0;
-        fixed (byte* __key = key is null ? default : FerroBound.Utf8(key, stackalloc byte[256], out __keyLength)) return FontCollectionRemove(__key, __keyLength);
+        fixed (byte* __key = key is null ? default : FerroBound.Utf8(key, stackalloc byte[256], out __keyLength)) return FontCollection(__key, __keyLength, filled, own, find);
     }
 
     /// <summary>Finds the typeface that is nearest to a key among some, each with the key it is known by
@@ -3470,9 +3405,10 @@ public static unsafe partial class FerroImports
     /// <summary>Gives the jobs behind the weak handle <c>jobs</c> a dispatcher on this thread, for which
     /// <c>ask</c> is called: that of the thread with <c>platform</c> 0, where the turns of who had it before
     /// are theirs now, and otherwise one with a platform of .NET, which says when there is time for the jobs
-    /// below input with 2. It is there until <c>ferro_avalonia_jobs_free</c>.</summary>
+    /// below input with 2. The timers of <c>before</c> go on in it, with the time each has left on its
+    /// clock. It is there until <c>ferro_avalonia_jobs_free</c>.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_new")]
-    public static partial JobPlaces JobsNew(void* jobs, delegate* unmanaged[Cdecl]<void*, int, long, long> ask, int platform);
+    public static partial JobPlaces JobsNew(void* jobs, delegate* unmanaged[Cdecl]<void*, int, long, long> ask, int platform, void* before);
 
     /// <summary>Ends a dispatcher of .NET. That of the thread goes on for the jobs of FerroUI. The answer is
     /// a weak handle nobody asks with any more, that of these jobs or of others that ended before, or 0. Any
@@ -3501,12 +3437,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_run")]
     public static partial int JobsRun(void* jobs, int how, int least);
 
-    /// <summary>Has a timer wait <c>ticks</c> of 100 nanoseconds from now, for a tick that is a job at
-    /// <c>priority</c>: that at <c>timer</c>, whose tick stays where it is queued, or a new one where it is
-    /// null. It is gone with its tick, and at once where <c>ticks</c> are negative. The answer is where it
-    /// is, or null. The thread of the dispatcher only.</summary>
+    /// <summary>Has the timer with a number of .NET tick each time after <c>ticks</c> of 100 nanoseconds
+    /// from now on, a tick being a job at <c>priority</c>, or no more where they are negative. Any thread:
+    /// that of the dispatcher does what was asked last.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_timer")]
-    public static partial void* JobsTimer(void* jobs, void* timer, int priority, long ticks);
+    public static partial int JobsTimer(void* jobs, long timer, int priority, long ticks);
 
     /// <summary>Calls <c>function</c> once with <c>token</c>: with the time of the next frame of the window
     /// <c>top_level</c>, or with <c>is_end</c> when the dialog it is shown as ends, both on the UI thread

@@ -18,16 +18,16 @@ Every platform RID, Rust target triple, GitHub runner, NuGet platform TFM, artif
 
 | RID | OS Group | NuGet TFM | Rust Target | Artifact | Default Profile | Available Flavors (`FerroUI.Avalonia.Native.*`) |
 |---|---|---|---|---|---|---|
-| `linux-x64` | Linux | `net11.0` | `x86_64-unknown-linux-gnu` | `runtimes/linux-x64/native/libferroui_*.so` | `dist-unwind` | `full`, `vello`, `headless`, `progpu` |
-| `linux-arm64` | Linux | `net11.0` | `aarch64-unknown-linux-gnu` | `runtimes/linux-arm64/native/libferroui_*.so` | `dist-unwind` | `full`, `vello`, `headless`, `progpu` |
-| `win-x64` | Windows | `net11.0-windows7.0` | `x86_64-pc-windows-msvc` | `runtimes/win-x64/native/ferroui_*.dll` | `dist-unwind` | `full`, `direct2d`, `vello`, `headless`, `progpu` |
-| `win-arm64` | Windows | `net11.0-windows7.0` | `aarch64-pc-windows-msvc` | `runtimes/win-arm64/native/ferroui_*.dll` | `dist-unwind` | `full`, `direct2d`, `vello`, `headless`, `progpu` |
-| `osx-arm64` | macOS | `net11.0-macos12.0` | `aarch64-apple-darwin` | `runtimes/osx-arm64/native/libferroui_*.dylib` | `dist-unwind` | `full`, `quartz`, `vello`, `headless`, `progpu` |
-| `osx-x64` | macOS | `net11.0-macos12.0` | `x86_64-apple-darwin` | `runtimes/osx-x64/native/libferroui_*.dylib` | `dist-unwind` | `full`, `quartz`, `vello`, `headless`, `progpu` |
-| `android-arm64` | Android | `net11.0-android26.0` | `aarch64-linux-android` | `runtimes/android-arm64/native/libferroui_*.so` + `buildTransitive/` `<AndroidNativeLibrary>` | `dist-unwind` | `full`, `vello`, `headless` |
-| `android-x64` | Android | `net11.0-android26.0` | `x86_64-linux-android` | `runtimes/android-x64/native/libferroui_*.so` + `buildTransitive/` `<AndroidNativeLibrary>` | `dist-unwind` | `full`, `vello`, `headless` |
-| `ios-arm64` | iOS | `net11.0-ios15.0` | `aarch64-apple-ios` | `runtimes/ios-arm64/native/libferroui_*.a` + `buildTransitive/` `<NativeReference>` (Apple frameworks) | `dist-unwind` | `full`, `quartz`, `vello` |
-| `iossimulator-arm64` | iOS | `net11.0-ios15.0` | `aarch64-apple-ios-sim` | `runtimes/iossimulator-arm64/native/libferroui_*.a` + `buildTransitive/` `<NativeReference>` | `dist-unwind` | `full`, `quartz`, `vello` |
+| `linux-x64` | Linux | `net11.0` | `x86_64-unknown-linux-gnu` | `runtimes/linux-x64/native/libferroui_*.so` | `dist` | `full`, `vello`, `headless`, `progpu` |
+| `linux-arm64` | Linux | `net11.0` | `aarch64-unknown-linux-gnu` | `runtimes/linux-arm64/native/libferroui_*.so` | `dist` | `full`, `vello`, `headless`, `progpu` |
+| `win-x64` | Windows | `net11.0-windows7.0` | `x86_64-pc-windows-msvc` | `runtimes/win-x64/native/ferroui_*.dll` | `dist` | `full`, `direct2d`, `vello`, `headless`, `progpu` |
+| `win-arm64` | Windows | `net11.0-windows7.0` | `aarch64-pc-windows-msvc` | `runtimes/win-arm64/native/ferroui_*.dll` | `dist` | `full`, `direct2d`, `vello`, `headless`, `progpu` |
+| `osx-arm64` | macOS | `net11.0-macos12.0` | `aarch64-apple-darwin` | `runtimes/osx-arm64/native/libferroui_*.dylib` | `dist` | `full`, `quartz`, `vello`, `headless`, `progpu` |
+| `osx-x64` | macOS | `net11.0-macos12.0` | `x86_64-apple-darwin` | `runtimes/osx-x64/native/libferroui_*.dylib` | `dist` | `full`, `quartz`, `vello`, `headless`, `progpu` |
+| `android-arm64` | Android | `net11.0-android26.0` | `aarch64-linux-android` | `runtimes/android-arm64/native/libferroui_*.so` + `buildTransitive/` `<AndroidNativeLibrary>` | `dist` | `full`, `vello`, `headless` |
+| `android-x64` | Android | `net11.0-android26.0` | `x86_64-linux-android` | `runtimes/android-x64/native/libferroui_*.so` + `buildTransitive/` `<AndroidNativeLibrary>` | `dist` | `full`, `vello`, `headless` |
+| `ios-arm64` | iOS | `net11.0-ios15.0` | `aarch64-apple-ios` | `runtimes/ios-arm64/native/libferroui_*.a` + `buildTransitive/` `<NativeReference>` (Apple frameworks) | `dist` | `full`, `quartz`, `vello` |
+| `iossimulator-arm64` | iOS | `net11.0-ios15.0` | `aarch64-apple-ios-sim` | `runtimes/iossimulator-arm64/native/libferroui_*.a` + `buildTransitive/` `<NativeReference>` | `dist` | `full`, `quartz`, `vello` |
 | `browser-wasm` | Browser | `net11.0-browser1.0` | `wasm32-unknown-emscripten` | `build/wasm/libferroui_*.a` + `buildTransitive/` `<NativeFileReference>` | `browser-unwind` | `full`, `vello` |
 
 ### Granular Native Flavors
@@ -189,7 +189,7 @@ Measured on real stripped `linux-x64` (`release-unwind`) native binaries and pac
 | `FerroUI.SkiaSharp.Native.linux-x64` | `full` (`ferroui-skia-capi` standalone) | `3.97 MB` | **`1.8 MB`** | vs ~11 MB upstream `libSkiaSharp.so` |
 | Native meta-packages (`Native`, `Desktop`, `Linux`, `Runtime`, `Vello`, `Headless`) | Dependency / `runtime.json` graph only | — | **`2.1–2.5 KB`** | Metadata only |
 
-*(Release builds in CI use `dist-unwind` — fat LTO, single codegen unit, `opt-level = "z"` for themes/cold crates, and `strip = "symbols"` — yielding further 10–25% reductions over `release-unwind`.)*
+The packages are built with `dist` now: whole-program optimization, one unit, no unwinding, themes and other cold crates for size. On macOS arm64 the flavor `standard` has 36,221,048 bytes with it ([binary-size.md](binary-size.md), section 3.8). The numbers of the table are older and for Linux; with `dist` no flavor has been measured there. `browser-wasm` keeps `browser-unwind`: the link of a module for .NET needs exceptions.
 
 ### 7 / 7 Real Zero-Build `.NET 11` Consumer Integration Tests (Executed from `/tmp`, Outside Repo)
 

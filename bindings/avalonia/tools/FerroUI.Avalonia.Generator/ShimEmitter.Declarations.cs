@@ -18,7 +18,8 @@ internal sealed partial class ShimEmitter
 
     private void Names(MethodBase m)
     {
-        if (m.DeclaringType is { IsVisible: false } owner && _kernel.LinkedTypes.Contains(GetTypeKey(owner.IsConstructedGenericType ? owner.GetGenericTypeDefinition() : owner))) HasNewNames |= Named.Add(NameOf(m));
+        if (m.DeclaringType is { IsVisible: false } owner && GetTypeKey(owner.IsConstructedGenericType ? owner.GetGenericTypeDefinition() : owner) is var key
+            && (_kernel.LinkedTypes.Contains(key) || _kernel.DeclaredTypes.Contains(key))) HasNewNames |= Named.Add(NameOf(m));
     }
 
     /// <summary>Internal types and members that are named and not written, as the API does not say what they do: whoever needs one takes it from the C ABI.</summary>
