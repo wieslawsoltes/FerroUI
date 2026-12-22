@@ -6,6 +6,7 @@ using Avalonia.Input.Raw;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using FerroUI.Avalonia.Interop;
+using FerroAbi = FerroUI.Abi.Avalonia_Headless.FerroAbi;
 
 namespace Avalonia.Headless
 {

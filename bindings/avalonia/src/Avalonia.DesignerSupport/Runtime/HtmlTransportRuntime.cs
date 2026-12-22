@@ -53,8 +53,9 @@ namespace Avalonia.DesignerSupport.Remote.HtmlTransport
         public Task Send(object data)
         {
             if (data is not FrameMessage frame) return data is RequestViewportResizeMessage ? Task.CompletedTask : _signalTransport.Send(data);
-            fixed (byte* bytes = frame.Data)
-                FerroNative.Check(FerroImports.HtmlTransportFrame(_ferro.Handle, frame.SequenceId, stackalloc[] { frame.Width, frame.Height, frame.Stride }, stackalloc[] { frame.DpiX, frame.DpiY }, bytes, frame.Data.Length));
+            var size = stackalloc[] { frame.Width, frame.Height, frame.Stride };
+            var dpi = stackalloc[] { frame.DpiX, frame.DpiY };
+            fixed (byte* bytes = frame.Data) FerroNative.Check(FerroImports.HtmlTransportFrame(_ferro.Handle, frame.SequenceId, size, dpi, bytes, frame.Data.Length));
             return Task.CompletedTask;
         }
 

@@ -34,15 +34,6 @@ namespace Avalonia.OpenGL.Controls
 
 namespace Avalonia.OpenGL.Egl
 {
-    internal partial interface IEglInterface
-    {
-         int GetError();
-         uint QuerySurface(nint display, nint surface, int attribute, out int value);
-         uint SetDamageRegionKhr(nint display, nint surface, int[] rects, int count);
-         uint SwapBuffersChecked(nint display, nint surface);
-         uint SwapBuffersWithDamageExt(nint display, nint surface, int[] rects, int count);
-         uint SwapBuffersWithDamageKhr(nint display, nint surface, int[] rects, int count);
-    }
 }
 
 namespace Avalonia.OpenGL.Features
