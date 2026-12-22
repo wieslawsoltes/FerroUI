@@ -307,12 +307,11 @@ public unsafe partial struct ManagedItem
     public long Length;
 }
 
-/// <summary>What .NET answers while a document is loaded: the metadata of an assembly by its index; the
-/// number of a type or a member by its token; where the type of a number is; the result of a member; and
-/// nothing, for a handle that is needed no more.</summary>
+/// <summary>What .NET answers while a document is loaded: the number of a type or a member by its token;
+/// where the type of a number is; the result of a member; and nothing, for a handle that is needed no
+/// more.</summary>
 public unsafe partial struct MarkupCalls
 {
-    public delegate* unmanaged[Cdecl]<int, byte**, int*, int> Assembly;
     public delegate* unmanaged[Cdecl]<int, int, int> Resolve;
     public delegate* unmanaged[Cdecl]<int, int*, int> Place;
     public delegate* unmanaged[Cdecl]<int, ManagedItem*, int, ManagedItem*, int> Invoke;
@@ -455,59 +454,17 @@ public unsafe partial struct SetterForm
 /// <summary>What .NET does for its animations.</summary>
 public unsafe partial struct AnimationCalls
 {
-    /// <summary>Gives an animation its key frames for an object it starts on, with
-    /// <c>ferro_avalonia_animation_set</c>: the handle of the animation, 0 when that failed.</summary>
+    /// <summary>Gives an animation its time and its key frames for an object it starts on, with
+    /// <c>ferro_avalonia_animation_set</c> and what follows it: the handle of the animation, 0 when that
+    /// failed.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, ulong> Prepare;
     /// <summary>A step of an animator of an application between two values of a property, by its number: 0
     /// when that failed.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, int, double, void*, void*, void*, byte> Step;
     /// <summary>The value of an easing of an application, by its weak handle.</summary>
     public delegate* unmanaged[Cdecl]<void*, double, double> Ease;
-    /// <summary>A run ended, by its number: with the text of an error, or by itself.</summary>
-    public delegate* unmanaged[Cdecl]<long, byte*, long, void> Ended;
-}
-
-/// <summary>The time of an animation: spans are ticks of 100 nanoseconds.</summary>
-public unsafe partial struct AnimationTime
-{
-    public long Duration;
-    public long Delay;
-    public long Between;
-    public ulong Iterations;
-    public int IsEndless;
-    public int Direction;
-    public int Behavior;
-    public int Fill;
-    public double Speed;
-}
-
-/// <summary>A key frame: at a part of the duration, or with <c>is_time</c> at <c>ticks</c>; the points of
-/// its curve, where it has one; and how many of the setters, which are in a row for all frames, are its
-/// own.</summary>
-public unsafe partial struct AnimationFrame
-{
-    public double Cue;
-    public long Ticks;
-    public int IsTime;
-    public int HasSpline;
-    public double X1;
-    public double Y1;
-    public double X2;
-    public double Y2;
-    public long Count;
-}
-
-/// <summary>A setter of a key frame, with the animator of .NET for it, where it has one. As a
-/// <c>SetterForm</c> it has a value or a binding for a property both sides have, and for the property of
-/// FerroUI beside one of .NET, whose ID is <c>second</c>, what it stands for: with 5 for <c>what</c> the
-/// handle <c>value</c>, with 6 the text at <c>value</c> with <c>third</c> bytes. That of .NET, where it is
-/// in the store, has the object <c>animator</c> as long as the other is animated: .NET reads the value of
-/// FerroUI in its place.</summary>
-public unsafe partial struct FrameSetter
-{
-    public SetterForm Setter;
-    public FerroObjectForm Animator;
-    public long HasAnimator;
+    /// <summary>A run is over, by its number, or was ended.</summary>
+    public delegate* unmanaged[Cdecl]<long, void> Ended;
 }
 
 /// <summary>The records of the objects with an effect that is not taken yet: .NET adds one behind the
@@ -1637,6 +1594,18 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_go")]
     public static partial int PageGo(ulong owner, int what, ulong page, ulong before, [MarshalAs(UnmanagedType.U1)] bool animates, byte* text, long length, ulong parameterNumber, ulong parameterSerial, void* state, delegate* unmanaged[Cdecl]<void*, void*, int, byte*, long, void> done);
 
+    /// <summary>Gives FerroUI the metadata of an assembly .NET has loaded, which gets the next index; one
+    /// without any has a length of 0. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_assembly")]
+    public static partial void MarkupAssembly(byte* data, int length);
+
+    /// <summary>Gives FerroUI the metadata of an assembly .NET has loaded, which gets the next index; one
+    /// without any has a length of 0. Any thread.</summary>
+    public static void MarkupAssembly(ReadOnlySpan<byte> data)
+    {
+        fixed (byte* __data = &MemoryMarshal.GetReference(data)) MarkupAssembly(__data, data.Length);
+    }
+
     /// <summary>Gives FerroUI what .NET answers while a document is loaded. Once, before the first load; any
     /// thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_host")]
@@ -1928,17 +1897,63 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_animation_calls")]
     public static partial void AnimationCalls(AnimationCalls* calls);
 
-    /// <summary>Gives an animation its time, its curve by its name, and its key frames, for an object it
-    /// starts on. UI thread only.</summary>
+    /// <summary>Gives an animation its time, whose spans are ticks of 100 nanoseconds, and its curve by its
+    /// name. Less than no iterations are iterations without an end. The key frames it had go: those it has
+    /// now follow (<c>ferro_avalonia_animation_frame</c>). UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_animation_set")]
-    public static partial int AnimationSet(ulong animation, ulong target, AnimationTime* time, byte* easing, long easingLength, AnimationFrame* frames, long frameCount, FrameSetter* setters, long setterCount, byte* texts, long textsLength);
+    public static partial int AnimationSet(ulong animation, long duration, long delay, long between, long iterations, int direction, int behavior, int fill, double speed, byte* easing, long easingLength);
+
+    /// <summary>Gives an animation its time, whose spans are ticks of 100 nanoseconds, and its curve by its
+    /// name. Less than no iterations are iterations without an end. The key frames it had go: those it has
+    /// now follow (<c>ferro_avalonia_animation_frame</c>). UI thread only.</summary>
+    public static int AnimationSet(ulong animation, long duration, long delay, long between, long iterations, int direction, int behavior, int fill, double speed, string? easing)
+    {
+        long __easingLength = 0;
+        fixed (byte* __easing = easing is null ? default : FerroBound.Utf8(easing, stackalloc byte[256], out __easingLength)) return AnimationSet(animation, duration, delay, between, iterations, direction, behavior, fill, speed, __easing, __easingLength);
+    }
+
+    /// <summary>Adds a key frame to an animation: at a part of the duration, or with <c>is_time</c> at a
+    /// number of ticks. <c>curve</c> has the four numbers of its spline, or none. Its setters follow
+    /// (<c>ferro_avalonia_animation_setter</c>). UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_animation_frame")]
+    public static partial int AnimationFrame(ulong animation, double cue, [MarshalAs(UnmanagedType.U1)] bool isTime, long ticks, double* curve, long curveCount);
+
+    /// <summary>Adds a key frame to an animation: at a part of the duration, or with <c>is_time</c> at a
+    /// number of ticks. <c>curve</c> has the four numbers of its spline, or none. Its setters follow
+    /// (<c>ferro_avalonia_animation_setter</c>). UI thread only.</summary>
+    public static int AnimationFrame(ulong animation, double cue, bool isTime, long ticks, ReadOnlySpan<double> curve)
+    {
+        fixed (double* __curve = &MemoryMarshal.GetReference(curve)) return AnimationFrame(animation, cue, isTime, ticks, __curve, curve.Length);
+    }
+
+    /// <summary>Adds a setter to the last key frame of an animation that starts on an object. It has a value
+    /// or a binding for a property both sides have (<c>SetterForm</c>); and for the property of FerroUI
+    /// beside one of .NET, whose ID is <c>second</c>, what the value is there: with 5 for <c>what</c> the
+    /// handle <c>value</c>, with 6 the text. <c>animator</c> is the one of .NET for the values, if there is
+    /// one. Beside another property it is what the one of .NET has as long as that is animated: .NET reads
+    /// the value of FerroUI in its place. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_animation_setter")]
+    public static partial int AnimationSetter(ulong animation, ulong target, SetterForm* setter, FerroObjectForm* animator, byte* text, long textLength);
+
+    /// <summary>Adds a setter to the last key frame of an animation that starts on an object. It has a value
+    /// or a binding for a property both sides have (<c>SetterForm</c>); and for the property of FerroUI
+    /// beside one of .NET, whose ID is <c>second</c>, what the value is there: with 5 for <c>what</c> the
+    /// handle <c>value</c>, with 6 the text. <c>animator</c> is the one of .NET for the values, if there is
+    /// one. Beside another property it is what the one of .NET has as long as that is animated: .NET reads
+    /// the value of FerroUI in its place. UI thread only.</summary>
+    public static int AnimationSetter(ulong animation, ulong target, SetterForm* setter, FerroObjectForm* animator, string? text)
+    {
+        long __textLength = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) return AnimationSetter(animation, target, setter, animator, __text, __textLength);
+    }
 
     /// <summary>Runs an animation on an object. .NET is told the end, which may come before this returns. UI
     /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_animation_run")]
     public static partial int AnimationRun(ulong animation, ulong target, long number);
 
-    /// <summary>Ends a run before its time. UI thread only.</summary>
+    /// <summary>Ends a run, also one that is over. .NET is told unless it was before. On another thread than
+    /// that of the UI it ends when that gets to it.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_animation_cancel")]
     public static partial void AnimationCancel(long number);
 
@@ -2448,6 +2463,50 @@ public static unsafe class FerroCalls
     {
         FerroElementBridge.Enter();
         try { FerroNative.Check(FerroImports.StyleAttach(style, element)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>Gives an animation its time, whose spans are ticks of 100 nanoseconds, and its curve by its
+    /// name. Less than no iterations are iterations without an end. The key frames it had go: those it has
+    /// now follow (<c>ferro_avalonia_animation_frame</c>). UI thread only.</summary>
+    public static void AnimationSet(ulong animation, long duration, long delay, long between, long iterations, int direction, int behavior, int fill, double speed, string? easing)
+    {
+        long __easingLength = 0;
+        FerroElementBridge.Enter();
+        try { fixed (byte* __easing = easing is null ? default : FerroBound.Utf8(easing, stackalloc byte[256], out __easingLength)) if (FerroImports.AnimationSet(animation, duration, delay, between, iterations, direction, behavior, fill, speed, __easing, __easingLength) is not 0 and var status) FerroBound.ThrowOperation(status); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>Adds a key frame to an animation: at a part of the duration, or with <c>is_time</c> at a
+    /// number of ticks. <c>curve</c> has the four numbers of its spline, or none. Its setters follow
+    /// (<c>ferro_avalonia_animation_setter</c>). UI thread only.</summary>
+    public static void AnimationFrame(ulong animation, double cue, bool isTime, long ticks, ReadOnlySpan<double> curve)
+    {
+        FerroElementBridge.Enter();
+        try { fixed (double* __curve = &MemoryMarshal.GetReference(curve)) if (FerroImports.AnimationFrame(animation, cue, isTime, ticks, __curve, curve.Length) is not 0 and var status) FerroBound.ThrowOperation(status); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>Adds a setter to the last key frame of an animation that starts on an object. It has a value
+    /// or a binding for a property both sides have (<c>SetterForm</c>); and for the property of FerroUI
+    /// beside one of .NET, whose ID is <c>second</c>, what the value is there: with 5 for <c>what</c> the
+    /// handle <c>value</c>, with 6 the text. <c>animator</c> is the one of .NET for the values, if there is
+    /// one. Beside another property it is what the one of .NET has as long as that is animated: .NET reads
+    /// the value of FerroUI in its place. UI thread only.</summary>
+    public static void AnimationSetter(ulong animation, ulong target, SetterForm* setter, FerroObjectForm* animator, string? text)
+    {
+        long __textLength = 0;
+        FerroElementBridge.Enter();
+        try { fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) if (FerroImports.AnimationSetter(animation, target, setter, animator, __text, __textLength) is not 0 and var status) FerroBound.ThrowOperation(status); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>Runs an animation on an object. .NET is told the end, which may come before this returns. UI
+    /// thread only.</summary>
+    public static void AnimationRun(ulong animation, ulong target, long number)
+    {
+        FerroElementBridge.Enter();
+        try { if (FerroImports.AnimationRun(animation, target, number) is not 0 and var status) FerroBound.ThrowOperation(status); }
         finally { FerroElementBridge.Leave(); }
     }
 }

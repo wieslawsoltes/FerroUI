@@ -314,10 +314,13 @@
   ],
   "receivers": {
     "Avalonia.Animation.NativeAnimations": ["managed_animations.rs", {
-      "prepare": "Prepare(Animation, AvaloniaObject)", "step": "Step(ICustomAnimator, int, double, nint, nint, nint)", "ease": "Ease(Easings.Easing, double) else 1", "ended": "Ended(long, string)"
+      "prepare": "Prepare(Animation, AvaloniaObject)", "step": "Step(IAnimator, int, double, nint, nint, nint)", "ease": "Ease(Easings.Easing, double) else 1", "ended": "Ended(long)"
     }],
     "Avalonia.Animation.OwnTransitions": ["managed_pages.rs", {
       "start": "Start(IPageTransition, Visual?, Visual?, bool, long)", "cancel": "Cancel(long)", "update": "Update(IProgressPageTransition, FerroPageProgress*)"
+    }],
+    "Avalonia.Data.NativeBindings": ["managed_binding.rs", {
+      "follow": "Follow(BindingBase, AvaloniaObject, int, long, FerroObjectForm*)", "end": "End(BindingExpressionBase)", "convert": "Convert(Converters.IValueConverter, bool, ConvertedValue*, bool)"
     }],
     "Avalonia.Media.ImmediateDrawingContext": ["custom_draw.rs", {
       "FerroCustomDrawRenderFn": "Render(Rendering.SceneGraph.ICustomDrawOperation, nint, double)", "FerroCustomDrawHitTestFn": "HitTest(Rendering.SceneGraph.ICustomDrawOperation, double, double)", "FerroCustomDrawDisposeFn": "Drop(long)"
@@ -379,6 +382,7 @@
     "src/FerroUI.CApi/buffers.rs": ["ferro_buffer_lock", "ferro_buffer_release"]
   },
   "guarded": {
+    "animation_frame": "operation", "animation_run": "operation", "animation_set": "operation", "animation_setter": "operation",
     "application": "", "application_styles": "", "application_variant": "", "classes_set": "", "dictionary_ask": "", "dictionary_put": "status", "has_resources": "",
     "list_change": "operation", "provider_own": "operation", "resource_find": "", "resource_follow": "", "resources_notify": "", "resources_set": "operation",
     "resources_watch": "", "style_attach": "", "style_selector": "operation", "theme_dictionary": "", "theme_set": "operation", "variant_request": ""

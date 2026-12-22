@@ -808,7 +808,9 @@ internal static partial class Program
         Play(run);
         Assert(run.IsCompletedSuccessfully, "An animation that is cancelled has ended");
         long_.IterationCount = IterationCount.Infinite;
-        Assert(long_.RunAsync(target).Exception?.InnerException is InvalidOperationException, "An animation without an end is not run");
+        using var end = new CancellationTokenSource();
+        Assert(long_.RunAsync(target, end.Token).Exception?.InnerException is InvalidOperationException, "An animation without an end is none to wait for");
+        end.Cancel(); // It runs all the same.
         try { Of(Control.TagProperty, "a", "b").RunAsync(target); Assert(false, "An object has no values between two"); } catch (InvalidOperationException) { }
 
         target.Classes.Add("wide");

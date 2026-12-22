@@ -29,11 +29,21 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
                          typeof(System.ComponentModel.ISupportInitialize), typeof(System.Windows.Input.ICommand), typeof(HashSet<>), typeof(System.Xml.XmlException), typeof(MarkupHost) }) Add(needed.Assembly);
             AppDomain.CurrentDomain.AssemblyLoad += static (_, e) => Add(e.LoadedAssembly);
             foreach (var loaded in AppDomain.CurrentDomain.GetAssemblies()) Add(loaded);
-            var table = new MarkupCalls { Assembly = &Metadata, Resolve = &Resolve, Place = &Place, Invoke = &Invoke, Release = &Release };
+            var table = new MarkupCalls { Resolve = &Resolve, Place = &Place, Invoke = &Invoke, Release = &Release };
             FerroImports.MarkupHost(&table);
         }
 
-        private static void Add(Assembly assembly) { lock (s_assemblies) if (!assembly.IsDynamic && !s_assemblies.Contains(assembly)) s_assemblies.Add(assembly); }
+        /// <summary>FerroUI reads the metadata where it is: the assembly is kept, so it stays there.</summary>
+        private static void Add(Assembly assembly)
+        {
+            lock (s_assemblies)
+            {
+                if (assembly.IsDynamic || s_assemblies.Contains(assembly)) return;
+                s_assemblies.Add(assembly);
+                assembly.TryGetRawMetadata(out byte* data, out int length);
+                FerroImports.MarkupAssembly(data, length);
+            }
+        }
 
         private static int Number(object? known)
         {
@@ -48,16 +58,7 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
         }
 
         private static object Known(int number) { lock (s_known) return s_known[number]!; }
-        private static Assembly? AssemblyAt(int index) { lock (s_assemblies) return index < s_assemblies.Count ? s_assemblies[index] : null; }
-
-        /// <summary>Where the metadata of an assembly is. The assembly is kept, so it stays there.</summary>
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static int Metadata(int index, byte** data, int* length)
-        {
-            var assembly = AssemblyAt(index);
-            assembly?.TryGetRawMetadata(out *data, out *length);
-            return assembly != null ? 1 : 0;
-        }
+        private static Assembly AssemblyAt(int index) { lock (s_assemblies) return s_assemblies[index]; }
 
         /// <summary>The number of a type by its token in an assembly, or of a member by its token in the type of a number.</summary>
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -65,7 +66,7 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
         {
             try
             {
-                if (token >> 24 is 1 or 2) return Number(AssemblyAt(of)!.ManifestModule.ResolveType(token));
+                if (token >> 24 is 1 or 2) return Number(AssemblyAt(of).ManifestModule.ResolveType(token));
                 var type = (Type)Known(of);
                 var handles = type.Module.ModuleHandle;
                 return Number(token >> 24 == 4 ? FieldInfo.GetFieldFromHandle(handles.GetRuntimeFieldHandleFromMetadataToken(token), type.TypeHandle)
