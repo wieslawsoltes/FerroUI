@@ -8,16 +8,27 @@ namespace FerroUI.Avalonia.Generated
         internal static void Add()
         {
             global::Avalonia.OwnAssemblies.Linked([]);
-            global::Avalonia.FerroObjects.Filling += Fill;
+            global::Avalonia.FerroObjects.Add(Of);
         }
 
-        private static void Fill(global::System.Collections.Generic.Dictionary<long, global::System.Func<global::Avalonia.AvaloniaObject>> classes)
+        private static readonly long[] Numbers = [global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorPicker"), global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorView"), global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorPreviewer"), global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorSlider"), global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorSpectrum")];
+
+        /// <summary>What makes the objects of a class: they are in groups, so that a program compiles those it has objects of.</summary>
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of(long type) => global::System.MemoryExtensions.IndexOf<long>(Numbers, type) switch
         {
-            classes[global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorPicker")] = static () => new global::Avalonia.Controls.ColorPicker();
-            classes[global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorView")] = static () => new global::Avalonia.Controls.ColorView();
-            classes[global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorPreviewer")] = static () => new global::Avalonia.Controls.Primitives.ColorPreviewer();
-            classes[global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorSlider")] = static () => new global::Avalonia.Controls.Primitives.ColorSlider();
-            classes[global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside("ColorSpectrum")] = static () => new global::Avalonia.Controls.Primitives.ColorSpectrum();
-        }
+            < 0 => null,
+            < 8 and var one => Of0(one),
+            _ => null,
+        };
+
+        private static global::System.Func<global::Avalonia.AvaloniaObject>? Of0(int one) => one switch
+        {
+            0 => static () => new global::Avalonia.Controls.ColorPicker(),
+            1 => static () => new global::Avalonia.Controls.ColorView(),
+            2 => static () => new global::Avalonia.Controls.Primitives.ColorPreviewer(),
+            3 => static () => new global::Avalonia.Controls.Primitives.ColorSlider(),
+            4 => static () => new global::Avalonia.Controls.Primitives.ColorSpectrum(),
+            _ => null,
+        };
     }
 }
