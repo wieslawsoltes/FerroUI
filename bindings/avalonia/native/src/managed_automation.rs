@@ -16,11 +16,8 @@ use ferroui_capi::{handle_of, object_of, shim, FerroHandle, FerroStatus, FERRO_B
 use ferroui_controls::automation::peers::*;
 use ferroui_controls::automation::provider::*;
 use ferroui_controls::automation::*;
-use ferroui_controls::{AutoCompleteBox, Button, Calendar, CalendarDatePicker, CarouselPage, ComboBox, ContentControl, ContentPage, Control, DatePicker, DrawerPage, ItemsControl, Label, ListBox, MenuItem, NativeMenuBar, NavigationPage, NumericUpDown, PipsPager, RadioButton, ScrollViewer, SelectionMode, Slider, SplitButton, TabbedPage, TableViewRow, TextBlock, TextBox, TimePicker, ToggleSplitButton, ToolTip, TreeView, TreeViewItem, UserControl, Window, WindowBase};
-use ferroui_controls::embedding::EmbeddableControlRoot;
-use ferroui_controls::primitives::{CalendarDayButton, Popup, PopupRoot, RangeBase, ScrollBar, SelectingItemsControl, Thumb, ToggleButton};
-#[cfg(feature = "color-picker")]
-use ferroui_controls_color_picker::{automation::peers::ColorSpectrumAutomationPeer, primitives::ColorSpectrum};
+use ferroui_controls::{ContentControl, Control, ScrollViewer, SelectionMode, TextBox};
+use ferroui_controls::primitives::{RangeBase, SelectingItemsControl};
 use std::cell::{Cell, RefCell};
 use std::ffi::{c_char, c_void};
 use std::rc::Rc;
@@ -801,6 +798,9 @@ pub(crate) unsafe fn patch(table: *mut u8, object: &FerroObject) {
 }
 
 // ---- the peers .NET makes -----------------------------------------------------------------------
+//
+// A class of peers has a function of the C ABI that makes one, and a program has the peers it calls the functions of. The classes here are bases:
+// FerroUI makes no object of them, but a class of an application may have them as its base.
 
 /// The control of a peer as the class FerroUI's peer is of, or what there is instead.
 fn owner_as<T: ObjectType>(owner: Option<&FerroObject>) -> Result<&T, String> {
@@ -809,12 +809,12 @@ fn owner_as<T: ObjectType>(owner: Option<&FerroObject>) -> Result<&T, String> {
 }
 
 macro_rules! peers {
-    ($($(#[$when:meta])* $number:literal $peer:ident($owner:ident),)*) => {
+    ($($number:literal $peer:ident($owner:ident),)*) => {
         fn make_peer(kind: i32, owner: Option<&FerroObject>) -> Result<Ref<AutomationPeer>, String> {
             Ok(match kind {
                 0 => instantiate(AutomationPeer::construct()),
                 1 => instantiate(UnrealizedElementAutomationPeer::construct()).upcast(),
-                $($(#[$when])* $number => instantiate($peer::construct(owner_as::<$owner>(owner)?)).upcast(),)*
+                $($number => instantiate($peer::construct(owner_as::<$owner>(owner)?)).upcast(),)*
                 _ => return Err(format!("There is no automation peer with the number {kind}.")),
             })
         }
@@ -822,57 +822,9 @@ macro_rules! peers {
 }
 
 peers! {
-    2 AutoCompleteBoxAutomationPeer(AutoCompleteBox),
-    3 ButtonAutomationPeer(Button),
-    4 CalendarAutomationPeer(Calendar),
-    5 CalendarDatePickerAutomationPeer(CalendarDatePicker),
-    6 CalendarDayButtonAutomationPeer(CalendarDayButton),
-    7 CarouselPageAutomationPeer(CarouselPage),
-    8 ComboBoxAutomationPeer(ComboBox),
-    9 ContentControlAutomationPeer(ContentControl),
-    10 ContentPageAutomationPeer(ContentPage),
-    11 ControlAutomationPeer(Control),
-    12 DatePickerAutomationPeer(DatePicker),
-    13 DrawerPageAutomationPeer(DrawerPage),
-    14 EmbeddableControlRootAutomationPeer(EmbeddableControlRoot),
-    15 ExpanderAutomationPeer(Control),
-    16 ImageAutomationPeer(Control),
-    17 ItemsControlAutomationPeer(ItemsControl),
-    18 LabelAutomationPeer(Label),
-    19 ListBoxAutomationPeer(ListBox),
-    20 ListItemAutomationPeer(ContentControl),
-    21 MenuItemAutomationPeer(MenuItem),
-    22 NativeMenuBarAutomationPeer(NativeMenuBar),
-    23 NavigationPageAutomationPeer(NavigationPage),
-    24 NoneAutomationPeer(Control),
-    25 NumericUpDownAutomationPeer(NumericUpDown),
-    26 PipsPagerAutomationPeer(PipsPager),
-    27 PopupAutomationPeer(Popup),
-    28 PopupRootAutomationPeer(PopupRoot),
-    29 ProgressBarAutomationPeer(RangeBase),
-    30 RadioButtonAutomationPeer(RadioButton),
-    31 RangeBaseAutomationPeer(RangeBase),
-    32 ScrollBarAutomationPeer(ScrollBar),
-    33 ScrollViewerAutomationPeer(ScrollViewer),
-    34 SelectingItemsControlAutomationPeer(SelectingItemsControl),
-    35 SliderAutomationPeer(Slider),
-    36 SplitButtonAutomationPeer(SplitButton),
-    37 TabbedPageAutomationPeer(TabbedPage),
-    38 TableViewRowAutomationPeer(TableViewRow),
-    39 TextBlockAutomationPeer(TextBlock),
-    40 TextBoxAutomationPeer(TextBox),
-    41 ThumbAutomationPeer(Thumb),
-    42 TimePickerAutomationPeer(TimePicker),
-    43 ToggleButtonAutomationPeer(ToggleButton),
-    44 ToggleSplitButtonAutomationPeer(ToggleSplitButton),
-    45 ToolTipAutomationPeer(ToolTip),
-    46 TreeViewAutomationPeer(TreeView),
-    47 TreeViewItemAutomationPeer(TreeViewItem),
-    48 UserControlAutomationPeer(UserControl),
-    49 WindowAutomationPeer(Window),
-    50 WindowBaseAutomationPeer(WindowBase),
-    #[cfg(feature = "color-picker")]
-    51 ColorSpectrumAutomationPeer(ColorSpectrum),
+    2 ContentControlAutomationPeer(ContentControl),
+    3 RangeBaseAutomationPeer(RangeBase),
+    4 SelectingItemsControlAutomationPeer(SelectingItemsControl),
 }
 
 /// Gives FerroUI what .NET does for its peers. Once, before the first of them; UI thread only.
@@ -885,7 +837,7 @@ pub unsafe extern "C" fn ferro_avalonia_peer_calls(calls: *const PeerCalls) {
     CALLS.with(|slot| slot.set(Some(unsafe { *calls })));
 }
 
-/// Makes a peer of a class (`peers!`) for a control, or for none: `made` gets a new handle. A control of another class has no such peer
+/// Makes a peer of a class that is only a base (`peers!`) for a control, or for none: `made` gets a new handle. A control of another class has no such peer
 /// ([`FERRO_TYPE_MISMATCH`]). UI thread only.
 ///
 /// # Safety
