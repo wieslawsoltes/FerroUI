@@ -12,7 +12,7 @@ using System.Threading;
 namespace FerroUI.Avalonia.Budgets;
 
 /// <summary>Hears which methods .NET compiles, and writes them for crossgen2 (<c>--mibc</c>, <c>--partial</c>): a file for each assembly of the program with
-/// the methods whose machine code has to be there, so that an assembly has the code of the start and no other (run.sh compiled).</summary>
+/// the methods whose machine code has to be there, so that an assembly has the code of the start and no other (<c>compiled</c>).</summary>
 internal sealed class Compiled : EventListener
 {
     private readonly HashSet<nint> _heard = [];
@@ -204,5 +204,47 @@ internal sealed class Compiled : EventListener
             else if (type.IsPrimitive) to.PrimitiveType(Enum.Parse<PrimitiveTypeCode>(type.Name));
             else to.Type(Of(type), type.IsValueType);
         }
+    }
+}
+
+/// <summary>Hears which types .NET loads: how many there are of each generic type, and how long that takes with the events themselves (<c>types</c>).</summary>
+internal sealed class Loaded : EventListener
+{
+    private readonly Dictionary<string, int> _names = [];
+    private readonly Dictionary<long, (int Depth, DateTime Since)> _threads = [];
+    private TimeSpan _took;
+
+    protected override void OnEventSourceCreated(EventSource source)
+    {
+        if (source.Name == "Microsoft-Windows-DotNETRuntime") EnableEvents(source, EventLevel.Informational, (EventKeywords)0x8000000000);
+    }
+
+    protected override void OnEventWritten(EventWrittenEventArgs told)
+    {
+        if (told.EventId is not (73 or 74)) return;
+        lock (_names)
+        {
+            var (depth, since) = _threads.GetValueOrDefault(told.OSThreadId);
+            if (told.EventId == 73) _threads[told.OSThreadId] = (depth + 1, depth == 0 ? told.TimeStamp : since);
+            else if (depth > 0)
+            {
+                _threads[told.OSThreadId] = (depth - 1, since);
+                if (depth == 1) _took += told.TimeStamp - since;
+                if (told.Payload is [_, _, _, _, string name, ..]) _names[name] = _names.GetValueOrDefault(name) + 1;
+            }
+        }
+    }
+
+    public int Report(Action run)
+    {
+        run();
+        for (int before = -1, now; before != (now = _names.Count); before = now) Thread.Sleep(500);
+        Dispose();
+        lock (_names)
+        {
+            Console.WriteLine(FormattableString.Invariant($"{_names.Count} types were loaded, in {_took.TotalMilliseconds:0.0} ms with the events"));
+            foreach (var family in _names.Keys.GroupBy(static name => name.IndexOfAny(['`', '[', '*', '&']) is > 0 and var end ? name[..end] : "(no generic type)").OrderByDescending(static family => family.Count()).Take(60)) Console.WriteLine($"{family.Count(),6}  {family.Key}");
+        }
+        return 0;
     }
 }
