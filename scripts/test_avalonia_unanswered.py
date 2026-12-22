@@ -1,0 +1,91 @@
+"""Tests of scripts/avalonia_unanswered.py: python3 -m unittest scripts/test_avalonia_unanswered.py"""
+
+import json
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import avalonia_unanswered as unanswered  # noqa: E402
+
+OFFICIAL = """
+namespace A
+{
+    // { a brace in a comment, and one in a text: "{"
+    [Some("{", typeof(int[]))]
+    public class Shape : Base, IShape<int>
+    {
+        private readonly List<int> _all = new();
+        public static readonly Shape Empty = new Shape(1, 2);
+        static Shape() { Register(); }
+        public Shape(int one, int two) { _one = one; }
+        public string? Name { get; set; }
+        public int Size => _all.Count;
+        public int Width { get => _width; set => SetAndRaise(WidthProperty, ref _width, value); }
+        public int Plain { get { return _plain; } set { _plain = value; } }
+        public virtual void OnSeen() { }
+        public virtual void OnShown(object by) { Raise(by); }
+        public T Find<T>(string name, Func<int, T> make = null) where T : class, new() => make(1);
+        public bool TryGet(string name, out int value) { value = 0; return false; }
+        public int this[int index] { get { return _all[index]; } set { } }
+        public class Part { public int Count() { return 1; } }
+    }
+
+    public record struct Place(int X, double Y = 1);
+}
+"""
+
+
+def types(text):
+    return {one.name: one for one in unanswered.types_of(unanswered.plain(text), text) if isinstance(one, unanswered.Type)}
+
+
+def verdicts(members, name="Shape", text=None):
+    """What is said of the members of a class that is written instead of the official one."""
+    text = f"namespace A {{ public partial class {name} {{ {members} }} }}"
+    own = types(text)[f"A.{name}"]
+    found = {}
+    for member in own.members:
+        why = unanswered.verdict(member, unanswered.official(types(OFFICIAL), own.name, member), own.text)
+        found[member.name] = why and why[0]
+    return found
+
+
+class Unanswered(unittest.TestCase):
+    def test_types_and_members_are_found(self):
+        found = types(OFFICIAL)
+        self.assertEqual(sorted(found), ["A.Place", "A.Shape", "A.Shape.Part"])
+        self.assertEqual(found["A.Shape"].bases, ["Base", "IShape"])
+        self.assertEqual([member.name for member in found["A.Shape"].members],
+                         ["_all", "Empty", "Shape", "Name", "Size", "Width", "Plain", "OnSeen", "OnShown", "Find", "TryGet", "this"])
+        self.assertEqual(next(member for member in found["A.Shape"].members if member.name == "Find").parameters, ("name", "make"))
+        self.assertEqual([(member.name, member.does) for member in found["A.Place"].members], [("X", {"get": ";", "set": ";"}), ("Y", {"get": ";", "set": ";"})])
+
+    def test_a_namespace_may_have_no_braces(self):
+        self.assertEqual(list(types("using System; namespace A.B; class One { void M() { } } class Two { }")), ["A.B.One", "A.B.Two"])
+
+    def test_a_body_that_gives_a_default_answers_nothing_where_the_official_one_does_something(self):
+        self.assertEqual(verdicts("public void OnShown(object by) { } public T Find<T>(string name, Func<int, T> make) { return default!; } public int Size { get => default!; }"),
+                         {"OnShown": "nothing", "Find": "nothing", "Size": "nothing"})
+        self.assertEqual(verdicts("public Shape(int one, int two) { } public static readonly Shape Empty = default!;"), {"Shape": "nothing", "Empty": "nothing"})
+        self.assertEqual(verdicts("public void OnSeen() { } public bool TryGet(string name, out int value) { value = default!; return default!; } public void OnShown(object by) { Call(by); }"),
+                         {"OnSeen": None, "TryGet": None, "OnShown": None})
+
+    def test_what_a_tool_of_the_build_writes_does_something(self):
+        self.assertEqual(verdicts("public int Hidden() { return default!; }"), {"Hidden": "nothing"})
+
+    def test_a_property_in_places_only(self):
+        self.assertEqual(verdicts("public string? Name { get; set; } public int Width { get; set; } public int Plain { get; set; }"), {"Name": None, "Width": "kept", "Plain": None})
+        self.assertEqual(verdicts("public int Width { get; set; } private void Give() => Call(Width);")["Width"], None)
+        self.assertEqual(verdicts('public int Width { get; set; } public override string ToString() => $"{Width}";')["Width"], "kept")
+        self.assertEqual(verdicts("public int Size { get; } public Shape() { }")["Size"], "unset")
+        self.assertEqual(verdicts("public int Size { get; } public Shape(int size) { Size = size; }")["Size"], None)
+        self.assertEqual(verdicts("public int Size { get; } public string? Name { get; } public Shape(int size) { (Size, Name) = (size, null); }"), {"Size": None, "Name": None, "Shape": None})
+
+    def test_every_recorded_reason_is_a_sentence(self):
+        for pattern, reason in json.loads(unanswered.RECORD.read_text(encoding="utf-8"))["right"].items():
+            self.assertGreater(len(reason.split()), 4, pattern)
+
+
+if __name__ == "__main__":
+    unittest.main()
