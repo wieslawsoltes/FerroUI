@@ -25,7 +25,7 @@ const TEXT_SELECTOR: i32 = 2;
 /// The same for `ItemSelector`.
 const ITEM_SELECTOR: i32 = 3;
 /// `AsyncPopulator` starts to look for the text.
-const POPULATE: i32 = 4;
+const ASYNC_POPULATOR: i32 = 4;
 /// What it looks for is not needed any more.
 const CANCEL: i32 = 5;
 /// The events `Populating` (whether it is cancelled) and `Populated`.
@@ -52,18 +52,19 @@ fn box_of(handle: FerroHandle) -> Option<Ref<AutoCompleteBox>> {
     object_of(handle)?.cast::<AutoCompleteBox>()
 }
 
-/// Asks the .NET object of a box.
-fn ask(control: &FerroObject, what: i32, text: Option<&str>, numbers: &[i32], reply: &mut [u8]) -> i32 {
+/// Asks the .NET object of a box, with the text that is searched for and the one of an item.
+fn ask(control: &FerroObject, what: i32, search: Option<&str>, text: Option<&str>, numbers: &[i32], reply: &mut [u8]) -> i32 {
     let Some((data, calls)) = peer_data(control).zip(callbacks()) else { return 0 };
-    let (bytes, length) = text.map_or((std::ptr::null(), -1), |text| (text.as_ptr(), text.len() as i32));
+    let bytes = |text: Option<&str>| text.map_or((std::ptr::null(), -1), |text| (text.as_ptr(), text.len() as i32));
+    let ((search, search_length), (text, length)) = (bytes(search), bytes(text));
     // SAFETY: .NET gave the function and the data; what it is given lives through the call, and it writes no more than there is room for.
-    unsafe { (calls.search)(data, what, bytes, length, numbers.as_ptr(), numbers.len() as i32, reply.as_mut_ptr(), reply.len() as i32) }
+    unsafe { (calls.search)(data, what, search, search_length, text, length, numbers.as_ptr(), numbers.len() as i32, reply.as_mut_ptr(), reply.len() as i32) }
 }
 
-fn ask_text(control: &FerroObject, what: i32, text: Option<&str>, index: i32) -> String {
+fn ask_text(control: &FerroObject, what: i32, search: Option<&str>, text: Option<&str>, numbers: &[i32]) -> String {
     let mut reply = vec![0; 512];
     loop {
-        let length = usize::try_from(ask(control, what, text, &[index], &mut reply)).unwrap_or(0);
+        let length = usize::try_from(ask(control, what, search, text, numbers, &mut reply)).unwrap_or(0);
         if length <= reply.len() {
             return String::from_utf8_lossy(&reply[..length]).into_owned();
         }
@@ -78,7 +79,7 @@ fn index_of(item: Option<&BoxedValue>) -> i32 {
 /// Tells .NET the events of a box from when it has an object of .NET.
 pub(crate) fn connect(object: &Ref<FerroObject>, control: &AutoCompleteBox) {
     let weak = object.downgrade();
-    let tell = move |what: i32, text: Option<&str>| weak.upgrade().is_some_and(|control| ask(&control, what, text, &[], &mut []) != 0);
+    let tell = move |what: i32, text: Option<&str>| weak.upgrade().is_some_and(|control| ask(&control, what, text, None, &[], &mut []) != 0);
     let cancelling = tell.clone();
     let cancelling = move |what: i32| {
         let tell = cancelling.clone();
@@ -114,7 +115,7 @@ pub(crate) fn connect(object: &Ref<FerroObject>, control: &AutoCompleteBox) {
             if !control.downcast_ref::<AutoCompleteBox>().and_then(AutoCompleteBox::selection_adapter).is_some_and(|adapter| is_managed(&adapter, &control)) {
                 tell_view(&control, args.data());
             }
-            ask(&control, POPULATED, None, &[], &mut []);
+            ask(&control, POPULATED, None, None, &[], &mut []);
         })
         .detach();
     control.drop_down_opening(cancelling(OPENING)).detach();
@@ -151,25 +152,22 @@ pub extern "C" fn ferro_avalonia_search_function(control: FerroHandle, function:
         TEXT_FILTER => control.set_text_filter(has.then(|| {
             // It is given the text FerroUI has asked for already, as .NET asks for the one of `FormatValue`.
             AutoCompleteFilterPredicate::new(move |search, text: &Option<String>| {
-                let (search, text) = (search.unwrap_or_default(), text.as_deref().unwrap_or_default());
-                let both = [search, text].concat();
-                weak.upgrade().is_some_and(|control| ask(&control, TEXT_FILTER, Some(&both), &[search.len() as i32], &mut []) != 0)
+                weak.upgrade().is_some_and(|control| ask(&control, TEXT_FILTER, search, text.as_deref(), &[], &mut []) != 0)
             })
         })),
         ITEM_FILTER => control.set_item_filter(has.then(|| {
             AutoCompleteFilterPredicate::new(move |search, item: &Option<BoxedValue>| {
-                weak.upgrade().is_some_and(|control| ask(&control, ITEM_FILTER, search, &[index_of(item.as_ref())], &mut []) != 0)
+                weak.upgrade().is_some_and(|control| ask(&control, ITEM_FILTER, search, None, &[index_of(item.as_ref())], &mut []) != 0)
             })
         })),
         TEXT_SELECTOR => control.set_text_selector(has.then(|| {
             AutoCompleteSelector::new(move |search, text: &Option<String>| {
-                let (search, text) = (search.unwrap_or_default(), text.as_deref().unwrap_or_default());
-                weak.upgrade().map(|control| ask_text(&control, TEXT_SELECTOR, Some(&[search, text].concat()), search.len() as i32)).unwrap_or_default()
+                weak.upgrade().map(|control| ask_text(&control, TEXT_SELECTOR, search, text.as_deref(), &[])).unwrap_or_default()
             })
         })),
         ITEM_SELECTOR => control.set_item_selector(has.then(|| {
             AutoCompleteSelector::new(move |search, item: &BoxedValue| {
-                weak.upgrade().map(|control| ask_text(&control, ITEM_SELECTOR, search, index_of(Some(item)))).unwrap_or_default()
+                weak.upgrade().map(|control| ask_text(&control, ITEM_SELECTOR, search, None, &[index_of(Some(item))])).unwrap_or_default()
             })
         })),
         _ => control.set_async_populator(has.then(|| {
@@ -183,11 +181,11 @@ pub extern "C" fn ferro_avalonia_search_function(control: FerroHandle, function:
                         .register_local(move || {
                             ended.cancel();
                             if let Some(control) = weak.upgrade() {
-                                ask(&control, CANCEL, None, &[], &mut []);
+                                ask(&control, CANCEL, None, None, &[], &mut []);
                             }
                         })
                         .detach();
-                    ask(&control, POPULATE, search.as_deref(), &[], &mut []);
+                    ask(&control, ASYNC_POPULATOR, search.as_deref(), None, &[], &mut []);
                 } else {
                     finished.cancel();
                 }
@@ -235,7 +233,7 @@ pub extern "C" fn ferro_avalonia_search_select(control: FerroHandle, index: i32)
 
 fn tell_view(control: &FerroObject, view: &ItemsSource) {
     let indexes: Vec<i32> = view.to_vec().iter().map(place_of).collect();
-    ask(control, VIEW, None, &indexes, &mut []);
+    ask(control, VIEW, None, None, &indexes, &mut []);
 }
 
 /// The list of a template of .NET.
@@ -263,7 +261,7 @@ fn is_managed(adapter: &Rc<dyn ISelectionAdapter>, control: &FerroObject) -> boo
 
 impl ManagedAdapter {
     fn ask(&self, what: i32, numbers: &[i32]) -> i32 {
-        self.control.upgrade().map_or(-1, |control| ask(&control, what, None, numbers, &mut []))
+        self.control.upgrade().map_or(-1, |control| ask(&control, what, None, None, numbers, &mut []))
     }
 
     fn handled<F: ?Sized + 'static>(&self, list: fn(&Self) -> &HandlerList<F>, handler: Rc<F>) -> Rc<dyn IDisposable> {

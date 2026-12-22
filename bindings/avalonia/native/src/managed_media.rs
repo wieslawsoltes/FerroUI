@@ -11,11 +11,11 @@ use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
 use ferroui_base::media::{
     BaselinePixelAlignment, DrawingGroup, EdgeMode, FillRule, Geometry, GeometryGroup,
     GradientBrush, IBrush, IPen, MediaCollection, PathFigure, PathFigures, PathGeometry, PathSegments,
-    Points, PolyBezierSegment, PolyLineSegment, PolylineGeometry, RenderOptions, StreamGeometry, SweepDirection, TextHintingMode, TextOptions, TextRenderingMode, TransformGroup,
+    Points, PolyBezierSegment, PolyLineSegment, PolylineGeometry, RenderOptions, SharedBrush, SharedPen, StreamGeometry, SweepDirection, TextHintingMode, TextOptions, TextRenderingMode, TransformGroup,
 };
 use ferroui_base::platform::IGeometryContext;
 use ferroui_base::{BoxedValue, FerroObject, ObjectType, Point, PropertyValue, Rect, Ref, RoundedRect, Size, Upcast, Vector};
-use ferroui_capi_base::{enums, memory, FerroSlice};
+use ferroui_capi_base::{enums, memory, opaque, FerroSlice};
 use ferroui_capi::{
     shim, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
@@ -134,6 +134,7 @@ pub unsafe extern "C" fn ferro_avalonia_set_parts(
 /// Ends a drawing that a caller began.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_drawing_end(token: i64) -> FerroStatus {
+    crate::ring::settle();
     guarded(FERRO_INVALID_VALUE, || end_drawing(token))
 }
 
@@ -230,9 +231,9 @@ fn transition_of(line: &str) -> Option<Rc<dyn IPageTransition>> {
 ///
 /// # Safety
 /// `text` has `length` bytes.
-pub(crate) unsafe fn transition_from(text: *const u8, length: i64) -> Option<Rc<dyn IPageTransition>> {
+pub(crate) unsafe fn transition_from(text: *const std::ffi::c_char, length: i64) -> Option<Rc<dyn IPageTransition>> {
     // SAFETY: the caller's.
-    std::str::from_utf8(unsafe { slice(text, length) }).ok().and_then(transitions_of)
+    std::str::from_utf8(unsafe { slice(text.cast(), length) }).ok().and_then(transitions_of)
 }
 
 // ---- geometries ---------------------------------------------------------------------------------
@@ -395,7 +396,7 @@ pub unsafe extern "C" fn ferro_avalonia_parts(owner: FerroHandle, out: *mut Ferr
 
 /// A brush: an object of FerroUI, or else a color.
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default, PartialEq)]
 pub struct FerroPaint {
     pub object: FerroHandle,
     pub argb: u32,
@@ -404,7 +405,7 @@ pub struct FerroPaint {
 
 /// A pen: an object of FerroUI, or else a brush and a thickness.
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default, PartialEq)]
 pub struct FerroStroke {
     pub paint: FerroPaint,
     pub object: FerroHandle,
@@ -416,8 +417,11 @@ pub struct FerroStroke {
 pub(crate) unsafe fn brush_of(paint: *const FerroPaint) -> Option<Rc<dyn IBrush>> {
     // SAFETY: as the caller says.
     let paint = unsafe { paint.as_ref() }?;
-    if paint.object != 0 {
-        value_of::<Rc<dyn IBrush>>(paint.object)
+    if opaque::is_opaque(paint.object) {
+        // One that does not change (`ferro_avalonia_shared_paint`).
+        Some(Rc::new(opaque::clone_value::<SharedBrush>(paint.object).ok()?))
+    } else if paint.object != 0 {
+        object_of(paint.object)?.cast::<ferroui_base::media::Brush>().map(Into::into).or_else(|| value_of(paint.object))
     } else {
         (paint.is_set != 0).then(|| cached_solid_brush(paint.argb))
     }
@@ -428,7 +432,46 @@ pub(crate) unsafe fn brush_of(paint: *const FerroPaint) -> Option<Rc<dyn IBrush>
 pub(crate) unsafe fn pen_of(stroke: *const FerroStroke) -> Option<Rc<dyn IPen>> {
     // SAFETY: as the caller says.
     let stroke = unsafe { stroke.as_ref() }?;
-    if stroke.object != 0 { value_of::<Rc<dyn IPen>>(stroke.object) } else { solid_pen(stroke.paint.argb, stroke.thickness) }
+    if opaque::is_opaque(stroke.object) {
+        Some(Rc::new(opaque::clone_value::<SharedPen>(stroke.object).ok()?))
+    } else if stroke.object != 0 {
+        object_of(stroke.object)?.cast::<ferroui_base::media::Pen>().map(Into::into).or_else(|| value_of(stroke.object))
+    } else {
+        solid_pen(stroke.paint.argb, stroke.thickness)
+    }
+}
+
+/// The brush and the pen of the last record. Most calls of a drawing have the same again, and to find one by its color or its object takes longer than to
+/// draw a line with it. What they are found by stays what it is while records are drawn: a handle is given once, and what it names is followed.
+#[derive(Default)]
+pub(crate) struct Paints {
+    fill: (FerroPaint, Option<Rc<dyn IBrush>>),
+    stroke: (FerroStroke, Option<Rc<dyn IPen>>),
+}
+
+impl Paints {
+    pub(crate) fn brush(&mut self, fill: &FerroPaint) -> Option<&Rc<dyn IBrush>> {
+        if self.fill.0 != *fill {
+            // SAFETY: a paint of the caller's.
+            self.fill = (*fill, unsafe { brush_of(fill) });
+        }
+        self.fill.1.as_ref()
+    }
+
+    pub(crate) fn pen(&mut self, stroke: &FerroStroke) -> Option<&Rc<dyn IPen>> {
+        if self.stroke.0 != *stroke {
+            // SAFETY: a pen of the caller's.
+            self.stroke = (*stroke, unsafe { pen_of(stroke) });
+        }
+        self.stroke.1.as_ref()
+    }
+
+    /// Both, for a record that may have both.
+    pub(crate) fn of(&mut self, fill: &FerroPaint, stroke: &FerroStroke) -> (Option<&Rc<dyn IBrush>>, Option<&Rc<dyn IPen>>) {
+        self.brush(fill);
+        self.pen(stroke);
+        (self.fill.1.as_ref(), self.stroke.1.as_ref())
+    }
 }
 
 /// A rectangle (`x, y, width, height`) and the radii of its corners: the two above, then the two below, each from the left.

@@ -22,7 +22,7 @@ namespace Avalonia.Controls
         }
 
         /// <summary>The variant an element has, which is a question like that for a resource.</summary>
-        internal static ThemeVariant VariantOf(StyledElement element)
+        internal static ThemeVariant VariantOf(AvaloniaObject element)
             => ThemeVariant.Of(Answered(element.NativeAddress, 1UL << 62) is not 0 and var known ? (int)known - 1 : FerroImports.VariantOf((void*)element.NativeAddress)) ?? ThemeVariant.Default;
 
         /// <summary>The number of a key, by which FerroUI knows it until another key comes to its place: for the next call, that is, so it is the last argument
@@ -159,16 +159,17 @@ namespace Avalonia.Controls
         }
 
         /// <summary>A list of .NET whose changes are made in the one FerroUI has for an object.</summary>
-        internal static AvaloniaList<T> ListOf<T>(AvaloniaObject owner) where T : class
+        internal static AvaloniaList<T> ListOf<T>(AvaloniaObject owner) where T : class => Told(owner, new AvaloniaList<T> { ResetBehavior = ResetBehavior.Remove }, HandleOf);
+
+        internal static TList Told<TList>(AvaloniaObject owner, TList list, Func<object, ulong> handleOf) where TList : IList, INotifyCollectionChanged
         {
-            AvaloniaList<T> list = new() { ResetBehavior = ResetBehavior.Remove };
-            list.CollectionChanged += (_, e) => Change(owner, e, list.Count);
+            list.CollectionChanged += (_, e) => Change(owner, e, list.Count, handleOf);
             return list;
         }
 
         /// <summary>Makes a change of a list of .NET in the one FerroUI has, with how many it has now: a theme has styles of its own before those.</summary>
-        internal static void Change(AvaloniaObject owner, NotifyCollectionChangedEventArgs e, int count)
-            => FerroCalls.ListChange((void*)owner.NativeAddress, count, e.OldStartingIndex, e.OldItems?.Count ?? 0, e.NewStartingIndex, e.NewItems?.Cast<object>().Select(HandleOf).ToArray());
+        internal static void Change(AvaloniaObject owner, NotifyCollectionChangedEventArgs e, int count, Func<object, ulong>? handleOf = null)
+            => FerroCalls.ListChange((void*)owner.NativeAddress, count, e.OldStartingIndex, e.OldItems?.Count ?? 0, e.NewStartingIndex, e.NewItems?.Cast<object>().Select(handleOf ?? HandleOf).ToArray());
 
         /// <summary>A dictionary with something for each variant, whose changes are made in FerroUI: with nothing for a variant that has none any more.</summary>
         internal static AvaloniaDictionary<ThemeVariant, T> ByVariant<T>(AvaloniaObject owner) where T : class, IResourceProvider
@@ -280,8 +281,8 @@ namespace Avalonia.Controls
 
         /// <summary>What the dictionary has itself, as it is now.</summary>
         private Dictionary<object, object?> _inner => Keys.ToDictionary(static key => key, key => this[key]);
-        bool ICollection<KeyValuePair<object, object?>>.Contains(KeyValuePair<object, object?> item) => TryGetValue(item.Key, out var value) && Equals(value, item.Value);
-        bool ICollection<KeyValuePair<object, object?>>.Remove(KeyValuePair<object, object?> item) => ((ICollection<KeyValuePair<object, object?>>)this).Contains(item) && Remove(item.Key);
+        bool ICollection<KeyValuePair<object, object>>.Contains(KeyValuePair<object, object> item) => TryGetValue(item.Key, out var value) && Equals(value, item.Value);
+        bool ICollection<KeyValuePair<object, object>>.Remove(KeyValuePair<object, object> item) => ((ICollection<KeyValuePair<object, object>>)this).Contains(item) && Remove(item.Key);
     }
 }
 

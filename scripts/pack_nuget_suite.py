@@ -760,7 +760,8 @@ def main() -> None:
                         av_version,
                         desc,
                         {"net11.0": deps},
-                        bait_switch_files(AVALONIA_ROOT, asm, args.config),
+                        # The font files are resources of this assembly, and their license goes with them.
+                        bait_switch_files(AVALONIA_ROOT, asm, args.config) + ([(str(REPO_ROOT / "src" / "FerroUI.Fonts.Inter" / "NOTICE.md"), "NOTICE-Inter.md")] if asm == "Avalonia.Fonts.Inter" else []),
                         "avalonia",
                     )
 

@@ -107,6 +107,7 @@ internal static partial class Program
         Run("60. Key Bindings Before the Key, Handlers That Go, and a Captured Pointer", TestKeyBindingsAndCaptures);
         Run("61. Pointers and the Focus Are FerroUI's", TestPointersAndFocus);
         Run("62. The Devices of the Input", TestInputDevices);
+        Run("63. The Clients of Text Controls for the Input Method", TestTextInputClients);
         Run("70. What FerroUI Gave an Element Is Found Beside All Other Values", TestWhatFerroGaveIsFound);
         Run("71. What Properties of an Application Affect", TestWhatPropertiesAffect);
         Run("72. Automation Peers of an Application, and Trees That Change While They Are Read", TestPeersAndWalks);
@@ -123,6 +124,10 @@ internal static partial class Program
         Run("83. A Measure That Holds Is None", TestAMeasureThatHolds);
         Run("84. Text That Is Shaped Has Its Glyphs", TestShapedText);
         Run("85. A Line Is Cut as the Application Says", TestShortenedLines);
+        Run("86. What a Drawing Names Waits with It", TestDrawingsWait);
+        Run("87. What an Operation of an Application Draws", TestOperations);
+        Run("88. Members With Values That an Application Overrides", TestMembersWithValues);
+        Run("89. Handles of Native Controls That an Application Makes", TestHandlesOfNativeControls);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

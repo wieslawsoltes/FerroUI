@@ -21,6 +21,7 @@ import FerroLean.Bindings.Avalonia.Givers
 import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.LifetimeRules
 import FerroLean.Bindings.Avalonia.Lifetimes
+import FerroLean.Bindings.Avalonia.ListsFollowed
 import FerroLean.Bindings.Avalonia.LoadsAndWeights
 import FerroLean.Bindings.Avalonia.ObjectPlaceInvariant
 import FerroLean.Bindings.Avalonia.ObjectPlaceLaws

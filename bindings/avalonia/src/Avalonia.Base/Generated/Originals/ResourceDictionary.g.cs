@@ -11,7 +11,7 @@ using Avalonia.Styling;
 
 namespace Avalonia.Controls
 {
-    public partial class ResourceDictionary
+    public partial class ResourceDictionary : IThemeVariantProvider
     {
         public ResourceDictionary()
         {
@@ -22,6 +22,8 @@ namespace Avalonia.Controls
         }
 
         public ICollection<object?> Values => (ICollection<object?>? )_inner?.Values ?? Array.Empty<object?>();
+
+        ThemeVariant? IThemeVariantProvider.Key { get; set; }
 
         bool ICollection<KeyValuePair<object, object?>>.IsReadOnly => false;
 

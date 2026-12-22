@@ -10,10 +10,10 @@ use ferroui_base::reactive::Subscription;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::Visual;
 use ferroui_base::input::DragDrop;
-use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, CommandBar, ContextMenu, Control, DrawerPage, Expander, MultiPage, NotificationCard, Spinner, SplitButton, SplitView, TextBox, ToolTip, TopLevel, TransitioningContentControl, TreeViewItem, WindowBase, SizeChangedEventArgs};
+use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, CommandBar, Control, DrawerPage, Expander, MenuBase, MultiPage, NativeControlHost, NotificationCard, NumericUpDown, Page, SelectingMultiPage, Spinner, SplitButton, SplitView, TextBox, ToolTip, TopLevel, TransitioningContentControl, TreeViewItem, WindowBase, SizeChangedEventArgs};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, TextPresenter};
-use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton};
+use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton, Track};
 #[cfg(feature = "color-picker")]
 use ferroui_controls_color_picker::ColorView;
 #[cfg(feature = "color-picker")]
@@ -28,6 +28,8 @@ use std::ffi::c_void;
 pub struct InputEvent {
     /// Which event (`FerroInput`); from 64 on, 64 and the number of an event without arguments of its own.
     pub kind: i32,
+    /// The event itself in .NET, null where .NET did not ask for it yet.
+    pub routed_event: *mut c_void,
     /// The same for all calls of one event; negative where .NET raised it.
     pub sequence: i64,
     /// The strategy of this part of the route.
@@ -46,6 +48,8 @@ pub struct InputEvent {
     pub timestamp: u64,
     /// The number of the pointer.
     pub pointer: i32,
+    /// The weak handle of the .NET object of the pointer, null where there is none yet.
+    pub pointer_object: *mut c_void,
     /// Mouse, touch or pen.
     pub pointer_type: i32,
     /// The button a release began with.
@@ -104,6 +108,8 @@ pub struct InputEvent {
     pub new_focus: *mut c_void,
     /// The content before and the one that came: two `ValueForm`, which live until the next event of the kind.
     pub contents: *mut c_void,
+    /// The client of a text control for the input method: an object of .NET, or with the serial 0 the handle of one of FerroUI. Both sides write it.
+    pub client: crate::managed_object::Form,
     /// Whether a handler of .NET threw, which ends the route for .NET.
     pub threw: i32,
     /// 0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key.
@@ -559,21 +565,37 @@ pub const MEMBER_POPUP_CLOSED: i32 = 27;
 pub const MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE: i32 = 28;
 pub const MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE: i32 = 29;
 pub const MEMBER_ITEMS_PRESENTER_APPLY_TEMPLATE: i32 = 30;
-pub const MEMBER_CONTEXT_MENU_CLOSE: i32 = 31;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_INIT: i32 = 32;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_DEINIT: i32 = 33;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST: i32 = 34;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_RENDER: i32 = 35;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING: i32 = 36;
-pub const MEMBER_COLOR_VIEW_ON_COERCE_COLOR: i32 = 37;
-pub const MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR: i32 = 38;
-pub const MEMBER_COLOR_VIEW_COLOR_CHANGED: i32 = 39;
-pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 40;
-pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 41;
-pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 42;
-pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 43;
-pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 44;
-pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 45;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_INIT: i32 = 31;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_DEINIT: i32 = 32;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST: i32 = 33;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_RENDER: i32 = 34;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING: i32 = 35;
+pub const MEMBER_COLOR_VIEW_ON_COERCE_COLOR: i32 = 36;
+pub const MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR: i32 = 37;
+pub const MEMBER_COLOR_VIEW_COLOR_CHANGED: i32 = 38;
+pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 39;
+pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 40;
+pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 41;
+pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 42;
+pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 43;
+pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 44;
+pub const MEMBER_MENU_BASE_OPEN: i32 = 45;
+pub const MEMBER_MENU_BASE_CLOSE: i32 = 46;
+pub const MEMBER_PAGE_UPDATE_ACTIVE_PAGE: i32 = 47;
+pub const MEMBER_PAGE_UPDATE_CONTENT_SAFE_AREA_PADDING: i32 = 48;
+pub const MEMBER_PAGE_ON_SYSTEM_BACK_BUTTON_PRESSED: i32 = 49;
+pub const MEMBER_MULTI_PAGE_UPDATE_ACTIVE_PAGE_WITH: i32 = 50;
+pub const MEMBER_TRACK_VALUE_FROM_POINT: i32 = 51;
+pub const MEMBER_TRACK_VALUE_FROM_DISTANCE: i32 = 52;
+pub const MEMBER_EXPANDER_ON_COERCE_IS_EXPANDED: i32 = 53;
+pub const MEMBER_SPLIT_VIEW_ON_COERCE_IS_PANE_OPEN: i32 = 54;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_INCREMENT: i32 = 55;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MAXIMUM: i32 = 56;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MINIMUM: i32 = 57;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_VALUE: i32 = 58;
+pub const MEMBER_SELECTING_MULTI_PAGE_APPLY_SELECTED_INDEX: i32 = 59;
+pub const MEMBER_NATIVE_CONTROL_HOST_CREATE_NATIVE_CONTROL_CORE: i32 = 60;
+pub const MEMBER_NATIVE_CONTROL_HOST_DESTROY_NATIVE_CONTROL_CORE: i32 = 61;
 
 fn button_on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -686,6 +708,95 @@ fn color_view_on_coerce_hsv_color_slot(this: &ColorView, value: ferroui_base::me
     }
 }
 
+fn menu_base_open_slot(this: &MenuBase) {
+    if !overridden_member(this.upcast(), MEMBER_MENU_BASE_OPEN) {
+        (original_table(this).open)(this);
+    }
+}
+
+fn menu_base_close_slot(this: &MenuBase) {
+    if !overridden_member(this.upcast(), MEMBER_MENU_BASE_CLOSE) {
+        (original_table(this).close)(this);
+    }
+}
+
+fn page_update_active_page_slot(this: &Page) {
+    if !overridden_member(this.upcast(), MEMBER_PAGE_UPDATE_ACTIVE_PAGE) {
+        (original_table(this).update_active_page)(this);
+    }
+}
+
+fn page_update_content_safe_area_padding_slot(this: &Page) {
+    if !overridden_member(this.upcast(), MEMBER_PAGE_UPDATE_CONTENT_SAFE_AREA_PADDING) {
+        (original_table(this).update_content_safe_area_padding)(this);
+    }
+}
+
+fn page_on_system_back_button_pressed_slot(this: &Page) -> bool {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_PAGE_ON_SYSTEM_BACK_BUTTON_PRESSED, ())
+        .unwrap_or_else(|| (original_table(this).on_system_back_button_pressed)(this))
+}
+
+fn multi_page_update_active_page_with_slot(this: &MultiPage, navigation_type: ferroui_controls::NavigationType) {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_MULTI_PAGE_UPDATE_ACTIVE_PAGE_WITH, (navigation_type,))
+        .unwrap_or_else(|| (original_table(this).update_active_page_with)(this, navigation_type))
+}
+
+fn track_value_from_point_slot(this: &Track, point: ferroui_base::Point) -> f64 {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_TRACK_VALUE_FROM_POINT, (point,))
+        .unwrap_or_else(|| (original_table(this).value_from_point)(this, point))
+}
+
+fn track_value_from_distance_slot(this: &Track, horizontal: f64, vertical: f64) -> f64 {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_TRACK_VALUE_FROM_DISTANCE, (horizontal, vertical,))
+        .unwrap_or_else(|| (original_table(this).value_from_distance)(this, horizontal, vertical))
+}
+
+fn expander_on_coerce_is_expanded_slot(this: &Expander, value: bool) -> bool {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_EXPANDER_ON_COERCE_IS_EXPANDED, (value,))
+        .unwrap_or_else(|| (original_table(this).on_coerce_is_expanded)(this, value))
+}
+
+fn split_view_on_coerce_is_pane_open_slot(this: &SplitView, value: bool) -> bool {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_SPLIT_VIEW_ON_COERCE_IS_PANE_OPEN, (value,))
+        .unwrap_or_else(|| (original_table(this).on_coerce_is_pane_open)(this, value))
+}
+
+fn numeric_up_down_on_coerce_increment_slot(this: &NumericUpDown, base_value: ferroui_base::utilities::Decimal) -> ferroui_base::utilities::Decimal {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NUMERIC_UP_DOWN_ON_COERCE_INCREMENT, (base_value,))
+        .unwrap_or_else(|| (original_table(this).on_coerce_increment)(this, base_value))
+}
+
+fn numeric_up_down_on_coerce_maximum_slot(this: &NumericUpDown, base_value: ferroui_base::utilities::Decimal) -> ferroui_base::utilities::Decimal {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MAXIMUM, (base_value,))
+        .unwrap_or_else(|| (original_table(this).on_coerce_maximum)(this, base_value))
+}
+
+fn numeric_up_down_on_coerce_minimum_slot(this: &NumericUpDown, base_value: ferroui_base::utilities::Decimal) -> ferroui_base::utilities::Decimal {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MINIMUM, (base_value,))
+        .unwrap_or_else(|| (original_table(this).on_coerce_minimum)(this, base_value))
+}
+
+fn numeric_up_down_on_coerce_value_slot(this: &NumericUpDown, base_value: Option<ferroui_base::utilities::Decimal>) -> Option<ferroui_base::utilities::Decimal> {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NUMERIC_UP_DOWN_ON_COERCE_VALUE, (base_value,))
+        .unwrap_or_else(|| (original_table(this).on_coerce_value)(this, base_value))
+}
+
+fn selecting_multi_page_apply_selected_index_slot(this: &SelectingMultiPage, index: i32) {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_SELECTING_MULTI_PAGE_APPLY_SELECTED_INDEX, (index,))
+        .unwrap_or_else(|| (original_table(this).apply_selected_index)(this, index))
+}
+
+fn native_control_host_create_native_control_core_slot(this: &NativeControlHost, parent: std::rc::Rc<dyn ferroui_base::platform::IPlatformHandle>) -> std::rc::Rc<dyn ferroui_base::platform::IPlatformHandle> {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NATIVE_CONTROL_HOST_CREATE_NATIVE_CONTROL_CORE, (parent.clone(),))
+        .unwrap_or_else(|| (original_table(this).create_native_control_core)(this, parent))
+}
+
+fn native_control_host_destroy_native_control_core_slot(this: &NativeControlHost, control: std::rc::Rc<dyn ferroui_base::platform::IPlatformHandle>) {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NATIVE_CONTROL_HOST_DESTROY_NATIVE_CONTROL_CORE, (control.clone(),))
+        .unwrap_or_else(|| (original_table(this).destroy_native_control_core)(this, control))
+}
+
 /// Replaces the members of a table a class of .NET overrides.
 ///
 /// # Safety
@@ -729,6 +840,59 @@ pub(crate) unsafe fn patch_members(table: *mut u8, object: &FerroObject) {
         table.on_coerce_color = color_view_on_coerce_color_slot;
         table.on_coerce_hsv_color = color_view_on_coerce_hsv_color_slot;
     };
+    if object.is::<MenuBase>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <MenuBase as ObjectType>::VTable) };
+        table.open = menu_base_open_slot;
+        table.close = menu_base_close_slot;
+    }
+    if object.is::<Page>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <Page as ObjectType>::VTable) };
+        table.update_active_page = page_update_active_page_slot;
+        table.update_content_safe_area_padding = page_update_content_safe_area_padding_slot;
+        table.on_system_back_button_pressed = page_on_system_back_button_pressed_slot;
+    }
+    if object.is::<MultiPage>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <MultiPage as ObjectType>::VTable) };
+        table.update_active_page_with = multi_page_update_active_page_with_slot;
+    }
+    if object.is::<Track>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <Track as ObjectType>::VTable) };
+        table.value_from_point = track_value_from_point_slot;
+        table.value_from_distance = track_value_from_distance_slot;
+    }
+    if object.is::<Expander>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <Expander as ObjectType>::VTable) };
+        table.on_coerce_is_expanded = expander_on_coerce_is_expanded_slot;
+    }
+    if object.is::<SplitView>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <SplitView as ObjectType>::VTable) };
+        table.on_coerce_is_pane_open = split_view_on_coerce_is_pane_open_slot;
+    }
+    if object.is::<NumericUpDown>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <NumericUpDown as ObjectType>::VTable) };
+        table.on_coerce_increment = numeric_up_down_on_coerce_increment_slot;
+        table.on_coerce_maximum = numeric_up_down_on_coerce_maximum_slot;
+        table.on_coerce_minimum = numeric_up_down_on_coerce_minimum_slot;
+        table.on_coerce_value = numeric_up_down_on_coerce_value_slot;
+    }
+    if object.is::<SelectingMultiPage>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <SelectingMultiPage as ObjectType>::VTable) };
+        table.apply_selected_index = selecting_multi_page_apply_selected_index_slot;
+    }
+    if object.is::<NativeControlHost>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <NativeControlHost as ObjectType>::VTable) };
+        table.create_native_control_core = native_control_host_create_native_control_core_slot;
+        table.destroy_native_control_core = native_control_host_destroy_native_control_core_slot;
+    }
 }
 
 fn input_element_is_enabled_core_slot(this: &InputElement) -> bool {
@@ -779,11 +943,14 @@ pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {
         MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE => object.downcast_ref::<ContentPresenter>().map(|this| this.apply_template()).is_some(),
         MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE => object.downcast_ref::<TemplatedControl>().map(|this| this.apply_template()).is_some(),
         MEMBER_ITEMS_PRESENTER_APPLY_TEMPLATE => object.downcast_ref::<ItemsPresenter>().map(|this| this.apply_template()).is_some(),
-        MEMBER_CONTEXT_MENU_CLOSE => object.downcast_ref::<ContextMenu>().map(|this| this.close()).is_some(),
         #[cfg(feature = "opengl")]
         MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING => object.downcast_ref::<OpenGlControlBase>().map(|this| this.request_next_frame_rendering()).is_some(),
         #[cfg(feature = "color-picker")]
         MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED => object.downcast_ref::<ColorSpectrum>().map(|this| this.raise_color_changed()).is_some(),
+        MEMBER_MENU_BASE_OPEN => object.downcast_ref::<MenuBase>().map(|this| (original(this).open)(this)).is_some(),
+        MEMBER_MENU_BASE_CLOSE => object.downcast_ref::<MenuBase>().map(|this| (original(this).close)(this)).is_some(),
+        MEMBER_PAGE_UPDATE_ACTIVE_PAGE => object.downcast_ref::<Page>().map(|this| (original(this).update_active_page)(this)).is_some(),
+        MEMBER_PAGE_UPDATE_CONTENT_SAFE_AREA_PADDING => object.downcast_ref::<Page>().map(|this| (original(this).update_content_safe_area_padding)(this)).is_some(),
         _ => false,
     }
 }
@@ -791,7 +958,7 @@ pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {
 /// Runs a member that changes a value in its place, as [`call_member`].
 ///
 /// # Safety
-/// `_value` is a value of the type the member takes.
+/// `_value` is a value of the type the member takes, or the room of four numbers what it takes and answers lies in.
 pub(crate) unsafe fn call_member_with(_object: &FerroObject, member: i32, _value: *mut c_void) -> bool {
     match member {
         #[cfg(feature = "color-picker")]
@@ -805,6 +972,58 @@ pub(crate) unsafe fn call_member_with(_object: &FerroObject, member: i32, _value
             let place = _value.cast::<ferroui_base::media::HsvColor>();
             // SAFETY: the caller's.
             unsafe { place.write((original(this).on_coerce_hsv_color)(this, place.read())) }
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_PAGE_ON_SYSTEM_BACK_BUTTON_PRESSED => _object.downcast_ref::<Page>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(): ()| (original(this).on_system_back_button_pressed)(this))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_MULTI_PAGE_UPDATE_ACTIVE_PAGE_WITH => _object.downcast_ref::<MultiPage>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(navigation_type,): (ferroui_controls::NavigationType,)| (original(this).update_active_page_with)(this, navigation_type))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_TRACK_VALUE_FROM_POINT => _object.downcast_ref::<Track>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(point,): (ferroui_base::Point,)| (original(this).value_from_point)(this, point))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_TRACK_VALUE_FROM_DISTANCE => _object.downcast_ref::<Track>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(horizontal, vertical,): (f64, f64,)| (original(this).value_from_distance)(this, horizontal, vertical))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_EXPANDER_ON_COERCE_IS_EXPANDED => _object.downcast_ref::<Expander>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(value,): (bool,)| (original(this).on_coerce_is_expanded)(this, value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_SPLIT_VIEW_ON_COERCE_IS_PANE_OPEN => _object.downcast_ref::<SplitView>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(value,): (bool,)| (original(this).on_coerce_is_pane_open)(this, value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NUMERIC_UP_DOWN_ON_COERCE_INCREMENT => _object.downcast_ref::<NumericUpDown>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(base_value,): (ferroui_base::utilities::Decimal,)| (original(this).on_coerce_increment)(this, base_value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MAXIMUM => _object.downcast_ref::<NumericUpDown>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(base_value,): (ferroui_base::utilities::Decimal,)| (original(this).on_coerce_maximum)(this, base_value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MINIMUM => _object.downcast_ref::<NumericUpDown>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(base_value,): (ferroui_base::utilities::Decimal,)| (original(this).on_coerce_minimum)(this, base_value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NUMERIC_UP_DOWN_ON_COERCE_VALUE => _object.downcast_ref::<NumericUpDown>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(base_value,): (Option<ferroui_base::utilities::Decimal>,)| (original(this).on_coerce_value)(this, base_value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_SELECTING_MULTI_PAGE_APPLY_SELECTED_INDEX => _object.downcast_ref::<SelectingMultiPage>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(index,): (i32,)| (original(this).apply_selected_index)(this, index))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NATIVE_CONTROL_HOST_CREATE_NATIVE_CONTROL_CORE => _object.downcast_ref::<NativeControlHost>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(parent,): (std::rc::Rc<dyn ferroui_base::platform::IPlatformHandle>,)| (original(this).create_native_control_core)(this, parent))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NATIVE_CONTROL_HOST_DESTROY_NATIVE_CONTROL_CORE => _object.downcast_ref::<NativeControlHost>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(control,): (std::rc::Rc<dyn ferroui_base::platform::IPlatformHandle>,)| (original(this).destroy_native_control_core)(this, control))
         }).is_some(),
         _ => false,
     }

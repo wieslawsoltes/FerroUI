@@ -4,19 +4,24 @@ namespace FerroUI.Avalonia.Interop;
 
 /// <summary>FerroUI writes and reads numbers and dates as .NET does. It gets the conventions themselves: those of a region may have
 /// another language, and a user changes them.</summary>
-public static partial class FerroCulture
+public static unsafe partial class FerroCulture
 {
     [ThreadStatic] private static CultureInfo? t_formatting, t_language;
 
-    /// <summary>Sends the culture of this thread if it is another one than before. Controls take it when they are first used, so it
-    /// goes before all else; and after each job, which may have changed it.</summary>
+    /// <summary>Tells FerroUI the culture of this thread if it is another one than before: before all else, and after each job, which may have changed
+    /// it. FerroUI asks for the conventions when it first writes or reads something with them.</summary>
     public static void Send()
     {
         var (formatting, language) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
         if (ReferenceEquals(formatting, t_formatting) && ReferenceEquals(language, t_language)) return;
         (t_formatting, t_language) = (formatting, language);
-        object[] dates = formatting.DateTimeFormat is { Calendar: GregorianCalendar } known ? [1, .. ValuesOf(known)] : [0];
-        FerroImports.SetCulture(Text([formatting.Name, language.Name, .. ValuesOf(formatting.NumberFormat), .. dates]));
+        FerroImports.SetCulture(formatting.Name + "\u001f" + language.Name, &OnAsked);
+    }
+
+    private static void Give()
+    {
+        object[] dates = t_formatting!.DateTimeFormat is { Calendar: GregorianCalendar } known ? [1, .. ValuesOf(known)] : [0];
+        FerroImports.SetConventions(Text([.. ValuesOf(t_formatting.NumberFormat), .. dates]));
     }
 
     /// <summary>Gives a property of an object the conventions for numbers.</summary>

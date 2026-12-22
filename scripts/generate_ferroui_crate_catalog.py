@@ -158,6 +158,25 @@ def to_pascal(crate_name: str) -> str:
     return "".join(out)
 
 
+# The groups an application asks for by name: the crates of a category, or those whose names begin with a text or have one in them.
+GROUPS = {
+    "DockCrates": ("begins", "ferrodock", "ferroui-dock"),
+    "EditorCrates": ("category", "editor"),
+    "TreeDataGridCrates": ("has", "treedatagrid"),
+    "ChartCrates": ("has", "chart"),
+    "ThemeCrates": ("begins", "ferroui-themes"),
+    "RenderingCrates": ("category", "rendering-backend"),
+    "PlatformCrates": ("category", "windowing-backend"),
+    "ReactiveCrates": ("has", "reactive", "dynamic"),
+    "DiagnosticsCrates": ("category", "tooling-and-diagnostics"),
+}
+
+
+def is_in(crate: dict, how: str, texts: tuple) -> bool:
+    """Whether a crate is in a group of `GROUPS`."""
+    return any(crate["category"] == text if how == "category" else crate["name"].startswith(text) if how == "begins" else text in crate["name"] for text in texts)
+
+
 def build_catalog() -> dict:
     crates = []
     search_roots = [ROOT / "src", ROOT / "external" / "XamlX"]
@@ -218,6 +237,7 @@ def build_catalog() -> dict:
         "total_public_functions": total_fns,
         "categories": dict(sorted(by_category.items())),
         "packages": dict(sorted(by_package.items())),
+        "groups": {group: [crate["name"] for crate in crates if is_in(crate, how, texts)] for group, (how, *texts) in GROUPS.items()},
         "crates": crates,
     }
     digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()[:16]

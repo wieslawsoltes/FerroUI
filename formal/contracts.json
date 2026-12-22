@@ -61342,6 +61342,12 @@
       "law": "FerroLean.Bindings.Avalonia.PathTexts.texts_come_as_they_were_given"
     },
     {
+      "id": "avalonia.animations.list_follows_in_one_pass",
+      "file": "bindings/avalonia/native/src/managed_animations.rs",
+      "pattern": "let found = known\\.snapshot\\(\\)\\.iter\\(\\)\\.skip\\(at\\)\\.position\\(\\|one\\| is\\(one, item\\)\\);\\s*match found \\{\\s*Some\\(0\\) => \\{\\}\\s*Some\\(further\\) => known\\.move_item\\(at \\+ further, at\\),",
+      "law": "FerroLean.Bindings.Avalonia.ListsFollowed.one_that_stays_is_the_same"
+    },
+    {
       "id": "avalonia.classes.sent_as_numbers",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/CollectionsAndDataRuntime.cs",
       "pattern": "FerroCalls\\.ClassesSet\\(\\(void\\*\\)owner\\.NativeAddress, names\\);",
@@ -64213,6 +64219,18 @@
       "file": "src/Skia/FerroUI.Skia/glyph_ink.rs",
       "law": "FerroLean.Src.Skia.FerroUISkia.HeldDrawing.scaled_ink_encloses_the_scaled_outline",
       "pattern": "let\\ scale\\ =\\ font\\.size\\(\\)\\ /\\ MEASURED_SIZE;"
+    },
+    {
+      "id": "src.ferro_ui_base.item_scopes_ended_clips",
+      "file": "src/FerroUI.Base/rendering/composition/item_scopes.rs",
+      "law": "FerroLean.Src.FerroUIBase.ItemScopes.the_walk_finds_the_nearest_clip_above",
+      "pattern": "if\\ index\\ \\<\\=\\ scope\\ as\\ usize\\ \\+\\ clips\\.below\\(\\)\\ as\\ usize\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_base.server_draw_items_placed",
+      "file": "src/FerroUI.Base/rendering/composition/server/server_draw_items.rs",
+      "law": "FerroLean.Src.FerroUIBase.ItemScopes.the_scopes_of_a_list_are_those_of_its_tree",
+      "pattern": "place_scopes\\(\\&items\\,\\ range\\.start\\,\\ range\\.end\\,\\ \\|index\\,\\ item\\,\\ scope\\|\\ \\{"
     }
   ]
 }

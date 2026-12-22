@@ -99,10 +99,11 @@ namespace Avalonia.Media.TextFormatting
         private readonly record struct Place(double Number, Point At);
 
         /// <summary>Draws a text, and then the runs of an application in it at the places FerroUI has for them.</summary>
-        internal static void Draw(DrawingContext context, ulong text, Point origin, List<DrawableTextRun>? drawn = null)
+        internal static void Draw(DrawingContext context, FerroOwned text, Point origin, List<DrawableTextRun>? drawn = null)
         {
-            FerroSharedRing.FlushIfPending();
-            foreach (var place in FerroImports.TextDraw<Place>(((FerroDrawingContext)context).Drawing, text, origin.X, origin.Y)) drawn![(int)place.Number].Draw(context, place.At);
+            var to = (FerroDrawingContext)context;
+            if (drawn is not { Count: > 0 }) to.DrawLines(text, origin);
+            else foreach (var place in FerroImports.TextDraw<Place>(to.Drawing, text.Handle, origin.X, origin.Y)) drawn[(int)place.Number].Draw(context, place.At);
         }
     }
 
@@ -155,7 +156,7 @@ namespace Avalonia.Media.TextFormatting
             });
         }
 
-        public override void Draw(DrawingContext drawingContext, Point lineOrigin) => TextDescription.Draw(drawingContext, FerroHandle, lineOrigin, _objects.Drawn);
+        public override void Draw(DrawingContext drawingContext, Point lineOrigin) => TextDescription.Draw(drawingContext, _ferro, lineOrigin, _objects.Drawn);
 
         public override IReadOnlyList<TextBounds> GetTextBounds(int firstTextSourceCharacterIndex, int textLength)
         {
@@ -223,7 +224,7 @@ namespace Avalonia.Media.TextFormatting
         }
 
         public override TextRunProperties Properties { get; }
-        public override void Draw(DrawingContext drawingContext, Point origin) => TextDescription.Draw(drawingContext, FerroHandle, origin);
+        public override void Draw(DrawingContext drawingContext, Point origin) => TextDescription.Draw(drawingContext, _ferro, origin);
     }
 
     public partial class TextLeadingPrefixCharacterEllipsis
@@ -251,7 +252,7 @@ namespace Avalonia.Media.TextFormatting
             (_ferro, _objects) = (new(description.Send(text, _paragraphProperties, 1)), description.Objects);
         }
 
-        public void Draw(DrawingContext context, Point origin) => TextDescription.Draw(context, FerroHandle, origin, _objects.Drawn);
+        public void Draw(DrawingContext context, Point origin) => TextDescription.Draw(context, _ferro, origin, _objects.Drawn);
         public void Dispose() { }
     }
 }
