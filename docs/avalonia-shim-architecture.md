@@ -420,6 +420,34 @@ If the same write makes a second change that has to be told, the one that waits 
 
 **The calls themselves.** A function that reads, calls nobody and waits for nobody is a *leaf*: .NET calls it without telling its collector. One in the library of the binding says so in its first line (`let _leaf = leaf();`), which the generator reads and the tests hold it to: the functions of .NET cannot be reached while a leaf runs. The leaves of the C ABI are in `leaves` of `bridge.json`. A call that may run code of .NET is `Enter`, the call, `Leave` and then the check of its status, without `try`: nothing is thrown through FerroUI, so there is nothing to unwind. What FerroUI calls of an object is a virtual member of `AvaloniaObject`; the function it calls takes the object from its weak handle and does not look for an interface.
 
+### 3.9 What Is Refused and What Is Thrown
+
+.NET calls FerroUI, FerroUI calls handlers, overrides, converters and templates of .NET, and those call FerroUI again. Neither side can end the frames of the other: an exception does not pass frames of Rust, and a library that ends the process at a panic (`panic = "abort"`) has no unwinding at all. So whatever an application can cause is a result, kept until the call returns.
+
+**FerroUI refuses.** `refuse!(State, return, "...")` (`src/FerroUI.Base/refusal.rs`) stands where the engine cannot do what an application asks: a second parent, a style without a selector, a value out of range. For an application in Rust it is `panic!`. With the feature `language-binding` it keeps the text with the next number of one counter, and the function goes on with the value the line names: nothing has changed yet, or what has changed is what the object keeps. A check that refuses in a function of its own does not end its caller, which asks with `unless_refused!(check, return)`. An exported function reads the counter before and after its work; where the two differ it returns the first refusal of its own as `FERRO_INVALID_STATE`, `FERRO_INVALID_ARGUMENT` or `FERRO_NOT_SUPPORTED`, and .NET throws an `InvalidOperationException`, an `ArgumentException` or a `NotSupportedException` with the text.
+
+**Code of .NET throws.** Each function FerroUI calls catches what its body throws (`FerroElementBridge.Failed`), keeps it with the number of the calls into FerroUI around it, and answers with the value of a failure. FerroUI finishes its work. The innermost call into FerroUI that was around the code throws the exception again when it returns, with its own stack trace, so a handler that catches what its own call threw catches it.
+
+**Nobody called.** What a job, a timer, a frame or an event of the platform throws or refuses goes to `Dispatcher.UnhandledException`, as with the original. If no handler takes it, it leaves `Dispatcher.MainLoop` or `RunJobs`.
+
+What an application sees of an exception in the middle of the work of FerroUI:
+
+| Thrown in | Of FerroUI | Of the original |
+|---|---|---|
+| A handler of a changed property | The value stays, the other handlers of .NET for this change are not called, those of FerroUI are. Who wrote the value gets the exception | The value stays, the handlers after the one that threw are not called. Who wrote the value gets the exception |
+| A handler of a routed event | No other handler or member of .NET is called for this event. The controls of FerroUI on the rest of the route get it. Who raised the event gets the exception | The route ends at the handler. Who raised the event gets the exception |
+| `MeasureOverride`, `ArrangeOverride` | The element has the desired size 0, or the size it was offered. The pass goes on with the other elements and ends, and a later exception of the same pass is dropped. `UpdateLayout` throws, or the frame reports it | The element counts as measured and keeps its last desired size. The pass ends there, the elements that were left wait for the next one. `UpdateLayout` throws, or the frame reports it |
+| A handler, a converter or a template while styles are applied | The styles are all applied, the part that threw has no content or the value of a failed binding | The styles after it are not applied |
+| A change of a list | The list has the change, the controls that follow it have it too. Who changed the list gets the exception | The list has the change, those after the handler that threw do not hear of it. Who changed the list gets the exception |
+| `Render` | The records written until then are drawn, and the frame is shown | The drawing of the element ends, the exception leaves the frame |
+| A job | The next job runs. `UnhandledException` gets it | The same |
+
+So a tree is never left half laid out or half styled by an exception, which is where FerroUI does more than the original; and more than one element can fail in a pass of which only the first exception is thrown.
+
+**What is left as a panic** is a fault of FerroUI: a broken rule between its own parts. In a build that unwinds it arrives as an exception with the text of the panic; in one that aborts it writes its message and place to standard error and ends the process, and the crash report has the stack.
+
+That a refusal is heard once, by the innermost call it happened in, and that a pending exception is thrown by the call it belongs to, are laws (`Refusals.lean`). `scripts/check_avalonia_boundary.py` calls every exported function of a library with null, handles of nothing, of released objects and of other classes, extreme numbers and lengths, and from another thread, and fails where one panics or ends the process.
+
 ## 4. Automatic 100% API Shim Generation Pipeline
 
 ### 4.1 Pipeline Stages

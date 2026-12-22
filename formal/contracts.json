@@ -61150,6 +61150,18 @@
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
+      "id": "avalonia.layout_overrides.refused_in_its_own_call",
+      "file": "src/FerroUI.CApi/error.rs",
+      "pattern": "Ok\\(Ok\\(\\(\\)\\)\\) if refusal::count\\(\\) == before => FERRO_OK,\\s*result => failed\\(before, result\\),",
+      "law": "FerroLean.Bindings.Avalonia.Refusals.a_call_hears_its_first"
+    },
+    {
+      "id": "avalonia.layout_overrides.thrown_by_its_own_call",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElementBridge.cs",
+      "pattern": "s_pending is null \\|\\| s_pending\\.Peek\\(\\)\\.Calls < s_calls\\) \\(s_pending \\?\\?= new\\(\\)\\)\\.Push\\(",
+      "law": "FerroLean.Bindings.Avalonia.Refusals.a_call_throws_its_own"
+    },
+    {
       "id": "avalonia.layout_overrides.call_back",
       "file": "bindings/avalonia/native/src/managed.rs",
       "pattern": "\\(calls\\.measure\\)\\(peer\\.data, available\\.width, available\\.height",

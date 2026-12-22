@@ -1252,6 +1252,7 @@ impl ValueStore {
     ) -> Option<Rc<dyn IDisposable>> {
         if !property.is_valid(&value) {
             property.value_not_valid();
+            return None;
         }
         if priority != BindingPriority::LocalValue {
             self.set_frame_value(owner, property.as_property(), value.into_storage(), priority)

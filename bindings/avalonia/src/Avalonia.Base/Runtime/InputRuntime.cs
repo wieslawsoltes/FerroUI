@@ -181,7 +181,7 @@ namespace Avalonia.Input
             if (isEnd) s_routed.RemoveRange(at, s_routed.Count - at);
             bool answer = of != null && ((InputElement)target).ByEvent(what, of, e);
             if (of != null) { }
-            else if (input.Phase == 2) routedEvent.InvokeRouteFinished(e);
+            else if (input.Phase == 2) { if (input.Threw == 0) routedEvent.InvokeRouteFinished(e); }
             else if (input.Phase != 0) target.CallInputMember((FerroInput)input.Kind, e);
             else
             {

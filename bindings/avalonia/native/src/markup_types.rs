@@ -110,6 +110,14 @@ impl ManagedTypes {
         })
     }
 
+    /// Finds the types of the runtime library every load needs. One is missing where an application was published without it, which the load says.
+    pub fn complete(&self) -> XamlResult<()> {
+        if self.well_known.get().is_none() {
+            let _ = self.well_known.set(Rc::new(XamlTypeWellKnownTypes::new(self)?));
+        }
+        Ok(())
+    }
+
     /// The assemblies that are loaded by now.
     fn loaded(&self) -> Ref<'_, Vec<Rc<Assembly>>> {
         let known = self.assemblies.borrow().len();
@@ -514,12 +522,8 @@ impl IXamlTypeSystem for ManagedTypes {
         self.loaded().iter().map(|assembly| assembly.clone() as Rc<dyn IXamlAssembly>).collect()
     }
     fn well_known_types(&self) -> Rc<XamlTypeWellKnownTypes> {
-        self.well_known
-            .get_or_init(|| match XamlTypeWellKnownTypes::new(self) {
-                Ok(types) => Rc::new(types),
-                Err(error) => panic!("a type of the runtime library is missing: {error}"),
-            })
-            .clone()
+        self.complete().expect("a load has looked for the types of the runtime library");
+        self.well_known.get().expect("they are complete").clone()
     }
     fn find_assembly(&self, name: &str) -> Option<Rc<dyn IXamlAssembly>> {
         let net = net_name(name);

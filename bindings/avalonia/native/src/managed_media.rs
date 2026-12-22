@@ -25,13 +25,10 @@ use ferroui_capi::{
 };
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::Rc;
 
-/// Runs `body`; a failure inside is `failed`.
-pub(crate) fn guarded<T>(failed: T, body: impl FnOnce() -> T) -> T {
-    catch_unwind(AssertUnwindSafe(body)).unwrap_or(failed)
-}
+/// Runs what FerroUI may refuse; a refusal is the first argument, and the last error says what it was.
+pub(crate) use ferroui_capi::guard as guarded;
 
 /// The values of a caller's array.
 ///

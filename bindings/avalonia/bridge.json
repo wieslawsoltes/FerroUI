@@ -1305,6 +1305,11 @@
       "contents",
       "data",
       "The content before and the one that came: two `ValueForm`, which live until the next event of the kind."
+    ],
+    [
+      "threw",
+      "i32",
+      "Whether a handler of .NET threw, which ends the route for .NET."
     ]
   ],
   "arguments": {
@@ -2933,6 +2938,7 @@
       "args": [
         "input input"
       ],
+      "returns": "status",
       "doc": "An event of the input, for the handlers of the object or for the member it overrides.",
       "does": "Input.InputElement.Route(this, ref input)"
     },

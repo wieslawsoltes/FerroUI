@@ -1693,7 +1693,9 @@ impl Visual {
             list.set_validate(Some(Rc::new(move |item: &Ref<Visual>| {
                 if let Some(parent) = item.visual_parent() {
                     let owner = validator_owner.upgrade();
-                    panic!(
+                    crate::refuse!(
+                        State,
+                        return,
                         "The control {:?} already has a visual parent {:?} while trying to add it as a child of {:?}.",
                         item, parent, owner
                     );

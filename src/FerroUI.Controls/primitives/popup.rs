@@ -854,11 +854,13 @@ impl Popup {
 
         let this = self.to_ref();
         let weak = this.downgrade();
-        let popup_host = OverlayPopupHost::create_popup_host(
+        let Some(popup_host) = OverlayPopupHost::create_popup_host(
             &placement_target,
             self.dependency_resolver(),
             self.should_use_overlay_layer(),
-        );
+        ) else {
+            return;
+        };
         let handler_cleanup = Rc::new(CompositeDisposable::with_capacity(7));
 
         let cleanup_popup = Disposable::create({

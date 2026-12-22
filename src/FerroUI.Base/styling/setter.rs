@@ -243,6 +243,12 @@ impl Setter {
         }
     }
 
+    /// What a setter that is refused does: nothing.
+    #[cfg(feature = "language-binding")]
+    fn nothing() -> SetterInstance {
+        SetterInstance { kind: SetterInstanceKind::Other(Rc::new(DirectPropertySetterInstance)), is_setter: false }
+    }
+
     fn set_direct_value(&self, property: &'static FerroProperty, target: &StyledElement, value: &BoxedValue) -> SetterInstance {
         let value: &dyn AnyValue = &**value;
         target.set_value_untyped(property, value.as_any(), BindingPriority::LocalValue);
@@ -284,18 +290,22 @@ impl SetterBase for Setter {
 
     fn instance(self: Rc<Self>, instance: &Rc<StyleInstance>, target: &StyledElement) -> SetterInstance {
         let Some(property) = self.property.get() else {
-            panic!("Setter.Property must be set.");
+            crate::refuse!(State, return Self::nothing(), "Setter.Property must be set.");
         };
 
         if self.target.borrow().is_some() {
-            panic!(
+            crate::refuse!(
+                State,
+                return Self::nothing(),
                 "Setter.Target is only valid in a visual state, not in '{}'.",
                 instance.source_display()
             );
         }
 
         if property.is_direct() && instance.has_activator() {
-            panic!(
+            crate::refuse!(
+                State,
+                return Self::nothing(),
                 "Cannot set direct property '{}' in '{}' because the style has an activator.",
                 property,
                 instance.source_display()
@@ -304,7 +314,9 @@ impl SetterBase for Setter {
 
         if instance.has_activator() {
             if let Some(class_property_name) = crate::ClassBindingManager::is_classes_binding_property(property) {
-                panic!(
+                crate::refuse!(
+                    State,
+                    return Self::nothing(),
                     "Cannot set Class Binding property '(Classes.{})' in '{}' because the style has an activator.",
                     class_property_name,
                     instance.source_display()
@@ -323,7 +335,7 @@ impl SetterBase for Setter {
             Some(SetterValue::Value(value)) => {
                 let inner: &dyn AnyValue = &*value;
                 if !property.is_valid_value(inner.as_any()) {
-                    panic!("Setter value '{:?}' is not a valid value for property '{}'.", inner, property);
+                    crate::refuse!(State, return Self::nothing(), "Setter value '{:?}' is not a valid value for property '{}'.", inner, property);
                 }
                 if property.is_direct() {
                     self.set_direct_value(property, target, &value)
@@ -336,7 +348,7 @@ impl SetterBase for Setter {
             None => match Self::null_value(property) {
                 Some(null) if property.is_direct() => self.set_direct_value(property, target, &null),
                 Some(_) => SetterInstance { kind: SetterInstanceKind::Entry(self), is_setter: true },
-                None => panic!("Setter value '(null)' is not a valid value for property '{}'.", property),
+                None => crate::refuse!(State, Self::nothing(), "Setter value '(null)' is not a valid value for property '{}'.", property),
             },
         }
     }
