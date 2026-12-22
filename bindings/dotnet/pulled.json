@@ -216,7 +216,6 @@
     "Avalonia.Base/StyledPropertyMetadata`1.cs": "Generic over the type of the values: it holds a default and a function of the application.",
     "Avalonia.Base/DirectPropertyMetadata`1.cs": "Generic over the type of the values: it holds the value of the application for none, and merges it with that of the base.",
     "Avalonia.Base/StyledPropertyNonGenericHelper.cs": "Throws the exceptions of a value that is refused, with the names of types of .NET, so that StyledProperty has no code for them for each type of values.",
-    "Avalonia.Base/AvaloniaPropertyChangedExtensions.cs": "Reads a value of the arguments as a type of the application, which stay on the side that made them.",
     "Avalonia.Base/EnumExtensions.cs": "Tests of bits for the enumerations of the linked files, which the compiler writes in place for each type: a call would cost more than the test. It goes with its users.",
     "Avalonia.Base/taken/IValueEntry*": "What a linked binding is to the store that takes its values: internal interfaces, one of them generic over the values. They go with the bindings.",
     "Avalonia.Base/taken/StyledElement": "Members an application overrides or implements, as StyleKeyOverride, and the fields the linked classes read.",
@@ -234,11 +233,14 @@
     "Avalonia.Base/taken/Text*Trimming": "Applications derive from the class of a trimming and override its members; FerroUI asks one of theirs, and has its own for these.",
     "Avalonia.Base/taken/FuncTransformNode": "A node that calls a function the compiled code of applications has.",
     "Avalonia.Base/taken/MathUtilities": "Comparisons of two numbers with a tolerance, made in place: a call of FerroUI would take longer than one.",
+    "Avalonia.Base/taken/StandardRuntimePlatformServices": "Registers a service of an application by its .NET type, with the assembly its assets are in.",
+    "Avalonia.Controls/taken/PlatformManager": "Asks the windowing platform an application or a test has registered by its .NET type, which makes its windows.",
+    "Avalonia.Controls/taken/SizeChangedEventArgs": "Two comparisons of two numbers the arguments have.",
+    "Avalonia.Markup.Xaml/taken/FunctionPointerPropertyInfo": "A property of a type of the application, read and written through function pointers of .NET the compiled markup gives.",
     "Avalonia.LinuxFramebuffer/taken/LinuxFramebufferPlatform": "The method that starts an application with the lifetime of FerroUI: the main loop of .NET, the token that ends it, and an input of the application, which has its events for objects of .NET.",
     "Avalonia.Browser/taken/BrowserAppBuilder": "Starts an application of .NET with its lifetime, as a task of .NET; the view and what it is shown with are FerroUI's.",
     "Avalonia.Browser/taken/JSObjectControlHandle": "An object of the page is a value of the runtime of .NET, which lets go of it.",
-    "Browser/Avalonia.Browser/BrowserSingleViewLifetime.cs": "The lifetime an application of .NET sees in a page: it hands on the view the application gave, which is one of .NET.",
-    "Avalonia.OpenGL/OpenGlException.cs": "The exception .NET throws, with the name the enumeration of .NET has for the number that the functions of the application gave."
+    "Browser/Avalonia.Browser/BrowserSingleViewLifetime.cs": "The lifetime an application of .NET sees in a page: it hands on the view the application gave, which is one of .NET."
   },
   "more": [
     {

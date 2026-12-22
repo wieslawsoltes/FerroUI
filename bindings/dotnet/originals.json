@@ -829,10 +829,14 @@
         "ClassicDesktopStyleApplicationLifetimeExtensions": "CreateLifetime SetupWithClassicDesktopLifetime StartWithClassicDesktopLifetime"
       }
     },
+    "Avalonia.Controls/SizeChangedEventArgs.cs": {
+      "only": {
+        "SizeChangedEventArgs": "HeightChanged WidthChanged"
+      }
+    },
     "Avalonia.Controls/AppBuilder.cs": {
       "without": [
         "AppBuilder.Setup",
-        "AppBuilder.SetupWithLifetime",
         "AppBuilder.ResetSetupForUnitTests",
         "AppBuilder.s_setupWasAlreadyCalled"
       ],

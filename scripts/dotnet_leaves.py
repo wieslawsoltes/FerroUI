@@ -303,7 +303,9 @@ def reached(function: Function, all_of: dict, taken: dict) -> dict:
             elif before and before[-1][0].isupper():
                 found = [other for of_file in all_of.values() for other in of_file if other.name == name and other.owner == (one.owner if before[-1] == "Self" else before[-1])]
             else:
-                files = [before[-1]] if before else [one.file, taken[one.file].get(name)]
+                # A module within a source is named after the source.
+                inner = before and before[0] == "crate" and before[-1] not in all_of
+                files = [before[-2] if inner and len(before) > 2 else before[-1]] if before else [one.file, taken[one.file].get(name)]
                 found = [other for file in files for other in all_of.get(file, []) if other.name == name and not other.owner]
             if not found and not is_known:
                 more["::".join((*before, name)).replace(".::", ".")] = way
