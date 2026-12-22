@@ -1059,6 +1059,15 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
+    /// <summary>Has a device process a raw event of .NET, and tells whether it is handled; or with
+    /// <c>asks</c> only finds the pointer the device has for it, whose number is <c>pointer</c> then, −1 for
+    /// none. <c>root</c> and <c>focus</c> are the elements of the root the event names, 0 for one .NET does
+    /// not know: the one the input goes to and the one that gets the keys where nothing has the focus.
+    /// <c>FERRO_NOT_SUPPORTED</c>(ferroui_capi::FERRO_NOT_SUPPORTED): FerroUI has no such event;
+    /// <c>FERRO_TYPE_MISMATCH</c>: it is none for the device. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_device_process")]
+    public static partial int DeviceProcess(ulong device, FerroInputEvent* @event, ulong root, ulong focus, [MarshalAs(UnmanagedType.U1)] bool asks);
+
     /// <summary>The event <c>name</c> of the class <c>owner</c>; null where FerroUI has no such event. UI
     /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_event_of")]
@@ -1112,6 +1121,11 @@ public static unsafe partial class FerroImports
         FerroNative.Check(PointerPoints(sequence, relativeTo, &items));
         return items.Take<T>();
     }
+
+    /// <summary>The pointer with a number FerroUI told, or one an application made: a handle the caller
+    /// releases, 0 for a pointer that is gone. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pointer_of")]
+    public static partial ulong PointerOf(int number);
 
     /// <summary>Makes the options of a search for the next element to focus (<c>FindNextElementOptions</c>),
     /// for one call of the C functions of the focus manager: the element it begins at and its root, 0 for
@@ -1311,19 +1325,6 @@ public static unsafe partial class FerroImports
     /// attached one.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_is_registered")]
     public static partial int RegistryIsRegistered(int registry, nint type, int id);
-
-    /// <summary><c>base.</c> of an override: the member of the FerroUI class, for the event .NET was called
-    /// with, and for a lost capture the pointer. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_recognizer_base")]
-    public static partial int RecognizerBase(ulong recognizer, int kind, long sequence, int pointer);
-
-    /// <summary>Captures a pointer to a recognizer. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_recognizer_capture")]
-    public static partial int RecognizerCapture(ulong recognizer, int pointer, int kind, [MarshalAs(UnmanagedType.U1)] bool isPrimary);
-
-    /// <summary>The recognizer that captured a pointer, <c>0</c> for none. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pointer_recognizer")]
-    public static partial ulong PointerRecognizer(int pointer);
 
     /// <summary>Has a change of a property make the objects of a class invalid, for all that are made: their
     /// measurement (1), their arrangement (2), what they draw (4), and that also when the value changes
