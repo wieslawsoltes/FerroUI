@@ -31,8 +31,6 @@ namespace Avalonia.Controls
     /// <summary>FerroUI makes the containers of the items, places them and uses them again. What an item is, is known here: FerroUI knows the items by their places.</summary>
     public partial class ItemsControl
     {
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, System.Runtime.CompilerServices.StrongBox<long>> s_recycleKeys = new();
-        private static long s_nextRecycleKey;
         /// <summary>The change of the items FerroUI is being told: it names those that leave by their places in it.</summary>
         internal NotifyCollectionChangedEventArgs? Change;
         /// <summary>How many items FerroUI knows of.</summary>
@@ -150,7 +148,7 @@ namespace Avalonia.Controls
         internal override bool ElementNeedsContainer(int index, out long recycleKey)
         {
             bool needs = NeedsContainerOverride(ItemAt(index), index, out var key);
-            recycleKey = key is null ? 0 : s_recycleKeys.GetValue(key, static _ => new(System.Threading.Interlocked.Increment(ref s_nextRecycleKey))).Value;
+            recycleKey = FerroElementBridge.TemplateId(key);
             return needs;
         }
 
