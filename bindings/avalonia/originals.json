@@ -69,7 +69,11 @@
     },
     "Avalonia.Base/AvaloniaProperty`1.cs": {
       "replace": {
-        "> Changed => _changed;": "> Changed { get { Heard(); return _changed; } }"
+        "private readonly LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>> _changed;": "/// <summary>The property this one was added from, whose observers hear this one too.</summary>\n        private readonly AvaloniaProperty<TValue>? _source;\n\n        /// <summary>Those who hear the property on all objects. Few do, so it is made for the first one.</summary>\n        private LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>>? _changed;",
+        "_changed = new LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>>();": "",
+        "_changed = source._changed;": "_source = source._source ?? source;",
+        "> Changed => _changed;": "> Changed\n        {\n            get\n            {\n                Heard();\n                ref var changed = ref (_source ?? this)._changed;\n                if (changed is null) System.Threading.Interlocked.CompareExchange(ref changed, new(), null);\n                return changed!;\n            }\n        }",
+        "_changed.OnNext(e);": "(_source ?? this)._changed?.OnNext(e);"
       }
     },
     "Avalonia.Base/Controls/ChildNameScope.cs": {

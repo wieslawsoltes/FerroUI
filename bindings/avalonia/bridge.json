@@ -2390,7 +2390,7 @@
       "MeasureInvalidated": "OnMeasureInvalidated()"
     },
     "Control": {
-      "Peer": "OnCreateAutomationPeer():AutomationPeer",
+      "Peer": "HasPeers && IsOfApplication(OnCreateAutomationPeer)",
       "Scroll": "this is Primitives.ILogicalScrollable && !OwnAssemblies.Contains(GetType())"
     },
     "ContentControl": {

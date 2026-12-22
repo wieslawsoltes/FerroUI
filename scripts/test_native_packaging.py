@@ -304,6 +304,22 @@ class NativePackagingTests(unittest.TestCase):
             named |= set(re.findall(r'"(System\.[\w.`]+)"', (REPO_ROOT / name).read_text(encoding="utf-8").split("#[cfg(test)]")[0]))
         self.assertEqual([], sorted(named - {of.attrib["fullname"] for of in document.iter("type")}))
 
+    def test_trimmed_program_has_peers_where_an_assembly_names_one(self) -> None:
+        """A trimmed program has the automation peers of .NET when the application or a library beside these packages names one, and only then."""
+        targets = REPO_ROOT / "bindings/avalonia/packages/buildTransitive/FerroUI.Avalonia.Deploy.targets"
+        names = {"Avalonia.Controls": True, "FerroUI.Avalonia.Interop": True, "Avalonia.Controls.Grid": False, "Application": False}
+        cases = {(): "false", ("Application",): "true", ("Avalonia.Controls.Grid",): "true"}
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / "Program.proj"
+            project.write_text(f"""<Project DefaultTargets="Show"><Import Project="{targets}" />
+<ItemGroup><ReferencePath Include="*.dll" Exclude="Application.dll" /><IntermediateAssembly Include="Application.dll" /></ItemGroup>
+<Target Name="Show" DependsOnTargets="FerroUIFindAutomationPeers"><Message Importance="high" Text="has [@(RuntimeHostConfigurationOption->'%(Identity)=%(Value)')]" /></Target></Project>""", encoding="utf-8")
+            for with_peers, expected in cases.items():
+                for name, own in names.items():
+                    (Path(tmp) / f"{name}.dll").write_bytes(b"\xff\0metadata\0" + (b"ControlAutomationPeer\0" if own or name in with_peers else b"Control\0"))
+                done = subprocess.run([os.environ.get("DOTNET_BIN", "dotnet"), "msbuild", str(project), "-nologo", "-p:PublishTrimmed=true"], cwd=tmp, capture_output=True, text=True)
+                self.assertIn(f"has [FerroUI.Avalonia.HasAutomationPeers={expected}]", done.stdout + done.stderr)
+
     def test_require_rids_fails_when_missing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             stage = Path(tmp) / "stage"
