@@ -56,6 +56,19 @@
     </ItemGroup>
   </Target>
 
+  <!-- Machine code made ahead (`PublishReadyToRun`): an assembly has code for a generic class of another one only where the compiler knows that the two come together,
+       as these packages and the application do. Otherwise the runtime compiles such code at every start: that of a property for each enumeration of the controls and of the
+       application. Whoever replaces single assemblies of a published folder says `FerroUICompilesAsOne` = false. A composite of a whole program has it all in one. -->
+  <Target Name="FerroUICompileAsOne" AfterTargets="_PrepareForReadyToRunCompilation"
+          Condition="'$(PublishReadyToRun)' == 'true' and '$(PublishReadyToRunComposite)' != 'true' and '$(FerroUICompilesAsOne)' != 'false'">
+    <ItemGroup>
+      <_FerroAsOne Include="@(_ReadyToRunAssembliesToReference)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^(Avalonia|FerroUI)([.]|$)'))" />
+    </ItemGroup>
+    <PropertyGroup Condition="'@(_FerroAsOne)' != ''">
+      <PublishReadyToRunCrossgen2ExtraArgs>$(PublishReadyToRunCrossgen2ExtraArgs);--inputbubble;@(_FerroAsOne->'--inputbubbleref:"%(FullPath)"')</PublishReadyToRunCrossgen2ExtraArgs>
+    </PropertyGroup>
+  </Target>
+
   <!-- A trimmed program has the loader of documents where one of its own has no compiled form. `FerroUILoadsMarkup` says it otherwise: true for the documents of a
        library, or of a place the project does not know. The compiler puts the switch in place of the property (`OwnMarkup.LoadsMarkup`). -->
   <Target Name="FerroUIChooseMarkupLoader" BeforeTargets="_GenerateRuntimeConfigurationFilesInputCache;PrepareForILLink;ComputeIlcCompileInputs">

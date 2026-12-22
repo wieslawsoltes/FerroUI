@@ -28,7 +28,7 @@ if [ "$command" = start ]; then
     dotnet build -c Release -v q -nologo "$here/Ours" | grep -E "error" && exit 1
     official="$here/Official/bin/Release/net11.0"; ours="$here/Ours/bin/Release/net11.0"; programs="official ours"
     if [ -n "$CROSSGEN" ]; then
-        "$here/ahead.sh" "$official" "$out/official-ahead"; "$here/ahead.sh" "$ours" "$out/ours-ahead"; programs="official ours official-ahead ours-ahead"
+        "$here/ahead.sh" "$official" "$out/official-ahead"; "$here/ahead.sh" "$ours" "$out/ours-ahead" "Avalonia*.dll FerroUI*.dll"; programs="official ours official-ahead ours-ahead"
     fi
     for turn in 0 1 2 3 4 5 6 7 8 9 10; do
         # The first turn fills the caches of the disk.
@@ -46,7 +46,7 @@ if [ "$command" = parts ]; then
     case " $* " in *" --drawn "*) project="$here"; program=FerroUI.Avalonia.Budgets;; esac
     dotnet build -c Release -v q -nologo "$project" | grep -E "error" && exit 1
     folder="$project/bin/Release/net11.0"; folders="$folder"
-    if [ -n "$CROSSGEN" ]; then "$here/ahead.sh" "$folder" "$out/ahead"; folders="$folder $out/ahead"; fi
+    if [ -n "$CROSSGEN" ]; then "$here/ahead.sh" "$folder" "$out/ahead" "Avalonia*.dll FerroUI*.dll"; folders="$folder $out/ahead"; fi
     for one in $folders; do
         for turn in 1 2 3; do FERROUI_AVALONIA_LIBRARY="$library" dotnet "$one/$program.dll" parts "$@" > "$out/parts.txt"; done
         if [ "$one" = "$folder" ]; then echo "compiled as it runs"; else echo "compiled ahead"; fi

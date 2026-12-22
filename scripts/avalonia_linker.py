@@ -12,8 +12,8 @@ export: the C# gets their addresses from `ferro_avalonia_bound`.
     FERROUI_LINKER=<linker>                        the linker that is called; without it `cc`, on Windows `link.exe`
 
 The library is for macOS 12, the lowest version the packages have a framework for (`net11.0-macos12.0`), and not for the 11.0 of a program
-in Rust. From 12 on the linker writes chained fixups: smaller, and a page of constants is changed when it is first touched, not all of them when
-the library is loaded. It is changed in the arguments of this link alone: MACOSX_DEPLOYMENT_TARGET would have Skia built anew.
+in Rust. From 12 on the linker writes chained fixups, which are smaller. (Page by page, on the first touch, the system changes only the images a
+program starts with; .NET loads this library later, and all of it is changed then.) The version is changed in the arguments of this link alone: MACOSX_DEPLOYMENT_TARGET would have Skia built anew.
 
 On Windows rustc starts it through `scripts/avalonia_linker.bat`, as it can not start a Python file there.
 
