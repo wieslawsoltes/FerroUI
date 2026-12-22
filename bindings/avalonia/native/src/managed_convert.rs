@@ -10,9 +10,7 @@ use ferroui_base::data::core::ValueType;
 use ferroui_base::data::BindingError;
 use ferroui_base::utilities::CultureInfo;
 use ferroui_base::{BoxedValue, FerroProperty};
-use ferroui_capi::{
-    FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_NULL_POINTER, FERRO_OK,
-};
+use ferroui_capi::{shim, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK};
 use ferroui_controls::converters::{
     BorderGapMaskConverter, CornerRadiusFilterConverter, CornerRadiusToDoubleConverter, Corners,
     MarginMultiplierConverter, MenuScrollingVisibilityConverter, TreeViewItemIndentConverter,
@@ -82,7 +80,7 @@ pub unsafe extern "C" fn ferro_avalonia_convert(
         Ok(value) => {
             write(&value, &mut form);
         }
-        Err(_) => return FERRO_INVALID_VALUE,
+        Err(error) => return shim::run(|| Err(shim::failed_display(&error))),
     }
     // SAFETY: the caller's.
     unsafe { result.write(form) };
@@ -232,15 +230,17 @@ pub(crate) mod tests {
             ],
         );
         assert_eq!(read(&shown).downcast_ref::<bool>(), Some(&true));
-        assert_eq!(
-            converted(
-                0,
-                &[],
-                &[form(20.0f64), form(100.0f64), form(50.0f64), form(7.0f64)]
-            )
-            .what,
-            4
-        );
+        // The parameter is a number, or the text of one.
+        let seven = ValueForm {
+            what: 3,
+            text: b"7".as_ptr(),
+            length: 1,
+            ..none
+        };
+        for width in [form(7.0f64), seven] {
+            let given = [form(20.0f64), form(100.0f64), form(50.0f64), width];
+            assert_eq!(converted(0, &[], &given).what, 4);
+        }
         assert_eq!(
             converted(0, &[], &[form(20.0f64), form(100.0f64), none]).what,
             UNSET

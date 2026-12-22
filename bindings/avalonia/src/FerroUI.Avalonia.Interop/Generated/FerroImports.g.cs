@@ -1730,8 +1730,9 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transitions")]
     public static partial void Transitions(delegate* unmanaged[Cdecl]<void*, void*, void*, int, long, int> start, delegate* unmanaged[Cdecl]<long, void> cancel, delegate* unmanaged[Cdecl]<void*, FerroPageProgress*, void> update);
 
-    /// <summary>Answers a question of <c>FerroPageEvent</c>: whether the page stays. UI thread
-    /// only.</summary>
+    /// <summary>Answers a question of <c>FerroPageEvent</c>, whether the page stays, or says that a
+    /// transition is over. What waits for it goes on within this call: the scheduler of the task of .NET has
+    /// the turn of what comes after it. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_page_answer")]
     public static partial void PageAnswer(long question, [MarshalAs(UnmanagedType.U1)] bool stays);
 

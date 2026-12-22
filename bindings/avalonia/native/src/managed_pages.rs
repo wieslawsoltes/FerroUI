@@ -4,6 +4,7 @@ use crate::managed::{managed_of, peer_data, status_of};
 use crate::managed_media::transition_from;
 use crate::managed_object::{Form, ManagedObject};
 use ferroui_base::animation::{IPageTransition, IProgressPageTransition, PageTransitionItem};
+use ferroui_base::language_binding::{go_on, start_at_once};
 use ferroui_base::threading::{CancellationToken, Dispatcher, JoinHandle};
 use ferroui_base::{BoxedValue, FerroObject, Ref, Upcast, Visual};
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE};
@@ -174,7 +175,7 @@ impl IProgressPageTransition for ManagedTransition {
 impl IPageTransition for ManagedTransition {
     fn start(&self, from: Option<&Ref<Visual>>, to: Option<&Ref<Visual>>, forward: bool, cancellation_token: CancellationToken) -> JoinHandle<()> {
         let (transition, from, to) = (self.transition as *mut c_void, data_of_visual(from), data_of_visual(to));
-        Dispatcher::current_dispatcher().start_local(async move {
+        let run = async move {
             let Some((start, cancel, _)) = TRANSITIONS.with(Cell::get) else { return };
             let mut guard = None;
             asked(|question| {
@@ -187,7 +188,10 @@ impl IPageTransition for ManagedTransition {
             })
             .await;
             drop(guard);
-        })
+        };
+        // Nothing comes after the answer of .NET but its end: that is within the call, and who waits for it goes on there
+        // ([`ferro_avalonia_page_answer`]).
+        start_at_once(run)
     }
 
     fn as_progress_page_transition(&self) -> Option<&dyn IProgressPageTransition> {
@@ -258,13 +262,14 @@ pub(crate) fn connect(page: &Page) {
     owner.modal_popped(move |args| { tell(event(10, NavigationType::Pop, Some(args.modal()), None)); }).detach();
 }
 
-/// Answers a question of [`FerroPageEvent`]: whether the page stays. UI thread only.
+/// Answers a question of [`FerroPageEvent`], whether the page stays, or says that a transition is over. What waits for it goes on within this
+/// call: the scheduler of the task of .NET has the turn of what comes after it. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_page_answer(question: i64, stays: bool) {
     let Some(answer) = QUESTIONS.with(|all| all.borrow().get(&question).cloned()) else { return };
     answer.stays.set(Some(stays));
     if let Some(waker) = answer.waker.take() {
-        waker.wake();
+        go_on(|| waker.wake());
     }
 }
 

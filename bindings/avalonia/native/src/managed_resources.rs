@@ -156,6 +156,9 @@ impl Hash for ManagedKey {
 /// # Safety
 /// `text` has `length` bytes.
 unsafe fn text_at<'a>(text: *const u8, length: i64) -> std::borrow::Cow<'a, str> {
+    if length <= 0 {
+        return "".into();
+    }
     // SAFETY: the caller's.
     String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(text, length as usize) })
 }
