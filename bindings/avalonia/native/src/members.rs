@@ -24,8 +24,7 @@ use ferroui_base::platform::IGeometryContext;
 use ferroui_base::utilities::number_format::try_parse_double_float;
 use ferroui_base::utilities::{CultureInfo, FormatError, SpanStringTokenizer};
 use ferroui_base::Visual;
-use ferroui_capi::images::{invalidate_bitmap, target_of_handle};
-use ferroui_capi::{shim, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_INVALID_VALUE};
+use ferroui_capi::{shim, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_INVALID_VALUE};
 use ferroui_capi_base::{memory, opaque, FerroBaseColor, FerroBaseCue, FerroBaseGlyphMetrics, FerroBaseMatrix, FerroBasePoint, FerroBasePointerPointProperties, FerroBaseRect, FerroBaseSize, FerroSlice};
 use ferroui_controls::shapes::Shape;
 use std::ffi::c_char;
@@ -125,34 +124,6 @@ pub unsafe extern "C" fn ferro_avalonia_transform_group_value(object: FerroHandl
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
         out.set(FerroBaseMatrix::from_rust(&shim::object::<Transform>(object)?.value()));
-        Ok(())
-    })
-}
-
-// ---- bitmaps to draw into -----------------------------------------------------------------------
-
-/// Draws a visual into a bitmap. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_render_target_bitmap_render(this: FerroHandle, visual: FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let target = target_of_handle(this).ok_or_else(|| shim::fault(FERRO_BAD_HANDLE, "the handle is not that of a bitmap to draw into"))?;
-        target.render(&shim::object::<Visual>(visual)?);
-        invalidate_bitmap(this);
-        Ok(())
-    })
-}
-
-/// Begins to draw into a bitmap, which `clear` empties first: the token of the drawing, until `ferro_avalonia_drawing_end`. UI thread only.
-///
-/// # Safety
-/// `out` can be written.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_render_target_bitmap_create_drawing_context(this: FerroHandle, clear: bool, out: *mut i64) -> FerroStatus {
-    shim::run(|| {
-        // SAFETY: the caller's.
-        let out = unsafe { shim::out(out) }?;
-        let target = target_of_handle(this).ok_or_else(|| shim::fault(FERRO_BAD_HANDLE, "the handle is not that of a bitmap to draw into"))?;
-        out.set(begin_drawing(target.create_drawing_context_with_clear(clear), move || invalidate_bitmap(this)));
         Ok(())
     })
 }

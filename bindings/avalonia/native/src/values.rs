@@ -6,6 +6,8 @@ use crate::managed_binding::{ManagedBinding, ManagedConverter};
 use crate::managed_commands::ManagedCommand;
 use crate::managed_media::{guarded, slice, transitions_of};
 use crate::managed_object::{Form, ManagedObject};
+use crate::managed_resources::text_value;
+use crate::members_bitmaps::bitmap_of;
 use crate::slots::Counterpart;
 use ferroui_base::animation::IPageTransition;
 use ferroui_base::data::converters::IValueConverter;
@@ -16,8 +18,7 @@ use ferroui_base::media::{
     text_trimming_named, BoxShadows, Color, FontFamily, FontFeature, FontFeatureCollection, IBrush, ITransform, MediaCollection, Points, TextTrimming,
 };
 use ferroui_base::utilities::SpanStringTokenizer;
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, Point, Ref, StyledValue};
-use ferroui_capi::images::bitmap_of_handle as bitmap_of;
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, PixelPoint, Point, Ref, StyledValue};
 use ferroui_capi::{
     call, ferro_clear, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str16, known_handle, object_of, property_of, shim,
     FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_PANIC, FERRO_TYPE_MISMATCH,

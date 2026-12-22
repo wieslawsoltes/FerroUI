@@ -79,6 +79,12 @@ impl HeadlessPlatformRenderInterface {
     }
 }
 
+/// The render interface that draws nothing, for a thread beside the one of the application that makes bitmaps: each has services of its own.
+#[cfg(feature = "language-binding")]
+pub fn headless_render_interface() -> Rc<dyn IPlatformRenderInterface> {
+    HeadlessPlatformRenderInterface::create()
+}
+
 /// A bitmap of one device-independent pixel at 96 DPI: what the interface
 /// answers every request to load a bitmap with.
 fn one_pixel_bitmap() -> Arc<HeadlessBitmapStub> {

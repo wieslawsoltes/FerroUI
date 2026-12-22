@@ -3,10 +3,10 @@
   "Avalonia.Base": {
     "Avalonia.Base/Animation/Animation.AnimatorRegistry.cs": {
       "without": [
-        "Animation.static"
+        "Animation.static",
+        "Animation.RegisterAnimator"
       ],
       "replace": {
-        "(prop => typeof(T).IsAssignableFrom(prop.PropertyType), typeof(TAnimator)": "(static prop => prop is StyledProperty<T>, typeof(TAnimator)",
         "(prop => typeof(T).IsAssignableFrom(prop.PropertyType),\n            typeof(InterpolatingAnimator<T>.AnimatorWrapper)": "(static prop => prop is StyledProperty<T>,\n            typeof(InterpolatingAnimator<T>.AnimatorWrapper)"
       }
     },
@@ -281,11 +281,9 @@
     "Avalonia.Base/Media/DrawingContext.cs": {
       "without": [
         "DrawingContext.DrawBitmap",
+        "DrawingContext.DrawText",
         "DrawingContext.DrawGeometryCore(IBrush?, IPen?, Geometry)"
-      ],
-      "replace": {
-        "text.Draw(this, origin);": "((FerroDrawingContext)this).DrawText(text.FerroHandle, origin); GC.KeepAlive(text);"
-      }
+      ]
     },
     "Avalonia.Base/Media/TextFormatting/TextCharacters.cs": {
       "only": {
@@ -450,7 +448,6 @@
         "Observable": "Create Subscribe Select SingleValue Return Empty SingleValueImpl ReturnImpl EmptyImpl CreateWithDisposableObservable"
       }
     },
-    "Avalonia.Base/Animation/Transitions.cs": {},
     "Avalonia.Base/Utilities/MathUtilities.cs": {
       "only": {
         "MathUtilities": "DoubleEpsilon AreClose(double,double) AreClose(double,double,double) IsZero(double) Clamp(double,double,double) Clamp(int,int,int) ThrowCannotBeGreaterThanException"
@@ -648,6 +645,7 @@
         "return StorageProviderHelpers.": "return FileIO.StorageProviderHelpers."
       }
     },
+    "Avalonia.Base/Animation/Transitions.cs": {},
     "Avalonia.Base/Interactivity/EventRoute.cs": {
       "replace": {
         "using Avalonia.Collections.Pooled;": "using System.Collections.Generic;",
