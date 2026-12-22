@@ -29,6 +29,10 @@ pub mod managed_animations;
 mod managed_binding;
 pub mod managed_content;
 mod managed_culture;
+#[cfg(feature = "designer-support")]
+mod managed_designer;
+#[cfg(feature = "dialogs")]
+mod managed_dialogs;
 mod managed_drawn;
 mod managed_fonts;
 mod managed_gestures;
@@ -64,6 +68,8 @@ pub mod managed_search;
 pub mod managed_selection;
 pub mod managed_scroll;
 pub mod members_controls;
+#[cfg(feature = "designer-support")]
+pub mod members_designer;
 mod records;
 mod net_metadata;
 pub mod ring;

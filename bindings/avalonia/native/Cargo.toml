@@ -16,7 +16,7 @@ path = "src/lib.rs"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [features]
-default = ["headless", "desktop", "skia", "vello", "themes-fluent", "themes-simple", "fonts-inter", "color-picker", "png-capture", "remote-protocol"]
+default = ["headless", "desktop", "skia", "vello", "themes-fluent", "themes-simple", "fonts-inter", "color-picker", "png-capture", "remote-protocol", "designer-support", "dialogs"]
 headless = ["dep:ferroui-headless", "dep:ferroui-harfbuzz", "dep:ferroui-capi-platform", "ferroui-capi-platform/headless", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core"]
 skia = ["dep:ferroui-skia", "dep:ferroui-skia-capi", "dep:skia-safe", "dep:ferroui-harfbuzz"]
 vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz"]
@@ -52,13 +52,17 @@ color-picker = ["dep:ferroui-controls-color-picker"]
 png-capture = ["dep:png"]
 # The messages of the remote protocol (Avalonia.Remote.Protocol): BSON, no transport.
 remote-protocol = ["dep:ferroui-remote-protocol", "dep:serde", "dep:serde_json"]
+# The page of the previewer (Avalonia.DesignerSupport): its server and its frames.
+designer-support = ["dep:ferroui-designer-support", "remote-protocol"]
+# The dialogs FerroUI draws itself (Avalonia.Dialogs).
+dialogs = ["dep:ferroui-dialogs"]
 devtools = ["ferroui-capi/devtools"]
 
 # Full per-OS release profiles shipped in FerroUI.Avalonia.Native.<rid>
-all-linux = ["headless", "skia", "vello", "x11", "wayland", "linuxfb", "all-themes", "fonts-inter", "color-picker", "png-capture", "remote-protocol"]
-all-windows = ["headless", "skia", "vello", "win32-angle", "all-themes", "fonts-inter", "color-picker", "png-capture", "remote-protocol"]
-all-windows-direct2d = ["headless", "vello", "direct2d", "all-themes", "fonts-inter", "color-picker", "png-capture", "remote-protocol"]
-all-macos = ["headless", "skia", "vello", "macos-native", "quartz", "all-themes", "fonts-inter", "color-picker", "png-capture", "remote-protocol"]
+all-linux = ["headless", "skia", "vello", "x11", "wayland", "linuxfb", "all-themes", "fonts-inter", "color-picker", "png-capture", "remote-protocol", "designer-support", "dialogs"]
+all-windows = ["headless", "skia", "vello", "win32-angle", "all-themes", "fonts-inter", "color-picker", "png-capture", "remote-protocol", "designer-support", "dialogs"]
+all-windows-direct2d = ["headless", "vello", "direct2d", "all-themes", "fonts-inter", "color-picker", "png-capture", "remote-protocol", "designer-support", "dialogs"]
+all-macos = ["headless", "skia", "vello", "macos-native", "quartz", "all-themes", "fonts-inter", "color-picker", "png-capture", "remote-protocol", "designer-support", "dialogs"]
 all-android = ["android-skia", "vello", "all-themes", "fonts-inter", "color-picker", "png-capture", "remote-protocol"]
 all-ios = ["ios-skia", "quartz", "vello", "all-themes", "fonts-inter", "color-picker", "png-capture", "remote-protocol"]
 all-browser = ["browser-skia", "browser-vello", "all-themes", "fonts-inter", "color-picker", "png-capture", "remote-protocol"]
@@ -110,6 +114,8 @@ ferroui-fonts-inter = { workspace = true, optional = true }
 ferroui-controls-color-picker = { workspace = true, optional = true }
 png = { workspace = true, optional = true }
 ferroui-remote-protocol = { workspace = true, optional = true }
+ferroui-designer-support = { workspace = true, optional = true }
+ferroui-dialogs = { workspace = true, optional = true }
 serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
 

@@ -393,6 +393,8 @@
     "bindings/avalonia/native/src/managed_text.rs": [],
     "bindings/avalonia/native/src/managed_typefaces.rs": [],
     "bindings/avalonia/native/src/managed_platform.rs": [],
+    "bindings/avalonia/native/src/managed_designer.rs": [],
+    "bindings/avalonia/native/src/managed_dialogs.rs": [],
     "bindings/avalonia/native/src/managed_remote.rs": [],
     "bindings/avalonia/native/src/managed_storage.rs": [],
     "bindings/avalonia/native/src/managed_transfer.rs": [],

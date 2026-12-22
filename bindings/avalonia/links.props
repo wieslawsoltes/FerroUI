@@ -537,7 +537,6 @@
     <Linked Include="Avalonia.Controls/DateTimePickers/DatePickerSelectedValueChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/DateTimePickers/TimePickerSelectedValueChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/DefinitionList.cs" />
-    <Linked Include="Avalonia.Controls/Design.cs" />
     <Linked Include="Avalonia.Controls/DesktopApplicationExtensions.cs" />
     <Linked Include="Avalonia.Controls/FlexPanel/FlexBasis.cs" />
     <Linked Include="Avalonia.Controls/Generators/ItemContainerGenerator.cs" />
@@ -621,8 +620,6 @@
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.DesignerSupport'">
     <Linked Include="Avalonia.DesignerSupport/DesignWindowLoader.cs" />
-    <Linked Include="Avalonia.DesignerSupport/Remote/HtmlTransport/HtmlTransport.cs" />
-    <Linked Include="Avalonia.DesignerSupport/Remote/HtmlTransport/SimpleWebSocketHttpServer.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Dialogs'">
     <Linked Include="Avalonia.Dialogs/Internal/AvaloniaDialogsInternalViewModelBase.cs" />

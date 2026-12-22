@@ -1782,6 +1782,8 @@ dependencies = [
  "ferroui-capi-platform",
  "ferroui-controls",
  "ferroui-controls-color-picker",
+ "ferroui-designer-support",
+ "ferroui-dialogs",
  "ferroui-direct2d",
  "ferroui-fonts-inter",
  "ferroui-harfbuzz",

@@ -127,6 +127,7 @@
     "Avalonia.Controls/Flyouts/Flyout.cs": {"only": {"Flyout": "CreatePresenter() _classes FlyoutPresenterClasses OnOpening(CancelEventArgs)"}},
     "Avalonia.Controls/Flyouts/FlyoutBase.cs": {"only": {"FlyoutBase": "ShowAttachedFlyout(Control) OnOpened() OnClosed()"}},
     "Avalonia.Controls/Flyouts/MenuFlyout.cs": {"only": {"MenuFlyout": "CreatePresenter() new() _classes FlyoutPresenterClasses Items OnOpening(CancelEventArgs) OnPropertyChanged(AvaloniaPropertyChangedEventArgs)"}},
+    "Avalonia.Controls/Design.cs": {"only": {"Design": "s_previewWith s_templateDataContext SetDataContext(IDataTemplate,object?) GetDataContext(IDataTemplate) SetPreviewWith GetPreviewWith CreatePreviewWithControl"}},
     "Avalonia.Controls/Flyouts/PopupFlyoutBase.cs": {"only": {"PopupFlyoutBase": "ShowAt(Control) ShowAt(Control,bool) Hide() OnOpening(CancelEventArgs) OnClosing(CancelEventArgs) CancelClosing() CancelOpening() SetPresenterClasses(Control?,Classes)"}},
     "Avalonia.Controls/InputPaneAwareDecorator.cs": {"only": {"InputPaneAwareDecorator": "_behavior Behavior"}},
     "Avalonia.Controls/ItemsControl.cs": {"only": {"ItemsControl": "DefaultPanel ItemsPanelProperty _items Items ItemsView _itemContainerGenerator ItemContainerGenerator _childIndexChanged IChildIndexProvider.ChildIndexChanged IChildIndexProvider.GetChildIndex IChildIndexProvider.TryGetTotalCount DefaultRecycleKey ContainerFromItem ItemFromContainer ScrollIntoView(object) NeedsContainer NeedsContainerOverride CreateContainerForItemOverride PrepareContainerForItemOverride ClearContainerForItemOverride PrepareItemContainer ItemContainerPrepared ItemContainerIndexChanged ClearItemContainer SetIfUnset GetEffectiveItemTemplate _displayMemberItemTemplate GetNextControl AddLogicalChild RemoveLogicalChild"}, "replace": {"private readonly ItemCollection _items": "private protected readonly ItemCollection _items", "container.GetValue(AppliedItemContainerTheme)": "container.GivenTheme", "container.SetValue(AppliedItemContainerTheme, itemContainerTheme)": "container.GivenTheme = itemContainerTheme", "                    container.ClearValue(ThemeProperty);\n                    container.ClearValue(AppliedItemContainerTheme);\n": "                    if (container.GivenTheme is not null)\n                        container.ClearValue(ThemeProperty);\n                    container.GivenTheme = null;\n"}},
@@ -201,6 +202,7 @@
     "Markup/Avalonia.Markup.Xaml/MarkupExtensions/DynamicResourceExtension.cs": {}
   },
   "Avalonia.Dialogs": {
+    "Avalonia.Dialogs/ManagedFileDialogExtensions.cs": {"without": ["ManagedFileDialogExtensions.ManagedStorageProviderFactory"], "replace": {"AvaloniaLocator.CurrentMutable.Bind<IStorageProviderFactory>()\n                    .ToConstant(new ManagedStorageProviderFactory(options));": "Use(options);"}},
     "Avalonia.Dialogs/AboutAvaloniaDialog.xaml.cs": {"replace": {"AvaloniaXamlLoader.Load(this);": "Markup.Xaml.OwnMarkup.Load(this);"}}
   },
   "Avalonia.Themes.Fluent": {

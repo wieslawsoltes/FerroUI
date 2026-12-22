@@ -327,7 +327,7 @@ pub unsafe extern "C" fn ferro_avalonia_simple_web_socket_message_data(this: Fer
     shim::run(|| {
         // SAFETY: the caller's.
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
-        opaque::with::<Received, _>(this, |one| buffer.set(&message(one).data))
+        opaque::with::<Received, _>(this, |one| buffer.copy(&message(one).data))
     })
 }
 

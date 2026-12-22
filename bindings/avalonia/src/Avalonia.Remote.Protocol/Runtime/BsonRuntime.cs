@@ -12,6 +12,8 @@ using System.Text.Json.Serialization.Metadata;
 using System.Text.RegularExpressions;
 using FerroUI.Avalonia.Interop;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Avalonia.DesignerSupport, PublicKey=" + FerroPublicKeys.Avalonia)]
+
 namespace Metsys.Bson
 {
     // A message is an object of any type of the application: .NET reads and makes it, as JSON, and BSON is that of FerroUI (`managed_remote.rs`).

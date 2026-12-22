@@ -6,7 +6,7 @@ use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_capi::shim::{self, FerroReleaseFn};
 use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus};
 use ferroui_capi_base::opaque;
-use ferroui_controls::{Application, NativeMenu, NativeMenuItem, NativeMenuItemBase, TrayIcon, TrayIcons};
+use ferroui_controls::{Application, Design, NativeMenu, NativeMenuItem, NativeMenuItemBase, TrayIcon, TrayIcons};
 use std::ffi::c_void;
 
 /// A function that hears an event: it gets its data only.
@@ -155,6 +155,16 @@ pub(crate) fn set_parts(owner: &Ref<FerroObject>, index: i64, removed: i64, part
         icons.remove_range(at, gone);
         icons.insert_range(at, coming::<TrayIcon>(parts));
     }))
+}
+
+/// Says whether a designer runs the application. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_design_set_is_design_mode(value: bool) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        Design::set_is_design_mode(value);
+        Ok(())
+    })
 }
 
 /// The items of a native menu as handles that are the caller's; `None` for another object.

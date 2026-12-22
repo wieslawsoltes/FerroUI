@@ -279,6 +279,10 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         // An event without arguments of its own is raised without them.
         if (m.Name.StartsWith("Raise", StringComparison.Ordinal) && ps is [{ ParameterType.FullName: "System.EventArgs" }]) ps = [];
         var returns = m.ReturnType.FullName == "System.Void" ? null : m.ReturnType;
+        // What FerroUI waits for is a task of .NET, for objects that belong to no thread.
+        if (IsOwned(owner) && m.ReturnType is { Namespace: "System.Threading.Tasks", Name: "Task" or "Task`1" })
+            return Bind(owner, [snake.EndsWith("_async", StringComparison.Ordinal) ? snake[..^"_async".Length] : snake], m.IsStatic, ps, m.ReturnType.IsGenericType ? m.ReturnType.GetGenericArguments()[0] : null, ["_"]) is { } waits
+                ? $"=> global::System.Threading.Tasks.Task.Run(() => {(waits.StartsWith("=> ", StringComparison.Ordinal) ? waits["=> ".Length..^1] : waits)});" : null;
         if (Bind(owner, [snake], m.IsStatic, ps, returns, ["_"]) is { } body) return Refuses?.Invoke(m) == "ArgumentException" ? body.Replace("CheckFormat(", "CheckArgument(", StringComparison.Ordinal) : body;
         // A static method that takes the instance: the original has both forms of some.
         var why = Why;
@@ -562,6 +566,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (p.Type == "const char*")
         {
             if (t.FullName == "System.Uri") { t = typeof(string); e = shape.Contains("option<", StringComparison.Ordinal) ? e + "?.OriginalString" : $"FerroBound.NotNull({e}).OriginalString"; }
+            else if (t.FullName == "System.Net.IPAddress") { t = typeof(string); e += ".ToString()"; }
+            else if (TextsOf(t) != null) { t = typeof(string); e = $"FerroBound.Joined({e})"; }
             // A culture is its language.
             else if (t.FullName == "System.Globalization.CultureInfo" && shape.Contains("Locale", StringComparison.Ordinal)) { t = typeof(string); e = shape.Contains("option<", StringComparison.Ordinal) ? e + "?.Name" : $"FerroBound.NotNull({e}).Name"; }
             bool span = t.FullName?.StartsWith("System.ReadOnlySpan`1[[System.Char", StringComparison.Ordinal) == true;
@@ -666,6 +672,11 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         return name;
     }
 
+    /// <summary>What makes a list or a dictionary of texts from one text, which has a zero between them.</summary>
+    private static string? TextsOf(Type t)
+        => !t.IsConstructedGenericType || t.GetGenericArguments().Any(static of => of.FullName != "System.String") ? null
+            : t.GetGenericTypeDefinition().FullName switch { "System.Collections.Generic.IReadOnlyList`1" => "Split", "System.Collections.Generic.Dictionary`2" => "Pairs", _ => null };
+
     /// <summary>Takes the result of the C function: the expression of it in C#.</summary>
     private string? Out(Writer w, Queue<AbiParameter> c, Type t, string? present)
     {
@@ -674,12 +685,12 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (c.Count > 1 && c.Peek() is { Name: "capacity", Type: "int64_t" } && p.Type != "char*") return OutList(w, p, c, t);
         if (p.Type == "char*")
         {
-            if (t.FullName is not ("System.String" or "System.Uri") || w.Text) return No($"{t.Name} from text");
+            if (t.FullName is not ("System.String" or "System.Uri") && TextsOf(t) == null || w.Text) return No($"{t.Name} from text");
             c.Dequeue(); c.Dequeue();
             w.Text = true;
             w.Before.Add("byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256);");
             w.Arguments.Add("__text.Room"); w.Arguments.Add("__text.Size"); w.Arguments.Add("__text.Count");
-            var text = t.FullName == "System.Uri" ? "new global::System.Uri(__text.TakeText(), global::System.UriKind.RelativeOrAbsolute)" : "__text.TakeText()";
+            var text = t.FullName == "System.Uri" ? "new global::System.Uri(__text.TakeText(), global::System.UriKind.RelativeOrAbsolute)" : TextsOf(t) is { } split ? $"FerroBound.{split}(__text.TakeText())" : "__text.TakeText()";
             if (present != null || c.Count == 0 || c.Peek().Name != "present") return text;
             c.Dequeue(); w.Before.Add("byte __present = 1;"); w.Arguments.Add("&__present");
             return $"__present == 0 ? null! : {text}";

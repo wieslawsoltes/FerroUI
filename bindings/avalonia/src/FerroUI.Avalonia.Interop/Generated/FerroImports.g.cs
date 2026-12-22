@@ -1307,6 +1307,47 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_window_move")]
     public static partial int WindowMove(ulong window, int x, int y);
 
+    /// <summary>Serves the page of the previewer at an address, and tells <c>hear</c> where once it does.
+    /// Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_html_transport")]
+    public static partial int HtmlTransport(byte* address, long length, delegate* unmanaged[Cdecl]<void*, byte, byte*, byte*, long, void> hear, void* owner, ulong* @out);
+
+    /// <summary>Serves the page of the previewer at an address, and tells <c>hear</c> where once it does.
+    /// Any thread.</summary>
+    public static int HtmlTransport(string? address, delegate* unmanaged[Cdecl]<void*, byte, byte*, byte*, long, void> hear, void* owner, ulong* @out)
+    {
+        long __length = 0;
+        fixed (byte* __address = address is null ? default : FerroBound.Utf8(address, stackalloc byte[256], out __length)) return HtmlTransport(__address, __length, hear, owner, @out);
+    }
+
+    /// <summary>The next frame of the page. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_html_transport_frame")]
+    public static partial int HtmlTransportFrame(ulong transport, long number, int* size, double* dpi, byte* data, long count);
+
+    /// <summary>Tells the application what the page takes, or ends the server and its socket. Any
+    /// thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_html_transport_run")]
+    public static partial int HtmlTransportRun(ulong transport, [MarshalAs(UnmanagedType.U1)] bool isOn);
+
+    /// <summary>Has FerroUI draw the dialogs for files, in what <c>root</c> makes unless <c>owner</c> is
+    /// null. With <c>has_volumes</c> the volumes are those .NET tells
+    /// (<c>ferro_avalonia_mounted_volumes</c>). UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_managed_dialogs")]
+    public static partial int ManagedDialogs([MarshalAs(UnmanagedType.U1)] bool isDirectoryAllowed, [MarshalAs(UnmanagedType.U1)] bool hasVolumes, delegate* unmanaged[Cdecl]<void*, ulong> root, void* owner);
+
+    /// <summary>The volumes of the dialogs: of each its label, its path and the number of its bytes, with a
+    /// zero between. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_mounted_volumes")]
+    public static partial int MountedVolumes(byte* volumes, long length);
+
+    /// <summary>The volumes of the dialogs: of each its label, its path and the number of its bytes, with a
+    /// zero between. UI thread only.</summary>
+    public static int MountedVolumes(string? volumes)
+    {
+        long __length = 0;
+        fixed (byte* __volumes = volumes is null ? default : FerroBound.Utf8(volumes, stackalloc byte[256], out __length)) return MountedVolumes(__volumes, __length);
+    }
+
     /// <summary>The BSON of a message that .NET wrote as <c>json</c>, with its bytes in <c>bytes</c>. Any
     /// thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bson_write")]
