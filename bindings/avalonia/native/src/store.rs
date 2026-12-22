@@ -690,6 +690,18 @@ pub extern "C" fn ferro_avalonia_thrown() -> bool {
     })
 }
 
+/// Says on the standard error what became of code of .NET that FerroUI called while no call of .NET was under way and .NET had no dispatcher yet to throw it.
+///
+/// # Safety
+/// `text` has `length` bytes of UTF-8, or is null with none.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_report(text: *const u8, length: i64) {
+    // SAFETY: the caller's.
+    let text = unsafe { self::text(text.cast(), length as i32) };
+    // Nobody hears of an error that cannot be written.
+    let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("FerroUI.Avalonia: a callback failed: {text}\n"));
+}
+
 pub(crate) fn priority_of(number: i32) -> Option<BindingPriority> {
     use BindingPriority::{Animation, Inherited, LocalValue, Style, StyleTrigger, Template, Unset};
     [Animation, LocalValue, StyleTrigger, Template, Style, Inherited, Unset].into_iter().find(|priority| *priority as i32 == number)

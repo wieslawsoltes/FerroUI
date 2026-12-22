@@ -347,6 +347,12 @@
         "ThemeVariant": "Default Light Dark new(object,ThemeVariant?) new(object) Key InheritVariant Equals(ThemeVariant?) GetHashCode() ToString()"
       }
     },
+    "Avalonia.Base/Utilities/TypeUtilities.cs": {
+      "replace": {
+        "public static bool AcceptsNull(Type type)": "/// <summary>A number as one of another type. Convert.ChangeType has dates and texts with it, and all that reads and writes them.</summary>\n        internal static object Number(IConvertible value, TypeCode to) => to switch\n        {\n            TypeCode.Boolean => value.ToBoolean(CultureInfo.InvariantCulture),\n            TypeCode.Char => value.ToChar(CultureInfo.InvariantCulture),\n            TypeCode.SByte => value.ToSByte(CultureInfo.InvariantCulture),\n            TypeCode.Byte => value.ToByte(CultureInfo.InvariantCulture),\n            TypeCode.Int16 => value.ToInt16(CultureInfo.InvariantCulture),\n            TypeCode.UInt16 => value.ToUInt16(CultureInfo.InvariantCulture),\n            TypeCode.Int32 => value.ToInt32(CultureInfo.InvariantCulture),\n            TypeCode.UInt32 => value.ToUInt32(CultureInfo.InvariantCulture),\n            TypeCode.Int64 => value.ToInt64(CultureInfo.InvariantCulture),\n            TypeCode.UInt64 => value.ToUInt64(CultureInfo.InvariantCulture),\n            TypeCode.Single => value.ToSingle(CultureInfo.InvariantCulture),\n            TypeCode.Double => value.ToDouble(CultureInfo.InvariantCulture),\n            TypeCode.Decimal => value.ToDecimal(CultureInfo.InvariantCulture),\n            _ => throw new InvalidCastException(),\n        };\n\n        public static bool AcceptsNull(Type type)",
+        "result = Convert.ChangeType(value, to, CultureInfo.InvariantCulture);": "result = Number((IConvertible)value, Type.GetTypeCode(to));"
+      }
+    },
     "Avalonia.Base/Utilities/WeakEvent.cs": {
       "without": [
         "Subscription"
