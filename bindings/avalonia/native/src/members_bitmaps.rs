@@ -84,6 +84,13 @@ pub(crate) fn bitmap_of(bitmap: FerroHandle) -> Option<Bitmap> {
     with(bitmap, |known| Ok(Bitmap::from_ref(known.bitmap().platform_impl()))).ok()
 }
 
+/// The handle of .NET for a bitmap FerroUI made, as the frame of a window. The images of the C ABI have handles of their own
+/// (`ferroui_capi::images`), which a `Bitmap` of .NET can not be made of.
+#[cfg(feature = "headless")]
+pub(crate) fn issue_writeable(bitmap: WriteableBitmap) -> FerroHandle {
+    ManagedBitmap::issue(Pixels::Writeable(bitmap), false)
+}
+
 /// Writes what a new bitmap has for a handle, which a thread without a renderer gets one for.
 ///
 /// # Safety
