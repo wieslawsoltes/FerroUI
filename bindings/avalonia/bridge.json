@@ -3517,7 +3517,8 @@
       "FerroBaseThickness"
     ],
     "bindings/avalonia/native/src/errors.rs": [
-      "ferro_avalonia_error_is_range"
+      "ferro_avalonia_error_is_range",
+      "ferro_avalonia_log_text"
     ],
     "bindings/avalonia/native/src/managed_object.rs": [
       "Freed",
