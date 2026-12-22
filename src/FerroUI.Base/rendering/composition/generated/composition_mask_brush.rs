@@ -241,7 +241,7 @@ impl ServerCompositionMaskBrushProps {
     }
 
     /// The composition property of `Source`.
-    pub fn id_of_source_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_source_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerCompositionMaskBrushProps.source: OptionCell<Rc<dyn IServerObject>>, "Source" of "ServerCompositionMaskBrush")
     }
 
@@ -272,7 +272,7 @@ impl ServerCompositionMaskBrushProps {
     }
 
     /// The composition property of `Mask`.
-    pub fn id_of_mask_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_mask_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerCompositionMaskBrushProps.mask: OptionCell<Rc<dyn IServerObject>>, "Mask" of "ServerCompositionMaskBrush")
     }
 

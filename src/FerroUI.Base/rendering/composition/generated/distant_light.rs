@@ -10,6 +10,8 @@ use crate::media::Color;
 use crate::rendering::composition::ICompositionObject;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::AsServerRenderResource;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
@@ -157,15 +159,10 @@ impl DistantLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Color") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_distant_light.set(self.changed_fields_of_distant_light.get() | DistantLightChangedFields::COLOR_ANIMATED);
-                    host.pending_animations().set(
-                        ServerDistantLightProps::id_of_color_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Color", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerDistantLightProps::id_of_color_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_distant_light.get().contains(DistantLightChangedFields::COLOR_ANIMATED) {
                     self.changed_fields_of_distant_light.set(self.changed_fields_of_distant_light.get() & !DistantLightChangedFields::COLOR);
@@ -227,15 +224,10 @@ impl DistantLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Direction") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_distant_light.set(self.changed_fields_of_distant_light.get() | DistantLightChangedFields::DIRECTION_ANIMATED);
-                    host.pending_animations().set(
-                        ServerDistantLightProps::id_of_direction_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Direction", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerDistantLightProps::id_of_direction_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_distant_light.get().contains(DistantLightChangedFields::DIRECTION_ANIMATED) {
                     self.changed_fields_of_distant_light.set(self.changed_fields_of_distant_light.get() & !DistantLightChangedFields::DIRECTION);
@@ -272,15 +264,10 @@ impl DistantLightProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Intensity") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_distant_light.set(self.changed_fields_of_distant_light.get() | DistantLightChangedFields::INTENSITY_ANIMATED);
-                    host.pending_animations().set(
-                        ServerDistantLightProps::id_of_intensity_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Intensity", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerDistantLightProps::id_of_intensity_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_distant_light.get().contains(DistantLightChangedFields::INTENSITY_ANIMATED) {
                     self.changed_fields_of_distant_light.set(self.changed_fields_of_distant_light.get() & !DistantLightChangedFields::INTENSITY);
@@ -303,24 +290,14 @@ impl DistantLightProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "Color" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerDistantLightProps::id_of_color_property().base(), server);
-            self.changed_fields_of_distant_light.set(self.changed_fields_of_distant_light.get() | DistantLightChangedFields::COLOR_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Direction" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerDistantLightProps::id_of_direction_property().base(), server);
-            self.changed_fields_of_distant_light.set(self.changed_fields_of_distant_light.get() | DistantLightChangedFields::DIRECTION_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Intensity" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerDistantLightProps::id_of_intensity_property().base(), server);
-            self.changed_fields_of_distant_light.set(self.changed_fields_of_distant_light.get() | DistantLightChangedFields::INTENSITY_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 3] = [
+            (ServerDistantLightProps::id_of_color_property().base(), DistantLightChangedFields::COLOR_ANIMATED.bits() as u64),
+            (ServerDistantLightProps::id_of_direction_property().base(), DistantLightChangedFields::DIRECTION_ANIMATED.bits() as u64),
+            (ServerDistantLightProps::id_of_intensity_property().base(), DistantLightChangedFields::INTENSITY_ANIMATED.bits() as u64),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_distant_light.set(self.changed_fields_of_distant_light.get() | DistantLightChangedFields::from_bits_retain(flag as u8));
             host.register_for_serialization();
             return true;
         }
@@ -337,7 +314,7 @@ impl DistantLightProps {
             writer.write(self.color.get());
         }
         if changed.contains(DistantLightChangedFields::COLOR_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerDistantLightProps::id_of_color_property().base()));
+            host.pending_animations().write(ServerDistantLightProps::id_of_color_property().base(), writer);
         }
         if changed.contains(DistantLightChangedFields::COORDINATE_SPACE) {
             writer.write_server_object(self.coordinate_space.get().map(|o| o.server()));
@@ -346,13 +323,13 @@ impl DistantLightProps {
             writer.write(self.direction.get());
         }
         if changed.contains(DistantLightChangedFields::DIRECTION_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerDistantLightProps::id_of_direction_property().base()));
+            host.pending_animations().write(ServerDistantLightProps::id_of_direction_property().base(), writer);
         }
         if changed.contains(DistantLightChangedFields::INTENSITY) {
             writer.write(self.intensity.get());
         }
         if changed.contains(DistantLightChangedFields::INTENSITY_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerDistantLightProps::id_of_intensity_property().base()));
+            host.pending_animations().write(ServerDistantLightProps::id_of_intensity_property().base(), writer);
         }
         self.changed_fields_of_distant_light.set(DistantLightChangedFields::empty());
     }
@@ -411,7 +388,7 @@ impl ServerDistantLightProps {
     }
 
     /// The composition property of `Color`.
-    pub fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
+    pub const fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
         server_property!(ServerDistantLightProps.color: Cell<Color>, "Color" of "ServerDistantLight", readable, animated)
     }
 
@@ -426,7 +403,7 @@ impl ServerDistantLightProps {
     }
 
     /// The composition property of `CoordinateSpace`.
-    pub fn id_of_coordinate_space_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_coordinate_space_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerDistantLightProps.coordinate_space: OptionCell<Rc<dyn IServerObject>>, "CoordinateSpace" of "ServerDistantLight")
     }
 
@@ -457,7 +434,7 @@ impl ServerDistantLightProps {
     }
 
     /// The composition property of `Direction`.
-    pub fn id_of_direction_property() -> &'static CompositionPropertyOf<Vector3D> {
+    pub const fn id_of_direction_property() -> &'static CompositionPropertyOf<Vector3D> {
         server_property!(ServerDistantLightProps.direction: Cell<Vector3D>, "Direction" of "ServerDistantLight", readable, animated)
     }
 
@@ -472,7 +449,7 @@ impl ServerDistantLightProps {
     }
 
     /// The composition property of `Intensity`.
-    pub fn id_of_intensity_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_intensity_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerDistantLightProps.intensity: Cell<f32>, "Intensity" of "ServerDistantLight", readable, animated)
     }
 
@@ -532,15 +509,11 @@ impl ServerDistantLightProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "Color" {
-            return Some(Self::id_of_color_property().base());
-        }
-        if name == "Direction" {
-            return Some(Self::id_of_direction_property().base());
-        }
-        if name == "Intensity" {
-            return Some(Self::id_of_intensity_property().base());
-        }
-        ServerCompositionLightProps::get_composition_property(name)
+        static PROPERTIES: [&CompositionProperty; 3] = [
+            ServerDistantLightProps::id_of_color_property().base(),
+            ServerDistantLightProps::id_of_direction_property().base(),
+            ServerDistantLightProps::id_of_intensity_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name).or_else(|| ServerCompositionLightProps::get_composition_property(name))
     }
 }

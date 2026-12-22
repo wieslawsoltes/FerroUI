@@ -7,6 +7,8 @@
 use bitflags::bitflags;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::ServerPropertyValue;
@@ -141,15 +143,10 @@ impl CompositionBitmapCacheProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("RenderAtScale") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_bitmap_cache.set(self.changed_fields_of_composition_bitmap_cache.get() | CompositionBitmapCacheChangedFields::RENDER_AT_SCALE_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionBitmapCacheProps::id_of_render_at_scale_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "RenderAtScale", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionBitmapCacheProps::id_of_render_at_scale_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_bitmap_cache.get().contains(CompositionBitmapCacheChangedFields::RENDER_AT_SCALE_ANIMATED) {
                     self.changed_fields_of_composition_bitmap_cache.set(self.changed_fields_of_composition_bitmap_cache.get() & !CompositionBitmapCacheChangedFields::RENDER_AT_SCALE);
@@ -186,15 +183,10 @@ impl CompositionBitmapCacheProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("SnapsToDevicePixels") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_bitmap_cache.set(self.changed_fields_of_composition_bitmap_cache.get() | CompositionBitmapCacheChangedFields::SNAPS_TO_DEVICE_PIXELS_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionBitmapCacheProps::id_of_snaps_to_device_pixels_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "SnapsToDevicePixels", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionBitmapCacheProps::id_of_snaps_to_device_pixels_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_bitmap_cache.get().contains(CompositionBitmapCacheChangedFields::SNAPS_TO_DEVICE_PIXELS_ANIMATED) {
                     self.changed_fields_of_composition_bitmap_cache.set(self.changed_fields_of_composition_bitmap_cache.get() & !CompositionBitmapCacheChangedFields::SNAPS_TO_DEVICE_PIXELS);
@@ -231,15 +223,10 @@ impl CompositionBitmapCacheProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("EnableClearType") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_bitmap_cache.set(self.changed_fields_of_composition_bitmap_cache.get() | CompositionBitmapCacheChangedFields::ENABLE_CLEAR_TYPE_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionBitmapCacheProps::id_of_enable_clear_type_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "EnableClearType", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionBitmapCacheProps::id_of_enable_clear_type_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_bitmap_cache.get().contains(CompositionBitmapCacheChangedFields::ENABLE_CLEAR_TYPE_ANIMATED) {
                     self.changed_fields_of_composition_bitmap_cache.set(self.changed_fields_of_composition_bitmap_cache.get() & !CompositionBitmapCacheChangedFields::ENABLE_CLEAR_TYPE);
@@ -262,24 +249,14 @@ impl CompositionBitmapCacheProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "RenderAtScale" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionBitmapCacheProps::id_of_render_at_scale_property().base(), server);
-            self.changed_fields_of_composition_bitmap_cache.set(self.changed_fields_of_composition_bitmap_cache.get() | CompositionBitmapCacheChangedFields::RENDER_AT_SCALE_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "SnapsToDevicePixels" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionBitmapCacheProps::id_of_snaps_to_device_pixels_property().base(), server);
-            self.changed_fields_of_composition_bitmap_cache.set(self.changed_fields_of_composition_bitmap_cache.get() | CompositionBitmapCacheChangedFields::SNAPS_TO_DEVICE_PIXELS_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "EnableClearType" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionBitmapCacheProps::id_of_enable_clear_type_property().base(), server);
-            self.changed_fields_of_composition_bitmap_cache.set(self.changed_fields_of_composition_bitmap_cache.get() | CompositionBitmapCacheChangedFields::ENABLE_CLEAR_TYPE_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 3] = [
+            (ServerCompositionBitmapCacheProps::id_of_render_at_scale_property().base(), CompositionBitmapCacheChangedFields::RENDER_AT_SCALE_ANIMATED.bits() as u64),
+            (ServerCompositionBitmapCacheProps::id_of_snaps_to_device_pixels_property().base(), CompositionBitmapCacheChangedFields::SNAPS_TO_DEVICE_PIXELS_ANIMATED.bits() as u64),
+            (ServerCompositionBitmapCacheProps::id_of_enable_clear_type_property().base(), CompositionBitmapCacheChangedFields::ENABLE_CLEAR_TYPE_ANIMATED.bits() as u64),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_composition_bitmap_cache.set(self.changed_fields_of_composition_bitmap_cache.get() | CompositionBitmapCacheChangedFields::from_bits_retain(flag as u8));
             host.register_for_serialization();
             return true;
         }
@@ -296,19 +273,19 @@ impl CompositionBitmapCacheProps {
             writer.write(self.render_at_scale.get());
         }
         if changed.contains(CompositionBitmapCacheChangedFields::RENDER_AT_SCALE_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionBitmapCacheProps::id_of_render_at_scale_property().base()));
+            host.pending_animations().write(ServerCompositionBitmapCacheProps::id_of_render_at_scale_property().base(), writer);
         }
         if changed.contains(CompositionBitmapCacheChangedFields::SNAPS_TO_DEVICE_PIXELS) {
             writer.write(self.snaps_to_device_pixels.get());
         }
         if changed.contains(CompositionBitmapCacheChangedFields::SNAPS_TO_DEVICE_PIXELS_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionBitmapCacheProps::id_of_snaps_to_device_pixels_property().base()));
+            host.pending_animations().write(ServerCompositionBitmapCacheProps::id_of_snaps_to_device_pixels_property().base(), writer);
         }
         if changed.contains(CompositionBitmapCacheChangedFields::ENABLE_CLEAR_TYPE) {
             writer.write(self.enable_clear_type.get());
         }
         if changed.contains(CompositionBitmapCacheChangedFields::ENABLE_CLEAR_TYPE_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionBitmapCacheProps::id_of_enable_clear_type_property().base()));
+            host.pending_animations().write(ServerCompositionBitmapCacheProps::id_of_enable_clear_type_property().base(), writer);
         }
         self.changed_fields_of_composition_bitmap_cache.set(CompositionBitmapCacheChangedFields::empty());
     }
@@ -362,7 +339,7 @@ impl ServerCompositionBitmapCacheProps {
     }
 
     /// The composition property of `RenderAtScale`.
-    pub fn id_of_render_at_scale_property() -> &'static CompositionPropertyOf<f64> {
+    pub const fn id_of_render_at_scale_property() -> &'static CompositionPropertyOf<f64> {
         server_property!(ServerCompositionBitmapCacheProps.render_at_scale: Cell<f64>, "RenderAtScale" of "ServerCompositionBitmapCache", readable, animated)
     }
 
@@ -377,7 +354,7 @@ impl ServerCompositionBitmapCacheProps {
     }
 
     /// The composition property of `SnapsToDevicePixels`.
-    pub fn id_of_snaps_to_device_pixels_property() -> &'static CompositionPropertyOf<bool> {
+    pub const fn id_of_snaps_to_device_pixels_property() -> &'static CompositionPropertyOf<bool> {
         server_property!(ServerCompositionBitmapCacheProps.snaps_to_device_pixels: Cell<bool>, "SnapsToDevicePixels" of "ServerCompositionBitmapCache", readable, animated)
     }
 
@@ -392,7 +369,7 @@ impl ServerCompositionBitmapCacheProps {
     }
 
     /// The composition property of `EnableClearType`.
-    pub fn id_of_enable_clear_type_property() -> &'static CompositionPropertyOf<bool> {
+    pub const fn id_of_enable_clear_type_property() -> &'static CompositionPropertyOf<bool> {
         server_property!(ServerCompositionBitmapCacheProps.enable_clear_type: Cell<bool>, "EnableClearType" of "ServerCompositionBitmapCache", readable, animated)
     }
 
@@ -447,15 +424,11 @@ impl ServerCompositionBitmapCacheProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "RenderAtScale" {
-            return Some(Self::id_of_render_at_scale_property().base());
-        }
-        if name == "SnapsToDevicePixels" {
-            return Some(Self::id_of_snaps_to_device_pixels_property().base());
-        }
-        if name == "EnableClearType" {
-            return Some(Self::id_of_enable_clear_type_property().base());
-        }
-        None
+        static PROPERTIES: [&CompositionProperty; 3] = [
+            ServerCompositionBitmapCacheProps::id_of_render_at_scale_property().base(),
+            ServerCompositionBitmapCacheProps::id_of_snaps_to_device_pixels_property().base(),
+            ServerCompositionBitmapCacheProps::id_of_enable_clear_type_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name)
     }
 }
