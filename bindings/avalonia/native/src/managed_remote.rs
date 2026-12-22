@@ -231,7 +231,7 @@ impl<'de> Visitor<'de> for Message<'_> {
         Ok(i32::try_from(value).map_or(Value::Int64(value), Value::Int32))
     }
 
-    fn visit_u64<E>(self, value: u64) -> Result<Value, E> {
+    fn visit_u64<E: serde::de::Error>(self, value: u64) -> Result<Value, E> {
         self.visit_i64(value as i64)
     }
 
