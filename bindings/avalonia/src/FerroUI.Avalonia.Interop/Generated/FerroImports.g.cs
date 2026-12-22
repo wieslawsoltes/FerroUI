@@ -437,27 +437,14 @@ public unsafe partial struct ElementCalls
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, byte> Is;
 }
 
-/// <summary>A value, by its <c>kind</c>: nothing; an object of the type <c>type_id</c>; a number or a member
-/// of an enumeration of the type <c>type_id</c>, whose memory begins at <c>bits</c>; a text, with its
-/// address in <c>bits</c>; an array with items of the type <c>type_id</c>, with the address of the values
-/// there; a type or a member of one, by its number in <c>type_id</c>; and of .NET alone what this side reads
-/// itself, in <c>bits</c>: a truth value, and a number.</summary>
-public unsafe partial struct ManagedItem
-{
-    public int Kind;
-    public int TypeId;
-    public long Bits;
-    public long Length;
-}
-
 /// <summary>What .NET answers while a document is loaded: the number of a type or a member by its token;
 /// where the type of a number is; the result of a member; and nothing, for a handle that is needed no
 /// more.</summary>
 public unsafe partial struct MarkupCalls
 {
-    public delegate* unmanaged[Cdecl]<int, int, int> Resolve;
-    public delegate* unmanaged[Cdecl]<int, int*, int> Place;
-    public delegate* unmanaged[Cdecl]<int, ManagedItem*, int, ManagedItem*, int> Invoke;
+    public delegate* unmanaged[Cdecl]<nint, int, nint> Resolve;
+    public delegate* unmanaged[Cdecl]<nint, int*, nint> Place;
+    public delegate* unmanaged[Cdecl]<nint, ValueForm*, int, ValueForm*, int> Invoke;
     public delegate* unmanaged[Cdecl]<void*, void> Release;
 }
 
@@ -543,7 +530,9 @@ public unsafe partial struct KeyForm
 /// of .NET that makes it (<c>kind</c> is 1 where all get the same), and 6 for a brush of one color that does
 /// not change, with the color and the opacity; 7 for an element or the application by its weak handle, and 8
 /// for an item of a control, by the weak handle of that (<c>value</c>) and the place of the item
-/// (<c>second</c>). What .NET gave has its <c>object</c>, which .NET gets back.</summary>
+/// (<c>second</c>). What .NET gave has its <c>object</c>, which .NET gets back. Of the other numbers, 9 and
+/// 10 are answers of converters, 11 and 12 values of properties of FerroUI, and 13 to 16 the forms of
+/// markup.</summary>
 public unsafe partial struct ValueForm
 {
     public FerroObjectForm Object;
@@ -1303,6 +1292,19 @@ public static unsafe partial class FerroImports
         fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) FerroNative.Check(Points(__text, __length, &items));
         return items.Take<T>();
     }
+
+    /// <summary>The weak handle of the object of .NET for what a handle is of, 0 where there was none, and
+    /// the number of its class, 0 for a handle of something else. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_known_peer")]
+    [SuppressGCTransition]
+    public static partial nint KnownPeer(ulong handle, int* @class);
+
+    /// <summary>Records the weak handle of a new object of .NET. With 0 it gives the one that is there for
+    /// it, which .NET lets know the new object: that of the object before, or of one nobody has any more; 0
+    /// when there is none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_known_as")]
+    [SuppressGCTransition]
+    public static partial nint KnownAs(ulong handle, nint weak);
 
     /// <summary>Has a device process a raw event of .NET, and tells whether it is handled; or with
     /// <c>asks</c> only finds the pointer the device has for it, whose number is <c>pointer</c> then, −1 for
@@ -2716,11 +2718,11 @@ public static unsafe partial class FerroImports
     /// <summary>Gives FerroUI the metadata of an assembly .NET has loaded, by its number, once or again. Any
     /// thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_assembly")]
-    public static partial void MarkupAssembly(int number, byte* data, int length);
+    public static partial void MarkupAssembly(nint number, byte* data, int length);
 
     /// <summary>Gives FerroUI the metadata of an assembly .NET has loaded, by its number, once or again. Any
     /// thread.</summary>
-    public static void MarkupAssembly(int number, ReadOnlySpan<byte> data)
+    public static void MarkupAssembly(nint number, ReadOnlySpan<byte> data)
     {
         fixed (byte* __data = &MemoryMarshal.GetReference(data)) MarkupAssembly(number, __data, data.Length);
     }
@@ -2736,7 +2738,7 @@ public static unsafe partial class FerroImports
     /// .NET or a number, or the exception to throw when it fails. On the thread the handle is
     /// from.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_build")]
-    public static partial int MarkupBuild(ulong content, byte* texts, long length, ManagedItem* given, int count, ManagedItem* result);
+    public static partial int MarkupBuild(ulong content, byte* texts, long length, ValueForm* given, int count, ValueForm* result);
 
     /// <summary>Builds content that was left for later, by its handle, or, with 0 for one, loads the
     /// documents <c>texts</c> has (<c>load</c>). For content, <c>given</c> are the services it is built with
@@ -2744,7 +2746,7 @@ public static unsafe partial class FerroImports
     /// .NET or a number, or the exception to throw when it fails. On the thread the handle is
     /// from.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
-    public static int MarkupBuild(ulong content, string? texts, ManagedItem* given, int count, ManagedItem* result)
+    public static int MarkupBuild(ulong content, string? texts, ValueForm* given, int count, ValueForm* result)
     {
         long __length = 0;
         fixed (byte* __texts = texts is null ? default : FerroBound.Utf8(texts, stackalloc byte[256], out __length)) return MarkupBuild(content, __texts, __length, given, count, result);
