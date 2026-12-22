@@ -287,6 +287,7 @@ mod tests {
             managed_trees::tests::the_trees_in_place_are_those_of_the_elements();
             managed_trees::tests::an_element_gets_a_second_object_of_net();
             assets_of_dotnet_are_read();
+            managed_raw::tests::the_input_of_a_platform_of_dotnet_takes_the_way_of_the_window();
         }
     }
 
