@@ -201,6 +201,7 @@ static FERRO_OBJECT_TYPE: TypeInfo = TypeInfo::new("FerroObject", None)
     .with_change_handler_layer(crate::type_system::ChangeHandlerLayer::Absent)
     .with_module_path(module_path!())
     .with_class_init(<FerroObject as ObjectType>::register_class)
+    .with_table_size(std::mem::size_of::<FerroObjectVTable>())
     .with_handles(|| [std::any::TypeId::of::<Ref<FerroObject>>(), std::any::TypeId::of::<Option<Ref<FerroObject>>>()])
     .with_interfaces({
         #[allow(unused_imports)]

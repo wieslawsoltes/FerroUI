@@ -171,6 +171,7 @@ A flavor is a set of features of the crate `ferroui-avalonia-native`; `bindings/
 | Flavor | Renderers | Library | Package |
 |---|---|---:|---:|
 | `full` | Skia, Vello | 92.66 MB | 31 MB |
+| `standard` | Skia; every control, the themes Fluent and Simple | not measured yet | not measured yet |
 | `vello` | Vello | 64.05 MB | 22 MB |
 | `headless` | Vello on the processor, no window system | 55.56 MB | 19 MB |
 

@@ -29,6 +29,8 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+# The flavors of the library that have Skia, with its texts and its features.
+SKIA_FLAVORS = ("full", "standard")
 MATRIX_PATH = REPO_ROOT / "bindings" / "native-platforms.json"
 NOTICES_DIR = REPO_ROOT / "scripts" / "release" / "capi-notices"
 
@@ -162,7 +164,7 @@ def build_third_party_notices(crate_key: str, flavor: str) -> str:
     ]
     skia_license = NOTICES_DIR / "skia-LICENSE"
     hb_license = NOTICES_DIR / "harfbuzz-COPYING"
-    if crate_key == "skia" or flavor == "full":
+    if crate_key == "skia" or flavor in SKIA_FLAVORS:
         if skia_license.is_file():
             parts.extend(["--- Skia ---", skia_license.read_text(encoding="utf-8").strip(), ""])
     if crate_key == "avalonia" and hb_license.is_file():
@@ -305,7 +307,7 @@ def build_one(
     host_triple = detect_host_triple()
     explicit_target = rust_target != host_triple
 
-    if check_skia and (crate_key == "skia" or effective_flavor == "full") and not dry_run:
+    if check_skia and (crate_key == "skia" or effective_flavor in SKIA_FLAVORS) and not dry_run:
         check_skia_features(
             cargo_pkg,
             features,
@@ -569,7 +571,7 @@ def main() -> None:
     b = sub.add_parser("build", help="Build and stage native binary(ies) for a RID")
     b.add_argument("--rid", default="host", help="Target RID (or 'host' to auto-detect)")
     b.add_argument("--crate", choices=["avalonia", "skia", "both"], default="both")
-    b.add_argument("--flavor", default="full", help="Avalonia native flavor (full, vello, headless, direct2d, quartz, progpu)")
+    b.add_argument("--flavor", default="full", help="Avalonia native flavor (full, standard, vello, headless, direct2d, quartz, progpu)")
     b.add_argument("--profile", default="auto", help="Cargo profile ('auto': the one of bindings/native-platforms.json; 'dist-unwind', 'release-unwind', 'browser-unwind', 'debug')")
     b.add_argument("--out", default=str(REPO_ROOT / "bindings" / "avalonia" / "artifacts" / "native-stage"))
     b.add_argument("--include-static", action="store_true", help="Also build & stage static archive (.a/.lib) for NativeAOT")
