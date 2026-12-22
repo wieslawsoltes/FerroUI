@@ -527,8 +527,7 @@
     },
     "Avalonia.Base/Reactive/Disposable.cs": {
       "without": [
-        "EmptyDisposable",
-        "AnonymousDisposable.IsDisposed"
+        "EmptyDisposable"
       ],
       "replace": {
         "public static IDisposable Empty => EmptyDisposable.Instance;": "public static IDisposable Empty { get; } = new AnonymousDisposable(static () => { });"
@@ -783,11 +782,8 @@
   },
   "Avalonia.Controls": {
     "Avalonia.Controls/ApplicationLifetimes/ClassicDesktopStyleApplicationLifetime.cs": {
-      "replace": {
-        "private CompositeDisposable? _globalEventsSubscriptions;": "private IDisposable[]? _globalEventsSubscriptions;",
-        "_globalEventsSubscriptions = new CompositeDisposable(": "_globalEventsSubscriptions =\n            [",
-        "HandleWindowClosed(window);\n                }));": "HandleWindowClosed(window);\n                })\n            ];",
-        "_globalEventsSubscriptions?.Dispose();": "foreach (var one in _globalEventsSubscriptions ?? []) one.Dispose();"
+      "only": {
+        "ClassicDesktopStyleApplicationLifetimeExtensions": "CreateLifetime SetupWithClassicDesktopLifetime StartWithClassicDesktopLifetime"
       }
     },
     "Avalonia.Controls/AppBuilder.cs": {
@@ -860,8 +856,8 @@
       },
       "replace": {
         "            HasErrorsProperty.Changed.Subscribe(HasErrorsChanged);\n": "",
-        "UnpackException(error)?.Select(UnpackDataValidationException).Where(e => e is not null).ToArray()!": "Among.Made(UnpackException(error), UnpackDataValidationException)!",
-        "(converter is null ? originalErrors : originalErrors?.Select(converter).Where(e => e is not null))?.ToArray()": "converter is null && originalErrors != null ? new List<object>(originalErrors).ToArray() : Among.Made(originalErrors, converter!)",
+        "UnpackException(error)?\n                .Select(UnpackDataValidationException)\n                .Where(e => e is not null)\n                .ToArray()!": "Among.Made(UnpackException(error), UnpackDataValidationException)!",
+        "(converter is null ?\n                originalErrors :\n                originalErrors?.Select(converter)\n                    .Where(e => e is not null))?\n                .ToArray()": "converter is null && originalErrors != null ? new List<object>(originalErrors).ToArray() : Among.Made(originalErrors, converter!)",
         "newErrors?.Any() == true": "newErrors is { Length: > 0 }",
         "exceptions.Where(x => !(x is BindingChainException)).ToArray()": "Array.FindAll(new List<Exception>(exceptions).ToArray(), static x => !(x is BindingChainException))"
       }
@@ -952,7 +948,7 @@
         "SelectingItemsControl": "_selection UpdateState _isSelectionChangeActive _selectedValueBindingEvaluator _oldSelectedIndex _selectedItemsBeforeReset SelectedIndex SelectedItem SelectedItems Selection TryGetExistingSelection GetOrCreateSelectionModel CreateDefaultSelectionModel BeginInit EndInit OnInitialized OnPropertyChanged OnItemsViewPreCollectionChanged OnSelectionModelPropertyChanged OnSelectionModelSelectionChanged OnSelectionModelLostSelection RaiseSelectionChanged SelectItemWithValue FindItemWithValue UpdateSelectedValueFromItem TryInitializeSelectionSource BeginUpdating EndUpdating GetSelectedValueBindingEvaluator ItemsControlFromItemContainer(Control)"
       },
       "replace": {
-        "            var route = BuildEventRoute(SelectionChangedEvent);\n            if (route.HasHandlers)\n": "            if (SelectionChangedEvent.ReachesAnybody)\n",
+        "            var route = BuildEventRoute(SelectionChangedEvent);\n\n            if (route.HasHandlers)\n": "            if (SelectionChangedEvent.ReachesAnybody)\n",
         "            if (change.Property == AutoScrollToSelectedItemProperty)\n            {\n                AutoScrollToSelectedItemIfNecessary(GetAnchorIndex());\n            }\n            else if (change.Property == IsVisibleProperty)\n            {\n                if (change.GetNewValue<bool>())\n                {\n                    AutoScrollToSelectedItemIfNecessary(GetAnchorIndex());\n                }\n            }\n            else if (change.Property == SelectionModeProperty && _selection is object)\n            {\n                var newValue = change.GetNewValue<SelectionMode>();\n                _selection.SingleSelect = !newValue.HasAllFlags(SelectionMode.Multiple);\n            }\n            else if (change.Property == WrapSelectionProperty)\n            {\n                WrapFocus = WrapSelection;\n            }\n            else ": "            ",
         "            if (e.PropertyName == nameof(ISelectionModel.AnchorIndex))\n            {\n                _hasScrolledToSelectedItem = false;\n\n                var anchorIndex = GetAnchorIndex();\n                KeyboardNavigation.SetTabOnceActiveElement(this, ContainerFromIndex(anchorIndex));\n                AutoScrollToSelectedItemIfNecessary(anchorIndex);\n            }\n            else ": "            ",
         "private void OnSelectionModelPropertyChanged(": "internal void OnSelectionModelPropertyChanged(",
@@ -1021,6 +1017,11 @@
     "Avalonia.Controls/Window.cs": {
       "only": {
         "Window": "PlatformImpl _dialogResult Show() Show(Window) ShowDialog(Window) Close() Close(object?)"
+      },
+      "replace": {
+        "ShowCore<object>(null, false);": "ShowCore(null);",
+        "ShowCore<object>(owner, false);": "ShowCore(owner);",
+        "ShowCore<TResult>(owner, true)!;": "ShowDialogCore<TResult>(owner);"
       }
     },
     "Avalonia.Controls/WindowBase.cs": {

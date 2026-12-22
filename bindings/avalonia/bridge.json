@@ -3196,7 +3196,12 @@
       {
         "setters": "StyleBase.Give(void*)",
         "build": "Build(ITemplate, AvaloniaObject, int, void*)",
-        "apply": "Setter.ApplyTo(AvaloniaObject, bool)",
+        "apply": "Setter.ApplyTo(AvaloniaObject, bool)"
+      }
+    ],
+    "Avalonia.KeptValues": [
+      "managed_styles.rs",
+      {
         "known": "Known(AvaloniaObject)",
         "equal": "IsEqual(object?, object?, AvaloniaObject?, int)"
       }
@@ -4797,6 +4802,21 @@
     },
     {
       "in": "FerroEvent",
+      "name": "OnSaid",
+      "type": "unsafe extern \"C\" fn(user_data: *mut c_void, number: i64, text: *const u8, length: i64) -> i64",
+      "object": "FerroEvent",
+      "calls": "Raise",
+      "as": {
+        "text": "Encoding.UTF8.GetString"
+      },
+      "takes": "long number, string text",
+      "of": "OfArguments",
+      "raises": {
+        "Said": "Func<long, string, long>: number, text"
+      }
+    },
+    {
+      "in": "FerroEvent",
       "name": "OnRun",
       "type": "FerroPostDataFn",
       "object": "Action",
@@ -4856,6 +4876,10 @@
     [
       "ShowWindow",
       "window_show"
+    ],
+    [
+      "ShowDialog",
+      "window_show_dialog"
     ],
     [
       "CallInputMember",

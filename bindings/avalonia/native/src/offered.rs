@@ -373,6 +373,13 @@ fn headless(builder: AppBuilder, wanted: &Wanted) -> Result<AppBuilder, FerroSta
     if wanted.is_not_drawn {
         ON_THREAD.get_or_init(|| ferroui_headless::headless_render_interface);
     }
+    SHOWN.get_or_init(|| |window: &ferroui_controls::Window| {
+        if ferroui_headless::is_headless_window(window) {
+            run_jobs();
+            // The jobs gave the compositor what is to draw; without a frame a hit test would wait for the next tick of the clock.
+            ferroui_headless::FerroHeadlessPlatform::force_render_timer_tick(1);
+        }
+    });
     let options = if wanted.headless_options == 0 {
         SharedHeadlessOptions::new(FerroHeadlessPlatformOptions { use_headless_drawing: wanted.is_not_drawn, ..FerroHeadlessPlatformOptions::default() })
     } else {

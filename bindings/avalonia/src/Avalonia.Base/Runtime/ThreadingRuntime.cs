@@ -88,6 +88,8 @@ namespace Avalonia.Threading
                 case FerroAsk.Now: return platform.Now;
                 case FerroAsk.Input: return platform is IDispatcherImplWithPendingInput { CanQueryPendingInput: true } input ? input.HasPendingInput ? 1 : 0 : -1;
                 case FerroAsk.Ready: ((IDispatcherImplWithExplicitBackgroundProcessing)platform).RequestBackgroundProcessing(); break;
+                case FerroAsk.Loop: dispatcher.MainLoop(default); break;
+                case FerroAsk.End: dispatcher.InvokeShutdown(); break;
             }
             return 0;
         }

@@ -2324,7 +2324,7 @@ def csharp_entries(table: dict) -> list:
     before it is called, `first` is done before that, and a kind of `as` that is a function makes the value. `open` is the name the address has for generated code.
 
     One with `raises` is a kind of event of its class: `calls` takes `takes` and raises each of the events, which are written as `type: arguments`, and `of` makes the
-    object that subscribes to it (`FerroEvent.cs`)."""
+    object that subscribes to it (`FerroEvent.cs`). Where the function gives something it is what its one event gives."""
     out, events = [], {}
     for entry in table["entries"]:
         rust = callbacks().get(entry["type"], entry["type"])
@@ -2356,8 +2356,9 @@ def csharp_entries(table: dict) -> list:
         if "raises" in entry:
             raised = {name: row.split(": ", 1) for name, row in entry["raises"].items()}
             events.setdefault(entry["in"], []).extend(raised)
-            out += ["", *(f"    public event {kind}? {name};" for name, (kind, _) in raised.items()),
-                    f"    public void {entry['calls']}({entry.get('takes', '')})", "    {", *(f"        {name}?.Invoke({given});" for name, (_, given) in raised.items()), "    }", "",
+            says = [f"    public {returned} {entry['calls']}({entry.get('takes', '')}) => {name}?.Invoke({given}) ?? {answer};" for name, (_, given) in raised.items()] if gives else [
+                f"    public void {entry['calls']}({entry.get('takes', '')})", "    {", *(f"        {name}?.Invoke({given});" for name, (_, given) in raised.items()), "    }"]
+            out += ["", *(f"    public event {kind}? {name};" for name, (kind, _) in raised.items()), *says, "",
                     "    /// <summary>The one an object has, which subscribes when it is asked for the first time: the object, its handle and the function of the event.</summary>",
                     f"    public static {entry['in']} {entry['of']}(ref {entry['in']}? held, object owner, ulong handle, delegate*<ulong, void*, void*, void*, ulong*, int> subscribe)",
                     f"        => held ??= new(owner, handle, subscribe, ({imported(rust)})&{entry['name']});"]

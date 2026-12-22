@@ -68,7 +68,7 @@ namespace Avalonia.Media.Fonts
         internal static void Add(IFontCollection fonts)
         {
             var (own, key) = ((fonts as FontCollectionBase)?.FerroHandle ?? 0, fonts.Key.OriginalString);
-            var kept = Styling.NativeStyles.Keep(fonts);
+            var kept = KeptValues.Keep(fonts);
             FerroNative.Check(FerroImports.FontCollectionAdd(own, key, (void*)Animation.OwnTransitions.NumberOf(fonts), &kept));
         }
 
