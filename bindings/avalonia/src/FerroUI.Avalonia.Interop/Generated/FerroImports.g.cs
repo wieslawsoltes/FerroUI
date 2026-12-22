@@ -1063,17 +1063,6 @@ public unsafe partial struct DataCalls
     public delegate* unmanaged[Cdecl]<void*, void> Raise;
 }
 
-/// <summary>What .NET does with the clipboards of a window.</summary>
-public unsafe partial struct ClipboardCalls
-{
-    /// <summary>Whether the window has a clipboard of a type.</summary>
-    public delegate* unmanaged[Cdecl]<void*, int, byte> Has;
-    /// <summary>Has the clipboard of a type do what <c>FERRO_ASKS_*</c> says, and answers the question at
-    /// once or later: the window, the type, what is asked, the number of the data with the formats of its
-    /// items and their length, and the question.</summary>
-    public delegate* unmanaged[Cdecl]<void*, int, int, long, byte*, long, long, void> Ask;
-}
-
 /// <summary>What .NET does with the client of a text control.</summary>
 public unsafe partial struct TextClientCalls
 {
@@ -1100,6 +1089,17 @@ public unsafe partial struct TextClientCalls
     /// <summary>Adds the listener with a number to the events of the client, which tells each with
     /// <c>ferro_avalonia_text_client_changed</c>, or takes it away.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, long, byte, void> Hear;
+}
+
+/// <summary>What .NET does with the clipboards of a window.</summary>
+public unsafe partial struct ClipboardCalls
+{
+    /// <summary>Whether the window has a clipboard of a type.</summary>
+    public delegate* unmanaged[Cdecl]<void*, int, byte> Has;
+    /// <summary>Has the clipboard of a type do what <c>FERRO_ASKS_*</c> says, and answers the question at
+    /// once or later: the window, the type, what is asked, the number of the data with the formats of its
+    /// items and their length, and the question.</summary>
+    public delegate* unmanaged[Cdecl]<void*, int, int, long, byte*, long, long, void> Ask;
 }
 
 /// <summary>What .NET calls of FerroUI beside the table of functions.</summary>
@@ -1162,6 +1162,25 @@ public static unsafe partial class FerroImports
     /// truth value that is null, the smallest number and no number are null, too. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_linux_framebuffer_platform_options")]
     public static partial int LinuxFramebufferPlatformOptions(int fps, [MarshalAs(UnmanagedType.U1)] bool shouldRenderOnUiThread);
+
+    /// <summary>Gives FerroUI the <c>VulkanOptions</c> of an application, which are read when the part they
+    /// are for starts; a library without it has no use for them. A negative number is a truth value that is
+    /// null, the smallest number and no number are null, too. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_vulkan_options")]
+    public static partial int VulkanOptions(byte* applicationName, long applicationNameLength, int* vulkanVersion, int vulkanVersionCount, byte* instanceExtensions, long instanceExtensionsLength, byte* enabledLayers, long enabledLayersLength, [MarshalAs(UnmanagedType.U1)] bool useDebug, [MarshalAs(UnmanagedType.U1)] bool requireSurfaceExtension, byte* deviceExtensions, long deviceExtensionsLength, [MarshalAs(UnmanagedType.U1)] bool preferDiscreteGpu, [MarshalAs(UnmanagedType.U1)] bool requireComputeBit, [MarshalAs(UnmanagedType.U1)] bool requireSwapchainExtension);
+
+    /// <summary>Gives FerroUI the <c>VulkanOptions</c> of an application, which are read when the part they
+    /// are for starts; a library without it has no use for them. A negative number is a truth value that is
+    /// null, the smallest number and no number are null, too. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int VulkanOptions(string? applicationName, ReadOnlySpan<int> vulkanVersion, string? instanceExtensions, string? enabledLayers, bool useDebug, bool requireSurfaceExtension, string? deviceExtensions, bool preferDiscreteGpu, bool requireComputeBit, bool requireSwapchainExtension)
+    {
+        long __applicationNameLength = 0;
+        long __instanceExtensionsLength = 0;
+        long __enabledLayersLength = 0;
+        long __deviceExtensionsLength = 0;
+        fixed (byte* __applicationName = applicationName is null ? default : FerroBound.Utf8(applicationName, stackalloc byte[256], out __applicationNameLength)) fixed (int* __vulkanVersion = &MemoryMarshal.GetReference(vulkanVersion)) fixed (byte* __instanceExtensions = instanceExtensions is null ? default : FerroBound.Utf8(instanceExtensions, stackalloc byte[256], out __instanceExtensionsLength)) fixed (byte* __enabledLayers = enabledLayers is null ? default : FerroBound.Utf8(enabledLayers, stackalloc byte[256], out __enabledLayersLength)) fixed (byte* __deviceExtensions = deviceExtensions is null ? default : FerroBound.Utf8(deviceExtensions, stackalloc byte[256], out __deviceExtensionsLength)) return VulkanOptions(__applicationName, __applicationNameLength, __vulkanVersion, vulkanVersion.Length, __instanceExtensions, __instanceExtensionsLength, __enabledLayers, __enabledLayersLength, useDebug, requireSurfaceExtension, __deviceExtensions, __deviceExtensionsLength, preferDiscreteGpu, requireComputeBit, requireSwapchainExtension);
+    }
 
     /// <summary>Gives FerroUI the <c>Win32PlatformOptions</c> of an application, which are read when the
     /// part they are for starts; a library without it has no use for them. A negative number is a truth
@@ -3546,21 +3565,6 @@ public static unsafe partial class FerroImports
         fixed (byte* __given = given is null ? default : FerroBound.Utf8(given, stackalloc byte[256], out __givenLength)) return TransferHandle(__given, __givenLength, @out);
     }
 
-    /// <summary>Sets what .NET does with the clipboards of a window. Once, before the first such
-    /// window.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_clipboard_calls")]
-    public static partial void ClipboardCalls(ClipboardCalls* calls);
-
-    /// <summary>The window has a platform in .NET, whose clipboards take the place of those of its platform
-    /// in FerroUI. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_own_clipboards")]
-    public static partial int OwnClipboards(ulong window);
-
-    /// <summary>Whether the platform of the window has a clipboard of a type. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_has_clipboard")]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool HasClipboard(ulong window, int kind);
-
     /// <summary>Makes the pointer of an object of .NET, which FerroUI finds by its number from then on;
     /// <c>object</c> is the weak handle it knows the object by. <c>captured</c> is told each element that
     /// gets the pointer, whoever captures it, with that handle; null for a pointer nobody asks. UI thread
@@ -3612,6 +3616,21 @@ public static unsafe partial class FerroImports
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bitmap_shown")]
     public static partial ulong BitmapShown(ulong bitmap);
+
+    /// <summary>Sets what .NET does with the clipboards of a window. Once, before the first such
+    /// window.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_clipboard_calls")]
+    public static partial void ClipboardCalls(ClipboardCalls* calls);
+
+    /// <summary>The window has a platform in .NET, whose clipboards take the place of those of its platform
+    /// in FerroUI. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_own_clipboards")]
+    public static partial int OwnClipboards(ulong window);
+
+    /// <summary>Whether the platform of the window has a clipboard of a type. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_has_clipboard")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool HasClipboard(ulong window, int kind);
 }
 
 /// <summary>Those of them that may run code of .NET, whose exceptions they throw.</summary>

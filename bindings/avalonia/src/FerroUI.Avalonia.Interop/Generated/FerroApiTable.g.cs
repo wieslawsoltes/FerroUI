@@ -158,14 +158,14 @@ public unsafe struct FerroAvaloniaApiTableNative
     private static class Linked
     {
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_init();
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern byte ferro_is_ui_thread();
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern long ferro_api_fingerprint();
+        internal static byte ferro_is_ui_thread() => Leaf.ferro_is_ui_thread();
+        internal static long ferro_api_fingerprint() => Leaf.ferro_api_fingerprint();
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern byte* ferro_avalonia_error_text(int a0);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern long ferro_property_id(byte* a0, long a1);
+        internal static long ferro_property_id(byte* a0, long a1) => Leaf.ferro_property_id(a0, a1);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern ulong ferro_create(long a0);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern int ferro_retain(ulong a0);
+        internal static int ferro_retain(ulong a0) => Leaf.ferro_retain(a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_release(ulong a0);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern long ferro_type_of(ulong a0);
+        internal static long ferro_type_of(ulong a0) => Leaf.ferro_type_of(a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_add_child(ulong a0, ulong a1);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_remove_child(ulong a0, ulong a1);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_set_f64(ulong a0, long a1, double a2);
@@ -174,8 +174,8 @@ public unsafe struct FerroAvaloniaApiTableNative
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_set_handle(ulong a0, long a1, ulong a2);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_set_text(ulong a0, long a1, char* a2, long a3);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_clear(ulong a0, long a1);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern double ferro_get_f64_or(ulong a0, long a1, double a2);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern byte ferro_get_bool_or(ulong a0, long a1, byte a2);
+        internal static double ferro_get_f64_or(ulong a0, long a1, double a2) => Leaf.ferro_get_f64_or(a0, a1, a2);
+        internal static byte ferro_get_bool_or(ulong a0, long a1, byte a2) => Leaf.ferro_get_bool_or(a0, a1, a2);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_get_str(ulong a0, long a1, byte* a2, long a3, long* a4);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_raise(ulong a0, long a1);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern long ferro_subscribe_dispatch(ulong a0, long a1, long a2);
@@ -192,28 +192,28 @@ public unsafe struct FerroAvaloniaApiTableNative
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern ulong ferro_markup_load(byte* a0, long a1);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern FerroAvaloniaRingNative* ferro_avalonia_ring_init(uint a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern long ferro_avalonia_ring_flush();
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern ulong ferro_avalonia_capabilities();
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern int ferro_avalonia_active_windowing();
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern int ferro_avalonia_active_renderer();
+        internal static ulong ferro_avalonia_capabilities() => Leaf.ferro_avalonia_capabilities();
+        internal static int ferro_avalonia_active_windowing() => Leaf.ferro_avalonia_active_windowing();
+        internal static int ferro_avalonia_active_renderer() => Leaf.ferro_avalonia_active_renderer();
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_active_theme();
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_init_backend(int a0, int a1, int a2, ulong a3);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_set_theme(int a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_window_show(ulong a0, ulong a1, byte a2);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern int ferro_avalonia_element_bounds(ulong a0, double* a1, double* a2, double* a3, double* a4);
+        internal static int ferro_avalonia_element_bounds(ulong a0, double* a1, double* a2, double* a3, double* a4) => Leaf.ferro_avalonia_element_bounds(a0, a1, a2, a3, a4);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern long ferro_avalonia_batch_create(long* a0, long a1, ulong* a2);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern ulong ferro_avalonia_create_by_name(byte* a0, long a1);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern long ferro_avalonia_registered_type_count();
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern double ferro_avalonia_render_scaling(ulong a0);
+        internal static long ferro_avalonia_registered_type_count() => Leaf.ferro_avalonia_registered_type_count();
+        internal static double ferro_avalonia_render_scaling(ulong a0) => Leaf.ferro_avalonia_render_scaling(a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_textblock_set_inlines(ulong a0, ulong* a1, int a2);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_invalidate(ulong a0, int a1);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_element_measure(ulong a0, double a1, double a2);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_element_arrange(ulong a0, double a1, double a2, double a3, double a4);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern void* ferro_avalonia_skia_api_table();
+        internal static void* ferro_avalonia_skia_api_table() => Leaf.ferro_avalonia_skia_api_table();
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern long ferro_avalonia_batch_release(ulong* a0, nint* a1, long a2);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_element_update_layout(ulong a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_managed_callbacks(FerroManagedCallbacks* a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_managed_attach(ulong a0, void* a1, uint a2);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern void* ferro_avalonia_managed_data(ulong a0);
+        internal static void* ferro_avalonia_managed_data(ulong a0) => Leaf.ferro_avalonia_managed_data(a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_base_measure(ulong a0, double a1, double a2, double* a3);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_base_arrange(ulong a0, double a1, double a2, double* a3);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_apply_template(ulong a0);
@@ -226,5 +226,24 @@ public unsafe struct FerroAvaloniaApiTableNative
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_input_raise(ulong a0, FerroInputEvent* a1, ulong a2);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_member(ulong a0, int a1);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_watch_classes(ulong a0);
+    }
+
+    private static class Leaf
+    {
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern byte ferro_is_ui_thread();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern long ferro_api_fingerprint();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern long ferro_property_id(byte* a0, long a1);
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern int ferro_retain(ulong a0);
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern long ferro_type_of(ulong a0);
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern double ferro_get_f64_or(ulong a0, long a1, double a2);
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern byte ferro_get_bool_or(ulong a0, long a1, byte a2);
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern ulong ferro_avalonia_capabilities();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern int ferro_avalonia_active_windowing();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern int ferro_avalonia_active_renderer();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern int ferro_avalonia_element_bounds(ulong a0, double* a1, double* a2, double* a3, double* a4);
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern long ferro_avalonia_registered_type_count();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern double ferro_avalonia_render_scaling(ulong a0);
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern void* ferro_avalonia_skia_api_table();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern void* ferro_avalonia_managed_data(ulong a0);
     }
 }

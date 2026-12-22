@@ -2,8 +2,6 @@
 using System.Runtime.InteropServices;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
-using Avalonia.Input.Platform;
-using Avalonia.Platform.Storage;
 
 namespace Avalonia.Controls
 {
@@ -218,19 +216,6 @@ namespace Avalonia.Controls
 
         public void RequestAnimationFrame(Action<TimeSpan> action) => FerroNative.RequestAnimationFrame(FerroHandle, action);
         public static TopLevel? GetTopLevel(Visual? visual) => visual as TopLevel ?? visual?.VisualRoot as TopLevel ?? visual?.FindAncestorOfType<TopLevel>();
-    }
-
-    /// <summary>The clipboards of the window of FerroUI for one without a platform in .NET, and those of such a platform for the controls of FerroUI.</summary>
-    internal static unsafe partial class FerroClipboards
-    {
-        internal static IClipboard? Of(TopLevel window, ClipboardType type) => !FerroImports.HasClipboard(window.FerroHandle, (int)type) ? null
-            : new FerroClipboard(() => window.FerroHandle) { Among = type == ClipboardType.Default ? 0 : (int)FerroAsks.OfPrimarySelection };
-
-        internal static void Own(TopLevel window) => FerroNative.Check(FerroImports.OwnClipboards(window.FerroHandle));
-        private static bool Has(TopLevel window, int type) => window.TryGetClipboard((ClipboardType)type) != null;
-
-        private static void Ask(TopLevel window, int type, int asked, long data, byte* formats, long length, long question)
-            => FerroGiven.Ask(window.TryGetClipboard((ClipboardType)type)!, (FerroAsks)asked, FerroData.Of(new(data, new ReadOnlySpan<byte>(formats, (int)length).ToArray())), question);
     }
 
     /// <summary>FerroUI shows, moves and closes a window, and says when.</summary>
