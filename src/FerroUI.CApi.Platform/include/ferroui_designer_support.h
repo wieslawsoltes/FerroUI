@@ -22,32 +22,6 @@
 extern "C" {
 #endif
 
-// Returns the constant `ferroui_designer_support::remote::methods::FERRO_REMOTE` (generated; see `include/ferroui_designer_support.h`). Any thread.
-//
-// Calls `ferroui_designer_support::remote::methods::FERRO_REMOTE`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_designer_support_ferro_remote(char* buffer, int64_t capacity, int64_t* length);
-
-// Returns the constant `ferroui_designer_support::remote::methods::WIN32` (generated; see `include/ferroui_designer_support.h`). Any thread.
-//
-// Calls `ferroui_designer_support::remote::methods::WIN32`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_designer_support_win32(char* buffer, int64_t capacity, int64_t* length);
-
-// Returns the constant `ferroui_designer_support::remote::methods::HTML` (generated; see `include/ferroui_designer_support.h`). Any thread.
-//
-// Calls `ferroui_designer_support::remote::methods::HTML`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_designer_support_html(char* buffer, int64_t capacity, int64_t* length);
-
-// Calls `ferroui_designer_support::DesignWindowLoader::load_designer_window`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_design_window_loader_load_designer_window(const char* xaml, int64_t xaml_length, bool has_assembly_path, const char* assembly_path, int64_t assembly_path_length, bool has_xaml_file_project_path, const char* xaml_file_project_path, int64_t xaml_file_project_path_length, FerroHandle* out);
-
-// Calls `ferroui_designer_support::DesignWindowLoader::load_designer_window_with_scaling`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_design_window_loader_load_designer_window_with_scaling(const char* xaml, int64_t xaml_length, bool has_assembly_path, const char* assembly_path, int64_t assembly_path_length, bool has_xaml_file_project_path, const char* xaml_file_project_path, int64_t xaml_file_project_path_length, double render_scaling, FerroHandle* out);
-
 // Calls `ferroui_designer_support::remote::html_transport::HtmlWebSocketTransport::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_html_web_socket_transport_new(FerroHandle signal_transport, const char* listen_uri, int64_t listen_uri_length, FerroHandle* out);

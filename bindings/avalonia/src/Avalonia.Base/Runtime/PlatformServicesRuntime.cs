@@ -14,23 +14,43 @@ namespace Avalonia.Platform.Storage
         internal static IStorageItem Found(string found) => FerroFiles.Find(found[0] == (char)FerroFound.Folder ? FerroStorage.Folder : FerroStorage.File, found[1..])!;
     }
 
+    /// <summary>Waits for what an application or FerroUI gives.</summary>
+    internal static class FerroGiven
+    {
+        internal static async void Read(Input.IAsyncDataTransferItem of, int format, long question)
+        {
+            try
+            {
+                var value = await of.TryGetRawAsync(of.Formats[format]);
+                var path = (value as IStorageItem)?.TryGetLocalPath();
+                Input.FerroData.Answer(question, value is byte[] ? FerroGives.Bytes : value is string ? FerroGives.Text : path != null ? FerroGives.File : value is Media.Imaging.Bitmap ? FerroGives.Picture : FerroGives.Nothing, (value as Media.Imaging.Bitmap)?.FerroHandle ?? 0, value as byte[] ?? Encoding.UTF8.GetBytes(value as string ?? path ?? ""));
+            }
+            catch (Exception e) { Input.FerroData.Answer(question, FerroGives.Failure, 0, Encoding.UTF8.GetBytes(e.Message)); }
+        }
+    }
+
     /// <summary>Asks FerroUI: of a window, or of data by its number.</summary>
     internal abstract unsafe class FerroAsked(Func<ulong> of)
     {
-        /// <summary>What the answer to a question goes to, and its number for FerroUI.</summary>
-        private protected static (Task<FerroAnswer> Answer, long Token) Question()
+        /// <summary>The answer to a question once it is read, and the number of the question for FerroUI (<see cref="OnEnded"/>).</summary>
+        internal static (Task<T> Answer, long Token) Question<T>(Func<FerroAnswer, T> read)
         {
-            var source = new TaskCompletionSource<FerroAnswer>();
-            return (source.Task, GCHandle.ToIntPtr(GCHandle.Alloc(source)));
-        }
+            var source = new TaskCompletionSource<T>();
+            return (source.Task, GCHandle.ToIntPtr(GCHandle.Alloc((Action<FerroAnswer, Exception?>)Ended)));
 
-        private protected static async Task<T> Read<T>(Task<FerroAnswer> answer, Func<FerroAnswer, T> read) => read(await answer);
+            void Ended(FerroAnswer answer, Exception? error)
+            {
+                try { if (error is null) source.SetResult(read(answer)); }
+                catch (Exception e) { error = e; }
+                if (error != null) source.TrySetException(error);
+            }
+        }
 
         private protected Task<T> Ask<T>(FerroAsks asked, Func<FerroAnswer, T> read, ReadOnlySpan<string?> given)
         {
-            var (answer, token) = Question();
+            var (answer, token) = Question(read);
             FerroImports.Ask((int)asked, of(), string.Join('\0', given.ToArray().Select(static text => text ?? "\u0001")), &OnEnded, token);
-            return Read(answer, read);
+            return answer;
         }
 
         /// <summary>The answer to a question FerroUI knows at once.</summary>
@@ -40,15 +60,16 @@ namespace Avalonia.Platform.Storage
         private protected static string PlaceOf<T>(IReadOnlyList<T>? items, T? one) => $"{(one is null || items is null ? -1 : items.ToList().IndexOf(one))}";
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private protected static void OnEnded(long token, int status, long value, byte* bytes, long length)
+        internal static void OnEnded(long token, int status, long value, byte* bytes, long length)
         {
             var handle = GCHandle.FromIntPtr((nint)token);
-            var source = (TaskCompletionSource<FerroAnswer>)handle.Target!;
+            var ended = (Action<FerroAnswer, Exception?>)handle.Target!;
             var given = new ReadOnlySpan<byte>(bytes, (int)length);
             handle.Free();
-            if (status == 0) source.SetResult(new(value, given.ToArray()));
-            else source.SetException((FerroStatus)status switch
+            ended(new(value, given.ToArray()), (FerroStatus)status switch
             {
+                0 => null,
+                FerroStatus.InvalidArgument => new ArgumentException(Encoding.UTF8.GetString(given)),
                 FerroStatus.AccessDenied => new UnauthorizedAccessException(Encoding.UTF8.GetString(given)),
                 FerroStatus.Error => new IOException(Encoding.UTF8.GetString(given)),
                 _ => new InvalidOperationException(Encoding.UTF8.GetString(given)),
@@ -124,28 +145,18 @@ namespace Avalonia.Input
 
         private static void Release(nint data) => GCHandle.FromIntPtr(data).Free();
 
-        private static async void Read(object data, int item, int format, long question)
-        {
-            try
-            {
-                var of = Async(data).Items[item];
-                var value = await of.TryGetRawAsync(of.Formats[format]);
-                var path = (value as IStorageItem)?.TryGetLocalPath();
-                Answer(question, value is byte[] ? FerroGives.Bytes : value is string ? FerroGives.Text : path != null ? FerroGives.File : value is Bitmap ? FerroGives.Picture : FerroGives.Nothing, (value as Bitmap)?.FerroHandle ?? 0, value as byte[] ?? Encoding.UTF8.GetBytes(value as string ?? path ?? ""));
-            }
-            catch (Exception e) { Answer(question, FerroGives.Failure, 0, Encoding.UTF8.GetBytes(e.Message)); }
-        }
+        private static void Read(object data, int item, int format, long question) => FerroGiven.Read(Async(data).Items[item], format, question);
 
-        private static void Answer(long question, FerroGives gives, ulong picture, byte[] bytes) => FerroImports.DataAnswer(question, (int)gives, picture, bytes);
+        internal static void Answer(long question, FerroGives gives, ulong picture, byte[] bytes) => FerroImports.DataAnswer(question, (int)gives, picture, bytes);
 
         /// <summary>Starts a drag with the press as FerroUI has it, whether its event is still being routed or not.</summary>
         internal static Task<DragDropEffects> Drag(PointerPressedEventArgs e, IDataTransfer data, DragDropEffects effects)
         {
-            var (input, text, root) = (new FerroInputEvent { Kind = (int)FerroInput.PointerPressed }, (string?)null, (Visual?)null);
-            Interactivity.InputArguments.Of(typeof(PointerPressedEventArgs))!.Read(e, ref input, ref text, ref root);
-            var (answer, token) = Question();
+            var (input, root) = (new FerroInputEvent { Kind = (int)FerroInput.PointerPressed }, (Visual?)null);
+            Interactivity.InputArguments.Of(typeof(PointerPressedEventArgs))!.Read(e, ref input, ref root);
+            var (answer, token) = Question(static ended => (DragDropEffects)ended.Value);
             FerroImports.Drag((e.Source as Visual ?? root)?.FerroHandle ?? 0, &input, root?.FerroHandle ?? 0, Given(data), (int)effects, &OnEnded, token);
-            return Read(answer, static answer => (DragDropEffects)answer.Value);
+            return answer;
         }
     }
 

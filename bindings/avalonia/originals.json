@@ -238,14 +238,6 @@
         "KeyBinding": "TryHandle(KeyEventArgs)"
       }
     },
-    "Avalonia.Base/Input/Pointer.cs": {
-      "without": [
-        "CaptureSource"
-      ],
-      "only": {
-        "Pointer": "s_NextFreePointerId GetNextFreeId new(int,PointerType,bool)"
-      }
-    },
     "Avalonia.Base/Input/PointerEventArgs.cs": {
       "without": [
         "PointerCaptureChangingEventArgs",
@@ -456,6 +448,12 @@
     "Avalonia.Base/Reactive/Observable.cs": {
       "only": {
         "Observable": "Create Subscribe Select SingleValue Return Empty SingleValueImpl ReturnImpl EmptyImpl CreateWithDisposableObservable"
+      }
+    },
+    "Avalonia.Base/Animation/Transitions.cs": {},
+    "Avalonia.Base/Utilities/MathUtilities.cs": {
+      "only": {
+        "MathUtilities": "DoubleEpsilon AreClose(double,double) AreClose(double,double,double) IsZero(double) Clamp(double,double,double) Clamp(int,int,int) ThrowCannotBeGreaterThanException"
       }
     },
     "Avalonia.Base/Utilities/AvaloniaResourcesIndex.cs": {
@@ -685,6 +683,12 @@
     "Avalonia.Base/Animation/ICustomAnimator.cs": {}
   },
   "Avalonia.Controls": {
+    "Avalonia.Controls/AppBuilder.cs": {
+      "replace": {
+        "ToConstant(options);": "ToConstant(options);\n                (options as IRendererOptions)?.Give();",
+        "ToFunc(options);": "ToFunc(options);\n                if (typeof(T).IsAssignableTo(typeof(IRendererOptions))) (options() as IRendererOptions)?.Give();"
+      }
+    },
     "Avalonia.Controls/Application.cs": {
       "replace": {
         "_dataTemplates ?? (_dataTemplates = new DataTemplates())": "_dataTemplates ??= NativeContent.Tie(this, new DataTemplates())"
@@ -982,7 +986,6 @@
         "private RefreshCompletionDeferral _": "internal RefreshCompletionDeferral _"
       }
     },
-    "Avalonia.Controls/AppBuilder.cs": {},
     "Avalonia.Controls/Controls.cs": {},
     "Avalonia.Controls/Templates/FuncTreeDataTemplate`1.cs": {},
     "Avalonia.Controls/Generators/ItemContainerGenerator.cs": {
@@ -1078,7 +1081,7 @@
         "PointsListTypeConverter": "CanConvertFrom ConvertFrom"
       },
       "replace": {
-        "            var points = new List<Point>();\n\n            using (var tokenizer = new SpanStringTokenizer((string)value, CultureInfo.InvariantCulture, exceptionMessage: \"Invalid PointsList.\"))\n            {\n                while (tokenizer.TryReadDouble(out double x))\n                {\n                    points.Add(new Point(x, tokenizer.ReadDouble()));\n                }\n            }\n\n": "            FerroSlice points;\n            FerroBound.ThrowFormat(FerroImports.Points((string)value, &points));\n",
+        "            var points = new List<Point>();\n\n            using (var tokenizer = new SpanStringTokenizer((string)value, CultureInfo.InvariantCulture, exceptionMessage: \"Invalid PointsList.\"))\n            {\n                while (tokenizer.TryReadDouble(out double x))\n                {\n                    points.Add(new Point(x, tokenizer.ReadDouble()));\n                }\n            }\n\n": "            global::FerroUI.Avalonia.Interop.FerroSlice points;\n            global::FerroUI.Avalonia.Interop.FerroBound.ThrowFormat(global::FerroUI.Avalonia.Interop.FerroImports.Points((string)value, &points));\n",
         "return points;": "return new List<Point>(points.Take<Point>());",
         "public override object ConvertFrom": "public override unsafe object ConvertFrom"
       }

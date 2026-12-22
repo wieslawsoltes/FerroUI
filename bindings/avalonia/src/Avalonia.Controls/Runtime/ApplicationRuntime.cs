@@ -19,6 +19,12 @@ namespace Avalonia
         public Platform.IPlatformSettings PlatformSettings => Platform.DefaultPlatformSettings.Current;
     }
 
+    /// <summary>What an application says of a renderer, which FerroUI takes before it starts one.</summary>
+    internal interface IRendererOptions
+    {
+        void Give();
+    }
+
     internal static class FerroPlatform
     {
         /// <summary>FerroUI as the platform of an application, with its own drawing and text where the application names none.</summary>
@@ -28,6 +34,13 @@ namespace Avalonia
             if (builder.RenderingSubsystemInitializer is null) builder.UseRenderingSubsystem(static () => { }, "FerroUI.AutoRenderer");
             if (builder.TextShapingSubsystemInitializer is null) builder.UseTextShapingSubsystem(static () => { }, "HarfBuzz");
             return builder.UseStandardRuntimePlatformSubsystem().UseWindowingSubsystem(() => Start(windowing), name);
+        }
+
+        /// <summary>What FerroUI draws with.</summary>
+        public static AppBuilder UseFerroRendering(this AppBuilder builder, FerroRenderingBackend renderer, string name)
+        {
+            FerroBackendHost.ConfiguredRenderer = renderer;
+            return builder.UseRenderingSubsystem(() => FerroBackendHost.Initialize(renderer: renderer), name);
         }
 
         private static void Start(FerroWindowingBackend windowing)

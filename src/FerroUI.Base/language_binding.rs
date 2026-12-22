@@ -10,12 +10,12 @@ use crate::data::BindingPriority;
 use crate::input::{input_extensions, InputElement, KeyEventArgs};
 use crate::layout::Layoutable;
 use crate::type_system::ChangeHandlerLayer;
-use crate::{FerroObject, FerroProperty, Ref, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
+use crate::{AnyValue, FerroObject, FerroProperty, Ref, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
 use ferroui_system::task::{self, FirstPoll, JoinHandle};
 use std::cell::{Cell, RefCell};
 use std::future::Future;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 /// What is different in the classes a host language has for an element (`Classes::change_to`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -76,6 +76,19 @@ impl Marks {
         let one = Self::of(id);
         self.low & one.low != 0 && self.high & one.high != 0
     }
+}
+
+/// Reads the text a value of the binding is.
+static TEXT_OF: OnceLock<fn(&dyn AnyValue) -> Option<String>> = OnceLock::new();
+
+/// Sets what reads the text a value of the binding is, `None` for one that is no text ([`ValueTypes::text_of`](crate::data::core::ValueTypes::text_of)).
+pub fn set_text_of(text_of: fn(&dyn AnyValue) -> Option<String>) {
+    let _ = TEXT_OF.set(text_of);
+}
+
+/// The text a value of the binding is.
+pub(crate) fn text_of(value: &dyn AnyValue) -> Option<String> {
+    TEXT_OF.get().and_then(|text_of| text_of(value))
 }
 
 static HEARING: AtomicU32 = AtomicU32::new(1);

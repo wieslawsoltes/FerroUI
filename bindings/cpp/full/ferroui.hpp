@@ -11476,8 +11476,9 @@ public:
     static constexpr std::int64_t type_id = 213;
 };
 
-/// A vertical list of items (WinUI's `ListView`): a [`ListViewBase`] whose items panel is an
-/// [`ItemsStackPanel`] and whose containers are [`ListViewItem`]s.
+/// Where the items of a list are now, for a language binding that reads them there: the first of
+/// them, how many there are, and a number that is another one after every change, by which who goes
+/// through the list finds that it is no more the one it began with.
 template <class Self>
 class ListViewApi : public ListViewBaseApi<Self> {
 public:

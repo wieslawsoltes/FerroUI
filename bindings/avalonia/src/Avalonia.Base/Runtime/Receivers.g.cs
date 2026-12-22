@@ -200,6 +200,53 @@ namespace Avalonia.Input
     }
 }
 
+namespace Avalonia.Input
+{
+    unsafe partial class NativeCommands
+    {
+        static NativeCommands()
+        {
+            var calls = new CommandCalls { CanExecute = &CanExecuteCalled, Execute = &ExecuteCalled, Hear = &CanExecuteChangedCalled };
+            FerroImports.CommandCalls(&calls);
+            Started();
+        }
+        static partial void Started();
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte CanExecuteCalled(FerroObjectForm* p0, ValueForm* p1)
+        {
+            try { return default(FerroHeld).Read(in *p0, 0) is System.Windows.Input.ICommand o0 ? (o0.CanExecute(NativeResources.Read(p1) as object) ? (byte)1 : (byte)0) : default; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void ExecuteCalled(FerroObjectForm* p0, ValueForm* p1)
+        {
+            try { if (default(FerroHeld).Read(in *p0, 0) is System.Windows.Input.ICommand o0) o0.Execute(NativeResources.Read(p1) as object); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [ThreadStatic] private static Dictionary<long, Action>? t_heard;
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void CanExecuteChangedCalled(FerroObjectForm* p0, long p1, byte p2)
+        {
+            try
+            {
+                if (p2 == 0)
+                {
+                    if (t_heard?.Remove(p1, out var end) == true) end();
+                    return;
+                }
+                if (default(FerroHeld).Read(in *p0, 0) is not System.Windows.Input.ICommand o0) return;
+                var (of, thread) = (new WeakReference<System.Windows.Input.ICommand>(o0), global::Avalonia.Threading.Dispatcher.UIThread);
+                EventHandler heard = (_, _) => { if (thread.CheckAccess()) FerroCalls.CommandChanged(p1); else thread.Post(() => FerroCalls.CommandChanged(p1)); };
+                o0.CanExecuteChanged += heard;
+                (t_heard ??= [])[p1] = () => { if (of.TryGetTarget(out var known)) known.CanExecuteChanged -= heard; };
+            }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}
+
 namespace Avalonia.Platform
 {
     unsafe partial class DefaultPlatformSettings

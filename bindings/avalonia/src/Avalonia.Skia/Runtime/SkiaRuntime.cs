@@ -1,6 +1,5 @@
 #nullable enable
 using System;
-using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Avalonia.Media;
 using Avalonia.Skia;
@@ -8,21 +7,11 @@ using FerroUI.Avalonia.Interop;
 using FerroUI.SkiaSharp.Interop;
 using SkiaSharp;
 
-[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("Avalonia.Skia.ISkiaSharpApiLeaseFeature", typeof(SkiaLeaseClass), typeof(ISkiaSharpApiLeaseFeature))]
-
 namespace Avalonia
 {
-    public static partial class SkiaApplicationExtensions
+    public partial class SkiaOptions : IRendererOptions
     {
-        public static AppBuilder UseSkia(this AppBuilder builder)
-        {
-            FerroBackendHost.ConfiguredRenderer = FerroRenderers.Skia;
-            return builder.UseRenderingSubsystem(static () =>
-            {
-                FerroBackendHost.Initialize(renderer: FerroRenderingBackend.Skia);
-                SkiaPlatform.Initialize();
-            }, "Skia");
-        }
+        void IRendererOptions.Give() => FerroNative.Check(FerroImports.SkiaOptions(MaxGpuResourceSizeBytes ?? -1, UseOpacitySaveLayer, UseStencilBuffers is { } use ? use ? 1 : 0 : -1));
     }
 }
 
@@ -30,25 +19,11 @@ namespace Avalonia.Skia
 {
     public static unsafe partial class SkiaPlatform
     {
-        /// <summary>SkiaSharp calls the Skia of FerroUI, and lends an application its canvas.</summary>
-        [ModuleInitializer]
-        internal static void Register()
-        {
-            // A program the library is linked into has both where it uses SkiaSharp.
-            if (FerroNative.IsLinked) return;
-            CanvasFeature.All[typeof(ISkiaSharpApiLeaseFeature)] = static () => new SkiaLease();
-            if (FerroNative.IsAvailable) FerroSkiaNative.BindApiTable((nint)FerroNative.Api->SkiaApiTable(), "unified:libferroui_avalonia");
-        }
-
-        /// <summary>FerroUI has the options of its renderer.</summary>
-        public static void Initialize(SkiaOptions options) { }
+        public static void Initialize(SkiaOptions options) => ((IRendererOptions)options).Give();
     }
 
-    /// <summary>The lease in a program the library is linked into, which has it when it asks for one.</summary>
-    internal sealed class SkiaLeaseClass : FerroClass
-    {
-        public override object Make() => new SkiaLease();
-    }
+    [LentBy(typeof(SkiaLease)), Metadata.Unstable]
+    public partial interface ISkiaSharpApiLeaseFeature;
 
     /// <summary>The canvas of FerroUI for the time an operation draws: none can use it after that.</summary>
     internal sealed unsafe class SkiaLease : CanvasFeature, ISkiaSharpApiLeaseFeature, ISkiaSharpApiLease

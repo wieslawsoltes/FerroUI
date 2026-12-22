@@ -201,7 +201,7 @@ Following FerroUI's performance doctrine (`docs/bindings-design.md` §2.1 & `#22
 2. **Path 2 — Values in Shared Memory, and a Ring for Drawings (`FerroSlots`, `FerroSharedRing`)**:
    - A value of a property is written where FerroUI reads it: the slot of the property in the object. .NET stores it there without a call where nothing listens, and with one call where something does (sections 2.1 and 2.2).
    - What changes the tree is one call each, or one for a whole range of children. .NET goes on with the answer of it, so it cannot wait. What the tree is, is read (section 3.6).
-   - A drawing call is no call of the library. `FerroDrawingContext` writes each one as a record into the ring (`FerroDrawRecord` in `drawing.rs`): the drawing, an object, a brush, a pen, and the numbers behind them. The records go when the drawing ends or when something else is asked. One that names an object that may change after the call (a geometry, a text, an image, a brush of the property system) goes at once. An immutable brush or pen and shadows have a handle that belongs to no thread: their records wait with the others, and .NET keeps what they name until they are drawn. What an operation of an application draws on the render thread is recorded the same way (section 3.4).
+   - A drawing call is no call of the library. `FerroDrawingContext` writes each one as a record into the ring (`FerroDrawRecord` in `drawing.rs`): the drawing, an object, a brush, a pen, and the numbers behind them. The records go when the drawing ends or when something else is asked. They wait with what they name, which .NET keeps until then. FerroUI draws them when `Render` returns, so a control that draws lines, texts and pictures costs the call of `Render` and no other (section 3.4 has what is drawn earlier, and why). What an operation of an application draws on the render thread is recorded the same way.
    - The ring had records for properties, children, classes and invalidations too, for the time of a batch. That was a second way for every write, from before the slots. In the callback of an animation frame, the only batch there was, it kept .NET from writing values with one call and from removing children as a range, and a value read in between had to send the batch first. Those records are gone on both sides: a write is the same everywhere, and what it did is there after it.
 
 3. **Path 3 — Shared-Memory Retained Frame Reconciliation (`FerroFrameBuffer`)**:
@@ -251,6 +251,24 @@ The render thread walks the visuals and tells Skia what they draw; the threads o
 
 **Memory.** The text that waits has one coverage bitmap for each band (one bit a pixel, in blocks that are made when text falls on them), the glyphs of the frame and its last blobs. A thread keeps up to eight of them for its next frame and gives back what 120 frames in a row used less than a quarter of. A glyph run has the box of its ink (one for its life), and a thread the boxes of the glyphs of the last 16 typefaces.
 
+#### What Waits in a Drawing of the UI Thread
+
+A record that names an object was drawn at once, with a call for each: the object may change or go after the call. Three rules make that call unnecessary for what controls draw.
+
+| What the record names | Why it can wait | Where |
+|---|---|---|
+| A brush, a pen or a geometry of the property system | The renderer follows it: what it becomes later is seen without a new drawing, so what it becomes before the end of `Render` is seen as well. In a bitmap nothing is followed, and the record is drawn at once | `FerroDrawingContext.Record` |
+| An immutable brush or pen, shadows, a bitmap | It does not change, and its handle belongs to no thread | `NativeMedia.Named` |
+| A `FormattedText`, a `TextLayout`, a `TextLine`, a `GlyphRun` | Whoever calls FerroUI with it reads its handle first. While a record names it, that has the record drawn before it gives the handle, so a change after the call is not seen in it | `FerroOwned.ForRecord` |
+
+Everything else with an object (an image that is a drawing, an effect) is drawn at once, as are the runs an application draws itself inside a text.
+
+A solid brush or a pen of the property system goes by its object too, where its color was taken: a color that is changed or animated later is seen, as with the original packages, and without `InvalidateVisual`.
+
+FerroUI reads the records with the brush and the pen of the one before it at hand (`Paints`): the same color or object is not looked up again.
+
+**Checks.** `TestDrawingsWait` changes, animates and disposes what was drawn, and looks at the pixels.
+
 #### What an Operation of an Application Draws
 
 An `ICustomDrawOperation` draws on the thread that draws the frame, with an `ImmediateDrawingContext`. FerroUI calls it once and gives it memory for records with that call (`FerroImmediateDrawing` in `immediate_drawing.rs`). Each call of the context is a `FerroDrawRecord` there, as on the UI thread, and the generator writes them all from the signatures (`recorded` in `bind.json`). When the operation returns, FerroUI draws the records with the drawing context of the frame, with the rules of `ImmediateDrawingContext`: a rectangle or a pushed state costs a store of about a hundred bytes and no call.
@@ -270,6 +288,8 @@ An `ICustomDrawOperation` draws on the thread that draws the frame, with an `Imm
 **Memory.** Each thread that draws keeps one block of 64 KB for its next operation, and one more for each operation that was inside another at the same time. A brush for any thread lives as long as the object of .NET it was made of.
 
 **Checks.** `records_draw_what_the_calls_draw` compares the pixels of records and of calls, `what_a_drawing_names_is_drawn_before_it_goes` releases a brush under a record, `a_lease_draws_between_the_records` mixes records and a lent canvas; `TestOperations` does it from .NET.
+
+The packages for graphics cost an application nothing that does not use them: OpenGL, EGL and Vulkan are constants, enumerations, and addresses each context has of its own, without a static constructor or a list made at the start, and no assembly for graphics runs code when it is loaded. An interface that lends something of the renderer names the class that lends it (`[LentBy]` on `ISkiaSharpApiLeaseFeature`), which is made when an operation asks for it. SkiaSharp finds the Skia of the loaded library at its first call (`FerroUI.SkiaApiTable` of `AppContext`), or calls the function itself where the library is linked into the program. Options of a renderer that an application gives with `AppBuilder.With` (`SkiaOptions`) go to FerroUI before its renderer starts.
 
 ---
 
@@ -488,7 +508,15 @@ So a tree is never left half laid out or half styled by an exception, which is w
 
 **What is left as a panic** is a fault of FerroUI: a broken rule between its own parts. In a build that unwinds it arrives as an exception with the text of the panic; in one that aborts it writes its message and place to standard error and ends the process, and the crash report has the stack.
 
-That a refusal is heard once, by the innermost call it happened in, and that a pending exception is thrown by the call it belongs to, are laws (`Refusals.lean`). `scripts/check_avalonia_boundary.py` calls every exported function of a library with null, handles of nothing, of released objects and of other classes, extreme numbers and lengths, and from another thread, and fails where one panics or ends the process.
+That a refusal is heard once, by the innermost call it happened in, and that a pending exception is thrown by the call it belongs to, are laws (`Refusals.lean`). `scripts/check_avalonia_boundary.py` calls the functions of the binding and those of the values, the tree and the text of the C ABI with null, handles of nothing, of released objects and of other classes, extreme numbers and lengths, and from another thread, and fails where one panics or ends the process.
+
+Calls with made-up arguments must not reach the system: no dialog, no request for a permission, no pasteboard, no file, no process, no address, no notification, no window on the screen. So the check calls only what `bindings/avalonia/native/boundary.json` names, which has beside it what is left out and why; a new exported function of the binding is put into one of the two. It takes only a library without the backend of a system, starts it with the platform without a screen, and runs the calls in a process in a sandbox that denies the network, other processes, the services of the system and every file outside of a folder of its own:
+
+```sh
+cargo build --offline --locked -p ferroui-avalonia-native --no-default-features --features slim-headless --profile fast-release
+python3 scripts/check_avalonia_boundary.py --sandbox      # the sandbox alone, without a library
+python3 scripts/check_avalonia_boundary.py target/fast-release/libferroui_avalonia.dylib
+```
 
 ## 4. Automatic 100% API Shim Generation Pipeline
 

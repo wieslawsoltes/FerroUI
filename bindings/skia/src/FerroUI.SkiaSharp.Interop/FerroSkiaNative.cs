@@ -698,8 +698,16 @@ public static unsafe class FerroSkiaNative
         }
     }
 
-    private static readonly uint s_v3BaseSize =
-        (uint)Marshal.OffsetOf<FerroSkiaApiTableNative>(nameof(FerroSkiaApiTableNative.GraphiteContextMakeDawn));
+    /// <summary>The size of the table before the functions of Dawn.</summary>
+    private static uint V3BaseSize
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get
+        {
+            FerroSkiaApiTableNative* start = null;
+            return (uint)(nint)(&start->GraphiteContextMakeDawn);
+        }
+    }
 
     public static bool HasV3
     {
@@ -707,7 +715,7 @@ public static unsafe class FerroSkiaNative
         get
         {
             var api = Api;
-            return api->Version >= 3 && api->StructSize >= s_v3BaseSize;
+            return api->Version >= 3 && api->StructSize >= V3BaseSize;
         }
     }
 
@@ -803,6 +811,9 @@ public static unsafe class FerroSkiaNative
                     BindApiTable((IntPtr)ferro_skia_api_table(), "__Internal");
                     return;
                 }
+                // FerroUI.Avalonia in this process says where the table of its Skia is.
+                if (AppContext.GetData("FerroUI.SkiaApiTable") is nint shared && BindApiTable(shared, "unified:libferroui_avalonia")) return;
+
                 var ext = OperatingSystem.IsWindows() ? ".dll" : OperatingSystem.IsMacOS() ? ".dylib" : ".so";
                 var prefix = OperatingSystem.IsWindows() ? "" : "lib";
                 var runtimeRid = RuntimeInformation.RuntimeIdentifier;

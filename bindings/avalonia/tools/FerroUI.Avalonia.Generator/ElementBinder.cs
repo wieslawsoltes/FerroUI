@@ -19,9 +19,6 @@ internal static partial class ElementBinder
         var types = assembly.GetTypes().Where(t => !t.IsNested && t.IsPublic && !t.IsGenericType && binder.FormOf(t).Form == Form.Element).ToDictionary(static t => t.FullName!, StringComparer.Ordinal);
         // A class whose members are those of an interface FerroUI has.
         foreach (var name in table.Through.Keys) if (assembly.GetType(name) is { } through) types[name.Split('`')[0]] = through;
-        // An element FerroUI gives back is the object it has, or one of its class.
-        foreach (var of in types.Values.SelectMany(static t => t.GetMethods(Own)).Select(static m => m.ReturnType).Distinct().Where(t => binder.FormOf(t).Form == Form.Element))
-            table.Made.TryAdd(of.FullName!, AbiBinder.IsPeer(of) ? $"({format(of)})global::Avalonia.Automation.Peers.AutomationPeer.Take({{0}})!" : $"FerroObjects.Take<{format(of)}>({{0}})!");
         string space = "";
         // A class inside another one has direct properties of its own.
         Type? type = null, inside = null;
@@ -178,7 +175,7 @@ internal static partial class ElementBinder
         {
             var method = type.GetMethods(Own).FirstOrDefault(m => !m.IsGenericMethod && head.Contains($" {m.Name}(", StringComparison.Ordinal) && Takes(head, m, format));
             if (method is null || table.Idle.Contains(AbiBinder.KeyOf(type, method.Name, method.GetParameters()))) return null;
-            var called = binder.Method(owner, method) ?? (method.GetParameters().Length == 0 ? List(type, method.Name, method.ReturnType, binder, model, format) : null);
+            var called = binder.Method(owner, method) ?? (method.GetParameters().Length == 0 ? List(type, method.Name, method.ReturnType, binder, model) : null);
             if (called is null && Environment.GetEnvironmentVariable("ELEMENT_WHY") != null) Console.WriteLine($"why {type.Name}.{method.Name}: {binder.Why}");
             // What does something, or says whether it did, may run handlers.
             return called is null ? null : $"{start} {(method.ReturnType.FullName is "System.Void" or "System.Boolean" && !method.IsStatic ? Entered(called) : Flushed(called))}";
@@ -189,7 +186,7 @@ internal static partial class ElementBinder
         // One that is a property of .NET's store has its value there.
         bool isStored = isSet && type.GetField(property!.Name + "Property", Own | BindingFlags.FlattenHierarchy) != null;
         if (property?.GetMethod is null || isStored || table.Idle.Contains($"{type.FullName}.{property.Name}")) return null;
-        var read = binder.Getter(owner, property) ?? List(type, property.Name, property.PropertyType, binder, model, format);
+        var read = binder.Getter(owner, property) ?? List(type, property.Name, property.PropertyType, binder, model);
         var write = isSet ? binder.Setter(owner, property) : "";
         if (isSet && owner == type && Environment.GetEnvironmentVariable("ELEMENT_WHY") != null) Console.WriteLine($"set {type.Name}.{property.Name}: {(read is null || write is null ? binder.Why : "bound")}");
         if (read is null || write is null) return null;
@@ -255,19 +252,9 @@ internal static partial class ElementBinder
         return inside;
     }
 
-    /// <summary>A list of elements: FerroUI writes their handles.</summary>
-    private static string? List(Type type, string name, Type returns, AbiBinder binder, AbiModel model, Func<Type, string> format)
-    {
-        if (!returns.IsConstructedGenericType || returns.GetGenericTypeDefinition().FullName is not ("System.Collections.Generic.IEnumerable`1" or "System.Collections.Generic.IReadOnlyList`1")) return null;
-        var of = returns.GetGenericArguments()[0];
-        if (binder.FormOf(of).Form != Form.Element) return null;
-        var snake = AbiModel.Snake(name);
-        var function = model.Members.GetValueOrDefault(binder.FormOf(type).Type!.Path)?.FirstOrDefault(i => i.Function != null && i.Receiver != null && i.Name == snake)?.Function;
-        if (function is null || !model.Functions.TryGetValue(function, out var ps) || ps is not [{ Type: "FerroHandle" }, { Type: "FerroHandle*" }, { Type: "int64_t" }, { Type: "int64_t*" }]) return null;
-        binder.Used.Add(function);
-        return $"{{ long __count = 0; ulong[] __handles = []; while (true) {{ int __status; fixed (ulong* __buffer = __handles) __status = FerroAbi.{function}(FerroHandle, __buffer, __handles.Length, &__count); if (__count <= __handles.Length) {{ FerroAbi.Check(__status); break; }} __handles = new ulong[__count]; }} "
-            + $"return global::System.Array.ConvertAll(__handles[..(int)__count], static __handle => FerroObjects.Take<{format(of)}>(__handle)!); }}";
-    }
+    /// <summary>A member that gives elements, as FerroUI has it.</summary>
+    private static string? List(Type type, string name, Type returns, AbiBinder binder, AbiModel model)
+        => AbiModel.Snake(name) is var snake && model.Members.GetValueOrDefault(binder.FormOf(type).Type!.Path)?.FirstOrDefault(i => i.Function != null && i.Receiver != null && i.Name == snake)?.Function is { } function ? binder.Elements(function, returns) : null;
 
     [GeneratedRegex(@"DirectProperty<[^,]*, (.*)> (\w+)Property = .*?(?:RegisterDirect<.*?>\(""\w+"", |\.AddOwner<.*?>\()static _ => (.*?), null")] private static partial Regex DirectField();
     [GeneratedRegex(@"^(.* )(\w+) \{ get => GetValue\(\2Property\); (protected |private protected |internal )?set => SetValue\(\2Property, value\); \}")] private static partial Regex DirectSet();

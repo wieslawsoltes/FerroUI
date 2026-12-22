@@ -49,7 +49,8 @@ def api_table():
     text = next(text for text in map(read, filter(lambda path: os.path.exists(os.path.join(AVALONIA, path)), places)) if "struct FerroAvaloniaApiTableNative" in text)
     body = text[text.index("struct FerroAvaloniaApiTableNative"):]
     body = body[: body.index("\n}")]
-    return re.findall(r"(?:public|internal) delegate\* unmanaged.*?> (\w+);", body)
+    # The fields are private, and a member has the name with a capital.
+    return [name[1].upper() + name[2:] if name.startswith("_") else name for name in re.findall(r"(?:public|internal|private readonly) delegate\* unmanaged.*?> (\w+);", body)]
 
 
 def bound_table():

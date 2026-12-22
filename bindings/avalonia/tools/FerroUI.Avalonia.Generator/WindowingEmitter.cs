@@ -2,8 +2,8 @@ using System.Text;
 
 namespace FerroUI.Avalonia.Generator;
 
-/// <summary>Writes the methods that have an application run on a platform, from the table <c>windowing</c>. The platform is an option of FerroUI, so they need
-/// nothing of the official package.</summary>
+/// <summary>Writes the methods that have an application run on a platform, from the table <c>windowing</c>, or <c>drawn by</c> a renderer. Both are options of
+/// FerroUI, so they need nothing of the official package.</summary>
 internal static class WindowingEmitter
 {
     public static string Emit(IReadOnlyDictionary<string, string> methods)
@@ -13,6 +13,9 @@ internal static class WindowingEmitter
         {
             var (space, type, name) = method.Split('.') is [.. var spaces, var owner, var last] ? (string.Join('.', spaces), owner, last) : throw new InvalidDataException(method);
             var (platform, known) = option.Split(':') is [var one, var other] ? (one, other) : (option, option);
+            var call = option.StartsWith("drawn by ", StringComparison.Ordinal) && option["drawn by ".Length..] is var renderer
+                ? $"UseFerroRendering(builder, global::FerroUI.Avalonia.Interop.FerroRenderers.{renderer}, \"{renderer}\")"
+                : $"UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowings.{platform}, \"FerroUI.{known}\")";
             code.Append($$"""
 
                 namespace {{space}}
@@ -20,7 +23,7 @@ internal static class WindowingEmitter
                     public static partial class {{type}}
                     {
                         public static global::Avalonia.AppBuilder {{name}}(this global::Avalonia.AppBuilder builder)
-                            => global::Avalonia.FerroPlatform.UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowings.{{platform}}, "FerroUI.{{known}}");
+                            => global::Avalonia.FerroPlatform.{{call}};
                     }
                 }
 

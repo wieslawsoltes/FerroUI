@@ -132,6 +132,8 @@ internal sealed class BindTable
     public HashSet<string> Formats { get; private init; } = [];
     /// <summary>What a class gives the class above it for a parameter none of its own constructors has: <c>type=Wheel</c>.</summary>
     public Dictionary<string, string> Above { get; private init; } = [];
+    /// <summary>Properties that are what FerroUI has above an element in one of its trees, by its number (<c>FerroTree</c>).</summary>
+    public Dictionary<string, string> Trees { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The events a class has a method of its own called for, <c>On</c> with the name, with spaces between.</summary>
     public Dictionary<string, string> Handled { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The interface of the platform a window may have in .NET, by the class of the window: FerroUI's window hears what it says.</summary>
@@ -218,6 +220,7 @@ internal sealed class BindTable
             There = [.. Names("there")],
             Through = Read("through"),
             Told = Read("told"),
+            Trees = Read("trees"),
             Twins = Read("twins"),
             Unchanging = Read("unchanging"),
             Views = Read("views"),

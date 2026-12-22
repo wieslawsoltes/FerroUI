@@ -469,14 +469,15 @@ impl AutoCompleteBoxImpl for AutoCompleteBox {
             }
         }
         if adapter.is_none() {
-            adapter = name_scope.find(ELEMENT_SELECTION_ADAPTER).map(|object| {
-                <dyn ISelectionAdapter>::from_object(&object).unwrap_or_else(|| {
+            if let Some(object) = name_scope.find(ELEMENT_SELECTION_ADAPTER) {
+                adapter = <dyn ISelectionAdapter>::from_object(&object);
+                if adapter.is_none() {
                     ferroui_base::refuse!(State, return None,
                         "Expected control '{ELEMENT_SELECTION_ADAPTER}' to be 'ISelectionAdapter' but it was '{}'.",
                         object.get_type().name()
-                    )
-                })
-            });
+                    );
+                }
+            }
         }
         adapter
     }
