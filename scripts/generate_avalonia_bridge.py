@@ -771,7 +771,8 @@ def csharp_elements(members: dict, calls: list) -> list:
             body = [f"RaisePropertyChanged({member[1:]}Property, {', '.join(f'Unsafe.BitCast<{kind[2].split()[-1]}, {taken}>({camel(name)})' for name, kind in call.told)});"]
         else:
             body = [f"using var made = new Ferro{taken}({given[0]});", f"{member}(made);"]
-        out += ["", f"        internal override void {call.member()}", "        {", *(f"            {line}" for line in body), "        }"]
+        args = ", ".join(f"{kind[2]} {camel(name)}" for name, kind in call.told)
+        out += ["", f"        internal override void Element{pascal(call.name)}({args})", "        {", *(f"            {line}" for line in body), "        }"]
     return out
 
 
