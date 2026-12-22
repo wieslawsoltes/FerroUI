@@ -63004,9 +63004,9 @@
     },
     {
       "id": "dawn.skia_graphite_pipelined_layer_dawn_retention_contract",
-      "file": "src/Skia/FerroUI.Skia.Graphite/graphite/pipelined_layer.rs",
+      "file": "src/Skia/FerroUI.Skia.Dawn/graphite_dawn_gpu.rs",
       "law": "FerroLean.Src.Skia.FerroUISkiaDawn.Root.graphite_dawn_layer_retention_and_lock_free_wait_contract",
-      "pattern": "LayerTextureKind::Dawn \\{ \\.\\. \\} => true,"
+      "pattern": "fn is_held_by_the_gpu\\(&self\\) -> bool"
     }
   ]
 }
