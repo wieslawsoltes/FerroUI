@@ -15,7 +15,8 @@ use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, AttachedProperty, FerroObjectImpl, FerroProperty, FerroPropertyChangedEventArgs, Rect, Ref, Size, StyledElementImpl,
     StyledProperty, StyledPropertyOptions, Thickness, VisualImpl,
 };
-use std::cell::{Cell, OnceCell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::{Cell, OnceCell};
 use std::cmp::Ordering;
 use std::ops::{BitOr, BitOrAssign, Index};
 use std::rc::Rc;

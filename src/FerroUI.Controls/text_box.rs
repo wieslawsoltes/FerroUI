@@ -46,7 +46,8 @@ use ferroui_base::{
     StyledPropertyMetadata, StyledPropertyOptions, Thickness, Visual, VisualImpl, VisualTreeAttachmentEventArgs,
     WeakRef,
 };
-use std::cell::{Cell, OnceCell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::{Cell, OnceCell};
 use std::rc::Rc;
 
 #[path = "text_box_history.rs"]

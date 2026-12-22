@@ -205,8 +205,8 @@
       "verified": 0
     },
     "member_candidates": {
-      "missing-source-candidate": 4168,
-      "source-candidate": 3294
+      "missing-source-candidate": 4131,
+      "source-candidate": 3331
     },
     "members_behavior": {
       "partial": 0,
@@ -221,8 +221,8 @@
     },
     "type_candidates": {
       "ambiguous": 3,
-      "missing-source-candidate": 885,
-      "source-candidate": 657
+      "missing-source-candidate": 876,
+      "source-candidate": 666
     },
     "types_behavior": {
       "partial": 0,

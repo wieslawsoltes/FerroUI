@@ -12,7 +12,7 @@ use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
 use ferroui_base::utilities::WeakEventSender;
 use ferroui_base::{FerroObject, FerroProperty, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, TypeInfo, Upcast, Visual, VisualTreeAttachmentEventArgs};
 use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH};
-use ferroui_controls::documents::{InlineCollection, Span};
+use ferroui_controls::documents::{Inline, Span};
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::{CalendarDatePicker, ColumnDefinition, Control, Grid, ItemsControl, Panel, RowDefinition, TableView, TableViewColumn, TextBlock, TopLevel, VirtualizingPanel};
 use std::cell::Cell;
@@ -53,6 +53,8 @@ pub(crate) const OPENED_POPUPS: i32 = 10;
 pub(crate) const PAGES: i32 = 11;
 pub(crate) const MODAL_PAGES: i32 = 12;
 const TABLE_COLUMNS: i32 = 13;
+// The inlines of a text block that somebody asked for: one nobody did has none yet, and gets no list from who only reads.
+const KNOWN_INLINES: i32 = 14;
 
 // What happens to it (`tree` in `bridge.json`).
 const ATTACHED: i32 = 0;
@@ -302,25 +304,6 @@ pub struct TreeChild {
     pub place: *const c_void,
 }
 
-/// The inlines of a text block or of a span, of which .NET knows from now on: a new text takes them away at once.
-fn inlines_of(object: &FerroObject) -> Option<InlineCollection> {
-    if let Some(block) = object.downcast_ref::<TextBlock>() {
-        crate::changes::take();
-        // It makes its list when it is asked for it, and tells the change.
-        block.inlines();
-    }
-    known_inlines(object)
-}
-
-/// [`inlines_of`] for who only reads: a text block nobody asked for its list has none yet. .NET has given the texts it wrote before.
-fn known_inlines(object: &FerroObject) -> Option<InlineCollection> {
-    let Some(block) = object.downcast_ref::<TextBlock>() else { return object.downcast_ref::<Span>().map(Span::inlines) };
-    if let Some(record) = record_of(object) {
-        record.add_watch(Marks::of(TextBlock::text_property().id()));
-    }
-    ferroui_controls::language_binding::known_inlines(block)
-}
-
 /// A list of children that one class of elements has, which only a program with that class knows ([`crate::class_parts`]).
 pub(crate) trait ChildList {
     /// Writes the children from the place `from` on, `room` of them at most, and answers how many there are.
@@ -333,6 +316,9 @@ pub(crate) trait ChildList {
     fn change(&self, object: &FerroObject, at: i32, gone: &[*const FerroObject], came: &[*const FerroObject]) -> Result<FerroStatus, FerroStatus>;
 
     fn move_children(&self, from: usize, count: usize, to: usize);
+
+    /// Has FerroUI tell .NET the changes ([`ferro_avalonia_tree_watch`]), where nothing else of the class does.
+    fn watch(&self, _object: &FerroObject, _which: i32) {}
 }
 
 impl<T: ObjectType + Upcast<FerroObject>> ChildList for FerroList<Ref<T>> {
@@ -347,6 +333,35 @@ impl<T: ObjectType + Upcast<FerroObject>> ChildList for FerroList<Ref<T>> {
 
     fn move_children(&self, from: usize, count: usize, to: usize) {
         self.move_range(from, count, to);
+    }
+
+    fn watch(&self, object: &FerroObject, which: i32) {
+        watch(object, self, which);
+    }
+}
+
+/// The inlines of a text block, of which .NET knows from now on: a new text takes them away at once. .NET has given the texts it wrote before.
+pub(crate) fn lists_of_block(object: &FerroObject, which: i32, with: &mut dyn FnMut(&dyn ChildList)) {
+    let Some(block) = object.downcast_ref::<TextBlock>().filter(|_| matches!(which, INLINES | KNOWN_INLINES)) else { return };
+    if which == INLINES {
+        crate::changes::take();
+        // It makes its list when it is asked for it, and tells the change.
+        block.inlines();
+    }
+    if let Some(record) = record_of(object) {
+        record.add_watch(Marks::of(TextBlock::text_property().id()));
+    }
+    if let Some(inlines) = ferroui_controls::language_binding::known_inlines(block) {
+        let inlines: &FerroList<Ref<Inline>> = &inlines;
+        with(inlines);
+    }
+}
+
+/// The inlines of a span.
+pub(crate) fn lists_of_span(object: &FerroObject, which: i32, with: &mut dyn FnMut(&dyn ChildList)) {
+    if let Some(span) = object.downcast_ref::<Span>().filter(|_| matches!(which, INLINES | KNOWN_INLINES)) {
+        let inlines: &FerroList<Ref<Inline>> = &span.inlines();
+        with(inlines);
     }
 }
 
@@ -451,15 +466,35 @@ pub unsafe extern "C" fn ferro_avalonia_tree_children(object: *const FerroObject
             LOGICAL_CHILDREN => give_children(object.downcast_ref::<StyledElement>().and_then(StyledElement::logical_children_snapshot), from, children, room),
             VISUAL_CHILDREN => give_children(object.downcast_ref::<Visual>().and_then(Visual::visual_children_snapshot), from, children, room),
             PANEL_CHILDREN => give_children(object.downcast_ref::<Panel>().map(|panel| panel.children().snapshot()), from, children, room),
-            COLUMNS | ROWS | TABLE_COLUMNS | SHOWN_COMMANDS | OVERFLOW_COMMANDS => {
+            COLUMNS | ROWS | INLINES | TABLE_COLUMNS | SHOWN_COMMANDS | OVERFLOW_COMMANDS => {
+                let which = if which == INLINES { KNOWN_INLINES } else { which };
                 let mut count = 0;
                 crate::class_parts::with_list(object, which, &mut |list| count = list.give(from, children, room));
                 count
             }
-            INLINES => give_children(known_inlines(object).map(|inlines| inlines.snapshot()), from, children, room),
             _ => give_children(crate::managed_lists::elements_of(object, which), from, children, room),
         }
     }
+}
+
+/// Has .NET hear of each change of a list, by its number, for as long as both are there.
+fn watch<T: ObjectType>(object: &FerroObject, list: &FerroList<Ref<T>>, which: i32) {
+    let (weak, followed, seen) = (object.to_ref().downgrade(), list.downgrade_sender(), Cell::new(list.changes()));
+    list.add_collection_changed(Rc::new(move |e: &NotifyCollectionChangedEventArgs<'_, Ref<T>>| {
+        let (Some(object), Some(list)) = (weak.upgrade(), FerroList::upgrade_sender(&followed)) else { return };
+        let Some((data, calls)) = managed_of(&object) else { return };
+        let is_next = list.changes() == seen.get().wrapping_add(1);
+        seen.set(list.changes());
+        let (at, removed, added) = match e.action {
+            NotifyCollectionChangedAction::Add if is_next => (e.new_starting_index, 0, e.new_items.len()),
+            NotifyCollectionChangedAction::Remove if is_next => (e.old_starting_index, e.old_items.len(), 0),
+            NotifyCollectionChangedAction::Replace if is_next => (e.new_starting_index, e.old_items.len(), e.new_items.len()),
+            // The whole list again.
+            _ => (-1, 0, 0),
+        };
+        // SAFETY: .NET gave the function and the data for this object.
+        unsafe { (calls.children_changed)(data, which, at, removed as i32, added as i32) };
+    }));
 }
 
 /// Has FerroUI tell .NET the changes of a list of the children of an element (`children_changed`), which has the list as it is now. A
@@ -472,28 +507,10 @@ pub unsafe extern "C" fn ferro_avalonia_tree_children(object: *const FerroObject
 pub unsafe extern "C" fn ferro_avalonia_tree_watch(object: *const FerroObject, which: i32) -> FerroStatus {
     // SAFETY: the caller's.
     let object = unsafe { &*object };
-    fn watch<T: ObjectType>(object: &FerroObject, list: &FerroList<Ref<T>>, which: i32) {
-        let (weak, followed, seen) = (object.to_ref().downgrade(), list.downgrade_sender(), Cell::new(list.changes()));
-        list.add_collection_changed(Rc::new(move |e: &NotifyCollectionChangedEventArgs<'_, Ref<T>>| {
-            let (Some(object), Some(list)) = (weak.upgrade(), FerroList::upgrade_sender(&followed)) else { return };
-            let Some((data, calls)) = managed_of(&object) else { return };
-            let is_next = list.changes() == seen.get().wrapping_add(1);
-            seen.set(list.changes());
-            let (at, removed, added) = match e.action {
-                NotifyCollectionChangedAction::Add if is_next => (e.new_starting_index, 0, e.new_items.len()),
-                NotifyCollectionChangedAction::Remove if is_next => (e.old_starting_index, e.old_items.len(), 0),
-                NotifyCollectionChangedAction::Replace if is_next => (e.new_starting_index, e.old_items.len(), e.new_items.len()),
-                // The whole list again.
-                _ => (-1, 0, 0),
-            };
-            // SAFETY: .NET gave the function and the data for this object.
-            unsafe { (calls.children_changed)(data, which, at, removed as i32, added as i32) };
-        }));
-    }
     status_of(|| match which {
         LOGICAL_CHILDREN => object.downcast_ref::<StyledElement>().into_iter().for_each(|element| watch(object, element.logical_children(), which)),
         VISUAL_CHILDREN => object.downcast_ref::<Visual>().into_iter().for_each(|visual| watch(object, visual.visual_children(), which)),
-        INLINES => inlines_of(object).into_iter().for_each(|inlines| watch(object, &inlines, which)),
+        INLINES => crate::class_parts::with_list(object, which, &mut |list| list.watch(object, which)),
         _ => object.downcast_ref::<Panel>().into_iter().for_each(|panel| watch::<Control>(object, &panel.children(), which)),
     })
 }
@@ -543,12 +560,11 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
                 change(visual.visual_children(), at, gone, coming, |_| {})
             }))
         }),
-        COLUMNS | ROWS | TABLE_COLUMNS | PRIMARY_COMMANDS | SECONDARY_COMMANDS => {
+        COLUMNS | ROWS | INLINES | TABLE_COLUMNS | PRIMARY_COMMANDS | SECONDARY_COMMANDS => {
             let mut changed = Err(FERRO_TYPE_MISMATCH);
             crate::class_parts::with_list(&object, which, &mut |list| changed = list.change(&object, at, gone, came));
             changed
         }
-        INLINES => inlines_of(&object).ok_or(FERRO_TYPE_MISMATCH).and_then(|inlines| change_of(&object, &inlines, at, gone, came)),
         _ => object.downcast_ref::<Panel>().ok_or(FERRO_TYPE_MISMATCH).and_then(|panel| {
             let coming = coming::<Control>(&object, came)?;
             // Before the list changes: a panel takes each child into three lists, and would have a refused one in the first of them.
@@ -587,8 +603,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_move(object: *const FerroObject, wh
     status_of(|| match which {
         LOGICAL_CHILDREN => object.downcast_ref::<StyledElement>().into_iter().for_each(|element| element.logical_children().move_range(from, count, to)),
         VISUAL_CHILDREN => object.downcast_ref::<Visual>().into_iter().for_each(|visual| visual.visual_children().move_range(from, count, to)),
-        COLUMNS | ROWS | TABLE_COLUMNS => crate::class_parts::with_list(&object, which, &mut |list| list.move_children(from, count, to)),
-        INLINES => inlines_of(&object).into_iter().for_each(|inlines| inlines.move_range(from, count, to)),
+        COLUMNS | ROWS | INLINES | TABLE_COLUMNS => crate::class_parts::with_list(&object, which, &mut |list| list.move_children(from, count, to)),
         _ => object.downcast_ref::<Panel>().into_iter().for_each(|panel| panel.children().move_range(from, count, to)),
     })
 }

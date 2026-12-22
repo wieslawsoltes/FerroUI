@@ -29,7 +29,8 @@ use ferroui_base::{
     VisualTreeAttachmentEventArgs, WeakRef,
 };
 use std::any::Any;
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
 

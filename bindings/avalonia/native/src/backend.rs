@@ -3,7 +3,7 @@
 //! setters for `FerroUI.Avalonia`.
 
 use crate::managed::not_supported;
-use crate::offered::{Renderer, Theme, Wanted, RENDERERS, THEMES, WINDOWING};
+use crate::offered::{Renderer, Theme, Wanted, Windowing, RENDERERS, THEMES, WINDOWING};
 use ferroui_base::layout::Layoutable;
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::IBrush;
@@ -39,6 +39,8 @@ pub const FERRO_WINDOWING_BROWSER: i32 = 8;
 pub const FERRO_WINDOWING_LINUX_FRAMEBUFFER: i32 = 9;
 pub const FERRO_WINDOWING_HEADLESS_VNC: i32 = 10;
 pub const FERRO_WINDOWING_WINUI: i32 = 11;
+/// The window of a previewer, whose frames go to the designer over the connection of .NET (`managed_previewer.rs`).
+pub const FERRO_WINDOWING_PREVIEWER: i32 = 12;
 /// From this bit on `windowing` of [`ferro_avalonia_init_backend`] has the number, and one, of the window system that is used where the first one
 /// cannot be started; 0 for none.
 const WINDOWING_OR_SHIFT: i32 = 16;
@@ -292,6 +294,7 @@ fn give_theme(app: &Application, theme: i32) {
     if GIVEN.with(|given| given.borrow().0 == theme) {
         return;
     }
+    ferroui_base::start_time!(Theme);
     let made = theme_class(theme).and_then(TypeInfo::default_constructor).and_then(|make| crate::managed_styles::style_in(&make()));
     let made: Vec<Rc<dyn IStyle>> = made.into_iter().chain((theme == FERRO_THEME_FLUENT).then(crate::beside::fluent_styles).into_iter().flatten()).collect();
     let (_, before) = GIVEN.with(|given| given.replace((theme, made.clone())));
@@ -376,6 +379,19 @@ fn renderer(number: i32) -> Option<&'static Renderer> {
     RENDERERS.find(|one| one.numbers.contains(&number))
 }
 
+/// The renderer an application gets that asks for `asked`, as far as it has one.
+pub(crate) fn renderer_of(asked: i32) -> Option<&'static Renderer> {
+    renderer(if asked == FERRO_RENDERER_AUTO { resolve_renderer_auto() } else { asked })
+}
+
+/// The window system an application gets that asks for `windowing` ([`ferro_avalonia_init_backend`]): the platform without a screen where the program
+/// is without that one.
+pub(crate) fn system_of(windowing: i32) -> Option<&'static Windowing> {
+    let asked = windowing & ((1 << WINDOWING_OR_SHIFT) - 1);
+    let number = if asked == FERRO_WINDOWING_AUTO { resolve_windowing_auto() } else { asked };
+    WINDOWING.find(|one| one.number == number).or_else(|| WINDOWING.find(|one| one.number == FERRO_WINDOWING_HEADLESS))
+}
+
 /// Initializes FerroUI with explicit windowing backend, rendering backend, and theme
 /// without entering a blocking OS event loop: the dispatcher does that. Idempotent once initialized. UI thread only.
 ///
@@ -383,7 +399,7 @@ fn renderer(number: i32) -> Option<&'static Renderer> {
 /// Wayland where there is no compositor. What cannot be started otherwise is the status, with the reason as its text.
 ///
 /// `headless_options` are those of the platform without a screen, which reads them for as long as it is in use (`members_headless.rs`), the output
-/// an application is shown on without a window system (`members_framebuffer.rs`), or 0.
+/// an application is shown on without a window system (`members_framebuffer.rs`), the connection of a previewer (`managed_previewer.rs`), or 0.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_init_backend(
     windowing: i32,
@@ -409,8 +425,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
     let wanted = Wanted { is_not_drawn, headless_options };
 
     let resolved = |number: i32| if number == FERRO_WINDOWING_AUTO { resolve_windowing_auto() } else { number };
-    let number = resolved(windowing & ((1 << WINDOWING_OR_SHIFT) - 1));
-    let Some(system) = WINDOWING.find(|one| one.number == number).or_else(|| WINDOWING.find(|one| one.number == FERRO_WINDOWING_HEADLESS)) else {
+    let Some(system) = system_of(windowing) else {
         return not_supported("this program has no platform for this system");
     };
     // The one in its place is chosen first: it is what the builder has when the other one is chosen.

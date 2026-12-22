@@ -59,7 +59,7 @@ namespace Avalonia.Input
         protected virtual void OnHolding(HoldingRoutedEventArgs e) => CallElementMember(FerroInput.Holding, e);
         protected virtual void OnAccessKey(RoutedEventArgs e) => CallElementMember(FerroInput.AccessKey, e);
 
-        protected virtual bool IsEnabledCore => FerroElementBridge.AskMember(FerroHandle, 44);
+        protected virtual bool IsEnabledCore { get { FerroChanges.TakeIfPending(); return FerroImports.MemberInputElementIsEnabledCore(FerroHandle); } }
 
         internal override bool ElementMemberIs(int member) => member switch { 44 => IsEnabledCore, _ => base.ElementMemberIs(member) };
     }
@@ -180,9 +180,10 @@ namespace Avalonia
             | (HearsInApplication ? FerroHooks.Bounds : 0)
             | (IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnAttachedToVisualTree) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnDetachedFromVisualTree) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnAttachedToVisualTreeCore) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnDetachedFromVisualTreeCore) ? FerroHooks.Trees : 0)
             | (IsOfApplication((System.Action<Visual, Visual>)OnVisualParentChanged) || IsOfApplication((System.Action)InvalidateMirrorTransform) ? FerroHooks.Places : 0)
+            | (this is Input.IFocusScope or Input.ICustomKeyboardNavigation or Rendering.ICustomHitTest && !OwnAssemblies.Contains(GetType()) ? FerroHooks.Interfaces : 0)
             | (IsOfApplication(nameof(BypassFlowDirectionPolicies)) ? FerroHooks.Mirror : 0);
 
-        protected virtual bool BypassFlowDirectionPolicies => FerroElementBridge.AskMember(FerroHandle, 45);
+        protected virtual bool BypassFlowDirectionPolicies { get { FerroChanges.TakeIfPending(); return FerroImports.MemberVisualBypassFlowDirectionPolicies(FerroHandle); } }
 
         internal override bool ElementMemberIs(int member) => member switch { 45 => BypassFlowDirectionPolicies, _ => base.ElementMemberIs(member) };
 

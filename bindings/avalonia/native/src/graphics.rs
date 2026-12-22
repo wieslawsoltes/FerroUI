@@ -2,6 +2,7 @@
 //! context that is current while FerroUI calls it.
 
 use ferroui_base::TypeInfo;
+use ferroui_capi::FerroHandle;
 
 #[cfg(feature = "opengl")]
 mod opengl {
@@ -101,21 +102,46 @@ pub(crate) fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
 /// `name` has `length` bytes.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_gl_address(name: *const u8, length: i32) -> isize {
+    // SAFETY: the caller's.
     #[cfg(feature = "opengl")]
-    {
-        let mut address = 0;
-        if !name.is_null() && length > 0 {
-            // SAFETY: the caller's.
-            let name = String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(name, length as usize) });
-            crate::managed::status_of(|| address = opengl::address_of(&name) as isize);
-        }
-        address
-    }
+    return unsafe { address(name, length, |name| opengl::address_of(name) as isize) };
     #[cfg(not(feature = "opengl"))]
     {
         let _ = (name, length);
         0
     }
+}
+
+/// The address of the function `name` of OpenGL in a context an application made for the composition, which has to be current; 0 where the context
+/// has none, and in a library without OpenGL. UI thread only.
+///
+/// # Safety
+/// `name` has `length` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_gl_context_address(context: FerroHandle, name: *const u8, length: i32) -> isize {
+    // SAFETY: the caller's.
+    #[cfg(feature = "opengl")]
+    return unsafe { address(name, length, |name| crate::members_opengl::address_of(context, name)) };
+    #[cfg(not(feature = "opengl"))]
+    {
+        let _ = (context, name, length);
+        0
+    }
+}
+
+/// The address `of` gives for a name of .NET.
+///
+/// # Safety
+/// `name` has `length` bytes.
+#[cfg(feature = "opengl")]
+unsafe fn address(name: *const u8, length: i32, of: impl FnOnce(&str) -> isize) -> isize {
+    let mut address = 0;
+    if !name.is_null() && length > 0 {
+        // SAFETY: the caller's.
+        let name = String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(name, length as usize) });
+        crate::managed::status_of(|| address = of(&name));
+    }
+    address
 }
 
 #[cfg(all(test, feature = "opengl"))]
@@ -124,7 +150,6 @@ pub(crate) mod tests {
     use crate::managed::tests::{class as class_of, make};
     use crate::managed_calls::{ManagedCallbacks, HOOK_MEMBERS};
     use crate::managed_events::*;
-    use crate::managed_input::ferro_avalonia_member;
     use ferroui_capi::{ferro_init, ferro_last_error, FerroStatus, FERRO_NOT_SUPPORTED, FERRO_OK};
     use ferroui_opengl::controls::OpenGlControlBase;
     use ferroui_opengl::{GlInterface, GlProfileType, GlVersion};
@@ -202,9 +227,9 @@ pub(crate) mod tests {
             ]
         );
         // The object .NET has is the control itself, and another element says what it is not.
-        assert_eq!(ferro_avalonia_member(element.handle, MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING), FERRO_OK);
+        assert_eq!(ferro_avalonia_member_open_gl_control_base_request_next_frame_rendering(element.handle), FERRO_OK);
         let other = make(class_of("Border", 0));
-        assert_eq!(ferro_avalonia_member(other.handle, MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING), FERRO_NOT_SUPPORTED);
+        assert_eq!(ferro_avalonia_member_open_gl_control_base_request_next_frame_rendering(other.handle), FERRO_NOT_SUPPORTED);
         // SAFETY: the text is there until the next failure.
         assert_eq!(unsafe { CStr::from_ptr(ferro_last_error()) }, c"the element has no such member");
         other.release();

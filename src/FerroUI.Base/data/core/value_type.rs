@@ -981,6 +981,15 @@ impl ValueTypes {
     #[inline(always)]
     pub fn register_used<T: ?Sized + ValueTypeRegistration>() {}
 
+    /// What [`register_used`](Self::register_used) registers for `T`, for a caller that does it for many types; `None` where it does nothing.
+    #[inline(always)]
+    pub(crate) fn used<T: ?Sized + ValueTypeRegistration>() -> Option<fn()> {
+        #[cfg(not(ferroui_no_reflection))]
+        return Some(<T as ValueTypeRegistration>::register_value_conversions);
+        #[cfg(ferroui_no_reflection)]
+        return None;
+    }
+
     /// Whether the tables of types are kept: the feature `full-reflection` of this crate (and its
     /// own unit tests), decided where this crate is built, whatever crate asks.
     pub const TYPE_TABLES: bool = cfg!(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test));

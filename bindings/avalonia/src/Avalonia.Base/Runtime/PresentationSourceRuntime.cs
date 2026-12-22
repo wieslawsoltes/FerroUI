@@ -29,8 +29,8 @@ namespace Avalonia.Controls
         IInputRoot IPresentationSource.InputRoot => root as IInputRoot ?? this;
         ILayoutRoot IPresentationSource.LayoutRoot => root as ILayoutRoot ?? throw new NotSupportedException($"{root.GetType()} lays nothing out.");
         Size IPresentationSource.ClientSize => root.Bounds.Size;
-        PixelPoint? IPresentationSource.PointToScreen(Point point) => root.PointToScreen(point);
-        Point? IPresentationSource.PointToClient(PixelPoint point) => root.PointToClient(point);
+        PixelPoint? IPresentationSource.PointToScreen(Point point) => root.IsAttachedToVisualTree ? root.PointToScreen(point) : null;
+        Point? IPresentationSource.PointToClient(PixelPoint point) => root.IsAttachedToVisualTree ? root.PointToClient(point) : null;
         IFocusManager? IInputRoot.FocusManager => FocusManager.GetFocusManager(FocusRoot);
         InputElement? IInputRoot.RootElement => FocusRoot;
         Input.TextInput.ITextInputMethodImpl? IInputRoot.InputMethod => throw InFerro;

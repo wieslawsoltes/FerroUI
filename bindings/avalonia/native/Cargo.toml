@@ -19,11 +19,12 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 # In a library .NET loads while it runs, every class is known by its name and its number from the start and is created by reflection, and a
 # document loaded at run time can name any class and any theme. Without this feature a class is known once its entry is called
 # (`ferro_type_<class>`, docs/c-abi.md, section 16) or FerroUI uses it: the linker of a program the library is linked into drops the others.
-all-types = ["ferroui-base/full-reflection", "ferroui-capi/type-tables", "ferroui-markup-xaml-loader/runtime"]
+# This is `runtime` of the loader without `ferroui-base/typed-path-metadata` (0.9 MB): bindings of .NET run in .NET.
+all-types = ["ferroui-base/full-themes", "ferroui-capi/type-tables"]
 # Documents of FerroUI without the classes of .NET (`ferro_markup_load`, FerroUI.Avalonia.Crates). The documents of an application do not need it:
-# they are read by `ferro_avalonia_markup_build`. In every library .NET loads, where it is 1.7 MB; not in the sets a program is linked with, as it
+# they are read by `ferro_avalonia_markup_build`. In every library .NET loads, where it is 0.8 MB; not in the sets a program is linked with, as it
 # finds classes by their names and so keeps every class.
-own-markup = ["ferroui-capi/markup"]
+own-markup = ["ferroui-capi/markup", "ferroui-base/named-members"]
 default = ["headless", "desktop", "skia", "vello", "themes-fluent", "themes-simple", "color-picker", "remote-protocol", "designer-support", "dialogs", "own-markup", "all-types"]
 headless = ["dep:ferroui-headless", "dep:ferroui-harfbuzz", "dep:ferroui-capi-platform", "ferroui-capi-platform/headless", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core"]
 skia = ["dep:ferroui-skia", "ferroui-skia/language-binding", "dep:ferroui-skia-capi", "dep:skia-safe", "dep:ferroui-harfbuzz"]
@@ -39,7 +40,7 @@ linuxfb = ["dep:ferroui-linuxframebuffer"]
 win32 = ["dep:ferroui-win32", "dep:ferroui-vulkan", "opengl"]
 win32-angle = ["win32", "ferroui-win32/angle"]
 direct2d = ["win32", "dep:ferroui-direct2d", "ferroui-win32/native-d3d11"]
-macos-native = ["dep:ferroui-native"]
+macos-native = ["dep:ferroui-native", "ferroui-native/language-binding"]
 quartz = ["dep:ferroui-quartz"]
 quartz-metal = ["quartz", "ferroui-quartz/metal"]
 android = ["dep:ferroui-android", "dep:ferroui-vulkan"]
@@ -59,8 +60,8 @@ all-themes = ["themes-fluent", "themes-simple", "themes-winui", "themes-material
 color-picker = ["dep:ferroui-controls-color-picker", "dep:ferroui-capi-controls-extra"]
 # The messages of the remote protocol (Avalonia.Remote.Protocol): BSON, no transport.
 remote-protocol = ["dep:ferroui-remote-protocol"]
-# The page of the previewer (Avalonia.DesignerSupport): its server and its frames.
-designer-support = ["dep:ferroui-designer-support", "remote-protocol"]
+# The previewer (Avalonia.DesignerSupport): its window, and its page with the server.
+designer-support = ["dep:ferroui-designer-support", "ferroui-designer-support/previewer-platform", "remote-protocol"]
 # The dialogs FerroUI draws itself (Avalonia.Dialogs).
 dialogs = ["dep:ferroui-dialogs"]
 devtools = ["ferroui-capi/devtools"]
@@ -121,7 +122,7 @@ ferroui-capi-controls = { path = "../../../src/FerroUI.CApi.Controls" }
 ferroui-capi-controls-extra = { path = "../../../src/FerroUI.CApi.Controls.Extra", optional = true, features = ["color-picker"] }
 ferroui-capi-frameworks = { path = "../../../src/FerroUI.CApi.Frameworks", default-features = false, optional = true }
 ferroui-capi-platform = { path = "../../../src/FerroUI.CApi.Platform", default-features = false, optional = true }
-ferroui-base = { workspace = true, features = ["language-binding", "original-names"] }
+ferroui-base = { workspace = true, features = ["language-binding", "original-names", "compiled-documents"] }
 ferroui-controls = { workspace = true, features = ["language-binding"] }
 ferroui-markup = { workspace = true }
 ferroui-markup-xaml = { workspace = true }

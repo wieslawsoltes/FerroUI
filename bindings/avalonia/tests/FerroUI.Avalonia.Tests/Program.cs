@@ -157,6 +157,12 @@ internal static partial class Program
         Run("116. Handlers of the Input of Menus", TestHandlersOfMenus);
         Run("117. What a Property Refuses, and What It Does with a Value", TestValuesOfProperties);
         Run("118. Templates of a Style for What FerroUI Made", TestTemplatesForFerro);
+        Run("119. Dates and Times", TestDatesAndTimes);
+        Run("120. Callbacks for a Window of Windows", TestCallbacksOfWindows);
+        Run("121. The Arguments of an Event Go with Its Route", TestRoutesThatEnd);
+        Run("122. What Is Above an Element or a Row", TestAncestors);
+        Run("123. A Panel of an Application Hears Its Children", TestChildrenAreHeard);
+        Run("124. The Platform of an Application Says Where Its Window Is", TestPlaceOfAnApplication);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -1365,7 +1371,11 @@ internal static partial class Program
         Assert(slider.Value == 1 && model.Level == 1, $"A slider reaches the model, got {slider.Value}, {model.Level}");
         int selections = 0;
         list.SelectionChanged += (_, _) => selections++;
-        Click(At(list.ContainerFromIndex(1)!));
+        var row = list.ContainerFromIndex(1)!;
+        string seen = "nothing";
+        list.AddHandler(InputElement.PointerPressedEvent, (_, e) => seen = $"{(e.Source as Visual)?.GetVisualAncestors().OfType<ListBoxItem>().FirstOrDefault()?.Content} of {e.Source}, handled {e.Handled}", handledEventsToo: true);
+        Click(At(row));
+        Assert(seen.StartsWith("two") && seen.EndsWith("handled True"), $"The second row handles a press at {At(row)}, got {seen}; rows at {string.Join(", ", list.GetRealizedContainers().Select(At))}");
         Assert(list.SelectedIndex == 1 && model.Index == 1 && (string?)list.SelectedItem == "two" && selections == 1, $"A selection reaches the model, got {list.SelectedIndex}, {model.Index}, {list.SelectedItem}, {selections}");
         model.Name = "z"; model.Level = 4; model.Index = 2;
         Assert(box.Text == "z" && slider.Value == 4 && list.SelectedIndex == 2, "The model reaches the elements");

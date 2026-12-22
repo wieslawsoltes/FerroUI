@@ -27,7 +27,11 @@ import tomllib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BINDING = "external/rust-skia-bindings"
-SKIA_CRATE = "src/Skia/FerroUI.Skia/Cargo.toml"
+SKIA_CRATES = [
+    "src/Skia/FerroUI.Skia.Graphite/Cargo.toml",
+    "src/Skia/FerroUI.Skia.Dawn/Cargo.toml",
+]
+SKIA_CORE_CRATE = "src/Skia/FerroUI.Skia.Core/Cargo.toml"
 # What an application needs of the binding besides its sources.
 REQUIRED = [
     "Cargo.toml",
@@ -56,19 +60,26 @@ def problems():
     """What does not agree, as sentences; nothing when everything does."""
     found = []
     version = binding_version()
-    manifest = read_toml(SKIA_CRATE)
-    tables = [manifest.get("dependencies", {})]
-    tables += [target.get("dependencies", {}) for target in manifest.get("target", {}).values()]
-    wanted = []
-    for table in tables:
-        required = table.get("skia-bindings")
-        if required is not None:
-            wanted.append(required.get("version", "") if isinstance(required, dict) else required)
-    if not wanted:
-        found.append(f"{SKIA_CRATE} does not depend on skia-bindings")
-    for requirement in wanted:
-        if requirement != f"={version}":
-            found.append(f"{SKIA_CRATE} requires skia-bindings {requirement!r}, the binding is {version}")
+    for skia_crate in SKIA_CRATES:
+        manifest = read_toml(skia_crate)
+        tables = [manifest.get("dependencies", {})]
+        tables += [target.get("dependencies", {}) for target in manifest.get("target", {}).values()]
+        wanted = []
+        for table in tables:
+            required = table.get("skia-bindings")
+            if required is not None:
+                wanted.append(required.get("version", "") if isinstance(required, dict) else required)
+        if not wanted:
+            found.append(f"{skia_crate} does not depend on skia-bindings")
+        for requirement in wanted:
+            if requirement != f"={version}":
+                found.append(f"{skia_crate} requires skia-bindings {requirement!r}, the binding is {version}")
+    core_manifest = read_toml(SKIA_CORE_CRATE)
+    core_tables = [core_manifest.get("dependencies", {})]
+    core_tables += [target.get("dependencies", {}) for target in core_manifest.get("target", {}).values()]
+    for table in core_tables:
+        if "skia-bindings" in table:
+            found.append(f"{SKIA_CORE_CRATE} must not depend directly on skia-bindings")
     with open(os.path.join(ROOT, "Cargo.lock"), encoding="utf-8") as handle:
         locked = re.findall(r'name = "skia-bindings"\nversion = "([^"]+)"', handle.read())
     if locked != [version]:

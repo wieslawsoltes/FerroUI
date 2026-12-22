@@ -138,6 +138,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                 // A value put aside, and asked for a default: `given ?? Default`.
                 case >= 0x0A and <= 0x0D:
                     var aside = stack.Pop();
+                    if (variables.Contains(op - 0x0A) && !aside.IsFixed) Settle();
                     locals[op - 0x0A] = (variables.Contains(op - 0x0A) && !aside.IsFixed ? Variable(aside) : aside, steps.Count, stack.Count, false);
                     break;
                 case >= 0x06 and <= 0x09:
@@ -159,13 +160,13 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                 case 0x20: stack.Push(Number(code.ReadInt32())); break;
                 case 0x23: stack.Push(new(literal(code.ReadDouble(), typeof(double)), null) { IsFixed = true }); break;
                 case 0x72: stack.Push(new(literal(reader.GetUserString((UserStringHandle)MetadataTokens.Handle(code.ReadInt32())), typeof(string)), null) { IsFixed = true }); break;
-                case 0x26: steps.Add(stack.Pop().Text); break;
+                case 0x26: var unused = stack.Pop(); Settle(); steps.Add(unused.Text); break;
                 case 0x2A:
                     if (code.RemainingBytes > 0 || stack.Count > 1) throw new NotPlain();
                     if (stack.Count == 1) result = stack.Pop();
                     if (result?.Text.Length == 0) throw new NotPlain();
                     return steps;
-                case 0x28 or 0x6F: Call(method, Method(method, reader, code.ReadInt32()), op == 0x28, stack, steps); break;
+                case 0x28 or 0x6F: Call(method, Method(method, reader, code.ReadInt32()), op == 0x28, stack, steps, Settle); break;
                 case 0x73:
                     var made = Method(method, reader, code.ReadInt32());
                     if (made is not ConstructorInfo || !Usable(made.DeclaringType!) || !IsKnown(made)) throw new NotPlain();
@@ -191,10 +192,11 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                     break;
                 case 0x10: // An argument that is refused where it is nothing, and has its place again.
                     if (stack.Pop() is not { IsRefused: true } refused || Argument(code.ReadByte()) is not { IsReference: false } again || !refused.Text.StartsWith($"{again.Text} ?? ", StringComparison.Ordinal)) throw new NotPlain();
+                    Settle();
                     steps.Add($"global::System.ArgumentNullException.ThrowIfNull({again.Text})");
                     break;
                 case 0x7E: stack.Push(Static(method, reader, code.ReadInt32())); break;
-                case 0x7D: Store(method, reader, code.ReadInt32(), stack, steps); break;
+                case 0x7D: Store(method, reader, code.ReadInt32(), stack, steps, Settle); break;
                 case 0x7B: stack.Push(Load(method, reader, code.ReadInt32(), stack.Pop())); break;
                 case 0x6C: stack.Push(new($"(double){Atom(stack.Pop())}", null, IsAtom: false)); break;
                 case 0x8C: // box: C# does it, but for the type a number has
@@ -226,7 +228,11 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
                     if (Refused(twice) is { } sure) { stack.Push(sure); break; }
                     // Something is put in it: it has no text before all of it is.
                     if (twice.Items != null) twice = twice with { Text = "" };
-                    else if (twice.Text.StartsWith("new ", StringComparison.Ordinal) || !twice.IsFixed && !twice.Text.Contains('(')) twice = Variable(twice);
+                    else if (twice.Text.StartsWith("new ", StringComparison.Ordinal) || !twice.IsFixed && !twice.Text.Contains('('))
+                    {
+                        Settle();
+                        twice = Variable(twice);
+                    }
                     else if (!twice.IsFixed) throw new NotPlain();
                     stack.Push(twice); stack.Push(twice);
                     break;
@@ -234,6 +240,15 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
             }
         }
         throw new NotPlain();
+
+        // Something is done: what waits on the stack was made before it, so that it is a variable from here on. What a constructor gives the other one it begins with is written in its place (`Inline`).
+        void Settle()
+        {
+            if (method is ConstructorInfo && _chained == null || stack.All(static one => one.IsFixed || one.Items != null)) return;
+            var waiting = stack.Reverse().ToArray();
+            stack.Clear();
+            foreach (var one in waiting) stack.Push(one.IsFixed || one.Items != null ? one : Variable(one));
+        }
 
         // Has a value made once, here.
         Value Variable(Value value)
@@ -359,7 +374,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         => a == b || (a.IsGenericType && b.IsGenericType ? a.GetGenericTypeDefinition() == b.GetGenericTypeDefinition() && a.GetGenericArguments().Zip(b.GetGenericArguments()).All(static pair => Same(pair.First, pair.Second))
             : a.HasElementType && b.HasElementType && a.IsByRef == b.IsByRef && a.IsArray == b.IsArray && Same(a.GetElementType()!, b.GetElementType()!));
 
-    private void Call(MethodBase from, MethodBase called, bool direct, Stack<Value> stack, List<string> steps)
+    private void Call(MethodBase from, MethodBase called, bool direct, Stack<Value> stack, List<string> steps, Action settle)
     {
         var owner = Same(called.DeclaringType!, from.DeclaringType!) ? from.DeclaringType! : called.DeclaringType!;
         if (!Usable(owner) || called.IsGenericMethod && !called.GetGenericArguments().All(Usable)) throw new NotPlain();
@@ -399,7 +414,11 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
             else throw new NotPlain();
         }
         else text = $"{target}.{escape(called.Name)}{(called.IsGenericMethod ? $"<{string.Join(", ", called.GetGenericArguments().Select(format))}>" : "")}({given})";
-        if (called is MethodInfo { ReturnType.FullName: "System.Void" }) steps.Add(text);
+        if (called is MethodInfo { ReturnType.FullName: "System.Void" })
+        {
+            settle();
+            steps.Add(text);
+        }
         else stack.Push(new(text, ((MethodInfo)called).ReturnType));
     }
 
@@ -452,12 +471,13 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         return (owner, owner.GetField(reader.GetString(name), Declared) ?? throw new NotPlain());
     }
 
-    private void Store(MethodBase from, MetadataReader reader, int token, Stack<Value> stack, List<string> steps)
+    private void Store(MethodBase from, MetadataReader reader, int token, Stack<Value> stack, List<string> steps, Action settle)
     {
         var (value, self) = (stack.Pop(), stack.Pop());
         var (owner, field) = FieldOf(from, reader, token);
         if (!self.IsThis || from is not ConstructorInfo || owner != from.DeclaringType) throw new NotPlain();
         var (name, type) = isThere(field) ? (field.Name, field.FieldType) : Held(owner, field.Name, token) is { GetMethod: { } get } held && isWritten(get) ? (held.Name, held.PropertyType) : throw new NotPlain();
+        settle();
         steps.Add($"this.{escape(name)} = {As(value, type)}");
     }
 

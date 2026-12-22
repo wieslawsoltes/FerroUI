@@ -17,7 +17,7 @@ use crate::managed_trees::visual_root;
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::input::text_input::{TextInputMethodClientRequeryRequestedEventArgs, TextInputMethodClientRequestedEventArgs};
 use ferroui_base::input::{
-    ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FindNextElementOptions, FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, IPointer,
+    AccessKeyEventArgs, ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FindNextElementOptions, FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, IPointer,
     InputElement, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, KnownPlatformKeyInfoFormats, MouseButton, NavigationMethod, PhysicalKey, PlatformKeyInfo,
     PinchEndedEventArgs, PinchEventArgs, Pointer, PointerCaptureLostEventArgs, PointerDeltaEventArgs, PointerEventArgs, PointerPoint, PointerPressedEventArgs,
     PointerReleasedEventArgs, PointerType, PointerWheelEventArgs, PullDirection, PullGestureEndedEventArgs, PullGestureEventArgs,
@@ -325,12 +325,15 @@ fn address_of_args(args: &dyn IRoutedEventArgs) -> usize {
     args as *const dyn IRoutedEventArgs as *const () as usize
 }
 
-/// The event `args` is, read when .NET is first told of it.
+/// The event `args` is, read when .NET is first told of it. .NET hears then where its arguments of the event below are, and puts away what is above them: what
+/// ended without an end, as one whose element was gone.
 fn active(args: &dyn IRoutedEventArgs, kind: i32) -> Rc<UnsafeCell<InputEvent>> {
     let address = address_of_args(args);
     let known = ACTIVE.with(|all| all.borrow().iter().rev().find(|active| active.is(address, kind)).map(|active| active.event.clone()));
     known.unwrap_or_else(|| {
-        activate(args, read(args, kind, next_sequence()))
+        // SAFETY: only the number is read, of an event that is in the list.
+        let below = ACTIVE.with(|all| all.borrow().iter().rev().map(|active| unsafe { (*active.event.get()).place }).find(|&place| place > 0));
+        activate(args, InputEvent { place: -below.unwrap_or(0), ..read(args, kind, next_sequence()) })
     })
 }
 
@@ -615,10 +618,15 @@ pub(crate) fn overridden(this: &InputElement, args: &dyn IRoutedEventArgs, kind:
     let (Some(data), Some(calls)) = (peer_data(this.upcast()), callbacks()) else {
         return false;
     };
+    if args.as_routed_event_args().route().is_empty() {
+        // FerroUI calls the member without a route, whose end would be told.
+        deliver(data, &calls, args, kind);
+        return true;
+    }
     if heard(kind) & FOLLOWED == 0 {
         hear(kind, 0);
     }
-    call(data, &calls, args, kind, 1);
+    call(data, &calls, args, kind, ON_ROUTE);
     true
 }
 
@@ -783,13 +791,11 @@ pub(crate) fn asked_member(object: &FerroObject, member: i32) -> Option<bool> {
     Some(unsafe { (calls.member_is)(data, member) })
 }
 
-/// What the FerroUI class of an element answers for one of `members` that answers: `base.` of an override, or the member itself where nothing
-/// overrides it. False for an element without the member. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_member_is(element: FerroHandle, member: i32) -> bool {
+/// What the FerroUI class of an element answers for a member (`ferro_avalonia_member_<class>_<member>`), false for an element without it.
+pub(crate) fn ask_member(element: FerroHandle, member: fn(&FerroObject) -> bool) -> bool {
     let mut answer = false;
     if let Some(object) = object_of(element) {
-        status_of(|| answer = events::member_is(&object, member));
+        status_of(|| answer = member(&object));
     }
     answer
 }
@@ -888,6 +894,19 @@ impl Laid for ferroui_base::Point {
     }
     fn taken(room: &[f64]) -> Option<Self> {
         Some(ferroui_base::Point::new(room[0], room[1]))
+    }
+}
+
+impl Laid for ferroui_base::PixelPoint {
+    const NUMBERS: usize = 1;
+    /// Its two numbers lie as the struct has them.
+    fn lay(self, room: &mut [f64]) {
+        let ([a, b, c, d], [e, f, g, h]) = (self.x.to_ne_bytes(), self.y.to_ne_bytes());
+        room[0] = f64::from_ne_bytes([a, b, c, d, e, f, g, h]);
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        let [a, b, c, d, e, f, g, h] = room[0].to_ne_bytes();
+        Some(Self::new(i32::from_ne_bytes([a, b, c, d]), i32::from_ne_bytes([e, f, g, h])))
     }
 }
 
@@ -1129,30 +1148,26 @@ pub(crate) fn signal_lists(object: &Ref<FerroObject>, member: i32) -> impl Fn([&
     }
 }
 
-/// `base.` of an override of one of `members`, or the member itself where nothing overrides it. UI thread
-/// only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_member(element: FerroHandle, member: i32) -> FerroStatus {
-    let Some(object) = object_of(element) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let mut known = false;
-    let status = status_of(|| known = events::call_member(&object, member));
-    if status == FERRO_OK && !known { not_supported("the element has no such member") } else { status }
+/// Runs a member of the FerroUI class of an element (`ferro_avalonia_member_<class>_<member>`), which says whether the element has it.
+pub(crate) fn run_member(element: FerroHandle, member: fn(&FerroObject) -> bool) -> FerroStatus {
+    ran(element, member)
 }
 
-/// [`ferro_avalonia_member`] for a member that changes a value in its place, or takes and answers with values. UI thread only.
+/// [`run_member`] for one that changes a value in its place, or takes and answers with values.
 ///
 /// # Safety
-/// `value` is a value of the type the member takes, or the room of a call with what it takes.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_member_with(element: FerroHandle, member: i32, value: *mut c_void) -> FerroStatus {
+/// `value` is what the member takes.
+pub(crate) unsafe fn run_member_with(element: FerroHandle, value: *mut c_void, member: unsafe fn(&FerroObject, *mut c_void) -> bool) -> FerroStatus {
+    // SAFETY: the caller's.
+    ran(element, |object| unsafe { member(object, value) })
+}
+
+fn ran(element: FerroHandle, member: impl FnOnce(&FerroObject) -> bool) -> FerroStatus {
     let Some(object) = object_of(element) else {
         return FERRO_BAD_HANDLE;
     };
     let mut known = false;
-    // SAFETY: the caller's.
-    let status = status_of(|| known = unsafe { events::call_member_with(&object, member, value) });
+    let status = status_of(|| known = member(&object));
     if status == FERRO_OK && !known { not_supported("the element has no such member") } else { status }
 }
 
@@ -1383,6 +1398,9 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
         Box::new(asked)
     } else if known.event_args_is::<TextInputMethodClientRequeryRequestedEventArgs>() {
         Box::new(TextInputMethodClientRequeryRequestedEventArgs::with_event())
+    } else if known.event_args_is::<AccessKeyEventArgs>() {
+        // .NET has no arguments of its own for it: the key is that of the element alone.
+        Box::new(AccessKeyEventArgs::new("", false))
     } else if known.event_args_is::<TextChangedEventArgs>() {
         Box::new(TextChangedEventArgs::with_event(&known))
     } else if known.event_args_is::<TextChangingEventArgs>() {
@@ -1642,6 +1660,56 @@ pub(crate) mod tests {
         }
         key.consumed_modifiers = None;
         assert_eq!(read(&key, events::KEY_DOWN, -1).consumed, -1);
+    }
+
+    ferroui_base::ferro_thread_local! {
+        /// How many events .NET has, and whether it was told one it had put away.
+        static KEPT: Cell<(i32, bool)> = const { Cell::new((0, false)) };
+    }
+
+    /// Does with an event what `InputElement.Route` does.
+    unsafe extern "C" fn keep(_: *mut c_void, event: *mut InputEvent) -> FerroStatus {
+        // SAFETY: the event lives through the call, and nobody else has it.
+        let event = unsafe { &mut *event };
+        if event.place <= 0 {
+            KEPT.set((1 - event.place, KEPT.get().1));
+            event.place = KEPT.get().0;
+        }
+        let is_missing = KEPT.get().1 || event.place > KEPT.get().0;
+        KEPT.set((if event.phase >= FINISHED { event.place - 1 } else { KEPT.get().0 }, is_missing));
+        FERRO_OK
+    }
+
+    /// An event leaves both lists when it ends, and at the next one when .NET is not told of its end: it has no element any more. Needs the UI thread.
+    pub(crate) fn an_event_leaves_both_lists() {
+        use crate::managed::ferro_avalonia_managed_callbacks as give_callbacks;
+        let calls = ManagedCallbacks { input: keep, ..ManagedCallbacks::none() };
+        // SAFETY: the table lives through the call.
+        assert_eq!(unsafe { give_callbacks(&calls) }, FERRO_OK);
+        let count = || (ACTIVE.with(|all| all.borrow().len()), KEPT.get().0);
+        let (data, args, next) = (std::ptr::null_mut(), KeyEventArgs::new(), KeyEventArgs::new());
+        let calls = callbacks().unwrap();
+        // Without a route it is there for the call.
+        deliver(data, &calls, &args, events::KEY_DOWN);
+        assert_eq!(count(), (0, 0));
+        args.as_routed_event_args().set_route(RoutingStrategies::BUBBLE);
+        call(data, &calls, &args, events::KEY_DOWN, ON_ROUTE);
+        assert_eq!(count(), (1, 1));
+        // What is asked of it on its route leaves it where it is, and another event is above it.
+        deliver(data, &calls, &args, events::KEY_DOWN);
+        deliver(data, &calls, &next, events::KEY_UP);
+        assert_eq!(count(), (1, 1));
+        // It has no source: nobody in .NET hears that it is over.
+        route_finished(&args, events::KEY_DOWN);
+        assert_eq!(count(), (0, 1));
+        call(data, &calls, &next, events::KEY_UP, ON_ROUTE);
+        assert_eq!(count(), (1, 1), "the arguments of the event before are gone");
+        route_finished(&next, events::KEY_UP);
+        deliver(data, &calls, &args, events::KEY_DOWN);
+        assert_eq!(count(), (0, 0));
+        assert!(!KEPT.get().1, "an event .NET hears of is there");
+        // SAFETY: as above.
+        assert_eq!(unsafe { give_callbacks(&ManagedCallbacks::none()) }, FERRO_OK);
     }
 
     /// .NET reads what it hears of an event where FerroUI has it. Needs the UI thread.

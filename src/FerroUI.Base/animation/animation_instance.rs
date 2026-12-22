@@ -9,7 +9,8 @@ use crate::reactive::{
     IDisposable, IObservable, IObserver, ObservableError, SingleSubscriberObservableBase, Subscription,
 };
 use crate::{Ref, Visual, WeakRef};
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::fmt;
 use std::rc::{Rc, Weak};
 
@@ -209,9 +210,7 @@ impl<A: Animator> RunValues for AnimationInstance<A> {
 impl<A: Animator> IObservable<A::Value> for AnimationInstance<A> {
     fn subscribe(&self, observer: Rc<dyn IObserver<A::Value>>) -> Rc<dyn IDisposable> {
         self.core.subscribe(observer, || self.run.subscribed(self));
-        self.this
-            .upgrade()
-            .expect("the instance is alive while it is being subscribed to")
+        ferroui_system::expected!(self.this.upgrade(), "the instance is alive while it is being subscribed to")
     }
 }
 

@@ -32,8 +32,6 @@ internal static partial class Program
     private static void TestPlacementByApplication()
     {
         var button = new Button { Content = "b", Width = 60, Height = 20, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
-        var window = new Window { Width = 400, Height = 300, Content = button };
-        window.Show();
         var seen = new List<(Size Size, Visual Target, Rect Area)>();
         void Place(CustomPopupPlacement placement)
         {
@@ -46,9 +44,12 @@ internal static partial class Program
 
         var child = new Border { Width = 30, Height = 25 };
         var popup = new Popup { PlacementTarget = button, Placement = PlacementMode.Custom, CustomPopupPlacementCallback = Place, Child = child };
+        // The host of a popup in the window has its theme from what is above the popup: without a parent it has no template, and no size to place.
+        var window = new Window { Width = 400, Height = 300, Content = new Panel { Children = { button, popup } } };
+        window.Show();
         popup.IsOpen = true;
         Dispatcher.UIThread.RunJobs();
-        Assert(seen.Count > 0 && seen[^1] is { Size: { Width: 30, Height: 25 }, Area: { Width: 60, Height: 20 } } last && ReferenceEquals(last.Target, button), $"The function gets the size, the target and its area, got {Told()}");
+        Assert(seen.Count > 0 && seen[^1] is { Size: { Width: 30, Height: 25 }, Area: { Width: 60, Height: 20 } } last && ReferenceEquals(last.Target, button), $"The function gets the size, the target and its area, got {Told()}, {popup.IsOpen}");
         var at = child.TranslatePoint(default, window);
         Assert(at == new Point(65, 27), $"The popup goes where the function says, not to {at}");
         popup.IsOpen = false;
@@ -76,6 +77,87 @@ internal static partial class Program
         catch (InvalidOperationException e) { thrown = e.Message; }
         Assert(thrown == "no place", $"The error of the function is thrown, not '{thrown}'");
         window.Close();
+    }
+
+    /// <summary>A row of an application with a value the grid is measured for.</summary>
+    private sealed class FoldingRow : RowDefinition
+    {
+        public static readonly StyledProperty<bool> IsFoldedProperty = AvaloniaProperty.Register<FoldingRow, bool>("IsFolded");
+        static FoldingRow() => AffectsParentMeasure(IsFoldedProperty);
+        public bool IsFolded { set => SetValue(IsFoldedProperty, value); }
+    }
+
+    private sealed class MeasuredGrid : Grid
+    {
+        public int Count { get; private set; }
+        protected override Size MeasureOverride(Size constraint)
+        {
+            Count++;
+            return base.MeasureOverride(constraint);
+        }
+    }
+
+    private sealed class HearingPanel : StackPanel
+    {
+        public readonly List<string> Heard = new();
+        protected override void ChildrenChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            Heard.Add($"{e.Action} {e.OldItems?.Count ?? 0} {e.NewItems?.Count ?? 0}");
+            base.ChildrenChanged(sender, e);
+        }
+    }
+
+    /// <summary>A class of an application hears the children of its panel, whoever changes them.</summary>
+    private static void TestChildrenAreHeard()
+    {
+        var panel = new HearingPanel { Children = { new Border(), new Border() } };
+        panel.Children.Move(0, 1);
+        panel.Children.Clear();
+        Assert(string.Join(", ", panel.Heard) == "Add 0 1, Add 0 1, Move 1 1, Remove 2 0", $"Each change is heard once, got {string.Join(", ", panel.Heard)}");
+
+        HearingPanel? shown = null;
+        var items = new ItemsControl { ItemsSource = new[] { "one", "two" }, ItemsPanel = new global::Avalonia.Controls.Templates.FuncTemplate<Panel?>(() => shown = new HearingPanel()) };
+        var window = new Window { Width = 100, Height = 100, Content = items };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert(shown is { Children.Count: 2 } && shown.Heard.TrueForAll(static one => one.StartsWith("Add", StringComparison.Ordinal)) && shown.Heard.Count is 1 or 2, $"The panel of items hears its containers, got {string.Join(", ", shown?.Heard ?? [])}");
+        window.Close();
+
+        var definitions = new ColumnDefinitions("*,2*");
+        var actions = new List<System.Collections.Specialized.NotifyCollectionChangedAction>();
+        definitions.CollectionChanged += (_, e) => actions.Add(e.Action);
+        definitions.Clear();
+        Assert(actions is [System.Collections.Specialized.NotifyCollectionChangedAction.Remove], "A list that is cleared says what left it");
+    }
+
+    /// <summary>What a row has an effect on, and which element above one is the nearest of a class.</summary>
+    private static void TestAncestors()
+    {
+        var row = new FoldingRow();
+        var grid = new MeasuredGrid { RowDefinitions = { row } };
+        var window = new Window { Width = 100, Height = 100, Content = grid };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        int before = grid.Count;
+        row.IsFolded = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert(grid.Count > before, "The grid is measured again for a value of its row");
+        window.Close();
+
+        var (child, parent, first, second) = (new Control(), new Decorator(), new Border { Name = "first" }, new Border { Name = "second" });
+        var found = new List<string?>();
+        var follows = global::Avalonia.Controls.Utils.AncestorFinder.Create<Border>(child).Subscribe(new global::Avalonia.Reactive.AnonymousObserver<Border?>(border => found.Add(border?.Name)));
+        parent.Child = child;
+        first.Child = parent;
+        first.Child = null;
+        second.Child = parent;
+        Assert(found is [null, .., "second"] && found.Contains("first"), $"The nearest one is told each time, got {string.Join(' ', found)}");
+        int count = found.Count;
+        follows.Dispose();
+        second.Child = null;
+        Assert(found.Count == count, "and no more after that");
+
+        Assert(new TrayIcon().NativeMenuExporter is null, "Nothing shows the menu of an icon without a platform");
     }
 
     /// <summary>What a property refuses, and what it does with a value it takes.</summary>

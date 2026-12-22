@@ -38,7 +38,7 @@ fn failed(error: &ServerJobError) -> Fault {
 }
 
 /// Ends the task of .NET when that of the renderer does.
-fn follow(task: &ServerJobTask<()>, told: Told) {
+pub(crate) fn follow(task: &ServerJobTask<()>, told: Told) {
     let done = task.clone();
     task.on_completed(move || told.tell(done.exception().map_or(Ok(0), |error| Err(failed(&error)))));
 }

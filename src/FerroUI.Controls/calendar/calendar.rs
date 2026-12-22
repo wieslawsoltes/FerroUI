@@ -29,7 +29,8 @@ use ferroui_base::{
     BoxedValue, FerroObjectImpl, FerroObjectImplExt, FerroProperty, Ref, StyledElementImpl, StyledProperty,
     StyledPropertyOptions, VisualImpl,
 };
-use std::cell::{Cell, OnceCell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::{Cell, OnceCell};
 use std::rc::Rc;
 
 /// Specifies values for the different modes of operation of a

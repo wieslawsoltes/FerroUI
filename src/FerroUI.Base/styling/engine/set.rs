@@ -625,7 +625,7 @@ impl StyleState {
         if self.presence & presence(id) == 0 {
             return None;
         }
-        self.ids.iter().position(|known| *known == id).map(|index| &self.winners[index])
+        self.ids.iter().zip(&*self.winners).find(|(known, _)| **known == id).map(|(_, winner)| winner)
     }
 
     pub fn winners(&self) -> &[Winner] {
