@@ -267,6 +267,8 @@ pub(crate) fn instantiate(input: TokenStream) -> Result<TokenStream, Failure> {
     ];
     let construct = [code("||"), input];
     let copied = [code("::ferroui_base::instantiate_with"), group(Delimiter::Parenthesis, construct)];
-    let ways = [group(Delimiter::Brace, there), group(Delimiter::Brace, copied)];
+    // A block of its own: the macro stands where a value is expected.
+    let there = group(Delimiter::Brace, there);
+    let ways = [group(Delimiter::Brace, [there]), group(Delimiter::Brace, copied)];
     Ok([code("::ferroui_base::__ferro_in_place!"), group(Delimiter::Brace, ways)].into_iter().collect())
 }

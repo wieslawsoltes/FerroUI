@@ -15,7 +15,8 @@
 //! The memory comes from `ferroui_system::memory::ThreadMemory`, as an application takes it that makes many elements: what
 //! is measured is FerroUI, not the allocator of the system.
 //!
-//! `cargo bench -p ferroui-capi --no-default-features --features theme-units --bench making`; `MAKING_CLASSES` names the
+//! `cargo bench -p ferroui-capi --no-default-features --features theme-units,language-binding --bench making`, where the binding
+//! is one that hears nothing, or without `language-binding` for an application in Rust; `MAKING_CLASSES` names the
 //! classes (parts of names with `;` between them), `MAKING_ROUNDS` how many rounds there are, and with `MAKING_STEPS=attach`
 //! nothing is laid out: for a look at the steps before with a sampling tool.
 
@@ -202,10 +203,30 @@ fn run(scene: &Scene, (name, count, new): Class, rounds: usize, lays_out: bool) 
     }
 }
 
+/// A binding that has no class of its own and hears nothing, as that of .NET is for elements nobody listens to.
+#[cfg(feature = "language-binding")]
+static HEARS_NOTHING: ferroui_base::language_binding::Hooks = {
+    use ferroui_base::language_binding::{Hears, Marks};
+    ferroui_base::language_binding::Hooks {
+        watch: |_, _| {},
+        look: || {},
+        is_own: |_| false,
+        hears: |_, _| false,
+        hearer: |_| Some((1, Marks { low: 0, high: 0 })),
+        hears_on: |_, _| Hears::No,
+        hears_inherited: |_, _| false,
+        asks_inherited: |_, _| false,
+        assets: |_, _| None,
+        keys: |_, _| {},
+    }
+};
+
 fn main() {
     let classes = std::env::var("MAKING_CLASSES").unwrap_or_default();
     let rounds = std::env::var("MAKING_ROUNDS").ok().and_then(|rounds| rounds.parse().ok()).unwrap_or(40);
     let lays_out = !matches!(std::env::var("MAKING_STEPS").as_deref(), Ok("attach"));
+    #[cfg(feature = "language-binding")]
+    ferroui_base::language_binding::set_hooks(&HEARS_NOTHING);
     let scene = Scene::new();
     println!("class\tstep\tns\tinstructions\tblocks");
     for class in CLASSES.into_iter().filter(|class| classes.split(';').any(|part| class.0.contains(part))) {
