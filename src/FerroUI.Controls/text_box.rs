@@ -2488,7 +2488,7 @@ impl TextBox {
                     Ok(()) => {}
                     Err(ex) if ClipboardHelper::is_expected_clipboard_exception(&ex) => {
                         if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::CONTROL) {
-                            let source: &dyn Any = &this;
+                            let source: &FerroObject = &this;
                             logger.log_with_values(Some(source), "Failed to write text to clipboard: {Error}", &[&ex]);
                         }
                         return Ok(());
@@ -2528,7 +2528,7 @@ impl TextBox {
                     Ok(()) => {}
                     Err(ex) if ClipboardHelper::is_expected_clipboard_exception(&ex) => {
                         if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::CONTROL) {
-                            let source: &dyn Any = &this;
+                            let source: &FerroObject = &this;
                             logger.log_with_values(Some(source), "Failed to write text to clipboard: {Error}", &[&ex]);
                         }
                     }
@@ -2583,7 +2583,7 @@ impl TextBox {
                 Ok(value) => text = value,
                 Err(ex) if ClipboardHelper::is_expected_clipboard_exception(&ex) => {
                     if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::CONTROL) {
-                        let source: &dyn Any = &this;
+                        let source: &FerroObject = &this;
                         logger.log_with_values(Some(source), "Failed to read text from clipboard: {Error}", &[&ex]);
                     }
                 }

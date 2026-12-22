@@ -807,12 +807,18 @@
       }
     },
     "Avalonia.Base/Animation/ICustomAnimator.cs": {},
+    "Avalonia.Base/Logging/Logger.cs": {
+      "replace": {
+        "public static ILogSink? Sink { get; set; }": "public static ILogSink? Sink\n        {\n            get;\n            set { field = value; NativeLog.Follow(value); }\n        }"
+      }
+    },
     "Avalonia.Base/Logging/StringLogSink.cs": {
       "without": [
         "StringLogSink.Format(string, string, object?, object?[]?)",
         "StringLogSink.FormatSource"
       ],
       "replace": {
+        "private readonly LogEventLevel _level;": "internal readonly LogEventLevel _level;",
         "_logger(Format<object, object, object>(area, messageTemplate, source, null));": "_logger(Format(area, \" \" + messageTemplate, source, []));",
         "object?[] v)…GetStringAndRelease(result);\n        }": "object?[] v)\n            => Encoding.UTF8.GetString(FerroImports.LogText<byte>(area, template, string.Join('\\0', v), source?.GetType().Name, source is StyledElement { Name: { } name } ? name : source?.GetHashCode().ToString()));"
       }

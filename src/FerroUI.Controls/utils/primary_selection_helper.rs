@@ -3,8 +3,8 @@ use crate::{Control, TopLevel};
 use ferroui_base::input::platform::{ClipboardExtensions, ClipboardType};
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::threading::Dispatcher;
+use ferroui_base::FerroObject;
 use ferroui_system::task::JoinHandle;
-use std::any::Any;
 
 pub(crate) struct PrimarySelectionHelper;
 
@@ -43,7 +43,7 @@ impl PrimarySelectionHelper {
             };
 
             if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::CONTROL) {
-                let source: &dyn Any = &source;
+                let source: &FerroObject = &source;
                 logger.log_with_values(Some(source), "Failed to write text to primary selection: {Error}", &[&error]);
             }
         })

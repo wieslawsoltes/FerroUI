@@ -24,11 +24,10 @@ use ferroui_base::rendering::composition::KeptCompositionVisuals;
 use ferroui_base::utilities::MathUtilities;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, ferro_routed_event, instantiate, AttachedProperty, BoxedValue,
-    FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Rect, Ref, Size,
+    FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Rect, Ref, Size,
     StyledElementImpl, StyledProperty, StyledPropertyOptions, Visual, VisualImpl, VisualImplExt,
     VisualTreeAttachmentEventArgs, WeakRef,
 };
-use std::any::Any;
 use ferroui_base::cell::RefCell;
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -332,7 +331,7 @@ impl LayoutableImpl for VirtualizingStackPanel {
                                 // during virtualization; ignore but log for
                                 // diagnostics.
                                 logger.log_with_values(
-                                    Some(this as &dyn Any),
+                                    Some(this as &FerroObject),
                                     "RegisterAnchorCandidate ignored for {Element}: not a descendant of ScrollAnchorProvider. {Message}",
                                     &[
                                         &e.get_type().name(),

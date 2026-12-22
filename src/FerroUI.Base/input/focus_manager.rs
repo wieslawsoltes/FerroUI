@@ -323,7 +323,7 @@ impl FocusManager {
     fn own_root(visual: &Visual) -> Option<Ref<InputElement>> {
         let root = visual.attached_logical_root()?.downcast::<InputElement>().ok()?;
         std::iter::successors(Some(visual.to_ref()), |above| above.visual_parent())
-            .any(|above| std::ptr::eq::<Visual>(&above, &root))
+            .any(|above| std::ptr::eq::<Visual>(&*above, (*root).upcast()))
             .then_some(root)
     }
 

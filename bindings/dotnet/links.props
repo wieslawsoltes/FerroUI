@@ -53,7 +53,6 @@
     <Linked Include="Avalonia.Base/Input/Platform/ClipboardExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransfer.cs" />
     <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransferItem.cs" />
-    <Linked Include="Avalonia.Base/Logging/Logger.cs" />
     <Linked Include="Avalonia.Base/Logging/ParametrizedLogger.cs" />
     <Linked Include="Avalonia.Base/Media/Fonts/EmbeddedFontCollection.cs" />
     <Linked Include="Avalonia.Base/Media/TextFormatting/Unicode/CodepointEnumerator.cs" />

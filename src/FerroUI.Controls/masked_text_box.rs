@@ -4,7 +4,6 @@ use ferroui_base::utilities::CultureInfo;
 use crate::{ControlImpl, TextBox, TextBoxImpl, TextBoxImplExt, TopLevel};
 use ferroui_base::input::platform::{ClipboardErrorKind, ClipboardExtensions};
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use std::any::Any;
 use ferroui_base::input::{FocusChangedEventArgs, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, KeyGesture, TextInputEventArgs};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
@@ -160,7 +159,7 @@ impl InputElementImpl for MaskedTextBox {
                     }
                     Err(uex) if uex.kind() == ClipboardErrorKind::AccessDenied => {
                         if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::CONTROL) {
-                            let source: &dyn Any = &target;
+                            let source: &FerroObject = &target;
                             logger.log_with_values(
                                 Some(source),
                                 "Failed to read text from clipboard: {Error}",

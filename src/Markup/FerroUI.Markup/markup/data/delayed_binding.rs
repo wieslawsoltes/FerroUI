@@ -3,7 +3,6 @@ use ferroui_base::data::{BindingBase, BindingError};
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, StyledElement, WeakRef};
-use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -34,7 +33,7 @@ impl Entry {
                     if let Some(log) = Logger::try_get(LogEventLevel::Error, LogArea::PROPERTY) {
                         let target_type = control.get_type().name();
                         log.log_with_values(
-                            Some(control as &dyn Any),
+                            Some(&*target),
                             "Error setting {Property} on {Target}: {Exception}",
                             &[&property.name(), &target_type, &e],
                         );
