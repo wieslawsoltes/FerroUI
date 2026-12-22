@@ -27921,7 +27921,7 @@
       "nullable": true,
       "kind": "parsed"
      },
-     "default": "Some(CultureInfo::current_formatting())",
+     "default": "None",
      "read_only": false,
      "doc": "Defines the `Culture` property."
     }

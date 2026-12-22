@@ -69,7 +69,7 @@ def today : List Life := [
   { kind := .netObject, title := ".NET object of an element", holders := "the application, the children of a panel, the element that shows it", bytes := "144 in .NET"
     stages := [⟨"referred to", true⟩, ⟨"nobody refers to it", false⟩, gone]
     turns := [⟨0, 1, .asked, "the last reference goes", .ui, base "Trees" "LetGo"⟩,
-      ⟨1, 2, .collector, "collected; FerroUI keeps only a weak handle", .any, base "AvaloniaObject" "CreateNativeFerroHandle"⟩] },
+      ⟨1, 2, .collector, "collected; FerroUI keeps only a weak handle", .any, base "AvaloniaObject" "Make"⟩] },
   { kind := .weakHandle, title := "Weak handle", holders := "FerroUI, the forms of objects its object kept", bytes := "8 in the runtime, for ever"
     stages := [⟨"stands for the object", true⟩, ⟨"stands for nothing; forms may name it", false⟩, ⟨"freed", false⟩]
     turns := [⟨0, 1, .asked, "the object is released", .ui, native "managed_released" "take_back"⟩,

@@ -180,7 +180,7 @@ def placesOf : Area → Places
       costs := [``OperationLaws.collector_work_for_elements], contracts := ["in_one_pass"] }
   | .peers => {
       code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroElements" "FerroElements", interop "Generated/FerroSharedCode.g" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make", native "beside" "ferro_avalonia_type_beside",
-        base "AvaloniaObject" "CreateNativeFerroHandle", native "managed_automation" "PeerCalls", native "managed_automation" "ferro_avalonia_peer_base",
+        base "AvaloniaObject" "Make", native "managed_automation" "PeerCalls", native "managed_automation" "ferro_avalonia_peer_base",
         native "managed_automation" "tell_changes", controls "AutomationPeers" "FerroHandle", native "managed_collected" "ferro_avalonia_elements_looked"]
       tests := ["TestBuiltPartsLive", "TestPeersAndWalks"]
       laws := [``RecordNumbers.a_number_finds_no_record_of_another, ``RecordNumbers.an_address_does_not_say_who_it_was,

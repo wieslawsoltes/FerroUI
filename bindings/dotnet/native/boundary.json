@@ -383,10 +383,10 @@
         "ferro_avalonia_spline_easing_ease", "ferro_avalonia_spring_easing_ease", "ferro_avalonia_stream_geometry_context_precise_arc_to",
         "ferro_avalonia_text_bounds", "ferro_avalonia_text_breaks", "ferro_avalonia_text_create", "ferro_avalonia_text_decoration_collection_parse",
         "ferro_avalonia_text_draw", "ferro_avalonia_text_justify", "ferro_avalonia_text_layout_height", "ferro_avalonia_text_layout_width",
-        "ferro_avalonia_text_line_end", "ferro_avalonia_text_parts", "ferro_avalonia_text_runs", "ferro_avalonia_text_shaper_shape_text",
-        "ferro_avalonia_transform_group_value", "ferro_avalonia_typeface_glyphs", "ferro_avalonia_typeface_of", "ferro_avalonia_typeface_take",
-        "ferro_avalonia_window_icon_new", "ferro_avalonia_window_icon_new_bitmap", "ferro_avalonia_window_icon_save",
-        "ferro_avalonia_writeable_bitmap_decode", "ferro_avalonia_writeable_bitmap_decode_to_height",
+        "ferro_avalonia_text_line_end", "ferro_avalonia_text_look", "ferro_avalonia_text_parts", "ferro_avalonia_text_runs",
+        "ferro_avalonia_text_shaper_shape_text", "ferro_avalonia_transform_group_value", "ferro_avalonia_typeface_glyphs",
+        "ferro_avalonia_typeface_of", "ferro_avalonia_typeface_take", "ferro_avalonia_window_icon_new", "ferro_avalonia_window_icon_new_bitmap",
+        "ferro_avalonia_window_icon_save", "ferro_avalonia_writeable_bitmap_decode", "ferro_avalonia_writeable_bitmap_decode_to_height",
         "ferro_avalonia_writeable_bitmap_decode_to_width", "ferro_avalonia_writeable_bitmap_lock", "ferro_avalonia_writeable_bitmap_new"
       ]
     },
