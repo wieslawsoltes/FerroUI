@@ -45,8 +45,6 @@
     <Linked Include="Avalonia.Base/Data/Core/Plugins/TaskStreamPlugin`1.cs" />
     <Linked Include="Avalonia.Base/Data/Core/TargetTypeConverter.cs" />
     <Linked Include="Avalonia.Base/Data/Core/UntypedObservableBindingExpression.cs" />
-    <Linked Include="Avalonia.Base/Diagnostics/Diagnostic.Activities.cs" />
-    <Linked Include="Avalonia.Base/Diagnostics/Diagnostic.Consts.cs" />
     <Linked Include="Avalonia.Base/DirectPropertyMetadata`1.cs" />
     <Linked Include="Avalonia.Base/EnumExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncDataTransferExtensions.cs" />
@@ -65,7 +63,6 @@
     <Linked Include="Avalonia.Base/Interactivity/RoutedEventRegistry.cs" />
     <Linked Include="Avalonia.Base/Logging/Logger.cs" />
     <Linked Include="Avalonia.Base/Logging/ParametrizedLogger.cs" />
-    <Linked Include="Avalonia.Base/Logging/StringLogSink.cs" />
     <Linked Include="Avalonia.Base/LogicalTree/ControlLocator.cs" />
     <Linked Include="Avalonia.Base/Media/Fonts/EmbeddedFontCollection.cs" />
     <Linked Include="Avalonia.Base/Media/TextFormatting/Unicode/CodepointEnumerator.cs" />
@@ -110,7 +107,6 @@
     <Linked Include="Avalonia.Base/Threading/NonPumpingSyncContext.cs" />
     <Linked Include="Avalonia.Base/Threading/ThreadSafeObjectPool.cs" />
     <Linked Include="Avalonia.Base/Utilities/BooleanBoxes.cs" />
-    <Linked Include="Avalonia.Base/Utilities/CharacterReader.cs" />
     <Linked Include="Avalonia.Base/Utilities/NonPumpingLockHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/StringBuilderCache.cs" />
     <Linked Include="Avalonia.Base/Utilities/SynchronousCompletionAsyncResult.cs" />
