@@ -19,7 +19,16 @@ namespace Avalonia.Controls
             else if (which is (int)FerroBelow.Overflow) Arrange(_overflowItems);
 
             void Arrange(System.Collections.ObjectModel.ObservableCollection<ICommandBarElement> shown)
-                => ChildrenLink<ICommandBarElement>.Arrange(shown, [.. Below((FerroBelow)which).OfType<ICommandBarElement>()], shown.Move, static change => change());
+            {
+                List<ICommandBarElement> now = [.. Below((FerroBelow)which).OfType<ICommandBarElement>()];
+                foreach (var gone in shown.Except(now).ToList()) shown.Remove(gone);
+                for (int i = 0; i < now.Count; i++)
+                {
+                    int at = shown.IndexOf(now[i]);
+                    if (at < 0) shown.Insert(i, now[i]);
+                    else if (at != i) shown.Move(at, i);
+                }
+            }
         }
     }
 }

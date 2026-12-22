@@ -6,7 +6,7 @@ namespace Avalonia.Controls.Presenters
     {
         static ItemsPresenter() => ItemsPanelProperty.OverrideDefaultValue<ItemsPresenter>(new Avalonia.Controls.Templates.FuncTemplate<Panel>(static () => new StackPanel()));
 
-        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.Template | FerroHooks.Places;
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.Places;
 
         protected override void OnNativeHandleCreated(ulong handle)
         {
@@ -14,20 +14,10 @@ namespace Avalonia.Controls.Presenters
             if (!FerroObjects.IsTaking) FerroElementBridge.SetPartTemplate(handle, 1, ItemsPanelProperty.GetDefaultValue(GetType()));
         }
 
-        /// <summary>FerroUI has made the panel.</summary>
-        internal override void ElementTemplateApplied()
-        {
-            (TemplatedParent as ItemsControl)?.AttachPanel();
-        }
-
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
-            if (change.Property == TemplatedParentProperty)
-            {
-                if (change.OldValue is ItemsControl before && ReferenceEquals(before.Presenter, this)) before.Presenter = null;
-                if (change.NewValue is ItemsControl now) now.Presenter = this;
-            }
+            if (change.Property == TemplatedParentProperty) (change.NewValue as ItemsControl)?.OnPresenterChanged();
             else if (change.Property == ItemsPanelProperty) FerroElementBridge.SetPartTemplate(FerroHandle, 1, ItemsPanel);
         }
 
@@ -37,3 +27,17 @@ namespace Avalonia.Controls.Presenters
     }
 }
 
+namespace Avalonia.Controls
+{
+    public abstract partial class VirtualizingPanel
+    {
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.Items;
+
+        /// <summary>The presenter gives the panel to its control, or takes it away.</summary>
+        internal override void ElementPanelHosted(nint control)
+        {
+            if (ItemsControl != null) Detach();
+            if (control != 0 && At(control) is ItemsControl host) Attach(host);
+        }
+    }
+}

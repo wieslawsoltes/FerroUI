@@ -37,13 +37,13 @@ pub unsafe extern "C" fn ferro_avalonia_hit_test(
     geometry: FerroHandle,
     first: bool,
     state: *mut c_void,
-    filter: unsafe extern "C" fn(*mut c_void, *mut c_void) -> i32,
+    filter: unsafe extern "C" fn(*mut c_void, *mut c_void) -> bool,
     count: *mut i32,
 ) -> *const FerroHit {
     let shape = object_of(geometry).and_then(|object| object.cast::<Geometry>());
     let object = |visual: &Visual| data_of(visual.upcast());
     // SAFETY: the caller's.
-    let counts = |visual: &Visual| state.is_null() || unsafe { filter(state, object(visual)) } != 0;
+    let counts = |visual: &Visual| state.is_null() || unsafe { filter(state, object(visual)) };
     let mut found: Vec<FerroHit> = Vec::new();
     if let Some(visual) = object_of(visual).and_then(|object| object.cast::<Visual>()) {
         status_of(|| {

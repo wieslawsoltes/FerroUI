@@ -4,21 +4,18 @@ using Avalonia.Styling;
 
 namespace Avalonia
 {
-    public partial class Application
+    public unsafe partial class Application
     {
-        public unsafe Application() => FerroCalls.Application((void*)NativeAddress);
-
-        /// <summary>The styles of the application, which FerroUI has after those of its theme.</summary>
-        public Styles Styles
+        public Application()
         {
-            get
-            {
-                if (_styles == null) FerroCalls.ApplicationStyles((_styles = new Styles()).FerroHandle);
-                return _styles;
-            }
+            FerroCalls.Application((void*)NativeAddress);
+            Name = "Avalonia Application";
         }
 
-        public unsafe ThemeVariant ActualThemeVariant => ThemeVariant.Of(FerroImports.VariantOf((void*)NativeAddress)) ?? ThemeVariant.Of(FerroCalls.ApplicationVariant((void*)NativeAddress)) ?? ThemeVariant.Light;
+        /// <summary>The styles of the application, which FerroUI has after those of its theme.</summary>
+        public Styles Styles => _styles ??= FerroObjects.Take<Styles>(FerroImports.ApplicationStyles((void*)NativeAddress), static () => new Styles())!;
+
+        public ThemeVariant ActualThemeVariant => ThemeVariant.Of(FerroImports.VariantOf((void*)NativeAddress)) ?? ThemeVariant.Of(FerroCalls.ApplicationVariant((void*)NativeAddress)) ?? ThemeVariant.Light;
         public Platform.IPlatformSettings PlatformSettings => Platform.DefaultPlatformSettings.Current;
     }
 
@@ -40,14 +37,6 @@ namespace Avalonia
             Threading.AvaloniaSynchronizationContext.InstallIfNeeded();
             FerroNative.PostFailed ??= static e => Threading.Dispatcher.UIThread.Post(() => System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(e), Threading.DispatcherPriority.Send);
         }
-    }
-}
-
-namespace Avalonia.Controls.ApplicationLifetimes
-{
-    public partial class SingleViewApplicationLifetime
-    {
-        public Control? MainView { get; set; }
     }
 }
 

@@ -73,4 +73,4 @@ pub mod xkb_context;
 
 pub use ferro_wayland_exception::FerroWaylandError;
 pub use ferro_wayland_platform_extensions::FerroWaylandPlatformExtensions;
-pub use wayland_platform_options::WaylandPlatformOptions;
+pub use wayland_platform_options::{WaylandPlatformOptions, WaylandRenderingMode};

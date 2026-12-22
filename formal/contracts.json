@@ -16995,6 +16995,12 @@
       "pattern": "frame-capture = \\[\"ferroui-base/frame-capture\", \"ferroui-skia\\?/frame-capture\"\\]"
     },
     {
+      "id": "src.ferro_ui_desktop.graphite_vulkan_feature_opt_in",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "law": "FerroLean.Src.FerroUIDesktop.RootFiles.lib_module_exports_contract",
+      "pattern": "graphite-vulkan = \\[\"vulkan\", \"ferroui-skia\\?/graphite-vulkan\", \"ferroui-win32/graphite-vulkan\"\\]"
+    },
+    {
       "id": "src.ferro_ui_dialogs.about_ferro_dialog_xaml_about_ferro_dialog_type_contract",
       "file": "src/FerroUI.Dialogs/about_ferro_dialog_xaml.rs",
       "law": "FerroLean.Src.FerroUIDialogs.RootFiles.about_ferro_dialog_xaml_about_ferro_dialog_type_contract",
@@ -23335,6 +23341,12 @@
       "file": "src/FerroUI.Base/platform/i_platform_render_interface.rs",
       "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart01.platform_i_platform_render_interface_stride_align_idempotent",
       "pattern": "pub\\ fn\\ render_interface_supports_open_gl\\(\\)\\ \\->\\ bool\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_base.platform_i_platform_render_interface_gpu_caps_independent",
+      "file": "src/FerroUI.Base/platform/i_platform_render_interface.rs",
+      "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart01.platform_i_platform_render_interface_gpu_caps_independent",
+      "pattern": "pub\\ fn\\ render_interface_supports_vulkan\\(\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.memory_trim_level_enum",
@@ -42045,6 +42057,12 @@
       "pattern": "pub\\(crate\\)\\ struct\\ DeviceInfo\\ \\{"
     },
     {
+      "id": "src.ferro_ui_vulkan.interop_vulkan_device_create_optional_ext_filter",
+      "file": "src/FerroUI.Vulkan/interop/vulkan_device_create.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.InteropFiles.interop_vulkan_device_create_optional_ext_filter",
+      "pattern": "\"VK_KHR_driver_properties\""
+    },
+    {
       "id": "src.ferro_ui_vulkan.interop_vulkan_fence_vulkan_fence_type_contract",
       "file": "src/FerroUI.Vulkan/interop/vulkan_fence.rs",
       "law": "FerroLean.Src.FerroUIVulkan.InteropFiles.interop_vulkan_fence_vulkan_fence_type_contract",
@@ -43147,6 +43165,12 @@
       "pattern": "pub\\ enum\\ SkiaFramePipelining\\ \\{"
     },
     {
+      "id": "src.ferro_ui_skia.skia_options_gpu_backend_preference_precedence",
+      "file": "src/Skia/FerroUI.Skia/skia_options.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.skia_options_gpu_backend_preference_precedence",
+      "pattern": "pub\\ enum\\ SkiaGpuBackendPreference\\ \\{"
+    },
+    {
       "id": "src.ferro_ui_skia.skia_platform_skia_platform_type_contract",
       "file": "src/Skia/FerroUI.Skia/skia_platform.rs",
       "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.skia_platform_skia_platform_type_contract",
@@ -43398,6 +43422,12 @@
       "file": "src/Skia/FerroUI.Skia/gpu/vulkan/graphite_vulkan.rs",
       "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_vulkan_graphite_vulkan_stride_align_idempotent",
       "pattern": "row_bytes:\\ usize,"
+    },
+    {
+      "id": "src.ferro_ui_skia.gpu_vulkan_graphite_vulkan_external_objects_feature_lifecycle_close_fail_clo",
+      "file": "src/Skia/FerroUI.Skia/gpu/vulkan/graphite_vulkan_external_objects_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_vulkan_graphite_vulkan_external_objects_feature_lifecycle_close_fail_closed",
+      "pattern": "pub\\ struct\\ GraphiteVulkanExternalObjectsFeature\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_vulkan_graphite_vulkan_gpu_lifecycle_close_fail_closed",
@@ -47123,6 +47153,12 @@
       "pattern": "pub\\ enum\\ AndroidRenderingMode\\ \\{"
     },
     {
+      "id": "src.ferro_ui_android.android_platform_vulkan_decoupled_from_egl",
+      "file": "src/Android/FerroUI.Android/android_platform.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootFiles.android_platform_vulkan_decoupled_from_egl",
+      "pattern": "let\\ supports_vulkan\\ =\\ ferroui_base::platform::render_interface_supports_vulkan\\(\\);"
+    },
+    {
       "id": "src.ferro_ui_android.android_runtime_platform_android_runtime_platform_services_type_contract",
       "file": "src/Android/FerroUI.Android/android_runtime_platform.rs",
       "law": "FerroLean.Src.Android.FerroUIAndroid.RootFiles.android_runtime_platform_android_runtime_platform_services_type_contract",
@@ -49829,6 +49865,12 @@
       "pattern": "pub\\ enum\\ X11RenderingMode\\ \\{"
     },
     {
+      "id": "src.ferro_ui_x11.x11_platform_vulkan_decoupled_from_opengl",
+      "file": "src/FerroUI.X11/x11_platform.rs",
+      "law": "FerroLean.Src.FerroUIX11.RootFilesPart01.x11_platform_vulkan_decoupled_from_opengl",
+      "pattern": "let\\ supports_vulkan\\ =\\ ferroui_base::platform::render_interface_supports_vulkan\\(\\);"
+    },
+    {
       "id": "src.ferro_ui_x11.x11_platform_lifetime_events_call_discriminants_valid",
       "file": "src/FerroUI.X11/x11_platform_lifetime_events.rs",
       "law": "FerroLean.Src.FerroUIX11.RootFilesPart01.x11_platform_lifetime_events_call_discriminants_valid",
@@ -50751,6 +50793,12 @@
       "file": "src/Windows/FerroUI.Win32/win32_gl_manager.rs",
       "law": "FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02.win32_gl_manager_win32_platform_graphics_kind_discriminants_valid",
       "pattern": "pub\\(crate\\)\\ enum\\ Win32PlatformGraphicsKind\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_win32.win32_gl_manager_vulkan_decoupled_from_opengl",
+      "file": "src/Windows/FerroUI.Win32/win32_gl_manager.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02.win32_gl_manager_vulkan_decoupled_from_opengl",
+      "pattern": "let\\ supports_vulkan\\ =\\ ferroui_base::platform::render_interface_supports_vulkan\\(\\);"
     },
     {
       "id": "src.ferro_ui_win32.win32_native_control_host_lifecycle_close_fail_closed",
@@ -53515,7 +53563,7 @@
       "id": "src.ferro_ui_base.shared_answers_go_with_a_change",
       "file": "src/FerroUI.Base/controls/shared_lookups.rs",
       "law": "FerroLean.Src.FerroUIBase.SharedLookups.kept_answers_hold_until_a_change",
-      "pattern": "pub\\(crate\\) fn changed\\(\\) \\{\\s*CHANGES\\.set\\(CHANGES\\.get\\(\\)\\.wrapping_add\\(1\\)\\);"
+      "pattern": "fn count\\(\\) \\{\\s*CHANGES\\.set\\(CHANGES\\.get\\(\\)\\.wrapping_add\\(1\\)\\);[\\s\\S]*?pub\\(crate\\) fn changed\\(\\) \\{\\s*count\\(\\);"
     },
     {
       "id": "src.ferro_ui_base.style_engine_side_cell_keeps_the_state",
@@ -60977,8 +61025,8 @@
     },
     {
       "id": "avalonia.object_of_an_element.finalizer",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroWeak.cs",
-      "pattern": "if \\(Weak != 0 && GCHandle\\.FromIntPtr\\(Weak\\)\\.Target is not null\\) GC\\.ReRegisterForFinalize\\(this\\);\\s*else Release\\(\\);",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElements.cs",
+      "pattern": "else if \\(GCHandle\\.FromIntPtr\\(element\\.Weak\\)\\.Target is not \\{ \\} target\\)[\\s\\S]*?FerroHandleRegistry\\.ScheduleRelease\\(element\\.Handle, element\\.Weak\\);",
       "law": "FerroLean.Bindings.Avalonia.FinalizerOwner.an_owner_that_asks_outlives_its_object"
     },
     {
@@ -61026,7 +61074,7 @@
     {
       "id": "avalonia.tree.second_list",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TreesRuntime.cs",
-      "pattern": "private readonly AvaloniaList<T> _list;",
+      "pattern": "internal AvaloniaList<T> List \\{ get; \\}",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
@@ -61038,13 +61086,13 @@
     {
       "id": "avalonia.tree.read_after_more_than_given",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TreesRuntime.cs",
-      "pattern": "if \\(told != _told\\) Read\\(\\);[\\s\\S]*?if \\(!wasGiving && _told - told > own\\) Read\\(\\);",
+      "pattern": "if \\(told != _told\\) Read\\(\\);[\\s\\S]*?if \\(!wasGiving && _told - told > \\(gone \\? 1 : 0\\) \\+ \\(came && !isMove \\? 1 : 0\\)\\) Read\\(\\);",
       "law": "FerroLean.Bindings.Avalonia.OneTreeLaws.one_tree"
     },
     {
       "id": "avalonia.tree.owner_is_asked_for",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TreesRuntime.cs",
-      "pattern": "part\\.LeavesFor\\(owner\\)[\\s\\S]{0,700}?if \\(ReferenceEquals\\(around, owner\\)\\) return false;\\s*around\\.Keep\\(this\\);",
+      "pattern": "if \\(around != owner\\) around\\?\\.Keep\\(this\\);\\s*return around is null[\\s\\S]*?part\\.LeavesFor\\(owner\\)",
       "law": "FerroLean.Bindings.Avalonia.TakenObjects.kept_as_long_as_its_owner"
     },
     {
@@ -61072,9 +61120,9 @@
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.layout_crosses_for_overrides_only"
     },
     {
-      "id": "avalonia.release.by_sixty_four",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
-      "pattern": "private const int Most = 64;[\\s\\S]*?for \\(; count < Most && s_released\\.TryDequeue",
+      "id": "avalonia.release.in_one_pass",
+      "file": "bindings/avalonia/native/src/managed_released.rs",
+      "pattern": "std::mem::replace\\(&mut \\*released[\\s\\S]*?release\\(&handles, peers\\.iter\\(\\)",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.collector_work_for_elements"
     },
     {
@@ -61091,8 +61139,8 @@
     },
     {
       "id": "avalonia.object_values.list_then_handle",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
-      "pattern": "BatchRelease\\(handles, peers, count\\);[^;]*FerroFreed\\.Take\\(\\);\\s*for \\(int i = 0; i < count; i\\+\\+\\) FerroWeak\\.Release\\(peers\\[i\\]\\);",
+      "file": "bindings/avalonia/native/src/managed_released.rs",
+      "pattern": "if crate::managed_object::is_waiting\\(\\)[\\s\\S]*?\\(calls\\.let_go\\)\\(std::ptr::null_mut\\(\\)\\)[\\s\\S]*?UNUSED\\.with\\(\\|unused\\| unused\\.borrow_mut\\(\\)\\.extend\\(",
       "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.every_question_is_defined"
     },
     {
@@ -61104,7 +61152,7 @@
     {
       "id": "avalonia.direct_properties.second_store",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "SetDirectStoreValue<T>\\(DirectPropertyBase<T> property, T value\\) => Kept<T>\\(property\\) = value;",
+      "pattern": "internal ref T Kept<T>\\(AvaloniaProperty property, T initial = default!\\)",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
@@ -61116,13 +61164,13 @@
     {
       "id": "avalonia.bindings.asked_for_with_a_number",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/BindingRuntime.cs",
-      "pattern": "\\*kept = followed\\.Follow\\(element, known\\.CreateInstance\\(element, followed, null\\), BindingPriority\\.Style, number\\);",
+      "pattern": "property\\.Follow\\(target, binding\\.CreateInstance\\(target, property, null\\), BindingPriority\\.Style, source, answer\\);",
       "law": "FerroLean.Bindings.Avalonia.SourceTable.an_old_number_finds_no_other_source"
     },
     {
-      "id": "avalonia.classes.sent_as_text",
+      "id": "avalonia.classes.sent_as_numbers",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/CollectionsAndDataRuntime.cs",
-      "pattern": "FerroNative\\.AddStyleClass\\(element, name\\);",
+      "pattern": "FerroCalls\\.ClassesSet\\(\\(void\\*\\)owner\\.NativeAddress, names\\);",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
@@ -61140,7 +61188,7 @@
     {
       "id": "avalonia.input.only_for_handlers",
       "file": "bindings/avalonia/native/src/managed_input.rs",
-      "pattern": "listen\\(handlers \\| finish\\);",
+      "pattern": "change_interest\\(&object, \\|interest\\| if on \\{ interest \\| bit \\}[\\s\\S]{0,140}?if on \\{\\s*ferro_avalonia_listen\\(number, HEARS_ELEMENTS\\);",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
@@ -61170,13 +61218,13 @@
     {
       "id": "avalonia.text.pinned_for_the_call",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TextRuntime.cs",
-      "pattern": "foreach \\(var pin in _pinned\\) pin\\.Free\\(\\);",
+      "pattern": "FerroImports\\.TextCreate\\(text, isLayout, shortened, CollectionsMarshal\\.AsSpan\\(_characters\\)",
       "law": "FerroLean.Bindings.Avalonia.LifetimeRules.lifetime_breaches_are_the_named_debts"
     },
     {
       "id": "avalonia.dispatcher.job_stays_in_net",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
-      "pattern": "Place\\(int priority\\) => FerroImports\\.PostJob\\(priority\\) == 0;",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs",
+      "pattern": "public static bool Place\\(int priority\\) \\{ return FerroImports\\.PostJob\\(priority\\) >= 0; \\}",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
@@ -61241,8 +61289,8 @@
     },
     {
       "id": "avalonia.object_values.handles_are_never_given_back",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroWeak.cs",
-      "pattern": "Forget\\(handle\\);\\s*lock \\(s_unused\\) s_unused\\.Push\\(handle\\);",
+      "file": "bindings/avalonia/native/src/managed_released.rs",
+      "pattern": "UNUSED\\.with\\(\\|unused\\| unused\\.borrow_mut\\(\\)\\.pop\\(\\)\\)\\.unwrap_or\\(std::ptr::null_mut\\(\\)\\)",
       "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.every_question_is_defined"
     },
     {
@@ -61254,19 +61302,19 @@
     {
       "id": "avalonia.sources.refused_value_is_emptied",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "else if \\(hasValue && StyledProperty<T>\\.HasObjects && !_property\\.IsElement\\) owner\\._held\\.Empty\\(\\*\\(FerroObjectForm\\*\\)room\\);",
+      "pattern": "else if \\(hasValue\\) Forget\\(owner, room\\);",
       "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.nothing_is_kept_without_a_copy"
     },
     {
       "id": "avalonia.values.filter_then_compare",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs",
-      "pattern": "if \\(!MayHave\\(target, id\\)\\) return null;\\s*int slot = SlotOf\\(target, id\\);",
+      "pattern": "uint hits = MayHave\\(target, id\\) \\? Vector128\\.Equals\\(",
       "law": "FerroLean.Bindings.Avalonia.SlotReading.every_read_agrees"
     },
     {
       "id": "avalonia.values.number_below_unused",
       "file": "bindings/avalonia/native/src/slots.rs",
-      "pattern": "property\\.is_direct\\(\\) \\|\\| property\\.id\\(\\) >= u32::from\\(u16::MAX\\)",
+      "pattern": "property\\.is_direct\\(\\) != is_direct \\|\\| property\\.id\\(\\) >= u32::from\\(u16::MAX\\)",
       "law": "FerroLean.Bindings.Avalonia.SlotReading.number_of_unused_lanes_is_found"
     },
     {
@@ -61285,24 +61333,24 @@
       "id": "avalonia.styles.equal_frames_in_order",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
       "pattern": "rare\\.frames\\.borrow\\(\\)\\.partition_point\\(\\|f\\| priority <= f\\.base\\(\\)\\.frame_priority\\(\\)\\)",
-      "law": "FerroLean.Bindings.Avalonia.StyleFrames.last_of_equals_wins"
+      "law": "FerroLean.Src.FerroUIBase.StyleFrames.last_of_equals_wins"
     },
     {
       "id": "avalonia.styles.current_value_yields",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
       "pattern": "if entry_priority == current\\.priority\\(\\)\\s*&& current\\.is_overriden_current_value\\(\\)\\s*&& Self::overrides_current_value\\(entry, current, changed_value_entry\\)",
-      "law": "FerroLean.Bindings.Avalonia.StyleSharing.weaker_frame_of_the_same_priority_takes_over"
+      "law": "FerroLean.Src.FerroUIBase.StyleSharing.weaker_frame_of_the_same_priority_takes_over"
     },
     {
       "id": "avalonia.styles.shared_without_an_activator",
       "file": "src/FerroUI.Base/styling/style_base.rs",
       "pattern": "can_share_instance &= activator\\.is_none\\(\\);",
-      "law": "FerroLean.Bindings.Avalonia.StyleSharing.shared_bit_reaches_other_elements"
+      "law": "FerroLean.Src.FerroUIBase.StyleSharing.shared_bit_reaches_other_elements"
     },
     {
       "id": "avalonia.styles.asked_again_after_a_failure",
       "file": "bindings/avalonia/native/src/managed_styles.rs",
-      "pattern": "if unsafe \\{ \\(calls\\.setters\\)\\(data, style\\) \\} == 0 \\{\\s*style\\.clear_setters\\(\\);\\s*style\\.clear_animations\\(\\);\\s*connect\\(object\\);",
+      "pattern": "if !unsafe \\{ \\(calls\\.setters\\)\\(data, style\\) \\} \\{\\s*style\\.clear_setters\\(\\);\\s*style\\.clear_animations\\(\\);\\s*connect\\(object\\);",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
@@ -61314,7 +61362,7 @@
     {
       "id": "avalonia.values.seen_by_the_same_holder",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs",
-      "pattern": "if \\(seen\\[0\\] != holder\\[0\\] \\|\\| seen\\[1\\] != holder\\[1\\] \\|\\| seen\\[2\\] != s_versions\\[0\\] \\+ s_versions\\[1\\]\\) Inherit\\(",
+      "pattern": "if \\(seen\\[0\\] != \\*\\(ulong\\*\\)\\(target \\+ s_holder\\) \\|\\| seen\\[1\\] != \\*s_version\\) Inherit\\(",
       "law": "FerroLean.Bindings.Avalonia.SeenValues.what_was_seen_is_read"
     },
     {
@@ -61344,13 +61392,13 @@
     {
       "id": "avalonia.values.new_slot_is_asked_for",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs",
-      "pattern": "if \\(\\(answer & 1L << 32\\) == 0 \\|\\| slot == 8 \\|\\| \\(state & s_higher\\) != 0\\) return false;",
+      "pattern": "if \\(MayHave\\(target, id\\) \\|\\| \\(answer & 1L << 32\\) == 0 \\|\\| slot == 8 \\|\\| \\(state & s_higher\\) != 0\\) return false;",
       "law": "FerroLean.Bindings.Avalonia.DirectWrite.put_is_the_write_of_the_store"
     },
     {
       "id": "avalonia.values.borrowed_value_is_not_written",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroSlots.cs",
-      "pattern": "if \\(\\(meta & Borrows\\) != 0\\) return false;\\s*at = \\(byte\\*\\)target \\+ s_payloads \\+ slot \\* 8;\\s*if \\(\\(meta & s_arena\\) != 0\\) at = \\*\\(byte\\*\\*\\)at;",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
+      "pattern": "if \\(FerroSlots\\.IsLent\\(_address, at\\)\\) return false;\\s*Unsafe\\.CopyBlockUnaligned\\(FerroSlots\\.At\\(_address, at\\), room,",
       "law": "FerroLean.Bindings.Avalonia.DirectWrite.put_is_the_write_of_the_store"
     },
     {
@@ -61358,6 +61406,12 @@
       "file": "src/FerroUI.Base/ferro_property.rs",
       "pattern": "if \\*effect == 0 \\{\\s*return None;\\s*\\}\\s*effects \\|= effect;",
       "law": "FerroLean.Src.FerroUIBase.LanguageBinding.an_unknown_handler_gives_no_answer"
+    },
+    {
+      "id": "controls.language_binding.search_is_given_back",
+      "file": "src/FerroUI.Controls/language_binding/content.rs",
+      "pattern": "let _above = Above\\(SEARCH\\.with\\(\\|slot\\| slot\\.borrow_mut\\(\\)\\.replace\\(search\\)\\)\\);\\s*find\\(\\)",
+      "law": "FerroLean.Src.FerroUIControls.LanguageBinding.nobody_else_finds_it"
     },
     {
       "id": "base.language_binding.class_that_reacts_is_heard",
@@ -61385,8 +61439,8 @@
     },
     {
       "id": "avalonia.sets_of_changes.taken_before_a_release",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
-      "pattern": "FerroSharedRing\\.FlushIfPending\\(\\);\\s*ulong\\* handles = stackalloc ulong\\[Most\\];",
+      "file": "bindings/avalonia/native/src/managed_released.rs",
+      "pattern": "crate::ring::ferro_avalonia_ring_flush\\(\\);\\s*call\\(crate::changes::take\\);",
       "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
     },
     {
@@ -61398,12 +61452,12 @@
     {
       "id": "avalonia.layout_overrides.told_for_the_next_object",
       "file": "bindings/avalonia/native/src/managed.rs",
-      "pattern": "class\\.hooks\\.set\\(Some\\(hooks\\)\\);[^;]*class\\.maker\\.set\\(None\\);",
+      "pattern": "class\\.hooks\\.set\\(Some\\(hooks\\)\\);[\\s\\S]{0,200}?class\\.maker\\.set\\(None\\);",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.layout_crosses_for_overrides_only"
     },
     {
       "id": "avalonia.drawing.an_object_goes_at_once",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/DrawingRuntime.cs",
       "pattern": "if \\(\\(known \\| fill\\.Object \\| stroke\\.Object \\| stroke\\.Paint\\.Object\\) != 0\\) ring\\.Flush\\(\\);",
       "law": "FerroLean.Bindings.Avalonia.CommandRing.records_run_in_the_order_they_were_written"
     },
@@ -61416,13 +61470,13 @@
     {
       "id": "avalonia.sets_of_changes.left_to_the_object",
       "file": "bindings/avalonia/native/src/changes.rs",
-      "pattern": "fn leave\\(object: &FerroObject, effects: u8\\) \\{\\s*if let Some\\(changes\\) = CHANGES\\.with\\(Cell::get\\) \\{\\s*changes\\.left\\.borrow_mut\\(\\)\\.push\\(\\(object\\.to_ref\\(\\), effects\\)\\);",
+      "pattern": "fn leave\\(object: &FerroObject, noted: u32\\) \\{\\s*if let Some\\(changes\\) = CHANGES\\.with\\(Cell::get\\) \\{\\s*changes\\.left\\.borrow_mut\\(\\)\\.push\\(\\(object\\.to_ref\\(\\), noted\\)\\);",
       "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
     },
     {
       "id": "avalonia.sets_of_changes.a_record_leaves_its_effects",
       "file": "bindings/avalonia/native/src/records.rs",
-      "pattern": "let effects = record\\.dirty\\.replace\\(0\\);\\s*if effects != 0 \\{[^;]*crate::changes::leave\\(object, effects as u8\\);",
+      "pattern": "let noted = record\\.dirty\\.replace\\(0\\);\\s*if noted != 0 \\{[^;]*crate::changes::leave\\(object, noted\\);",
       "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
     },
     {
@@ -62466,6 +62520,24 @@
       "pattern": "^system-pickers = \\[\\\"ferroui-desktop\\?/system-pickers\\\", \\\"ferroui-browser\\?/system-pickers\\\"\\]",
       "law": "FerroLean.Src.FerroUIBase.PlatformPickers.default_pick_fails_closed",
       "description": "Without the feature the controls keep their drawn flyouts."
+    },
+    {
+      "id": "src.ferro_ui.graphite_vulkan_feature_opt_in",
+      "file": "src/FerroUI/Cargo.toml",
+      "pattern": "^graphite-vulkan = \\[\\\"vulkan\\\", \\\"ferroui-desktop\\?/graphite-vulkan\\\", \\\"ferroui-skia\\?/graphite-vulkan\\\"\\]",
+      "law": "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad"
+    },
+    {
+      "id": "src.ferro_ui_capi_base.render_interface_supports_vulkan_export",
+      "file": "src/FerroUI.CApi.Base/include/ferroui_base.h",
+      "pattern": "FerroStatus ferro_base_render_interface_supports_vulkan\\(bool\\* out\\);",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_header_ferro_slice_abi_layout"
+    },
+    {
+      "id": "src.ferro_ui_capi_platform.skia_gpu_backend_preference_enum",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_skia.h",
+      "pattern": "#define FERRO_SKIA_SKIA_GPU_BACKEND_PREFERENCE_GRAPHITE 1",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
     },
     {
       "id": "notifications.capi_base.app_notification_setting_enum",
@@ -63733,6 +63805,42 @@
       "file": "src/Windows/FerroUI.Win32/input/keyboard_layout_table.rs",
       "law": "FerroLean.Src.Windows.FerroUIWin32.Upstream122.keyboard_layout_table_contract",
       "pattern": "const\\ SHIFT:\\ usize\\ =\\ 1;"
+    },
+    {
+      "id": "graphite.vulkan_offscreen_presentation_contract",
+      "file": "src/FerroUI.Vulkan/offscreen.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.RootFiles.offscreen_presentation_and_lifecycle_contract",
+      "pattern": "pub enum OffscreenFramePresentation"
+    },
+    {
+      "id": "graphite.wayland_vulkan_platform_graphics_contract",
+      "file": "src/FerroUI.Wayland/server/transient/rendering/wayland_vulkan_platform_graphics.rs",
+      "law": "FerroLean.Src.FerroUIWayland.ServerFilesPart02.server_transient_rendering_wayland_vulkan_platform_graphics_lifecycle_close_fail_closed",
+      "pattern": "pub struct WaylandVulkanPlatformGraphics"
+    },
+    {
+      "id": "graphite.wayland_vulkan_surface_contract",
+      "file": "src/FerroUI.Wayland/server/transient/rendering/wayland_vulkan_surface.rs",
+      "law": "FerroLean.Src.FerroUIWayland.ServerFilesPart02.server_transient_rendering_wayland_vulkan_surface_lifecycle_and_mode_contract",
+      "pattern": "pub struct WaylandVulkanSurface"
+    },
+    {
+      "id": "graphite.linuxfb_output_backend_selection_contract",
+      "file": "src/Linux/FerroUI.LinuxFramebuffer/output/output_backend_selection.rs",
+      "law": "FerroLean.Src.Linux.FerroUILinuxFramebuffer.OutputFiles.output_output_backend_selection_order_contract",
+      "pattern": "pub enum OutputBackendKind"
+    },
+    {
+      "id": "graphite.linuxfb_vulkan_drm_output_contract",
+      "file": "src/Linux/FerroUI.LinuxFramebuffer/output/vulkan_drm_output.rs",
+      "law": "FerroLean.Src.Linux.FerroUILinuxFramebuffer.OutputFiles.output_vulkan_drm_output_lifecycle_close_fail_closed",
+      "pattern": "pub struct VulkanDrmOutput"
+    },
+    {
+      "id": "graphite.headless_vulkan_window_surface_contract",
+      "file": "src/Headless/FerroUI.Headless/headless_window_surface.rs",
+      "law": "FerroLean.Src.Headless.FerroUIHeadless.RootFiles.headless_window_surface_vulkan_rgba_and_lifecycle_contract",
+      "pattern": "pub\\(crate\\) fn from_rgba"
     }
   ]
 }

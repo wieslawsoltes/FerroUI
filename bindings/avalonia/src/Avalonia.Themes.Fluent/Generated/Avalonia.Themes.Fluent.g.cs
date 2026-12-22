@@ -8,8 +8,7 @@ namespace Avalonia.Themes.Fluent
 {
     public partial class ColorPaletteResources : global::Avalonia.Controls.ResourceProvider
     {
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Themes.Fluent.ColorPaletteResources, global::Avalonia.Media.Color> AccentProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Themes.Fluent.ColorPaletteResources, global::Avalonia.Media.Color>("Accent", static o => o.Accent, static (o, v) => o.Accent = v);
-        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
+        public ColorPaletteResources() { }
     }
     public enum DensityStyle : int
     {

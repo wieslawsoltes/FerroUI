@@ -105,6 +105,6 @@ internal sealed partial class ShimEmitter
         var settings = owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(static p => p.GetGetMethod() != null && p.GetSetMethod() != null).OrderBy(static p => p.Name, StringComparer.Ordinal)
             .Select(p => p.PropertyType.FullName == "System.Boolean" ? $"{Esc(p.Name)} ? 1 : 0" : p.PropertyType.IsEnum ? $"(double){Esc(p.Name)}" : Esc(p.Name));
         var given = m.GetParameters();
-        return $"=> global::Avalonia.Controls.Converters.NativeConverters.Convert({number}, {(given[0].ParameterType.FullName == "System.Object" ? $"[{Esc(given[0].Name!)}]" : Esc(given[0].Name!))}, {Esc(given[2].Name!)}, [{string.Join(", ", settings)}]);";
+        return $"=> global::Avalonia.Controls.Templates.NativeContent.Convert({number}, {(given[0].ParameterType.FullName == "System.Object" ? $"[{Esc(given[0].Name!)}]" : Esc(given[0].Name!))}, {Esc(given[2].Name!)}, [{string.Join(", ", settings)}]);";
     }
 }

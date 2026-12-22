@@ -9,7 +9,6 @@ namespace Avalonia.Controls.Primitives
 
         private protected override void OnTaken()
         {
-            FerroElementBridge.Attach(FerroHandle, Weak, 0);
             ElementMade(1);
         }
 

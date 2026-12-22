@@ -283,10 +283,10 @@ pub unsafe extern "C" fn ferro_avalonia_presenter_register(host: *const FerroObj
     is_shown
 }
 
-/// Sets the data templates of a control or of the application, by their numbers. UI thread only.
+/// Sets the data templates of a control or of the application, by their handles. UI thread only.
 ///
 /// # Safety
-/// `owner` is the address of one of them, and `templates` has `count` numbers.
+/// `owner` is the address of one of them, and `templates` has `count` handles.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_data_templates(owner: *const FerroObject, templates: *const i64, count: i32) -> FerroStatus {
     // SAFETY: the caller's.
@@ -384,7 +384,7 @@ pub unsafe extern "C" fn ferro_avalonia_inlines_text(inlines: *const FerroHandle
 pub(crate) mod tests {
     use super::*;
     use crate::managed::tests::{class, make};
-    use crate::managed::{ferro_avalonia_template_create, ferro_avalonia_template_release};
+    use crate::managed::ferro_avalonia_template;
     use crate::managed_calls::HOOK_ROOT;
     use ferroui_controls::Border;
 
@@ -428,7 +428,7 @@ pub(crate) mod tests {
         let before = CALLS.with(Cell::get);
         // SAFETY: the functions live as long as the process.
         unsafe { ferro_avalonia_content_calls(&ContentCalls { show, text }) };
-        let numbers = [ferro_avalonia_template_create(8 as *mut c_void), ferro_avalonia_template_create(16 as *mut c_void)];
+        let numbers = [8usize, 16].map(|data| ferro_avalonia_template(data as *mut c_void) as i64);
         let (root, presenter) = (make(class("Border", HOOK_ROOT)), ContentPresenter::new());
         // Only one in a tree keeps its child when it gets other content.
         root.object.downcast_ref::<Border>().unwrap().set_child(Some(presenter.clone().upcast()));
@@ -456,7 +456,9 @@ pub(crate) mod tests {
         assert_eq!(block.and_then(|block| block.text()).as_deref(), Some("data"));
         assert!(!presenter.is_set(kept_property().as_property()));
 
-        numbers.map(|number| ferro_avalonia_template_release(number));
+        for number in numbers {
+            assert_eq!(ferroui_capi_base::ferro_opaque_release(number as u64), ferroui_capi::FERRO_OK);
+        }
         CONTROLS.with(RefCell::take);
         root.release();
         CALLS.with(|calls| calls.set(before));

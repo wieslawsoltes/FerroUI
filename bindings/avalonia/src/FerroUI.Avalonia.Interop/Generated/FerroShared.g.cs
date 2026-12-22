@@ -194,11 +194,9 @@ public enum FerroSearch
     /// <summary>The events <c>Populating</c> (whether it is cancelled) and <c>Populated</c>.</summary>
     Populating = 6,
     Populated = 7,
-    /// <summary>The events of the list, in the order of <c>popup_event</c>.</summary>
+    /// <summary>The list opens, or closes: whether it is cancelled.</summary>
     Opening = 8,
-    Opened = 9,
     Closing = 10,
-    Closed = 11,
     /// <summary>The items that match, by their indexes.</summary>
     View = 12,
     /// <summary>The place of the selected item of the list in the items that match.</summary>
@@ -207,6 +205,69 @@ public enum FerroSearch
     Select = 14,
     /// <summary>A key and its modifiers, for the list: whether it took it.</summary>
     Key = 15,
+}
+
+/// <summary>What is read of a selection, and done to it (<c>managed_selection.rs</c>).</summary>
+public enum FerroSelect
+{
+    /// <summary>The selected index, or -1.</summary>
+    Index = 0,
+    /// <summary>The index a range starts from.</summary>
+    Anchor = 1,
+    /// <summary>How many are selected.</summary>
+    Count = 2,
+    /// <summary>Whether only one can be.</summary>
+    IsSingle = 3,
+    /// <summary>Whether the one at an index is.</summary>
+    IsSelected = 4,
+    /// <summary>The index of the n-th that is.</summary>
+    SelectedAt = 5,
+    SetIndex = 6,
+    SetAnchor = 7,
+    SetSingle = 8,
+    Begin = 9,
+    End = 10,
+    Select = 11,
+    Deselect = 12,
+    SelectRange = 13,
+    DeselectRange = 14,
+    SelectAll = 15,
+    Clear = 16,
+    /// <summary>Its items are those the control has now.</summary>
+    TakeSource = 17,
+    /// <summary>Holds back what changes (1) or commits it (0).</summary>
+    Hold = 18,
+    /// <summary>.NET hears every property, or no longer.</summary>
+    Watch = 19,
+    /// <summary>An update of the control begins, or all end.</summary>
+    BeginUpdate = 20,
+    EndUpdate = 21,
+    /// <summary>Selects the first item where one is always selected.</summary>
+    SelectFirst = 22,
+    /// <summary>The control has the model of an application (1), or a new one of FerroUI (0).</summary>
+    Give = 23,
+}
+
+/// <summary>What happens to a selection (<c>managed_selection.rs</c>).</summary>
+public enum FerroSelected
+{
+    Changed = 0,
+    Reset = 1,
+    Lost = 2,
+    Indexes = 3,
+    /// <summary>With the number of the property in <c>PROPERTIES</c> added.</summary>
+    Property = 8,
+}
+
+/// <summary>What is said with a change of a selection (<c>managed_selection.rs</c>).</summary>
+public enum FerroChange
+{
+    /// <summary>Those that left are named by their places among the items that leave.</summary>
+    Leaving = 1,
+    /// <summary>What they were is not known any more.</summary>
+    Unknown = 2,
+    /// <summary>The selected index and the selected item may be others.</summary>
+    WithProperties = 4,
 }
 
 /// <summary>The members of <c>ILogicalScrollable</c> FerroUI asks a control of .NET for (<c>managed_scroll.rs</c>).</summary>
@@ -287,6 +348,86 @@ public enum FerroStatus
     /// <summary>What a write returns when a handler of .NET threw: .NET has the exception, and throws it to
     /// who wrote the value.</summary>
     Thrown = -100,
+}
+
+unsafe partial class FerroNative
+{
+    /// <summary>The library of FerroUI.</summary>
+    public const string LibraryName = "ferroui_avalonia";
+    private const string Package = "FerroUI.Avalonia.Native", Variable = "FERROUI_AVALONIA_LIBRARY", Program = "__Internal", ProgramHas = "ferro_avalonia_api_table";
+    private static string? Given => Environment.GetEnvironmentVariable("FERROUI_AVALONIA_LIBRARY") ?? Environment.GetEnvironmentVariable("FERROUI_LIBRARY");
+    private static string[] Places(string application, string file) =>
+    [
+        $"{Program}",
+        $"{application}/{file}",
+        $"{application}/runtimes/{RuntimeInformation.RuntimeIdentifier}/native/{file}",
+        $"{Environment.CurrentDirectory}/{file}",
+        $"{Environment.CurrentDirectory}/runtimes/{RuntimeInformation.RuntimeIdentifier}/native/{file}",
+        $"{application}/../Frameworks/{file}",
+        $"{LibraryName}",
+    ];
+    private static string[] Builds(string folder, string file) =>
+    [
+        $"{folder}/target/release-unwind/{file}",
+        $"{folder}/target/release/{file}",
+        $"{folder}/target/dist/{file}",
+        $"{folder}/target/debug/{file}",
+    ];
+}
+
+public static partial class FerroCulture
+{
+    // In the order `managed_culture.rs` reads them.
+    private static object[] ValuesOf(System.Globalization.NumberFormatInfo of) =>
+    [
+        of.CurrencyDecimalSeparator,
+        of.CurrencyGroupSeparator,
+        of.CurrencySymbol,
+        of.NaNSymbol,
+        of.NegativeInfinitySymbol,
+        of.NegativeSign,
+        of.NumberDecimalSeparator,
+        of.NumberGroupSeparator,
+        of.PercentDecimalSeparator,
+        of.PercentGroupSeparator,
+        of.PercentSymbol,
+        of.PerMilleSymbol,
+        of.PositiveInfinitySymbol,
+        of.PositiveSign,
+        of.CurrencyDecimalDigits,
+        of.CurrencyNegativePattern,
+        of.CurrencyPositivePattern,
+        of.NumberDecimalDigits,
+        of.NumberNegativePattern,
+        of.PercentDecimalDigits,
+        of.PercentNegativePattern,
+        of.PercentPositivePattern,
+        of.CurrencyGroupSizes,
+        of.NumberGroupSizes,
+        of.PercentGroupSizes,
+    ];
+    private static object[] ValuesOf(System.Globalization.DateTimeFormatInfo of) =>
+    [
+        of.ShortDatePattern,
+        of.LongDatePattern,
+        of.ShortTimePattern,
+        of.LongTimePattern,
+        of.MonthDayPattern,
+        of.YearMonthPattern,
+        of.AMDesignator,
+        of.PMDesignator,
+        of.DateSeparator,
+        of.TimeSeparator,
+        of.FirstDayOfWeek,
+        of.CalendarWeekRule,
+        of.DayNames,
+        of.AbbreviatedDayNames,
+        of.ShortestDayNames,
+        of.MonthNames,
+        of.AbbreviatedMonthNames,
+        of.MonthGenitiveNames,
+        of.AbbreviatedMonthGenitiveNames,
+    ];
 }
 
 public sealed unsafe partial class FerroSharedFrameBuffer
@@ -383,21 +524,10 @@ public sealed unsafe partial class FerroSharedFrameBuffer
 unsafe partial class FerroNative
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnFrame(long token, long ticks)
+    private static void OnTurn(long token, long ticks)
     {
-        try { Frame(token, ticks); }
-        catch (Exception e) { FerroElementBridge.Failed(e); }
-    }
-}
-
-unsafe partial class FerroNative
-{
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static long OnPost(long token)
-    {
-        try { Posted(token); }
-        catch (Exception e) { PostedFailed(e); }
-        return 0;
+        try { Turn(token, ticks); }
+        catch (Exception e) { Report(e); }
     }
 }
 
@@ -410,6 +540,9 @@ unsafe partial class FerroDispatcher
         catch (Exception e) { FerroElementBridge.Failed(e); }
         return 0;
     }
+
+    /// <summary>Gives FerroUI the address of <see cref="OnNativeEvent"/>.</summary>
+    internal static void Install() => FerroNative.Check(FerroNative.Api->FrameDispatcher((void*)(delegate* unmanaged[Cdecl]<long, ulong, long, long>)&OnNativeEvent));
 }
 
 sealed unsafe partial class FerroEvent

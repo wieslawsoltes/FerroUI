@@ -13,7 +13,7 @@ use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Ref, 
 use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_TYPE_MISMATCH};
 use ferroui_controls::documents::{InlineCollection, Span};
 use ferroui_controls::presenters::ContentPresenter;
-use ferroui_controls::{Control, Grid, Panel, TextBlock, TopLevel};
+use ferroui_controls::{Control, Grid, ItemsControl, Panel, TextBlock, TopLevel};
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -26,6 +26,9 @@ const INHERITANCE_PARENT: i32 = 3;
 const LOGICAL_ROOT: i32 = 4;
 const VISUAL_ROOT: i32 = 5;
 const INTERACTIVE_PARENT: i32 = 6;
+// What an items control shows its items with.
+const ITEMS_PRESENTER: i32 = 7;
+const ITEMS_PANEL: i32 = 8;
 
 // The lists of what is below it.
 const LOGICAL_CHILDREN: i32 = 0;
@@ -122,6 +125,8 @@ fn above(object: &FerroObject, what: i32) -> Option<Ref<FerroObject>> {
         VISUAL_PARENT => object.downcast_ref::<Visual>()?.visual_parent().map(Ref::upcast),
         VISUAL_ROOT => visual_root(object.downcast_ref::<Visual>()?).map(Ref::upcast),
         INTERACTIVE_PARENT => object.downcast_ref::<Interactive>()?.interactive_parent().map(Ref::upcast),
+        ITEMS_PRESENTER => object.downcast_ref::<ItemsControl>()?.presenter().map(Ref::upcast),
+        ITEMS_PANEL => object.downcast_ref::<ItemsControl>()?.items_panel_root().map(Ref::upcast),
         _ => None,
     }
 }
@@ -339,7 +344,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
             })
             .collect()
     }
-    fn change<T: ObjectType + Upcast<FerroObject>>(list: &FerroList<Ref<T>>, at: i32, gone: &[*const FerroObject], mut coming: Vec<Ref<T>>) {
+    fn change<T: ObjectType + Upcast<FerroObject>>(list: &FerroList<Ref<T>>, at: i32, gone: &[*const FerroObject], mut coming: Vec<Ref<T>>, refuse: impl Fn(&Ref<T>)) {
         let place = |child: &Ref<T>| std::ptr::from_ref::<FerroObject>((**child).upcast());
         let at = usize::try_from(at).unwrap_or(usize::MAX);
         if !gone.is_empty() {
@@ -357,6 +362,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
         }
         for child in &coming {
             leave_host((**child).upcast());
+            refuse(child);
         }
         if coming.len() == 1 {
             list.insert(at.min(list.count()), coming.remove(0));
@@ -366,7 +372,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
     }
     fn change_of<T: ObjectType + Upcast<FerroObject>>(object: &FerroObject, list: &FerroList<Ref<T>>, at: i32, gone: &[*const FerroObject], came: &[*const FerroObject]) -> Result<FerroStatus, FerroStatus> {
         let coming = coming(object, came)?;
-        Ok(status_of(|| change(list, at, gone, coming)))
+        Ok(status_of(|| change(list, at, gone, coming, |_| {})))
     }
     // SAFETY: the caller's.
     let object = unsafe { (*object).to_ref() };
@@ -381,7 +387,7 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
                         before.visual_children().remove(child);
                     }
                 }
-                change(visual.visual_children(), at, gone, coming)
+                change(visual.visual_children(), at, gone, coming, |_| {})
             }))
         }),
         COLUMNS => object.downcast_ref::<Grid>().ok_or(FERRO_TYPE_MISMATCH).and_then(|grid| change_of(&object, &grid.column_definitions(), at, gone, came)),
@@ -389,7 +395,16 @@ pub unsafe extern "C" fn ferro_avalonia_tree_change(object: *const FerroObject, 
         INLINES => inlines_of(&object).ok_or(FERRO_TYPE_MISMATCH).and_then(|inlines| change_of(&object, &inlines, at, gone, came)),
         // SAFETY: the caller's.
         PRIMARY_COMMANDS | SECONDARY_COMMANDS => unsafe { crate::managed_lists::give_commands(&object, which, came) },
-        _ => object.downcast_ref::<Panel>().ok_or(FERRO_TYPE_MISMATCH).and_then(|panel| change_of::<Control>(&object, &panel.children(), at, gone, came)),
+        _ => object.downcast_ref::<Panel>().ok_or(FERRO_TYPE_MISMATCH).and_then(|panel| {
+            let coming = coming::<Control>(&object, came)?;
+            // Before the list changes: a panel takes each child into three lists, and would have a refused one in the first of them.
+            let refuse = |child: &Ref<Control>| {
+                if let Some(parent) = child.visual_parent() {
+                    panic!("The control {child:?} already has a visual parent {parent:?} while trying to add it as a child of {object:?}.");
+                }
+            };
+            Ok(status_of(|| change(&panel.children(), at, gone, coming, refuse)))
+        }),
     };
     changed.unwrap_or_else(|status| status)
 }

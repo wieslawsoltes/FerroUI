@@ -60,6 +60,74 @@ namespace Avalonia.Input
 
 namespace Avalonia
 {
+    public partial class StyledElement
+    {
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
+            | (IsOfApplication((System.Action)OnDataContextBeginUpdate) || IsOfApplication((System.Action)OnDataContextEndUpdate) ? FerroHooks.DataContext : 0)
+            | (IsOfApplication((System.Action<LogicalTreeAttachmentEventArgs>)OnAttachedToLogicalTree) || IsOfApplication((System.Action<LogicalTreeAttachmentEventArgs>)OnDetachedFromLogicalTree) || IsOfApplication((System.Action)OnInitialized) ? FerroHooks.Trees : 0)
+            | (HearsInApplication ? FerroHooks.Places : 0)
+            | (IsRootItself ? FerroHooks.Root : 0);
+
+        public event System.EventHandler? Initialized
+        {
+            add
+            {
+                HearTrees();
+                Extra.Initialized += value;
+            }
+            remove
+            {
+                if (_extra is null) return;
+                _extra.Initialized -= value;
+            }
+        }
+
+        public event System.EventHandler<LogicalTreeAttachmentEventArgs>? AttachedToLogicalTree
+        {
+            add
+            {
+                HearTrees();
+                Extra.AttachedToLogicalTree += value;
+            }
+            remove
+            {
+                if (_extra is null) return;
+                _extra.AttachedToLogicalTree -= value;
+            }
+        }
+
+        public event System.EventHandler<LogicalTreeAttachmentEventArgs>? DetachedFromLogicalTree
+        {
+            add
+            {
+                HearTrees();
+                Extra.DetachedFromLogicalTree += value;
+            }
+            remove
+            {
+                if (_extra is null) return;
+                _extra.DetachedFromLogicalTree -= value;
+            }
+        }
+
+        public event System.EventHandler? DataContextChanged
+        {
+            add
+            {
+                Hear(DataContextProperty);
+                Extra.DataContextChanged += value;
+            }
+            remove
+            {
+                if (_extra is null) return;
+                _extra.DataContextChanged -= value;
+            }
+        }
+    }
+}
+
+namespace Avalonia
+{
     public partial class Visual
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
@@ -153,37 +221,29 @@ namespace Avalonia
     /// <summary>The properties whose changes FerroUI tells .NET, by the name of the class.</summary>
     internal static class ReportedProperties
     {
-        public static string[]? Of(string type) => type switch
+        public static string[] Of(string type) => type switch
         {
-            "ScrollViewer" => ["Extent", "Viewport", "Offset", "IsExpanded", "SmallChange", "LargeChange", "ScrollBarMaximum"],
-            "ScrollContentPresenter" => ["Extent", "Viewport", "Offset"],
-            "TopLevel" => ["ClientSize", "FrameSize"],
-            "Carousel" => ["IsSwiping"],
-            "MaskedTextBox" => ["MaskCompleted", "MaskFull"],
-            "NavigationPage" => ["CanGoBack", "EffectiveBarHeight", "IsBackButtonEffectivelyVisible", "IsNavigating"],
+            "ScrollViewer" => ["Offset"],
+            "ScrollContentPresenter" => ["Offset"],
             "Page" => ["IsInNavigationPage", "CurrentPage"],
-            "NotificationCard" => ["IsClosing", "IsClosed"],
+            "NotificationCard" => ["IsClosed"],
             "CalendarDayButton" => ["Content"],
             "CalendarButton" => ["Content"],
-            "InputElement" => ["IsFocused", "IsKeyboardFocusWithin", "IsPointerOver", "IsEffectivelyEnabled"],
-            "Button" => ["IsPressed"],
             "ToggleButton" => ["IsChecked"],
             "ToggleSplitButton" => ["IsChecked"],
-            "ProgressBar" => ["Percentage"],
             "RangeBase" => ["Value", "Minimum", "Maximum", "SmallChange", "LargeChange"],
-            "TextBox" => ["Text", "CaretIndex", "SelectionStart", "SelectionEnd", "CanCopy", "CanCut", "CanPaste", "CanUndo", "CanRedo"],
-            "SelectableTextBlock" => ["SelectionStart", "SelectionEnd", "SelectedText", "CanCopy"],
-            "AutoCompleteBox" => ["Text", "SearchText", "IsDropDownOpen", "FilterMode"],
+            "TextBox" => ["Text", "CaretIndex", "SelectionStart", "SelectionEnd"],
+            "SelectableTextBlock" => ["SelectionStart", "SelectionEnd"],
+            "AutoCompleteBox" => ["Text", "IsDropDownOpen", "FilterMode"],
             "NumericUpDown" => ["Value", "Text"],
             "ListBoxItem" => ["IsSelected"],
-            "TabItem" => ["IsSelected", "TabStripPlacement"],
-            "TreeViewItem" => ["IsSelected", "IsExpanded", "Level"],
+            "TabItem" => ["IsSelected"],
+            "TreeViewItem" => ["IsSelected", "IsExpanded"],
             "MenuItem" => ["IsSelected", "IsChecked", "IsSubMenuOpen"],
             "ComboBox" => ["IsDropDownOpen", "Text"],
             "Expander" => ["IsExpanded"],
             "SplitView" => ["IsPaneOpen", "DisplayMode"],
-            "Popup" => ["IsOpen", "IsUsingOverlayLayer"],
-            "MenuBase" => ["IsOpen"],
+            "Popup" => ["IsOpen"],
             "ToolTip" => ["IsOpen"],
             "Calendar" => ["SelectedDate", "DisplayDate", "DisplayMode"],
             "CalendarDatePicker" => ["SelectedDate", "Text", "IsDropDownOpen"],
@@ -191,15 +251,12 @@ namespace Avalonia
             "TimePicker" => ["SelectedTime"],
             "PipsPager" => ["SelectedPageIndex", "NumberOfPages"],
             "DrawerPage" => ["IsOpen", "DisplayMode"],
-            "CommandBar" => ["IsOpen", "HasSecondaryCommands", "IsOverflowButtonVisible"],
+            "CommandBar" => ["IsOpen"],
             "CommandBarButton" => ["IsCompact", "IsInOverflow", "LabelPosition"],
             "CommandBarToggleButton" => ["IsCompact", "IsInOverflow", "LabelPosition"],
             "CommandBarSeparator" => ["IsCompact", "IsInOverflow"],
-            "ScrollBar" => ["IsExpanded", "Visibility", "ViewportSize", "AllowAutoHide", "IsVisible"],
-            "ProgressBarTemplateSettings" => ["Container2AnimationEndPosition", "Container2AnimationStartPosition", "Container2Width", "ContainerAnimationEndPosition", "ContainerAnimationStartPosition", "ContainerWidth", "IndeterminateEndingOffset", "IndeterminateStartingOffset"],
-            "Window" => ["WindowState"],
-            "WindowBase" => ["IsActive", "Owner"],
-            _ => null,
+            "ScrollBar" => ["Visibility", "ViewportSize", "AllowAutoHide", "IsVisible"],
+            _ => [],
         };
 
         /// <summary>The value a property had before a change, and the one it has now.</summary>

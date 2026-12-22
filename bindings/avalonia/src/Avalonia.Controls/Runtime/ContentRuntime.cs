@@ -40,30 +40,16 @@ namespace Avalonia.Controls.Templates
         {
             fixed (long* first = templates.Select(FerroElementBridge.TemplateId).ToArray()) FerroCalls.DataTemplates((void*)owner.NativeAddress, first, templates.Count);
         }
-    }
-}
 
-namespace Avalonia.Controls.Documents
-{
-    public partial class InlineCollection
-    {
-        public unsafe string? Text
+        /// <summary>The text of inlines, whether they are in a control or not (managed_content.rs).</summary>
+        internal static string? TextOf(Documents.InlineCollection all)
         {
-            get
-            {
-                ValueForm form;
-                FerroSharedRing.FlushIfPending();
-                fixed (ulong* inlines = this.Select(static one => one.FerroHandle).ToArray()) FerroNative.Check(FerroImports.InlinesText(inlines, Count, &form));
-                return NativeResources.Read(&form) as string;
-            }
+            ValueForm form;
+            FerroSharedRing.FlushIfPending();
+            fixed (ulong* inlines = all.Select(static one => one.FerroHandle).ToArray()) FerroNative.Check(FerroImports.InlinesText(inlines, all.Count, &form));
+            return NativeResources.Read(&form) as string;
         }
-    }
-}
 
-namespace Avalonia.Controls.Converters
-{
-    internal static unsafe class NativeConverters
-    {
         /// <summary>Converts with a converter of FerroUI (managed_convert.rs). A value it has no form for crosses as its place, and may come back as such.</summary>
         internal static object? Convert(int converter, IList<object?>? values, object? parameter, ReadOnlySpan<double> settings)
         {
@@ -80,13 +66,5 @@ namespace Avalonia.Controls.Converters
             fixed (double* set = settings) FerroNative.Check(FerroImports.Convert(converter, set, forms, given.Length - 1, result));
             return result->What switch { 8 => AvaloniaProperty.UnsetValue, 9 => given[(int)result->Value], _ => NativeResources.Read(result) };
         }
-    }
-}
-
-namespace Avalonia
-{
-    public partial class Application
-    {
-        private Controls.Templates.DataTemplates? _dataTemplates { get; set => field = Controls.Templates.NativeContent.Tie(this, value!); }
     }
 }

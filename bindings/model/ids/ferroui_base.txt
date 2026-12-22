@@ -12661,3 +12661,7 @@
 12660	method ferroui_base::Vector3D::operator_mul_f64
 12661	method ferroui_base::Vector3D::operator_div_f64
 12662	method ferroui_base::Vector3D::to_string
+12663	function ferroui_base::platform::render_interface_supports_vulkan
+12664	function ferroui_base::platform::render_interface_supports_dawn
+12665	trait_method ferroui_base::platform::IPlatformRenderInterface::supports_vulkan
+12666	trait_method ferroui_base::platform::IPlatformRenderInterface::supports_dawn

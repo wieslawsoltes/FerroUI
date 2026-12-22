@@ -17,7 +17,7 @@ pub const HOOK_BOUNDS: u32 = 1 << 3;
 pub const HOOK_MEASURE_INVALIDATED: u32 = 1 << 4;
 /// The element has a template of .NET, or asks when one is applied.
 pub const HOOK_TEMPLATE: u32 = 1 << 5;
-/// The items of the items control are objects of .NET.
+/// The items of the items control are objects of .NET; a panel that virtualizes hears whose it shows.
 pub const HOOK_ITEMS: u32 = 1 << 6;
 /// The object implements `ILogicalScrollable`.
 pub const HOOK_SCROLL: u32 = 1 << 7;
@@ -77,6 +77,8 @@ pub struct ManagedCallbacks {
     pub prepare_container: unsafe extern "C" fn(*mut c_void, container: *const c_void, index: i32),
     /// A container is prepared and in the panel.
     pub container_prepared: unsafe extern "C" fn(*mut c_void, container: *const c_void, index: i32),
+    /// A panel that virtualizes shows the items of another control, or of none.
+    pub panel_hosted: unsafe extern "C" fn(*mut c_void, control: *const c_void),
     /// The item of a container has another index.
     pub container_index_changed: unsafe extern "C" fn(*mut c_void, container: *const c_void, old_index: i32, new_index: i32),
     /// A container shows its item no longer.
@@ -148,6 +150,8 @@ pub struct ManagedCallbacks {
     pub turn: unsafe extern "C" fn(*mut c_void, priority: i32) -> FerroStatus,
     /// The time .NET gave its dispatcher is over (`managed_jobs`).
     pub timer: unsafe extern "C" fn(*mut c_void) -> FerroStatus,
+    /// FerroUI let go of objects of .NET with handles it took back (`managed_released`).
+    pub let_go: unsafe extern "C" fn(*mut c_void),
 }
 
 #[cfg(test)]
@@ -183,6 +187,7 @@ impl ManagedCallbacks {
         }
         unsafe extern "C" fn prepare_container(_: *mut c_void, _: *const c_void, _: i32) {}
         unsafe extern "C" fn container_prepared(_: *mut c_void, _: *const c_void, _: i32) {}
+        unsafe extern "C" fn panel_hosted(_: *mut c_void, _: *const c_void) {}
         unsafe extern "C" fn container_index_changed(_: *mut c_void, _: *const c_void, _: i32, _: i32) {}
         unsafe extern "C" fn clear_container(_: *mut c_void, _: *const c_void) {}
         unsafe extern "C" fn effective_viewport_changed(_: *mut c_void, _: *const f64) {}
@@ -238,6 +243,7 @@ impl ManagedCallbacks {
         unsafe extern "C" fn timer(_: *mut c_void) -> FerroStatus {
             FERRO_OK
         }
+        unsafe extern "C" fn let_go(_: *mut c_void) {}
         Self {
             measure,
             arrange,
@@ -253,6 +259,7 @@ impl ManagedCallbacks {
             create_container,
             prepare_container,
             container_prepared,
+            panel_hosted,
             container_index_changed,
             clear_container,
             effective_viewport_changed,
@@ -282,6 +289,7 @@ impl ManagedCallbacks {
             page_event,
             turn,
             timer,
+            let_go,
         }
     }
 }

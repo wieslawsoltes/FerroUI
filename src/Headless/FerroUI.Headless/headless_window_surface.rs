@@ -50,6 +50,17 @@ pub struct HeadlessFrame {
 }
 
 impl HeadlessFrame {
+    #[cfg(feature = "vulkan")]
+    pub(crate) fn from_rgba(size: PixelSize, pixels: Vec<u8>, number: u64) -> Self {
+        Self {
+            row_bytes: size.width.saturating_mul(4),
+            pixels: Arc::new(pixels),
+            size,
+            format: ferroui_base::platform::PixelFormats::RGBA8888,
+            number,
+        }
+    }
+
     /// The rows of pixels, `row_bytes` apart; premultiplied, every pixel opaque.
     pub fn pixels(&self) -> &[u8] {
         &self.pixels

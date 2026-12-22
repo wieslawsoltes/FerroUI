@@ -1,6 +1,7 @@
 use super::*;
 use crate::animation::{Animatable, DoubleTransition, Transitions};
 use crate::data::BindingPriority;
+use crate::input::InputElement;
 use crate::property_store::StoreLayout;
 use crate::styling::test_support::{set_child, Class1, TestRoot};
 use crate::styling::{testing, Selectors, Setter, Style};
@@ -62,7 +63,7 @@ fn a_change_nobody_hears_has_its_effects_without_being_raised() {
     };
     // Without a binding every change is raised.
     set(1.0);
-    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false } });
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false }, assets: |_, _| None });
     set(2.0);
     assert_eq!(ASKED.get(), 1);
     // Whoever listens is told, and the binding is not asked for what is raised anyway.
@@ -91,14 +92,37 @@ fn the_listener_of_one_property_does_not_make_another_one_heard() {
     assert_eq!((0..2048).filter(|id| one.have(*id)).count(), 1);
 }
 
-#[test]
-fn an_object_with_transitions_hears_everything() {
-    let element = element();
-    assert_eq!(watched_by(&element), Marks::default());
+/// Gives an element an empty list of transitions, which it has from then on.
+fn with_transitions(element: &Ref<Layoutable>) -> Transitions {
     element.enable_transitions();
-    let animated: &Animatable = (*element).upcast();
-    animated.set_transitions(Some(Transitions::new()));
-    assert_eq!(watched_by(&element), Marks::ALL);
+    let transitions = Transitions::new();
+    let animated: &Animatable = (**element).upcast();
+    animated.set_transitions(Some(transitions.clone()));
+    transitions
+}
+
+fn transition_of_the_height() -> Rc<dyn crate::animation::ITransition> {
+    let transition = DoubleTransition::new();
+    transition.set_property(Some(Layoutable::height_property()));
+    transition.into()
+}
+
+#[test]
+fn an_object_with_a_transition_hears_everything() {
+    crate::ferro_thread_local! { static TOLD: Cell<Marks> = const { Cell::new(Marks { low: 0, high: 0 }) }; }
+    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, assets: |_, _| None });
+    let element = element();
+    element.set_record_number(5);
+    let transitions = with_transitions(&element);
+    assert_eq!((watched_by(&element), TOLD.get()), (Marks::default(), Marks::default()), "a list without transitions starts none");
+    transitions.add(transition_of_the_height());
+    assert_eq!((watched_by(&element), TOLD.get()), (Marks::ALL, Marks::ALL), "one that comes later is told");
+}
+
+fn opacity_transition() -> Rc<dyn crate::animation::ITransition> {
+    let transition = DoubleTransition::new();
+    transition.set_property(Some(Visual::opacity_property()));
+    transition.into()
 }
 
 #[test]
@@ -124,10 +148,51 @@ fn a_foreign_property_concerns_the_transitions_alone() {
     property.as_property().mark_foreign();
     let element = element();
     assert!(!concerns_classes(&element, property.as_property()) && concerns_classes(&element, Layoutable::width_property().as_property()));
-    element.enable_transitions();
-    let animated: &Animatable = (*element).upcast();
-    animated.set_transitions(Some(Transitions::new()));
+    let transitions = with_transitions(&element);
+    assert!(!concerns_classes(&element, property.as_property()));
+    transitions.add(transition_of_the_height());
     assert!(concerns_classes(&element, property.as_property()));
+}
+
+#[test]
+fn a_value_put_over_that_of_a_style_is_the_one_a_write_leaves() {
+    let property = Class1::double_property();
+    for (value, is_other) in [(5.0, true), (10.0, false)] {
+        let (put, written) = (Styled::new(), Styled::new());
+        assert_eq!(put_over(&put.element, property, value), Some((10.0, is_other)));
+        written.element.set_value(property, value);
+        assert_eq!((put.now(), put.told()), (written.now(), Vec::new()), "the binding tells it");
+        // There is a value to replace now.
+        assert_eq!(put_over(&put.element, property, 1.0), None);
+        for styled in [&put, &written] {
+            styled.element.classes().add("on");
+            styled.told();
+            styled.element.clear_value(property);
+        }
+        assert_eq!((put.now(), put.told()), (written.now(), written.told()));
+    }
+}
+
+#[test]
+fn a_value_is_put_over_the_default_and_under_nothing() {
+    let element = element();
+    assert_eq!(put_over(&element, Layoutable::max_width_property(), 7.0), Some((f64::INFINITY, true)));
+    assert_eq!(element.max_width(), 7.0);
+    let margin = crate::Thickness::uniform(3.0);
+    assert_eq!(put_over(&element, Layoutable::margin_property(), margin), Some((crate::Thickness::default(), true)));
+    assert_eq!(element.margin(), margin);
+    let alignment = Layoutable::horizontal_alignment_property().as_property();
+    let members = alignment.members().unwrap();
+    let number = members.number_of(&crate::layout::HorizontalAlignment::Right).unwrap();
+    let default = members.number_of(&crate::layout::HorizontalAlignment::Stretch).unwrap();
+    assert_eq!(put_member_over(&element, alignment, number), Some((default, true)));
+    assert_eq!(element.horizontal_alignment(), crate::layout::HorizontalAlignment::Right);
+    // What is inherited has more to it, and a value above the local ones hides this one.
+    assert_eq!(put_over(&element, Layoutable::use_layout_rounding_property(), false), None);
+    let animated = element.set_value_with_priority(Layoutable::min_width_property(), 4.0, BindingPriority::Animation);
+    assert_eq!(put_over(&element, Layoutable::min_width_property(), 2.0), None);
+    assert_eq!(element.min_width(), 4.0);
+    drop(animated);
 }
 
 /// A change as it is told: the old value, the new one and its priority.
@@ -333,7 +398,7 @@ fn values_cleared_over_styles_are_those_of_an_engine_that_looks() {
 /// Hooks of a binding nobody of which hears anything, that counts what it is asked.
 fn count_questions() -> impl Fn() -> u32 {
     crate::ferro_thread_local! { static ASKED: Cell<u32> = const { Cell::new(0) }; }
-    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false } });
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false }, assets: |_, _| None });
     ASKED.with(|asked| asked.set(0));
     || ASKED.with(|asked| asked.replace(0))
 }
@@ -380,9 +445,7 @@ fn what_somebody_reacts_to_is_never_settled() {
     assert_eq!(questions(), 1);
     element.enable_transitions();
     let animated: &Animatable = (*element).upcast();
-    let transition = DoubleTransition::new();
-    transition.set_property(Some(Visual::opacity_property()));
-    animated.set_transitions(Some(Transitions::from_items([transition.into()])));
+    animated.set_transitions(Some(Transitions::from_items([opacity_transition()])));
     questions();
     element.set_min_width(2.0);
     assert_eq!(questions(), 0);
@@ -405,6 +468,7 @@ fn a_handler_while_a_change_is_settled_finds_the_value() {
             SEEN.with(|seen| seen.borrow_mut().push(element.max_width()));
             false
         },
+        assets: |_, _| None,
     });
     let element = element();
     element.set_max_width(7.0);
@@ -430,5 +494,34 @@ fn marks_of_several_properties_miss_none() {
         if count == 0 {
             assert!((0..5000).all(|id| !marks.have(id)));
         }
+    }
+}
+
+/// The value `construct_in` writes where the object stays is that of `construct`.
+#[test]
+fn an_element_made_where_it_stays_is_one_that_was_moved_there() {
+    fn seen(element: &InputElement) -> (bool, bool, bool, bool, bool, bool, crate::Rect, crate::Size, usize) {
+        (
+            element.is_effectively_enabled(),
+            element.is_focused(),
+            element.is_effectively_visible(),
+            element.is_initialized(),
+            element.is_measure_valid(),
+            element.is_arrange_valid(),
+            element.bounds(),
+            element.desired_size(),
+            element.classes().count(),
+        )
+    }
+    // SAFETY: `construct_in` writes every field.
+    let there = unsafe { crate::instantiate_in(|place| InputElement::construct_in(place)) };
+    let moved = crate::instantiate(InputElement::construct());
+    assert_eq!(seen(&there), seen(&moved));
+    // Transitions wait for the tree in both, and a value has its effects.
+    for element in [&there, &moved] {
+        assert_eq!(watched_by(element), Marks::default());
+        element.set_width(7.0);
+        element.measure(crate::Size::new(100.0, 100.0));
+        assert_eq!(element.desired_size().width, 7.0);
     }
 }

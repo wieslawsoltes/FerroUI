@@ -142,6 +142,39 @@ namespace Avalonia.Controls
     }
 }
 
+namespace Avalonia.Controls.Primitives
+{
+    public partial class SelectingItemsControl
+    {
+        internal override int ElementSelectionCall(int member, int first, int last)
+        {
+            System.ReadOnlySpan<int> values = [first, last];
+            if (_selection is not Avalonia.Controls.Selection.ISelectionModel asked) return 0;
+            switch (member)
+            {
+                case 0: return asked.SelectedIndex;
+                case 1: return asked.AnchorIndex;
+                case 2: return asked.Count;
+                case 3: return asked.SingleSelect ? 1 : 0;
+                case 4: return asked.IsSelected((int)(int)values[0]) ? 1 : 0;
+                case 5: return asked.SelectedIndexes[values[0]];
+                case 6: asked.SelectedIndex = values[0]; return 1;
+                case 7: asked.AnchorIndex = values[0]; return 1;
+                case 8: asked.SingleSelect = values[0] != 0; return 1;
+                case 9: asked.BeginBatchUpdate(); return 1;
+                case 10: asked.EndBatchUpdate(); return 1;
+                case 11: asked.Select((int)values[0]); return 1;
+                case 12: asked.Deselect((int)values[0]); return 1;
+                case 13: asked.SelectRange((int)values[0], (int)values[1]); return 1;
+                case 14: asked.DeselectRange((int)values[0], (int)values[1]); return 1;
+                case 15: asked.SelectAll(); return 1;
+                case 16: asked.Clear(); return 1;
+                default: return 0;
+            }
+        }
+    }
+}
+
 namespace Avalonia.Controls
 {
     public partial class Page
@@ -261,6 +294,20 @@ namespace Avalonia.Controls
     public partial class AutoCompleteBox
     {
         public void PopulateComplete() => CallElementMember(10);
+
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | FerroHooks.Signals;
+
+        internal override void ElementMember(int member)
+        {
+            int value = member >> 16;
+            switch (member & 0xFFFF)
+            {
+                case 67: OnDropDownOpened(System.EventArgs.Empty); break;
+                case 68: OnDropDownClosed(System.EventArgs.Empty); break;
+                default: base.ElementMember(member); break;
+            }
+        }
     }
 }
 
@@ -557,8 +604,8 @@ namespace Avalonia.Controls.Primitives
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 67: Opened?.Invoke(this, System.EventArgs.Empty); break;
-                case 68: Closed?.Invoke(this, System.EventArgs.Empty); break;
+                case 69: Opened?.Invoke(this, System.EventArgs.Empty); break;
+                case 70: Closed?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -569,7 +616,7 @@ namespace Avalonia.Controls.Presenters
 {
     public partial class ContentPresenter
     {
-        public sealed override void ApplyTemplate() => CallElementMember(69);
+        public sealed override void ApplyTemplate() => CallElementMember(71);
     }
 }
 
@@ -577,7 +624,7 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class TemplatedControl
     {
-        public sealed override void ApplyTemplate() => CallElementMember(70);
+        public sealed override void ApplyTemplate() => CallElementMember(72);
     }
 }
 
@@ -585,7 +632,7 @@ namespace Avalonia.Controls
 {
     public partial class ContextMenu
     {
-        public override void Close() => CallElementMember(71);
+        public override void Close() => CallElementMember(73);
     }
 }
 

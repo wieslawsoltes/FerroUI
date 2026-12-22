@@ -18,7 +18,6 @@ namespace Avalonia.Controls
         static DataValidationErrors()
         {
             ErrorsProperty.Changed.Subscribe(ErrorsChanged);
-            HasErrorsProperty.Changed.Subscribe(HasErrorsChanged);
             TemplatedParentProperty.Changed.AddClassHandler<DataValidationErrors>((x, e) => x.OnTemplatedParentChange(e));
             ErrorConverterProperty.Changed.Subscribe(OnErrorConverterChanged);
         }

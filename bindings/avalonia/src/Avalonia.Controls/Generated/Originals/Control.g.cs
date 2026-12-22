@@ -48,20 +48,5 @@ namespace Avalonia.Controls
             _automationPeer = OnCreateAutomationPeer();
             return _automationPeer;
         }
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-            if (change.Property == BoundsProperty)
-            {
-                var oldValue = change.GetOldValue<Rect>();
-                var newValue = change.GetNewValue<Rect>();
-                if (newValue.Size != oldValue.Size)
-                {
-                    var sizeChangedEventArgs = new SizeChangedEventArgs(SizeChangedEvent, source: this, previousSize: new Size(oldValue.Width, oldValue.Height), newSize: new Size(newValue.Width, newValue.Height));
-                    OnSizeChanged(sizeChangedEventArgs);
-                }
-            }
-        }
     }
 }
