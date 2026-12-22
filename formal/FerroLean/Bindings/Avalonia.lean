@@ -18,8 +18,10 @@ import FerroLean.Bindings.Avalonia.DirectWrite
 import FerroLean.Bindings.Avalonia.ElementsThatLeft
 import FerroLean.Bindings.Avalonia.FinalizerOwner
 import FerroLean.Bindings.Avalonia.Followed
+import FerroLean.Bindings.Avalonia.GivenValues
 import FerroLean.Bindings.Avalonia.Givers
 import FerroLean.Bindings.Avalonia.Islands
+import FerroLean.Bindings.Avalonia.KnownObjects
 import FerroLean.Bindings.Avalonia.LifetimeRules
 import FerroLean.Bindings.Avalonia.Lifetimes
 import FerroLean.Bindings.Avalonia.ListsFollowed
@@ -51,5 +53,6 @@ import FerroLean.Bindings.Avalonia.TreesInPlace
 import FerroLean.Bindings.Avalonia.ValuesGivenBack
 import FerroLean.Bindings.Avalonia.JoinedTurns
 import FerroLean.Bindings.Avalonia.TurnsWait
+import FerroLean.Bindings.Avalonia.TimersAsked
 import FerroLean.Bindings.Avalonia.PeerTables
 import FerroLean.Bindings.Avalonia.WaitingTexts

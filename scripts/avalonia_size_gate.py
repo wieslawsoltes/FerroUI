@@ -7,7 +7,8 @@
 
 - `features`: a library that is loaded at run time has the tables of types, as .NET can ask it for any class, and both loaders of XAML; the
   sets `linked-<system>`, for the static library a program is linked with, have neither those nor whole themes, with which the linker keeps
-  every class. The sets `standard-<system>` have one renderer and the two standard themes.
+  every class. The sets `standard-<system>` have one renderer and the two standard themes. The profiles the packages ship do not
+  unwind and optimize the whole program.
 - `sizes`: a library may be 0.5 % larger than recorded in `bindings/avalonia/native/sizes.json`. One that got more than 2 % smaller fails
   too, until its size is recorded: the next change is measured from there. A library without a record is printed, not judged.
 """
@@ -19,6 +20,9 @@ import subprocess
 import sys
 
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import native_build  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RECORD = ROOT / "bindings" / "avalonia" / "native" / "sizes.json"
@@ -58,6 +62,18 @@ def judge_features(name: str, found: dict) -> list:
     return faults
 
 
+def judge_profiles(platforms: list, profiles: dict | None = None) -> list:
+    """What is wrong with the profiles the packages ship. The link of a module for the browser needs exceptions, which .NET has."""
+    faults = []
+    for platform in platforms:
+        name = f"{platform['rid']}: the profile {platform['profile']}"
+        if platform["os"] != "browser" and native_build.profile_setting(platform["profile"], "panic", profiles) != "abort":
+            faults.append(f"{name} unwinds, which needs a third more")
+        if not native_build.profile_setting(platform["profile"], "lto", profiles):
+            faults.append(f"{name} optimizes crate by crate")
+    return faults
+
+
 def judge_size(name: str, size: int, recorded: int) -> str:
     """What is wrong with the size of a library, or nothing."""
     change = f"{name}: {size:,} bytes, recorded {recorded:,} ({(size - recorded) / recorded:+.2%})"
@@ -86,6 +102,7 @@ def main() -> int:
     if options.check == "features":
         sets = [(f"{kind}-{system}", target) for system, target in SYSTEMS.items() for kind in ("all", "standard", "linked")]
         faults = [fault for name, target in sets for fault in judge_features(name, crates(name, target))]
+        faults += judge_profiles(native_build.load_matrix()["platforms"])
     else:
         if options.stage is None or not (found := libraries(options.stage)):
             parser.error("a stage with libraries (scripts/native_build.py build --out <stage>)")

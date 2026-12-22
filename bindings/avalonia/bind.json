@@ -171,7 +171,8 @@
     "Avalonia.LinuxFramebuffer.Input.EvDev.EvDevBackend.Initialize(IScreenInfoProvider,Action`1)": "=> throw new global::System.NotSupportedException(\"FerroUI starts the input itself, with the window of the application.\");",
     "Avalonia.LinuxFramebuffer.Input.EvDev.EvDevBackend.SetInputRoot(IInputRoot)": "=> throw new global::System.NotSupportedException(\"FerroUI gives the input to the window of the application itself.\");",
     "Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackend.Initialize(IScreenInfoProvider,Action`1)": "=> throw new global::System.NotSupportedException(\"FerroUI starts the input itself, with the window of the application.\");",
-    "Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackend.SetInputRoot(IInputRoot)": "=> throw new global::System.NotSupportedException(\"FerroUI gives the input to the window of the application itself.\");"
+    "Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackend.SetInputRoot(IInputRoot)": "=> throw new global::System.NotSupportedException(\"FerroUI gives the input to the window of the application itself.\");",
+    "Avalonia.Browser.AvaloniaView.new(JSObject)": "{ global::System.ArgumentNullException.ThrowIfNull(host); ulong made; var (page, name) = (global::System.Runtime.InteropServices.JavaScript.JSHost.GlobalThis, \"ferroui-object-\" + host.GetHashCode()); page.SetProperty(name, host); try { global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.BrowserView(host.GetHashCode(), &made)); } finally { page.SetProperty(name, (string)null); } _ferro = new(made); }"
   },
   "owned": [
     "Avalonia.Controls.FlatColorPalette",
@@ -272,7 +273,8 @@
     "Avalonia.Rendering.Composition.Animations.ImplicitAnimationCollection",
     "Avalonia.Rendering.Composition.Animations.KeyFrameAnimation",
     "Avalonia.Rendering.Composition.Transport.CompositionBatch",
-    "Avalonia.Harfbuzz.HarfBuzzTextShaper"
+    "Avalonia.Harfbuzz.HarfBuzzTextShaper",
+    "Avalonia.Browser.AvaloniaView"
   ],
   "inline": [
     "Avalonia.Input.KeyGesture",
@@ -468,7 +470,6 @@
       "ferro_keyboard_navigation_handler_get_next",
       "ferro_styled_element_apply_styling",
       "ferro_font_manager_current",
-      "ferro_font_manager_add_font_collection",
       "ferro_visual_set_bounds"
     ],
     "Avalonia.Controls": [
@@ -527,7 +528,8 @@
     "Avalonia.Controls.MaterialHalfColorPalette": "MaterialHalfColorPalette:FerroHandle|IColorPalette:FerroHandle",
     "Avalonia.Controls.SixteenColorPalette": "IColorPalette:FerroHandle",
     "Avalonia.Media.FontManager": "FontManager:Native()",
-    "Avalonia.Media.Fonts.FontCollectionBase": "IFontCollection:FerroHandle|FontCollectionBase:BaseHandle"
+    "Avalonia.Media.Fonts.FontCollectionBase": "IFontCollection:FerroHandle|FontCollectionBase:BaseHandle",
+    "Avalonia.Rendering.Composition.CompositionCustomVisualHandler": "CompositionCustomVisualHandler:Host"
   },
   "walks": {
     "Avalonia.VisualTree.VisualExtensions": "Visual",
@@ -580,6 +582,10 @@
     "Avalonia.Controls.MenuBase.CreateContainerForItemOverride",
     "Avalonia.Controls.MenuItem.CreateContainerForItemOverride",
     "Avalonia.Controls.NumericUpDown.RaiseValueChangedEvent",
+    "Avalonia.Controls.Presenters.TextPresenter.get_FontFeatures",
+    "Avalonia.Controls.Presenters.TextPresenter.get_Foreground",
+    "Avalonia.Controls.Presenters.TextPresenter.set_FontFeatures",
+    "Avalonia.Controls.Presenters.TextPresenter.set_Foreground",
     "Avalonia.Controls.Primitives.TemplatedControl.OnTemplateChanged",
     "Avalonia.Controls.Primitives.ToggleButton.OnIsCheckedChanged",
     "Avalonia.Controls.RowDefinition.new",
@@ -681,6 +687,11 @@
     "Avalonia.Controls.Primitives.AccessText.RemoveAccessKeyMarker",
     "Avalonia.Controls.TreeViewItem.get_TreeViewOwner",
     "Avalonia.Controls.Window.CloseCore",
+    "Avalonia.Controls.ScrollViewer.set_Extent",
+    "Avalonia.Controls.ScrollViewer.set_Viewport",
+    "Avalonia.Controls.TableViewColumn.set_ActualWidth",
+    "Avalonia.Controls.TableViewColumnHeader.set_Column",
+    "Avalonia.Controls.Presenters.ScrollContentPresenter.AttachToScrollViewer",
     "Avalonia.Controls.Primitives.VisualLayerManager.get_EnablePopupOverlayLayer",
     "Avalonia.Controls.Primitives.VisualLayerManager.set_EnablePopupOverlayLayer",
     "Avalonia.Data.BindingBase.CreateInstance",

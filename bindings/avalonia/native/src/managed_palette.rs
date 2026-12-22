@@ -3,6 +3,7 @@
 //! which .NET reads where it lies. A converter is what is set of it: .NET gives that with each conversion.
 
 use crate::beside::Controls;
+use crate::managed::for_call;
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_resources::ValueForm;
 use ferroui_base::collections::FerroList;
@@ -93,7 +94,7 @@ struct ManagedPalette(ManagedObject);
 
 impl ManagedPalette {
     fn ask<T: Default>(&self, ask: impl FnOnce(&PaletteCalls, &Form) -> T) -> T {
-        CALLS.get().map_or_else(T::default, |calls| ask(calls, &self.0.form()))
+        for_call(CALLS.get()).map_or_else(T::default, |calls| ask(calls, &self.0.form()))
     }
 }
 

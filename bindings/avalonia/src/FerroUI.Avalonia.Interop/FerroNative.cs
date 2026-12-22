@@ -133,7 +133,6 @@ public static unsafe partial class FerroNative
         if (!IsUiThread) Check(Library.Table->Init());
         t_isUiThread = t_isReady = true;
         FerroElementBridge.Register();
-        FerroDispatcher.Install();
         Start();
     }
 
@@ -209,15 +208,6 @@ public static unsafe partial class FerroNative
         if (!IsAvailable) return;
         var kept = GCHandle.Alloc(callback);
         if (FerroImports.CallOnce(topLevel, isEnd, &OnTurn, GCHandle.ToIntPtr(kept)) != 0) kept.Free();
-    }
-
-    private static void Turn(long number, long ticks)
-    {
-        var kept = GCHandle.FromIntPtr((nint)number);
-        var callback = (Action<TimeSpan>)kept.Target!;
-        kept.Free();
-        FerroChanges.TakeIfPending();
-        callback(TimeSpan.FromTicks(ticks));
     }
 
     /// <summary>What becomes of an exception below a call nobody of .NET made: the dispatcher throws it as one of a job.</summary>

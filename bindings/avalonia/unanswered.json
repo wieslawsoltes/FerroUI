@@ -1,7 +1,5 @@
 {
   "right": {
-    "Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacement.Anchor": "FerroUI refuses opposite edges when it takes the placement from the function of the application, with the text of the official setter.",
-    "Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacement.Gravity": "FerroUI refuses opposite edges when it takes the placement from the function of the application, with the text of the official setter.",
     "Avalonia.Controls.Primitives.PopupPositioning.PopupPositionRequest.*": "It has no constructor an application can call: it is what a popup asks the positioner of its platform for, and FerroUI places its popups itself.",
     "Avalonia.Controls.ResourceProvider.OnAddOwner(owner)": "FerroUI tells the owner of its new resources itself, after the call that adds it.",
     "Avalonia.Controls.ResourceProvider.OnRemoveOwner(owner)": "FerroUI tells the owner that the resources are gone itself, after the call that takes it away.",
@@ -24,10 +22,15 @@
     "base *.OnMeasureInvalidated()": "The class of FerroUI has dropped its layout before .NET hears that the measure is invalid.",
     "base *.OnPropertyChanged(*)": "The class of FerroUI does by the change what the official override does, whether an override of an application calls its base or not.",
     "base Avalonia.Controls.ResourceDictionary.On*Owner(owner)": "FerroUI tells what the dictionary has the new owner itself, with the call that adds it or takes it away.",
-    "Avalonia.LinuxFramebuffer.FbdevOutput.new()": "It is the finalizer: the handle the object owns has one, which closes the output.",
     "Avalonia.Wayland.AvaloniaWaylandProtocolErrorException.ErrorCode": "Only FerroUI hears of a protocol error, and what it says of one is the text of an exception of .NET: an object an application makes has no code, as the official one.",
     "Avalonia.Wayland.AvaloniaWaylandProtocolErrorException.ErrorMessage": "Only FerroUI hears of a protocol error, and what it says of one is the text of an exception of .NET: an object an application makes has no message of a compositor, as the official one.",
     "Avalonia.OpenGL.Egl.EglPlatformImageSurfaceRenderTargetBase.Dispose()": "Whatever draws with the object throws, as FerroUI makes the surfaces of a platform itself: there is nothing it could hold.",
-    "Avalonia.OpenGL.Egl.EglPlatformSurfaceRenderTargetBase.Dispose()": "Whatever draws with the object throws, as FerroUI makes the surfaces of a platform itself: there is nothing it could hold."
+    "Avalonia.OpenGL.Egl.EglPlatformSurfaceRenderTargetBase.Dispose()": "Whatever draws with the object throws, as FerroUI makes the surfaces of a platform itself: there is nothing it could hold.",
+    "uncalled Avalonia.Media.Geometry.Clone()": "FerroUI copies the geometry of a shape and of a clip itself where the official packages call this member.",
+    "uncalled Avalonia.Media.Imaging.Bitmap.CopyPixels(*)": "The official packages call it for the cursors, icons and clipboards of their platforms, whose pictures FerroUI reads by their handles.",
+    "uncalled Avalonia.Media.TextFormatting.TextLine.*": "FerroUI formats a layout and asks its own lines; only an application that formats a line itself calls the members of its object.",
+    "uncalled Avalonia.StyledElement.BeginInit()": "Markup and applications call it. FerroUI sets a window that is shown up itself (docs/porting/DEVIATIONS.md, FerroUI.Avalonia).",
+    "uncalled Avalonia.StyledElement.EndInit()": "Markup and applications call it. FerroUI sets a window that is shown up itself (docs/porting/DEVIATIONS.md, FerroUI.Avalonia).",
+    "uncalled Avalonia.Rendering.DefaultRenderTimer.RunsInBackground": "FerroUI runs its render loop by the frames of its platform: no timer of .NET drives it."
   }
 }

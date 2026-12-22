@@ -5,6 +5,7 @@ use crate::data::core::{
     UntypedBindingExpressionBase, ValueTypes,
 };
 use crate::data::{BindingMode, BindingOperations, BindingPriority};
+use crate::ferro_object::PropertyListener;
 use crate::logging::LogEventLevel;
 use crate::utilities::{CultureInfo, OptionCell};
 use crate::{BoxedValue, FerroObject, FerroPropertyChangedEventArgs, FerroProperty, Ref, StyledElement, WeakRef};
@@ -30,9 +31,6 @@ pub struct TemplateBindingExpression {
     /// parent of the target is told by the store of the target
     /// (`UntypedBindingExpression::templated_parent_changed`).
     parent_subscription: OptionCell<Subscription>,
-    /// The handler of the property changes of the templated parent, made once and added
-    /// again at every subscription.
-    parent_handler: OnceCell<Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)>>,
 }
 
 /// The converter of a template binding, its culture and its parameter.
@@ -86,7 +84,6 @@ impl TemplateBindingExpression {
             has_published_value: Cell::new(false),
             target_link: OnceCell::new(),
             parent_subscription: OptionCell::new(),
-            parent_handler: OnceCell::new(),
         })
     }
 
@@ -109,7 +106,7 @@ impl TemplateBindingExpression {
         this.base.go_on_with(value.map(|value| this.convert_to_target_type(ValueTypes::normalize(value))));
         if let Some((object, token)) = subscription {
             if let Some(parent) = object.upgrade() {
-                parent.replace_property_changed_handler(token, this.parent_handler().clone());
+                parent.give_to_property_listener(token, source, this.this.clone());
             }
             this.parent_subscription.set(Some(Subscription { object, token }));
         }
@@ -119,21 +116,6 @@ impl TemplateBindingExpression {
     /// The property of the templated parent.
     pub(crate) fn source(&self) -> Option<&'static FerroProperty> {
         self.property
-    }
-
-    /// The handler of the changes of the templated parent.
-    fn parent_handler(&self) -> &Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)> {
-        self.parent_handler.get_or_init(|| {
-            let weak = self.this.clone();
-            let id = self.property.map(FerroProperty::id);
-            Rc::new(move |e: &FerroPropertyChangedEventArgs<'_>| {
-                if Some(e.property().id()) == id {
-                    if let Some(this) = weak.upgrade() {
-                        this.publish();
-                    }
-                }
-            })
-        })
     }
 
     fn try_get_templated_parent(&self) -> Option<Ref<FerroObject>> {
@@ -209,10 +191,10 @@ impl TemplateBindingExpression {
     fn on_templated_parent_changed(&self) {
         self.unsubscribe_parent();
         if let Some(templated_parent) = self.try_get_templated_parent() {
-            let handler = self.parent_handler();
             let token = match self.property {
-                Some(property) => templated_parent.add_property_changed_handler_for(property.id(), handler.clone()),
-                None => templated_parent.add_property_changed_handler(handler.clone()),
+                Some(property) => templated_parent.add_property_listener(property, self.this.clone()),
+                // The templated parent itself, which no change of a property makes another one.
+                None => templated_parent.add_property_changed_handler(Rc::new(|_| {})),
             };
             self.parent_subscription.set(Some(Subscription { object: templated_parent.downgrade(), token }));
         }
@@ -225,6 +207,13 @@ impl TemplateBindingExpression {
                 self.write_value_to_source(get_property_value(&target, property));
             }
         }
+    }
+}
+
+/// The property of the templated parent changed.
+impl PropertyListener for TemplateBindingExpression {
+    fn told(&self, _: &FerroPropertyChangedEventArgs<'_>) {
+        self.publish();
     }
 }
 

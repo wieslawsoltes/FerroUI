@@ -92,7 +92,7 @@ internal static partial class Program
         var factsPath = Path.Combine(repoRoot, "bindings", "avalonia", "model", "avalonia-properties.json");
         if (factsOnly)
         {
-            var read = PropertyFacts.Read(Path.GetFullPath(upstreamDir!), TargetAssemblies);
+            var read = PropertyFacts.Read(Path.GetFullPath(upstreamDir!), TargetAssemblies, PropertyFacts.Load(factsPath));
             File.WriteAllText(factsPath, read.ToJson());
             Console.WriteLine($"{read.Properties.Count} properties, {read.Overrides.Sum(o => o.Value.Count)} overridden defaults, {read.Unknown.Count} not known: {factsPath}");
             return 0;
@@ -187,6 +187,7 @@ internal static partial class Program
 
         // 4. Load upstream Avalonia 12.2.1 assemblies via MetadataLoadContext
         var upstreamDlls = CollectAssemblies(upstreamDir);
+        SourceAssembly.AddMissing(upstreamDlls, Path.Combine(repoRoot, "third_party", "Avalonia", "src"), File.ReadAllBytes(Path.Combine(avaloniaRoot, "keys", "AvaloniaPublicKey.snk")));
         var coreDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
         var coreDlls = Directory.GetFiles(coreDir, "*.dll");
         var resolver = new PathAssemblyResolver(coreDlls.Concat(upstreamDlls.Values).Distinct(StringComparer.OrdinalIgnoreCase));

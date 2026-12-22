@@ -170,11 +170,15 @@ impl FontManager {
             return current;
         }
 
+        let before = crate::refusal::count();
         let font_manager_impl = FerroLocator::current().get_required_service::<dyn IFontManagerImpl>();
 
         let current = FontManager::new(font_manager_impl);
 
-        FerroLocator::current_mutable().bind::<FontManager>().to_constant(current.clone());
+        // One without a font backend is for the call that is refused.
+        if !crate::refusal::since(before) {
+            FerroLocator::current_mutable().bind::<FontManager>().to_constant(current.clone());
+        }
 
         current
     }

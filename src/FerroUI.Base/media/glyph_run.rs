@@ -939,6 +939,7 @@ impl GlyphRun {
     }
 
     fn create_glyph_run_impl(&self) -> std::sync::Arc<dyn IGlyphRunImpl> {
+        let before = crate::refusal::count();
         let platform_impl = {
             let list = self.glyph_infos.borrow();
             let glyph_infos = list.borrow();
@@ -951,7 +952,9 @@ impl GlyphRun {
             )
         };
 
-        *self.platform_impl.borrow_mut() = Some(platform_impl.clone());
+        if !crate::refusal::since(before) {
+            *self.platform_impl.borrow_mut() = Some(platform_impl.clone());
+        }
 
         platform_impl
     }
