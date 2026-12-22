@@ -42,6 +42,23 @@
     "uncalled Avalonia.StyledElement.BeginInit()": "Markup and applications call it. FerroUI sets a window that is shown up itself (docs/porting/DEVIATIONS.md, FerroUI.Avalonia).",
     "uncalled Avalonia.StyledElement.EndInit()": "Markup and applications call it. FerroUI sets a window that is shown up itself (docs/porting/DEVIATIONS.md, FerroUI.Avalonia).",
     "uncalled Avalonia.OpenGL.Egl.*": "FerroUI presents its windows itself: no renderer of .NET draws to a surface or an image of EGL.",
-    "Avalonia.X11PlatformOptions.new()": "`WmClass` begins with the name of the program where it is declared."
+    "Avalonia.X11PlatformOptions.new()": "`WmClass` begins with the name of the program where it is declared.",
+    "SkiaSharp.GR*BackendContext..ctor()": "a set of values: there is nothing to prepare and nothing to release",
+    "SkiaSharp.GR*BackendContext.Dispose(bool disposing)": "a set of values: there is nothing to prepare and nothing to release",
+    "SkiaSharp.GRD3DTextureResourceInfo..ctor()": "a set of values: there is nothing to prepare and nothing to release",
+    "SkiaSharp.GRD3DTextureResourceInfo.Dispose(bool disposing)": "a set of values: there is nothing to prepare and nothing to release",
+    "SkiaSharp.SKStream*..ctor()": "for a class that derives inside the package only: what the class needs is set by the constructors that take it",
+    "SkiaSharp.SK*RunBuffer..ctor()": "for a class that derives inside the package only: what the class needs is set by the constructors that take it",
+    "SkiaSharp.SK*Iterator..ctor()": "for a class that derives inside the package only: what the class needs is set by the constructors that take it",
+    "SkiaSharp.SKSurfaceProperties..ctor()": "for a class that derives inside the package only: what the class needs is set by the constructors that take it",
+    "SkiaSharp.SKRuntimeEffectBuilderException..ctor()": "for a class that derives inside the package only: what the class needs is set by the constructors that take it",
+    "SkiaSharp.SKFrontBufferedManagedStream..ctor()": "for a class that derives inside the package only: what the class needs is set by the constructors that take it",
+    "SkiaSharp.SKFrontBufferedStream..ctor()": "for a class that derives inside the package only: what the class needs is set by the constructors that take it",
+    "SkiaSharp.SKTraceMemoryDump..ctor(*)": "a dump keeps nothing: the class that derives from it writes the values",
+    "SkiaSharp.SKTraceMemoryDump.OnDump*": "a dump that does not want a value leaves the method as it is",
+    "SkiaSharp.SK*Stream.OnDuplicate()": "zero says that the stream has no copy, which is so until a class that derives from it makes one",
+    "SkiaSharp.SK*Stream.OnFork()": "zero says that the stream has no copy, which is so until a class that derives from it makes one",
+    "SkiaSharp.SK*Stream.OnCreateNew()": "zero says that the stream has no copy: a stream of .NET is read once",
+    "SkiaSharp.SKStream.GetMemoryBase()": "zero says that the bytes are not in memory as one piece, and the reader copies them"
   }
 }

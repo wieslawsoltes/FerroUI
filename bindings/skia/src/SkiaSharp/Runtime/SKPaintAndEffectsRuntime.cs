@@ -897,6 +897,14 @@ namespace SkiaSharp
             _verbAfterClose = false;
         }
 
+        internal void* NativeWrite()
+        {
+            PromoteToNative();
+            return (void*)_handle;
+        }
+
+        internal void NativeWritten() => _fillType = (SKPathFillType)FerroSkiaNative.Api->PathGetFillType((void*)_handle);
+
         public SKPathFillType FillType
         {
             get => _fillType;
