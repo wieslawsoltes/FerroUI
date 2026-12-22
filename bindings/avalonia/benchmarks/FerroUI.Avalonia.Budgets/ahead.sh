@@ -1,7 +1,7 @@
 #!/bin/sh
 # ahead.sh <folder of a program> <folder> [names]: the program with all its assemblies compiled ahead with $CROSSGEN, as PublishReadyToRun has them.
 # The assemblies with one of the names (in quotation marks: "Avalonia*.dll FerroUI*.dll") come together with each other, as the packages say of themselves
-# (FerroUICompileAsOne in FerroUI.Avalonia.Deploy.targets). $MORE is given to the compiler as it is.
+# (FerroUICompileAsOne in FerroUI.DotNet.Deploy.targets). $MORE is given to the compiler as it is.
 set -e
 from=$1; to=$2; names=$3; framework=$(dirname "$(dotnet --list-runtimes | sed -n 's/^Microsoft.NETCore.App \(11[^ ]*\) \[\(.*\)\]$/\2\/\1\/x/p' | tail -1)")
 os=$(uname -s | sed 's/Darwin/osx/;s/Linux/linux/'); arch=$(uname -m | sed 's/aarch64/arm64/;s/x86_64/x64/')
