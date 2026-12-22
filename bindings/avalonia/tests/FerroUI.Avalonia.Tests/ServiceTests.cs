@@ -20,6 +20,8 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Input.Raw;
+using Avalonia.Input.TextInput;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Controls.Templates;
 using Avalonia.Media;
@@ -932,6 +934,7 @@ internal static partial class Program
     {
         public List<string> Told { get; } = [];
         public InputElement? On => Target as InputElement;
+        public void Take(IPointer pointer) => Capture(pointer);
         protected override void PointerPressed(PointerPressedEventArgs e) => Told.Add($"down {e.GetPosition(null).X}");
         protected override void PointerMoved(PointerEventArgs e) { Told.Add($"move {e.GetPosition(null).X}"); Capture(e.Pointer); }
         protected override void PointerReleased(PointerReleasedEventArgs e) => Told.Add("up");
@@ -1209,6 +1212,12 @@ internal static partial class Program
 
     /// <summary>A pointer is FerroUI's, whoever made it: the arguments of its events have the object the application made or was told, one of a class of the
     /// application too. A focus manager gives the focus to an element and takes it.</summary>
+    private sealed class TellingPointer() : Pointer(GetNextFreeId(), PointerType.Mouse, true)
+    {
+        public readonly List<IInputElement?> Told = [];
+        protected override void PlatformCapture(IInputElement? element) => Told.Add(element);
+    }
+
     private static void TestPointersAndFocus()
     {
         var target = new Button { Width = 40, Height = 20 };
@@ -1228,6 +1237,15 @@ internal static partial class Program
         Assert(made.IsGestureRecognitionSkipped && made.Captured == target, "A pointer has what it was given");
         made.Dispose();
         Assert(made.Captured is null && !made.IsGestureRecognitionSkipped, "A pointer that is gone has nothing");
+
+        var (telling, taker) = (new TellingPointer(), new DragRecognizer());
+        window.GestureRecognizers.Add(taker);
+        telling.Capture(target);
+        telling.Capture(target);
+        taker.Take(telling);
+        Assert(telling.Captured is null && telling.Told.SequenceEqual([target, window]), $"A pointer of an application is told who has it for the platform, a recognizer too, got {telling.Told.Count}");
+        telling.Capture(null);
+        Assert(telling.Told is [_, _, null], "And that nobody has it");
 
         var focus = window.FocusManager!;
         Assert(focus.Focus(target) && target.IsFocused && focus.GetFocusedElement() == target, "The element gets the focus");
@@ -1265,6 +1283,62 @@ internal static partial class Program
         using (new MouseDevice(new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, true))) { }
         using (new TouchDevice()) { }
         using (new PenDevice(releasePointerOnPenUp: true)) { }
+        window.Close();
+    }
+
+    /// <summary>A client of an application, as a text control of its own has one.</summary>
+    private sealed class OwnTextClient(Visual view) : TextInputMethodClient
+    {
+        public readonly List<string> Told = [];
+        public override Visual TextViewVisual => view;
+        public override bool SupportsPreedit => true;
+        public override bool SupportsSurroundingText => true;
+        public override string SurroundingText => "one two";
+        public override Rect CursorRectangle => new(1, 2, 0, 16);
+        public override TextSelection Selection { get; set; } = new(4, 7);
+        public override void SetPreeditText(string? preeditText) => Told.Add(preeditText ?? "none");
+    }
+
+    /// <summary>A text control of an application.</summary>
+    private sealed class OwnTextControl : Control
+    {
+        public readonly OwnTextClient Client;
+        static OwnTextControl() => TextInputMethodClientRequestedEvent.AddClassHandler<OwnTextControl>((control, e) => e.Client = control.Client);
+        public OwnTextControl() => Client = new(this);
+    }
+
+    private static void TestTextInputClients()
+    {
+        var (box, control) = (new TextBox { Text = "abcdef", CaretIndex = 2 }, new OwnTextControl());
+        var panel = new StackPanel { Children = { box, control } };
+        var window = new Window { Width = 200, Height = 100, Content = panel };
+        window.Show();
+        TextInputMethodClient? Ask(Interactive of, TextInputMethodClient? before = null)
+        {
+            var e = new TextInputMethodClientRequestedEventArgs { RoutedEvent = InputElement.TextInputMethodClientRequestedEvent, Client = before };
+            of.RaiseEvent(e);
+            return e.Client;
+        }
+
+        Assert(Ask(control) == control.Client && Ask(control) == control.Client, "The client of a control of an application is its object");
+        Assert(Ask(panel) is null, "A panel has no text");
+        Assert(Ask(panel, control.Client) == control.Client, "A client nobody changes stays");
+        var client = Ask(box)!;
+        Assert(client is { SupportsPreedit: true, SupportsSurroundingText: true, SurroundingText: "abcdef", TextViewVisual: TextPresenter } && client.Selection == new TextSelection(2, 2), $"The client of a text box, got {client.SurroundingText}, {client.Selection}, {client.TextViewVisual}");
+        var told = new List<string>();
+        client.SelectionChanged += (sender, _) => told.Add(sender == client ? $"{client.Selection.Start} {client.Selection.End}" : "another");
+        client.Selection = new(1, 3);
+        Assert(box.SelectionStart == 1 && box.SelectionEnd == 3 && told.SequenceEqual(["1 3"]), $"The input method selects and hears it once, got {box.SelectionStart}, {box.SelectionEnd}: {string.Join(", ", told)}");
+        client.SetPreeditText("か", 1);
+        Assert(client.TextViewVisual is TextPresenter { PreeditText: "か" }, "A text that is not there yet is shown");
+        client.SetPreeditText(null);
+        client.ExecuteContextMenuAction(ContextMenuAction.SelectAll);
+        Assert(box.SelectedText == "abcdef", $"The menu of the input method selects all, got {box.SelectedText}");
+        void None(object? sender, TextInputMethodClientRequestedEventArgs e) => e.Client = null;
+        box.TextInputMethodClientRequested += None;
+        Assert(Ask(box) is null, "A handler takes the client away");
+        box.TextInputMethodClientRequested -= None;
+        window.RaiseEvent(new TextInputMethodClientRequeryRequestedEventArgs { RoutedEvent = InputMethod.TextInputMethodClientRequeryRequestedEvent });
         window.Close();
     }
 

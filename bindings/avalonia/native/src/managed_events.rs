@@ -28,6 +28,8 @@ use std::ffi::c_void;
 pub struct InputEvent {
     /// Which event (`FerroInput`); from 64 on, 64 and the number of an event without arguments of its own.
     pub kind: i32,
+    /// The event itself in .NET, null where .NET did not ask for it yet.
+    pub routed_event: *mut c_void,
     /// The same for all calls of one event; negative where .NET raised it.
     pub sequence: i64,
     /// The strategy of this part of the route.
@@ -46,6 +48,8 @@ pub struct InputEvent {
     pub timestamp: u64,
     /// The number of the pointer.
     pub pointer: i32,
+    /// The weak handle of the .NET object of the pointer, null where there is none yet.
+    pub pointer_object: *mut c_void,
     /// Mouse, touch or pen.
     pub pointer_type: i32,
     /// The button a release began with.
@@ -104,6 +108,8 @@ pub struct InputEvent {
     pub new_focus: *mut c_void,
     /// The content before and the one that came: two `ValueForm`, which live until the next event of the kind.
     pub contents: *mut c_void,
+    /// The client of a text control for the input method: an object of .NET, or with the serial 0 the handle of one of FerroUI. Both sides write it.
+    pub client: crate::managed_object::Form,
     /// Whether a handler of .NET threw, which ends the route for .NET.
     pub threw: i32,
     /// 0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key.

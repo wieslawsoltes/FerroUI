@@ -947,6 +947,11 @@
       "Which event (`FerroInput`); from 64 on, 64 and the number of an event without arguments of its own."
     ],
     [
+      "routed_event",
+      "data",
+      "The event itself in .NET, null where .NET did not ask for it yet."
+    ],
+    [
       "sequence",
       "i64",
       "The same for all calls of one event; negative where .NET raised it."
@@ -990,6 +995,11 @@
       "pointer",
       "i32",
       "The number of the pointer."
+    ],
+    [
+      "pointer_object",
+      "data",
+      "The weak handle of the .NET object of the pointer, null where there is none yet."
     ],
     [
       "pointer_type",
@@ -1135,6 +1145,11 @@
       "contents",
       "data",
       "The content before and the one that came: two `ValueForm`, which live until the next event of the kind."
+    ],
+    [
+      "client",
+      "form",
+      "The client of a text control for the input method: an object of .NET, or with the serial 0 the handle of one of FerroUI. Both sides write it."
     ],
     [
       "threw",
@@ -1428,7 +1443,13 @@
         "_refreshCompletionDeferral RefreshCompletionDeferral transfer",
         "event"
       ]
-    }
+    },
+    "TextInputMethodClientRequestedEventArgs": {
+      "change": [
+        "Client TextInputMethodClient? client"
+      ]
+    },
+    "TextInputMethodClientRequeryRequestedEventArgs": {}
   },
   "raw": {
     "RawKeyEventArgs": [
@@ -2202,6 +2223,22 @@
       {
         "CapturedFn": "Pointer.PlatformCapture(IInputElement?)"
       }
+    ],
+    "Avalonia.Input.TextInput.NativeTextInput": [
+      "managed_text_input.rs",
+      {
+        "view": "get TextInputMethodClient.TextViewVisual() handle",
+        "supports_preedit": "get TextInputMethodClient.SupportsPreedit()",
+        "supports_surrounding": "get TextInputMethodClient.SupportsSurroundingText()",
+        "surrounding": "get TextInputMethodClient.SurroundingText() gives TextClientText",
+        "cursor": "get TextInputMethodClient.CursorRectangle() to Rect",
+        "selection": "get TextInputMethodClient.Selection() to TextSelection",
+        "select": "set TextInputMethodClient.Selection(TextSelection*)",
+        "preedit": "TextInputMethodClient.SetPreeditText(string?)",
+        "preedit_at": "TextInputMethodClient.SetPreeditText(string?, int?)",
+        "act": "TextInputMethodClient.ExecuteContextMenuAction(ContextMenuAction)",
+        "hear": "TextInputMethodClient.TextViewVisualChanged|CursorRectangleChanged|SurroundingTextChanged|SelectionChanged|ResetRequested|InputPaneActivationRequested += TextClientChanged"
+      }
     ]
   },
   "control_receivers": {
@@ -2274,7 +2311,8 @@
       "ferro_avalonia_pointer_points",
       "FerroPointerPoint",
       "ferro_avalonia_member_is",
-      "ferro_avalonia_pointer_of"
+      "ferro_avalonia_pointer_of",
+      "ferro_avalonia_event_text"
     ],
     "bindings/avalonia/native/src/managed_fonts.rs": [],
     "bindings/avalonia/native/src/managed_palette.rs": [],
@@ -2441,6 +2479,7 @@
     "bindings/avalonia/native/src/members_input.rs": [
       "ferro_avalonia_pointer_new"
     ],
+    "bindings/avalonia/native/src/managed_text_input.rs": [],
     "bindings/avalonia/native/src/members_bitmaps.rs": [
       "ferro_avalonia_bitmap_save",
       "ferro_avalonia_bitmap_shown"
@@ -2499,7 +2538,8 @@
     "tree_notify": "",
     "tree_parent": "",
     "tree_select": "",
-    "variant_request": ""
+    "variant_request": "",
+    "text_client_changed": ""
   },
   "control_answers": {
     "bindings/avalonia/native/src/managed_content.rs": {
@@ -3543,11 +3583,6 @@
     [
       "HeadlessText",
       "headless_text_input"
-    ],
-    [
-      "PointerOver",
-      "pointer_over",
-      "reads"
     ],
     [
       "GetBool",
