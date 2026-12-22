@@ -1,0 +1,4 @@
+<Project>
+  <!-- As a package brings them. -->
+  <Import Project="$(MSBuildThisFileDirectory)../packages/buildTransitive/FerroUI.Avalonia.Deploy.targets" Condition="'$(Official)' != 'true'" />
+</Project>
