@@ -48,7 +48,7 @@ fn boxed<T: PartialEq + 'static>(value: T) -> Option<BoxedValue> {
 }
 
 /// A text of .NET: most have nothing but ASCII, whose units are the bytes.
-fn text_of(units: &[u16]) -> String {
+pub(crate) fn text_of(units: &[u16]) -> String {
     if units.iter().fold(0, |all, unit| all | unit) >= 0x80 {
         return String::from_utf16_lossy(units);
     }

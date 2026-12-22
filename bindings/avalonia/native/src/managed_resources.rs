@@ -12,11 +12,12 @@ use crate::managed_styles::are_equal;
 use crate::slots::{kind_of, kind_of_value, take, write_value};
 use crate::store::{number_of as number_of_property, own_beside};
 use ferroui_base::controls::{
-    element_answers_changed, element_answers_version, resource_answers_version, IDeferredContent, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceProvider, ResourceProviderImpl,
+    element_answers_changed, element_answers_version, resource_answers_version, Classes, IDeferredContent, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceProvider, ResourceProviderImpl,
     ResourceValue, ResourcesChangedEventArgs,
 };
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::{BindingBase, BindingPriority};
+use ferroui_base::language_binding::ClassesChange;
 use ferroui_base::media::IBrush;
 use ferroui_base::metadata::{from_markup_value, IServiceProvider};
 use ferroui_base::reactive::{IDisposable, Subscription, Disposable};
@@ -338,6 +339,19 @@ pub unsafe extern "C" fn ferro_avalonia_resource_key(place: i32, key: *const Key
 /// The key with a number.
 pub(crate) fn key_at(place: i32) -> Option<ResourceKey> {
     KEYS.with(|keys| Some(keys.borrow().get(place as usize)?.as_ref()?.key.clone()))
+}
+
+/// What of the classes of an element is another one in those with these numbers of texts.
+pub(crate) fn change_of_classes(classes: &Classes, names: &[i32]) -> ClassesChange {
+    KEYS.with(|keys| {
+        let keys = keys.borrow();
+        let text = |number: &i32| match &keys.get(*number as usize)?.as_ref()?.key {
+            ResourceKey::String(text) => Some(&**text),
+            _ => None,
+        };
+        // One that is no text is no class.
+        classes.change_to(names.iter().map(|number| text(number).unwrap_or_default()))
+    })
 }
 
 /// The number of the last change of a resource, or of what the application has. None where nothing is noted.
