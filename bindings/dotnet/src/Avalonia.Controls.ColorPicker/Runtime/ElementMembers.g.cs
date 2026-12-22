@@ -17,7 +17,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<global::Avalonia.Media.Color, global::Avalonia.Media.Color>)OnCoerceColor) || IsOfApplication((System.Func<global::Avalonia.Media.HsvColor, global::Avalonia.Media.HsvColor>)OnCoerceHsvColor) ? FerroHooks.Members : 0) | (IsOfApplication((System.Action<ColorChangedEventArgs>)OnColorChanged) ? FerroHooks.Signals : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -41,7 +41,7 @@ namespace Avalonia.Controls.Primitives
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<ColorChangedEventArgs>)OnColorChanged) ? FerroHooks.Signals : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -63,7 +63,7 @@ namespace Avalonia.Controls.Primitives
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<ColorChangedEventArgs>)OnColorChanged) ? FerroHooks.Signals : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -82,7 +82,7 @@ namespace Avalonia.Controls.Primitives
         private System.EventHandler<ColorChangedEventArgs>? _colorChangedHandlers;
         public event System.EventHandler<ColorChangedEventArgs>? ColorChanged { add { if (_colorChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 44); _colorChangedHandlers += value; } remove => _colorChangedHandlers -= value; }
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {

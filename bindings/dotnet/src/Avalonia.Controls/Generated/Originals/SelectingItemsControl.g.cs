@@ -170,6 +170,18 @@ namespace Avalonia.Controls.Primitives
         }
 
         private ISelectionModel? TryGetExistingSelection() => _updateState?.Selection.HasValue == true ? _updateState.Selection.Value : _selection;
+        protected override void OnDataContextBeginUpdate()
+        {
+            base.OnDataContextBeginUpdate();
+            BeginUpdating();
+        }
+
+        protected override void OnDataContextEndUpdate()
+        {
+            base.OnDataContextEndUpdate();
+            EndUpdating();
+        }
+
         protected override void OnInitialized()
         {
             base.OnInitialized();
@@ -190,6 +202,8 @@ namespace Avalonia.Controls.Primitives
                     return;
                 }
 
+                if (change.NewValue != null)
+                    GetOrCreateSelectionModel();
                 if (_selection != null)
                     HearValue();
                 SelectItemWithValue(change.NewValue);

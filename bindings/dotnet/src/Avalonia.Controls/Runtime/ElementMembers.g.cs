@@ -146,6 +146,7 @@ namespace Avalonia.Controls.Primitives
     public partial class SelectingItemsControl
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
+            | (true ? FerroHooks.DataContext : 0)
             | (IsOfApplication((System.Func<Control, RoutedEventArgs, bool>)UpdateSelectionFromEvent) || IsOfApplication((System.Func<Visual, PointerEventArgs, bool>)ShouldTriggerSelection) || IsOfApplication((System.Func<Visual, KeyEventArgs, bool>)ShouldTriggerSelection) ? FerroHooks.Selecting : 0);
 
         internal override bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e) => (what, e) switch
@@ -293,15 +294,15 @@ namespace Avalonia.Controls
 {
     public partial class AutoCompleteBox
     {
-        internal override int ElementItemText(int index, Span<byte> text) { return FerroElementBridge.Write(FormatValue(ItemAt(index)), text); }
-        internal override int ElementSearch(int what, ReadOnlySpan<byte> search, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply)
+        internal override int ElementItemText(int index, FerroRoom<byte> text) { return FerroElementBridge.Write(FormatValue(ItemAt(index)), text); }
+        internal override int ElementSearch(int what, FerroRoom<byte> search, FerroRoom<byte> text, FerroRoom<int> numbers, FerroRoom<byte> reply)
         {
             switch (what)
             {
                 case (int)FerroSearch.TextFilter: { return TextFilter?.Invoke(System.Text.Encoding.UTF8.GetString(search), System.Text.Encoding.UTF8.GetString(text)) == true ? 1 : 0; }
                 case (int)FerroSearch.ItemFilter: { return ItemFilter?.Invoke(System.Text.Encoding.UTF8.GetString(search), ItemAt(numbers[0])) == true ? 1 : 0; }
-                case (int)FerroSearch.TextSelector: { return FerroElementBridge.Write(TextSelector?.Invoke(System.Text.Encoding.UTF8.GetString(search), System.Text.Encoding.UTF8.GetString(text)), reply); }
-                case (int)FerroSearch.ItemSelector: { return FerroElementBridge.Write(ItemSelector?.Invoke(System.Text.Encoding.UTF8.GetString(search), ItemAt(numbers[0])), reply); }
+                case (int)FerroSearch.TextSelector: { return FerroElementBridge.Write(TextSelector?.Invoke(System.Text.Encoding.UTF8.GetString(search), System.Text.Encoding.UTF8.GetString(text)), search); }
+                case (int)FerroSearch.ItemSelector: { return FerroElementBridge.Write(ItemSelector?.Invoke(System.Text.Encoding.UTF8.GetString(search), ItemAt(numbers[0])), search); }
                 case (int)FerroSearch.AsyncPopulator: { return TryPopulateAsync(System.Text.Encoding.UTF8.GetString(search)) ? 1 : 0; }
                 case (int)FerroSearch.Cancel: { _populationCancellationTokenSource?.Cancel(); return 0; }
                 case (int)FerroSearch.Populating: { var args = new PopulatingEventArgs(System.Text.Encoding.UTF8.GetString(search)); OnPopulating(args); return args.Cancel ? 1 : 0; }
@@ -322,7 +323,7 @@ namespace Avalonia.Controls
 {
     public partial class CalendarDatePicker
     {
-        internal override int ElementSearch(int what, ReadOnlySpan<byte> search, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply)
+        internal override int ElementSearch(int what, FerroRoom<byte> search, FerroRoom<byte> text, FerroRoom<int> numbers, FerroRoom<byte> reply)
         {
             switch (what)
             {
@@ -485,7 +486,7 @@ namespace Avalonia.Controls
 {
     public partial class VirtualizingPanel
     {
-        internal override long ElementPanel(int member, System.Span<double> values, Visual? target)
+        internal override long ElementPanel(int member, FerroRoom<double> values, Visual? target)
         {
             if (this is not VirtualizingPanel asked) return 0;
             switch (member)
@@ -506,7 +507,7 @@ namespace Avalonia.Controls
 {
     public partial class Control
     {
-        internal override long ElementScroll(int member, System.Span<double> values, Visual? target)
+        internal override long ElementScroll(int member, FerroRoom<double> values, Visual? target)
         {
             if (this is not Avalonia.Controls.Primitives.ILogicalScrollable asked) return 0;
             switch (member)
@@ -693,7 +694,7 @@ namespace Avalonia.Controls
         private System.EventHandler<SelectionChangedEventArgs>? _selectedDatesChangedHandlers;
         public event System.EventHandler<SelectionChangedEventArgs>? SelectedDatesChanged { add { if (_selectedDatesChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 10); _selectedDatesChangedHandlers += value; } remove => _selectedDatesChangedHandlers -= value; }
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -739,7 +740,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<global::Avalonia.Controls.NavigationType>)UpdateActivePage) ? FerroHooks.Members : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -781,7 +782,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<AvaloniaPropertyChangedEventArgs>)IsVisibleChanged) || IsOfApplication((System.Action)Hide) || IsOfApplication((System.Action)Show) ? FerroHooks.Members : 0) | (IsOfApplication((System.Action<WindowResizedEventArgs>)OnResized) ? FerroHooks.Signals : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             long value = System.BitConverter.DoubleToInt64Bits(values[0]);
             switch (member)
@@ -820,7 +821,7 @@ namespace Avalonia.Controls.Presenters
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<global::Avalonia.Media.TextFormatting.TextLayout>)CreateTextLayout) || IsOfApplication((System.Action)InvalidateTextLayout) ? FerroHooks.Members : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -923,7 +924,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<System.EventArgs>)OnOpened) ? FerroHooks.Signals : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -1069,7 +1070,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action)Open) || IsOfApplication((System.Action)Close) || IsOfApplication((System.Action<RoutedEventArgs>)OnSubmenuOpened) ? FerroHooks.Members : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -1115,7 +1116,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action)UpdateActivePage) || IsOfApplication((System.Action)UpdateContentSafeAreaPadding) || IsOfApplication((System.Func<bool>)OnSystemBackButtonPressed) ? FerroHooks.Members : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -1147,7 +1148,7 @@ namespace Avalonia.Controls.Primitives
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<global::Avalonia.Point, double>)ValueFromPoint) || IsOfApplication((System.Func<double, double, double>)ValueFromDistance) ? FerroHooks.Members : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -1172,7 +1173,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<bool, bool>)OnCoerceIsExpanded) || IsOfApplication((System.Action<RoutedEventArgs>)OnCollapsed) || IsOfApplication((System.Action<CancelRoutedEventArgs>)OnCollapsing) || IsOfApplication((System.Action<RoutedEventArgs>)OnExpanded) || IsOfApplication((System.Action<CancelRoutedEventArgs>)OnExpanding) ? FerroHooks.Members : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -1208,7 +1209,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<bool, bool>)OnCoerceIsPaneOpen) || IsOfApplication((System.Action<RoutedEventArgs>)OnPaneClosed) || IsOfApplication((System.Action<CancelRoutedEventArgs>)OnPaneClosing) || IsOfApplication((System.Action<RoutedEventArgs>)OnPaneOpened) || IsOfApplication((System.Action<CancelRoutedEventArgs>)OnPaneOpening) ? FerroHooks.Members : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -1255,7 +1256,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<decimal, decimal>)OnCoerceIncrement) || IsOfApplication((System.Func<decimal, decimal>)OnCoerceMaximum) || IsOfApplication((System.Func<decimal, decimal>)OnCoerceMinimum) || IsOfApplication((System.Func<decimal?, decimal?>)OnCoerceValue) || IsOfApplication((System.Action<SpinEventArgs>)OnSpin) || IsOfApplication((System.Action<string?, string?>)OnFormatStringChanged) || IsOfApplication((System.Action<decimal, decimal>)OnIncrementChanged) || IsOfApplication((System.Action<bool, bool>)OnIsReadOnlyChanged) || IsOfApplication((System.Action<decimal, decimal>)OnMaximumChanged) || IsOfApplication((System.Action<decimal, decimal>)OnMinimumChanged) || IsOfApplication((System.Action<string?, string?>)OnTextChanged) || IsOfApplication((System.Action<decimal?, decimal?>)OnValueChanged) || IsOfApplication((System.Action<System.Globalization.NumberFormatInfo?, System.Globalization.NumberFormatInfo?>)OnNumberFormatChanged) || IsOfApplication((System.Action<Avalonia.Data.Converters.IValueConverter?, Avalonia.Data.Converters.IValueConverter?>)OnTextConverterChanged) ? FerroHooks.Members : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -1295,7 +1296,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<int>)ApplySelectedIndex) ? FerroHooks.Members : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -1316,7 +1317,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<global::Avalonia.Platform.IPlatformHandle, global::Avalonia.Platform.IPlatformHandle>)CreateNativeControlCore) || IsOfApplication((System.Action<global::Avalonia.Platform.IPlatformHandle>)DestroyNativeControlCore) ? FerroHooks.Members : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -1334,7 +1335,7 @@ namespace Avalonia.Controls
     {
         protected virtual global::Avalonia.Controls.Control? GetTemplateFocusTarget() { unsafe { double* __room = stackalloc double[9]; FerroNative.Check(FerroImports.MemberControlGetTemplateFocusTarget(FerroHandle, __room)); return *__room != 0 ? (global::Avalonia.Controls.Control)At(*(nint*)(__room + 1))! : null; } }
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -1401,7 +1402,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<global::Avalonia.Controls.Grid?>)GetParentGrid) || IsOfApplication((System.Func<global::Avalonia.StyledElement>)GetPropertiesValueSource) ? FerroHooks.Members : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -1423,7 +1424,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<SpinEventArgs>)OnSpin) || IsOfApplication((System.Action<global::Avalonia.Controls.ValidSpinDirections, global::Avalonia.Controls.ValidSpinDirections>)OnValidSpinDirectionChanged) ? FerroHooks.Members : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -1452,7 +1453,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<bool, bool>)OnAllowSpinChanged) ? FerroHooks.Members : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -1535,7 +1536,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<string?, string?>)CoerceText) ? FerroHooks.Members : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -1555,7 +1556,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<global::Avalonia.Controls.Control, global::Avalonia.Size>)ArrangeChild) ? FerroHooks.Members : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -1575,7 +1576,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<global::Avalonia.Input.NavigationDirection, global::Avalonia.Controls.Control?, global::Avalonia.Input.IInputElement?>)GetControlInDirection) ? FerroHooks.Members : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -1614,7 +1615,7 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<string?, global::Avalonia.Media.TextFormatting.TextLayout>)CreateTextLayout) || IsOfApplication((System.Action<global::Avalonia.Media.DrawingContext, global::Avalonia.Point>)RenderTextLayout) ? FerroHooks.Members : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -1636,7 +1637,7 @@ namespace Avalonia.Controls.Primitives
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<global::Avalonia.Controls.Control>)ShowAt) || IsOfApplication((System.Action)Hide) ? FerroHooks.Members : 0);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {

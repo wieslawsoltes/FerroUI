@@ -12,7 +12,7 @@ namespace Avalonia.Layout
         protected virtual global::Avalonia.Size MeasureCore(global::Avalonia.Size availableSize) { unsafe { double* __room = stackalloc double[9]; *(global::Avalonia.Size*)__room = availableSize; FerroNative.Check(FerroImports.MemberLayoutableMeasureCore(FerroHandle, __room)); return *(global::Avalonia.Size*)__room; } }
         protected virtual void ArrangeCore(global::Avalonia.Rect finalRect) { unsafe { double* __room = stackalloc double[9]; *(global::Avalonia.Rect*)__room = finalRect; FerroNative.Check(FerroImports.MemberLayoutableArrangeCore(FerroHandle, __room)); } }
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -47,7 +47,7 @@ namespace Avalonia.Input
         private delegate bool ProcessTabStopOverrideMember(global::Avalonia.Input.IInputElement? focusedElement, global::Avalonia.Input.IInputElement? candidateTabStopElement, bool isReverse, bool didCycleFocusAtRootVisual, ref global::Avalonia.Input.IInputElement? newTabStop);
         private delegate bool ProcessCandidateTabStopOverrideMember(global::Avalonia.Input.IInputElement? focusedElement, global::Avalonia.Input.IInputElement? candidateTabStopElement, global::Avalonia.Input.IInputElement? overridenCandidateTabStopElement, bool isReverse, ref global::Avalonia.Input.IInputElement? newTabStop);
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {
@@ -69,7 +69,7 @@ namespace Avalonia
     public partial class Visual
     {
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             switch (member)
             {

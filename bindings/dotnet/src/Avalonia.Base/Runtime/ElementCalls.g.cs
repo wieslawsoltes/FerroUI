@@ -9,6 +9,15 @@ using static FerroUI.Avalonia.Interop.FerroElementBridge;
 
 namespace Avalonia
 {
+    /// <summary>Memory of FerroUI for as long as a call: a span, for a member another class may override that is made as the program runs, which can have none.</summary>
+    internal readonly unsafe struct FerroRoom<T>(void* at, int length) where T : unmanaged
+    {
+        public ref T this[int index] => ref Span[index];
+        public static implicit operator Span<T>(FerroRoom<T> room) => room.Span;
+        public static implicit operator ReadOnlySpan<T>(FerroRoom<T> room) => room.Span;
+        private Span<T> Span => new(at, length);
+    }
+
     public unsafe partial class AvaloniaObject
     {
         /// <summary>Measures the element for the size it is offered.</summary>
@@ -45,7 +54,7 @@ namespace Avalonia
         internal virtual ulong ElementCreateContainer(int index) { return default; }
 
         /// <summary>What a container shows of item <c>index</c>, which it keeps from now on: the length of a text, -1 for another object and -2 for none. An item with the number 0 is the data context the container has. -3: the container has got it here.</summary>
-        internal virtual int ElementPrepareContainer(nint container, int index, ref FerroObjectForm item, Span<byte> text) { return default; }
+        internal virtual int ElementPrepareContainer(nint container, int index, ref FerroObjectForm item, FerroRoom<byte> text) { return default; }
 
         /// <summary>A container is prepared and in the panel.</summary>
         internal virtual void ElementContainerPrepared(nint container, int index) { }
@@ -75,13 +84,13 @@ namespace Avalonia
         internal virtual void ElementClosed() { }
 
         /// <summary>A member of a panel of an application that makes the containers it shows (<c>managed_panels</c>), with the number it takes and the element.</summary>
-        internal virtual long ElementPanel(int member, Span<double> values, Visual? target) { return default; }
+        internal virtual long ElementPanel(int member, FerroRoom<double> values, Visual? target) { return default; }
 
         /// <summary>A member of <c>ILogicalScrollable</c> (<c>managed_scroll</c>), with the four values it takes and returns.</summary>
-        internal virtual long ElementScroll(int member, Span<double> values, Visual? target) { return default; }
+        internal virtual long ElementScroll(int member, FerroRoom<double> values, Visual? target) { return default; }
 
         /// <summary>The text of item <c>index</c>, as UTF-8 into <c>capacity</c> bytes: how many bytes it has.</summary>
-        internal virtual int ElementItemText(int index, Span<byte> text) { return default; }
+        internal virtual int ElementItemText(int index, FerroRoom<byte> text) { return default; }
 
         /// <summary>The element item <c>index</c> is, 0 where it is none.</summary>
         internal virtual ulong ElementItemControl(int index) { return default; }
@@ -96,7 +105,7 @@ namespace Avalonia
         internal virtual void ElementMember(int member) { }
 
         /// <summary>Calls such a member that takes more than its number, which lies in the place of the four numbers: one that changes a value both sides have in the same form (<c>changes</c>), an event with some (<c>values</c>), or one with a number of what it takes (<c>parameters</c>).</summary>
-        internal virtual void ElementMemberWith(int member, Span<double> values) { }
+        internal virtual void ElementMemberWith(int member, FerroRoom<double> values) { }
 
         /// <summary>A flyout or a context menu opens (0), is open (1), closes (2) or is closed (3): whether .NET cancels it.</summary>
         internal virtual bool ElementPopupEvent(int what) { return default; }
@@ -131,7 +140,7 @@ namespace Avalonia
         internal bool ElementCoerce(int property, nint value) => AvaloniaProperty.OfNumber(property).Coerce(this, value);
 
         /// <summary>Something happened to a selection (<c>managed_selection</c>): the first and the last index of each range that joined it, and the same of those that left.</summary>
-        internal virtual void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags) { }
+        internal virtual void ElementSelectionChanged(int what, FerroRoom<int> joined, int joinedRanges, FerroRoom<int> left, int leftRanges, int flags) { }
 
         /// <summary>Asks a class that overrides a member what to do by an event (<c>by_event</c>) that came to an element.</summary>
         internal bool ElementByEvent(int what, nint of, ref FerroInputEvent told) => Input.InputElement.Route(this, ref told, (FerroByEvent)what, At(of) as Visual);
@@ -140,13 +149,13 @@ namespace Avalonia
         internal virtual int ElementSelectionCall(int what, int first, int last) { return default; }
 
         /// <summary>The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index.</summary>
-        internal virtual void ElementTreeSelectionChanged(ReadOnlySpan<nint> owners, ReadOnlySpan<int> places, int added, int removed) { }
+        internal virtual void ElementTreeSelectionChanged(FerroRoom<nint> owners, FerroRoom<int> places, int added, int removed) { }
 
         /// <summary>A pseudo class of an element whose classes are watched.</summary>
-        internal virtual void ElementClassChanged(ReadOnlySpan<byte> name, bool has) { }
+        internal virtual void ElementClassChanged(FerroRoom<byte> name, bool has) { }
 
         /// <summary>What a box that completes the text asks or tells (<c>managed_search</c>), with the text it searches for, that of an item (-1 bytes for none) and numbers; a text it asks for is written as <c>item_text</c> does.</summary>
-        internal virtual int ElementSearch(int what, ReadOnlySpan<byte> search, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply) { return default; }
+        internal virtual int ElementSearch(int what, FerroRoom<byte> search, FerroRoom<byte> text, FerroRoom<int> numbers, FerroRoom<byte> reply) { return default; }
 
         /// <summary>FerroUI changed the pages of a pager, of which there are <c>what</c> now, or the screens (6).</summary>
         internal virtual void ElementMade(int what) { }
@@ -316,7 +325,7 @@ namespace Avalonia
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static int OnPrepareContainer(void* data, void* container, int index, FerroObjectForm* item, byte* text, int capacity)
         {
-            try { return Of(data)?.ElementPrepareContainer((nint)container, index, ref *item, new Span<byte>(text, Math.Max(capacity, 0))) ?? 0; }
+            try { return Of(data)?.ElementPrepareContainer((nint)container, index, ref *item, new FerroRoom<byte>(text, Math.Max(capacity, 0))) ?? 0; }
             catch (Exception e) { Failed(e); return 0; }
         }
 
@@ -386,21 +395,21 @@ namespace Avalonia
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static long OnPanel(void* data, int member, double* values, ulong target)
         {
-            try { return Of(data)?.ElementPanel(member, new Span<double>(values, 4), ElementOf(target) as Visual) ?? 0; }
+            try { return Of(data)?.ElementPanel(member, new FerroRoom<double>(values, 4), ElementOf(target) as Visual) ?? 0; }
             catch (Exception e) { Failed(e); return 0; }
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static long OnScroll(void* data, int member, double* values, ulong target)
         {
-            try { return Of(data)?.ElementScroll(member, new Span<double>(values, 4), ElementOf(target) as Visual) ?? 0; }
+            try { return Of(data)?.ElementScroll(member, new FerroRoom<double>(values, 4), ElementOf(target) as Visual) ?? 0; }
             catch (Exception e) { Failed(e); return 0; }
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static int OnItemText(void* data, int index, byte* text, int capacity)
         {
-            try { return Of(data)?.ElementItemText(index, new Span<byte>(text, Math.Max(capacity, 0))) ?? 0; }
+            try { return Of(data)?.ElementItemText(index, new FerroRoom<byte>(text, Math.Max(capacity, 0))) ?? 0; }
             catch (Exception e) { Failed(e); return 0; }
         }
 
@@ -441,7 +450,7 @@ namespace Avalonia
         {
             try
             {
-                Of(data)?.ElementMemberWith(member, new Span<double>(values, 4));
+                Of(data)?.ElementMemberWith(member, new FerroRoom<double>(values, 4));
                 return 0;
             }
             catch (Exception e) { Failed(e); return -1; }
@@ -485,7 +494,7 @@ namespace Avalonia
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void OnSelectionChanged(void* data, int what, int* joined, int joinedRanges, int* left, int leftRanges, int flags)
         {
-            try { Of(data)?.ElementSelectionChanged(what, new ReadOnlySpan<int>(joined, Math.Max(joinedRanges * 2, 0)), joinedRanges, new ReadOnlySpan<int>(left, Math.Max(leftRanges * 2, 0)), leftRanges, flags); }
+            try { Of(data)?.ElementSelectionChanged(what, new FerroRoom<int>(joined, Math.Max(joinedRanges * 2, 0)), joinedRanges, new FerroRoom<int>(left, Math.Max(leftRanges * 2, 0)), leftRanges, flags); }
             catch (Exception e) { Failed(e); }
         }
 
@@ -506,21 +515,21 @@ namespace Avalonia
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void OnTreeSelectionChanged(void* data, void* owners, int controls, int* places, int added, int removed)
         {
-            try { Of(data)?.ElementTreeSelectionChanged(new ReadOnlySpan<nint>(owners, Math.Max(controls, 0)), new ReadOnlySpan<int>(places, Math.Max((added + removed) * 2, 0)), added, removed); }
+            try { Of(data)?.ElementTreeSelectionChanged(new FerroRoom<nint>(owners, Math.Max(controls, 0)), new FerroRoom<int>(places, Math.Max((added + removed) * 2, 0)), added, removed); }
             catch (Exception e) { Failed(e); }
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void OnClassChanged(void* data, byte* name, int length, byte has)
         {
-            try { Of(data)?.ElementClassChanged(new ReadOnlySpan<byte>(name, Math.Max(length, 0)), has != 0); }
+            try { Of(data)?.ElementClassChanged(new FerroRoom<byte>(name, Math.Max(length, 0)), has != 0); }
             catch (Exception e) { Failed(e); }
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static int OnSearch(void* data, int what, byte* search, int searchLength, byte* text, int length, int* numbers, int count, byte* reply, int capacity)
         {
-            try { return Of(data)?.ElementSearch(what, new ReadOnlySpan<byte>(search, Math.Max(searchLength, 0)), new ReadOnlySpan<byte>(text, Math.Max(length, 0)), new ReadOnlySpan<int>(numbers, Math.Max(count, 0)), new Span<byte>(reply, Math.Max(capacity, 0))) ?? 0; }
+            try { return Of(data)?.ElementSearch(what, new FerroRoom<byte>(search, Math.Max(searchLength, 0)), new FerroRoom<byte>(text, Math.Max(length, 0)), new FerroRoom<int>(numbers, Math.Max(count, 0)), new FerroRoom<byte>(reply, Math.Max(capacity, 0))) ?? 0; }
             catch (Exception e) { Failed(e); return 0; }
         }
 

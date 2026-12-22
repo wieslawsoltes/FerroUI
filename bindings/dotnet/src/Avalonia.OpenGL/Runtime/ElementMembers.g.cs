@@ -16,7 +16,7 @@ namespace Avalonia.OpenGL.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | FerroHooks.Members;
 
-        internal override void ElementMemberWith(int member, System.Span<double> values)
+        internal override void ElementMemberWith(int member, FerroRoom<double> values)
         {
             long value = System.BitConverter.DoubleToInt64Bits(values[0]);
             switch (member)
