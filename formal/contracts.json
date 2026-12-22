@@ -23437,13 +23437,13 @@
       "id": "src.ferro_ui_base.platform_internal_assembly_descriptor_asset_map_type_contract",
       "file": "src/FerroUI.Base/platform/internal/assembly_descriptor.rs",
       "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart02.platform_internal_assembly_descriptor_asset_map_type_contract",
-      "pattern": "pub\\(crate\\)\\ struct\\ AssetMap\\ \\{"
+      "pattern": "pub struct AssetMap \\{"
     },
     {
       "id": "src.ferro_ui_base.platform_internal_assembly_descriptor_resolver_type_contract",
       "file": "src/FerroUI.Base/platform/internal/assembly_descriptor_resolver.rs",
       "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart02.platform_internal_assembly_descriptor_resolver_type_contract",
-      "pattern": "pub\\(crate\\)\\ trait\\ IAssemblyDescriptorResolver\\ \\{"
+      "pattern": "pub trait IAssemblyDescriptorResolver \\{"
     },
     {
       "id": "src.ferro_ui_base.platform_internal_asset_descriptor_buffer_capacity_and_subslice_safe",
@@ -61098,8 +61098,20 @@
     {
       "id": "avalonia.dispatcher.a_turn_is_given_again",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/ThreadingRuntime.cs",
-      "pattern": "if \\(job\\.Priority\\.Value > least && dispatcher\\.CheckAccess\\(\\)\\) Place\\(least\\);\\s*_jobs\\.Dequeue\\(\\);",
+      "pattern": "if \\(job\\.Priority\\.Value > least && dispatcher\\.CheckAccess\\(\\)\\) Place\\(least\\);\\s*_jobs\\[job\\.Priority - DispatcherPriority\\.Inactive\\]!\\.Dequeue\\(\\);",
       "law": "FerroLean.Bindings.Avalonia.TurnsWait.without_another_turn_one_is_forgotten"
+    },
+    {
+      "id": "avalonia.dispatcher.an_entry_for_nobody_is_passed",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/ThreadingRuntime.cs",
+      "pattern": "if \\(job\\.IsQueued && job\\.Priority - DispatcherPriority\\.Inactive == i\\) return job;",
+      "law": "FerroLean.Bindings.Avalonia.JobsByPriority.the_first_of_the_highest"
+    },
+    {
+      "id": "avalonia.dispatcher.a_row_is_in_order",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/ThreadingRuntime.cs",
+      "pattern": "if \\(job\\.Number != _last\\) jobs = new\\(jobs\\.OrderBy\\(static one => one\\.Number\\)\\);",
+      "law": "FerroLean.Bindings.Avalonia.JobsByPriority.put_in_order"
     },
     {
       "id": "avalonia.dispatcher.turns_wait_and_come_back",
