@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the library of FerroUI.Avalonia with a recording of what an application runs: what never ran is made small, the rest stays fast.
+"""Builds the library of FerroUI.DotNet with a recording of what an application runs: what never ran is made small, the rest stays fast.
 
 A library with all controls holds far more code than one application uses. rustc can not know which, so it makes all of it for speed: copies of
 small functions in their callers, unrolled loops. With a recording (`-C profile-use`) it copies only where it ran. Functions that never ran are

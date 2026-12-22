@@ -112,6 +112,8 @@ pub mod members_layout;
 pub mod members_lifetime;
 pub mod members_menus;
 #[cfg(feature = "opengl")]
+pub mod members_egl;
+#[cfg(feature = "opengl")]
 pub mod members_opengl;
 #[cfg(feature = "designer-support")]
 pub mod members_designer;
