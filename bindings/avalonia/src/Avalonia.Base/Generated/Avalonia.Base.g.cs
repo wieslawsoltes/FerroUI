@@ -1307,6 +1307,9 @@ namespace Avalonia.Data.Core.ExpressionNodes.Reflection
 
 namespace Avalonia.Data.Core.Parsers
 {
+    internal partial class BindingExpressionVisitor<TIn> : global::System.Linq.Expressions.ExpressionVisitor
+    {
+    }
 }
 
 namespace Avalonia.Data.Core.Plugins
@@ -4755,7 +4758,7 @@ namespace Avalonia.Media
         private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, GradientStopsProperty, new global::Avalonia.Media.GradientStops()); Adopt(GradientStopsProperty, parts, isLocal: true); }
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.GradientStops> GradientStopsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.GradientBrush, global::Avalonia.Media.GradientStops>("GradientStops");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.GradientSpreadMethod> SpreadMethodProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.GradientBrush, global::Avalonia.Media.GradientSpreadMethod>("SpreadMethod");
-        internal GradientBrush() : base() { if (!global::Avalonia.FerroObjects.IsTaking) GradientStops = new(); this.GradientStops = new global::Avalonia.Media.GradientStops(); }
+        internal GradientBrush() : base() { if (!global::Avalonia.FerroObjects.IsTaking) GradientStops = new(); }
         [global::Avalonia.Metadata.ContentAttribute()]
         public global::Avalonia.Media.GradientStops GradientStops { get => GetValue(GradientStopsProperty); set => SetValue(GradientStopsProperty, value); }
         public global::Avalonia.Media.GradientSpreadMethod SpreadMethod { get => GetValue(SpreadMethodProperty); set => SetValue(SpreadMethodProperty, value); }
@@ -5144,7 +5147,7 @@ namespace Avalonia.Media
         public double TintOpacity { get; }
         public bool Equals(global::Avalonia.Media.ImmutableExperimentalAcrylicMaterial other) => global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.AcrylicBackgroundSource>.Default.Equals(BackgroundSource, other.BackgroundSource) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.Color>.Default.Equals(TintColor, other.TintColor) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.Color>.Default.Equals(MaterialColor, other.MaterialColor) && global::System.Collections.Generic.EqualityComparer<double>.Default.Equals(TintOpacity, other.TintOpacity) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.Color>.Default.Equals(FallbackColor, other.FallbackColor);
         public override bool Equals(object? obj) => obj is global::Avalonia.Media.ImmutableExperimentalAcrylicMaterial known && Equals(known);
-        public global::Avalonia.Media.Color GetEffectiveTintColor() { return default!; }
+        public global::Avalonia.Media.Color GetEffectiveTintColor() => TintColor;
         public override int GetHashCode() => global::System.HashCode.Combine(BackgroundSource, TintColor, MaterialColor, TintOpacity, FallbackColor);
         public static bool operator ==(global::Avalonia.Media.ImmutableExperimentalAcrylicMaterial left, global::Avalonia.Media.ImmutableExperimentalAcrylicMaterial right) => left.Equals(right);
         public static bool operator !=(global::Avalonia.Media.ImmutableExperimentalAcrylicMaterial left, global::Avalonia.Media.ImmutableExperimentalAcrylicMaterial right) => !left.Equals(right);
@@ -5314,8 +5317,8 @@ namespace Avalonia.Media
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.PolyLineSegment;
         private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, PointsProperty, new global::Avalonia.Points()); Adopt(PointsProperty, parts, isLocal: true); }
         public static readonly global::Avalonia.StyledProperty<global::System.Collections.Generic.IList<global::Avalonia.Point>> PointsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.PolyLineSegment, global::System.Collections.Generic.IList<global::Avalonia.Point>>("Points");
-        public PolyLineSegment() : base() { if (!global::Avalonia.FerroObjects.IsTaking) Points = new global::Avalonia.Points(); this.Points = new global::Avalonia.Points(); }
-        public PolyLineSegment(global::System.Collections.Generic.IEnumerable<global::Avalonia.Point> points) : base() { if (!global::Avalonia.FerroObjects.IsTaking) Points = new global::Avalonia.Points(); this.Points = new global::Avalonia.Points(points); }
+        public PolyLineSegment() : base() { if (!global::Avalonia.FerroObjects.IsTaking) Points = new global::Avalonia.Points(); }
+        public PolyLineSegment(global::System.Collections.Generic.IEnumerable<global::Avalonia.Point> points) : base() { this.Points = new global::Avalonia.Points(points); }
         public global::System.Collections.Generic.IList<global::Avalonia.Point> Points { get => GetValue(PointsProperty); set => SetValue(PointsProperty, value); }
         public override string ToString() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_avalonia_path_segment_to_string(__object0, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
     }
@@ -6225,6 +6228,12 @@ namespace Avalonia.Media.Immutable
         public global::Avalonia.Media.Color Color { get; }
         public double Offset { get; }
     }
+    internal partial class ImmutableImageBrush : global::Avalonia.Media.Immutable.ImmutableTileBrush, global::Avalonia.Media.IImageBrush
+    {
+        public ImmutableImageBrush(global::Avalonia.Media.IImageBrush source) : base(source) { this.Source = source.Source; }
+        protected internal ImmutableImageBrush() : base((global::Avalonia.Media.ITileBrush)default!) { }
+        public global::Avalonia.Media.IImageBrushSource? Source { get; }
+    }
     public partial class ImmutableLinearGradientBrush : global::Avalonia.Media.Immutable.ImmutableGradientBrush, global::Avalonia.Media.ILinearGradientBrush
     {
         public ImmutableLinearGradientBrush(global::Avalonia.Media.LinearGradientBrush source) : base(source) { this.StartPoint = source.StartPoint; this.EndPoint = source.EndPoint; }
@@ -6276,7 +6285,7 @@ namespace Avalonia.Media.Immutable
         public bool Equals(global::Avalonia.Media.Immutable.ImmutableSolidColorBrush? other) => other is not null && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.Color>.Default.Equals(Color, other.Color) && global::System.Collections.Generic.EqualityComparer<double>.Default.Equals(Opacity, other.Opacity) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.ITransform>.Default.Equals(Transform, other.Transform) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.RelativePoint>.Default.Equals(TransformOrigin, other.TransformOrigin) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Media.ITransform>.Default.Equals(RelativeTransform, other.RelativeTransform);
         public override bool Equals(object? obj) => obj is global::Avalonia.Media.Immutable.ImmutableSolidColorBrush known && Equals(known);
         public override int GetHashCode() => global::System.HashCode.Combine(Color, Opacity, Transform, TransformOrigin, RelativeTransform);
-        public override string ToString() { return base.ToString(); }
+        public override string ToString() => Color.ToString();
         public static bool operator ==(global::Avalonia.Media.Immutable.ImmutableSolidColorBrush left, global::Avalonia.Media.Immutable.ImmutableSolidColorBrush right) => object.Equals(left, right);
         public static bool operator !=(global::Avalonia.Media.Immutable.ImmutableSolidColorBrush left, global::Avalonia.Media.Immutable.ImmutableSolidColorBrush right) => !object.Equals(left, right);
     }
@@ -7993,7 +8002,6 @@ namespace Avalonia.Platform.Storage
 {
     public sealed partial class FilePickerFileType
     {
-        public FilePickerFileType(string? name) { }
         public global::System.Collections.Generic.IReadOnlyList<string>? AppleUniformTypeIdentifiers { get; set; }
         public global::System.Collections.Generic.IReadOnlyList<string>? MimeTypes { get; set; }
         public global::System.Collections.Generic.IReadOnlyList<string>? Patterns { get; set; }

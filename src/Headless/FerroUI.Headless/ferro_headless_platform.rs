@@ -174,6 +174,8 @@ impl FerroHeadlessPlatform {
         options: &SharedHeadlessOptions,
         graphics: Option<Arc<dyn IPlatformGraphics>>,
     ) {
+        #[cfg(feature = "language-binding")]
+        crate::headless_window_extensions::register_conversion();
         let (fps, should_render_on_ui_thread, use_shared_mouse_device) = {
             let options = options.read();
             (options.fps, options.should_render_on_ui_thread, options.use_shared_mouse_device)
