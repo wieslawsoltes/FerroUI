@@ -2225,6 +2225,7 @@
     "bindings/avalonia/native/src/managed_pages.rs": [],
     "bindings/avalonia/native/src/managed_paths.rs": [],
     "bindings/avalonia/native/src/managed_elements.rs": [],
+    "bindings/avalonia/native/src/managed_collected.rs": [],
     "bindings/avalonia/native/src/managed_mixins.rs": [],
     "bindings/avalonia/native/src/managed_markup.rs": [],
     "bindings/avalonia/native/src/managed_automation.rs": [],

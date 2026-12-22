@@ -64,10 +64,11 @@ ferroui_base::ferro_thread_local! {
     static HAS_ROOTS: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Where .NET reads how many elements wait for its collector.
+/// Where .NET reads how many elements wait for its collector, and behind it how many may until it asks for a collection: it writes the largest
+/// number there once it did.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_left() -> *const i32 {
-    crate::records::LEFT.as_ptr()
+pub extern "C" fn ferro_avalonia_left() -> *mut i32 {
+    crate::records::WAITING.as_ptr().cast::<i32>().cast_mut()
 }
 
 fn is_root(object: &FerroObject) -> bool {

@@ -192,6 +192,8 @@ ferroui_base::ferro_thread_local! {
     /// The windows the Reveal lights are attached to while brushes are
     /// connected.
     static TOP_LEVELS: RefCell<Vec<WeakRef<TopLevel>>> = const { RefCell::new(Vec::new()) };
+    /// Those that were activated and not deactivated since.
+    static ACTIVE: RefCell<Vec<WeakRef<crate::WindowBase>>> = const { RefCell::new(Vec::new()) };
     /// The lights attached to the root of each window, removed when the
     /// last brush disconnects (`TrackRevealLightsToRemove`).
     static ATTACHED_LIGHTS: RefCell<Vec<(WeakRef<Visual>, Vec<Ref<XamlLight>>)>> = const { RefCell::new(Vec::new()) };
@@ -222,7 +224,12 @@ fn factory(compositor: &Rc<Compositor>, is_border: bool, is_inverted: bool, has_
 pub(crate) fn on_top_level_created(top_level: &TopLevel) {
     TOP_LEVELS.with(|top_levels| {
         let mut top_levels = top_levels.borrow_mut();
-        top_levels.retain(|existing| existing.upgrade().is_some());
+        // Those that are gone leave when the list is full, not with each new one: a look for all of them costs one step for each window.
+        if top_levels.len() == top_levels.capacity() {
+            top_levels.retain(|existing| existing.upgrade().is_some());
+            let left = top_levels.len();
+            top_levels.reserve(left + 1);
+        }
         top_levels.push(top_level.to_ref().downgrade());
     });
     if CONNECTED_BRUSHES.with(Cell::get) > 0 {
@@ -239,15 +246,27 @@ pub(crate) fn on_top_level_created(top_level: &TopLevel) {
 /// application to another does not count as none being active.
 fn track_window_activation(top_level: &TopLevel) {
     let Some(window) = top_level.to_ref().cast::<crate::WindowBase>() else { return };
-    window.activated(|| ferroui_base::media::MaterialPolicy::set_window_active(true)).detach();
-    window.deactivated(|| {
+    let known = window.downgrade();
+    let is_other = |known: &WeakRef<crate::WindowBase>| {
+        let known = known.clone();
+        move |other: &WeakRef<crate::WindowBase>| !other.ptr_eq(&known) && other.upgrade().is_some()
+    };
+    window.activated({
+        let known = known.clone();
+        move || {
+            ACTIVE.with(|active| {
+                let mut active = active.borrow_mut();
+                active.retain(is_other(&known));
+                active.push(known.clone());
+            });
+            ferroui_base::media::MaterialPolicy::set_window_active(true);
+        }
+    }).detach();
+    window.deactivated(move || {
+        ACTIVE.with(|active| active.borrow_mut().retain(is_other(&known)));
         let _ = ferroui_base::threading::Dispatcher::ui_thread().invoke_async_local_with_priority(
             || {
-                let any_active = TOP_LEVELS.with(|top_levels| {
-                    top_levels.borrow().iter().filter_map(WeakRef::upgrade).any(|top_level| {
-                        top_level.cast::<crate::WindowBase>().is_some_and(|window| window.is_active())
-                    })
-                });
+                let any_active = ACTIVE.with(|active| active.borrow().iter().filter_map(WeakRef::upgrade).any(|window| window.is_active()));
                 ferroui_base::media::MaterialPolicy::set_window_active(any_active);
             },
             ferroui_base::threading::DispatcherPriority::BACKGROUND,

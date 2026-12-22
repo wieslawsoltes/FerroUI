@@ -35,7 +35,7 @@ namespace Avalonia
             if (_record == 0)
             {
                 _weak = FerroWeak.For(this);
-                FerroElements.Add(WeakHandle, handle, 0);
+                FerroElements.Add(WeakHandle, handle);
                 _address = (nint)FerroImports.ObjectAddress(handle);
             }
             OnNativeObjectCreated(handle);

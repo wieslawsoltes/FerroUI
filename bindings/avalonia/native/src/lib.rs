@@ -39,6 +39,7 @@ mod managed_designer;
 #[cfg(feature = "dialogs")]
 mod managed_dialogs;
 mod managed_drawn;
+mod managed_collected;
 mod managed_elements;
 mod managed_fonts;
 mod managed_gestures;
@@ -213,6 +214,7 @@ mod tests {
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         records::tests::a_record_goes_with_the_last_handle();
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
+        managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();
         managed_content::tests::a_child_takes_one_call();
         managed_content::tests::texts_come_as_forms();
         managed_convert::tests::a_conversion_is_one_call();
