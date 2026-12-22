@@ -12,6 +12,11 @@ namespace Avalonia.Controls.Documents
 {
     public partial class InlineCollection
     {
+        public InlineCollection()
+        {
+            ResetBehavior = ResetBehavior.Remove;
+        }
+
         public string? Text
         {
             get
@@ -29,6 +34,18 @@ namespace Avalonia.Controls.Documents
 
                 return StringBuilderCache.GetStringAndRelease(builder);
             }
+        }
+
+        public override void Add(Inline inline)
+        {
+            if (InlineHost is TextBlock textBlock && !string.IsNullOrEmpty(textBlock.Text))
+            {
+                var text = textBlock.Text;
+                textBlock.SetCurrentValue(TextBlock.TextProperty, null !);
+                base.Add(new Run(text));
+            }
+
+            base.Add(inline);
         }
 
         public void Add(string text)

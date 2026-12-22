@@ -1,14 +1,14 @@
-import FerroLean.Bindings.Avalonia.StyleFrames
+import FerroLean.Src.FerroUIBase.StyleFrames
 
 /-!
-  # FerroLean.Bindings.Avalonia.StyleSharing
+  # FerroLean.Src.FerroUIBase.StyleSharing
 
   What a frame that all elements of a style share may not know, as histories in which it goes wrong, and what becomes
   of a value that the control itself set over a style (`SetCurrentValue`).
 -/
 
-namespace FerroLean.Bindings.Avalonia.StyleSharing
-open FerroLean.Bindings.Avalonia.StyleFrames
+namespace FerroLean.Src.FerroUIBase.StyleSharing
+open FerroLean.Src.FerroUIBase.StyleFrames
 
 /-- Two elements with the same frames, where the bit is kept in the frame: turning it at one turns it at the other. -/
 def turnShared (at_ : Nat) (on : Bool) (elements : List Frames) : List Frames := elements.map (turn at_ on)
@@ -98,4 +98,4 @@ theorem told_no_more_than_its_setters (heard : Nat → Bool) (before after : Fra
   · simpa [told] using List.length_filter_le _ (f.values.map (·.1))
   · simp [told]
 
-end FerroLean.Bindings.Avalonia.StyleSharing
+end FerroLean.Src.FerroUIBase.StyleSharing

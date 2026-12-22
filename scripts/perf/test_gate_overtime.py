@@ -149,6 +149,25 @@ class OverTimeGateTests(unittest.TestCase):
             self.assertIn("patchwork/17", svg)
             self.assertIn("<polyline ", svg)
 
+    def test_vulkan_surface_description_and_device_wait_parsing(self) -> None:
+        self.assertIn("VK_EXT_headless_surface", gate.surface_description("vulkan"))
+        self.assertIn("Metal surface", gate.surface_description("metal"))
+        self.assertIn("raster framebuffer", gate.surface_description("raster"))
+
+        payload = {
+            "bench": "gauntlet/16",
+            "frames": 240,
+            "warmup": 60,
+            "ui_ms_per_frame": 3.0,
+            "render_ms_per_frame": 4.2,
+            "wall_ms_per_frame": 5.0,
+            "device_wait_ms_per_frame": 1.15,
+            "rendered": 240,
+        }
+        metrics = dict((m.key, v) for m, v in gate.parse_gate("GATE " + json.dumps(payload)))
+        self.assertAlmostEqual(metrics["gauntlet/16 device_wait_ms_per_frame"], 1.15)
+        self.assertAlmostEqual(metrics["gauntlet/16 render_ms_per_frame"], 4.2)
+
 
 if __name__ == "__main__":
     unittest.main()

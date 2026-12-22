@@ -7,7 +7,7 @@ use ferroui_base::media::{BackgroundSizing, BoxShadows, DrawingContext, IBrush};
 use ferroui_base::property_store::HotValue;
 use ferroui_base::utilities::{AbsentCell, MathUtilities, OptionCell};
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, ferro_property, instantiate_with, CornerRadius, FerroObjectImpl, FerroObjectImplExt,
+    ferro_class, ferro_impl_classes, ferro_property, CornerRadius, FerroObjectImpl, FerroObjectImplExt,
     FerroProperty, FerroPropertyChangedEventArgs, Ref, Size, StyledElementImpl, StyledProperty,
     StyledPropertyOptions, Thickness, Visual, VisualImpl,
 };
@@ -207,20 +207,17 @@ impl Border {
         Layoutable::affects_measure::<Border>(&[Self::border_thickness_property().as_property()]);
     }
 
-    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self {
-            base: Decorator::construct(),
-            layout_thickness: AbsentCell::new(),
-            scale: Cell::new(0.0),
-            border_render_helper: LazyBorderRenderHelper::default(),
-            border_visual: OptionCell::new(),
-            kept: HotValue::default(),
-        }
-    }
+    ferroui_base::ferro_construct!(Border {
+        base: Decorator::construct(),
+        layout_thickness: AbsentCell::new(),
+        scale: Cell::new(0.0),
+        border_render_helper: LazyBorderRenderHelper::default(),
+        border_visual: OptionCell::new(),
+        kept: HotValue::default(),
+    });
 
     pub fn new() -> Ref<Self> {
-        instantiate_with(Self::construct)
+        ferroui_base::ferro_new!(Border)
     }
 
     #[inline]

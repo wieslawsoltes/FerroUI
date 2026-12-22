@@ -36,7 +36,7 @@ pub(crate) use compact_store::bloom_bit;
 pub(crate) use compact_store::word_meta;
 pub use value_store::StoreLayout;
 #[cfg(feature = "language-binding")]
-pub use value_store::inherited_versions;
+pub use value_store::inherited_version;
 #[cfg(feature = "language-binding")]
 pub(crate) use value_store::inherited_value_changes;
 pub(crate) use value_frame::{frame_ptr_eq, SharedEntries, ValueFrame, ValueFrameBase};

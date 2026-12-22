@@ -1,6 +1,6 @@
 {
-  "lines": 108924,
-  "unexplained": 108924,
+  "lines": 109854,
+  "unexplained": 109854,
   "kept": {
     "Avalonia.Base/Collections/AvaloniaList*.cs": "A generic list applications make, derive from and override the members of; it holds objects of .NET and raises the collection events of .NET.",
     "Avalonia.Base/Collections/IAvaloniaListItemValidator.cs": "An internal interface with a type parameter of .NET, by which the owner of an AvaloniaList refuses an item.",
@@ -31,5 +31,10 @@
     "Avalonia.Base/Utilities/BooleanBoxes.cs": "The two boxed truth values a binding gives to objects of .NET, so that it makes none.",
     "Avalonia.Base/Utilities/NonPumpingLockHelper.cs": "Has a lock of .NET wait through the synchronization context without running messages of the platform."
   },
-  "more": []
+  "more": [
+    {
+      "lines": 930,
+      "because": "Members of handwritten files that are the original's own, taken from it instead (part of the work that began before the limit)."
+    }
+  ]
 }

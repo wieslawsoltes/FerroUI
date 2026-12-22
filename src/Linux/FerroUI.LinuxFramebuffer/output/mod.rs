@@ -10,6 +10,9 @@ mod fb_device;
 mod fbdev_output;
 mod i_gl_output_backend;
 mod i_output_backend;
+pub mod output_backend_selection;
+#[cfg(feature = "vulkan")]
+pub mod vulkan_drm_output;
 
 pub use drm::{DrmModeConnection, DrmModeSubPixel};
 pub use drm_bindings::{DrmCard, DrmConnector, DrmModeInfo, DrmResources};
@@ -22,3 +25,10 @@ pub use fb_device::{FbMapping, FileFbDevice, IFbDevice};
 pub use fbdev_output::FbdevOutput;
 pub use i_gl_output_backend::IGlOutputBackend;
 pub use i_output_backend::IOutputBackend;
+pub use output_backend_selection::{
+    DrmOutputBackendPreference, OutputBackendKind, VulkanDrmPresentationMode,
+};
+#[cfg(feature = "vulkan")]
+pub use vulkan_drm_output::VulkanDrmOutputOptions;
+#[cfg(all(target_os = "linux", feature = "vulkan"))]
+pub use vulkan_drm_output::VulkanDrmOutput;

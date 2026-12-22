@@ -783,6 +783,7 @@ pub extern "C" fn ferro_avalonia_request_animation_frame(
         return FERRO_TYPE_MISMATCH;
     };
     top.request_animation_frame(move |ts| {
+        crate::managed_released::if_waiting();
         unsafe { cb(token, ts.ticks()) };
     });
     FERRO_OK
@@ -961,6 +962,8 @@ pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle, owner: FerroHa
         #[cfg(feature = "headless")]
         if owner.is_none() && ferroui_headless::is_headless_window(&win) {
             Dispatcher::ui_thread().run_jobs(None);
+            // The jobs gave the compositor what is to draw; without a frame a hit test would wait for the next tick of the clock.
+            ferroui_headless::FerroHeadlessPlatform::force_render_timer_tick(1);
         }
     })
 }

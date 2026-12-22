@@ -1,21 +1,13 @@
 #nullable enable
 // The dispatcher of .NET on that of FerroUI. The objects, the queue, the waits and the awaits are those of the original (links.props,
-// originals.json); the order, the loops and the clock are FerroUI's: each job has a place among FerroUI's own, by its priority.
+// originals.json); the order, the loops and the clock are FerroUI's: each job has a turn among FerroUI's own, by its priority.
 
 namespace Avalonia.Threading
 {
-    public partial class DispatcherOperation
-    {
-        /// <summary>The place it has among the jobs of its priority in FerroUI; 0 for none yet.</summary>
-        internal ulong Place;
-    }
-
-    /// <summary>The jobs of a dispatcher, which have their places in FerroUI on its thread. A place stays when its job is taken back: its turn
-    /// is nobody's then. Every member is called with the lock of the dispatcher.</summary>
+    /// <summary>The jobs of a dispatcher, for each of which FerroUI has a turn of its priority. A turn is that of the first job of the priority, and one stays
+    /// when its job is taken back or gets another priority: it is nobody's when no job is left. Every member is called with the lock of the dispatcher.</summary>
     internal sealed class FerroJobQueue : DispatcherPriorityQueue
     {
-        private readonly (ulong Given, ulong Turns, PriorityChain? Jobs)[] _places = new (ulong, ulong, PriorityChain?)[DispatcherPriority.MaxValue - FerroJobs.Lowest + 1];
-
         /// <summary>The turns of FerroUI, on its thread.</summary>
         public FerroTurns? Turns { get; set; }
 
@@ -25,7 +17,6 @@ namespace Avalonia.Threading
             Place(job);
         }
 
-        /// <summary>A job keeps its place among the others by the time it came.</summary>
         public new void ChangeItemPriority(DispatcherOperation job, DispatcherPriority priority)
         {
             base.ChangeItemPriority(job, priority);
@@ -35,36 +26,13 @@ namespace Avalonia.Threading
         /// <summary>The turns of FerroUI are in no chain.</summary>
         public new void RemoveItem(DispatcherOperation job) { if (job.Chain != null) base.RemoveItem(job); }
 
-        /// <summary>What runs next: the turns of FerroUI while it has jobs, its own and those with a place there.</summary>
+        /// <summary>What runs next: the turns of FerroUI while it has jobs, its own and those with a turn there.</summary>
         public new DispatcherOperation? Peek() => Turns?.Next() ?? base.Peek();
 
-        private void Place(DispatcherOperation job)
-        {
-            job.Place = 0;
-            int priority = job.Priority.Value;
-            if (Turns is null || priority < FerroJobs.Lowest || !FerroJobs.Place(priority)) return;
-            ref var places = ref _places[priority - FerroJobs.Lowest];
-            places.Jobs = job.Chain;
-            ulong last = ++places.Given;
-            // Those behind it move on by one.
-            for (; job.PriorityNext is { } next; job = next) job.Place = next.Place;
-            job.Place = last;
-        }
+        /// <summary>The first job of a priority. Null: those there were have been taken back.</summary>
+        public DispatcherOperation? First(int priority) => _priorityChains.TryGetValue(priority, out var chain) ? chain.Head : null;
 
-        /// <summary>Gives the jobs from before FerroUI ran any their places, the last one first.</summary>
-        public void PlaceAll()
-        {
-            var jobs = PeekAll();
-            for (int i = jobs.Count - 1; i >= 0; i--) if (jobs[i].Place == 0) Place(jobs[i]);
-        }
-
-        /// <summary>The job whose turn has come: the first of its priority. Null: it was taken back.</summary>
-        public DispatcherOperation? Take(int priority)
-        {
-            ref var places = ref _places[priority - FerroJobs.Lowest];
-            ulong turn = ++places.Turns;
-            return places.Jobs is { Head: { } job } jobs && jobs.Priority.Value == priority && job.Place <= turn ? job : null;
-        }
+        public void Place(DispatcherOperation job) { if (Turns != null && job.Priority.Value >= FerroJobs.Lowest) FerroJobs.Place(job.Priority.Value); }
     }
 
     /// <summary>The jobs of FerroUI of the highest priority that waits, as one job of .NET: for who runs the jobs of the dispatcher.</summary>
@@ -133,13 +101,14 @@ namespace Avalonia.Threading
             bool hasLoops = FerroJobs.HasLoops;
             if (dispatcher._impl is not FerroDispatcherImpl || hasLoops != dispatcher.SupportsRunLoops)
                 dispatcher.ReplaceImplementation(hasLoops ? new FerroLoopDispatcherImpl() : new FerroDispatcherImpl());
-            lock (dispatcher.InstanceLock) dispatcher._queue.PlaceAll();
+            // The jobs from before FerroUI ran any.
+            lock (dispatcher.InstanceLock) dispatcher._queue.PeekAll().ForEach(dispatcher._queue.Place);
         }
 
         private void RunTurn(int priority)
         {
             DispatcherOperation? job;
-            lock (InstanceLock) job = _queue.Take(priority);
+            lock (InstanceLock) job = _queue.First(priority);
             if (job != null) ExecuteJob(job);
         }
     }

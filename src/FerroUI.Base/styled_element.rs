@@ -73,7 +73,6 @@ pub struct StyledElement {
     /// collection and not added back since. Avoids a costly quadratic
     /// `contains` check when attaching to the logical tree.
     removed_from_logical_parent: Cell<bool>,
-    #[cfg(feature = "language-binding")]
     _answers: crate::controls::shared_lookups::AnswersOfElement,
 }
 
@@ -384,34 +383,30 @@ impl StyledElement {
         ]);
     }
 
-    /// Creates the class data; see [`FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self {
-            base: Animatable::construct(),
-            name: OptionCell::new(),
-            classes: OnceCell::new(),
-            logical_root: OptionCell::new(),
-            logical_children: OnceCell::new(),
-            parent: OptionCell::new(),
-            templated_parent: OptionCell::new(),
-            implicit_theme: OptionCell::new(),
-            rare: OnceCell::new(),
-            resources_changed: HandlerList::new(),
-            actual_theme_variant_changed: HandlerList::new(),
-            init_count: Cell::new(0),
-            style_scope: Cell::new(0),
-            last_resources_changed_event_args: Cell::new(ResourcesChangedEventArgs::default()),
-            styles_applied: Cell::new(false),
-            theme_applied: Cell::new(false),
-            templated_parent_theme_applied: Cell::new(false),
-            data_context_updating: Cell::new(0),
-            implicit_theme_known: Cell::new(false),
-            is_initialized: Cell::new(false),
-            removed_from_logical_parent: Cell::new(false),
-            #[cfg(feature = "language-binding")]
-            _answers: crate::controls::shared_lookups::AnswersOfElement,
-        }
-    }
+    crate::ferro_construct!(StyledElement {
+        base: Animatable::construct(),
+        name: OptionCell::new(),
+        classes: OnceCell::new(),
+        logical_root: OptionCell::new(),
+        logical_children: OnceCell::new(),
+        parent: OptionCell::new(),
+        templated_parent: OptionCell::new(),
+        implicit_theme: OptionCell::new(),
+        rare: OnceCell::new(),
+        resources_changed: HandlerList::new(),
+        actual_theme_variant_changed: HandlerList::new(),
+        init_count: Cell::new(0),
+        style_scope: Cell::new(0),
+        last_resources_changed_event_args: Cell::new(ResourcesChangedEventArgs::default()),
+        styles_applied: Cell::new(false),
+        theme_applied: Cell::new(false),
+        templated_parent_theme_applied: Cell::new(false),
+        data_context_updating: Cell::new(0),
+        implicit_theme_known: Cell::new(false),
+        is_initialized: Cell::new(false),
+        removed_from_logical_parent: Cell::new(false),
+        _answers: crate::controls::shared_lookups::AnswersOfElement,
+    });
 
     pub fn new() -> Ref<Self> {
         instantiate(Self::construct())

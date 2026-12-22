@@ -58,7 +58,7 @@ mod tests {
     /// A build given an archive of its own (`SKIA_LIBRARY_SEARCH_PATH`) is the caller's to vouch
     /// for, and is not asked.
     #[test]
-    #[cfg(all(target_os = "macos", not(ferro_skia_apple_ganesh)))]
+    #[cfg(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)))]
     fn a_build_of_this_repository_on_macos_has_the_fix() {
         if option_env!("SKIA_LIBRARY_SEARCH_PATH").is_some() {
             return;

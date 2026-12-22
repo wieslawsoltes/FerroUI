@@ -12,7 +12,7 @@ namespace Avalonia.Input
 {
     public partial class PointerEventArgs : RoutedEventArgs, IKeyModifiersEventArgs
     {
-        private readonly IPresentationSource? _eventPresentationSource;
+        internal readonly IPresentationSource? _eventPresentationSource;
         private readonly Point _presentationSourcePosition;
         private readonly PointerPointProperties _properties;
         private readonly Lazy<IReadOnlyList<RawPointerPoint>?>? _previousPoints;

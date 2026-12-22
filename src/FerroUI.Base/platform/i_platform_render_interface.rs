@@ -20,6 +20,24 @@ pub fn render_interface_supports_open_gl() -> bool {
         .is_none_or(|render_interface| render_interface.supports_open_gl())
 }
 
+/// Whether the render interface of the application can render with Vulkan
+/// ([`IPlatformRenderInterface::supports_vulkan`]); `true` before one is registered.
+pub fn render_interface_supports_vulkan() -> bool {
+    use crate::{FerroLocator, LocatorExtensions};
+    FerroLocator::current()
+        .get_service::<dyn IPlatformRenderInterface>()
+        .is_none_or(|render_interface| render_interface.supports_vulkan())
+}
+
+/// Whether the render interface of the application can render with Dawn/WebGPU
+/// ([`IPlatformRenderInterface::supports_dawn`]); `true` before one is registered.
+pub fn render_interface_supports_dawn() -> bool {
+    use crate::{FerroLocator, LocatorExtensions};
+    FerroLocator::current()
+        .get_service::<dyn IPlatformRenderInterface>()
+        .is_none_or(|render_interface| render_interface.supports_dawn())
+}
+
 /// Defines the main platform-specific interface for the rendering subsystem.
 ///
 /// This is the contract a rendering backend implements; it is registered in
@@ -176,6 +194,19 @@ pub trait IPlatformRenderInterface: 'static {
     /// without OpenGL could only fail on the render thread.
     fn supports_open_gl(&self) -> bool {
         true
+    }
+
+    /// Whether the backend can render with a Vulkan graphics context (#2403).
+    /// Platforms query this independently of [`supports_open_gl`](Self::supports_open_gl) so
+    /// pure Graphite-Vulkan builds initialize Vulkan without compiling OpenGL.
+    fn supports_vulkan(&self) -> bool {
+        false
+    }
+
+    /// Whether the backend can render with a Dawn/WebGPU graphics context (#2403, #2413).
+    /// Platforms query this independently of [`supports_open_gl`](Self::supports_open_gl).
+    fn supports_dawn(&self) -> bool {
+        false
     }
 
     /// Whether drawing contexts created by this backend support isolated

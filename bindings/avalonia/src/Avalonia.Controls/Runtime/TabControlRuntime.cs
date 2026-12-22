@@ -7,7 +7,11 @@ namespace Avalonia.Controls
     [global::FerroUI.Avalonia.Interop.FerroHears("ContentTemplate")]
     public partial class TabControl
     {
-        static TabControl() => SelectedItemProperty.Changed.AddClassHandler<TabControl>(static (tabs, _) => tabs.UpdateSelectedContent());
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == SelectedItemProperty) UpdateSelectedContent();
+        }
 
         // A transition starts when both contents have their places.
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.Arrange | FerroHooks.Presenters;

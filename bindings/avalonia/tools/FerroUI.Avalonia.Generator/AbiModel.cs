@@ -45,6 +45,7 @@ internal sealed partial class AbiModel
         }
         foreach (var header in Directory.GetDirectories(Path.Combine(repoRoot, "src"), "FerroUI.CApi*").SelectMany(d => Directory.Exists(Path.Combine(d, "include")) ? Directory.GetFiles(Path.Combine(d, "include"), "*.h") : []))
             model.ReadHeader(File.ReadAllText(header), CrateName(Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(header))!)));
+        model.ReadNative(File.ReadAllText(Path.Combine(repoRoot, "bindings", "avalonia", "native", "src", "members.rs")));
         return model;
     }
 

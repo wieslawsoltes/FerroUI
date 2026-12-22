@@ -64,15 +64,15 @@ def today : List Life := [
     turns := [⟨0, 1, .asked, "added to a parent", .ui, native "managed_trees" "ferro_avalonia_tree_change"⟩,
       ⟨1, 0, .asked, "removed", .ui, native "managed_trees" "ferro_avalonia_tree_change"⟩,
       ⟨0, 2, .collector, "its memory is gone, and the look after the collection queues the handle", .any, interop "FerroElements" "Look"⟩,
-      ⟨2, 3, .dispatcher, "64 are released with a call", .ui, interop "FerroFrameAndDispatcher" "DrainPendingReleases"⟩] },
+      ⟨2, 3, .dispatcher, "all that wait are taken back in one pass", .ui, native "managed_released" "take_back"⟩] },
   { kind := .netObject, title := ".NET object of an element", holders := "the application, the children of a panel, the element that shows it", bytes := "144 in .NET"
     stages := [⟨"referred to", true⟩, ⟨"nobody refers to it", false⟩, gone]
     turns := [⟨0, 1, .asked, "the last reference goes", .ui, base "Trees" "LetGo"⟩,
       ⟨1, 2, .collector, "collected; FerroUI keeps only a weak handle", .any, base "AvaloniaObject" "CreateNativeFerroHandle"⟩] },
   { kind := .weakHandle, title := "Weak handle", holders := "FerroUI, the forms of objects its object kept", bytes := "8 in the runtime, for ever"
     stages := [⟨"stands for the object", true⟩, ⟨"stands for nothing; forms may name it", false⟩, ⟨"freed", false⟩]
-    turns := [⟨0, 1, .asked, "the object is released", .any, interop "FerroWeak" "Release"⟩,
-      ⟨1, 2, .atOnce, "waits for the next object, and is never given back", .any, interop "FerroWeak" "For"⟩] },
+    turns := [⟨0, 1, .asked, "the object is released", .ui, native "managed_released" "take_back"⟩,
+      ⟨1, 2, .atOnce, "waits for the next object, and is never given back", .ui, native "managed_released" "ferro_avalonia_unused_weak"⟩] },
   { kind := .record, title := "Record of an element", holders := "the element, by its number; the list of changes may name it", bytes := "64 in FerroUI, for ever"
     stages := [⟨"of an element", true⟩, ⟨"empty, until another element has the handle", false⟩, gone]
     turns := [⟨0, 1, .asked, "the .NET object is released", .ui, native "records" "take_record"⟩,
@@ -94,11 +94,11 @@ def today : List Life := [
   { kind := .subscription, title := "Handler of an event of FerroUI", holders := "a static table of .NET", bytes := "16 in .NET"
     stages := [⟨"in the table", true⟩, ⟨"taken out, its number reserved", false⟩, gone]
     turns := [⟨0, 1, .asked, "disposed", .any, interop "FerroFrameAndDispatcher" "Unsubscribe"⟩,
-      ⟨1, 2, .dispatcher, "FerroUI forgets it, the number is free", .ui, interop "FerroFrameAndDispatcher" "CompleteUnsubscribeOnUi"⟩] },
-  { kind := .template, title := "Template of .NET", holders := "the .NET object; FerroUI has a number, controls a weak handle", bytes := "8 of its handle for ever"
-    stages := [⟨"used", true⟩, ⟨"job waits", false⟩, gone]
-    turns := [⟨0, 1, .collector, "the finalizer posts a job", .any, interop "FerroElementBridge" "Template"⟩,
-      ⟨1, 2, .dispatcher, "forgotten; a control that still has it builds nothing", .ui, interop "FerroWeak" "Forget"⟩] },
+      ⟨1, 2, .dispatcher, "FerroUI forgets it, the number is free", .ui, interop "FerroFrameAndDispatcher" "Unsubscribe"⟩] },
+  { kind := .template, title := "Template of .NET", holders := "the .NET object by a counted handle, the controls that have it", bytes := "8 of its weak handle for ever"
+    stages := [⟨"used", true⟩, ⟨"only controls have it, and build nothing", true⟩, gone]
+    turns := [⟨0, 1, .collector, "the finalizer gives the handle back", .any, interop "FerroElementBridge" "TemplateId"⟩,
+      ⟨1, 2, .asked, "the last control lets go; its weak handle waits for the next object", .ui, native "managed" "ManagedTemplate"⟩] },
   { kind := .binding, title := "Binding expression", holders := "its target, as long as the store has its source", bytes := "not counted"
     stages := [⟨"runs", true⟩, ⟨"nobody refers to it", false⟩, gone]
     turns := [⟨0, 1, .asked, "disposed, replaced, or its style left", .ui, native "managed_binding" "BoundValues"⟩,
@@ -114,8 +114,8 @@ def today : List Life := [
   { kind := .bitmap, title := "Bitmap", holders := "its .NET object, the drawings that show it", bytes := "4 for each pixel in FerroUI"
     stages := [⟨"held", true⟩, ⟨"handle in the queue", false⟩, gone]
     turns := [⟨0, 1, .asked, "disposed", .any, base "Bitmap" "Dispose"⟩,
-      ⟨0, 1, .collector, "or the finalizer queues the handle", .any, base "Bitmap" "Handle"⟩,
-      ⟨1, 2, .dispatcher, "released; drawings keep the pixels they show", .ui, interop "FerroFrameAndDispatcher" "DrainPendingReleases"⟩] },
+      ⟨0, 1, .collector, "or the finalizer queues the handle", .any, interop "FerroBound" "FerroOwned"⟩,
+      ⟨1, 2, .dispatcher, "released; drawings keep the pixels they show", .ui, native "managed_released" "take_back"⟩] },
   { kind := .drawing, title := "Context of a drawing", holders := "the call of Render", bytes := "not counted"
     stages := [⟨"the call runs", true⟩, ⟨"the call is over", false⟩, gone]
     turns := [⟨0, 1, .asked, "Render returns or throws", .ui, native "custom_draw" "run_managed_render"⟩,

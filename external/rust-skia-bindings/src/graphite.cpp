@@ -3,10 +3,13 @@
 #include <algorithm>
 #include <cstring>
 #include <memory>
+#include <string>
 
 #include "include/core/SkCanvas.h"
 #include "include/core/SkColorSpace.h"
 #include "include/core/SkContext.h"
+#include "include/core/SkData.h"
+#include "include/core/SkExecutor.h"
 #include "include/core/SkImage.h"
 #include "include/core/SkRect.h"
 #include "include/core/SkSize.h"
@@ -17,6 +20,7 @@
 #include "include/gpu/graphite/ContextOptions.h"
 #include "include/gpu/graphite/GraphiteTypes.h"
 #include "include/gpu/graphite/Image.h"
+#include "include/gpu/graphite/PrecompileContext.h"
 #include "include/gpu/graphite/Recorder.h"
 #include "include/gpu/graphite/Surface.h"
 #include "include/gpu/graphite/TextureInfo.h"
@@ -122,6 +126,70 @@ extern "C" void C_Context_deleteBackendTexture(skgpu::graphite::Context* self, c
 
 extern "C" bool C_Context_isDeviceLost(const skgpu::graphite::Context* self) {
     return self->isDeviceLost();
+}
+
+extern "C" bool C_Context_hasUnfinishedGpuWork(const skgpu::graphite::Context* self) {
+    return self->hasUnfinishedGpuWork();
+}
+
+extern "C" skgpu::graphite::PrecompileContext* C_Context_makePrecompileContext(skgpu::graphite::Context* self) {
+    return self->makePrecompileContext().release();
+}
+
+extern "C" bool C_PrecompileContext_precompile(skgpu::graphite::PrecompileContext* self, SkData* serializedPipelineKey) {
+    return self->precompile(sk_sp<SkData>(serializedPipelineKey));
+}
+
+extern "C" void C_PrecompileContext_delete(skgpu::graphite::PrecompileContext* self) {
+    delete self;
+}
+
+extern "C" SkExecutor* C_SkExecutor_MakeMultiListFIFOThreadPool(int numWorkLists, int threads, bool allowBorrowing) {
+    return SkExecutor::MakeMultiListFIFOThreadPool(numWorkLists, threads < 1 ? 1 : threads, allowBorrowing).release();
+}
+
+extern "C" void C_SkExecutor_delete(SkExecutor* self) {
+    delete self;
+}
+
+namespace {
+using FerroPipelineSeenFn = void (*)(int op,
+                                     const char* label,
+                                     size_t labelLength,
+                                     uint32_t hash,
+                                     bool fromPrecompile,
+                                     SkData* data);
+
+void ferro_pipeline_caching_trampoline(skgpu::graphite::ContextOptions::PipelineCallbackContext context,
+                                       skgpu::graphite::ContextOptions::PipelineCacheOp op,
+                                       const std::string& label,
+                                       uint32_t uniqueKeyHash,
+                                       bool fromPrecompile,
+                                       sk_sp<SkData> pipelineData) {
+    auto fn = reinterpret_cast<FerroPipelineSeenFn>(context);
+    if (fn) {
+        fn(static_cast<int>(op),
+           label.data(),
+           label.size(),
+           uniqueKeyHash,
+           fromPrecompile,
+           pipelineData.get());
+    }
+}
+}  // namespace
+
+extern "C" void C_Graphite_SetPipelineCachingCallback(skgpu::graphite::ContextOptions* options,
+                                                      FerroPipelineSeenFn callback) {
+    if (!options) {
+        return;
+    }
+    if (callback) {
+        options->fPipelineCallbackContext = reinterpret_cast<void*>(callback);
+        options->fPipelineCachingCallback = &ferro_pipeline_caching_trampoline;
+    } else {
+        options->fPipelineCallbackContext = nullptr;
+        options->fPipelineCachingCallback = nullptr;
+    }
 }
 
 // skgpu::graphite::Context is owned via std::unique_ptr (Context::MakeMetal etc.

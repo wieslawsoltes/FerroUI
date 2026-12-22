@@ -413,6 +413,18 @@ impl FerroObject {
         }
     }
 
+    /// Writes the class data to where an object stays ([`ferro_construct!`](crate::ferro_construct)).
+    ///
+    /// # Safety
+    /// There is room for a value at `place`, and nobody reads it before.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    #[inline]
+    pub unsafe fn construct_in(place: *mut Self) {
+        // SAFETY: the caller's.
+        unsafe { place.write(Self::construct()) }
+    }
+
     /// Returns object-owned data of the declared slot type, without reading a
     /// property, binding, resource or user-visible Tag. Use a distinct newtype for
     /// each independent library slot. The original Rc allocation is retained.
@@ -1274,6 +1286,13 @@ impl FerroObject {
         #[cfg(feature = "language-binding")]
         crate::language_binding::listener_added(self);
         token
+    }
+
+    /// Whether the object has listeners of its changes.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn has_listeners(&self) -> bool {
+        self.property_changed.with(|state| state.is_some())
     }
 
     /// The properties the listeners of the object were added for.

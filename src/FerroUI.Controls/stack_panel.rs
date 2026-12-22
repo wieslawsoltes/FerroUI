@@ -11,7 +11,7 @@ use ferroui_base::interactivity::{
 use ferroui_base::layout::{Layoutable, LayoutableImpl, Orientation};
 use ferroui_base::utilities::math_utilities::max;
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, ferro_property, ferro_routed_event, instantiate, FerroObjectImpl, FerroProperty, Rect, Ref, Size, StyledElementImpl, StyledProperty, VisualImpl,
+    ferro_class, ferro_impl_classes, ferro_property, ferro_routed_event, FerroObjectImpl, FerroProperty, Rect, Ref, Size, StyledElementImpl, StyledProperty, VisualImpl,
 };
 use ferroui_base::reactive::IDisposable;
 use std::rc::Rc;
@@ -297,13 +297,10 @@ impl StackPanel {
         Layoutable::affects_measure::<StackPanel>(&[Self::orientation_property().as_property()]);
     }
 
-    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self { base: Panel::construct() }
-    }
+    ferroui_base::ferro_construct!(StackPanel { base: Panel::construct() });
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        ferroui_base::ferro_new!(StackPanel)
     }
 
     /// The size of the spacing to place between child controls.

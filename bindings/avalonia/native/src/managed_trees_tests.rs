@@ -291,10 +291,12 @@ pub(crate) fn a_list_that_follows_is_the_one_of_ferroui() {
                 gone.extend(follower.list.splice(at..at + usize::from(goes), free.map(|child| child as usize)).map(|child| child as *const FerroObject));
                 (follower.is_giving, before) = (true, follower.told);
             });
-            assert_eq!(change(panel.at(), PANEL_CHILDREN, at as i32, &gone, free.as_slice()), FERRO_OK);
+            let made = change(panel.at(), PANEL_CHILDREN, at as i32, &gone, free.as_slice());
+            // A handler of the one that goes may have put in the one that comes, which then has a parent.
+            assert!(made == FERRO_OK || !gone.is_empty() && free.is_some_and(|child| up(child, PARENT) != 0));
             with(&mut |follower| {
                 follower.is_giving = false;
-                if follower.told - before > gone.len() + free.as_slice().len() {
+                if made != FERRO_OK || follower.told - before > gone.len() + free.as_slice().len() {
                     follower.list = below(panel.at(), PANEL_CHILDREN);
                 }
             });
@@ -323,8 +325,14 @@ pub(crate) fn a_window_is_the_top_and_its_host_is_nobody() {
         let at = |others| [(child.data, if which == VISUAL_CHILDREN { ATTACHED_VISUAL } else { ATTACHED }, others)];
         assert_eq!(change(window.at(), which, 0, &[], &[child.at()]), FERRO_OK);
         assert_eq!(state(child.at()), which + 1);
-        let others = if which == VISUAL_CHILDREN { [window.data, window.data, 0] } else { [window.data, 0, child.data] };
-        assert_eq!(told(), at(others));
+        // The root, the parent, and where the change of the logical tree began.
+        let others = [window.data, window.data, if which == VISUAL_CHILDREN { 0 } else { child.data }];
+        let mut all = at(others).to_vec();
+        if which == VISUAL_CHILDREN {
+            // The visual tree is the last thing an element waits for.
+            all.push((child.data, INITIALIZED, [0; 3]));
+        }
+        assert_eq!(told(), all);
         assert_eq!(up(child.at(), if which == VISUAL_CHILDREN { VISUAL_ROOT } else { LOGICAL_ROOT }), window.data);
         assert_eq!(change(window.at(), which, 0, &[child.at()], &[]), FERRO_OK);
         let left = told();

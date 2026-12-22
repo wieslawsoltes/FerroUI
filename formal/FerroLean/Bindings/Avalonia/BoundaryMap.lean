@@ -99,7 +99,7 @@ def today : List Boundary := [
     form := "objects of FerroUI; the setters of a style as structs, given once; their values shared by the elements", ways := [.call, .callBack],
     reason := .applicationCode, alive := .countedHandle },
   { area := .classes, state := "Style classes and pseudo classes", owners := [.net, .rust], writers := [.net, .rust],
-    form := "a list of texts on both sides", ways := [.call, .callBack], reason := .missingState, alive := .owner },
+    form := "a list of texts in .NET, the numbers of the names in FerroUI", ways := [.call, .callBack], reason := .missingState, alive := .owner },
   { area := .markup, state := "Documents of markup", owners := [.rust], writers := [.rust],
     form := "a tree of nodes in FerroUI, which has .NET make each object", ways := [.call, .callBack],
     reason := .applicationCode, alive := .process },

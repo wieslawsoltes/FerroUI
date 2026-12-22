@@ -51,7 +51,7 @@ pub fn element_answers_version() -> *const u64 {
 }
 
 /// What an element has so that its answers end with it: the next one at its address may have others.
-#[cfg(feature = "language-binding")]
+/// Without a language binding there are no answers of single elements, and this is nothing.
 pub(crate) struct AnswersOfElement;
 
 #[cfg(feature = "language-binding")]
