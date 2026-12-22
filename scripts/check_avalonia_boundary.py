@@ -1,25 +1,63 @@
 #!/usr/bin/env python3
-"""Calls every exported function of the library of FerroUI.Avalonia with what an application can get wrong, and lists what panics.
+"""Calls the functions of the binding of FerroUI.Avalonia with what an application can get wrong, and lists what panics.
 
     check_avalonia_boundary.py LIBRARY [--only TEXT] [--all]
+    check_avalonia_boundary.py --sandbox
+
+What it calls is in `bindings/avalonia/native/boundary.json`, by group, and beside it what it leaves out and why. Nothing else is called: a function
+of the binding that is in neither part is named at the end and makes the check fail, so a new one has to be put into one of them.
 
 Each function gets null, handles of nothing, of a released object and of objects of other classes, objects of its own class, numbers at the ends of
 their ranges and numbers that are none, texts that are none of its values, and a call from another thread; then each property of each class gets
-values it does not take, and an element with them is laid out in a window. All of it has to come back: a function answers with a status. A panic is
-what the library writes to standard error for one, whether the build unwinds or ends the process with it; a crash is a signal. The signatures are
-read from the sources of the C ABI, so a new function is called without a change here.
+values it does not take, and an element with them is laid out. All of it has to come back: a function answers with a status. A panic is what the
+library writes to standard error for one, whether the build unwinds or ends the process with it; a crash is a signal. The signatures are read from
+the sources of the C ABI. What a function asks of its caller in its `# Safety` section is kept: a pointer has the room its length says, and a
+pointer to an object is one of an object that is alive.
 
-What a function asks of its caller in its `# Safety` section is kept: a pointer has the room its length says, and a pointer to an object is one of an
-object that is alive. The calls run in a child process, which is started again behind the function that ended it.
+Calls with made-up arguments must not reach the system. So:
+
+- the library is one without the backend of a system, the feature `slim-headless`; another one is refused before a function of it is called, by the
+  libraries it is linked to, by its flags, and by what is loaded with it;
+- it starts with the platform without a screen and the renderer that draws nothing, and no window is shown;
+- a function that takes a path, an address or the name of a file is refused, wherever it is named, and so are the properties of such values;
+- the calls run in a child process in a sandbox that denies everything but reading the libraries of the system, Python and the library, and writing
+  to a folder of its own that is removed at the end: no network, no process, no service of the system (the pasteboard, the window server, the
+  notifications, the launch services, the permissions), no file elsewhere. The child ends before it loads the library when it is not in it;
+- a crash ends the child with a number and not with a signal, so the system writes no report and shows no dialog.
+
+`--sandbox` tries the last two without a library. The check runs on macOS, where there is such a sandbox. The child is started again behind the
+function that ended it.
 """
-import argparse, collections, ctypes as c, os, pathlib, re, selectors, signal, subprocess, sys, tempfile, threading, time
+import argparse, collections, ctypes as c, json, os, pathlib, re, selectors, shutil, signal, subprocess, sys, tempfile, threading
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SOURCES = ['bindings/avalonia/native/src', 'bindings/skia/native/src', *(f'src/FerroUI.CApi{part}' for part in ('', '.App', '.Base', '.Controls', '.Controls.Extra', '.Frameworks', '.Platform'))]
+SOURCES = ['bindings/avalonia/native/src', *(f'src/FerroUI.CApi{part}' for part in ('', '.App', '.Base', '.Controls', '.Controls.Extra', '.Frameworks', '.Platform'))]
 IDS = ROOT / 'bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroIds.g.cs'
-# What a caller waits in or that ends the process, and what hands the memory of .NET over: none of it returns to a caller like this one.
-LEFT = re.compile(r'ferro_app_(run|pump|init|set_wake|frames_from_host|set_clock)|_run_jobs_loop$|_push_frame$|_main_loop$|ferro_free|ferro_slice_release|_managed_callbacks$'
-                  r'|_calls$|_transitions$|_markup_host$|_markup_assembly$|_launch|open_file|open_uri|_ring_init$|_wait$')
+LIST = ROOT / 'bindings/avalonia/native/boundary.json'
+FLAGS = ROOT / 'bindings/avalonia/native/src/backend.rs'
+# What a library for this check can have (`ferro_avalonia_capabilities`) and what it can be linked to. Everything else is refused.
+HAS = re.compile(r'HEADLESS|VELLO|SHARED_\w+|THEME_\w+|FONTS_INTER|COLOR_PICKER|RUNTIME_MARKUP')
+LINKED = re.compile(r'/usr/lib/\S+|/System/Library/Frameworks/(CoreFoundation|Foundation|CoreText|CoreGraphics|IOKit|Security)\.framework/\S+')
+DESKTOP = re.compile(r'/(AppKit|Cocoa|Carbon|UserNotifications|WebKit|HIToolbox|SkyLight|Metal|AVFoundation|UniformTypeIdentifiers|LaunchServices)\.framework/')
+# A text with such a name is a path, an address or a name of something outside of the process; the data of a path are its lines.
+OUTSIDE = re.compile(r'path(?!_data)|uri|url|address|file|folder|director|host|process|command|launch|volume|socket')
+TEXT = re.compile(r'\*const (c_char|u8|u16)$|FerroStr$|FerroSlice$')
+SANDBOX = """(version 1)
+(deny default)
+(allow process-exec* (subpath (param "PYTHON")))
+(allow file-read* file-map-executable (subpath "/usr/lib") (subpath "/usr/share") (subpath "/System") (subpath "/private/var/db/dyld") (subpath "/private/var/db/timezone")
+    (literal "/") (literal "/dev/null") (literal "/dev/random") (literal "/dev/urandom") (literal "/dev/dtracehelper") (literal "/private/etc/localtime")
+    (subpath (param "PYTHON")) (literal (param "PROGRAM")) (literal (param "LIBRARY")) (subpath (param "FOLDER")))
+(allow file-read-metadata)
+(allow file-write* (subpath (param "FOLDER")) (literal "/dev/null"))
+(allow sysctl-read)
+(allow signal process-info* (target self))
+"""
+# What the sandbox has to deny. The system is asked whether it would, so none of it is tried.
+DENIED = ['network-outbound', 'network-bind', 'process-fork', 'appleevent-send', 'lsopen', 'user-preference-write', 'iokit-open-user-client', 'job-creation']
+SERVICES = ['com.apple.windowserver.active', 'com.apple.pasteboard.1', 'com.apple.coreservices.launchservicesd', 'com.apple.coreservices.appleevents', 'com.apple.usernoted.client',
+            'com.apple.usernotifications.usernotificationservice', 'com.apple.tccd', 'com.apple.tccd.system', 'com.apple.dock.server', 'com.apple.lsd.open', 'com.apple.lsd.mapdb', 'com.apple.pboard']
+CRASHES = [signal.SIGILL, signal.SIGTRAP, signal.SIGABRT, signal.SIGFPE, signal.SIGBUS, signal.SIGSEGV, signal.SIGSYS]
 SEEN = re.compile(r"^thread '.*' (?:\(\d+\) )?panicked at (.*?):?$")
 INTEGERS = {'i8': c.c_int8, 'u8': c.c_uint8, 'i16': c.c_int16, 'u16': c.c_uint16, 'i32': c.c_int32, 'u32': c.c_uint32, 'FerroStatus': c.c_int32,
             'i64': c.c_int64, 'u64': c.c_uint64, 'isize': c.c_int64, 'usize': c.c_uint64, 'FerroHandle': c.c_uint64, 'c_int': c.c_int32}
@@ -54,17 +92,36 @@ def functions():
     return found, structs
 
 
+def plan(only):
+    """What the child calls: the functions named in the list with their signatures, and what there is that the list does not name."""
+    found, structs = functions()
+    listed, flags = json.loads(LIST.read_text(encoding='utf-8')), FLAGS.read_text(encoding='utf-8')
+    called = [name for group in listed['called'].values() for name in group['functions']]
+    left = {name for names in listed['left'].values() for name in names}
+    for name in called:
+        outside = [parameter for parameter, type_ in found.get(name, ([], ''))[0] if TEXT.search(type_) and OUTSIDE.search(parameter)]
+        if outside or name in left: raise SystemExit(f'{LIST.name}: {name} is not one to call: ' + (f'it takes {", ".join(outside)}' if outside else 'it is among those left out'))
+    ids = IDS.read_text(encoding='utf-8')
+    numbers = lambda name: {key: int(value) for key, value in re.findall(r'public const long (\w+) = (-?\d+)L;', ids[ids.index(f'static class {name}'):].split('\n    }')[0])}
+    values = listed['left_values']
+    return {
+        'functions': {name: found[name] for name in called if name in found and only in name},
+        'structs': structs,
+        'types': {name: number for name, number in numbers('Types').items() if not re.search(values['classes'], name)},
+        'properties': {name: number for name, number in numbers('Properties').items() if not re.search(values['properties'], name)},
+        'refused': [(name, int(bit)) for name, bit in re.findall(r'const FERRO_CAP_(\w+): u64 = 1 << (\d+);', flags) if not HAS.fullmatch(name)],
+        'is_part': bool(only),
+    }, sorted(name for name in found if name.startswith('ferro_avalonia_') and name not in left and name not in called), sorted(name for name in called if name not in found)
+
+
 class Library:
-    def __init__(self, path):
-        self.functions, self.structs = functions()
+    def __init__(self, path, given):
+        self.functions, self.structs, self.types, self.properties = (given[name] for name in ('functions', 'structs', 'types', 'properties'))
         self.library = c.CDLL(str(path))
         self.made = {}
-        self.functions = {name: signature for name, signature in self.functions.items() if hasattr(self.library, name) and not LEFT.search(name)}
+        self.functions = {name: signature for name, signature in self.functions.items() if hasattr(self.library, name)}
         self.nothing = c.CFUNCTYPE(c.c_int64)(lambda: 0)
         self.rooms = [c.create_string_buffer(1 << 16) for _ in range(8)]
-        ids = IDS.read_text(encoding='utf-8')
-        numbers = lambda name: {key: int(value) for key, value in re.findall(r'public const long (\w+) = (-?\d+)L;', ids[ids.index(f'static class {name}'):].split('\n    }')[0])}
-        self.types, self.properties = numbers('Types'), numbers('Properties')
         self.snake = {re.sub(r'(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])', '_', name).lower(): number for name, number in self.types.items()}
         self.opaque = collections.defaultdict(list)
 
@@ -166,30 +223,59 @@ def say(text):
     os.write(2, f'\n@@ {text}\n'.encode())
 
 
-def child(path, start, only):
+def confine():
+    """Ends the process unless it is in the sandbox, and lets a crash end it with the number of the signal."""
+    system = c.CDLL('/usr/lib/libSystem.B.dylib')
+    asks = system.sandbox_check
+    asks.argtypes = [c.c_int, c.c_char_p, c.c_int]
+    is_open = [what for what in DENIED if not asks(os.getpid(), what.encode(), 0)]
+    is_open += [name for name in SERVICES if not asks(os.getpid(), b'mach-lookup', 2, c.c_char_p(name.encode()))]
+    is_open += [name for name in ('/', '/private/tmp', '/Users/Shared', '/Applications') if not asks(os.getpid(), b'file-write-create', 1, c.c_char_p(name.encode() + b'/boundary'))]
+    if is_open:
+        say('none the process is not in the sandbox: it has ' + ', '.join(is_open))
+        os._exit(2)
+
+    class Stack(c.Structure): _fields_ = [('at', c.c_void_p), ('size', c.c_size_t), ('flags', c.c_int)]
+    class Action(c.Structure): _fields_ = [('handler', c.c_void_p), ('mask', c.c_uint32), ('flags', c.c_int)]
+    confine.room = c.create_string_buffer(1 << 17)
+    system.sigaltstack(c.byref(Stack(c.addressof(confine.room), len(confine.room), 0)), None)
+    for number in CRASHES: system.sigaction(int(number), c.byref(Action(c.cast(system._exit, c.c_void_p).value, 0, 1)), None)  # SA_ONSTACK
+    return system
+
+
+def loaded(system):
+    system._dyld_get_image_name.restype = c.c_char_p
+    return [name for name in (system._dyld_get_image_name(at).decode() for at in range(system._dyld_image_count())) if DESKTOP.search(name)]
+
+
+def child(path, folder, start):
     """Runs the calls from number `start` on, and says each before it."""
-    os.chdir(tempfile.mkdtemp(prefix='boundary-'))
-    library = Library(path)
-    # Without a screen, with the renderer that draws nothing, and the simple theme.
-    status = library.call('ferro_avalonia_init_backend', [c.c_int32(2), c.c_int32(0), c.c_int32(0), c.c_uint64(0)], c.c_int32)
-    if status != 0:
-        say(f'none the library does not start: {status}')
+    system = confine()
+    os.chdir(folder)
+    given = json.loads((folder / 'plan.json').read_text(encoding='utf-8'))
+    library = Library(path, given)
+    has = library.call('ferro_avalonia_capabilities', [], c.c_uint64)
+    if wrong := [name for name, bit in given['refused'] if has >> bit & 1] + loaded(system):
+        say('none this library reaches the system: ' + ', '.join(wrong))
+        return 2
+    # The platform without a screen (1), the renderer that draws nothing (12) and the simple theme (2).
+    status = library.call('ferro_avalonia_init_backend', [c.c_int32(1), c.c_int32(12), c.c_int32(2), c.c_uint64(0)], c.c_int32)
+    if status != 0 or library.call('ferro_avalonia_active_windowing', [], c.c_int32) != 1 or loaded(system):
+        say(f'none the library does not start without a screen: {status} {" ".join(loaded(system))}')
         return 2
     calls, number = Calls(library), 0
-    jobs = lambda: library.call('ferro_avalonia_run_jobs', [c.c_int32(-5)], c.c_int32) if hasattr(library.library, 'ferro_avalonia_run_jobs') else library.call('ferro_run_jobs', [], c.c_int32)
+    jobs = lambda: library.call('ferro_avalonia_run_jobs', [c.c_int32(-5)], c.c_int32)
     # What makes an object comes first: the others are called with what it made.
     names = sorted(library.functions, key=lambda name: (not re.search(r'_new$|_new_|_with_|_from_|_create', name), name))
     for name in names:
         parameters, gives = library.functions[name]
-        if only and only not in name: continue
         number += 1
         if number <= start: continue
         kind = library.ctype(gives) if gives else c.c_int64
         if kind is None or any(library.ctype(type_) is None for _, type_ in parameters):
             say(f'{number} {name} unknown')
             continue
-        # A canvas or a paint of Skia is a pointer: nothing but null can be wrong in it.
-        for which in range(1 if name.startswith('ferro_skia_') else calls.COUNT):
+        for which in range(calls.COUNT):
             say(f'{number} {name} {which}')
             for room in library.rooms: c.memset(room, 0 if which % 2 else 49, len(room) - 8)
             values = calls.values(name, parameters, which)
@@ -207,7 +293,9 @@ def child(path, start, only):
             calls.end()
         say(f'{number} {name} jobs')
         jobs()
-    if only: return 0
+    if given['is_part']:
+        say('done done')
+        return 0
     window = library.create(library.types['Window'])
     for name, type_ in library.types.items():
         number += 1
@@ -234,17 +322,62 @@ def child(path, start, only):
     return 0
 
 
+def confined(library, folder, *arguments):
+    """The command that runs this program in the sandbox, and what its environment has."""
+    given = {'PYTHON': pathlib.Path(sys.base_prefix).resolve(), 'PROGRAM': pathlib.Path(__file__).resolve(), 'LIBRARY': library, 'FOLDER': folder}
+    return ['/usr/bin/sandbox-exec', '-p', SANDBOX, *(part for name, path in given.items() for part in ('-D', f'{name}={path}')),
+            str(pathlib.Path(sys.executable).resolve()), '-I', '-S', '-B', str(given['PROGRAM']), str(library), '--folder', str(folder), *arguments], {'HOME': str(folder), 'TMPDIR': str(folder), 'RUST_BACKTRACE': '0'}
+
+
+def try_sandbox(folder):
+    """What the sandbox denies and how a crash ends, without a library."""
+    for what, expected in [('none', [0]), ('abort', [signal.SIGABRT]), ('null', [signal.SIGSEGV]), ('stack', [signal.SIGSEGV, signal.SIGBUS]), ('write', [0]), ('connect', [0]), ('start', [0])]:
+        command, environment = confined(folder, folder, '--try', what)
+        done = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=60)
+        if done.returncode not in expected: raise SystemExit(f'the sandbox, {what}: ended with {done.returncode} and not {expected[0]}: {done.stderr.strip()[-600:]}')
+        print(f'the sandbox, {what}: as it has to be')
+    return 0
+
+
+def try_one(what, folder):
+    system = confine()
+    if what == 'abort': os.abort()
+    if what == 'null': c.string_at(0)
+    if what == 'stack': __import__('faulthandler')._stack_overflow()
+    (folder / 'own').write_text('it can write here')
+    for action in {'write': [lambda: open('/private/tmp/boundary', 'w')], 'connect': [lambda: __import__('socket').create_connection(('127.0.0.1', 9), 1)], 'start': [lambda: subprocess.run(['/usr/bin/true'])]}.get(what, []):
+        try: action()
+        except PermissionError: continue
+        return 1
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    parser.add_argument('library', type=pathlib.Path)
+    parser.add_argument('library', type=pathlib.Path, nargs='?', help='a library with the feature slim-headless')
     parser.add_argument('--only', default='', help='the functions with this in their names, without the properties')
     parser.add_argument('--all', action='store_true', help='each call that panics, not only the first at a place')
-    parser.add_argument('--child', type=int, help=argparse.SUPPRESS)
+    parser.add_argument('--sandbox', action='store_true', help='tries the sandbox, without a library')
+    for name in ('--start', '--folder', '--try'): parser.add_argument(name, help=argparse.SUPPRESS)
     given = parser.parse_args()
-    if given.child is not None: return child(given.library, given.child, given.only)
+    if given.folder: return try_one(getattr(given, 'try'), pathlib.Path(given.folder)) if getattr(given, 'try') else child(given.library, pathlib.Path(given.folder), int(given.start))
+    if sys.platform != 'darwin' or not os.path.exists('/usr/bin/sandbox-exec'): raise SystemExit('the check runs in a sandbox of macOS, and there is none')
+    if not given.sandbox and not given.library: parser.error('a library')
+    folder = pathlib.Path(tempfile.mkdtemp(prefix='boundary-')).resolve()
+    try: return try_sandbox(folder) if given.sandbox else check(given, given.library.resolve(strict=True), folder)
+    finally: shutil.rmtree(folder, ignore_errors=True)
+
+
+def check(given, library, folder):
+    linked = [line.split(' (')[0].strip() for line in subprocess.run(['/usr/bin/otool', '-L', str(library)], check=True, capture_output=True, text=True).stdout.splitlines()[1:]]
+    if wrong := [name for name in linked if not LINKED.fullmatch(name) and pathlib.Path(name).name != library.name]:
+        raise SystemExit('this library is not one for the check, which needs the feature slim-headless: it is linked to ' + ', '.join(wrong))
+    calls, unlisted, gone = plan(given.only)
+    (folder / 'plan.json').write_text(json.dumps(calls), encoding='utf-8')
     panics, ends, start, is_done, unknown = collections.OrderedDict(), [], 0, False, []
     while not is_done:
-        process = subprocess.Popen([sys.executable, __file__, str(given.library.resolve()), '--child', str(start), '--only', given.only], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, start_new_session=True)
+        command, environment = confined(library, folder, '--start', str(start))
+        process = subprocess.Popen(command, env=environment, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, start_new_session=True)
         waits = selectors.DefaultSelector()
         waits.register(process.stderr, selectors.EVENT_READ)
         at, place, rest, is_late, last = 'the start of the library', None, b'', False, []
@@ -271,7 +404,7 @@ def main():
                 elif line.strip(): last = [*last[-3:], line[:200]]
         code = process.wait()
         if is_done or code == 0: break
-        ends.append((at, 'it does not return' if is_late else signal.Signals(-code).name if code < 0 else f'exit {code}: {" ".join(last)}'))
+        ends.append((at, 'it does not return' if is_late else signal.Signals(abs(code)).name if code < 0 or code in CRASHES else f'exit {code}: {" ".join(last)}'))
         if at == 'the start of the library': raise SystemExit(f'{at}: {ends[-1][1]}')
         start = current
     for (place, text), where in panics.items():
@@ -279,7 +412,9 @@ def main():
         for at in (where if given.all else where[:1]): print(f'    {at}' + ('' if given.all or len(where) == 1 else f' and {len(where) - 1} more calls'))
     for at, how in ends: print(f'ended by {at}: {how}')
     print(f'{len(panics)} panics, {len(ends)} times the process ended, {len(unknown)} functions with values this program cannot make{": " + " ".join(unknown[:12]) if unknown else ""}')
-    return 1 if panics or ends else 0
+    for name in unlisted: print(f'{name} is not in {LIST.name}: it is not called; it belongs to those that are or to those that are left out, with the reason')
+    for name in gone: print(f'{name} is in {LIST.name} and in no source')
+    return 1 if panics or ends or unlisted or gone else 0
 
 
 if __name__ == '__main__':
