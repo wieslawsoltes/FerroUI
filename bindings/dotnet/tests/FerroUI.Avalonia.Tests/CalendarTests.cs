@@ -68,8 +68,10 @@ internal static partial class Program
         blackout[0] = new(day.AddDays(1));
         Assert(blackout.Count == 1 && !blackout.Contains(day.AddDays(6)), "the range that was replaced is there");
         blackout.Clear();
+        Assert(Refuses<ArgumentOutOfRangeException>(blackout.AddDatesInPast) && blackout.Count == 0, "the selected day is one of the days before today");
+        calendar.SelectedDates.Clear();
         blackout.AddDatesInPast();
-        Assert(blackout.Count == 0 || blackout.Contains(DateTime.Today.AddDays(-1)) && !blackout.Contains(DateTime.Today), "the days before today are others");
+        Assert(blackout.Contains(DateTime.Today.AddDays(-1)) && !blackout.Contains(DateTime.Today), "the days before today are others");
     }
 
     private static void TestDatesOfPickers(DateTime day)

@@ -10,6 +10,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform;
+using Avalonia.Threading;
 
 namespace FerroUI.Avalonia.Tests;
 
@@ -182,8 +183,12 @@ internal static partial class Program
         Assert(!expander.IsExpanded && heard == 1 && Told() == "expanding", $"an expander that refuses is {(expander.IsExpanded ? "expanded" : "collapsed")}, and its event came {heard} times");
         expander.Refuses = false;
         expander.IsExpanded = true;
+        // `OnExpanded` waits until what is running, a click for example, is done.
         string told = Told();
-        Assert(expander.IsExpanded && told == "expanding, expanded", $"an expander was told {told}");
+        Assert(expander.IsExpanded && told == "expanding", $"an expander was told {told}");
+        Dispatcher.UIThread.RunJobs();
+        told = Told();
+        Assert(told == "expanded", $"an expander was told {told} afterwards");
 
         var split = new ToldSplitView { IsPaneOpen = true };
         split.PaneClosing += static (_, e) => e.Cancel = true;

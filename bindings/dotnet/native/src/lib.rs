@@ -337,6 +337,7 @@ mod tests {
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_animations::tests::a_list_has_the_transitions_it_is_given();
         managed_jobs::tests::a_platform_of_dotnet_is_asked_and_calls();
+        managed_jobs::tests::who_runs_the_jobs_has_the_turns_until_it_is_back();
         managed_jobs::tests::a_platform_of_dotnet_calls_for_the_jobs_of_ferroui_too();
         members_layout::tests::a_layout_manager_is_heard_until_its_subscription_ends();
         #[cfg(feature = "dialogs")]

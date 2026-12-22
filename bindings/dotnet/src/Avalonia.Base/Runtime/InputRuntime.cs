@@ -218,7 +218,7 @@ namespace Avalonia.Input
 
         // ---- what the arguments are made of (`InputArguments.g.cs`) ----
 
-        internal static Visual? ElementOf(nint data) => FerroElementBridge.ElementOfData(data) as Visual;
+        internal static Visual? ElementOf(nint place) => At(place) as Visual;
         internal static nint HandleOf(object? element) => (nint)((element as Visual)?.FerroHandle ?? 0);
         internal static string? TextOf(nint at, long length) => at == 0 ? null : Encoding.UTF8.GetString((byte*)at, (int)length);
     }

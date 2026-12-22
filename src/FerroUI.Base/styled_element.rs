@@ -900,6 +900,12 @@ impl StyledElement {
         }
     }
 
+    /// Whether nothing is left to apply: what a pass gives the element may be another theme, which the next pass applies.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn is_styling_applied(&self) -> bool {
+        self.styles_applied.get() && self.theme_applied.get() && self.templated_parent_theme_applied.get()
+    }
+
     /// As [`apply_styling`](Self::apply_styling), reporting a style or
     /// control theme that cannot be applied (two setters for the same
     /// property: the invalid operation of the managed original) instead of

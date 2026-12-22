@@ -25,6 +25,7 @@ const NUMBERED: i32 = 128;
 const WAITING: usize = 4;
 
 /// What a property of .NET shows.
+#[derive(Clone)]
 enum Shown {
     /// The value .NET has for it, which may be its default.
     OfNet(ManagedObject),
@@ -67,6 +68,13 @@ struct Told {
     waits: bool,
 }
 
+/// A change of an object's own value .NET is told now, before those below hear it, with what they showed.
+struct Telling {
+    object: *const FerroObject,
+    net: u32,
+    before: Shown,
+}
+
 /// A write of one of two properties whose change .NET is not told as other ones.
 #[derive(Clone, Copy)]
 struct Mark {
@@ -80,6 +88,7 @@ ferroui_base::ferro_thread_local! {
     static NOTES: RefCell<Vec<Note>> = const { RefCell::new(Vec::new()) };
     static TOLD: RefCell<(u64, Vec<Told>)> = const { RefCell::new((0, Vec::new())) };
     static MARK: Cell<Option<Mark>> = const { Cell::new(None) };
+    static TELLING: RefCell<Vec<Telling>> = const { RefCell::new(Vec::new()) };
     /// The properties of FerroUI the binding keeps something in, by the addresses of their objects ([`kept_there`]).
     static KEPT: RefCell<Addresses<Vec<u32>>> = RefCell::new(Addresses::default());
 }
@@ -326,6 +335,12 @@ pub(crate) fn own_changed(this: &FerroObject, change: &FerroPropertyChangedEvent
     let is_alone = mark.is_some_and(|mark| mark.is_alone);
     // .NET writes it, and knows, or the binding has something of its own there.
     if !is_alone && (mark.is_some() || at.is_some_and(|at| is_taking(at, own) && !is_given_beside(at, own) || is_kept(at, own))) {
+        // .NET gives it what its own property has there, which is about to be told here.
+        if let Some((at, before)) = at.filter(|_| change.is_inherited_value_change()).and_then(|at| Some((at, before_told(at, net)?))) {
+            if giver(this, net.as_property(), own).is_some_and(|(holder, _)| std::ptr::eq(&*holder, at)) {
+                note(this, at, net, own, || before);
+            }
+        }
         return;
     }
     let is_hidden = giver(this, net.as_property(), own).is_some_and(|(holder, is_own)| !is_own && at.is_none_or(|at| !is_above(&holder, at)));
@@ -376,6 +391,22 @@ pub(crate) struct Sides {
     told: [u64; 2],
 }
 
+/// What was shown before the change of .NET's property that is told on an object now.
+fn before_told(at: &FerroObject, net: &'static StyledProperty<ManagedObject>) -> Option<Shown> {
+    let is = |telling: &&Telling| std::ptr::eq(telling.object, at) && telling.net == net.as_property().id();
+    TELLING.with(|all| all.borrow().iter().rfind(is).map(|telling| telling.before.clone()))
+}
+
+/// Says as long as it is there that .NET is told a change of an object's own value ([`Sides::telling`]).
+pub(crate) struct TellsNow;
+
+impl Drop for TellsNow {
+    fn drop(&mut self) {
+        let last = TELLING.with(|all| all.borrow_mut().pop());
+        drop(last);
+    }
+}
+
 impl Drop for Sides {
     fn drop(&mut self) {
         self.told.into_iter().filter(|number| *number != 0).for_each(let_go);
@@ -401,6 +432,13 @@ impl Sides {
             }
         });
         Some(Self { origin, net, own, before, is_noted, after: None, told: [0; 2] })
+    }
+
+    /// Keeps what those below showed, for as long as .NET is told the change of the object they inherit from: it may give FerroUI's property the value then,
+    /// which is what they would find there.
+    pub fn telling(&self, this: &FerroObject) -> TellsNow {
+        TELLING.with(|all| all.borrow_mut().push(Telling { object: this, net: self.net.as_property().id(), before: self.before.clone() }));
+        TellsNow
     }
 
     /// Whether another value is shown now. FerroUI's property may be about to change too: what was shown before waits for that then.

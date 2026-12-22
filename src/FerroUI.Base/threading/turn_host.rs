@@ -17,6 +17,11 @@ pub trait TurnHost: Send + Sync {
     fn is_beside(&self) -> bool {
         false
     }
+
+    /// The turns come to this host, after another one of the thread had them: it queues one for each job that waits. Whether it is still there to do so.
+    fn place_all(&self) -> bool {
+        true
+    }
 }
 
 crate::ferro_thread_local! {
@@ -77,6 +82,16 @@ impl Dispatcher {
             if is_host { state.turn_host.take() } else { None }
         };
         drop(before);
+    }
+
+    /// Has the turns come to a host, and gives the one that had them until now, unless they are its already or it is gone. A thread may have more than one
+    /// dispatcher of a language binding, each with jobs of its own: whoever runs a loop has the turns until it is back. The thread of the dispatcher only.
+    pub fn give_turns(&self, host: &Arc<dyn TurnHost>) -> Option<Arc<dyn TurnHost>> {
+        let is_host = self.lock().turn_host.as_ref().is_some_and(|one| std::ptr::addr_eq(Arc::as_ptr(one), Arc::as_ptr(host)));
+        if is_host || !host.place_all() {
+            return None;
+        }
+        self.lock().turn_host.replace(host.clone())
     }
 
     /// Asks the platform to call for the jobs that wait. Any thread.

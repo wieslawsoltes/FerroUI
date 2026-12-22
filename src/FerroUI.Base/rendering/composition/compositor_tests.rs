@@ -1606,9 +1606,14 @@ fn a_composition_brush_as_opacity_mask_stays_the_one_of_its_compositor() {
         mask.as_solid_color_brush().expect("a brush of one color").color()
     };
     assert_eq!(color(), Colors::GREEN);
+    let log = s.render_interface.log().clone();
+    let masks = || log.entries().iter().filter(|entry| entry.starts_with("PushOpacityMask")).count();
+    log.clear();
     brush.set_color(Colors::BLUE);
     s.run_jobs();
     assert_eq!(color(), Colors::BLUE);
+    // What it masks is drawn again, though nothing else changed.
+    assert_eq!(1, masks(), "{:?}", log.entries());
 
     // One of another compositor is refused, and the mask stays.
     let foreign = Compositor::with_scheduler(
@@ -1630,6 +1635,12 @@ fn a_composition_brush_as_opacity_mask_stays_the_one_of_its_compositor() {
     border.set_opacity_mask(None);
     s.run_jobs();
     assert!(s.server_visual(&border).opacity_mask_brush().is_none());
+
+    // Nobody hears of a brush that masks nothing any more.
+    log.clear();
+    brush.set_color(Colors::GREEN);
+    s.run_jobs();
+    assert!(log.entries().is_empty(), "{:?}", log.entries());
 }
 
 #[test]

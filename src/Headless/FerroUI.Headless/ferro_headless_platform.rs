@@ -83,16 +83,18 @@ impl IWindowingPlatform for HeadlessWindowingPlatform {
         window
     }
 
+    /// The headless platform has no surface of somebody else
+    /// (`PlatformNotSupportedException`). A root of a binding of another
+    /// language brings a platform of its own, and has a window that is not
+    /// shown beside it.
+    ///
     /// # Panics
-    /// Always: the headless platform has no embeddable windows
-    /// (`PlatformNotSupportedException`). A binding of another language
-    /// has the call refused.
+    /// Always, but for such a binding.
     fn create_embeddable_window(&self) -> Rc<dyn IWindowImpl> {
-        ferroui_base::refuse!(
-            NotSupported,
-            return HeadlessWindowImpl::new(&self.options),
-            "Operation is not supported on this platform."
-        );
+        #[cfg(feature = "language-binding")]
+        return HeadlessWindowImpl::new(&self.options);
+        #[cfg(not(feature = "language-binding"))]
+        panic!("Operation is not supported on this platform.");
     }
 
     fn create_tray_icon(&self) -> Option<Rc<dyn ITrayIconImpl>> {
@@ -110,13 +112,6 @@ impl IWindowingPlatform for HeadlessWindowingPlatform {
 }
 
 impl FerroHeadlessPlatform {
-    /// Whether the platform is the one of the calling thread. For a binding
-    /// of another language.
-    #[doc(hidden)]
-    pub fn is_initialized() -> bool {
-        COMPOSITOR.with(|compositor| compositor.borrow().is_some())
-    }
-
     /// The compositor of the platform; `None` before the platform is
     /// initialised.
     pub(crate) fn compositor() -> Option<Rc<Compositor>> {

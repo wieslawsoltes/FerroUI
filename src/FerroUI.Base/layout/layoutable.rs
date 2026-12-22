@@ -1297,11 +1297,15 @@ impl Layoutable {
 
     /// Applies the styles of an element whose measure has begun. What they change makes that measure invalid, but it has not looked at the element
     /// yet: it takes the values in, and no second measure at the same size is asked for (as the managed original does, for each new element whose
-    /// style gives it a size).
+    /// style gives it a size). A theme that a style gives it is applied here too, where the original does that in the second measure.
     #[cfg(feature = "language-binding")]
     fn style_to_measure(&self) {
         self.set_flag(FLAG_STYLING, true);
-        self.apply_styling();
+        for _ in 0..super::layout_manager::MAX_PASSES {
+            if !self.apply_styling() || self.is_styling_applied() {
+                break;
+            }
+        }
         self.set_flag(FLAG_STYLING, false);
         self.set_flag(FLAG_MEASURE_VALID, true);
     }

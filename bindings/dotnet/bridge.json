@@ -1773,12 +1773,12 @@
     [
       "source",
       "data",
-      "The .NET object of the source, or of the nearest element around it."
+      "Where the source is; its handle where .NET raises the event."
     ],
     [
       "root",
       "data",
-      "The .NET object of the root, null where it has none."
+      "Where the root is, null for none."
     ],
     [
       "x",
@@ -1938,12 +1938,12 @@
     [
       "old_focus",
       "data",
-      "The .NET object that had the focus; its handle where .NET raises the event."
+      "Where the element is that had the focus; its handle where .NET raises the event."
     ],
     [
       "new_focus",
       "data",
-      "The .NET object that gets the focus, or is to be seen; its handle where .NET says it."
+      "Where the element is that gets the focus, or is to be seen; its handle where .NET says it."
     ],
     [
       "contents",
@@ -2233,6 +2233,14 @@
         "event"
       ],
       "cancel": "Cancel"
+    },
+    "PageSelectionChangedEventArgs": {
+      "in": "Avalonia.Controls",
+      "new": [
+        "event",
+        "PreviousPage Page old_focus",
+        "CurrentPage Page new_focus"
+      ]
     },
     "SizeChangedEventArgs": {
       "in": "Avalonia.Controls",

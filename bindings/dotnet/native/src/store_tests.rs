@@ -45,6 +45,8 @@ struct Net {
     callbacks: Cell<u32>,
     answers: Cell<u32>,
     lost: Cell<u32>,
+    /// What was done, and how many changes had been heard before.
+    steps: RefCell<Vec<(usize, String)>>,
 }
 
 ferroui_base::ferro_thread_local! { static NET: RefCell<Option<Rc<Net>>> = const { RefCell::new(None) }; }
@@ -144,6 +146,10 @@ impl Net {
         self.empty();
     }
 
+    fn does(&self, what: impl FnOnce() -> String) {
+        self.steps.borrow_mut().push((self.log.borrow().len(), format!("{}{}", "  ".repeat(self.depth.get() as usize), what())));
+    }
+
     fn write(&self) {
         let (element, property) = (self.below(self.elements.len() as u64) as usize, self.below(self.properties.len() as u64) as usize);
         let of = &self.properties[property];
@@ -153,9 +159,11 @@ impl Net {
         let mut room = [0; TOLD_NUMBERS];
         let told = if self.takes { room.as_mut_ptr() } else { std::ptr::null_mut() };
         let priority = [BindingPriority::Animation, BindingPriority::StyleTrigger, BindingPriority::Style][self.below(3) as usize] as i32;
+        let step = self.below(10);
+        self.does(|| format!("{step} on {element}.{property} at {priority}"));
         // SAFETY: the values have the kind of their property, and all of it lives through the calls.
         unsafe {
-            match self.below(10) {
+            match step {
                 0..=3 if property == PAINT => self.end(element, property, ferro_avalonia_slot_write_both(at, of.address, value.as_ptr().cast(), &self.paint(&value), told), &room),
                 0..=3 => self.end(element, property, ferro_avalonia_slot_write(at, of.address, of.kind, from, 0, told), &room),
                 4 => self.end(element, property, ferro_avalonia_slot_write(at, of.address, of.kind, from, 1, told), &room),
@@ -173,6 +181,7 @@ impl Net {
                     let place = self.below(count) as usize;
                     let (number, of) = self.sources.borrow()[place];
                     let (element, property) = (of / self.properties.len(), of % self.properties.len());
+                    self.does(|| format!("source {number} of {element}.{property}"));
                     if step == 9 {
                         self.sources.borrow_mut().remove(place);
                         return self.end(element, property, ferro_avalonia_store_end(number, told), &room);
@@ -187,7 +196,7 @@ impl Net {
 }
 
 /// Runs a history: what the handlers heard, what is there at the end, and how often FerroUI called and answered.
-fn run(history: u64, takes: bool, owner: *const TypeInfo, properties: &[SlotProperty]) -> (Vec<Heard>, Vec<u64>, u32, u32) {
+fn run(history: u64, takes: bool, owner: *const TypeInfo, properties: &[SlotProperty]) -> (Vec<Heard>, Vec<u64>, u32, u32, Vec<(usize, String)>) {
     let elements: Vec<Element> = (0..3).map(|_| make(owner)).collect();
     let border = |place: usize| elements[place].object.downcast_ref::<Border>().unwrap();
     // The second inherits from the first.
@@ -207,7 +216,7 @@ fn run(history: u64, takes: bool, owner: *const TypeInfo, properties: &[SlotProp
     let properties = properties.iter().map(|of| SlotProperty { ..*of }).collect();
     let net = Rc::new(Net {
         takes, chance: Cell::new(history.wrapping_mul(0x9e37_79b9_7f4a_7c15)), run: history << 1 | u64::from(takes), elements, properties, sources: RefCell::default(), log: RefCell::default(), gone: RefCell::default(),
-        serial: Cell::new(1), depth: Cell::new(0), callbacks: Cell::new(0), answers: Cell::new(0), lost: Cell::new(0),
+        serial: Cell::new(1), depth: Cell::new(0), callbacks: Cell::new(0), answers: Cell::new(0), lost: Cell::new(0), steps: RefCell::default(),
     });
     NET.set(Some(net.clone()));
     for _ in 0..60 {
@@ -221,7 +230,7 @@ fn run(history: u64, takes: bool, owner: *const TypeInfo, properties: &[SlotProp
     }
     NET.set(None);
     net.elements.iter().for_each(Element::release);
-    (net.log.take(), end, net.callbacks.get(), net.answers.get())
+    (net.log.take(), end, net.callbacks.get(), net.answers.get(), net.steps.take())
 }
 
 /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
@@ -251,7 +260,8 @@ pub(crate) fn an_answer_is_what_a_callback_tells() {
         let before = run(history, false, owner, &properties);
         let after = run(history, true, owner, &properties);
         for (place, (one, other)) in before.0.iter().zip(&after.0).enumerate() {
-            assert_eq!(one, other, "change {place} of history {history}");
+            let steps = |all: &[(usize, String)]| all.iter().filter(|(before, _)| (*before..=before + 6).contains(&place)).map(|(before, step)| format!("\n  after {before}: {step}")).collect::<String>();
+            assert!(one == other, "change {place} of history {history}: {one:?} without room, {other:?} with it, by{}\nand by{}", steps(&before.4), steps(&after.4));
         }
         assert_eq!((before.0.len(), &before.1), (after.0.len(), &after.1), "history {history}");
         assert_eq!(before.3, 0);

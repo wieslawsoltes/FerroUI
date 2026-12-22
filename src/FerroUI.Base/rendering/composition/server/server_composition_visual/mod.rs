@@ -12,6 +12,7 @@ mod adorners;
 mod composition_clip;
 mod computed_properties;
 mod dirty_inputs;
+mod opacity_mask;
 mod readback;
 #[cfg(test)]
 mod readback_tests;
@@ -566,6 +567,14 @@ impl ServerCompositionVisualHooks for ServerCompositionVisual {
         self.observe_composition_clip(true);
     }
 
+    fn on_opacity_mask_brush_changing(&self) {
+        self.observe_opacity_mask(false);
+    }
+
+    fn on_opacity_mask_brush_changed(&self) {
+        self.observe_opacity_mask(true);
+    }
+
     fn on_parent_for_transform_changing(&self) {
         self.on_parent_for_transform_changing_core();
     }
@@ -645,6 +654,10 @@ impl IServerRenderResourceObserver for ServerCompositionVisual {
             self.composition_clip_changed();
             return;
         }
+        // The content may paint with the same brush, and hears of it too.
+        if self.is_opacity_mask(sender) {
+            self.opacity_mask_changed();
+        }
         self.content.dependency_queued_invalidate(self);
     }
 }
@@ -670,6 +683,7 @@ impl IServerObject for ServerCompositionVisual {
             cache_mode.unsubscribe(&this);
         }
         self.observe_composition_clip(false);
+        self.observe_opacity_mask(false);
         self.winui_members_dispose();
         // Deviation (DEVIATIONS.md, Server composition visuals): an adorner
         // is subscribed to the transforms of the visual it adorns; upstream's

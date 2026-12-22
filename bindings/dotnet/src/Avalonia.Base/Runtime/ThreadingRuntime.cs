@@ -38,11 +38,18 @@ namespace Avalonia.Threading
         /// <summary>Hears the platform, which is new and has turns for all jobs.</summary>
         public void Hear()
         {
+            if (platform is FerroDispatcherImpl own) own.Jobs = this;
             platform.Signaled += () => Hear(FerroRun.Signaled);
             platform.Timer += () => Hear(FerroRun.Timer);
             if (platform is IDispatcherImplWithExplicitBackgroundProcessing background) background.ReadyForBackgroundProcessing += () => Hear(FerroRun.Ready);
+            PlaceAll();
+        }
+
+        private long PlaceAll()
+        {
             for (int i = Lowest - DispatcherPriority.Inactive; i < _jobs.Length; i++)
                 if (_jobs[i] is { } jobs) foreach (var job in jobs) if (job.IsQueued && job.Priority - DispatcherPriority.Inactive == i) Place(job.Priority.Value);
+            return 1;
         }
 
         private void Hear(FerroRun how) { if (dispatcher._queue == this) Run(how); }
@@ -90,6 +97,7 @@ namespace Avalonia.Threading
                 case FerroAsk.Ready: ((IDispatcherImplWithExplicitBackgroundProcessing)platform).RequestBackgroundProcessing(); break;
                 case FerroAsk.Loop: dispatcher.MainLoop(default); break;
                 case FerroAsk.End: dispatcher.InvokeShutdown(); break;
+                case FerroAsk.Places: lock (dispatcher.InstanceLock) return PlaceAll();
             }
             return 0;
         }
@@ -114,7 +122,8 @@ namespace Avalonia.Threading
         public void UpdateTimer(long? dueTimeInMs) { }
         public bool CanQueryPendingInput => true;
         public bool HasPendingInput => false;
-        public void RunLoop(CancellationToken token) => Dispatcher.CurrentDispatcher._queue.Run(FerroRun.Loop, token);
+        internal FerroJobQueue Jobs = null!;
+        public void RunLoop(CancellationToken token) => Jobs.Run(FerroRun.Loop, token);
     }
 
     public partial class Dispatcher

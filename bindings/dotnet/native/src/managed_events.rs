@@ -39,9 +39,9 @@ pub struct InputEvent {
     pub route: i32,
     /// 1: handled; 2: what the event announces is stopped; 4: the new focus is a handle .NET wrote. Both sides write it.
     pub handled: i32,
-    /// The .NET object of the source, or of the nearest element around it.
+    /// Where the source is; its handle where .NET raises the event.
     pub source: *mut c_void,
-    /// The .NET object of the root, null where it has none.
+    /// Where the root is, null for none.
     pub root: *mut c_void,
     /// The position in the root.
     pub x: f64,
@@ -105,9 +105,9 @@ pub struct InputEvent {
     pub platform: *const u8,
     /// The bytes of the name.
     pub platform_length: i64,
-    /// The .NET object that had the focus; its handle where .NET raises the event.
+    /// Where the element is that had the focus; its handle where .NET raises the event.
     pub old_focus: *mut c_void,
-    /// The .NET object that gets the focus, or is to be seen; its handle where .NET says it.
+    /// Where the element is that gets the focus, or is to be seen; its handle where .NET says it.
     pub new_focus: *mut c_void,
     /// The content before and the one that came: two `ValueForm`, which live until the next event of the kind.
     pub contents: *mut c_void,

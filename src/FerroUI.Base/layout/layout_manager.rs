@@ -17,7 +17,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
-const MAX_PASSES: i32 = 10;
+pub(super) const MAX_PASSES: i32 = 10;
 
 struct EffectiveViewportChangedListener {
     listener: Ref<Layoutable>,

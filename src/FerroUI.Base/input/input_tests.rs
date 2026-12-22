@@ -889,6 +889,27 @@ fn focus_events_carry_old_and_new_elements() {
 // (`input_element_focus_tests.rs` of `ferroui-controls`). The tests of this
 // section and of "focus manager navigation" are not from upstream.
 
+/// Not a port: a binding can have a root within a window. What was focused in it before gets the focus back where a scope in it goes, with what has the focus.
+#[cfg(feature = "language-binding")]
+#[test]
+fn a_root_within_a_window_gives_the_focus_back() {
+    let _keyboard = real_focus();
+    let (outer, inner) = (TestControl::new("outer"), TestControl::new("inner"));
+    outer.set_focusable(true);
+    inner.set_focusable(true);
+    let scope = TestControl::create("scope", false, true).with_children(&[&inner]);
+    let within = TestControl::create("root within", true, true).with_children(&[&scope, &outer]);
+    let root = TestRoot::with_child(&within);
+    let focused = || root.focus_manager().get_focused_element();
+
+    outer.focus();
+    inner.focus();
+    assert_eq!(focused(), Some(inner.clone().upcast()));
+
+    within.remove_child(&scope);
+    assert_eq!(focused(), Some(outer.clone().upcast()));
+}
+
 /// Not a port: a focus scope does not own its focused element. A focused
 /// focus scope is its own focused element, and it must still be released
 /// when the last reference to it is dropped.

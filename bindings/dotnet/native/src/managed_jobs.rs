@@ -39,6 +39,8 @@ pub const FERRO_ASK_READY: i32 = 6;
 pub const FERRO_ASK_LOOP: i32 = 7;
 /// The dispatcher is to shut down.
 pub const FERRO_ASK_END: i32 = 8;
+/// Each job that waits needs another turn: those of another dispatcher on this thread had them. The answer is 1.
+pub const FERRO_ASK_PLACES: i32 = 9;
 
 /// The jobs down to a priority.
 pub const FERRO_RUN_JOBS: i32 = 0;
@@ -148,6 +150,10 @@ impl TurnHost for Host {
 
     fn is_beside(&self) -> bool {
         self.is_beside
+    }
+
+    fn place_all(&self) -> bool {
+        self.ask(FERRO_ASK_PLACES, 0) != 0
     }
 }
 
@@ -314,6 +320,9 @@ impl Jobs {
             crate::managed_released::if_waiting();
         }
         let end = runner.clone().map(|frame| Rc::new(move || frame.set_continue(false)) as Rc<dyn Fn()>);
+        // The jobs of another dispatcher on this thread have their turns when this is back.
+        let host: Arc<dyn TurnHost> = self.host.clone();
+        let others = if self.host.is_beside { None } else { self.dispatcher.give_turns(&host) };
         self.host.run().runners.push(runner);
         // One of FerroUI's jobs may have .NET run some while those around it wait.
         let waits = self.host.waits.swap(false, Ordering::Relaxed);
@@ -330,6 +339,9 @@ impl Jobs {
         };
         for priority in waiting {
             self.dispatcher.post_turn(priority);
+        }
+        if let Some(others) = others {
+            self.dispatcher.give_turns(&others);
         }
         status
     }
@@ -634,6 +646,33 @@ pub(crate) mod tests {
         assert_eq!(done().last(), Some(&(OWN, input.1)));
         // SAFETY: nobody uses the jobs after this.
         unsafe { ferro_avalonia_jobs_free(places.jobs) };
+    }
+
+    pub(crate) fn who_runs_the_jobs_has_the_turns_until_it_is_back() {
+        /// Notes the turns with who has them, and the places as turn 0.
+        unsafe extern "C" fn note_whose(jobs: *mut c_void, what: i32, value: i64) -> i64 {
+            if what == FERRO_ASK_TURN || what == FERRO_ASK_PLACES {
+                ASKED.with_borrow_mut(|asked| asked.push((jobs as i32, value)));
+            }
+            i64::from(what == FERRO_ASK_PLACES)
+        }
+        Dispatcher::ui_thread().run_jobs(None);
+        ASKED.with_borrow_mut(Vec::clear);
+        let normal = DispatcherPriority::NORMAL.value();
+        // SAFETY: the function lives as long as the process, and the jobs are freed at the end.
+        unsafe {
+            let [first, second] = [1_usize, 2].map(|number| ferro_avalonia_jobs_new(number as *mut c_void, note_whose, 0, std::ptr::null()));
+            ferro_avalonia_jobs_post(first.jobs, normal);
+            run(&first, FERRO_RUN_JOBS, DispatcherPriority::NORMAL);
+            // Its places, its turn, and the places of the one that had the turns before.
+            assert_eq!(ASKED.with_borrow_mut(std::mem::take), [(1, 0), (1, i64::from(normal)), (2, 0)]);
+            ferro_avalonia_jobs_post(second.jobs, normal);
+            run(&second, FERRO_RUN_JOBS, DispatcherPriority::NORMAL);
+            assert_eq!(ASKED.with_borrow_mut(std::mem::take), [(2, i64::from(normal))]);
+            for jobs in [first.jobs, second.jobs] {
+                ferro_avalonia_jobs_free(jobs);
+            }
+        }
     }
 
     pub(crate) fn a_platform_of_dotnet_is_asked_and_calls() {

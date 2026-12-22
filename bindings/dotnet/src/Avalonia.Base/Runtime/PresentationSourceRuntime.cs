@@ -43,11 +43,10 @@ namespace Avalonia.Controls
             finally { if (filter != null) state.Free(); }
             var found = new List<GeometryHitTestResult>(count);
             foreach (ref readonly var hit in new ReadOnlySpan<FerroHit>(hits, count))
-                if (FerroElementBridge.ElementOfData((nint)hit.Element) is Visual element) found.Add(new GeometryHitTestResult(element, (IntersectionResult)hit.How));
+                if (AvaloniaObject.At((nint)hit.Element) is Visual element) found.Add(new GeometryHitTestResult(element, (IntersectionResult)hit.How));
             return found;
         }
 
-        /// <summary>Whether an element counts: a part only FerroUI knows does.</summary>
         private static bool Counts(Func<Visual, bool> filter, Visual? visual) => visual is null || filter(visual);
     }
 }

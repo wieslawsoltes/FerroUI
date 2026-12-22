@@ -193,12 +193,12 @@ internal static partial class Program
         var window = ShowDrawn(context => context.Custom(operation));
         Color At(int x, int y) => PixelAt(window, x, y);
         Assert(At(10, 10) == Colors.Red, $"A rectangle is filled: {At(10, 10)}, {operation.Failed}");
+        Assert(operation.Failed is null && seen.Count == 0, $"{operation.Failed}{string.Join("; ", seen)}");
         Assert(At(30, 10) == Colors.Blue && At(24, 10) == Colors.Lime, $"A gradient and a pen under a transform: {At(30, 10)}, {At(24, 10)}");
         Assert(At(45, 10) == Colors.Blue && At(55, 10) == Colors.White, $"A clip ends with its scope: {At(45, 10)}, {At(55, 10)}");
         Assert(At(70, 10) is { R: 255, G: > 100 and < 156 } && At(90, 10) == Colors.Red, $"An opacity and a line: {At(70, 10)}, {At(90, 10)}");
         Assert(At(10, 30) == Colors.Lime, $"A bitmap is drawn: {At(10, 30)}");
         Assert(At(25, 30) == Colors.Red && At(32, 30) == Colors.Blue && At(37, 30) == Colors.Lime, $"What is drawn on the canvas lies between the calls around it: {At(25, 30)}, {At(32, 30)}, {At(37, 30)}");
-        Assert(operation.Failed is null && seen.Count == 0, $"{operation.Failed}{string.Join("; ", seen)}");
         Assert(Refuses<ObjectDisposedException>(() => after!.FillRectangle(red, default)), "A context is used after its operation");
         window.Close();
 

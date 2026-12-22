@@ -300,7 +300,7 @@ impl FocusManager {
 
     fn get_focus_root(scope: &StyledElement) -> Option<Ref<StyledElement>> {
         let visual = scope.downcast_ref::<Visual>()?;
-        let mut root = visual.get_input_root()?.focus_root();
+        let mut root = Self::own_root(visual).unwrap_or(visual.get_input_root()?.focus_root());
 
         loop {
             let parent_root = root
@@ -316,6 +316,20 @@ impl FocusManager {
         }
 
         Some(root.upcast())
+    }
+
+    /// The root a binding has within a window, where `visual` is in one: what is focused in it is remembered there, as in a window.
+    #[cfg(feature = "language-binding")]
+    fn own_root(visual: &Visual) -> Option<Ref<InputElement>> {
+        let root = visual.attached_logical_root()?.downcast::<InputElement>().ok()?;
+        std::iter::successors(Some(visual.to_ref()), |above| above.visual_parent())
+            .any(|above| std::ptr::eq::<Visual>(&above, &root))
+            .then_some(root)
+    }
+
+    #[cfg(not(feature = "language-binding"))]
+    fn own_root(_visual: &Visual) -> Option<Ref<InputElement>> {
+        None
     }
 
     /// Global handler for pointer pressed and released: moves focus to the

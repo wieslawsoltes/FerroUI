@@ -30,7 +30,7 @@ use ferroui_base::utilities::DateTime;
 use ferroui_base::{BoxedValue, FerroObject, FerroPropertyChangedEventArgs, ObjectType, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual};
 use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
 use ferroui_capi_base::{enums, opaque, FerroBaseDateTime, FerroBasePointerPointProperties, FerroBaseRect, FerroSlice};
-use ferroui_controls::{DrawerClosingEventArgs, PastingFromClipboardEventArgs, RefreshCompletionDeferral, RefreshRequestedEventArgs, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs};
+use ferroui_controls::{DrawerClosingEventArgs, PageSelectionChangedEventArgs, PastingFromClipboardEventArgs, RefreshCompletionDeferral, RefreshRequestedEventArgs, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs};
 use std::cell::{Cell, RefCell, UnsafeCell};
 use std::ffi::{c_char, c_void};
 use std::rc::{Rc, Weak};
@@ -111,8 +111,13 @@ fn parent_of(object: &FerroObject) -> Option<Ref<StyledElement>> {
     object.downcast_ref::<StyledElement>()?.parent()
 }
 
-fn data_of_element(element: Option<&Ref<InputElement>>) -> *mut c_void {
-    element.map_or(std::ptr::null_mut(), |element| data_of((**element).upcast()))
+/// Where an element is, for .NET: one without an object there gets it when somebody asks for the element.
+fn place_of_object(object: &FerroObject) -> *mut c_void {
+    std::ptr::from_ref(object).cast_mut().cast()
+}
+
+fn place_of_element(element: Option<&Ref<InputElement>>) -> *mut c_void {
+    element.map_or(std::ptr::null_mut(), |element| place_of_object((**element).upcast()))
 }
 
 // ---- the arguments ------------------------------------------------------------------------------
@@ -222,9 +227,9 @@ fn read_key(event: &mut InputEvent, key: &KeyEventArgs) {
 fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
     let mut event = InputEvent { sequence, ..event_of_kind(kind) };
     if let Some(source) = args.as_routed_event_args().source() {
-        event.source = data_of(&source);
+        event.source = place_of_object(&source);
         let root = source.downcast_ref::<Visual>().and_then(visual_root);
-        event.root = root.as_ref().and_then(|root| peer_data((**root).upcast())).unwrap_or(std::ptr::null_mut());
+        event.root = root.as_ref().map_or(std::ptr::null_mut(), |root| place_of_object((**root).upcast()));
     }
     let root = root_of_net(args);
     let root = root.as_ref();
@@ -250,13 +255,13 @@ fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
         event.modifiers = tapped.key_modifiers().bits();
         event.timestamp = tapped.timestamp();
     } else if let Some(focus) = args.downcast_ref::<FocusChangedEventArgs>() {
-        event.old_focus = data_of_element(focus.old_focused_element.as_ref());
-        event.new_focus = data_of_element(focus.new_focused_element.as_ref());
+        event.old_focus = place_of_element(focus.old_focused_element.as_ref());
+        event.new_focus = place_of_element(focus.new_focused_element.as_ref());
         event.count = focus.navigation_method as i32;
         event.modifiers = focus.key_modifiers.bits();
     } else if let Some(focus) = args.downcast_ref::<FocusChangingEventArgs>() {
-        event.old_focus = data_of_element(focus.old_focused_element.as_ref());
-        event.new_focus = data_of_element(focus.new_focused_element().as_ref());
+        event.old_focus = place_of_element(focus.old_focused_element.as_ref());
+        event.new_focus = place_of_element(focus.new_focused_element().as_ref());
         event.count = focus.navigation_method as i32;
         event.modifiers = focus.key_modifiers.bits();
     } else if let Some(lost) = args.downcast_ref::<PointerCaptureLostEventArgs>() {
@@ -291,13 +296,16 @@ fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
         event.count = scroll.id();
         (event.delta_x, event.delta_y) = (scroll.inertia().x, scroll.inertia().y);
     } else if let Some(request) = args.downcast_ref::<RequestBringIntoViewEventArgs>() {
-        event.new_focus = request.target_object.as_ref().map_or(std::ptr::null_mut(), |target| data_of((**target).upcast()));
+        event.new_focus = request.target_object.as_ref().map_or(std::ptr::null_mut(), |target| place_of_object((**target).upcast()));
     } else if let Some(spin) = args.downcast_ref::<SpinEventArgs>() {
         event.count = i32::from(spin.direction() == SpinDirection::Decrease);
         event.button = i32::from(spin.using_mouse_wheel());
     } else if let Some(sized) = args.downcast_ref::<SizeChangedEventArgs>() {
         let (before, now) = (sized.previous_size(), sized.new_size());
         (event.x, event.y, event.delta_x, event.delta_y) = (before.width, before.height, now.width, now.height);
+    } else if let Some(selected) = args.downcast_ref::<PageSelectionChangedEventArgs>() {
+        let place = |page: Option<Ref<Page>>| page.map_or(std::ptr::null_mut(), |page| place_of_object((*page).upcast()));
+        (event.old_focus, event.new_focus) = (place(selected.previous_page()), place(selected.current_page()));
     } else if let Some(shown) = args.downcast_ref::<TransitionCompletedEventArgs>() {
         event.count = i32::from(shown.has_run_to_completion());
         event.contents = crate::managed_content::contents_of([shown.from(), shown.to()]);
@@ -541,7 +549,7 @@ fn take(args: &dyn IRoutedEventArgs, event: &mut InputEvent, before: i32) {
         if element != focus.new_focused_element() {
             focus.try_set_new_focused_element(element.as_ref());
         }
-        event.new_focus = data_of_element(focus.new_focused_element().as_ref());
+        event.new_focus = place_of_element(focus.new_focused_element().as_ref());
     }
     if (event.handled ^ before) & 2 == 0 {
         return;
@@ -620,9 +628,8 @@ pub(crate) fn route_finished(args: &dyn IRoutedEventArgs, kind: i32) {
 
 /// Tells .NET at the source of an event that a part of its route is over.
 fn tell_source(args: &dyn IRoutedEventArgs, kind: i32, phase: i32) {
-    if let Some(calls) = callbacks() {
-        // SAFETY: nobody has the event now (`call`).
-        let source = unsafe { (*active(args, kind).get()).source };
+    if let Some((calls, source)) = callbacks().zip(args.as_routed_event_args().source()) {
+        let source = data_of(&source);
         if !source.is_null() {
             call(source, &calls, args, kind, phase);
         }
@@ -1412,6 +1419,9 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
     } else if known.event_args_is::<SizeChangedEventArgs>() {
         let (before, now) = (Size::new(event.x, event.y), Size::new(event.delta_x, event.delta_y));
         Box::new(SizeChangedEventArgs::new(&known, source(), before, now))
+    } else if known.event_args_is::<PageSelectionChangedEventArgs>() {
+        let page = |data: *mut c_void| object_of(data as FerroHandle).and_then(|object| object.cast::<Page>());
+        Box::new(PageSelectionChangedEventArgs::new(Some(&known), page(event.old_focus), page(event.new_focus)))
     } else if known.event_args_is::<TransitionCompletedEventArgs>() {
         // The contents are in the arguments .NET made, which its handlers get; FerroUI has no handler that reads them.
         Box::new(TransitionCompletedEventArgs::new(None, None, event.count != 0))
@@ -1502,7 +1512,7 @@ pub unsafe extern "C" fn ferro_avalonia_input_raise(element: FerroHandle, event:
     };
     take(&*args, event, 0);
     // .NET has the elements of the focus in its own arguments: the handles are for this side.
-    let routed = activate(&*args, InputEvent { source: data_of(&object), old_focus: std::ptr::null_mut(), new_focus: std::ptr::null_mut(), routed_event: object_of_kind(event.kind), ..*event });
+    let routed = activate(&*args, InputEvent { source: place_of_object(&object), old_focus: std::ptr::null_mut(), new_focus: std::ptr::null_mut(), routed_event: object_of_kind(event.kind), ..*event });
     let mut is_known = true;
     let status = ferroui_capi::shim::run(|| {
         match (recognizer, route) {

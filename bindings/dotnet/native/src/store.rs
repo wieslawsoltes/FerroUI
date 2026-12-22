@@ -1158,6 +1158,7 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
         unsafe { *told.cast::<[u64; TOLD_NUMBERS]>() = numbers };
         return;
     }
+    let _telling = sides.as_ref().filter(|_| change.property().inherits() && !change.is_inherited_value_change()).map(|sides| sides.telling(this));
     // SAFETY: .NET gave the function and the data; the numbers live through the call.
     unsafe { (calls.value_changed)(data, number, change.priority() as i32, flags, numbers[1..].as_ptr().cast()) };
 }

@@ -5,7 +5,7 @@ use crate::managed_input::data_of;
 use ferroui_base::language_binding::input_filter;
 use ferroui_base::media::{Geometry, GeometryHitTestResult, IntersectionResult};
 use ferroui_base::rendering::IHitTester;
-use ferroui_base::{Point, Ref, Upcast, Visual};
+use ferroui_base::{FerroObject, Point, Ref, Upcast, Visual};
 use ferroui_capi::{object_of, shim, FerroHandle, FerroStatus};
 use ferroui_controls::TopLevel;
 use std::cell::RefCell;
@@ -16,8 +16,8 @@ use std::rc::Rc;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FerroHit {
-    /// The .NET object of the element, or of the nearest one around it for a part only FerroUI knows.
-    pub element: *mut c_void,
+    /// Where the element is: one without an object in .NET gets it when somebody asks for it.
+    pub element: *const FerroObject,
     /// How the geometry meets it (`IntersectionResult`).
     pub how: i32,
 }
@@ -43,11 +43,11 @@ pub unsafe extern "C" fn ferro_avalonia_hit_test(
     first: bool,
     elements: i32,
     state: *mut c_void,
-    filter: unsafe extern "C" fn(*mut c_void, *mut c_void) -> bool,
+    filter: unsafe extern "C" fn(*mut c_void, *const FerroObject) -> bool,
     count: *mut i32,
 ) -> *const FerroHit {
     let shape = object_of(geometry).and_then(|object| object.cast::<Geometry>());
-    let object = |visual: &Visual| data_of(visual.upcast());
+    let object = |visual: &Visual| std::ptr::from_ref::<FerroObject>(visual.upcast());
     let takes: Option<fn(&Visual) -> bool> = match elements {
         1 => Some(Visual::is_visible),
         2 | 3 => Some(input_filter(elements == 3)),
@@ -85,8 +85,6 @@ pub unsafe extern "C" fn ferro_avalonia_hit_test(
                 element: object(&hit.visual_hit),
                 how: hit.intersection_result as i32,
             }));
-            // The parts of an element that only FerroUI knows are the element.
-            found.dedup_by_key(|hit| hit.element);
         });
     }
     // SAFETY: the caller's.
