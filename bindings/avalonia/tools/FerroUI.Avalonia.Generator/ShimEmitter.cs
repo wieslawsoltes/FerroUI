@@ -184,7 +184,7 @@ internal sealed partial class ShimEmitter
         catch (ReflectionTypeLoadException ex) { allTypes = ex.Types.Where(t => t != null).ToArray()!; }
 
         var topLevel = allTypes
-            .Where(t => !t.IsNested && IsVisible(t) && !IsCompilerGenerated(t))
+            .Where(t => !t.IsNested && (IsVisible(t) || _table.Internals.Contains(t.FullName ?? "")) && !IsCompilerGenerated(t))
             .Where(t => t.Namespace?.StartsWith("CompiledAvaloniaXaml", StringComparison.Ordinal) != true)
             .OrderBy(t => t.Namespace ?? "", StringComparer.Ordinal)
             .ThenBy(t => t.Name, StringComparer.Ordinal)
@@ -340,6 +340,8 @@ internal sealed partial class ShimEmitter
         else if (bound)
             foreach (var field in Binder!.Fields(t))
                 sb.AppendLine($"{mIndent}{(AbiBinder.PublicField(t, field.Snake) != null ? "public" : "internal")} {(isReadOnlyStruct ? "readonly " : "")}{field.Type} {field.Name};");
+
+        EmitTable(sb, t, mIndent);
 
         // FerroUI Type ID wiring for AvaloniaObject & subclasses
         bool derivesAvaloniaObject = DerivesFrom(t, "Avalonia.AvaloniaObject");
@@ -751,6 +753,10 @@ internal sealed partial class ShimEmitter
             if (property.GetGetMethod()!.IsAbstract || HasAttr(property.PropertyType, "System.Runtime.CompilerServices.IsByRefLikeAttribute")) continue;
             yield return (property, Esc(parameter.Name!));
         }
+        // What only one of the parameters has, too: `RootVisual` of a `presentationSource`. The constructor throws where there is none.
+        foreach (var property in own.Where(p => p.GetSetMethod() != null && !p.PropertyType.IsValueType && !IsByHand(owner, p) && !parameters.Any(a => string.Equals(p.Name, a.Name, StringComparison.OrdinalIgnoreCase))))
+            if (parameters.Length > 1 && _plain.Exception(c) is { } refused && parameters.Where(a => a.ParameterType.GetProperty(property.Name) is { CanRead: true } of && property.PropertyType == of.PropertyType).ToArray() is [var has])
+                yield return (property, $"{Esc(has.Name!)}.{Esc(property.Name)} ?? throw new global::System.{refused}(\"{has.Name} has no {property.Name}.\")");
         if (parameters is not [{ Name: "source", ParameterType.IsByRef: false } source]) yield break;
         var types = source.ParameterType.IsInterface ? source.ParameterType.GetInterfaces().Prepend(source.ParameterType) : [source.ParameterType];
         foreach (var property in own.Where(p => !IsByHand(owner, p) && !p.GetGetMethod()!.IsAbstract))
@@ -975,6 +981,12 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        if (TableGetter(owner, p) is { } listed)
+        {
+            sb.AppendLine($"{indent}{header} {listed}");
+            return;
+        }
+
         // Smart AvaloniaProperty backing when `<PropName>Property` exists on this type
         if (!isIndexer && !isStatic && derivesAvaloniaObject && avaloniaPropFields.TryGetValue(p.Name, out var apField)
             && IsCompatibleAvaloniaProperty(apField.FieldType, p.PropertyType))
@@ -1190,7 +1202,7 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if (Binder?.Net(owner, m) is { } net)
+        if ((Binder?.Net(owner, m) ?? TableMethod(owner, m)) is { } net)
         {
             sb.AppendLine($"{indent}{sig} {net}");
             return;
@@ -1251,6 +1263,12 @@ internal sealed partial class ShimEmitter
         if (IsCalled(owner) && Binder!.Method(owner, m) is { } asked)
         {
             sb.AppendLine($"{indent}{sig} {asked}");
+            return;
+        }
+
+        if (OfType(owner, m) is { } typed)
+        {
+            sb.AppendLine($"{indent}{sig} {typed}");
             return;
         }
 

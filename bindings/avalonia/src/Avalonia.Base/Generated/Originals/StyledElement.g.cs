@@ -25,21 +25,7 @@ namespace Avalonia
     {
         private string? _name;
         private Classes? _classes;
-        public object? DataContext
-        {
-            get
-            {
-                return GetValue(DataContextProperty);
-            }
-
-            set
-            {
-                SetValue(DataContextProperty, value);
-            }
-        }
-
         public Type StyleKey => StyleKeyOverride;
-        public ControlTheme? Theme { get => GetValue(ThemeProperty); set => SetValue(ThemeProperty, value); }
         protected virtual Type StyleKeyOverride => GetType();
 
         bool IStyleHost.IsStylesInitialized => _styles != null;
@@ -47,22 +33,6 @@ namespace Avalonia
         void ISetInheritanceParent.SetParent(AvaloniaObject? parent)
         {
             InheritanceParent = parent;
-        }
-
-        protected virtual void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
-        {
-        }
-
-        protected virtual void OnDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e)
-        {
-        }
-
-        protected virtual void OnDataContextBeginUpdate()
-        {
-        }
-
-        protected virtual void OnDataContextEndUpdate()
-        {
         }
     }
 }

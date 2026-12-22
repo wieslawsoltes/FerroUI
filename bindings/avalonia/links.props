@@ -3,6 +3,8 @@
        Directory.Build.targets adds them to the compilation, and the generator writes nothing for the types they declare
        (docs/avalonia-shim-architecture.md, section 4.5). -->
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Base'">
+    <Linked Include="Avalonia.Base/AvaloniaPropertyChangedExtensions.cs" />
+    <Linked Include="Avalonia.Base/StyledElementExtensions.cs" />
     <Linked Include="Avalonia.Base/Animation/CompositePageTransition.cs" />
     <Linked Include="Avalonia.Base/Animation/CrossFade.cs" />
     <Linked Include="Avalonia.Base/Animation/Cue.cs" />
@@ -55,12 +57,9 @@
     <Linked Include="Avalonia.Base/Animation/Utils/BounceEaseUtils.cs" />
     <Linked Include="Avalonia.Base/Animation/Utils/EasingUtils.cs" />
     <Linked Include="Avalonia.Base/AttachedProperty.cs" />
-    <Linked Include="Avalonia.Base/AvaloniaInternalException.cs" />
     <Linked Include="Avalonia.Base/AvaloniaLocator.cs" />
     <Linked Include="Avalonia.Base/AvaloniaObjectExtensions.cs" />
-    <Linked Include="Avalonia.Base/AvaloniaPropertyChangedExtensions.cs" />
     <Linked Include="Avalonia.Base/AvaloniaPropertyMetadata.cs" />
-    <Linked Include="Avalonia.Base/AvaloniaPropertyRegistry.cs" />
     <Linked Include="Avalonia.Base/ClassBindingManager.cs" />
     <Linked Include="Avalonia.Base/Collections/AvaloniaDictionary.cs" />
     <Linked Include="Avalonia.Base/Collections/AvaloniaDictionaryExtensions.cs" />
@@ -166,12 +165,6 @@
     <Linked Include="Avalonia.Base/Diagnostics/TrimmingMessages.cs" />
     <Linked Include="Avalonia.Base/DirectPropertyMetadata`1.cs" />
     <Linked Include="Avalonia.Base/EnumExtensions.cs" />
-    <Linked Include="Avalonia.Base/GeneratedAttachedPropertyAttribute.cs" />
-    <Linked Include="Avalonia.Base/GeneratedDirectPropertyAttribute.cs" />
-    <Linked Include="Avalonia.Base/GeneratedStyledPropertyAttribute.cs" />
-    <Linked Include="Avalonia.Base/IDirectPropertyAccessor.cs" />
-    <Linked Include="Avalonia.Base/IOptionalFeatureProvider.cs" />
-    <Linked Include="Avalonia.Base/IStyledPropertyAccessor.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncDataTransferExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncDataTransferItemExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncToSyncDataTransfer.cs" />
@@ -225,9 +218,6 @@
     <Linked Include="Avalonia.Base/Interactivity/EventRoute.cs" />
     <Linked Include="Avalonia.Base/Interactivity/InteractiveExtensions.cs" />
     <Linked Include="Avalonia.Base/Interactivity/RoutedEventRegistry.cs" />
-    <Linked Include="Avalonia.Base/Layout/ILayoutRoot.cs" />
-    <Linked Include="Avalonia.Base/Layout/LayoutInformation.cs" />
-    <Linked Include="Avalonia.Base/Layout/MinMax.cs" />
     <Linked Include="Avalonia.Base/Logging/LogArea.cs" />
     <Linked Include="Avalonia.Base/Logging/Logger.cs" />
     <Linked Include="Avalonia.Base/Logging/ParametrizedLogger.cs" />
@@ -288,7 +278,6 @@
     <Linked Include="Avalonia.Base/Media/TransformConverter.cs" />
     <Linked Include="Avalonia.Base/Media/TransformExtensions.cs" />
     <Linked Include="Avalonia.Base/Media/Typeface.cs" />
-    <Linked Include="Avalonia.Base/Metadata/MarkupExtensionOption.cs" />
     <Linked Include="Avalonia.Base/Platform/AssetLoader.cs" />
     <Linked Include="Avalonia.Base/Platform/IExternalObjectsRenderInterfaceContextFeature.cs" />
     <Linked Include="Avalonia.Base/Platform/IPlatformGpu.cs" />
@@ -321,7 +310,6 @@
     <Linked Include="Avalonia.Base/Platform/Storage/StorageProviderExtensions.cs" />
     <Linked Include="Avalonia.Base/Platform/Surfaces/IFramebufferPlatformSurface.cs" />
     <Linked Include="Avalonia.Base/Platform/Surfaces/IPlatformRenderSurface.cs" />
-    <Linked Include="Avalonia.Base/Points.cs" />
     <Linked Include="Avalonia.Base/PropertyStore/BindingEntryBaseNonGenericHelper.cs" />
     <Linked Include="Avalonia.Base/PropertyStore/DirectBindingObserver.cs" />
     <Linked Include="Avalonia.Base/PropertyStore/DirectUntypedBindingObserver.cs" />
@@ -346,8 +334,6 @@
     <Linked Include="Avalonia.Base/Reactive/Operators/Switch.cs" />
     <Linked Include="Avalonia.Base/Reactive/SingleSubscriberObservableBase.cs" />
     <Linked Include="Avalonia.Base/Reactive/WeakObserverSubscription.cs" />
-    <Linked Include="Avalonia.Base/RenderTargetCorruptedException.cs" />
-    <Linked Include="Avalonia.Base/RenderTargetNotReadyException.cs" />
     <Linked Include="Avalonia.Base/Rendering/Composition/CompositionExternalMemory.cs" />
     <Linked Include="Avalonia.Base/Rendering/Composition/Expressions/TokenParser.cs" />
     <Linked Include="Avalonia.Base/Rendering/DefaultRenderTimer.cs" />
@@ -361,7 +347,6 @@
     <Linked Include="Avalonia.Base/Rendering/SleepLoopRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/ThreadProxyRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/UiThreadRenderTimer.cs" />
-    <Linked Include="Avalonia.Base/StyledElementExtensions.cs" />
     <Linked Include="Avalonia.Base/StyledPropertyMetadata`1.cs" />
     <Linked Include="Avalonia.Base/StyledPropertyNonGenericHelper.cs" />
     <Linked Include="Avalonia.Base/Styling/ThemeVariantTypeConverter.cs" />
@@ -412,7 +397,6 @@
     <Linked Include="Avalonia.Base/Utilities/WeakHashList.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualExtensions.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualLocator.cs" />
-    <Linked Include="Avalonia.Base/VisualTreeAttachmentEventArgs.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls.ColorPicker'">
     <Linked Include="Avalonia.Controls.ColorPicker/AlphaComponentPosition.cs" />

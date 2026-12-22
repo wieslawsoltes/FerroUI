@@ -54,6 +54,7 @@ mod managed_typefaces;
 mod markup_nodes;
 mod markup_types;
 pub mod managed_popups;
+pub mod managed_registry;
 pub mod managed_reports;
 pub mod managed_search;
 pub mod managed_selection;

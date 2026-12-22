@@ -221,7 +221,7 @@ internal static class Program
                     if (checkOnly) staleCount++; else File.Delete(left);
 
             var fwds = ReadForwardedTypes(dllPath);
-            var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts, bindTable);
+            var emitter = new ShimEmitter(asmName, ferroModel, kernel, facts, bindTable) { Library = Path.Combine(avaloniaRoot, "native", "src") };
             if (abi != null) emitter.Bind(new AbiBinder(abi, emitter.FormatType, bindTable));
 
             var attrCode = emitter.EmitAssemblyAttributes(asm, fwds);

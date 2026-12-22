@@ -70,10 +70,21 @@ namespace Avalonia
 
         internal static AvaloniaProperty OfNumber(int number) => s_byNumber[number]!;
 
-        private void TakeNumber()
+        internal static ReadOnlySpan<AvaloniaProperty?> Numbered => s_byNumber;
+        private int _number;
+        /// <summary>The number of this object: the <c>Id</c>, or another one where a property with another owner has that.</summary>
+        internal int Number => _number != 0 ? _number : TakeNumber();
+
+        private int TakeNumber()
         {
-            if (Id >= s_byNumber.Length) Array.Resize(ref s_byNumber, Id * 2);
-            s_byNumber[Id] ??= this;
+            lock (s_ownDefaults)
+            {
+                if (_number != 0) return _number;
+                int number = Id < s_byNumber.Length && s_byNumber[Id] != null ? System.Threading.Interlocked.Increment(ref s_nextId) : Id;
+                if (number >= s_byNumber.Length) Array.Resize(ref s_byNumber, number * 2);
+                s_byNumber[number] = this;
+                return _number = number;
+            }
         }
 
         private void FindSlot()
@@ -100,8 +111,7 @@ namespace Avalonia
             if (slot.Address == null) throw new InvalidOperationException($"FerroUI has no place for the values of {OwnerType.Name}.{Name}.");
             _slot = slot;
             IsElement = slot.Kind == ValueKind<object>.Element;
-            TakeNumber();
-            FerroImports.StoreName(slot.Address, Id, slot.Answers);
+            FerroImports.StoreName(slot.Address, Number, slot.Answers);
             foreach (var type in _metadata.Keys) TellClass(type);
         }
 
@@ -140,8 +150,7 @@ namespace Avalonia
                 if (!IsDirect) return Slot.Address;
                 int none = 0;
                 FerroSlotProperty watched;
-                TakeNumber();
-                var first = OfNumber(Id);
+                var first = Number == Id ? this : OfNumber(Id);
                 if (first._watched == null && FerroImports.Property(Name, null, ValueKind<int>.Of, &none, 0, &watched)) first._watched = watched.Address;
                 return first._watched;
             }

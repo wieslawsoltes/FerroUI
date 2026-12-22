@@ -857,6 +857,113 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_font_nearest")]
     public static partial long FontNearest(int* keys, ulong* typefaces, long count, int* wanted);
 
+    /// <summary>A new registry, by its number.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_new")]
+    public static partial int RegistryNew();
+
+    /// <summary>.NET has let a registry go.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_free")]
+    public static partial void RegistryFree(int registry);
+
+    /// <summary>Tells what a type derives from, 0 for nothing. The answer is whether that was not
+    /// known.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_type")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool RegistryType(nint type, nint @base);
+
+    /// <summary>A class has a property. The first one it registers with an <c>id</c> stays.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_register")]
+    public static partial void RegistryRegister(int registry, nint type, int number, int id, [MarshalAs(UnmanagedType.U1)] bool isDirect, [MarshalAs(UnmanagedType.U1)] bool inherits, char* name, int length);
+
+    /// <summary>A class has a property. The first one it registers with an <c>id</c> stays.</summary>
+    public static void RegistryRegister(int registry, nint type, int number, int id, bool isDirect, bool inherits, ReadOnlySpan<char> name)
+    {
+        fixed (char* __name = &MemoryMarshal.GetReference(name)) RegistryRegister(registry, type, number, id, isDirect, inherits, __name, name.Length);
+    }
+
+    /// <summary>A class can have a value of an attached property.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_register_attached")]
+    public static partial int RegistryRegisterAttached(int registry, nint type, int number, int id, [MarshalAs(UnmanagedType.U1)] bool isAttached, [MarshalAs(UnmanagedType.U1)] bool inherits, char* name, int length);
+
+    /// <summary>A class can have a value of an attached property.</summary>
+    public static int RegistryRegisterAttached(int registry, nint type, int number, int id, bool isAttached, bool inherits, ReadOnlySpan<char> name)
+    {
+        fixed (char* __name = &MemoryMarshal.GetReference(name)) return RegistryRegisterAttached(registry, type, number, id, isAttached, inherits, __name, name.Length);
+    }
+
+    /// <summary>The properties of all classes, each <c>id</c> once.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_properties")]
+    public static partial int RegistryProperties(int registry, int* numbers, int capacity);
+
+    /// <summary>The properties of all classes, each <c>id</c> once.</summary>
+    public static int RegistryProperties(int registry, Span<int> numbers)
+    {
+        fixed (int* __numbers = &MemoryMarshal.GetReference(numbers)) return RegistryProperties(registry, __numbers, numbers.Length);
+    }
+
+    /// <summary>The properties a class and those it derives from have registered.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_get_registered")]
+    public static partial int RegistryGetRegistered(int registry, nint type, int* numbers, int capacity);
+
+    /// <summary>The properties a class and those it derives from have registered.</summary>
+    public static int RegistryGetRegistered(int registry, nint type, Span<int> numbers)
+    {
+        fixed (int* __numbers = &MemoryMarshal.GetReference(numbers)) return RegistryGetRegistered(registry, type, __numbers, numbers.Length);
+    }
+
+    /// <summary>The attached properties a class can have values of.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_get_registered_attached")]
+    public static partial int RegistryGetRegisteredAttached(int registry, nint type, int* numbers, int capacity);
+
+    /// <summary>The attached properties a class can have values of.</summary>
+    public static int RegistryGetRegisteredAttached(int registry, nint type, Span<int> numbers)
+    {
+        fixed (int* __numbers = &MemoryMarshal.GetReference(numbers)) return RegistryGetRegisteredAttached(registry, type, __numbers, numbers.Length);
+    }
+
+    /// <summary>The direct properties a class and those it derives from have registered.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_get_registered_direct")]
+    public static partial int RegistryGetRegisteredDirect(int registry, nint type, int* numbers, int capacity);
+
+    /// <summary>The direct properties a class and those it derives from have registered.</summary>
+    public static int RegistryGetRegisteredDirect(int registry, nint type, Span<int> numbers)
+    {
+        fixed (int* __numbers = &MemoryMarshal.GetReference(numbers)) return RegistryGetRegisteredDirect(registry, type, __numbers, numbers.Length);
+    }
+
+    /// <summary>The properties of a class that inherit their values: first the ones the classes have
+    /// registered, then the attached ones.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_get_registered_inherited")]
+    public static partial int RegistryGetRegisteredInherited(int registry, nint type, int* numbers, int capacity);
+
+    /// <summary>The properties of a class that inherit their values: first the ones the classes have
+    /// registered, then the attached ones.</summary>
+    public static int RegistryGetRegisteredInherited(int registry, nint type, Span<int> numbers)
+    {
+        fixed (int* __numbers = &MemoryMarshal.GetReference(numbers)) return RegistryGetRegisteredInherited(registry, type, __numbers, numbers.Length);
+    }
+
+    /// <summary>The property of a name a class or one it derives from has registered, 0 for none.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_find_registered")]
+    public static partial int RegistryFindRegistered(int registry, nint type, char* name, int length);
+
+    /// <summary>The property of a name a class or one it derives from has registered, 0 for none.</summary>
+    public static int RegistryFindRegistered(int registry, nint type, ReadOnlySpan<char> name)
+    {
+        fixed (char* __name = &MemoryMarshal.GetReference(name)) return RegistryFindRegistered(registry, type, __name, name.Length);
+    }
+
+    /// <summary>The direct property with an <c>id</c> a class or the nearest it derives from has registered,
+    /// 0 for none. The one asked with is that of its owner, which .NET sees before it asks.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_find_registered_direct")]
+    [SuppressGCTransition]
+    public static partial int RegistryFindRegisteredDirect(int registry, nint type, nint owner, int number, int id);
+
+    /// <summary>Whether a class or one it derives from has a property, or can have a value of it as an
+    /// attached one.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_registry_is_registered")]
+    public static partial int RegistryIsRegistered(int registry, nint type, int id);
+
     /// <summary><c>base.</c> of an override: the member of the FerroUI class, for the event .NET was called
     /// with, and for a lost capture the pointer. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_recognizer_base")]
@@ -1151,6 +1258,12 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_glyph_metrics")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool GlyphMetrics(ulong typeface, char* glyphs, long count, void* metrics);
+
+    /// <summary>Writes the measures of glyphs to <c>metrics</c>: whether the font has them all.</summary>
+    public static bool GlyphMetrics(ulong typeface, ReadOnlySpan<char> glyphs, void* metrics)
+    {
+        fixed (char* __glyphs = &MemoryMarshal.GetReference(glyphs)) return GlyphMetrics(typeface, __glyphs, glyphs.Length, metrics);
+    }
 
     /// <summary>A setting of the platform as a number, for the kind of pointer <c>pointer</c> (0 a mouse, 1
     /// a finger, 2 a pen) where it differs by it: the width (0) and height (1) of a tap, those of a double

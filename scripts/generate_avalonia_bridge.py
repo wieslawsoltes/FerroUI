@@ -719,7 +719,7 @@ def imported(rust: str) -> str:
 
 
 def name_of(text: str) -> str:
-    return "@" + text if text in ("object", "lock", "event", "ref", "params", "string", "class", "out", "in", "namespace", "default") else text
+    return "@" + text if text in ("object", "base", "lock", "event", "ref", "params", "string", "class", "out", "in", "namespace", "default") else text
 
 
 def documentation(text: str, prefix: str) -> list:
@@ -746,7 +746,7 @@ def spans_of(rust: str, arguments: list, has_pointers: bool) -> tuple:
             passed += [f"__{argument}", f"{'(int)' if length[1] == 'int' else ''}__{length[2]}"]
             at += 2
             continue
-        if kind in ("int*", "double*", "byte*", "ulong*") and length:
+        if kind in ("int*", "double*", "byte*", "ulong*", "char*") and length:
             # The lengths of several blocks that share one follow the last of them: those have no spans.
             is_read = re.search(rf"\b{snake(argument.lstrip('@'))}: \*const", rust)
             taken.append(f"{'ReadOnlySpan' if is_read else 'Span'}<{kind[:-1]}> {argument}")
@@ -766,7 +766,7 @@ def spans_of(rust: str, arguments: list, has_pointers: bool) -> tuple:
 def with_spans(name: str, returned: str, rust: str, arguments: list, doc: list) -> list:
     """A function that takes memory and its length takes a span too, and one that takes a text and its length a string, so that who calls it
     needs no pointer. No span at all is null, an empty one is not."""
-    if not re.search(r"\*(?:const|mut) (?:i32|f64|u8|c_char|FerroHandle)\b", rust):
+    if not re.search(r"\*(?:const|mut) (?:i32|f64|u8|u16|c_char|FerroHandle)\b", rust):
         return []
     taken, passed, pins, before = spans_of(rust, arguments, False)
     call = f"{'' if returned == 'void' else 'return '}{name}({', '.join(passed)});"

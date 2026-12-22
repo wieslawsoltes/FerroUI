@@ -12,7 +12,5 @@ namespace Avalonia.Layout
     public static partial class LayoutHelper
     {
         public static double LayoutEpsilon { get; } = 0.00000153;
-
-        internal static Size ApplyLayoutConstraints(MinMax minMax, Size constraints) => new(MathUtilities.Clamp(constraints.Width, minMax.MinWidth, minMax.MaxWidth), MathUtilities.Clamp(constraints.Height, minMax.MinHeight, minMax.MaxHeight));
     }
 }

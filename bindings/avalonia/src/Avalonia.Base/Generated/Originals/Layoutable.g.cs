@@ -29,10 +29,6 @@ namespace Avalonia.Layout
 
     public partial class Layoutable
     {
-        public virtual void ApplyTemplate()
-        {
-        }
-
         protected static void AffectsMeasure<T>(params AvaloniaProperty[] properties)
             where T : Layoutable
         {
@@ -51,10 +47,6 @@ namespace Avalonia.Layout
             {
                 property.Changed.Subscribe(invalidate);
             }
-        }
-
-        protected virtual void OnMeasureInvalidated()
-        {
         }
     }
 }

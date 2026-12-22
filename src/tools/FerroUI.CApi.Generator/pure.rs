@@ -164,12 +164,7 @@ pub fn read(
         .sources
         .iter()
         .map(|(path, _)| path)
-        .filter(|path| {
-            exported.contains(path.as_str())
-                && path
-                    .rsplit_once("::")
-                    .is_some_and(|(owner, _)| values.contains(owner))
-        })
+        .filter(|path| exported.contains(path.as_str()))
         .cloned()
         .collect();
     wanted.sort();
