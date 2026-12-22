@@ -13,7 +13,7 @@ use crate::records::record_of;
 use crate::slots::{give, kind_of, open, put, Room, ELEMENT};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingPriority, BindingValue};
-use ferroui_base::language_binding::{boxed_value, concerns_classes};
+use ferroui_base::language_binding::{boxed_value, concerns_classes, Marks};
 use ferroui_base::media::IBrush;
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, WeakRef};
@@ -123,6 +123,8 @@ ferroui_base::ferro_thread_local! {
     static SOURCES: RefCell<Sources> = RefCell::new(Sources::default());
     /// What is known of the properties .NET has numbers for, by their IDs.
     static KNOWN: RefCell<Vec<Known>> = const { RefCell::new(Vec::new()) };
+    /// How often that changed.
+    static LEARNED: Cell<u32> = const { Cell::new(0) };
 }
 
 /// A property as .NET knows it: a change of a value looks here once.
@@ -147,6 +149,7 @@ fn know(id: usize, change: impl FnOnce(&mut Known)) {
         }
         change(&mut known[id]);
     });
+    LEARNED.with(|learned| learned.set(learned.get().wrapping_add(1)));
 }
 
 /// Names the property `own` FerroUI has beside one of .NET with the same meaning and values of another form. A style that has a value for
@@ -336,6 +339,31 @@ pub(crate) fn hears(this: &FerroObject, property: &'static FerroProperty) -> boo
     }
     note_written(this, property, true);
     false
+}
+
+/// The class of an object .NET has nothing for.
+const NO_CLASS: u32 = u32::MAX;
+
+/// What the answers of [`hears`] go by ([`ferroui_base::language_binding::Hooks::hearer`]): the class of .NET, and how often FerroUI learned of a
+/// property. None for an object .NET has not told the class of, and for the one it writes a value of: the write hears of the change.
+pub(crate) fn hearer(this: &FerroObject) -> Option<(u64, Marks)> {
+    if WRITTEN.with(|written| std::ptr::eq(written.get().0, this)) {
+        return None;
+    }
+    let (class, heard) = record_of(this).map_or((NO_CLASS, Marks::default()), |record| (record.class(), record.heard()));
+    (class != 0).then(|| (u64::from(LEARNED.with(Cell::get)) << 32 | u64::from(class), heard))
+}
+
+/// [`hears`] for all objects of the class in the number [`hearer`] gave.
+pub(crate) fn hears_on(hearer: u64, property: &'static FerroProperty) -> bool {
+    let class = hearer as u32;
+    class != NO_CLASS
+        && KNOWN.with(|known| {
+            let known = known.borrow();
+            known.get(property.id() as usize).is_some_and(|known| {
+                known.number != 0 && (known.own.is_some() || !known.answers.is_some_and(|answers| answers.is_unheard_by(class)))
+            })
+        })
 }
 
 ferroui_base::ferro_thread_local! {

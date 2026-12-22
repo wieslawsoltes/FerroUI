@@ -30,6 +30,7 @@ mod managed_binding;
 pub mod managed_content;
 mod managed_culture;
 mod managed_drawn;
+mod managed_elements;
 mod managed_fonts;
 mod managed_gestures;
 mod managed_made;
@@ -189,6 +190,7 @@ mod tests {
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         records::tests::a_record_goes_with_the_last_handle();
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
+        managed_elements::tests::an_element_is_in_one_list_until_its_object_is_gone();
         managed_content::tests::a_child_takes_one_call();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
         {

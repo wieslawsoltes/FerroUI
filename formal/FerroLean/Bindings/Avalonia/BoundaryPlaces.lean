@@ -83,7 +83,7 @@ def placesOf : Area → Places
       laws := [``ObjectPlaceResults.a_copy_finds_its_object, ``ObjectPlaceResults.a_form_never_finds_another_object,
         ``ObjectPlaceResults.a_freed_place_is_not_given_out, ``ObjectPlaceResults.nothing_is_kept_without_a_copy,
         ``ObjectPlaceResults.a_form_is_freed_once, ``ObjectPlaceResults.every_question_is_defined]
-      contracts := ["last_copy_frees", "serial_is_compared", "list_then_handle", "handles_are_never_given_back", "second_property", "a_handle_of_a_value"] }
+      contracts := ["last_copy_frees", "serial_is_compared", "list_then_handle", "handles_are_never_given_back", "second_property", "a_handle_of_a_value", "text_has_its_time"] }
   | .directProperties => {
       code := [⟨"bindings/avalonia/src/Avalonia.Base/Generated/Originals/AvaloniaObject.g.cs", "SetAndRaise"⟩, base "AvaloniaObject" "Kept"]
       tests := ["TestPropertySystem", "TestControlsAndLayout"], contracts := ["second_store"] }

@@ -90,13 +90,16 @@ public static unsafe class FerroClasses
             if (_ready.Length != count) _ready = new FerroMade[count];
             _next = 0;
             int made;
-            fixed (FerroMade* first = _ready) made = FerroImports.Make((void*)type, count, first);
+            fixed (FerroMade* first = _ready)
+            {
+                made = FerroImports.Make((void*)type, count, first);
+                for (int i = 0; i < made; i++)
+                    if (first[i].Record->Data == null) first[i].Record->Data = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
+                FerroElements.Add(first, made);
+            }
             if (made != count) Array.Resize(ref _ready, made);
             if (made == 0) throw new InvalidOperationException("FerroUI can not make the object of a class.");
             if (made < count) _most = made;
-            foreach (ref readonly var one in _ready.AsSpan())
-                if (one.Record->Data == null) one.Record->Data = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
-            FerroElements.Add(_ready);
         }
     }
 

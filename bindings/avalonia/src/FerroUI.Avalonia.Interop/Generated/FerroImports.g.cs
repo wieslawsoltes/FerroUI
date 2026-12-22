@@ -856,8 +856,8 @@ public unsafe partial struct FerroSlice
 }
 
 /// <summary>A handle of .NET, the weak handle of the object it belongs to, 0 for none, and the record of
-/// that, null where there is none: a list of them is what .NET looks through after a collection, and gives
-/// back as it is.</summary>
+/// that, null where there is none: a list of them is what .NET looks through after a collection
+/// (<c>managed_elements</c>).</summary>
 public unsafe partial struct FerroReleased
 {
     public ulong Handle;
@@ -1634,7 +1634,8 @@ public static unsafe partial class FerroImports
         fixed (byte* __name = &MemoryMarshal.GetReference(name)) return Part(control, __name, name.Length);
     }
 
-    /// <summary>Where .NET reads how many elements wait for its collector.</summary>
+    /// <summary>Where .NET reads how many elements wait for its collector, and behind it how many may until
+    /// it asks for a collection: it writes the largest number there once it did.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_left")]
     public static partial int* Left();
 
@@ -2475,11 +2476,6 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_release_later")]
     public static partial void ReleaseLater(ulong handle, nint peer);
 
-    /// <summary>Releases handles on the UI thread, as <c>ferro_avalonia_release_later</c> each: all that
-    /// went with a collection. Any thread.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_release_all_later")]
-    public static partial void ReleaseAllLater(FerroReleased* released, int count);
-
     /// <summary>Takes the handles that wait back now, all of them. Nothing happens on another thread than
     /// the UI thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_release_now")]
@@ -2490,6 +2486,32 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_unused_weak")]
     [SuppressGCTransition]
     public static partial void* UnusedWeak();
+
+    /// <summary>.NET has an object for one of FerroUI without a record from now on: its handle, and the weak
+    /// handle of its object. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_elements_add")]
+    public static partial void ElementsAdd(ulong handle, nint peer);
+
+    /// <summary>As <c>ferro_avalonia_elements_add</c>, for objects <c>ferro_avalonia_make</c> made, whose
+    /// records have their weak handles. The objects of .NET come later: the class in the record of one is 0
+    /// until it is there. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_elements_made")]
+    public static partial void ElementsMade(FerroMade* made, int count);
+
+    /// <summary>The elements a collection may have taken, of which <c>count</c> says how many: .NET looks at
+    /// each and adds to the address of its record 1 for one only a full collection takes from now on, and 2
+    /// for one whose object is gone. They stay there until <c>ferro_avalonia_elements_looked</c>. On the
+    /// thread of the finalizers.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_elements_look")]
+    public static partial FerroReleased* ElementsLook([MarshalAs(UnmanagedType.U1)] bool isFull, int* count);
+
+    /// <summary>.NET has looked at the elements it was given: what FerroUI has for those that are gone goes
+    /// back. Whether .NET asks for a full collection now, which runs beside the program. <c>memory</c> is
+    /// what the collector looks after, and <c>collections</c> how many there were of more than the newest
+    /// objects. On the thread of the finalizers.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_elements_looked")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool ElementsLooked([MarshalAs(UnmanagedType.U1)] bool isFull, long memory, int collections);
 
     /// <summary>Locks the memory of <c>object</c> for <c>access</c> (<c>FERRO_BUFFER_READ</c>,
     /// <c>FERRO_BUFFER_WRITE</c> or <c>FERRO_BUFFER_READ_WRITE</c>) and returns a positive lock token, or a

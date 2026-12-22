@@ -331,7 +331,7 @@ An element without any of them comes and goes without a call into .NET. Exceptio
 
 A child does not keep its parent. Whoever holds a child alone may find that the .NET object of the parent is gone; when the parent is asked for again and still exists in FerroUI, it gets a new object. This is [a recorded deviation](porting/DEVIATIONS.md#ferrouiavalonia-bindingsavalonia).
 
-**How the collector learns of elements that left.** The collector sees a small object, not the element of FerroUI behind it. Every element of a .NET class has two slots that mark its record and count when it leaves the visual tree or returns (`returns_slot`, `leaves_slot`); .NET reads the count where it lies (`ferro_avalonia_left`). When it differs by 1,024 elements and an eighth of all, `FerroElements.Weigh` tells the collector 4,096 bytes for each. After a collection there is one look over the weak handles of those it may have taken, and what FerroUI has for the objects that are gone is given back, 64 at a time. No element has a finalizer.
+**How the collector learns of elements that left.** The collector sees a small object, not the element of FerroUI behind it. Every element of a .NET class has two slots that mark its record and count when it leaves the visual tree or returns (`returns_slot`, `leaves_slot`); .NET reads the count where it lies (`ferro_avalonia_left`). FerroUI also says how many may wait: as many as take a third of the memory the collector looks after, and an eighth of all there are at least. When there are more, `FerroElements.Weigh` asks for a collection. After one, .NET looks over the weak handles of those it may have taken, in a list FerroUI has (`managed_elements.rs`), and marks those whose object is gone. What FerroUI has for them is taken back 32 at a time, the last ones first: their memory was used last. The UI thread takes back 2,048 at most where it was asked for something else, and the rest when new objects need the memory or nothing else is to do. No element has a finalizer.
 
 **One thread.** The trees belong to the UI thread. Reading what is above or below an element from another thread throws an `InvalidOperationException`.
 
@@ -391,6 +391,18 @@ What it costs: 64 bytes for each element that is attached. The still wall of the
 4. Bounds, for walks that look for what lies at a place without asking for the elements. If nothing in .NET needs that, the column goes, and a row is 32 bytes.
 
 A new budget comes with step 2, *walk the tree (1000)*: no call and no byte for each visual, up and down.
+
+### 3.7 What Waits, and What Is Shared
+
+Four mechanisms save a call, a list or a walk where most changes need none. Each keeps the order of events that a handler of an application sees.
+
+**Values that wait beside their object.** `Border.Background` and `TextBlock.Text` have two properties: the one of .NET, whose value is an object, and the one of FerroUI beside it, which draws. .NET writes the new object into its place, and beside it the color, or where the text is in a buffer both sides have (`Changes::texts`). FerroUI gives its property the value when it takes the notes, before anything looks at the layout or the drawing. The last of several values is enough, so this is only for properties whose handlers make something invalid or listen to the value itself (`may_wait`). Where anybody in FerroUI listens to the property of the object, or the object is watched, the value crosses at once as before. .NET tells its own handlers at once in both cases, so nothing public changes. A text has the time of the buffer it is in: it is read by its object or by nobody (`WaitingTexts.lean`).
+
+**Who hears of resources.** A change of a resource goes to all elements below. An element is marked when it, or one below it, begins to listen or has a value that follows a resource; one without the mark passes nothing on. The mark goes up when an element gets a parent, and stays when the listener goes, so that it may be there for nothing, but never missing (`HearersBelow.lean`). A debug build walks below each element without the mark and asserts that nobody hears.
+
+**One answer for elements beside each other.** A setter of a style whose value is a resource looks it up for each element. The answer for the last element is the one for the next if both have the same parent, the same theme variant and no resources of their own, and no resource, host or parent of an element with children has changed since (`shared_lookups::resolve_beside`). Every other element looks for itself, and so does each one while a change of resources is previewed. The test `elements_beside_each_other_share_only_what_each_of_them_finds` compares both after random histories.
+
+**One class at a time.** `Classes` crosses as the numbers of all names. FerroUI compares them with what the element has, and makes no list for the usual change, one class that comes or goes. Several at once are one change for the styles, as before.
 
 ## 4. Automatic 100% API Shim Generation Pipeline
 
