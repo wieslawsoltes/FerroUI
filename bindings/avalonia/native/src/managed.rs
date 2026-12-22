@@ -119,8 +119,8 @@ ferroui_base::ferro_thread_local! {
     static TABLES: RefCell<HashMap<(usize, usize, u32), &'static PatchedHead>> = RefCell::new(HashMap::new());
     /// The name scopes of the templates being built, the innermost last.
     static SCOPES: RefCell<Vec<NameScopeRef>> = const { RefCell::new(Vec::new()) };
-    static TEMPLATES: RefCell<HashMap<i64, Rc<ManagedTemplate>>> = RefCell::new(HashMap::new());
-    static NEXT_TEMPLATE: Cell<i64> = const { Cell::new(1) };
+    /// The templates of .NET that are alive.
+    static TEMPLATES: Cell<usize> = const { Cell::new(0) };
 }
 
 #[inline]
@@ -782,13 +782,15 @@ pub struct Made {
 }
 
 /// Makes `count` objects of FerroUI for objects of .NET whose class is `class`, and writes where they are to `made`: how many there
-/// are, fewer for a failure, and one of what may not wait until .NET asks for it. .NET writes the weak `GCHandle` of its object into the record when it takes one. The object of a class
+/// are, fewer for a failure, and one of what may not wait until .NET asks for it. The record of one has a weak `GCHandle` nobody uses, where there is
+/// one, else .NET writes one there. The object of a class
 /// that can not be made is one of the nearest class above it that can. UI thread only.
 ///
 /// # Safety
 /// `class` is a type this module gave; `made` has room for `count`.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32, made: *mut Made) -> i32 {
+    crate::managed_released::if_waiting();
     let managed = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied());
     // SAFETY: the caller's.
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
@@ -832,6 +834,7 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
                     connect(&object.to_ref());
                 }
             }
+            record.data.set(crate::managed_released::ferro_avalonia_unused_weak());
             // SAFETY: the caller's.
             unsafe { made.add(ready as usize).write(Made { object: address, record, handle }) };
             ready += 1;
@@ -1152,9 +1155,23 @@ pub(crate) struct ManagedTemplate {
     pub(crate) recycles: Cell<bool>,
 }
 
-/// The template with a number of [`ferro_avalonia_template_create`].
-pub(crate) fn template_numbered(number: i64) -> Option<Rc<ManagedTemplate>> {
-    TEMPLATES.with(|templates| templates.borrow().get(&number).cloned())
+impl Drop for ManagedTemplate {
+    fn drop(&mut self) {
+        // No control has it any more, and .NET has let go of it: its object is gone.
+        crate::managed_released::reuse(self.data);
+        let _ = TEMPLATES.try_with(|templates| templates.set(templates.get() - 1));
+    }
+}
+
+/// The number that stands for the template a theme gives, in place of the handle of one.
+const OF_THEME: i64 = -1;
+
+/// The template of a handle of [`ferro_avalonia_template`].
+pub(crate) fn template_numbered(handle: i64) -> Option<Rc<ManagedTemplate>> {
+    if handle == 0 || handle == OF_THEME {
+        return None;
+    }
+    ferroui_capi_base::opaque::get_rc(handle as FerroHandle).ok()
 }
 
 impl ITemplateWithParam<Ref<TemplatedControl>, Option<TemplateResult<Ref<Control>>>> for ManagedTemplate {
@@ -1198,20 +1215,12 @@ impl ITemplateOf<Option<Ref<Panel>>> for ManagedTemplate {
     }
 }
 
-/// Makes a template of `data`, the `GCHandle` of a template of .NET, and returns its number: for
-/// [`ferro_avalonia_set_template`] until [`ferro_avalonia_template_release`]. UI thread only.
+/// A handle of a template of .NET, whose weak `GCHandle` is `data`: for [`ferro_avalonia_set_template`] until .NET releases it. The controls
+/// that have the template then keep it, and the weak handle is used again when none does. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_template_create(data: *mut c_void) -> i64 {
-    let id = NEXT_TEMPLATE.with(|next| next.replace(next.get() + 1));
-    TEMPLATES.with(|templates| templates.borrow_mut().insert(id, Rc::new(ManagedTemplate { data, recycles: Cell::new(false) })));
-    id
-}
-
-/// Forgets a template: the controls that use it keep it. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_template_release(template: i64) {
-    let held = TEMPLATES.with(|templates| templates.borrow_mut().remove(&template));
-    drop(held);
+pub extern "C" fn ferro_avalonia_template(data: *mut c_void) -> FerroHandle {
+    TEMPLATES.with(|templates| templates.set(templates.get() + 1));
+    ferroui_capi_base::opaque::insert_rc(Rc::new(ManagedTemplate { data, recycles: Cell::new(false) }))
 }
 
 /// The transform a shape draws its geometry with, for its size and its stretch. UI thread only.
@@ -1238,14 +1247,14 @@ pub unsafe extern "C" fn ferro_avalonia_shape_transform(handle: FerroHandle, out
 }
 
 /// Sets the template of a templated control (`kind` 0) or of the panel of an items control (`kind` 1):
-/// the number of one, 0 for none, negative for the one its theme gives it. UI thread only.
+/// the handle of one, 0 for none, -1 for the one its theme gives it. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_set_template(handle: FerroHandle, kind: i32, template: i64) -> FerroStatus {
     let Some(object) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };
     let managed = template_numbered(template);
-    if template > 0 && managed.is_none() {
+    if managed.is_none() && !matches!(template, 0 | OF_THEME) {
         return FERRO_INVALID_ARGUMENT;
     }
     if kind == 0 {
@@ -1253,7 +1262,7 @@ pub extern "C" fn ferro_avalonia_set_template(handle: FerroHandle, kind: i32, te
             return FERRO_TYPE_MISMATCH;
         };
         return status_of(|| {
-            if template < 0 {
+            if template == OF_THEME {
                 control.clear_value(TemplatedControl::template_property());
             } else {
                 control.set_template(managed.map(|template| template as Rc<dyn IControlTemplate>));
@@ -1644,7 +1653,7 @@ pub unsafe extern "C" fn ferro_avalonia_scroll_info(handle: FerroHandle, out: *m
 
 /// The elements with subscriptions, the templates and the lists of items that are alive.
 pub(crate) fn alive() -> (usize, usize, usize) {
-    (SUBSCRIPTIONS.with(|all| all.borrow().len()), TEMPLATES.with(|all| all.borrow().len()), ITEMS.with(|all| all.borrow().len()))
+    (SUBSCRIPTIONS.with(|all| all.borrow().len()), TEMPLATES.with(Cell::get), ITEMS.with(|all| all.borrow().len()))
 }
 
 #[cfg(test)]

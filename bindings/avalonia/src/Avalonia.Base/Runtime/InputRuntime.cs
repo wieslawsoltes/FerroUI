@@ -447,22 +447,22 @@ namespace Avalonia
             result = default!;
             if (value.Kind == FerroValueKind.Null) return default(T) is null;
             bool isNumber = value.Kind == FerroValueKind.F64;
-            if (typeof(T) == typeof(double) && !isNumber) return As((double)value.Integer, out result);
-            if (typeof(T) == typeof(int) && isNumber) return As((int)value.X, out result);
-            if (typeof(T) == typeof(bool?)) return As<bool?, T>(value.Integer != 0, out result);
+            if (typeof(T) == typeof(double) && !isNumber) return As((double)value.Data.Integer, out result);
+            if (typeof(T) == typeof(int) && isNumber) return As((int)value.Data.Number, out result);
+            if (typeof(T) == typeof(bool?)) return As<bool?, T>(value.Data.Integer != 0, out result);
             // .NET has these as they are in the value.
             if (typeof(T) == typeof(bool) || typeof(T) == typeof(int) || typeof(T) == typeof(double) || typeof(T) == typeof(Vector) || typeof(T) == typeof(Point)
-                || typeof(T) == typeof(Size) || typeof(T).IsEnum && value.Kind is FerroValueKind.I64 or FerroValueKind.Enum) return As(value.Integer, out result);
+                || typeof(T) == typeof(Size) || typeof(T).IsEnum && value.Kind is FerroValueKind.I64 or FerroValueKind.Enum) return As(value.Data.Integer, out result);
             var type = Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T);
             object? boxed = value.Kind switch
             {
                 _ when type == typeof(string) => value.Text(),
-                _ when type == typeof(Color) => Color.FromUInt32((uint)value.Integer),
+                _ when type == typeof(Color) => Color.FromUInt32((uint)value.Data.Integer),
                 FerroValueKind.Text => type == typeof(object) ? value.Text() : Parse(type, value.Text()),
-                FerroValueKind.Handle when type == typeof(ITransform) => FerroObjects.Take<Transform>(FerroElementBridge.Retain((ulong)value.Integer)),
-                FerroValueKind.Handle when typeof(AvaloniaObject).IsAssignableFrom(type) => FerroObjects.Take<AvaloniaObject>(FerroElementBridge.Retain((ulong)value.Integer)),
-                FerroValueKind.I64 or FerroValueKind.Enum when type.IsEnum => Enum.ToObject(type, value.Integer),
-                FerroValueKind.I64 when type == typeof(object) => (int)value.Integer,
+                FerroValueKind.Handle when type == typeof(ITransform) => FerroObjects.Take<Transform>(FerroElementBridge.Retain((ulong)value.Data.Integer)),
+                FerroValueKind.Handle when typeof(AvaloniaObject).IsAssignableFrom(type) => FerroObjects.Take<AvaloniaObject>(FerroElementBridge.Retain((ulong)value.Data.Integer)),
+                FerroValueKind.I64 or FerroValueKind.Enum when type.IsEnum => Enum.ToObject(type, value.Data.Integer),
+                FerroValueKind.I64 when type == typeof(object) => (int)value.Data.Integer,
                 _ => null,
             };
             if (boxed is not T typed) return false;

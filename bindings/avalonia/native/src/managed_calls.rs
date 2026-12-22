@@ -145,6 +145,8 @@ pub struct ManagedCallbacks {
     pub turn: unsafe extern "C" fn(*mut c_void, priority: i32) -> FerroStatus,
     /// The time .NET gave its dispatcher is over (`managed_jobs`).
     pub timer: unsafe extern "C" fn(*mut c_void) -> FerroStatus,
+    /// FerroUI let go of objects of .NET with handles it took back (`managed_released`).
+    pub let_go: unsafe extern "C" fn(*mut c_void),
 }
 
 #[cfg(test)]
@@ -232,6 +234,7 @@ impl ManagedCallbacks {
         unsafe extern "C" fn timer(_: *mut c_void) -> FerroStatus {
             FERRO_OK
         }
+        unsafe extern "C" fn let_go(_: *mut c_void) {}
         Self {
             measure,
             arrange,
@@ -275,6 +278,7 @@ impl ManagedCallbacks {
             made,
             turn,
             timer,
+            let_go,
         }
     }
 }

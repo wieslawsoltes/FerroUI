@@ -86,8 +86,6 @@ public static unsafe class FerroClasses
         {
             // As many as there were, after the first few.
             int count = _asked >= 8 ? Math.Min(_asked, _most) : 1;
-            // Who makes many elements in one job lets none of the dispatcher run that releases those nobody has any more.
-            if (((s_count += count) & 63) < count) FerroHandleRegistry.DrainPendingReleases();
             _asked += count;
             if (_ready.Length != count) _ready = new FerroMade[count];
             _next = 0;
@@ -96,17 +94,14 @@ public static unsafe class FerroClasses
             if (made != count) Array.Resize(ref _ready, made);
             if (made == 0) throw new InvalidOperationException("FerroUI can not make the object of a class.");
             if (made < count) _most = made;
-            Span<nint> handles = stackalloc nint[made];
-            FerroWeak.Take(handles);
-            for (int i = 0; i < made; i++) _ready[i].Record->Data = (void*)handles[i];
+            foreach (ref readonly var one in _ready.AsSpan())
+                if (one.Record->Data == null) one.Record->Data = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
             FerroElements.Add(_ready);
         }
     }
 
     private static readonly ConcurrentDictionary<Type, Kind> s_made = new();
     private static int s_number;
-    /// <summary>How many were made, about.</summary>
-    private static int s_count;
 
     /// <summary>The objects that are made and not asked for yet.</summary>
     public static int Ready => s_made.Values.Sum(static kind => kind.Ready);

@@ -185,6 +185,7 @@
     "System.Type": "global::FerroUI.Avalonia.Interop.FerroClasses.HandleOf({0})"
   },
   "made": {
+    "System.Uri": "FerroBound.AddressOf({0})",
     "Avalonia.Media.Typeface": "global::Avalonia.Media.FontManager.TypefaceOf({0})",
     "Avalonia.Visual": "global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>({0})!",
     "Avalonia.Media.Geometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>({0})!",
@@ -196,6 +197,7 @@
     "Avalonia.Media.Typeface": "ferro_typeface_with_style(({0}.FontFamily ?? global::Avalonia.Media.FontFamily.Default).FerroHandle, (int){0}.Style, (int){0}.Weight, (int){0}.Stretch, {1})|{0}.FontFamily"
   },
   "texts": {
+    "System.Uri": "ferro_uri_ref_parse|FerroBound.NotNull({0}).OriginalString",
     "Avalonia.Media.TextTrimming": "ferro_base_text_trimming_named|{0}.ToString()",
     "Avalonia.Media.FontFeatureCollection": "ferro_font_feature_collection_parse|string.Join(\",\", {0})"
   },
@@ -271,8 +273,6 @@
     "FerroUI.Avalonia.UpstreamTests.Harness"
   ],
   "kernel": [
-    "ferro_culture_info_get_culture_info",
-    "ferro_culture_info_current_formatting",
     "ferro_dispatcher_frame_set_continue",
     "ferro_dispatcher_frame_with_exit_when_requested",
     "ferro_dispatcher_has_jobs_with_priority",
@@ -283,7 +283,6 @@
     "ferro_dispatcher_ui_thread",
     "ferro_opaque_release",
     "ferro_slice_release",
-    "ferro_uri_ref_parse",
     "ferro_uri_ref_to_string"
   ]
 }

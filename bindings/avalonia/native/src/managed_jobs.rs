@@ -1,16 +1,20 @@
 //! The dispatcher of FerroUI for that of .NET: the places of its jobs among those of FerroUI, what runs them, and its timer. The jobs
 //! themselves are .NET's: it hears of a turn, and knows whose it is.
 
+use crate::backend::{ferro_avalonia_request_animation_frame, FerroAnimFrameFn};
 use crate::managed::{callbacks, status_of};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::threading::{Dispatcher, DispatcherFrame, DispatcherPriority, DispatcherTimer};
-use ferroui_capi::{FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED, FERRO_OK};
+use ferroui_capi::{ferro_post, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK};
 use std::cell::RefCell;
 use std::sync::Arc;
 use std::time::Duration;
 
 /// Who runs the jobs for .NET: a loop with its number, or a call that returns when they are done.
 type Runner = Option<(i64, Arc<DispatcherFrame>)>;
+
+/// A function to call once, and what it is called with.
+type Once = (unsafe extern "C" fn(token: i64, ticks: i64), i64);
 
 #[derive(Default)]
 struct Jobs {
@@ -60,6 +64,7 @@ fn heard(status: FerroStatus) {
 }
 
 fn run(runner: Runner, jobs: impl FnOnce(&Dispatcher)) -> FerroStatus {
+    crate::managed_released::if_waiting();
     JOBS.with_borrow_mut(|jobs| jobs.runners.push(runner));
     let status = status_of(|| jobs(&Dispatcher::ui_thread()));
     let waiting = JOBS.with_borrow_mut(|jobs| {
@@ -87,6 +92,10 @@ pub extern "C" fn ferro_avalonia_post_job(priority: i32) -> FerroStatus {
 /// The highest priority a job waits with, one below the lowest where none does. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_next_job() -> i32 {
+    if crate::managed_released::is_waiting() {
+        // What goes with a handle may make jobs: those are run after it.
+        return DispatcherPriority::MAX_VALUE.value();
+    }
     let dispatcher = Dispatcher::ui_thread();
     let has_jobs =
         |priority: i32| dispatcher.has_jobs_with_priority(DispatcherPriority::from_value(priority));
@@ -103,6 +112,30 @@ pub extern "C" fn ferro_avalonia_next_job() -> i32 {
         }
     }
     low
+}
+
+/// Calls `function` once with `token`: with the time of the next frame of the window `top_level`, on the UI thread only, or with 0 for that
+/// as a job at normal priority, from any thread.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_call_once(top_level: FerroHandle, function: FerroAnimFrameFn, token: i64) -> FerroStatus {
+    if top_level != 0 {
+        return ferro_avalonia_request_animation_frame(top_level, function, token);
+    }
+    unsafe extern "C" fn call(once: i64) -> i64 {
+        // SAFETY: the address of the box below, which is given once.
+        let (function, token) = *unsafe { Box::from_raw(once as *mut Once) };
+        // SAFETY: the caller of `ferro_avalonia_call_once` gave the function for this number.
+        unsafe { function(token, 0) };
+        0
+    }
+    let Some(function) = function else { return FERRO_NULL_POINTER };
+    let once: *mut Once = Box::into_raw(Box::new((function, token)));
+    let status = ferro_post(Some(call), once as i64);
+    if status != FERRO_OK {
+        // SAFETY: nothing was posted, so nobody else has the address.
+        drop(unsafe { Box::from_raw(once) });
+    }
+    status
 }
 
 /// Runs the jobs of both sides down to the priority `least`. UI thread only.

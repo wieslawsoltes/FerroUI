@@ -783,6 +783,7 @@ pub extern "C" fn ferro_avalonia_request_animation_frame(
         return FERRO_TYPE_MISMATCH;
     };
     top.request_animation_frame(move |ts| {
+        crate::managed_released::if_waiting();
         unsafe { cb(token, ts.ticks()) };
     });
     FERRO_OK

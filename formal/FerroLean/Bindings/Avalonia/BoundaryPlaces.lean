@@ -169,11 +169,11 @@ def placesOf : Area → Places
       code := [interop "FerroJobs" "FerroJobs", base "Threading" "DispatcherPriorityQueue"]
       tests := ["TestThreading", "TestOneQueue"], contracts := ["job_stays_in_net"] }
   | .release => {
-      code := [interop "FerroFrameAndDispatcher" "FerroHandleRegistry", interop "FerroElements" "Look"]
+      code := [native "managed_released" "ferro_avalonia_release_later", native "managed_released" "take_back", interop "FerroElements" "Look"]
       tests := ["TestRound3Regressions", "TestElementsThatLeft"]
-      costs := [``OperationLaws.collector_work_for_elements], contracts := ["by_sixty_four"] }
+      costs := [``OperationLaws.collector_work_for_elements], contracts := ["in_one_pass"] }
   | .peers => {
-      code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroElements" "FerroElements", interop "FerroWeak" "FerroOwner", interop "FerroChanges" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make",
+      code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroElements" "FerroElements", interop "FerroChanges" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make",
         base "AvaloniaObject" "CreateNativeFerroHandle"]
       tests := ["TestBuiltPartsLive"]
       laws := [``RecordNumbers.a_number_finds_no_record_of_another, ``RecordNumbers.an_address_does_not_say_who_it_was,
