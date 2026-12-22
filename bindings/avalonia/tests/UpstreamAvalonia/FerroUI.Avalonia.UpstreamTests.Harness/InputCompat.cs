@@ -68,6 +68,6 @@ namespace Avalonia.Controls
     /// <summary>What shows a window in the original package. FerroUI has one, which has no object in .NET.</summary>
     internal abstract class PresentationSource
     {
-        internal abstract Platform.ITopLevelImpl? PlatformImpl { get; }
+        internal abstract global::Avalonia.Platform.ITopLevelImpl? PlatformImpl { get; }
     }
 }
