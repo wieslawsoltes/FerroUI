@@ -55,7 +55,9 @@ impl InterpolatingAnimator for DecimalSteps {
     type Value = Decimal;
 
     fn interpolate(&self, progress: f64, old_value: &Decimal, new_value: &Decimal) -> Decimal {
-        (*new_value - *old_value) * Decimal::from_f64(progress) + *old_value
+        let step = (*new_value - *old_value).checked_mul(Decimal::from_f64(progress));
+        // One that is too large for a decimal: the value it goes to.
+        step.and_then(|step| step.checked_add(*old_value)).unwrap_or(*new_value)
     }
 }
 

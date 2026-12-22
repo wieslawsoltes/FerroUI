@@ -1255,38 +1255,7 @@ impl Visual {
         // drawing reads its position names the bounds in its own `affects_render`.
         Self::bounds_property()
             .changed()
-            .subscribe(|e| {
-                if let Some(visual) = e.sender().downcast_ref::<Visual>() {
-                    let old = e.get_old_value::<Rect>();
-                    let new = e.get_new_value::<Rect>();
-                    let resized = old.is_none_or(|old| old.size() != new.size());
-                    // The composition visuals below a visual that has none are positioned
-                    // through it (section 9.41).
-                    let state = visual.elided_state.get();
-                    if state & ELIDED_OFFSET_THROUGH != 0 && old.is_none_or(|old| old.position() != new.position()) {
-                        visual.elided_state.set(state | ELIDED_OFFSET_MOVED);
-                    }
-                    // A new size is a new drawing for most visuals. One whose drawing does not
-                    // read its size draws what it drew: its size, and with it the clip to its
-                    // bounds, reaches the compositor as a property (section 9.87). A visual that
-                    // had no size is not asked: it gets its first one (every element of a tree
-                    // that is laid out for the first time), and is drawn.
-                    let redraws = resized
-                        && old.is_none_or(|old| {
-                            let old = old.size();
-                            old.width == 0.0 || old.height == 0.0 || visual.resize_changes_drawing(old, new.size())
-                        });
-                    if redraws {
-                        visual.invalidate_visual();
-                    } else if (visual.elided_state.get() & ELIDED_SEEN == 0)
-                        || visual.own_composition_visual().is_some()
-                        || visual.composition_item().is_some()
-                        || (visual.elided_state.get() & ELIDED_OFFSET_MOVED != 0)
-                    {
-                        visual.invalidate_composition_properties();
-                    }
-                }
-            })
+            .add_class_effect::<Visual>(16, |visual, e| visual.is_placed(e.get_old_value::<Rect>(), e.get_new_value::<Rect>()))
             .detach();
         Self::render_transform_property().changed().subscribe(Self::render_transform_changed).detach();
         // Opacity is a composition property: its change does not record the drawing again.
@@ -1436,6 +1405,36 @@ impl Visual {
             bump_deferred_geometry_version();
         }
         self.set_and_raise_cell(Self::bounds_property(), &self.bounds, value);
+    }
+
+    /// The visual has other bounds: what the compositor reads, or what it draws, is made anew.
+    pub(crate) fn is_placed(&self, old: Option<Rect>, new: Rect) {
+        let resized = old.is_none_or(|old| old.size() != new.size());
+        // The composition visuals below a visual that has none are positioned
+        // through it (section 9.41).
+        let state = self.elided_state.get();
+        if state & ELIDED_OFFSET_THROUGH != 0 && old.is_none_or(|old| old.position() != new.position()) {
+            self.elided_state.set(state | ELIDED_OFFSET_MOVED);
+        }
+        // A new size is a new drawing for most visuals. One whose drawing does not
+        // read its size draws what it drew: its size, and with it the clip to its
+        // bounds, reaches the compositor as a property (section 9.87). A visual that
+        // had no size is not asked: it gets its first one (every element of a tree
+        // that is laid out for the first time), and is drawn.
+        let redraws = resized
+            && old.is_none_or(|old| {
+                let old = old.size();
+                old.width == 0.0 || old.height == 0.0 || self.resize_changes_drawing(old, new.size())
+            });
+        if redraws {
+            self.invalidate_visual();
+        } else if (self.elided_state.get() & ELIDED_SEEN == 0)
+            || self.own_composition_visual().is_some()
+            || self.composition_item().is_some()
+            || (self.elided_state.get() & ELIDED_OFFSET_MOVED != 0)
+        {
+            self.invalidate_composition_properties();
+        }
     }
 
     /// O(1) compositor-only bounds translation for `ScrollContentPresenter` (#757): materializes
@@ -2882,7 +2881,7 @@ impl Visual {
                     .changed()
                     .add_class_effect::<T>(4 | 0x80, |sender, e| {
                         let visual: &Visual = sender.upcast();
-                        visual.update_affects_render_subscription(e);
+                        visual.follow_value(e.property(), e.new_value());
                         visual.invalidate_visual();
                     })
                     .detach();
@@ -2900,8 +2899,7 @@ impl Visual {
 
     /// Moves the invalidation subscription of a render-affecting property
     /// from its old value to its new value.
-    fn update_affects_render_subscription(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        let property = e.property();
+    pub(crate) fn follow_value(&self, property: &'static FerroProperty, new_value: &dyn std::any::Any) {
         let old = self.change_subscriptions(|subscriptions| {
             let position = subscriptions.affects_render.iter().position(|(p, _)| *p == property);
             position.map(|position| subscriptions.affects_render.swap_remove(position))
@@ -2914,7 +2912,6 @@ impl Visual {
         // brush, the common value of a brush property, has nothing to
         // subscribe to. A media object with a list of its own takes the one
         // handler of the visual, with no allocation for the value.
-        let new_value = e.new_value();
         if let Some((object, list)) = crate::media::invalidation_list_of_value(new_value) {
             let token = list.add(self.invalidate_handler());
             let subscription = RenderSubscription::Listed(object.to_weak(), token);
@@ -2926,12 +2923,10 @@ impl Visual {
         self.with_subscriptions(|subscriptions| subscriptions.affects_render.push((property, subscription)));
     }
 
-    /// Whether the handler of [`affects_render`](Self::affects_render) does more for a change of a property to `value` than make the visual invalid:
-    /// it listens to a value that can change, and stops listening to the one before.
+    /// Whether a visual listens to a value of a render-affecting property ([`follow_value`](Self::follow_value)): one that can change itself.
     #[cfg(feature = "language-binding")]
-    pub(crate) fn follows_value(&self, property: &'static FerroProperty, value: &dyn std::any::Any) -> bool {
-        let listens = self.change_subscriptions(|subscriptions| subscriptions.affects_render.iter().any(|(known, _)| *known == property));
-        listens == Some(true) || crate::media::invalidation_list_of_value(value).is_some() || affects_render_source(value).is_some()
+    pub(crate) fn is_followed(value: &dyn std::any::Any) -> bool {
+        crate::media::invalidation_list_of_value(value).is_some() || affects_render_source(value).is_some()
     }
 
     /// The handler that invalidates the visual, made once.

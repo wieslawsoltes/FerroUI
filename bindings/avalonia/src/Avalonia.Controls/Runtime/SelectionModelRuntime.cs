@@ -27,7 +27,7 @@ namespace Avalonia.Controls.Selection
             return FerroImports.SelectionNew();
         }
 
-        private protected override void OnNativeObjectCreated(ulong handle) => FerroElementBridge.Attach(handle, Weak, 0);
+        protected override void OnNativeHandleCreated(ulong handle) => FerroElementBridge.Attach(handle, Weak, 0);
 
         internal override void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags)
             => owner.Told((FerroSelected)what, MemoryMarshal.Cast<int, IndexRange>(joined), MemoryMarshal.Cast<int, IndexRange>(left), (FerroChange)flags);
@@ -383,7 +383,6 @@ namespace Avalonia.Controls.Primitives
 {
     /// <summary>FerroUI has the selection of the control, but for a model an application gives, which it asks. .NET has the items, the value of the selected one, and
     /// what waits for the end of an update.</summary>
-    [global::FerroUI.Avalonia.Interop.FerroHears("SelectedValue", "SelectedValueBinding")]
     public unsafe partial class SelectingItemsControl
     {
         /// <summary>What the properties had that are told to be others.</summary>

@@ -3,15 +3,15 @@
 //! tree .NET hears where its class overrides the member for that, or somebody listens (`HOOK_TREES`).
 
 use crate::managed::{class_of, leaf, managed_of, original_table, status_of};
-use crate::managed_calls::HOOK_ROOT;
+use crate::managed_calls::{HOOK_PLACES, HOOK_ROOT};
 use crate::records::{record_of, Record};
 use ferroui_base::collections::{FerroList, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
 use ferroui_base::interactivity::Interactive;
 use ferroui_base::language_binding::{Marks, TreePlaces};
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
 use ferroui_base::utilities::WeakEventSender;
-use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, TypeInfo, Upcast, Visual, VisualTreeAttachmentEventArgs};
-use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_TYPE_MISMATCH};
+use ferroui_base::{FerroObject, FerroProperty, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, TypeInfo, Upcast, Visual, VisualTreeAttachmentEventArgs};
+use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH};
 use ferroui_controls::documents::{InlineCollection, Span};
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::{Control, Grid, ItemsControl, Panel, TableView, TextBlock, TopLevel, VirtualizingPanel};
@@ -278,14 +278,18 @@ pub unsafe extern "C" fn ferro_avalonia_owner_of(object: *const FerroObject) -> 
     }
 }
 
-/// The handle of the object at an address, with one more reference. UI thread only.
+/// The object at an address, for which .NET makes one of its own: the number of its type, as `ferro_type_of` gives it, and its handle with one more
+/// reference. UI thread only.
 ///
 /// # Safety
-/// `object` is the address of an object.
+/// `object` is the address of an object, and `handle` one of a handle or null.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_handle_at(object: *const FerroObject) -> FerroHandle {
+pub unsafe extern "C" fn ferro_avalonia_take_at(object: *const FerroObject, handle: *mut FerroHandle) -> i64 {
     // SAFETY: the caller's.
-    handle_of(unsafe { &*object }.to_ref()).unwrap_or_default()
+    let Some(handle) = (unsafe { handle.as_mut() }) else { return 0 };
+    // SAFETY: as above.
+    *handle = handle_of(unsafe { &*object }.to_ref()).unwrap_or_default();
+    ferroui_capi::ferro_type_of(*handle)
 }
 
 /// A child for .NET: its object, 1 without one, and where it is.

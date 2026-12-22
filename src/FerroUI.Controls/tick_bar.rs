@@ -32,7 +32,7 @@ pub enum TickBarPlacement {
 #[derive(Clone, Default)]
 pub struct TickList(Rc<FerroList<f64>>);
 
-ferroui_base::styled_value!(TickList);
+ferroui_base::styled_value!(shared TickList);
 
 impl TickList {
     /// Creates an empty list.

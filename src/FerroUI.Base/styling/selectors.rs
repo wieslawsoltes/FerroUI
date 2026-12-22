@@ -3,7 +3,7 @@ use super::{
     OrSelector, PropertyEqualsSelector, Selector, TemplateSelector, TypeNameAndClassSelector,
 };
 use crate::{
-    BoxedValue, FerroProperty, ObjectType, PropertyValue, StyledElement, StyledProperty, TypeIdentity, TypeInfo, Upcast,
+    BoxedValue, FerroProperty, ObjectType, StyledElement, StyledProperty, StyledValue, TypeIdentity, TypeInfo, Upcast,
 };
 use std::rc::Rc;
 
@@ -147,7 +147,7 @@ impl Selectors {
 
     /// Returns a selector which matches a control with the specified property
     /// value.
-    pub fn property_equals<T: PropertyValue>(
+    pub fn property_equals<T: StyledValue>(
         previous: Option<Selector>,
         property: &'static StyledProperty<T>,
         value: T,
@@ -275,7 +275,7 @@ impl Selector {
 
     /// Returns a selector which additionally matches a control with the
     /// specified property value.
-    pub fn property_equals<T: PropertyValue>(self, property: &'static StyledProperty<T>, value: T) -> Selector {
+    pub fn property_equals<T: StyledValue>(self, property: &'static StyledProperty<T>, value: T) -> Selector {
         Selectors::property_equals(Some(self), property, value)
     }
 

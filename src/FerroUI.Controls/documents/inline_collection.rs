@@ -15,7 +15,7 @@ use std::rc::{Rc, Weak};
 #[derive(Clone)]
 pub struct InlineCollection(Rc<InlineCollectionData>);
 
-ferroui_base::styled_value!(InlineCollection);
+ferroui_base::styled_value!(shared InlineCollection);
 
 struct InlineCollectionData {
     list: FerroList<Ref<Inline>>,

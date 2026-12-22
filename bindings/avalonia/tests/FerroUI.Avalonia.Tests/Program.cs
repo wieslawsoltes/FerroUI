@@ -120,6 +120,7 @@ internal static partial class Program
         Run("80. Another Data Context Changes the Items and the Selection at Once", TestSelectionAcrossDataContexts);
         Run("81. Items That Are Marked as Selected", TestMarkedItems);
         Run("82. Events Are Told from Their First Handler On", TestEventsFromTheirFirstHandler);
+        Run("83. A Measure That Holds Is None", TestAMeasureThatHolds);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

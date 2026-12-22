@@ -2845,13 +2845,8 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_direct_changed")]
     public static partial int DirectChanged(void* @object, int number);
 
-    /// <summary>Gives a property a value at a priority other than the local one: the number of what holds it
-    /// until <c>ferro_avalonia_store_end</c>, 0 for a failure. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_set")]
-    public static partial long StoreSet(void* @object, void* property, uint kind, void* value, int priority);
-
-    /// <summary>Opens a source of values of a property: an observable or a binding of .NET. Its number, 0
-    /// for a failure. UI thread only.</summary>
+    /// <summary>Opens a source of values of a property at a priority: an observable, a binding or one value
+    /// of .NET. Its number until <c>ferro_avalonia_store_end</c>, 0 for a failure. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_open")]
     public static partial long StoreOpen(void* @object, void* property, uint kind, int priority);
 
@@ -3096,6 +3091,12 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_offer_fonts_inter")]
     public static partial void OfferFontsInter();
 
+    /// <summary>Offers the color picker: the assembly that has its classes in .NET does so when it is
+    /// loaded, before one is made. Offers nothing where this library is without it. Never fails. Any
+    /// thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_offer_controls_color_picker")]
+    public static partial void OfferControlsColorPicker();
+
     /// <summary>The classes the program has are entered (<c>ferro_type_&lt;class></c>): a Fluent theme that
     /// is made from now on has what these need. Once, after the last of them; with the tables of types it
     /// does nothing. Never fails. Any thread.</summary>
@@ -3104,7 +3105,7 @@ public static unsafe partial class FerroImports
 
     /// <summary>Returns the static versioned function-pointer table owned by the library for the lifetime of
     /// the process. Who calls over it has all the library has: every window system, renderer and theme is
-    /// offered. Never fails. Any thread.</summary>
+    /// offered, and every class is entered. Never fails. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_api_table")]
     public static partial FerroAvaloniaApiTableNative* ApiTable();
 
