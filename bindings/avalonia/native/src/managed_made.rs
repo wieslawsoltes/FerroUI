@@ -29,7 +29,7 @@ pub unsafe extern "C" fn ferro_avalonia_pips(settings: *const FerroObject) -> i3
     unsafe { &*settings }.downcast_ref::<PipsPagerTemplateSettings>().map_or(0, |settings| settings.pips().count() as i32)
 }
 
-/// Tells .NET when the pages of a pager change (`made`, 1).
+/// Tells .NET how many pages a pager has, and when they change (`made`, 1).
 pub(crate) fn connect(object: &Ref<FerroObject>, settings: &PipsPagerTemplateSettings) {
     let weak = object.downgrade();
     settings.pips().add_collection_changed(Rc::new(move |_| {
@@ -37,6 +37,7 @@ pub(crate) fn connect(object: &Ref<FerroObject>, settings: &PipsPagerTemplateSet
             tell(&object, PIPS);
         }
     }));
+    tell(object, PIPS);
 }
 
 /// The element named `name` (UTF-8) in the template of a control, where the template is one of FerroUI: its handle, or `0`. UI

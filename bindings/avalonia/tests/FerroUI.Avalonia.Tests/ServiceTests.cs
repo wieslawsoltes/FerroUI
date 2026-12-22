@@ -1138,6 +1138,76 @@ internal static partial class Program
         window.Close();
     }
 
+    private sealed class OwnPointer : IPointer
+    {
+        public int Id => 82;
+        public PointerType Type => PointerType.Pen;
+        public bool IsPrimary => true;
+        public IInputElement? Captured { get; private set; }
+        public void Capture(IInputElement? control) => Captured = control;
+    }
+
+    /// <summary>A pointer is FerroUI's, whoever made it: the arguments of its events have the object the application made or was told, one of a class of the
+    /// application too. A focus manager gives the focus to an element and takes it.</summary>
+    private static void TestPointersAndFocus()
+    {
+        var target = new Button { Width = 40, Height = 20 };
+        var window = new Window { Width = 100, Height = 100, Content = target };
+        window.Show();
+        var told = new List<IPointer>();
+        target.AddHandler(InputElement.PointerMovedEvent, (_, e) => told.Add(e.Pointer), handledEventsToo: true);
+        var (made, own) = (new Pointer(Pointer.GetNextFreeId(), PointerType.Pen, false), new OwnPointer());
+        foreach (var pointer in (IPointer[])[made, own])
+            target.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, target, pointer, window, new Point(50, 50), 0, PointerPointProperties.None, KeyModifiers.None));
+        window.MouseMove(new Point(50, 50));
+        window.MouseMove(new Point(51, 50));
+        Assert(told is [_, _, Pointer { Type: PointerType.Mouse, IsPrimary: true } mouse, _] && told[0] == made && told[1] == own && told[3] == mouse, $"An event has the pointer it is of, got {told.Count}");
+        Assert(made is { Type: PointerType.Pen, IsPrimary: false, IsGestureRecognitionSkipped: false } && made.Id != told[2].Id, "A pointer has what it was made with, and a number of its own");
+        made.IsGestureRecognitionSkipped = true;
+        made.Capture(target);
+        Assert(made.IsGestureRecognitionSkipped && made.Captured == target, "A pointer has what it was given");
+        made.Dispose();
+        Assert(made.Captured is null && !made.IsGestureRecognitionSkipped, "A pointer that is gone has nothing");
+
+        var focus = window.FocusManager!;
+        Assert(focus.Focus(target) && target.IsFocused && focus.GetFocusedElement() == target, "The element gets the focus");
+        Assert(!focus.Focus(null) && !target.IsFocused, "No element has it");
+        window.Close();
+    }
+
+    private sealed class OwnKeyboard : KeyboardDevice
+    {
+        public void Say(string name) => RaisePropertyChanged(name);
+    }
+
+    private static void TestInputDevices()
+    {
+        var (first, second) = (new Button(), new Button());
+        var window = new Window { Width = 100, Height = 100, Content = new StackPanel { Children = { first, second } } };
+        window.Show();
+        var keyboard = new OwnKeyboard();
+        keyboard.Say("Nobody");
+        var told = new List<string?>();
+        System.ComponentModel.PropertyChangedEventHandler hears = (sender, e) => told.Add(sender == keyboard ? e.PropertyName : null);
+        keyboard.PropertyChanged += hears;
+        keyboard.SetFocusedElement(first, NavigationMethod.Tab, KeyModifiers.None);
+        Assert(keyboard.FocusedElement == first && first.IsFocused, "A keyboard has the element that got its focus");
+        second.GettingFocus += (_, e) => e.TryCancel();
+        keyboard.SetFocusedElement(second, NavigationMethod.Tab, KeyModifiers.None);
+        Assert(keyboard.FocusedElement == first && !second.IsFocused, "A handler stops the change");
+        keyboard.SetFocusedElement(null, NavigationMethod.Unspecified, KeyModifiers.None);
+        Assert(keyboard.FocusedElement is null && !first.IsFocused, "No element has the focus");
+        keyboard.Say("Own");
+        Assert(told.SequenceEqual(["FocusedElement", "FocusedElement", "Own"]), $"The names of what changed, got {string.Join(", ", told)}");
+        keyboard.PropertyChanged -= hears;
+        keyboard.Say("Nobody");
+        Assert(told.Count == 3, "A handler that went hears nothing");
+        using (new MouseDevice(new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, true))) { }
+        using (new TouchDevice()) { }
+        using (new PenDevice(releasePointerOnPenUp: true)) { }
+        window.Close();
+    }
+
     private static void Refuses<T>(Action action, string what) where T : Exception
     {
         try { action(); }

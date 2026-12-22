@@ -3,14 +3,14 @@
 
 use crate::backend::cached_solid_brush;
 use crate::managed_binding::{ManagedBinding, ManagedConverter};
+use crate::managed_commands::ManagedCommand;
 use crate::managed_media::{guarded, slice, transitions_of};
 use crate::managed_object::{Form, ManagedObject};
-use crate::managed_resources::text_value;
 use crate::slots::Counterpart;
 use ferroui_base::animation::{IPageTransition, Transitions};
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::BindingPriority;
-use ferroui_base::input::Cursor;
+use ferroui_base::input::{Cursor, ICommand};
 use ferroui_base::media::transformation::TransformOperations;
 use ferroui_base::media::{
     text_trimming_named, BoxShadows, Color, FontFamily, FontFeature, FontFeatureCollection, IBrush, ITransform, MediaCollection, Points, TextTrimming,
@@ -92,8 +92,6 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                     return object.set_value(property, Some(text_of(units())));
                 } else if let Some(property) = property.as_styled::<String>() {
                     return object.set_value(property, text_of(units()));
-                } else if let Some(property) = property.as_styled::<Option<BoxedValue>>() {
-                    return object.set_value(property, Some(text_value(object_there().unwrap_or_default(), text_of(units()))));
                 }
             }
             (8, Some(property)) => {
@@ -108,6 +106,8 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                     object.set_value(property, Some(AssignedBinding::new(Rc::new(ManagedBinding(known)))));
                 } else if let Some(property) = property.as_styled::<Option<Rc<dyn IValueConverter>>>() {
                     object.set_value(property, Some(Rc::new(ManagedConverter(known)) as Rc<dyn IValueConverter>));
+                } else if let Some(property) = property.as_styled::<Option<Rc<dyn ICommand>>>() {
+                    object.set_value(property, Some(Rc::new(ManagedCommand(known)) as Rc<dyn ICommand>));
                 } else if let Some(value) = crate::beside::of_object(property.property_type(), known) {
                     object.set_value_untyped(property, (*value).as_any(), BindingPriority::LocalValue);
                 }

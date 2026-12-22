@@ -34,7 +34,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 20;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 23;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -151,20 +151,14 @@ pub struct FerroAvaloniaApiTable {
     pub layout_events: extern "C" fn(FerroHandle, i32, bool) -> FerroStatus,
     pub items_changed: extern "C" fn(FerroHandle, i32, i32, i32, i32, i32, i32) -> FerroStatus,
     pub scroll_invalidated: extern "C" fn(FerroHandle) -> FerroStatus,
-    pub window_close: extern "C" fn(FerroHandle) -> FerroStatus,
+    pub window_close: extern "C" fn(FerroHandle, i32, bool, bool) -> i64,
     pub window_hide: extern "C" fn(FerroHandle) -> FerroStatus,
     pub window_set_scaling: extern "C" fn(FerroHandle, f64) -> FerroStatus,
     // The input of the elements of .NET (`managed_input.rs`).
     pub input_base: extern "C" fn(FerroHandle, i32, i64, bool) -> bool,
     pub input_raise: unsafe extern "C" fn(FerroHandle, *mut InputEvent, FerroHandle) -> FerroStatus,
-    pub pointer_capture: extern "C" fn(i32, i32, bool, FerroHandle) -> bool,
-    pub pointer_captured: extern "C" fn(i32) -> *mut c_void,
-    pub pointer_skip_gestures: extern "C" fn(i32, i32) -> bool,
-    pub pointer_release: extern "C" fn(i32),
-    pub input_focus: extern "C" fn(FerroHandle, i32, i32) -> bool,
     pub pointer_over: extern "C" fn(FerroHandle) -> *mut c_void,
     pub member: extern "C" fn(FerroHandle, i32) -> FerroStatus,
-    pub command: extern "C" fn(FerroHandle, bool) -> FerroStatus,
     pub watch_classes: extern "C" fn(FerroHandle) -> FerroStatus,
     pub flyout_show: extern "C" fn(FerroHandle, FerroHandle, bool) -> FerroStatus,
     pub flyout_hide: extern "C" fn(FerroHandle, bool) -> FerroStatus,
@@ -250,14 +244,8 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     window_set_scaling: ferro_avalonia_window_set_scaling,
     input_base: ferro_avalonia_input_base,
     input_raise: ferro_avalonia_input_raise,
-    pointer_capture: ferro_avalonia_pointer_capture,
-    pointer_captured: ferro_avalonia_pointer_captured,
-    pointer_skip_gestures: ferro_avalonia_pointer_skip_gestures,
-    pointer_release: ferro_avalonia_pointer_release,
-    input_focus: ferro_avalonia_focus,
     pointer_over: ferro_avalonia_pointer_over,
     member: ferro_avalonia_member,
-    command: ferro_avalonia_command,
     watch_classes: ferro_avalonia_watch_classes,
     flyout_show: ferro_avalonia_flyout_show,
     flyout_hide: ferro_avalonia_flyout_hide,

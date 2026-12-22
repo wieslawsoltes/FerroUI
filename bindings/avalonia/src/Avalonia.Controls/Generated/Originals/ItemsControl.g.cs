@@ -34,7 +34,16 @@ namespace Avalonia.Controls
         public ItemCollection Items => _items;
         public ItemsSourceView ItemsView => _items;
 
-        event EventHandler<ChildIndexChangedEventArgs>? IChildIndexProvider.ChildIndexChanged { add => _childIndexChanged += value; remove => _childIndexChanged -= value; }
+        event EventHandler<ChildIndexChangedEventArgs>? IChildIndexProvider.ChildIndexChanged
+        {
+            add
+            {
+                HearContainers();
+                _childIndexChanged += value;
+            }
+
+            remove => _childIndexChanged -= value;
+        }
 
         protected static object DefaultRecycleKey { get; } = new object ();
 
@@ -70,14 +79,14 @@ namespace Avalonia.Controls
         {
             ContainerForItemPreparedOverride(container, item, index);
             _childIndexChanged?.Invoke(this, new ChildIndexChangedEventArgs(container, index));
-            ContainerPrepared?.Invoke(this, new(container, index));
+            _containerPrepared?.Invoke(this, new(container, index));
         }
 
         internal void ItemContainerIndexChanged(Control container, int oldIndex, int newIndex)
         {
             ContainerIndexChangedOverride(container, oldIndex, newIndex);
             _childIndexChanged?.Invoke(this, new ChildIndexChangedEventArgs(container, newIndex));
-            ContainerIndexChanged?.Invoke(this, new(container, oldIndex, newIndex));
+            _containerIndexChanged?.Invoke(this, new(container, oldIndex, newIndex));
         }
 
         private protected IDataTemplate? GetEffectiveItemTemplate()

@@ -1,6 +1,6 @@
 {
-  "lines": 44321,
-  "unexplained": 16341,
+  "lines": 34355,
+  "unexplained": 6998,
   "kept": {
     "Avalonia.Base/Media/Text*Trimming.cs": "Applications derive from TextTrimming and are asked for the collapsing properties; these five classes choose which of them, and FerroUI cuts the text.",
     "Avalonia.Base/Media/FontFeatureCollection.cs": "A list of .NET that applications derive from; FerroUI reads each feature of its text.",
@@ -154,7 +154,7 @@
     "Avalonia.Base/taken/*ContextNode": "Nodes that read properties of .NET, those of the application among them, with the listeners of .NET.",
     "Avalonia.Base/taken/*AccessorNode": "Nodes that read properties of .NET, those of the application among them, with the listeners of .NET.",
     "Avalonia.Markup.Xaml/taken/*Template": "Builds a template with the function the compiled code of applications has for it.",
-    "Avalonia.Controls/AppBuilder.cs": "It keeps the functions an application configures itself with and calls them in their order, once at the start.",
+    "Avalonia.Controls/taken/AppBuilder": "It keeps the functions an application configures itself with and calls them in their order, once at the start.",
     "Avalonia.Controls/ApplicationLifetimes/ClassicDesktopStyleApplicationLifetime.cs": "It raises the events of the application around the main loop of the dispatcher of .NET, which its cancellation token ends.",
     "Avalonia.Controls/taken/ActivatableLifetimeBase": "Members platforms and applications derive from and override; they raise events of .NET.",
     "Avalonia.Controls/taken/StartupEventArgs": "The arguments as the array the application handed in.",

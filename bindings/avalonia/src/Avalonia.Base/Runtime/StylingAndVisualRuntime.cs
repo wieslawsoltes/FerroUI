@@ -77,9 +77,6 @@ namespace Avalonia
 
     public partial class Visual
     {
-        /// <summary>FerroUI has shown or hidden the element itself, as a panel does with a container it keeps for later.</summary>
-        internal void AdoptVisibility(bool value) { if (IsVisible != value) Adopt(IsVisibleProperty, value); }
-
         /// <summary>The layout places an element: what an override of ArrangeCore sets is not kept.</summary>
         public Rect Bounds { get => RectOf(in FerroLayout.Bounds(Address)); protected set { } }
         internal static ref readonly Rect RectOf(in FerroRect rect) => ref Unsafe.As<FerroRect, Rect>(ref Unsafe.AsRef(in rect));

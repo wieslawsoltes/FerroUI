@@ -31,6 +31,8 @@ pub struct VisualLayerManager {
     enable_text_selector_layer: Cell<bool>,
 }
 
+ferroui_base::ferro_cells!(VisualLayerManager { enable_adorner_layer, enable_overlay_layer, enable_popup_overlay_layer, enable_text_selector_layer });
+
 ferro_class!(VisualLayerManager: Decorator);
 ferroui_base::ferro_class_info!(VisualLayerManager { new: VisualLayerManager::new });
 ferro_impl_classes!(VisualLayerManager: FerroObjectImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl);

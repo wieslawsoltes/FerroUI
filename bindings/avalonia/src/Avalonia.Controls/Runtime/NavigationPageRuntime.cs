@@ -1,5 +1,5 @@
 #nullable enable
-// Pages: FerroUI navigates and says what happens to each of them (managed_pages.rs).
+// Pages: FerroUI navigates and says what happens to each of them (managed_pages.rs, `happens` in bridge.json).
 using System.Runtime.InteropServices;
 using Avalonia.Animation;
 
@@ -7,23 +7,18 @@ namespace Avalonia.Controls
 {
     public abstract partial class Page
     {
-        internal override unsafe int ElementPageEvent(nint what)
+        /// <summary>What a task of an application answers: 1 for yes, and 2 where the answer comes later. One that fails says yes, and the page stays.</summary>
+        private protected static int Later(Task asked, long question, Func<bool> answer)
         {
-            ref readonly var e = ref *(FerroPageEvent*)what;
-            if (e.What == 3) Navigation = PageOf(e.Page) as INavigation;
-            if (e.What != 1) return Happened(in e);
-            var leaving = new NavigatingFromEventArgs(PageOf(e.Page), (NavigationType)e.Kind, ParameterOf(in e));
-            var asked = SendNavigatingAsync(leaving);
-            if (asked.IsCompletedSuccessfully) return leaving.Cancel ? 1 : 0;
-            Answer(asked, leaving, e.Question);
+            if (asked.IsCompletedSuccessfully) return answer() ? 1 : 0;
+            Wait();
             return 2;
-        }
 
-        /// <summary>A handler that fails keeps the page.</summary>
-        private static async void Answer(Task asked, NavigatingFromEventArgs e, long question)
-        {
-            try { await asked; }
-            finally { FerroImports.PageAnswer(question, e.Cancel || !asked.IsCompletedSuccessfully); }
+            async void Wait()
+            {
+                try { await asked; }
+                finally { FerroImports.PageAnswer(question, !asked.IsCompletedSuccessfully || answer()); }
+            }
         }
 
         private protected static unsafe Page? PageOf(void* data) => FerroElementBridge.ObjectOf(data) as Page;
@@ -39,22 +34,16 @@ namespace Avalonia.Controls
         private unsafe Task<Page?> Go(int way, Page? page = null, Page? before = null, bool animates = false, IPageTransition? transition = null, object? parameter = null)
         {
             FerroChanges.TakeIfPending();
-            var result = new TaskCompletionSource<Page?>();
             var form = parameter is null ? default : ((IFerroHolder)this).Held.Keep(parameter, GCHandle.ToIntPtr(Weak));
-            // The page that comes, and a transition an application wrote, are known to FerroUI by a weak handle only.
-            var state = GCHandle.Alloc((this, result, page, transition));
-            FerroNative.Check(FerroImports.PageGo(FerroHandle, way, page?.FerroHandle ?? 0, before?.FerroHandle ?? 0, animates, animates && transition is not null ? PageTransitions.TextOf(transition) : null, form.Number, form.Serial, (void*)GCHandle.ToIntPtr(state), &DoneCalled));
-            return result.Task;
-        }
-
-        private static void Done(nint state, Page? popped, int failed, string error)
-        {
-            var handle = GCHandle.FromIntPtr(state);
-            var (owner, result, _, _) = ((NavigationPage, TaskCompletionSource<Page?>, Page?, IPageTransition?))handle.Target!;
-            handle.Free();
-            owner._pages = [.. owner.NavigationStack, .. owner.ModalStack];
-            if (failed == 0) result.TrySetResult(popped);
-            else result.TrySetException(failed == 2 ? new ArgumentException(error) : new InvalidOperationException(error));
+            var (answer, token) = FerroAsked.Question(ended =>
+            {
+                // FerroUI knew the page that came, and a transition an application wrote, by a weak handle only.
+                GC.KeepAlive((page, transition));
+                _pages = [.. NavigationStack, .. ModalStack];
+                return PageOf((void*)ended.Value);
+            });
+            FerroNative.Check(FerroImports.PageGo(FerroHandle, way, page?.FerroHandle ?? 0, before?.FerroHandle ?? 0, animates, animates && transition is not null ? PageTransitions.TextOf(transition) : null, form.Number, form.Serial, &FerroAsked.OnEnded, token));
+            return answer;
         }
     }
 }

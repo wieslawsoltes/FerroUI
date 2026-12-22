@@ -19,6 +19,7 @@ mod pool;
 pub mod api_table;
 pub mod backend;
 mod beside;
+mod cells;
 pub mod bound;
 pub mod by_event;
 pub mod changes;
@@ -42,6 +43,7 @@ mod managed_designer;
 mod managed_dialogs;
 mod managed_drawn;
 mod managed_collected;
+mod managed_commands;
 mod managed_elements;
 mod managed_fonts;
 mod managed_gestures;
@@ -54,6 +56,7 @@ mod managed_pages;
 mod managed_palette;
 mod managed_paths;
 mod managed_range;
+mod managed_raw;
 pub mod managed_hits;
 mod managed_input;
 mod managed_jobs;
@@ -81,6 +84,8 @@ pub mod managed_search;
 pub mod managed_selection;
 pub mod managed_scroll;
 pub mod members_controls;
+mod members_input;
+pub mod members_items;
 #[cfg(feature = "designer-support")]
 pub mod members_designer;
 #[cfg(feature = "headless")]
@@ -216,6 +221,7 @@ mod tests {
     fn on_the_ui_thread() {
         pool::tests::memory_keeps_what_is_in_it();
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
+        managed::tests::an_event_is_told_from_its_first_handler_on();
         records::tests::a_record_goes_with_the_last_handle();
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
         managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();

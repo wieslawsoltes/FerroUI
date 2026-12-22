@@ -19,8 +19,16 @@ internal sealed partial class ShimEmitter
             return $"=> global::Avalonia.AvaloniaObject.Walk({from} ?? throw new global::System.ArgumentNullException(nameof({from})), {Through(said.EndsWith("Ancestors", StringComparison.Ordinal) ? "Ancestors" : "Descendants")}, {(said.StartsWith("GetSelf", StringComparison.Ordinal) ? "true" : "false")});";
         if (said is "FindAncestorOfType" or "FindDescendantOfType")
             return $"=> global::Avalonia.AvaloniaObject.Find<{FormatType(m.ReturnType)}>({from}, {Through(said == "FindAncestorOfType" ? "Ancestors" : "Descendants")}, {string.Join(", ", rest.Select(static p => Esc(p.Name!)))});";
-        if (said == "IsAncestorOf" && rest is [var target] && Binder?.Extension(m) is null)
-            return $"=> {Esc(target.Name!)} != null && global::System.Linq.Enumerable.Contains(global::Avalonia.AvaloniaObject.Walk({Esc(target.Name!)}, {Through("Ancestors")}, false), {from});";
+        // How far it is up to another element, and where two meet, FerroUI says by their addresses.
+        string Steps(string below, string above) => $"global::FerroUI.Avalonia.Interop.FerroImports.TreeDistance((void*){below}.NativeAddress, {above}, {(tree == "Visual" ? "true" : "false")})";
+        if (said == "IsAncestorOf" && rest is [var target])
+            return $"=> {Esc(target.Name!)} is global::Avalonia.AvaloniaObject __below && {from} is global::Avalonia.AvaloniaObject __above ? {Steps("__below", "(void*)__above.NativeAddress")} > 0 : "
+                + (tree == "Visual" ? "false;" : $"{Esc(target.Name!)} != null && global::System.Linq.Enumerable.Contains(global::Avalonia.AvaloniaObject.Walk({Esc(target.Name!)}, {Through("Ancestors")}, false), {from});");
+        if (said == "CalculateDistanceFromRoot") return $"{{ global::System.ArgumentNullException.ThrowIfNull({from}); return {Steps(from, "null")}; }}";
+        if (said == "CalculateDistanceFromAncestor" && rest is [var top])
+            return $"{{ global::System.ArgumentNullException.ThrowIfNull({from}); return {Esc(top.Name!)} is null ? -1 : {Steps(from, $"(void*){Esc(top.Name!)}.NativeAddress")}; }}";
+        if (said == "FindCommonAncestor" && rest is [var second])
+            return $"=> {from} is null || {Esc(second.Name!)} is null ? null : ({FormatType(m.ReturnType)}?)global::Avalonia.AvaloniaObject.At((nint)global::FerroUI.Avalonia.Interop.FerroImports.TreeCommon((void*){from}.NativeAddress, (void*){Esc(second.Name!)}.NativeAddress));";
         if (said == "GetParent") return $"=> {from}.{tree}Parent{(m.IsGenericMethod ? $" as {FormatType(m.ReturnType)}" : "")};";
         return said == "GetSiblings" ? $"=> {from}.{tree}Parent?.{tree}Children ?? global::System.Linq.Enumerable.Empty<{FormatType(first.ParameterType)}>();" : null;
     }

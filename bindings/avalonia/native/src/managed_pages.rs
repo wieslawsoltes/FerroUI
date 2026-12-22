@@ -10,7 +10,7 @@ use ferroui_base::language_binding::{go_on, start_at_once};
 use ferroui_base::reactive::Disposable;
 use ferroui_base::threading::{CancellationToken, Dispatcher, JoinHandle};
 use ferroui_base::{BoxedValue, FerroObject, Ref, Upcast, Visual};
-use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
+use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_OK};
 use ferroui_controls::{INavigation, NavigationPage, NavigationType, Page};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -347,11 +347,11 @@ pub extern "C" fn ferro_avalonia_page_answer(question: i64, stays: bool) {
 
 /// Navigates. `what`: 0 pushes `page`, 1 pops, 2 pops to the root, 3 pops to `page`, 4 pushes `page` over all, 5 pops the top one from there,
 /// 6 pops all from there, 7 replaces the top by `page`, 8 inserts `page` before `before`, 9 removes `page`. With `animates` the transition is
-/// the one of `text` (the lines of `ferro_avalonia_set_transition`), none for an empty one; else it is that of the owner. `done` gets `state`,
-/// the .NET object of the page that was popped, what failed (0 nothing, 1 the navigation, 2 an argument), and the text of that. UI thread only.
+/// the one of `text` (the lines of `ferro_avalonia_set_transition`), none for an empty one; else it is that of the owner. `ended` gets the token, a
+/// status, the .NET object of the page that was popped, and the text of what failed. UI thread only.
 ///
 /// # Safety
-/// `text` has `length` bytes; `done` can be called with `state` once.
+/// `text` has `length` bytes; `ended` can be called with the token once.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_page_go(
     owner: FerroHandle,
@@ -363,8 +363,8 @@ pub unsafe extern "C" fn ferro_avalonia_page_go(
     length: i64,
     parameter_number: u64,
     parameter_serial: u64,
-    state: *mut c_void,
-    done: unsafe extern "C" fn(*mut c_void, *mut c_void, i32, *const u8, i64),
+    ended: unsafe extern "C" fn(i64, FerroStatus, i64, *const u8, i64),
+    token: i64,
 ) -> FerroStatus {
     let Some(owner) = object_of(owner).and_then(|object| object.cast::<NavigationPage>()) else {
         return FERRO_BAD_HANDLE;
@@ -378,9 +378,10 @@ pub unsafe extern "C" fn ferro_avalonia_page_go(
         value
     });
     let end = move |popped: Option<Ref<Page>>, error: &str| {
-        let failed = if error.is_empty() { 0 } else if what == 3 { 2 } else { 1 };
+        let status = if error.is_empty() { FERRO_OK } else if what == 3 { FERRO_INVALID_ARGUMENT } else { FERRO_INVALID_STATE };
+        let popped = popped.as_ref().map_or(std::ptr::null_mut(), data_of);
         // SAFETY: the caller's.
-        unsafe { done(state, popped.as_ref().map_or(std::ptr::null_mut(), data_of), failed, error.as_ptr(), error.len() as i64) }
+        unsafe { ended(token, status, popped as i64, error.as_ptr(), error.len() as i64) }
     };
     let own = || given.clone().unwrap_or_else(|| owner.page_transition());
     let over: fn(&NavigationPage) -> Option<Rc<dyn IPageTransition>> = NavigationPage::modal_transition;
