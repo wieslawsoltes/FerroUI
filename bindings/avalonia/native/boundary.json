@@ -432,7 +432,8 @@
       "ferro_avalonia_wayland_platform_options", "ferro_avalonia_win32_platform_options", "ferro_avalonia_x11_platform_options"
     ],
     "takes a function of the other side, in which nothing but null can be wrong": [
-      "ferro_avalonia_platform_own", "ferro_avalonia_top_level_hit_tester"
+      "ferro_avalonia_ancestor_follow", "ferro_avalonia_platform_own", "ferro_avalonia_top_level_hit_tester",
+      "ferro_avalonia_top_level_window_styles_callback", "ferro_avalonia_top_level_wnd_proc_hook_callback"
     ],
     "answers a call of the library, with the place that call gave": [
       "ferro_avalonia_font_faces_give", "ferro_avalonia_immediate_flush", "ferro_avalonia_immediate_lease", "ferro_avalonia_immediate_lease_end",

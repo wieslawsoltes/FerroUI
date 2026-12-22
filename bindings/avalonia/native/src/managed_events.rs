@@ -116,7 +116,7 @@ pub struct InputEvent {
     pub threw: i32,
     /// 0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key.
     pub phase: i32,
-    /// Where .NET keeps its arguments of the event, from 1 on. Not above 0: it has none yet, and the last event below this one has those at the place without the sign.
+    /// Where .NET keeps its arguments of the event, from 1 on; 0: it has none yet.
     pub place: i32,
 }
 

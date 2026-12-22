@@ -17,7 +17,7 @@ use crate::platform::PlatformRequestedDrawnDecoration;
 use crate::presenters::ScrollContentPresenter;
 use crate::primitives::SelectingItemsControl;
 use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};
-use crate::{ContentControl, Control, ItemsSource, ScrollViewer, SelectionMode, TableViewColumn, TableViewColumnHeader, TextBlock, TopLevel, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
+use crate::{ContentControl, Control, DefinitionBase, Grid, ItemsSource, ScrollViewer, SelectionMode, TableViewColumn, TableViewColumnHeader, TextBlock, TopLevel, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
 use ferroui_base::data::model::INotifyPropertyChanged;
 use ferroui_base::data::BindingBase;
 use ferroui_base::input::{Cursor, InputElement};
@@ -26,6 +26,11 @@ use ferroui_base::reactive::IDisposable;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, Size, StyledElement};
 use std::cell::Cell;
 use std::rc::Rc;
+
+/// The grid a row or a column belongs to.
+pub fn grid_of(definition: &DefinitionBase) -> Option<Ref<Grid>> {
+    definition.parent()
+}
 
 /// What happens to the selection of a control that has the model of FerroUI.
 #[derive(Clone, Copy)]
