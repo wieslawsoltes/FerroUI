@@ -59,8 +59,6 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
             return type.IsArray ? -3 : type.IsConstructedGenericType ? -2 : Number(type.Assembly);
         }
 
-        private static void Release(nint value) => GCHandle.FromIntPtr(value).Free();
-
         private static int Invoke(int member, ManagedItem* arguments, int count, ManagedItem* result)
         {
             Write(s_calls.GetOrAdd(member, static number => CallOf(s_known[number]))(Values(arguments, count)), result);
@@ -121,7 +119,7 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
             int status = FerroImports.MarkupBuild(content?.Handle ?? 0, texts, items, given.Length, &built);
             GC.KeepAlive(content);
             var value = Read(built);
-            if (built.Kind == 1) Release((nint)built.Bits);
+            if (built.Kind == 1) GCHandle.FromIntPtr((nint)built.Bits).Free();
             if (status < 0) ExceptionDispatchInfo.Throw(value as Exception ?? new XamlLoadException());
             return value;
         }

@@ -114,11 +114,6 @@ pub(crate) fn is_waiting() -> bool {
     IS_WAITING.load(Ordering::Acquire)
 }
 
-/// Where [`is_waiting`] looks, for .NET.
-pub(crate) fn waiting_place() -> *const AtomicBool {
-    &raw const IS_WAITING
-}
-
 /// Takes back some of what waits, and has a job go on with the rest: for what the UI thread calls anyway. It costs one look where nothing does.
 #[inline]
 pub(crate) fn if_waiting() {

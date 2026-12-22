@@ -128,7 +128,7 @@ impl DispatcherPriorityQueue {
         let last = self.words.last_turns.swap(0, Ordering::AcqRel);
         if last != 0 {
             let item = self.tail.and_then(|slot| self.nodes[slot].item.as_ref());
-            debug_assert!(item.is_some_and(|item| item.turn().is_some()), "the last item has turns");
+            debug_assert!(item.is_some_and(|item| item.is_turns()), "the last item has turns");
             if let Some(item) = item {
                 item.set_turns(last & TURNS);
             }
