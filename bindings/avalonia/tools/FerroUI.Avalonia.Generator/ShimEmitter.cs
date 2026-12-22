@@ -95,7 +95,8 @@ internal sealed partial class ShimEmitter
     {
         // The classes of the property system do their work in FerroUI: what their official code says goes for what they make only, and for a property
         // that is one of the base class for more callers.
-        if (IsBound(owner) || IsAvaloniaObject(owner) && !Makers.Contains(m.Name) && !Shows(owner, m) && !IsAsked(owner) && !IsSaid(owner, m) || _plain.Body(m) is not { } body) return null;
+        // A bound one has a function for each member but those that call another one of the same name with more.
+        if (_plain.Body(m) is not { } body || IsBound(owner) && !body.StartsWith($"=> this.{m.Name}(", StringComparison.Ordinal) || IsAvaloniaObject(owner) && !Makers.Contains(m.Name) && !Shows(owner, m) && !IsAsked(owner) && !IsSaid(owner, m)) return null;
         PlainMembers++;
         return body;
     }
@@ -370,6 +371,7 @@ internal sealed partial class ShimEmitter
                 bases.Add(FormatType(iface));
         }
         if (Binder!.IsOwned(t) && !AbiBinder.IsStatic(t) && Binder.FormOf(t).Form != Form.Inline) bases.Add("global::FerroUI.Avalonia.Interop.IFerroOwned");
+        if (Binder.WordsBase(t) is { } words) bases.Add(words);
         var baseList = bases.Count > 0 ? " : " + string.Join(", ", bases) : "";
         var constraintClause = genConstraints;
 
@@ -384,6 +386,8 @@ internal sealed partial class ShimEmitter
             foreach (var field in Binder!.Fields(t))
                 sb.AppendLine($"{mIndent}{(AbiBinder.PublicField(t, field.Snake) != null ? "public" : "internal")} {(isReadOnlyStruct ? "readonly " : "")}{field.Type} {field.Name};");
 
+        foreach (var member in Binder!.SentMembers(t)) sb.AppendLine(mIndent + member);
+
         EmitTable(sb, t, mIndent);
         foreach (var field in FedFields(t)) sb.AppendLine($"{mIndent}private readonly {FormatType(field.FieldType)} {field.Name};");
 
@@ -395,7 +399,7 @@ internal sealed partial class ShimEmitter
         if (_table.Parts.TryGetValue(t.FullName ?? "", out var collection) && t.GetField(collection + "Property", BindingFlags.Public | BindingFlags.Static) != null)
         {
             var type = t.GetProperty(collection)!.PropertyType;
-            sb.AppendLine($"{mIndent}private protected override void OnTaken() {{ base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, {collection}Property, new {PartsType(type)}()); Adopt({collection}Property, parts, isLocal: true); }}");
+            sb.AppendLine($"{mIndent}private protected override void OnTaken() {{ base.OnTaken(); SetValue({collection}Property, global::Avalonia.Media.MediaParts.Take(this, {collection}Property, new {PartsType(type)}())); }}");
         }
         if (_table.Taken.GetValueOrDefault(t.FullName ?? "")?.Split(' ') is [var given, .. var again])
         {
@@ -772,7 +776,8 @@ internal sealed partial class ShimEmitter
         }
         if (IsBound(owner) && Binder!.Constructor(owner, c) is { } called)
         {
-            sb.AppendLine($"{indent}{vis} {name}({pars}) {called}");
+            // The class above it owns the same object, which this one makes.
+            sb.AppendLine($"{indent}{vis} {name}({pars}){(called[0] == '{' && owner.BaseType is { } above && Binder.IsOwned(above) ? " : base(0ul)" : "")} {called}");
             return;
         }
         if (IsBound(owner) && !isStruct) Missing(owner, Signature(c), "");
@@ -798,7 +803,7 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}{vis} {name}({pars}){plain.Value.Chained} {(plain.Value.Chained.StartsWith(" : this", StringComparison.Ordinal) ? plain.Value.Body : WithParts(owner, plain.Value.Body))}");
             return;
         }
-        if (plain is null && !owner.IsAbstract && Absent(owner) is { } refused)
+        if (plain is null && !owner.IsAbstract && Absent(owner, c) is { } refused)
         {
             sb.AppendLine($"{indent}{vis} {name}({pars}){FormatCarryingBaseCall(owner.BaseType!, c)} {{ {refused}; }}");
             return;
@@ -1055,6 +1060,7 @@ internal sealed partial class ShimEmitter
     {
         if (baseType == null || baseType.FullName == "System.Object")
             return "";
+        if (Binder?.IsOwned(baseType) == true) return " : base(0ul)";
         const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly;
         var ctors = baseType.GetConstructors(flags)
             .Where(c => c.IsPublic || c.IsFamily || c.IsFamilyOrAssembly)

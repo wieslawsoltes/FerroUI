@@ -8,6 +8,12 @@ public interface IFerroOwned
     ulong FerroHandle { get; }
 }
 
+/// <summary>What FerroUI has the same of by its words, as an easing.</summary>
+public interface IFerroWords
+{
+    string Words { get; }
+}
+
 /// <summary>An event FerroUI raises: it is asked for it when somebody listens for the first time, and knows the object weakly.</summary>
 public sealed unsafe partial class FerroEvent
 {

@@ -137,15 +137,38 @@ public unsafe partial struct FerroSlice : IDisposable
     }
 
     public readonly string TakeText() => Encoding.UTF8.GetString(Take<byte>());
-    public readonly void Dispose() => FerroAbi.Check(FerroAbi.ferro_slice_release(Token));
+    public readonly void Dispose() { if (Token != 0) FerroAbi.Check(FerroAbi.ferro_slice_release(Token)); }
 }
 
 /// <summary>Owns a handle of FerroUI for an object or a value of .NET. It is an object of its own because a finalizer keeps
 /// everything its object refers to for one more collection, and because a struct has none.</summary>
 public sealed class FerroOwned(ulong handle)
 {
+    /// <summary>A bit that is in no handle: no table has so many places. With it here a record names the handle that is not drawn yet.</summary>
+    private const ulong InRecord = 1UL << 31;
     private object?[]? _kept;
-    public ulong Handle { get; } = handle;
+    private ulong _handle = handle;
+
+    /// <summary>The handle, to call FerroUI with. What was recorded with it is drawn before that, as the call may change it.</summary>
+    public ulong Handle => (int)_handle >= 0 ? _handle : AfterDrawing();
+
+    private ulong AfterDrawing()
+    {
+        // No other thread takes part in the drawing.
+        if (FerroNative.IsUiThread) FerroSharedRing.FlushIfPending();
+        return _handle & ~InRecord;
+    }
+
+    /// <summary>The handle for a record. <paramref name="kept"/> has this until it is drawn.</summary>
+    public ulong ForRecord(List<object?> kept)
+    {
+        kept.Add(this);
+        ulong handle = _handle & ~InRecord;
+        if (handle != 0) _handle = handle | InRecord;
+        return handle;
+    }
+
+    internal void IsDrawn() => _handle &= ~InRecord;
 
     /// <summary>What was made of a value FerroUI keeps and does not change.</summary>
     public object? Kept(int place) => _kept is { } kept && place < kept.Length ? kept[place] : null;
@@ -157,12 +180,13 @@ public sealed class FerroOwned(ulong handle)
         return value;
     }
 
-    /// <summary>Releases the handle now. It is not used after this.</summary>
+    /// <summary>Releases the handle now; FerroUI knows none after this.</summary>
     public void Release()
     {
         GC.SuppressFinalize(this);
         FerroHandleRegistry.ScheduleRelease(Handle);
+        _handle = 0;
     }
 
-    ~FerroOwned() => FerroHandleRegistry.ScheduleRelease(Handle);
+    ~FerroOwned() => FerroHandleRegistry.ScheduleRelease(_handle & ~InRecord);
 }

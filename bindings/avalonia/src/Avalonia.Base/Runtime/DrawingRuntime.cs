@@ -4,103 +4,138 @@ using Avalonia.Rendering.SceneGraph;
 
 namespace Avalonia.Media
 {
-    /// <summary>A drawing of FerroUI. Its calls wait as records in the ring (`drawing.rs`), and go when the drawing ends or something else is asked.</summary>
+    /// <summary>A drawing of FerroUI. Its calls are records in the ring (<c>drawing.rs</c>), which FerroUI draws when `Render` returns, and before anything that may change what they name.</summary>
     /// <param name="isOwn">Whether the caller ends the drawing, as one into a bitmap or a group.</param>
     internal sealed unsafe partial class FerroDrawingContext(long drawing, bool isOwn = false) : DrawingContext
     {
-        /// <summary>Records a call. An object it draws with may change or go after this, so such a record is drawn at once.</summary>
+        /// <summary>What a record names, until it is drawn.</summary>
+        private static List<object?> Kept => FerroSharedRing.GetOrInit().Kept;
+
+        /// <summary>Records a call. FerroUI follows the brushes, pens and geometries of an element that is drawn: what they become is seen, now or later. In a bitmap they are drawn as they
+        /// are now, and so is every other object.</summary>
         private void Record(FerroDraw what, ulong known, in FerroPaint fill, in FerroStroke stroke, params ReadOnlySpan<double> numbers)
         {
             var ring = FerroSharedRing.GetOrInit();
             ring.EnqueueDraw((ushort)what, drawing, known, fill, stroke, numbers);
-            if ((known | fill.Object | stroke.Object | stroke.Paint.Object) != 0) ring.Flush();
+            // The handle of an object is one without the highest bit.
+            if ((long)known > 0 && (isOwn || what is not (FerroDraw.DrawGeometry or FerroDraw.PushGeometryClip)) || isOwn && ((long)fill.Object > 0 || (long)stroke.Object > 0)) ring.Flush();
         }
 
-        /// <summary>Draws a line or a layout, and says how many runs in it an application draws itself.</summary>
-        internal int DrawText(ulong text, Point origin)
-        {
-            FerroSharedRing.FlushIfPending();
-            int own = FerroImports.TextDraw(drawing, text, origin.X, origin.Y);
-            FerroNative.Check(Math.Min(own, 0));
-            return own;
-        }
+        internal long Drawing => drawing;
 
+        /// <summary>Draws a line or a layout of lines without anything an application draws itself.</summary>
+        internal void DrawText(FerroOwned text, Point origin) => Record(FerroDraw.DrawText, text.ForRecord(Kept), default, default, origin.X, origin.Y);
+
+        /// <summary>FerroUI has the operation until it disposes it (<c>custom_draw.rs</c>).</summary>
         public override void Custom(ICustomDrawOperation custom)
         {
-            FerroSharedRing.FlushIfPending();
-            ImmediateDrawingContext.Draw(drawing, custom);
+            FerroChanges.TakeIfPending();
+            var (bounds, held) = (custom.Bounds, GCHandle.Alloc(custom));
+            int status = FerroImports.CustomDraw(drawing, (void*)GCHandle.ToIntPtr(held), bounds.X, bounds.Y, bounds.Width, bounds.Height);
+            if (status != 0) held.Free();
+            FerroNative.Check(status);
         }
 
         protected override void DisposeCore()
         {
-            FerroSharedRing.FlushIfPending();
+            if (Kept.Count > 0) FerroSharedRing.GetOrInit().Flush();
+            FerroChanges.TakeIfPending();
             if (isOwn) FerroImports.DrawingEnd(drawing);
         }
     }
 
-    /// <summary>What a backend lends an operation of an application while it draws.</summary>
-    internal abstract class CanvasFeature
+    /// <summary>Names the class that lends what an interface says, on that interface, until it is disposed: only a program that asks for it has the class.</summary>
+    [AttributeUsage(AttributeTargets.Interface)]
+    internal sealed class LentByAttribute([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] Type by) : Attribute
     {
-        internal abstract void Begin(nint canvas, double opacity);
-        internal abstract void End();
+        internal IDisposable Make(ImmediateDrawingContext context) => (IDisposable)Activator.CreateInstance(by, context)!;
     }
 
-    /// <summary>Names the class that lends what an interface says, on that interface: only a program that asks for it has the class.</summary>
-    [AttributeUsage(AttributeTargets.Interface)]
-    internal sealed class LentByAttribute([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] Type by) : Attribute
+    /// <summary>The records of an operation of an application, on the thread that draws the frame (<c>immediate_drawing.rs</c>).</summary>
+    internal sealed unsafe class OperationRecords : FerroRecords
     {
-        internal CanvasFeature Make() => (CanvasFeature)Activator.CreateInstance(by)!;
+        private FerroImmediateDrawing* _drawing;
+
+        internal FerroImmediateDrawing* Drawing
+        {
+            get => _drawing != null ? _drawing : throw new ObjectDisposedException(nameof(ImmediateDrawingContext));
+            set => _drawing = value;
+        }
+
+        internal void Add(FerroDraw what, ulong known, in FerroPaint fill, in FerroStroke stroke, ReadOnlySpan<double> numbers)
+        {
+            var to = Drawing;
+            if (to->IsLent != 0) throw new InvalidOperationException("The underlying graphics API is currently leased");
+            Add(to->Buffer, to->Capacity, &to->WritePos, (ushort)what, 0, known, fill, stroke, numbers);
+        }
+
+        protected override void Draw() => FerroImports.ImmediateFlush(Drawing);
     }
 
     public sealed unsafe partial class ImmediateDrawingContext
     {
         [ThreadStatic] private static ImmediateDrawingContext? t_free;
-        private nint _canvas;
-        private double _opacity;
-        private CanvasFeature? _feature;
+        internal readonly OperationRecords Records = new();
+        private IDisposable? _feature;
+        private int _level;
+        private List<object?> Kept => Records.Kept;
+
+        public Matrix CurrentTransform
+        {
+            get
+            {
+                Records.Flush();
+                return *(Matrix*)Records.Drawing->Transform;
+            }
+        }
 
         public object? TryGetFeature(Type type)
+            => FerroImports.ImmediateLends(Records.Drawing) && type.IsInstanceOfType(_feature ??= (Attribute.GetCustomAttribute(type, typeof(LentByAttribute)) as LentByAttribute)?.Make(this)) ? _feature : null;
+
+        private void Record(FerroDraw what, ulong known, in FerroPaint fill, in FerroStroke stroke, params ReadOnlySpan<double> numbers) => Records.Add(what, known, fill, stroke, numbers);
+
+        private void Pop(int level)
         {
-            if (_canvas == 0) return null;
-            if (!type.IsInstanceOfType(_feature))
-            {
-                if (Attribute.GetCustomAttribute(type, typeof(LentByAttribute)) is not LentByAttribute lent) return null;
-                _feature?.End();
-                _feature = lent.Make();
-            }
-            _feature!.Begin(_canvas, _opacity);
-            return _feature;
+            if (level != _level) throw new InvalidOperationException("Wrong Push/Pop state order");
+            Record(FerroDraw.Pop, 0, default, default);
+            _level--;
         }
 
-        /// <summary>Adds an operation to a drawing, which FerroUI has until it drops it (`custom_draw.rs`).</summary>
-        internal static void Draw(long drawing, ICustomDrawOperation operation)
+        public void Dispose()
         {
-            var (bounds, held) = (operation.Bounds, GCHandle.Alloc(operation));
-            int status = FerroNative.Api->CtxDrawCustom(drawing, bounds.X, bounds.Y, bounds.Width, bounds.Height, GCHandle.ToIntPtr(held), (void*)(delegate* unmanaged[Cdecl]<long, void*, double, void>)&RenderCalled,
-                (void*)(delegate* unmanaged[Cdecl]<long, double, double, byte>)&HitTestCalled, (void*)(delegate* unmanaged[Cdecl]<long, void>)&DropCalled);
-            if (status < 0) held.Free();
-            FerroNative.Check(status);
+            while (_level > 0) Pop(_level);
         }
 
-        private static void Render(ICustomDrawOperation operation, nint canvas, double opacity)
+        /// <summary>FerroUI draws the records after this. Those that name an object of .NET are drawn while that lives.</summary>
+        private static void Render(ICustomDrawOperation operation, FerroImmediateDrawing* drawing)
         {
             var context = t_free ?? new();
-            (t_free, context._canvas, context._opacity) = (null, canvas, opacity);
+            (t_free, context._level, context.Records.Drawing) = (null, 0, drawing);
             try { operation.Render(context); }
             finally
             {
-                context._feature?.End();
-                (t_free, context._canvas) = (context, 0);
+                context._feature?.Dispose();
+                if (context.Kept.Count > 0) context.Records.Flush();
+                context.Records.Drawing = null;
+                t_free = context;
             }
         }
 
-        private static bool HitTest(ICustomDrawOperation operation, double x, double y) => operation.HitTest(new Point(x, y));
-
-        private static void Drop(long operation)
+        public readonly partial struct PushedState
         {
-            var held = GCHandle.FromIntPtr((nint)operation);
-            try { ((ICustomDrawOperation)held.Target!).Dispose(); }
-            finally { held.Free(); }
+            private readonly ImmediateDrawingContext? _context;
+            private readonly int _level;
+            internal PushedState(ImmediateDrawingContext context, int level) => (_context, _level) = (context, level);
+            public void Dispose() => _context?.Pop(_level);
         }
+    }
+
+    /// <summary>The glyphs of a run as they were, for any thread.</summary>
+    internal sealed class ImmutableGlyphRunReference(ulong picture) : IImmutableGlyphRunReference, IFerroOwned
+    {
+        private readonly FerroOwned _picture = new(picture);
+        public ulong FerroHandle => _picture.Handle;
+        IRef<IGlyphRunImpl>? IImmutableGlyphRunReference.GlyphRun => null;
+        public void Dispose() => _picture.Release();
     }
 }

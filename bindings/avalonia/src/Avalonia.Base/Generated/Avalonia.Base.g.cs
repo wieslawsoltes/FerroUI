@@ -914,15 +914,15 @@ namespace Avalonia.Animation
         public Animation() { Easing = new global::Avalonia.Animation.Easings.LinearEasing(); }
         [global::Avalonia.Metadata.ContentAttribute()]
         public global::Avalonia.Animation.KeyFrames Children { get; } = new();
-        public global::System.TimeSpan Delay { get => TryGetDirectStoreValue<global::System.TimeSpan>(DelayProperty, out var __value) ? __value : default!; set => SetAndRaise(DelayProperty, ref Kept<global::System.TimeSpan>(DelayProperty, default!), value); }
-        public global::System.TimeSpan DelayBetweenIterations { get => TryGetDirectStoreValue<global::System.TimeSpan>(DelayBetweenIterationsProperty, out var __value) ? __value : default!; set => SetAndRaise(DelayBetweenIterationsProperty, ref Kept<global::System.TimeSpan>(DelayBetweenIterationsProperty, default!), value); }
-        public global::System.TimeSpan Duration { get => TryGetDirectStoreValue<global::System.TimeSpan>(DurationProperty, out var __value) ? __value : default!; set => SetAndRaise(DurationProperty, ref Kept<global::System.TimeSpan>(DurationProperty, default!), value); }
-        public global::Avalonia.Animation.Easings.Easing Easing { get => TryGetDirectStoreValue<global::Avalonia.Animation.Easings.Easing>(EasingProperty, out var __value) ? __value : default!; set => SetAndRaise(EasingProperty, ref Kept<global::Avalonia.Animation.Easings.Easing>(EasingProperty, default!), value); }
-        public global::Avalonia.Animation.FillMode FillMode { get => TryGetDirectStoreValue<global::Avalonia.Animation.FillMode>(FillModeProperty, out var __value) ? __value : default!; set => SetAndRaise(FillModeProperty, ref Kept<global::Avalonia.Animation.FillMode>(FillModeProperty, default!), value); }
-        public global::Avalonia.Animation.IterationCount IterationCount { get => TryGetDirectStoreValue<global::Avalonia.Animation.IterationCount>(IterationCountProperty, out var __value) ? __value : new global::Avalonia.Animation.IterationCount(1ul, global::Avalonia.Animation.IterationType.Many); set => SetAndRaise(IterationCountProperty, ref Kept<global::Avalonia.Animation.IterationCount>(IterationCountProperty, new global::Avalonia.Animation.IterationCount(1ul, global::Avalonia.Animation.IterationType.Many)), value); }
-        public global::Avalonia.Animation.PlaybackBehavior PlaybackBehavior { get => TryGetDirectStoreValue<global::Avalonia.Animation.PlaybackBehavior>(PlaybackBehaviorProperty, out var __value) ? __value : default!; set => SetAndRaise(PlaybackBehaviorProperty, ref Kept<global::Avalonia.Animation.PlaybackBehavior>(PlaybackBehaviorProperty, default!), value); }
-        public global::Avalonia.Animation.PlaybackDirection PlaybackDirection { get => TryGetDirectStoreValue<global::Avalonia.Animation.PlaybackDirection>(PlaybackDirectionProperty, out var __value) ? __value : default!; set => SetAndRaise(PlaybackDirectionProperty, ref Kept<global::Avalonia.Animation.PlaybackDirection>(PlaybackDirectionProperty, default!), value); }
-        public double SpeedRatio { get => TryGetDirectStoreValue<double>(SpeedRatioProperty, out var __value) ? __value : 1d; set => SetAndRaise(SpeedRatioProperty, ref Kept<double>(SpeedRatioProperty, 1d), value); }
+        public global::System.TimeSpan Delay { get; set => SetAndRaise(DelayProperty, ref field, value); }
+        public global::System.TimeSpan DelayBetweenIterations { get; set => SetAndRaise(DelayBetweenIterationsProperty, ref field, value); }
+        public global::System.TimeSpan Duration { get; set => SetAndRaise(DurationProperty, ref field, value); }
+        public global::Avalonia.Animation.Easings.Easing Easing { get; set => SetAndRaise(EasingProperty, ref field, value); }
+        public global::Avalonia.Animation.FillMode FillMode { get; set => SetAndRaise(FillModeProperty, ref field, value); }
+        public global::Avalonia.Animation.IterationCount IterationCount { get; set => SetAndRaise(IterationCountProperty, ref field, value); } = new global::Avalonia.Animation.IterationCount(1ul, global::Avalonia.Animation.IterationType.Many);
+        public global::Avalonia.Animation.PlaybackBehavior PlaybackBehavior { get; set => SetAndRaise(PlaybackBehaviorProperty, ref field, value); }
+        public global::Avalonia.Animation.PlaybackDirection PlaybackDirection { get; set => SetAndRaise(PlaybackDirectionProperty, ref field, value); }
+        public double SpeedRatio { get; set => SetAndRaise(SpeedRatioProperty, ref field, value); } = 1d;
     }
     public partial class BoolTransition : global::Avalonia.Animation.Transition<bool>
     {
@@ -1213,10 +1213,10 @@ namespace Avalonia.Animation
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Animation.TransitionBase, global::Avalonia.Animation.Easings.Easing> EasingProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Animation.TransitionBase, global::Avalonia.Animation.Easings.Easing>("Easing", static o => o.Easing, static (o, v) => o.Easing = v);
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Animation.TransitionBase, global::Avalonia.AvaloniaProperty?> PropertyProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Animation.TransitionBase, global::Avalonia.AvaloniaProperty>("Property", static o => o.Property, static (o, v) => o.Property = v);
         protected TransitionBase() { Easing = new global::Avalonia.Animation.Easings.LinearEasing(); }
-        public global::System.TimeSpan Delay { get => TryGetDirectStoreValue<global::System.TimeSpan>(DelayProperty, out var __value) ? __value : default!; set => SetAndRaise(DelayProperty, ref Kept<global::System.TimeSpan>(DelayProperty, default!), value); }
-        public global::System.TimeSpan Duration { get => TryGetDirectStoreValue<global::System.TimeSpan>(DurationProperty, out var __value) ? __value : default!; set => SetAndRaise(DurationProperty, ref Kept<global::System.TimeSpan>(DurationProperty, default!), value); }
-        public global::Avalonia.Animation.Easings.Easing Easing { get => TryGetDirectStoreValue<global::Avalonia.Animation.Easings.Easing>(EasingProperty, out var __value) ? __value : default!; set => SetAndRaise(EasingProperty, ref Kept<global::Avalonia.Animation.Easings.Easing>(EasingProperty, default!), value); }
-        public global::Avalonia.AvaloniaProperty? Property { get => TryGetDirectStoreValue<global::Avalonia.AvaloniaProperty?>(PropertyProperty, out var __value) ? __value : default!; set => SetAndRaise(PropertyProperty, ref Kept<global::Avalonia.AvaloniaProperty?>(PropertyProperty, default!), value); }
+        public global::System.TimeSpan Delay { get; set => SetAndRaise(DelayProperty, ref field, value); }
+        public global::System.TimeSpan Duration { get; set => SetAndRaise(DurationProperty, ref field, value); }
+        public global::Avalonia.Animation.Easings.Easing Easing { get; set => SetAndRaise(EasingProperty, ref field, value); }
+        public global::Avalonia.AvaloniaProperty? Property { get; set => SetAndRaise(PropertyProperty, ref field, value); }
     }
     public abstract partial class Transition<T> : global::Avalonia.Animation.TransitionBase
     {
@@ -2312,6 +2312,7 @@ namespace Avalonia.Input
     public sealed partial class DataFormat<T> : global::Avalonia.Input.DataFormat where T : class
     {
         internal DataFormat(global::Avalonia.Input.DataFormatKind kind, string identifier) : base(kind, identifier) { }
+        protected internal DataFormat() { }
     }
     [global::System.ObsoleteAttribute("Use DataFormat instead", true)]
     public static unsafe partial class DataFormats
@@ -3681,12 +3682,12 @@ namespace Avalonia.Input.GestureRecognizers
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer, int> ScrollStartDistanceProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer, int>("ScrollStartDistance", static o => o.ScrollStartDistance, static (o, v) => o.ScrollStartDistance = v, unsetValue: 5);
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer, global::System.Nullable<global::Avalonia.Size>> ViewportProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer, global::System.Nullable<global::Avalonia.Size>>("Viewport", static o => o.Viewport, null).InFerro();
         public ScrollGestureRecognizer() { }
-        public bool CanHorizontallyScroll { get => TryGetDirectStoreValue<bool>(CanHorizontallyScrollProperty, out var __value) ? __value : default!; set => SetAndRaise(CanHorizontallyScrollProperty, ref Kept<bool>(CanHorizontallyScrollProperty, default!), value); }
-        public bool CanVerticallyScroll { get => TryGetDirectStoreValue<bool>(CanVerticallyScrollProperty, out var __value) ? __value : default!; set => SetAndRaise(CanVerticallyScrollProperty, ref Kept<bool>(CanVerticallyScrollProperty, default!), value); }
+        public bool CanHorizontallyScroll { get; set => SetAndRaise(CanHorizontallyScrollProperty, ref field, value); }
+        public bool CanVerticallyScroll { get; set => SetAndRaise(CanVerticallyScrollProperty, ref field, value); }
         unsafe public global::System.Nullable<global::Avalonia.Size> Extent { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); global::Avalonia.Size __result; byte __present; FerroAbi.Check(FerroAbi.ferro_scroll_gesture_recognizer_extent(__object0, &__result, &__present)); return __present != 0 ? __result : null; } }
-        public bool IsScrollInertiaEnabled { get => TryGetDirectStoreValue<bool>(IsScrollInertiaEnabledProperty, out var __value) ? __value : default!; set => SetAndRaise(IsScrollInertiaEnabledProperty, ref Kept<bool>(IsScrollInertiaEnabledProperty, default!), value); }
+        public bool IsScrollInertiaEnabled { get; set => SetAndRaise(IsScrollInertiaEnabledProperty, ref field, value); }
         unsafe public global::System.Nullable<global::Avalonia.Vector> Offset { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); global::Avalonia.Vector __result; byte __present; FerroAbi.Check(FerroAbi.ferro_scroll_gesture_recognizer_offset(__object0, &__result, &__present)); return __present != 0 ? __result : null; } }
-        public int ScrollStartDistance { get => TryGetDirectStoreValue<int>(ScrollStartDistanceProperty, out var __value) ? __value : 5; set => SetAndRaise(ScrollStartDistanceProperty, ref Kept<int>(ScrollStartDistanceProperty, 5), value); }
+        public int ScrollStartDistance { get; set => SetAndRaise(ScrollStartDistanceProperty, ref field, value); } = 5;
         unsafe public global::System.Nullable<global::Avalonia.Size> Viewport { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); global::Avalonia.Size __result; byte __present; FerroAbi.Check(FerroAbi.ferro_scroll_gesture_recognizer_viewport(__object0, &__result, &__present)); return __present != 0 ? __result : null; } }
         protected override void PointerCaptureLost(global::Avalonia.Input.IPointer pointer) => CallBase(pointer);
         protected override void PointerMoved(global::Avalonia.Input.PointerEventArgs e) => CallBase(e);
@@ -5162,7 +5163,7 @@ namespace Avalonia.Media
     }
     public sealed unsafe partial class DrawingGroup : global::Avalonia.Media.Drawing
     {
-        private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, ChildrenProperty, new global::Avalonia.Media.DrawingCollection()); Adopt(ChildrenProperty, parts, isLocal: true); }
+        private protected override void OnTaken() { base.OnTaken(); SetValue(ChildrenProperty, global::Avalonia.Media.MediaParts.Take(this, ChildrenProperty, new global::Avalonia.Media.DrawingCollection())); }
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.DrawingGroup, global::Avalonia.Media.DrawingCollection> ChildrenProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.DrawingGroup, global::Avalonia.Media.DrawingCollection>("Children", static o => o.Children, static (o, v) => o.Children = v);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Geometry?> ClipGeometryProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.DrawingGroup, global::Avalonia.Media.Geometry>("ClipGeometry");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IEffect?> EffectProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.DrawingGroup, global::Avalonia.Media.IEffect>("Effect");
@@ -5603,7 +5604,7 @@ namespace Avalonia.Media
     }
     public unsafe partial class GeometryGroup : global::Avalonia.Media.Geometry
     {
-        private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, ChildrenProperty, new global::Avalonia.Media.GeometryCollection()); Adopt(ChildrenProperty, parts, isLocal: true); }
+        private protected override void OnTaken() { base.OnTaken(); SetValue(ChildrenProperty, global::Avalonia.Media.MediaParts.Take(this, ChildrenProperty, new global::Avalonia.Media.GeometryCollection())); }
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.GeometryGroup, global::Avalonia.Media.GeometryCollection> ChildrenProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.GeometryGroup, global::Avalonia.Media.GeometryCollection>("Children", static o => o.Children, static (o, v) => o.Children = v);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FillRule> FillRuleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.GeometryGroup, global::Avalonia.Media.FillRule>("FillRule");
         public GeometryGroup() { if (!global::Avalonia.FerroObjects.IsTaking) Children = new(); }
@@ -5772,7 +5773,7 @@ namespace Avalonia.Media
     }
     public abstract unsafe partial class GradientBrush : global::Avalonia.Media.Brush, global::Avalonia.Media.IGradientBrush, global::Avalonia.Media.IMutableBrush
     {
-        private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, GradientStopsProperty, new global::Avalonia.Media.GradientStops()); Adopt(GradientStopsProperty, parts, isLocal: true); }
+        private protected override void OnTaken() { base.OnTaken(); SetValue(GradientStopsProperty, global::Avalonia.Media.MediaParts.Take(this, GradientStopsProperty, new global::Avalonia.Media.GradientStops())); }
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.GradientStops> GradientStopsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.GradientBrush, global::Avalonia.Media.GradientStops>("GradientStops");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.GradientSpreadMethod> SpreadMethodProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.GradientBrush, global::Avalonia.Media.GradientSpreadMethod>("SpreadMethod");
         internal GradientBrush() : base() { if (!global::Avalonia.FerroObjects.IsTaking) GradientStops = new(); }
@@ -6234,7 +6235,7 @@ namespace Avalonia.Media
     }
     public sealed unsafe partial class PathFigure : global::Avalonia.AvaloniaObject
     {
-        private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, SegmentsProperty, new global::Avalonia.Media.PathSegments()); Adopt(SegmentsProperty, parts, isLocal: true); }
+        private protected override void OnTaken() { base.OnTaken(); SetValue(SegmentsProperty, global::Avalonia.Media.MediaParts.Take(this, SegmentsProperty, new global::Avalonia.Media.PathSegments())); }
         public static readonly global::Avalonia.StyledProperty<bool> IsClosedProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.PathFigure, bool>("IsClosed", defaultValue: true);
         public static readonly global::Avalonia.StyledProperty<bool> IsFilledProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.PathFigure, bool>("IsFilled", defaultValue: true);
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.PathFigure, global::Avalonia.Media.PathSegments?> SegmentsProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.PathFigure, global::Avalonia.Media.PathSegments>("Segments", static o => o.Segments, static (o, v) => o.Segments = v);
@@ -6255,7 +6256,7 @@ namespace Avalonia.Media
     }
     public unsafe partial class PathGeometry : global::Avalonia.Media.StreamGeometry
     {
-        private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, FiguresProperty, new global::Avalonia.Media.PathFigures()); Adopt(FiguresProperty, parts, isLocal: true); }
+        private protected override void OnTaken() { base.OnTaken(); SetValue(FiguresProperty, global::Avalonia.Media.MediaParts.Take(this, FiguresProperty, new global::Avalonia.Media.PathFigures())); }
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.PathGeometry, global::Avalonia.Media.PathFigures?> FiguresProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.PathGeometry, global::Avalonia.Media.PathFigures>("Figures", static o => o.Figures, static (o, v) => o.Figures = v);
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.FillRule> FillRuleProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.PathGeometry, global::Avalonia.Media.FillRule>("FillRule");
         public PathGeometry() { if (!global::Avalonia.FerroObjects.IsTaking) Figures = new(); }
@@ -6321,7 +6322,7 @@ namespace Avalonia.Media
     }
     public sealed unsafe partial class PolyBezierSegment : global::Avalonia.Media.PathSegment
     {
-        private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, PointsProperty, new global::Avalonia.Points()); Adopt(PointsProperty, parts, isLocal: true); }
+        private protected override void OnTaken() { base.OnTaken(); SetValue(PointsProperty, global::Avalonia.Media.MediaParts.Take(this, PointsProperty, new global::Avalonia.Points())); }
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.PolyBezierSegment, global::Avalonia.Points?> PointsProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.PolyBezierSegment, global::Avalonia.Points>("Points", static o => o.Points, static (o, v) => o.Points = v);
         public PolyBezierSegment() { if (!global::Avalonia.FerroObjects.IsTaking) Points = new(); }
         public PolyBezierSegment(global::System.Collections.Generic.IEnumerable<global::Avalonia.Point> points, bool isStroked) { Points = new global::Avalonia.Points(points); IsStroked = isStroked; }
@@ -6332,7 +6333,7 @@ namespace Avalonia.Media
     }
     public sealed unsafe partial class PolyLineSegment : global::Avalonia.Media.PathSegment
     {
-        private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, PointsProperty, new global::Avalonia.Points()); Adopt(PointsProperty, parts, isLocal: true); }
+        private protected override void OnTaken() { base.OnTaken(); SetValue(PointsProperty, global::Avalonia.Media.MediaParts.Take(this, PointsProperty, new global::Avalonia.Points())); }
         public static readonly global::Avalonia.StyledProperty<global::System.Collections.Generic.IList<global::Avalonia.Point>> PointsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.PolyLineSegment, global::System.Collections.Generic.IList<global::Avalonia.Point>>("Points");
         public PolyLineSegment() : base() { if (!global::Avalonia.FerroObjects.IsTaking) Points = new global::Avalonia.Points(); }
         public PolyLineSegment(global::System.Collections.Generic.IEnumerable<global::Avalonia.Point> points) : base() { this.Points = new global::Avalonia.Points(points); }
@@ -6341,7 +6342,7 @@ namespace Avalonia.Media
     }
     public unsafe partial class PolylineGeometry : global::Avalonia.Media.Geometry
     {
-        private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, PointsProperty, new global::Avalonia.Points()); Adopt(PointsProperty, parts, isLocal: true); }
+        private protected override void OnTaken() { base.OnTaken(); SetValue(PointsProperty, global::Avalonia.Media.MediaParts.Take(this, PointsProperty, new global::Avalonia.Points())); }
         public static readonly global::Avalonia.StyledProperty<bool> IsFilledProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.PolylineGeometry, bool>("IsFilled");
         public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.PolylineGeometry, global::System.Collections.Generic.IList<global::Avalonia.Point>> PointsProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.PolylineGeometry, global::System.Collections.Generic.IList<global::Avalonia.Point>>("Points", static o => o.Points, static (o, v) => o.Points = v);
         public PolylineGeometry() { if (!global::Avalonia.FerroObjects.IsTaking) Points = new global::Avalonia.Points(); }
@@ -6705,7 +6706,7 @@ namespace Avalonia.Media
     }
     public sealed unsafe partial class TransformGroup : global::Avalonia.Media.Transform
     {
-        private protected override void OnTaken() { base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, ChildrenProperty, new global::Avalonia.Media.Transforms()); Adopt(ChildrenProperty, parts, isLocal: true); }
+        private protected override void OnTaken() { base.OnTaken(); SetValue(ChildrenProperty, global::Avalonia.Media.MediaParts.Take(this, ChildrenProperty, new global::Avalonia.Media.Transforms())); }
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Transforms> ChildrenProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.TransformGroup, global::Avalonia.Media.Transforms>("Children");
         public TransformGroup() { if (!global::Avalonia.FerroObjects.IsTaking) Children = new(); }
         [global::Avalonia.Metadata.ContentAttribute()]

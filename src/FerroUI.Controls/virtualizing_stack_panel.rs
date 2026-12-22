@@ -802,7 +802,7 @@ impl VirtualizingStackPanel {
     );
 
     ferro_property!(for VirtualizingStackPanel;
-        fn recycle_key_property() -> AttachedProperty<Option<RecycleKey>> {
+        pub(crate) fn recycle_key_property() -> AttachedProperty<Option<RecycleKey>> {
             FerroProperty::register_attached::<VirtualizingStackPanel, Control, _>("RecycleKey", None)
         }
     );

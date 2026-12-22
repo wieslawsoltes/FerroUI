@@ -7,18 +7,14 @@ use crate::managed_pages::ManagedTransition;
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::animation::easings::{Easing, SpringEasing};
 use ferroui_base::animation::{CompositePageTransition, CrossFade, IPageTransition, FillMode, PageSlide, Rotate3DTransition, SignedDuration, SlideAxis};
-use ferroui_base::media::imaging::{
-    Bitmap, BitmapBlendingMode, BitmapEncoderOptions, BitmapInterpolationMode, JpegBitmapEncoderOptions, PngBitmapEncoderOptions,
-    RenderTargetBitmap, WriteableBitmap,
-};
+use ferroui_base::media::imaging::BitmapBlendingMode;
 use ferroui_base::media::{
     BaselinePixelAlignment, DrawingGroup, EdgeMode, FillRule, Geometry, GeometryGroup,
     GradientBrush, IBrush, IPen, MediaCollection, PathFigure, PathFigures, PathGeometry, PathSegments,
     Points, PolyBezierSegment, PolyLineSegment, PolylineGeometry, RenderOptions, SharedBrush, SharedPen, StreamGeometry, SweepDirection, TextHintingMode, TextOptions, TextRenderingMode, TransformGroup,
 };
-use ferroui_base::platform::{AlphaFormat, IGeometryContext, ILockedFramebuffer, PixelFormat, PixelFormats};
-use ferroui_base::{BoxedValue, FerroObject, ObjectType, PixelRect, PixelSize, Point, PropertyValue, Rect, Ref, RoundedRect, Size, Upcast, Vector};
-use ferroui_capi::images::{bitmap_of_handle as bitmap_of, issue_bitmap, issue_target, issue_writeable};
+use ferroui_base::platform::IGeometryContext;
+use ferroui_base::{BoxedValue, FerroObject, ObjectType, Point, PropertyValue, Rect, Ref, RoundedRect, Size, Upcast, Vector};
 use ferroui_capi_base::{memory, opaque, FerroSlice};
 use ferroui_capi::{
     shim, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
@@ -39,13 +35,18 @@ pub(crate) unsafe fn slice<'a, T>(values: *const T, count: i64) -> &'a [T] {
     if values.is_null() || count <= 0 { &[] } else { unsafe { std::slice::from_raw_parts(values, count as usize) } }
 }
 
-/// Gives a caller a list, which it has until `ferro_slice_release`.
+/// Gives a caller a list, which it has until `ferro_slice_release`. One without items has no token: there is nothing to give back.
 ///
 /// # Safety
 /// `out` can be written, or is null.
 pub(crate) unsafe fn give<T: 'static>(items: Vec<T>, out: *mut FerroSlice) -> FerroStatus {
     // SAFETY: the caller's.
-    unsafe { shim::out(out) }.and_then(|out| memory::view(items, out)).map_or(FERRO_BAD_HANDLE, |()| FERRO_OK)
+    let Ok(out) = (unsafe { shim::out(out) }) else { return FERRO_BAD_HANDLE };
+    if items.is_empty() {
+        out.set(FerroSlice { data: std::ptr::null(), count: 0, item_size: std::mem::size_of::<T>() as i64, token: 0 });
+        return FERRO_OK;
+    }
+    memory::view(items, out).map_or(FERRO_BAD_HANDLE, |()| FERRO_OK)
 }
 
 /// An object as a value of another kind: a brush object as a brush, a bitmap as an image.
@@ -130,288 +131,10 @@ pub unsafe extern "C" fn ferro_avalonia_set_parts(
     })
 }
 
-// ---- bitmaps ------------------------------------------------------------------------------------
-
-/// What .NET keeps of a bitmap.
-#[repr(C)]
-pub struct FerroBitmapInfo {
-    pub width: i32,
-    pub height: i32,
-    pub dpi_x: f64,
-    pub dpi_y: f64,
-    /// The format by its number in .NET, `0` when the pixels can not be read.
-    pub format: i32,
-    pub alpha: i32,
-}
-
-/// The formats in the order of `PixelFormatEnum`; `0` is none, so their numbers begin with one.
-const FORMATS: [PixelFormat; 16] = [
-    PixelFormats::RGB565,
-    PixelFormats::RGBA8888,
-    PixelFormats::BGRA8888,
-    PixelFormats::BLACK_WHITE,
-    PixelFormats::GRAY2,
-    PixelFormats::GRAY4,
-    PixelFormats::GRAY8,
-    PixelFormats::GRAY16,
-    PixelFormats::GRAY32_FLOAT,
-    PixelFormats::RGBA64,
-    PixelFormats::RGB24,
-    PixelFormats::RGB32,
-    PixelFormats::BGR24,
-    PixelFormats::BGR32,
-    PixelFormats::BGR555,
-    PixelFormats::BGR565,
-];
-
-fn format_of(number: i32) -> Option<PixelFormat> {
-    FORMATS.get(usize::try_from(number - 1).ok()?).copied()
-}
-
-fn alpha_of(number: i32) -> AlphaFormat {
-    match number {
-        0 => AlphaFormat::Premul,
-        1 => AlphaFormat::Unpremul,
-        _ => AlphaFormat::Opaque,
-    }
-}
-
-fn interpolation_of(number: i32) -> BitmapInterpolationMode {
-    match number {
-        1 => BitmapInterpolationMode::None,
-        2 => BitmapInterpolationMode::LowQuality,
-        3 => BitmapInterpolationMode::MediumQuality,
-        4 => BitmapInterpolationMode::HighQuality,
-        _ => BitmapInterpolationMode::Unspecified,
-    }
-}
-
-/// Decodes an image, to a width or a height when one is given. The handle, or `0`.
-///
-/// # Safety
-/// `data` has `length` bytes.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_decode(
-    data: *const u8,
-    length: i64,
-    width: i32,
-    height: i32,
-    interpolation: i32,
-    writeable: bool,
-) -> FerroHandle {
-    // SAFETY: as the caller says.
-    let mut data = unsafe { slice(data, length) };
-    let mode = interpolation_of(interpolation);
-    guarded(0, || {
-        if writeable {
-            let made = match (width, height) {
-                (1.., _) => WriteableBitmap::decode_to_width(&mut data, width, mode),
-                (_, 1..) => WriteableBitmap::decode_to_height(&mut data, height, mode),
-                _ => WriteableBitmap::decode(&mut data),
-            };
-            made.map_or(0, issue_writeable)
-        } else {
-            let made = match (width, height) {
-                (1.., _) => Bitmap::decode_to_width(&mut data, width, mode),
-                (_, 1..) => Bitmap::decode_to_height(&mut data, height, mode),
-                _ => Bitmap::from_stream(&mut data),
-            };
-            made.map_or(0, issue_bitmap)
-        }
-    })
-}
-
-/// A bitmap of pixels, which are copied; without pixels an empty one, in the format of the renderer for the format `0`.
-/// The handle, or `0`.
-///
-/// # Safety
-/// `data` has `height` rows of `stride` bytes, or is null.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_create(
-    format: i32,
-    alpha: i32,
-    data: *const u8,
-    width: i32,
-    height: i32,
-    dpi_x: f64,
-    dpi_y: f64,
-    stride: i32,
-    writeable: bool,
-) -> FerroHandle {
-    if width <= 0 || height <= 0 {
-        return 0;
-    }
-    let (size, dpi) = (PixelSize::new(width, height), Vector::new(dpi_x, dpi_y));
-    let Some(format) = format_of(format) else {
-        return guarded(0, || if writeable { issue_writeable(WriteableBitmap::new(size, dpi, None, None)) } else { 0 });
-    };
-    let alpha = if format.has_alpha() { alpha_of(alpha) } else { AlphaFormat::Opaque };
-    // SAFETY: as the caller says.
-    let data = unsafe { slice(data, i64::from(stride) * i64::from(height)) };
-    guarded(0, || match (writeable, data.is_empty()) {
-        (true, true) => issue_writeable(WriteableBitmap::new(size, dpi, Some(format), Some(alpha))),
-        (true, false) => issue_writeable(WriteableBitmap::from_pixels(format, alpha, data, size, dpi, stride)),
-        (false, false) => issue_bitmap(Bitmap::from_pixels(format, alpha, data, size, dpi, stride)),
-        (false, true) => 0,
-    })
-}
-
-/// A bitmap in another size. The handle, or `0`.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_bitmap_scale(bitmap: FerroHandle, width: i32, height: i32, interpolation: i32) -> FerroHandle {
-    guarded(0, || {
-        bitmap_of(bitmap).map_or(0, |bitmap| issue_bitmap(bitmap.create_scaled_bitmap(PixelSize::new(width, height), interpolation_of(interpolation))))
-    })
-}
-
-/// Writes what a bitmap is like into `info`.
-///
-/// # Safety
-/// `info` can be written.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_info(bitmap: FerroHandle, info: *mut FerroBitmapInfo) -> FerroStatus {
-    let Some(bitmap) = bitmap_of(bitmap).filter(|_| !info.is_null()) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let (size, dpi) = (bitmap.pixel_size(), bitmap.dpi());
-    let format = bitmap.format().and_then(|format| FORMATS.iter().position(|known| *known == format)).map_or(0, |index| index as i32 + 1);
-    let alpha = bitmap.alpha_format().map_or(0, |alpha| match alpha {
-        AlphaFormat::Premul => 0,
-        AlphaFormat::Unpremul => 1,
-        AlphaFormat::Opaque => 2,
-    });
-    // SAFETY: as the caller says.
-    unsafe { *info = FerroBitmapInfo { width: size.width, height: size.height, dpi_x: dpi.x, dpi_y: dpi.y, format, alpha } };
-    FERRO_OK
-}
-
-/// Encodes a bitmap: as JPEG with a quality, as PNG with a negative one. The bytes are the caller's (`ferro_slice_release`).
-///
-/// # Safety
-/// `out` can be written.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_save(bitmap: FerroHandle, quality: i32, out: *mut FerroSlice) -> FerroStatus {
-    let Some(bitmap) = bitmap_of(bitmap) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let options: BitmapEncoderOptions =
-        if quality < 0 { PngBitmapEncoderOptions::DEFAULT.into() } else { JpegBitmapEncoderOptions { quality }.into() };
-    let mut bytes = Vec::new();
-    if !guarded(false, || bitmap.save(&mut bytes, &options).is_ok()) {
-        return FERRO_INVALID_VALUE;
-    }
-    // SAFETY: as the caller says.
-    unsafe { give(bytes, out) }
-}
-
-/// Copies the pixels of a part of a bitmap into rows `stride` bytes apart.
-///
-/// # Safety
-/// `buffer` has `length` bytes.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_copy(
-    bitmap: FerroHandle,
-    x: i32,
-    y: i32,
-    width: i32,
-    height: i32,
-    buffer: *mut u8,
-    length: i64,
-    stride: i32,
-) -> FerroStatus {
-    let Some(bitmap) = bitmap_of(bitmap).filter(|_| !buffer.is_null() && length > 0) else {
-        return FERRO_BAD_HANDLE;
-    };
-    // SAFETY: as the caller says.
-    let buffer = unsafe { std::slice::from_raw_parts_mut(buffer, length as usize) };
-    guarded(FERRO_INVALID_ARGUMENT, || {
-        bitmap.copy_pixels(PixelRect::new(x, y, width, height), buffer, stride);
-        FERRO_OK
-    })
-}
-
-/// Memory of .NET that pixels are copied into.
-struct Memory {
-    data: *mut u8,
-    size: PixelSize,
-    stride: i32,
-    format: PixelFormat,
-    alpha: AlphaFormat,
-}
-
-impl ILockedFramebuffer for Memory {
-    fn address(&self) -> *mut u8 {
-        self.data
-    }
-
-    fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
-        // SAFETY: .NET says that the memory has these rows, and nobody else uses it through the call.
-        access(unsafe { std::slice::from_raw_parts_mut(self.data, self.stride as usize * self.size.height as usize) });
-    }
-
-    fn size(&self) -> PixelSize {
-        self.size
-    }
-
-    fn row_bytes(&self) -> i32 {
-        self.stride
-    }
-
-    fn dpi(&self) -> Vector {
-        Vector::new(96.0, 96.0)
-    }
-
-    fn format(&self) -> PixelFormat {
-        self.format
-    }
-
-    fn alpha_format(&self) -> AlphaFormat {
-        self.alpha
-    }
-
-    fn dispose(&self) {}
-}
-
-/// Copies the pixels of a bitmap into memory of another format, which has room for all of them.
-///
-/// # Safety
-/// `buffer` has `height` rows of `stride` bytes.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_copy_into(
-    bitmap: FerroHandle,
-    buffer: *mut u8,
-    width: i32,
-    height: i32,
-    stride: i32,
-    format: i32,
-    alpha: i32,
-) -> FerroStatus {
-    let Some(bitmap) = bitmap_of(bitmap) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let (size, Some(format)) = (bitmap.pixel_size(), format_of(format)) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
-    let row = (i64::from(size.width) * i64::from(format.bits_per_pixel()) + 7) / 8;
-    if buffer.is_null() || width < size.width || height < size.height || i64::from(stride) < row {
-        return FERRO_INVALID_ARGUMENT;
-    }
-    let memory = Memory { data: buffer, size: PixelSize::new(width, height), stride, format, alpha: alpha_of(alpha) };
-    guarded(FERRO_INVALID_ARGUMENT, || {
-        bitmap.copy_pixels_to_framebuffer(&memory);
-        FERRO_OK
-    })
-}
-
-/// A bitmap to draw into. The handle, or `0`.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_target_create(width: i32, height: i32, dpi_x: f64, dpi_y: f64) -> FerroHandle {
-    guarded(0, || issue_target(RenderTargetBitmap::with_dpi(PixelSize::new(width, height), Vector::new(dpi_x, dpi_y))))
-}
-
 /// Ends a drawing that a caller began.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_drawing_end(token: i64) -> FerroStatus {
+    crate::ring::settle();
     guarded(FERRO_INVALID_VALUE, || end_drawing(token))
 }
 
@@ -460,14 +183,14 @@ pub(crate) fn transitions_of(text: &str) -> Option<Rc<dyn IPageTransition>> {
 }
 
 /// A transition from a line: the kind (`fade`, `slide`, `rotate`), the milliseconds, `1` for a vertical one, the curves that come in
-/// and go out, what it leaves (a `FillMode`) and how deep a rotation is, with spaces between. `own` and a number is one an application wrote,
-/// `progress` and a number one that follows a drag too.
+/// and go out, what it leaves (a `FillMode`) and how deep a rotation is, with spaces between. `own:` and a number is one an application wrote,
+/// `progress:` and a number one that follows a drag too.
 fn transition_of(line: &str) -> Option<Rc<dyn IPageTransition>> {
+    if let Some((kind @ ("own" | "progress"), transition)) = line.split_once(':') {
+        return Some(Rc::new(ManagedTransition { transition: transition.parse().ok()?, has_progress: kind == "progress" }));
+    }
     let mut values = line.split(' ');
     let kind = values.next()?;
-    if kind == "own" || kind == "progress" {
-        return Some(Rc::new(ManagedTransition { transition: values.next()?.parse().ok()?, has_progress: kind == "progress" }));
-    }
     let duration = SignedDuration::from_milliseconds(values.next()?.parse().ok()?);
     let axis = if values.next()? == "1" { SlideAxis::Vertical } else { SlideAxis::Horizontal };
     let mut curve = || values.next().and_then(easing_of);
