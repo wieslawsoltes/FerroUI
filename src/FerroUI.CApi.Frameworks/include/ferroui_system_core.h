@@ -78,6 +78,18 @@ FerroStatus ferro_system_core_try_parse_int(const char* s, int64_t s_length, Fer
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_system_core_try_parse_byte(const char* s, int64_t s_length, FerroHandle style, uint8_t* out, bool* present);
 
+// The largest block that waits. Any thread.
+//
+// Calls `ferroui_system::memory::LARGEST`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_system_core_largest(int64_t* out);
+
+// The bytes that wait at most: about as many as seven thousand elements take. Any thread.
+//
+// Calls `ferroui_system::memory::LIMIT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_system_core_limit(int64_t* out);
+
 // Calls `ferroui_system::IDisposable::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_disposable_dispose(FerroHandle this);

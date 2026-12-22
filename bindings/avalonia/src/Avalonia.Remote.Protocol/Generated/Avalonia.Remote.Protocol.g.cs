@@ -665,7 +665,7 @@ namespace Metsys.Bson.Configuration
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCodeAttribute("ExpressionNode requires dynamic code.")]
     public static unsafe partial class ExpressionHelper
     {
-        public static string GetName(this global::System.Linq.Expressions.MemberExpression expression) => new global::Metsys.Bson.Configuration.ExpressionHelper.ExpressionNameVisitor().Visit(expression);
+        public static string GetName(this global::System.Linq.Expressions.MemberExpression expression) => new global::Metsys.Bson.Configuration.ExpressionHelper.ExpressionNameVisitor().Visit((global::System.Linq.Expressions.Expression)expression);
     }
     public partial interface ITypeConfiguration<T>
     {

@@ -42,11 +42,6 @@ namespace Avalonia.Data
             return a.HasValue == b.HasValue && a.ErrorType == b.ErrorType && (!a.HasValue || object.Equals(a.Value, b.Value)) && (a.ErrorType == BindingErrorType.None || ExceptionEquals(a.Error, b.Error));
         }
 
-        public static bool operator !=(BindingNotification? a, BindingNotification? b)
-        {
-            return !(a == b);
-        }
-
         public static object? ExtractValue(object? o)
         {
             var notification = o as BindingNotification;

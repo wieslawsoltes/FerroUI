@@ -78,6 +78,7 @@ mod managed_services;
 mod managed_storage;
 mod managed_text;
 mod managed_text_input;
+mod managed_timers;
 pub mod managed_resources;
 pub mod managed_styles;
 pub mod managed_trees;

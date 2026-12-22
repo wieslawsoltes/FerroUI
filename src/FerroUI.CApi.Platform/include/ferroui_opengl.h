@@ -62,6 +62,10 @@ FerroStatus ferro_i_composition_gl_context_is_valid_for_interop(FerroHandle this
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_composition_gl_context_create_texture(FerroHandle this, FerroHandle surface, FerroBasePixelSize size, FerroHandle* out);
 
+// Calls `ferroui_opengl::composition::ICompositionGlContext::try_create_texture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_composition_gl_context_try_create_texture(FerroHandle this, FerroHandle surface, FerroBasePixelSize size, FerroHandle* out);
+
 // Calls `ferroui_opengl::composition::ICompositionGlTexture::size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_composition_gl_texture_size(FerroHandle this, FerroBasePixelSize* out);
@@ -73,6 +77,10 @@ FerroStatus ferro_i_composition_gl_texture_is_ready_for_draw(FerroHandle this, b
 // Calls `ferroui_opengl::composition::ICompositionGlTexture::begin_draw`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_composition_gl_texture_begin_draw(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_opengl::composition::ICompositionGlTexture::try_begin_draw`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_composition_gl_texture_try_begin_draw(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_opengl::composition::ICompositionGlTextureLease::texture_info`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1255,6 +1263,12 @@ FerroStatus ferro_opengl_gl_num_device_uuids_ext(int32_t* out);
 // Calls `ferroui_opengl::gl_consts::GL_DEVICE_UUID_EXT`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_opengl_gl_device_uuid_ext(int32_t* out);
+
+// Returns the constant `ferroui_opengl::gl_consts::GL_DEDICATED_MEMORY_OBJECT_EXT` (generated; see `include/ferroui_opengl.h`). Any thread.
+//
+// Calls `ferroui_opengl::gl_consts::GL_DEDICATED_MEMORY_OBJECT_EXT`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_opengl_gl_dedicated_memory_object_ext(int32_t* out);
 
 // Returns the constant `ferroui_opengl::gl_consts::GL_HANDLE_TYPE_OPAQUE_FD_EXT` (generated; see `include/ferroui_opengl.h`). Any thread.
 //

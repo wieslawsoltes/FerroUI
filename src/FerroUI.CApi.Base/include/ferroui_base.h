@@ -15487,6 +15487,10 @@ FerroStatus ferro_value_types_cast_error(FerroHandle value, FerroHandle target_,
 // ferro_last_error(). Any thread.
 FerroStatus ferro_value_types_normalize(FerroHandle value, FerroHandle* out);
 
+// Calls `ferroui_base::data::core::ValueTypes::text_of`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_value_types_text_of(FerroHandle value, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
 // Calls `ferroui_base::data::core::ValueTypes::to_display_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_value_types_to_display_string(FerroHandle value, char* buffer, int64_t capacity, int64_t* length);

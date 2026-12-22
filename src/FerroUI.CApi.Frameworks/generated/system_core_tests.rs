@@ -24,6 +24,8 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_system_core_try_parse_uint(std::ptr::null(), 1, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_system_core_try_parse_uint");
     assert!(unsafe { ferro_system_core_try_parse_int(std::ptr::null(), 1, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_system_core_try_parse_int");
     assert!(unsafe { ferro_system_core_try_parse_byte(std::ptr::null(), 1, 0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_system_core_try_parse_byte");
+    assert!(unsafe { ferro_system_core_largest(std::ptr::null_mut()) } < 0, "ferro_system_core_largest");
+    assert!(unsafe { ferro_system_core_limit(std::ptr::null_mut()) } < 0, "ferro_system_core_limit");
     assert!(ferro_i_disposable_dispose(0) < 0, "ferro_i_disposable_dispose");
     assert!(unsafe { ferro_system_core_try_id(std::ptr::null_mut()) } < 0, "ferro_system_core_try_id");
     assert!(unsafe { ferro_system_core_poll_now(0, std::ptr::null_mut()) } < 0, "ferro_system_core_poll_now");
@@ -79,12 +81,12 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_abort_handle_id(0, std::ptr::null_mut()) } < 0, "ferro_abort_handle_id");
     assert!(unsafe { ferro_abort_handle_is_finished(0, std::ptr::null_mut()) } < 0, "ferro_abort_handle_is_finished");
     assert!(ferro_abort_handle_abort(0) < 0, "ferro_abort_handle_abort");
-    assert!(unsafe { ferro_join_error_is_canceled(0, std::ptr::null_mut()) } < 0, "ferro_join_error_is_canceled");
-    assert!(unsafe { ferro_join_error_is_panic(0, std::ptr::null_mut()) } < 0, "ferro_join_error_is_panic");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_join_error_is_canceled(0, std::ptr::null_mut()) } < 0, "ferro_join_error_is_canceled");
+    assert!(unsafe { ferro_join_error_is_panic(0, std::ptr::null_mut()) } < 0, "ferro_join_error_is_panic");
     assert!(unsafe { ferro_join_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_join_error_to_string");
     assert!(ferro_runnable_run(0) < 0, "ferro_runnable_run");
     assert!(unsafe { ferro_cancellation_token_new(std::ptr::null_mut()) } < 0, "ferro_cancellation_token_new");

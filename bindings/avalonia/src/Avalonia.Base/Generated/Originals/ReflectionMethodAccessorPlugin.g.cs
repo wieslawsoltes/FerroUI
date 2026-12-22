@@ -13,7 +13,6 @@ namespace Avalonia.Data.Core.Plugins
     internal partial class ReflectionMethodAccessorPlugin : IPropertyAccessorPlugin
     {
         private readonly Dictionary<(Type, string), MethodLookupResult> _methodLookup = new();
-        public bool Match(object obj, string methodName) => GetMethod(obj.GetType(), methodName).IsMatch;
         public IPropertyAccessor? Start(WeakReference<object?> reference, string methodName)
         {
             _ = reference ?? throw new ArgumentNullException(nameof(reference));
@@ -96,7 +95,7 @@ namespace Avalonia.Data.Core.Plugins
             return existing.DeclaringType is { } existingType && candidate.DeclaringType is { } candidateType && existingType != candidateType && existingType.IsAssignableFrom(candidateType) ? candidate : existing;
         }
 
-        private readonly struct MethodLookupResult(MethodInfo? method, string? error)
+        private readonly partial struct MethodLookupResult(MethodInfo? method, string? error)
         {
             public MethodInfo? Method { get; } = method;
             public string? Error { get; } = error;

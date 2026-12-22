@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 
@@ -53,6 +54,26 @@ internal static partial class Program
     {
         protected override Type StyleKeyOverride => typeof(Menu);
         public IMenuInteractionHandler Handler => InteractionHandler;
+    }
+
+    /// <summary>The raw input of an application, which hears what it is given.</summary>
+    private sealed class OwnInput : IInputManager, IObservable<RawInputEventArgs>
+    {
+        private sealed class Heard(Action end) : IDisposable { public void Dispose() => end(); }
+        public sealed class Any : RawInputEventArgs;
+
+        public readonly List<IObserver<RawInputEventArgs>> Observers = [];
+        public IObservable<RawInputEventArgs> PreProcess => this;
+        public IObservable<RawInputEventArgs> Process => this;
+        public IObservable<RawInputEventArgs> PostProcess => this;
+        public void ProcessInput(RawInputEventArgs e) { foreach (var one in Observers.ToArray()) one.OnNext(e); }
+        public IDisposable Subscribe(IObserver<RawInputEventArgs> observer) { Observers.Add(observer); return new Heard(() => Observers.Remove(observer)); }
+    }
+
+    private sealed class HearingHandler(IInputManager input) : DefaultMenuInteractionHandler(false, input, static (run, _) => run())
+    {
+        public readonly List<RawInputEventArgs> Seen = [];
+        protected override void RawInput(RawInputEventArgs e) { Seen.Add(e); base.RawInput(e); }
     }
 
     private static void TestHandlersOfMenus()
@@ -110,6 +131,17 @@ internal static partial class Program
         Assert(plain is { Attached: { } attached, Detached: 0 } && ReferenceEquals(attached, window.Content), "A handler of any class is attached");
         window.Content = null;
         Assert(plain.Detached == 1, $"and detached once, not {plain.Detached} times");
+
+        // The raw input of an application, for as long as the handler has a menu.
+        var (input, raw) = (new OwnInput(), new OwnInput.Any());
+        var hearing = new HearingHandler(input);
+        input.ProcessInput(raw);
+        window.Content = new HandledMenu(hearing) { Items = { new MenuItem { Header = "One" } } };
+        input.ProcessInput(raw);
+        Assert(hearing.Seen is [var seen] && ReferenceEquals(seen, raw), $"The handler of a menu hears the raw input, {hearing.Seen.Count} times");
+        window.Content = null;
+        input.ProcessInput(raw);
+        Assert(hearing.Seen.Count == 1 && input.Observers.Count == 0, $"and none without a menu, {hearing.Seen.Count} times");
         window.Close();
     }
 }

@@ -63,6 +63,7 @@ namespace Avalonia
         internal virtual void RouteSetDirectValueUnchecked(global::Avalonia.AvaloniaObject o, global::Avalonia.PropertyStore.IValueEntry entry) => throw new global::System.NotSupportedException();
         internal abstract global::System.IDisposable? RouteSetValue(global::Avalonia.AvaloniaObject o, object? value, global::Avalonia.Data.BindingPriority priority);
         public override string ToString() => this.Name;
+        public static bool operator !=(global::Avalonia.AvaloniaProperty? a, global::Avalonia.AvaloniaProperty? b) => !(a == b);
         public static global::Avalonia.Data.IndexerDescriptor operator !(global::Avalonia.AvaloniaProperty property) { var made0 = new global::Avalonia.Data.IndexerDescriptor(); made0.Priority = (global::Avalonia.Data.BindingPriority)0; made0.Property = property; return made0; }
         public static global::Avalonia.Data.IndexerDescriptor operator ~(global::Avalonia.AvaloniaProperty property) { var made0 = new global::Avalonia.Data.IndexerDescriptor(); made0.Priority = (global::Avalonia.Data.BindingPriority)2; made0.Property = property; return made0; }
     }
@@ -84,6 +85,9 @@ namespace Avalonia
     }
     public static unsafe partial class AvaloniaPropertyChangedExtensions
     {
+        public static T GetNewValue<T>(this global::Avalonia.AvaloniaPropertyChangedEventArgs e) => ((global::Avalonia.AvaloniaPropertyChangedEventArgs<T>)e).NewValue.GetValueOrDefault();
+        public static (T oldValue, T newValue) GetOldAndNewValue<T>(this global::Avalonia.AvaloniaPropertyChangedEventArgs e) { var made0 = (global::Avalonia.AvaloniaPropertyChangedEventArgs<T>)e; return new global::System.ValueTuple<T, T>(made0.OldValue.GetValueOrDefault(), made0.NewValue.GetValueOrDefault()); }
+        public static T GetOldValue<T>(this global::Avalonia.AvaloniaPropertyChangedEventArgs e) => ((global::Avalonia.AvaloniaPropertyChangedEventArgs<T>)e).OldValue.GetValueOrDefault();
     }
     public abstract partial class AvaloniaPropertyMetadata
     {
@@ -937,7 +941,7 @@ namespace Avalonia
     }
     public partial class VisualTreeAttachmentEventArgs : global::System.EventArgs
     {
-        public VisualTreeAttachmentEventArgs(global::Avalonia.Visual? attachmentPoint, global::Avalonia.Rendering.IPresentationSource presentationSource) { AttachmentPoint = attachmentPoint; PresentationSource = presentationSource; RootVisual = presentationSource.RootVisual ?? throw new global::System.InvalidOperationException("presentationSource has no RootVisual."); }
+        public VisualTreeAttachmentEventArgs(global::Avalonia.Visual? attachmentPoint, global::Avalonia.Rendering.IPresentationSource presentationSource) : base() { this.RootVisual = presentationSource.RootVisual ?? throw new global::System.InvalidOperationException("PresentationSource must have a non-null RootVisual."); this.AttachmentPoint = attachmentPoint; this.PresentationSource = presentationSource ?? throw new global::System.ArgumentNullException("presentationSource"); }
         protected internal VisualTreeAttachmentEventArgs() { }
         public global::Avalonia.Visual? AttachmentPoint { get; }
         [global::System.ObsoleteAttribute("Use AttachmentPoint")]
@@ -1830,6 +1834,7 @@ namespace Avalonia.Data
         public override bool Equals(object? obj) => this.Equals((obj as global::Avalonia.Data.BindingNotification));
         public bool Equals(global::Avalonia.Data.BindingNotification? other) => this == other;
         public override int GetHashCode() => base.GetHashCode();
+        public static bool operator !=(global::Avalonia.Data.BindingNotification? a, global::Avalonia.Data.BindingNotification? b) => !(a == b);
     }
     public static unsafe partial class BindingOperations
     {
@@ -2011,6 +2016,7 @@ namespace Avalonia.Data
         public static global::Avalonia.Data.Optional<T> Empty { get => default(global::Avalonia.Data.Optional<T>); }
         public bool HasValue { get; }
         public static implicit operator global::Avalonia.Data.Optional<T>(T value) => new global::Avalonia.Data.Optional<T>(value);
+        public static bool operator !=(global::Avalonia.Data.Optional<T> x, global::Avalonia.Data.Optional<T> y) => !(x == y);
     }
     internal partial class PropertyElement : global::Avalonia.Data.ICompiledBindingPathElement
     {
@@ -2495,6 +2501,7 @@ namespace Avalonia.Data.Core.Plugins
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCodeAttribute("ExpressionNode requires dynamic code.")]
     internal partial class ReflectionMethodAccessorPlugin : global::Avalonia.Data.Core.Plugins.IPropertyAccessorPlugin
     {
+        public bool Match(object obj, string methodName) => this.GetMethod(obj.GetType(), methodName).IsMatch;
     }
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("StreamPlugin might require unreferenced code.")]
     internal partial class TaskStreamPlugin : global::Avalonia.Data.Core.Plugins.IStreamPlugin
@@ -7962,6 +7969,7 @@ namespace Avalonia.Media.TextFormatting
     public partial class TextCharacters : global::Avalonia.Media.TextFormatting.TextRun
     {
         public TextCharacters(string text, global::Avalonia.Media.TextFormatting.TextRunProperties textRunProperties) : this(global::System.MemoryExtensions.AsMemory(text), textRunProperties) { }
+        public override int Length { get => this.Text.Length; }
         public override global::Avalonia.Media.TextFormatting.TextRunProperties Properties { get; }
         public override global::System.ReadOnlyMemory<char> Text { get; }
     }
@@ -8255,7 +8263,7 @@ namespace Avalonia.Media.TextFormatting
         public UnshapedTextRun(global::System.ReadOnlyMemory<char> text, global::Avalonia.Media.TextFormatting.TextRunProperties properties, sbyte biDiLevel) { Text = text; Properties = properties; BidiLevel = biDiLevel; }
         internal UnshapedTextRun() { }
         public sbyte BidiLevel { get; }
-        public override int Length { get => base.Length; }
+        public override int Length { get => this.Text.Length; }
         public override global::Avalonia.Media.TextFormatting.TextRunProperties Properties { get; }
         internal global::Avalonia.Media.TextFormatting.Unicode.Script Script { get; }
         public override global::System.ReadOnlyMemory<char> Text { get; }
@@ -9536,7 +9544,7 @@ namespace Avalonia.Platform
         internal global::Avalonia.Platform.LtrbRect Inflate(global::Avalonia.Thickness thickness) => new global::Avalonia.Platform.LtrbRect { Left = Left - thickness._left, Top = Top - thickness._top, Right = Right + thickness._right, Bottom = Bottom + thickness._bottom };
         internal global::Avalonia.Rect ToRect() => new global::Avalonia.Rect(Left, Top, Right - Left, Bottom - Top);
         [global::System.Runtime.CompilerServices.SkipLocalsInit] public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; fixed (global::Avalonia.Platform.LtrbRect* __self = &this) do __status = FerroAbi.ferro_ltrb_rect_to_string(__self, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
-        internal global::Avalonia.Platform.LtrbRect TransformToAABB(global::Avalonia.Matrix matrix) { var points = FerroMath.MatrixTransform(matrix, new global::Avalonia.Point(Left, Top)); var points_2 = FerroMath.MatrixTransform(matrix, new global::Avalonia.Point(Right, Top)); var points_3 = FerroMath.MatrixTransform(matrix, new global::Avalonia.Point(Right, Bottom)); var points_4 = FerroMath.MatrixTransform(matrix, new global::Avalonia.Point(Left, Bottom)); var left = double.MaxValue; var right = double.MinValue; var top = double.MaxValue; var bottom = double.MinValue; if (!double.IsFinite(points._x) || !double.IsFinite(points._y)) { return new global::Avalonia.Platform.LtrbRect { Left = double.NaN, Top = double.NaN, Right = double.NaN, Bottom = double.NaN }; } if (points._x < left) { left = points._x; } if (points._x > right) { right = points._x; } if (points._y < top) { top = points._y; } if (points._y > bottom) { bottom = points._y; } if (!double.IsFinite(points_2._x) || !double.IsFinite(points_2._y)) { return new global::Avalonia.Platform.LtrbRect { Left = double.NaN, Top = double.NaN, Right = double.NaN, Bottom = double.NaN }; } if (points_2._x < left) { left = points_2._x; } if (points_2._x > right) { right = points_2._x; } if (points_2._y < top) { top = points_2._y; } if (points_2._y > bottom) { bottom = points_2._y; } if (!double.IsFinite(points_3._x) || !double.IsFinite(points_3._y)) { return new global::Avalonia.Platform.LtrbRect { Left = double.NaN, Top = double.NaN, Right = double.NaN, Bottom = double.NaN }; } if (points_3._x < left) { left = points_3._x; } if (points_3._x > right) { right = points_3._x; } if (points_3._y < top) { top = points_3._y; } if (points_3._y > bottom) { bottom = points_3._y; } if (!double.IsFinite(points_4._x) || !double.IsFinite(points_4._y)) { return new global::Avalonia.Platform.LtrbRect { Left = double.NaN, Top = double.NaN, Right = double.NaN, Bottom = double.NaN }; } if (points_4._x < left) { left = points_4._x; } if (points_4._x > right) { right = points_4._x; } if (points_4._y < top) { top = points_4._y; } if (points_4._y > bottom) { bottom = points_4._y; } return new global::Avalonia.Platform.LtrbRect { Left = left, Top = top, Right = right, Bottom = bottom }; }
+        internal global::Avalonia.Platform.LtrbRect TransformToAABB(global::Avalonia.Matrix matrix) { global::Avalonia.Platform.LtrbRect __result; fixed (global::Avalonia.Platform.LtrbRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_ltrb_rect_transform_to_aabb(__self, matrix, &__result)); return __result; }
         public global::Avalonia.Platform.LtrbRect Union(global::Avalonia.Platform.LtrbRect rect) { global::Avalonia.Platform.LtrbRect __result; fixed (global::Avalonia.Platform.LtrbRect* __self = &this) FerroAbi.Check(FerroAbi.ferro_ltrb_rect_union(__self, rect, &__result)); return __result; }
         public static bool operator ==(global::Avalonia.Platform.LtrbRect left, global::Avalonia.Platform.LtrbRect right) => left.Equals(right);
         public static bool operator !=(global::Avalonia.Platform.LtrbRect left, global::Avalonia.Platform.LtrbRect right) => !left.Equals(right);
@@ -10189,7 +10197,7 @@ namespace Avalonia.Rendering.Composition
         protected CompositionCustomVisualHandler() { }
         protected global::System.TimeSpan CompositionNow { get { long __result; FerroAbi.Check(FerroAbi.ferro_composition_custom_visual_handler_composition_now(Host, &__result)); global::System.GC.KeepAlive(this); return new global::System.TimeSpan(__result * 10); } }
         protected global::Avalonia.Vector EffectiveSize { get { global::Avalonia.Vector __result; FerroAbi.Check(FerroAbi.ferro_composition_custom_visual_handler_effective_size(Host, &__result)); global::System.GC.KeepAlive(this); return __result; } }
-        public virtual global::Avalonia.Rect GetRenderBounds() { global::Avalonia.Rect __result; FerroAbi.Check(FerroAbi.ferro_avalonia_composition_custom_visual_handler_get_render_bounds(Host, &__result)); global::System.GC.KeepAlive(this); return __result; }
+        public virtual global::Avalonia.Rect GetRenderBounds() => new global::Avalonia.Rect(0d, 0d, this.EffectiveSize.X, this.EffectiveSize.Y);
         protected void Invalidate() { FerroAbi.Check(FerroAbi.ferro_composition_custom_visual_handler_invalidate(Host)); global::System.GC.KeepAlive(this); }
         protected void Invalidate(global::Avalonia.Rect rc) { FerroAbi.Check(FerroAbi.ferro_composition_custom_visual_handler_invalidate_rect(Host, rc)); global::System.GC.KeepAlive(this); }
         public virtual void OnAnimationFrameUpdate() { }

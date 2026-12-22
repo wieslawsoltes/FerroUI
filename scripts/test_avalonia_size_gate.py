@@ -57,7 +57,7 @@ class SizeGate(unittest.TestCase):
             builder = (gate.ROOT / "scripts" / "native_build.py").read_text(encoding="utf-8")
             self.assertIn(f'stage_dir / "{gate.MANIFEST}"', builder)
             self.assertIn('out_stage / crate_key / effective_flavor / plat["rid"]', builder)
-            place = Path(folder) / "avalonia" / "full" / "osx-arm64"
+            place = Path(folder) / "dotnet" / "full" / "osx-arm64"
             place.mkdir(parents=True)
             files = [{"role": "shared", "size_bytes": 7}, {"role": "static", "size_bytes": 9}]
             (place / gate.MANIFEST).write_text(json.dumps({"rid": "osx-arm64", "flavor": "full", "files": files}), encoding="utf-8")

@@ -2863,7 +2863,10 @@
       "calls": [
         "Attach",
         "Detach"
-      ]
+      ],
+      "heard": {
+        "RawInput": "InputManager?.Process"
+      }
     }
   },
   "raised": {
@@ -3752,6 +3755,7 @@
       "ferro_avalonia_run"
     ],
     "bindings/avalonia/native/src/managed_text_input.rs": [],
+    "bindings/avalonia/native/src/managed_timers.rs": [],
     "bindings/avalonia/native/src/members_bitmaps.rs": [
       "ferro_avalonia_bitmap_save",
       "ferro_avalonia_bitmap_shown"
