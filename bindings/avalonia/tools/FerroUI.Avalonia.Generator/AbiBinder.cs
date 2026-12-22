@@ -973,7 +973,12 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     {
         if (c.Count == 0) return No("returns nothing");
         var p = c.Dequeue();
-        if (c.Count > 1 && c.Peek() is { Name: "capacity", Type: "int64_t" } && p.Type != "char*") return OutList(w, p, c, t);
+        if (c.Count > 1 && c.Peek() is { Name: "capacity", Type: "int64_t" } && p.Type != "char*")
+        {
+            // A list that is not there is none, and not one without items.
+            var all = OutList(w, p, c, t);
+            return all != null && present != null && c.Count > 0 && c.Peek().Name == present ? $"__present != 0 ? {all} : default({format(t)})" : all;
+        }
         if (p.Type == "char*")
         {
             var text = t.FullName switch { "System.String" => "__text.TakeText()", "System.Uri" => "new global::System.Uri(__text.TakeText(), global::System.UriKind.RelativeOrAbsolute)", _ => Parts(t, "__text.TakeText()") };

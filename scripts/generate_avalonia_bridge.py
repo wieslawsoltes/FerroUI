@@ -826,7 +826,9 @@ def rust_members(table: dict) -> list:
     for m in table["members"]:
         if "hook" not in m:
             continue
-        out += [f"    if hooks & crate::managed_calls::HOOK_{upper(m['hook'])} != 0 && object.is::<{m['class']}>() {{", "        // SAFETY: a table starts with the one of its base class.",
+        # A class of FerroUI that seals the member runs its own.
+        sealed = "".join(f" && !object.is::<{o['class']}>()" for o in table["members"] if o["slot"] == m["slot"] and str(o.get("call")).startswith("sealed"))
+        out += [f"    if hooks & crate::managed_calls::HOOK_{upper(m['hook'])} != 0 && object.is::<{m['class']}>(){sealed} {{", "        // SAFETY: a table starts with the one of its base class.",
                 f"        unsafe {{ (*(table as *mut <{m['class']} as ObjectType>::VTable)).{m['slot']} = {slot_of(m)} }};", "    }"]
     out += ["}", "", "/// What the FerroUI class of an element answers for a member.", "pub(crate) fn member_is(object: &FerroObject, member: i32) -> bool {", "    match member {"]
     out += [f"        MEMBER_{upper(m['class'])}_{m['slot'].upper()} => object.downcast_ref::<{m['class']}>().is_some_and(|this| (original(this).{m['slot']})(this))," for _, m in asks_of(table)]
@@ -2601,7 +2603,7 @@ def csharp_lists(table: dict) -> str:
 
 
 # What crosses as a number or a form that has one meaning in .NET.
-READ = {"object key": "NativeResources.ReadKey({0})!", "ThemeVariant?": "ThemeVariant.Of({0})"}
+READ = {"object key": "NativeResources.ReadKey({0})!", "ThemeVariant?": "ThemeVariant.Of({0})", "FontCollectionKey": "*(FontCollectionKey*){0}"}
 
 
 def received(rust: str, at: int, wanted: str) -> tuple:
@@ -2610,6 +2612,8 @@ def received(rust: str, at: int, wanted: str) -> tuple:
     if wanted.rstrip("?") == "string":
         text = f"Encoding.UTF8.GetString({given}, (int)p{at + 1})"
         return None, f"{given} == null ? null : {text}" if wanted.endswith("?") else text
+    if wanted == "CultureInfo?":
+        return None, f"{given} == null ? null : new System.Globalization.CultureInfo(Encoding.UTF8.GetString({given}, (int)p{at + 1}))"
     if wanted == "bool":
         return None, f"{given} != 0"
     if wanted == "Point":
@@ -2714,6 +2718,7 @@ def csharp_receivers(receivers: dict, before: list) -> str:
     throws is told, or answered with nothing after `quiet`; `last` frees the handle of the object after the call; or it is given by the method after `throws` to the place of the result, which is the last argument, with -1.
     `Type.Event += Call` has FerroUI hear an event by the number it gives (`heard_event`), and `Type.One|Other += Call` several. `set Type.Property(T*)` sets a
     property to a value that lies there, and `GCHandle.Free()` frees the handle. With `handle` the answer is the handle of the object, and one that `gives Call` gives it to a call.
+    One that finds an object in a last parameter of its own answers with `out handle` the handle of it, 0 where it found none, and with `out Struct` whether it found one, which it writes at the last parameter as the struct.
     A class with all functions of a table gives it to FerroUI before it is used, for which it has a `Start`, and does what its `Started` has to do then."""
     out = []
     for owner, (file, methods) in receivers.items():
@@ -2732,22 +2737,25 @@ def csharp_receivers(receivers: dict, before: list) -> str:
                 continue
             answers = found[2] in ("bool", "u8")
             returned = "byte" if answers else imported(found[2] or "c_void")
-            is_read, own, method, wanted, written, other, quiet, is_last, throws, gives = re.fullmatch(r"(get |set )?(?:([\w.]+)\.)?(\w+)\((.*?)\)(?: to ([\w.]+)| else (\d+)| (quiet)| (last)| throws (\w+)| finds| handle| gives (\w+))?", text).groups()
+            is_read, own, method, wanted, written, other, quiet, is_last, throws, gives, found_as = re.fullmatch(r"(get |set )?(?:([\w.]+)\.)?(\w+)\((.*?)\)(?: to ([\w.]+)| else (\d+)| (quiet)| (last)| throws (\w+)| finds| handle| gives (\w+)| out (\w+))?", text).groups()
             finds = text.endswith(" finds")
             at, patterns, arguments = (1, [], []) if own == "GCHandle" else (1, [received(rust[0], 0, own)[0]], []) if own else (0, [], [])
             for kind in filter(None, re.split(r", (?![^<]*>)", wanted)):
                 pattern, argument = received(rust[at], at, kind)
                 patterns += [pattern] if pattern else []
                 arguments.append(argument)
-                at += 2 if kind.rstrip("?") in ("string", "Point") else 1
-            assert at == len(rust) - bool(written or finds), f"{owner}.{method} takes {at} of {len(rust)} parameters"
+                at += 2 if kind.rstrip("?") in ("string", "Point", "CultureInfo") else 1
+            assert at == len(rust) - bool(written or finds or found_as not in (None, "handle")), f"{owner}.{method} takes {at} of {len(rust)} parameters"
             call = f"{'GCHandle.FromIntPtr((nint)p0).' if own == 'GCHandle' else 'o0.' if own else ''}{method}" + (f" = *{arguments[0]}" if is_read == "set " else "" if is_read else f"({', '.join(arguments)})") + (" ? (byte)1 : (byte)0" if answers else "")
             call = f"{call}?.FerroHandle ?? 0" if text.endswith(" handle") else f"FerroImports.{gives}({call})" if gives else call
             call = f"*({written}*)p{at} = {call}" if written else call
             call = f"o0.{method}({', '.join(arguments)}, out var found) && NativeResources.Write(o0, found, p{at}) ? (byte)1 : (byte)0" if finds else call
             method = ("Set" if is_read == "set " else "") + method
             missing = f"p{other}" if other else "default"
-            if returned == "void":
+            if found_as:
+                asked = " && ".join([*patterns, f"{'o0.' if own else ''}{method}({', '.join([*arguments, 'out var found'])})"])
+                call = f"return {asked} ? found.FerroHandle : 0;" if found_as == "handle" else f"if (!({asked})) return 0; *({found_as}*)p{at} = found.Sent; return 1;"
+            elif returned == "void":
                 call = "".join(f"if ({' && '.join(patterns)}) " if patterns else "") + call + ";"
             else:
                 call = f"return {' && '.join(patterns)} ? {f'({call})' if answers else call} : {missing};" if patterns else f"return {call};"

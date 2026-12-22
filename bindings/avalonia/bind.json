@@ -425,7 +425,6 @@
       "ferro_keyboard_navigation_handler_get_next",
       "ferro_styled_element_apply_styling",
       "ferro_font_manager_current",
-      "ferro_font_manager_add_font_collection",
       "ferro_visual_set_bounds"
     ],
     "Avalonia.Controls": [
