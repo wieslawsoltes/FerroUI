@@ -1810,6 +1810,18 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hit_test")]
     public static partial FerroHit* HitTest(ulong visual, double x, double y, ulong geometry, [MarshalAs(UnmanagedType.U1)] bool first, int elements, void* state, delegate* unmanaged[Cdecl]<void*, void*, byte> filter, int* count);
 
+    /// <summary>Selects rows of a tree, instead of all others or beside them: one change, of which .NET is
+    /// told once. A row that is not in the tree yet joins when it comes. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_select")]
+    public static partial int TreeSelect(ulong tree, ulong* rows, int count, [MarshalAs(UnmanagedType.U1)] bool isInstead);
+
+    /// <summary>Selects rows of a tree, instead of all others or beside them: one change, of which .NET is
+    /// told once. A row that is not in the tree yet joins when it comes. UI thread only.</summary>
+    public static int TreeSelect(ulong tree, ReadOnlySpan<ulong> rows, bool isInstead)
+    {
+        fixed (ulong* __rows = &MemoryMarshal.GetReference(rows)) return TreeSelect(tree, __rows, rows.Length, isInstead);
+    }
+
     /// <summary>What the selection of a control is, by the numbers above up to <c>SELECTION_IS_SELECTED</c>.
     /// It calls nothing. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selection_of")]
@@ -2176,10 +2188,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_calls")]
     public static partial void PeerCalls(PeerCalls* calls);
 
-    /// <summary>Makes a peer of a class (<c>peers!</c>) for a control, or for none: a new handle, or 0 where
-    /// the control is none of the class. UI thread only.</summary>
+    /// <summary>Makes a peer of a class (<c>peers!</c>) for a control, or for none: <c>made</c> gets a new
+    /// handle. A control of another class has no such peer (<c>FERRO_TYPE_MISMATCH</c>). UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_new")]
-    public static partial ulong PeerNew(int kind, ulong owner);
+    public static partial int PeerNew(int kind, ulong owner, ulong* made);
 
     /// <summary>The control of a peer: a new handle, or 0 where it has none, or none any more. UI thread
     /// only.</summary>
@@ -2193,7 +2206,8 @@ public static unsafe partial class FerroImports
     public static partial int PeerBase(ulong handle, int member, PeerValue* value);
 
     /// <summary>Whether the class of FerroUI has a pattern, by its number, which this peer does not have
-    /// now: a menu item without a menu does not expand. UI thread only.</summary>
+    /// now: a menu item without a menu does not expand. A password box has a value for .NET, which is what
+    /// it shows. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_refuses")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool PeerRefuses(ulong handle, int pattern);
@@ -3043,6 +3057,15 @@ public static unsafe class FerroCalls
         finally { FerroElementBridge.Leave(); }
     }
 
+    /// <summary>Selects rows of a tree, instead of all others or beside them: one change, of which .NET is
+    /// told once. A row that is not in the tree yet joins when it comes. UI thread only.</summary>
+    public static void TreeSelect(ulong tree, ReadOnlySpan<ulong> rows, bool isInstead)
+    {
+        FerroElementBridge.Enter();
+        try { fixed (ulong* __rows = &MemoryMarshal.GetReference(rows)) FerroNative.Check(FerroImports.TreeSelect(tree, __rows, rows.Length, isInstead)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
     /// <summary>Changes a list of the children of an element as .NET changed its own: at <c>at</c> the
     /// <c>gone</c> go, and then the <c>came</c> come. Where the list has others at that place, those that go
     /// are looked for. A visual child leaves where it was. One that is no child of such a list, or is the
@@ -3091,6 +3114,16 @@ public static unsafe class FerroCalls
     {
         FerroElementBridge.Enter();
         try { return FerroImports.ElementFollow(element, tree, @class, asked, level, askedBy); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>Makes a peer of a class (<c>peers!</c>) for a control, or for none: <c>made</c> gets a new
+    /// handle. A control of another class has no such peer (<c>FERRO_TYPE_MISMATCH</c>). UI thread
+    /// only.</summary>
+    public static void PeerNew(int kind, ulong owner, ulong* made)
+    {
+        FerroElementBridge.Enter();
+        try { FerroNative.Check(FerroImports.PeerNew(kind, owner, made)); }
         finally { FerroElementBridge.Leave(); }
     }
 

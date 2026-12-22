@@ -14,7 +14,7 @@ extern "C" fn not_here() -> ferroui_capi::FerroStatus {
     ferroui_capi::FERRO_NOT_SUPPORTED
 }
 
-static TABLE: [Bound; 947] = [
+static TABLE: [Bound; 945] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_access_text_remove_access_key_marker as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
@@ -939,7 +939,6 @@ static TABLE: [Bound; 947] = [
     Bound(ferroui_capi_controls::ferro_text_block_get_max_size_from_constraint as *const ()),
     Bound(ferroui_capi_controls::ferro_text_block_invalidate_text_layout as *const ()),
     Bound(ferroui_capi_controls::ferro_text_block_text_layout as *const ()),
-    Bound(ferroui_capi_controls::ferro_text_box_automation_peer_value as *const ()),
     Bound(ferroui_capi_controls::ferro_text_box_can_copy as *const ()),
     Bound(ferroui_capi_controls::ferro_text_box_can_cut as *const ()),
     Bound(ferroui_capi_controls::ferro_text_box_can_paste as *const ()),
@@ -1079,7 +1078,6 @@ static TABLE: [Bound; 947] = [
     Bound(ferroui_capi_base::ferro_visual_calculate_distance_from_ancestor as *const ()),
     Bound(ferroui_capi_base::ferro_visual_find_common_visual_ancestor as *const ()),
     Bound(ferroui_capi_base::ferro_visual_get_transformed_bounds as *const ()),
-    Bound(ferroui_capi_base::ferro_visual_get_visual_root as *const ()),
     Bound(ferroui_capi_base::ferro_visual_is_attached_to_visual_tree as *const ()),
     Bound(ferroui_capi_base::ferro_visual_is_visual_ancestor_of as *const ()),
     Bound(ferroui_capi_controls::ferro_visual_layer_manager_enable_adorner_layer as *const ()),
@@ -1129,7 +1127,7 @@ static TABLE: [Bound; 947] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 10879988852326719010 {
+    if fingerprint == 15440516705547345959 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

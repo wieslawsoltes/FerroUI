@@ -331,7 +331,7 @@ namespace Avalonia
         public unsafe bool ApplyStyling()
         {
             if (InitCount > 0) return false;
-            byte applied;
+            bool applied;
             FerroCalls.StyledElementApplyStyling(FerroHandle, &applied);
             return true;
         }
