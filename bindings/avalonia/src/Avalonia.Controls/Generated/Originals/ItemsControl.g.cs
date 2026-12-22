@@ -38,7 +38,7 @@ namespace Avalonia.Controls
         {
             add
             {
-                HearContainers();
+                RequestHooks(FerroHooks.Prepared);
                 _childIndexChanged += value;
             }
 
