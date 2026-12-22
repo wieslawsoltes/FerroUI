@@ -63,7 +63,7 @@ remote-protocol = ["dep:ferroui-remote-protocol"]
 # The previewer (Avalonia.DesignerSupport): its window, and its page with the server.
 designer-support = ["dep:ferroui-designer-support", "ferroui-designer-support/previewer-platform", "remote-protocol"]
 # The dialogs FerroUI draws itself (Avalonia.Dialogs).
-dialogs = ["dep:ferroui-dialogs"]
+dialogs = ["dep:ferroui-dialogs", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/dialogs"]
 devtools = ["ferroui-capi/devtools"]
 # The control an application draws with OpenGL in (`Avalonia.OpenGL`).
 opengl = ["dep:ferroui-opengl"]

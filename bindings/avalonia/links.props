@@ -118,13 +118,7 @@
     <Linked Include="Avalonia.DesignerSupport/Remote/FileWatcherTransport.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Dialogs'">
-    <Linked Include="Avalonia.Dialogs/Internal/AvaloniaDialogsInternalViewModelBase.cs" />
-    <Linked Include="Avalonia.Dialogs/Internal/BclMountedVolumeInfoProvider.cs" />
     <Linked Include="Avalonia.Dialogs/Internal/ChildFitter.cs" />
-    <Linked Include="Avalonia.Dialogs/Internal/FileSizeStringConverter.cs" />
-    <Linked Include="Avalonia.Dialogs/Internal/ManagedFileChooserFilterViewModel.cs" />
-    <Linked Include="Avalonia.Dialogs/Internal/ManagedFileChooserItemViewModel.cs" />
-    <Linked Include="Avalonia.Dialogs/Internal/ManagedFileChooserSources.cs" />
     <Linked Include="Avalonia.Dialogs/Internal/ResourceSelectorConverter.cs" />
     <Linked Include="Avalonia.Dialogs/ManagedFileChooser.cs" />
     <Linked Include="Avalonia.Dialogs/ManagedFileChooserOverwritePrompt.cs" />

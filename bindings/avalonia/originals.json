@@ -1383,16 +1383,6 @@
     }
   },
   "Avalonia.Dialogs": {
-    "Avalonia.Dialogs/Internal/ManagedFileChooserViewModel.cs": {
-      "replace": {
-        "CompositeDisposable _disposables;": "IDisposable[]? _disposables;",
-        "            _disposables = new CompositeDisposable();\n": "",
-        "_disposables.Add(sub1);\n            _disposables.Add(sub2);": "_disposables = [sub1, sub2];",
-        "CompleteRequested += delegate { _disposables?.Dispose(); };\n            CancelRequested += delegate { _disposables?.Dispose(); };": "CompleteRequested += delegate { End(); };\n            CancelRequested += End;",
-        "        private void RefreshQuickLinks(": "        private void End()\n        {\n            foreach (var one in System.Threading.Interlocked.Exchange(ref _disposables, null) ?? []) one.Dispose();\n        }\n\n        private void RefreshQuickLinks(",
-        "var sb = StringBuilderCache.Acquire();…StringBuilderCache.Release(sb);": "FileName = string.Join(' ', SelectedItems.Select(static item => $\"\\\"{item.DisplayName}\\\"\"));"
-      }
-    },
     "Avalonia.Dialogs/ManagedFileDialogExtensions.cs": {
       "without": [
         "ManagedFileDialogExtensions.ManagedStorageProviderFactory"

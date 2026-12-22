@@ -46,7 +46,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     private static readonly Dictionary<string, string> Renamed = new(StringComparer.Ordinal)
     {
         ["Avalonia.AvaloniaObject"] = "FerroObject", ["Avalonia.AvaloniaProperty"] = "FerroProperty", ["Avalonia.Collections.AvaloniaList`1"] = "FerroList", ["Avalonia.Headless.AvaloniaHeadlessPlatform"] = "FerroHeadlessPlatform", ["Avalonia.Headless.AvaloniaHeadlessPlatformOptions"] = "FerroHeadlessPlatformOptions",
-        ["Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlParentStackProvider"] = "IFerroXamlIlParentStackProvider", ["Avalonia.Browser.AvaloniaView"] = "FerroView",
+        ["Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlParentStackProvider"] = "IFerroXamlIlParentStackProvider", ["Avalonia.Browser.AvaloniaView"] = "FerroView", ["Avalonia.Dialogs.Internal.AvaloniaDialogsInternalViewModelBase"] = "FerroDialogsInternalViewModelBase",
     };
 
     public (Form Form, AbiType? Type) FormOf(Type t)
@@ -332,7 +332,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         sb.AppendLine($"static TABLE: [Bound; {functions.Count}] = [");
         foreach (var name in functions)
         {
-            var need = model.AreaOf.TryGetValue(name, out var area) ? $"feature = \"{table.Features[area]}\"" : model.NeedOf.GetValueOrDefault(name);
+            // Some areas come with any of several features.
+            var need = !model.AreaOf.TryGetValue(name, out var area) ? model.NeedOf.GetValueOrDefault(name)
+                : table.Features[area].Split(' ') is [var only] ? $"feature = \"{only}\"" : $"any({string.Join(", ", table.Features[area].Split(' ').Select(static one => $"feature = \"{one}\""))})";
             if (need != null)
             {
                 var not = need.StartsWith("not(", StringComparison.Ordinal) ? need[4..^1] : $"not({need})";
@@ -650,7 +652,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             {
                 var fields = HasLayout(p.Type) ? Fields(p.Type).ToArray() : [];
                 // One value of an object that need not be there, as nothing it says need be.
-                if (IsOwn(item) && item.Parameters.ElementAtOrDefault(expanded.Count) is { } one && AsksOne(p.Type, p.Name, one)) expanded.Add(Asked(p.Type, Escape(p.Name) + "?", [one], true)[0]);
+                if (IsOwn(item) && item.Parameters.ElementAtOrDefault(expanded.Count) is { } one && AsksOne(p.Type, p.Name, one) && (one.Shape == "option<>" || Asked(p.Type, Escape(p.Name), item.Parameters[expanded.Count..], true).Length == 1))
+                    expanded.Add(Asked(p.Type, Escape(p.Name) + (one.Shape == "option<>" ? "?" : ""), [one], true)[0]);
                 else if (fields.Length == 0 && (p.Type.IsClass || p.Type.IsInterface && IsOwn(item) || p.Type.IsValueType && !p.Type.IsPrimitive && !p.Type.IsEnum) && Asked(p.Type, Escape(p.Name), item.Parameters[expanded.Count..], IsOwn(item)) is { Length: > 1 } asked)
                 {
                     // What FerroUI asks of an object of .NET: matches(key, key_modifiers) for Matches(KeyEventArgs).
@@ -785,10 +788,10 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         return isOwn || asked.Length == rest.Length ? asked : [];
     }
 
-    /// <summary>Whether an own function takes one optional value of an object, under the name of its property, and nothing for the object itself: `gl_profiles`
-    /// of the options for a context.</summary>
+    /// <summary>Whether an own function takes one value of an object, which need not be there or is whether something is so, under the name of its property,
+    /// and nothing for the object itself: `gl_profiles` of the options for a context.</summary>
     private static bool AsksOne(Type t, string name, AbiValue asks)
-        => t.IsClass && asks.Shape == "option<>" && AbiModel.Snake(name) != asks.Name && t.GetProperties().Any(p => AbiModel.Snake(p.Name) == asks.Name && !p.PropertyType.IsValueType);
+        => t.IsClass && AbiModel.Snake(name) != asks.Name && t.GetProperties().Any(p => AbiModel.Snake(p.Name) == asks.Name && (asks.Shape == "option<>" ? !p.PropertyType.IsValueType : asks.Shape == "bool" && p.PropertyType.FullName == "System.Boolean"));
 
     private (string Name, Type Type, bool IsOut) Inside(Type t, string e, AbiValue asks)
     {
@@ -878,6 +881,13 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             else if (t.IsConstructedGenericType && t.GetGenericArguments().All(static of => of.FullName == "System.String") && Parts(t, e) != null) { t = typeof(string); e = $"FerroBound.Joined({e})"; }
             // So is a row of texts, each of which ends with a NUL.
             else if (t.IsArray && t.GetElementType()!.FullName == "System.String") { t = typeof(string); e = $"string.Concat(global::System.Linq.Enumerable.Select({e} ?? [], static one => one + '\\0'))"; }
+            // Options are their texts, as a service of a window is asked with them.
+            else if (w.IsOwn && t is { IsClass: true, Namespace: ShimEmitter.Storage })
+            {
+                var said = w.Name("said");
+                w.Before.Add($"var {said} = {ShimEmitter.Texts(t, e)};");
+                (t, e) = (typeof(string), said);
+            }
             // A culture is its language.
             else if (t.FullName == "System.Globalization.CultureInfo" && (w.IsOwn || shape.Contains("Locale", StringComparison.Ordinal))) { t = typeof(string); e = shape.Contains("option<", StringComparison.Ordinal) ? e + "?.Name" : $"FerroBound.NotNull({e}).Name"; }
             // A dictionary of the texts of an enumeration is one text: for each the number, a tab, the text and a NUL.
