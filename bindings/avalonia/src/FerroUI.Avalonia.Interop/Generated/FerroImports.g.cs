@@ -3107,10 +3107,11 @@ public static unsafe partial class FerroImports
     public static partial void ClassHooks(void* @class, uint hooks);
 
     /// <summary>Makes <c>count</c> objects of FerroUI for objects of .NET whose class is <c>class</c>, and
-    /// writes where they are to <c>made</c>: how many there are, fewer for a failure, and one of what may
-    /// not wait until .NET asks for it; the status of the failure where there is none. The record of one has
-    /// a weak <c>GCHandle</c> nobody uses, where there is one, else .NET writes one there. The object of a
-    /// class that can not be made is one of the nearest class above it that can. UI thread only.</summary>
+    /// writes where they are to <c>made</c>: how many there are, no more than <c>AT_ONCE</c>, fewer for a
+    /// failure, and one of what may not wait until .NET asks for it; the status of the failure where there
+    /// is none. The record of one has a weak <c>GCHandle</c> nobody uses, where there is one, else .NET
+    /// writes one there. The object of a class that can not be made is one of the nearest class above it
+    /// that can. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_make")]
     public static partial int Make(void* @class, int count, FerroMade* made);
 
