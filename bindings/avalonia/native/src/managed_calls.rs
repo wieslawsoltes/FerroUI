@@ -183,9 +183,10 @@ pub struct ManagedCallbacks {
     pub let_go: unsafe extern "C" fn(*mut c_void),
     /// Asks the member a class overrides that answers yes or no, by its number in `members` (`asks`).
     pub member_is: unsafe extern "C" fn(*mut c_void, member: i32) -> bool,
-    /// FerroUI gave a property another value (`reports`), which is a `ValueForm`; the number is the one .NET
-    /// gave the property.
-    pub property_changed: unsafe extern "C" fn(*mut c_void, property: i32, value: *const c_void),
+    /// Makes what a class of FerroUI gave the object, a `ValueForm`, a value of the property with the number
+    /// .NET gave it, which the object keeps: 2 for the one written in its place, 0 where there is none, or
+    /// it has that value.
+    pub given_back: unsafe extern "C" fn(*mut c_void, property: i32, value: *const c_void) -> i32,
 }
 
 #[cfg(test)]
@@ -287,7 +288,9 @@ impl ManagedCallbacks {
         unsafe extern "C" fn member_is(_: *mut c_void, _: i32) -> bool {
             false
         }
-        unsafe extern "C" fn property_changed(_: *mut c_void, _: i32, _: *const c_void) {}
+        unsafe extern "C" fn given_back(_: *mut c_void, _: i32, _: *const c_void) -> i32 {
+            0
+        }
         Self {
             measure,
             arrange,
@@ -335,7 +338,7 @@ impl ManagedCallbacks {
             timer,
             let_go,
             member_is,
-            property_changed,
+            given_back,
         }
     }
 }

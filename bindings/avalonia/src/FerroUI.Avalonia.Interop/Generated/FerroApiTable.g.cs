@@ -93,7 +93,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     private readonly delegate* unmanaged[Cdecl]<ulong, int> _watchClasses;
     private readonly delegate* unmanaged[Cdecl]<ulong, ulong, byte, int> _flyoutShow;
     private readonly delegate* unmanaged[Cdecl]<ulong, byte, int> _flyoutHide;
-    private readonly delegate* unmanaged[Cdecl]<ulong, long, int, byte, int> _report;
     private readonly delegate* unmanaged[Cdecl]<ulong, double, double, double, double, uint, int> _headlessWheel;
     private readonly delegate* unmanaged[Cdecl]<ulong, int, int, double, double, uint, int> _headlessTouch;
     private readonly delegate* unmanaged[Cdecl]<ulong, byte, int, int, uint, byte*, long, int> _headlessKey;
@@ -176,7 +175,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int WatchClasses(ulong a0) => FerroAbi.IsLinked ? Linked.ferro_avalonia_watch_classes(a0) : _watchClasses(a0);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int FlyoutShow(ulong a0, ulong a1, byte a2) => FerroAbi.IsLinked ? Linked.ferro_avalonia_flyout_show(a0, a1, a2) : _flyoutShow(a0, a1, a2);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int FlyoutHide(ulong a0, byte a1) => FerroAbi.IsLinked ? Linked.ferro_avalonia_flyout_hide(a0, a1) : _flyoutHide(a0, a1);
-    [MethodImpl(MethodImplOptions.AggressiveInlining)] public int Report(ulong a0, long a1, int a2, byte a3) => FerroAbi.IsLinked ? Linked.ferro_avalonia_report(a0, a1, a2, a3) : _report(a0, a1, a2, a3);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int HeadlessWheel(ulong a0, double a1, double a2, double a3, double a4, uint a5) => FerroAbi.IsLinked ? Linked.ferro_avalonia_headless_wheel(a0, a1, a2, a3, a4, a5) : _headlessWheel(a0, a1, a2, a3, a4, a5);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int HeadlessTouch(ulong a0, int a1, int a2, double a3, double a4, uint a5) => FerroAbi.IsLinked ? Linked.ferro_avalonia_headless_touch(a0, a1, a2, a3, a4, a5) : _headlessTouch(a0, a1, a2, a3, a4, a5);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int HeadlessKey(ulong a0, byte a1, int a2, int a3, uint a4, byte* a5, long a6) => FerroAbi.IsLinked ? Linked.ferro_avalonia_headless_key(a0, a1, a2, a3, a4, a5, a6) : _headlessKey(a0, a1, a2, a3, a4, a5, a6);
@@ -261,7 +259,6 @@ public unsafe struct FerroAvaloniaApiTableNative
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_watch_classes(ulong a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_flyout_show(ulong a0, ulong a1, byte a2);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_flyout_hide(ulong a0, byte a1);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_report(ulong a0, long a1, int a2, byte a3);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_headless_wheel(ulong a0, double a1, double a2, double a3, double a4, uint a5);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_headless_touch(ulong a0, int a1, int a2, double a3, double a4, uint a5);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_headless_key(ulong a0, byte a1, int a2, int a3, uint a4, byte* a5, long a6);

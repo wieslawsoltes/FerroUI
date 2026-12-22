@@ -3025,32 +3025,35 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_object_address")]
     public static partial void* ObjectAddress(ulong handle);
 
-    /// <summary>The number the functions of the C ABI take for a property the model does not have, by its
-    /// name with that of its class: one FerroUI keeps to itself, and that .NET declares as well. Any
-    /// thread.</summary>
+    /// <summary>The number the functions of the C ABI take for the property <c>name</c> FerroUI has for the
+    /// class <c>owner</c> of .NET, 0 for none and for one whose values .NET has itself. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_property_number")]
-    public static partial long PropertyNumber(byte* name, int length);
+    public static partial long PropertyNumber(byte* owner, int ownerLength, byte* name, int nameLength);
 
-    /// <summary>The number the functions of the C ABI take for a property the model does not have, by its
-    /// name with that of its class: one FerroUI keeps to itself, and that .NET declares as well. Any
-    /// thread.</summary>
+    /// <summary>The number the functions of the C ABI take for the property <c>name</c> FerroUI has for the
+    /// class <c>owner</c> of .NET, 0 for none and for one whose values .NET has itself. UI thread
+    /// only.</summary>
     [System.Runtime.CompilerServices.SkipLocalsInit]
-    public static long PropertyNumber(string? name)
+    public static long PropertyNumber(string? owner, string? name)
     {
-        long __length = 0;
-        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return PropertyNumber(__name, (int)__length);
+        long __ownerLength = 0;
+        long __nameLength = 0;
+        fixed (byte* __owner = owner is null ? default : FerroBound.Utf8(owner, stackalloc byte[256], out __ownerLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) return PropertyNumber(__owner, (int)__ownerLength, __name, (int)__nameLength);
     }
 
-    /// <summary>Sets the local value of a property, or its current value. A change somebody in .NET hears
-    /// goes to <c>told</c>, where nobody in FerroUI hears it after that: the status is
-    /// <c>FERRO_AVALONIA_TOLD</c> then, and .NET tells it itself. It has the flags of <c>value_changed</c>
-    /// in the lower half of the first number, the priority in the upper one, and then the values. Any other
-    /// change is told before this returns, and with no <c>told</c> each. UI thread only.</summary>
+    /// <summary>Sets the local value of a property (<c>how</c> is 0), or its current value (1), or a local
+    /// one the property of FerroUI beside it has already (2). A change somebody in .NET hears goes to
+    /// <c>told</c>, where nobody in FerroUI hears it after that: the status is
+    /// <c>crate::store::FERRO_AVALONIA_TOLD</c> then, and .NET tells it itself. It has the flags of
+    /// <c>value_changed</c> in the lower half of the first number, the priority in the upper one, and then
+    /// the values. Any other change is told before this returns, and with no <c>told</c> each. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_write")]
-    public static partial int SlotWrite(void* @object, void* property, uint kind, void* value, [MarshalAs(UnmanagedType.U1)] bool current, ulong* told);
+    public static partial int SlotWrite(void* @object, void* property, uint kind, void* value, int how, ulong* told);
 
     /// <summary>The same, which has every change told before it returns.</summary>
-    public static int SlotWrite(void* @object, void* property, uint kind, void* value, bool current) => SlotWrite(@object, property, kind, value, current, null);
+    public static int SlotWrite(void* @object, void* property, uint kind, void* value, int how) => SlotWrite(@object, property, kind, value, how, null);
 
     /// <summary>Gives a property a local value where a style gives it the one it has, or where it has the
     /// default: 1 when the new value is the same, 2 when it is another one, and <c>value</c> has the one

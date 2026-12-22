@@ -210,42 +210,6 @@ namespace Avalonia.Controls.Primitives
     }
 }
 
-namespace Avalonia.Controls.Shapes
-{
-    public partial class Polygon
-    {
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == PointsProperty)
-            {
-                var (before, now) = change.ValuesOf(PointsProperty);
-                if (before is System.Collections.Specialized.INotifyCollectionChanged old) old.CollectionChanged -= SendPoints;
-                if (now is System.Collections.Specialized.INotifyCollectionChanged from) from.CollectionChanged += SendPoints;
-            }
-        }
-        private void SendPoints(object? now, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => SyncPropertyToFerro(PointsProperty, null, now);
-    }
-}
-
-namespace Avalonia.Controls.Shapes
-{
-    public partial class Polyline
-    {
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == PointsProperty)
-            {
-                var (before, now) = change.ValuesOf(PointsProperty);
-                if (before is System.Collections.Specialized.INotifyCollectionChanged old) old.CollectionChanged -= SendPoints;
-                if (now is System.Collections.Specialized.INotifyCollectionChanged from) from.CollectionChanged += SendPoints;
-            }
-        }
-        private void SendPoints(object? now, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => SyncPropertyToFerro(PointsProperty, null, now);
-    }
-}
-
 namespace Avalonia.Controls.Presenters
 {
     public partial class ItemsPresenter
