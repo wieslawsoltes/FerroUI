@@ -6,6 +6,6 @@ namespace Avalonia
     public static partial class AvaloniaX11PlatformExtensions
     {
         public static global::Avalonia.AppBuilder UseX11(this global::Avalonia.AppBuilder builder)
-            => global::Avalonia.FerroPlatform.UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowingBackend.X11, "FerroUI.X11");
+            => global::Avalonia.FerroPlatform.UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowings.X11, "FerroUI.X11");
     }
 }
