@@ -12,10 +12,6 @@ namespace Avalonia.Controls
     public partial class ItemCollection
     {
         private Mode _mode;
-        internal ItemCollection() : base(UninitializedSource)
-        {
-        }
-
         public new object? this[int index] { get => base[index]; set => WritableSource[index] = value; }
 
         public bool IsReadOnly => _mode == Mode.ItemsSource;

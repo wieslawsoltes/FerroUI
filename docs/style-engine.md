@@ -268,7 +268,7 @@ build (`scripts/perf/style-engine.py`, 190 cases on real controls of three theme
 - A visual subscribes to the invalidation of the brushes, pens, transforms, geometries and effects of
   its render-affecting properties. It puts one handler, made once, in the list of the media object and
   keeps the token; a change of brush moves a token, with no closure, disposable or subscription made and
-  freed for each value (`Visual::update_affects_render_subscription`, `media::invalidation_list`). The
+  freed for each value (`Visual::follow_value`, `media::invalidation_list`). The
   new engine on its own, before and after: pointer over 43,202 to 36,874, select 34,785 to 30,071,
   focus 66,512 to 60,103 instructions; allocations of pointer over 28 to 16 blocks.
 - A property selector compares the value the store lends (section 6).

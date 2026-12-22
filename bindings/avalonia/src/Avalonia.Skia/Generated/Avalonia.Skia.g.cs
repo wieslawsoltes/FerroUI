@@ -78,6 +78,7 @@ namespace Avalonia.Skia
         public static global::Avalonia.Rect ToAvaloniaRect(this global::SkiaSharp.SKRect r) => new global::Avalonia.Rect((double)r.Left, (double)r.Top, (double)(r.Right - r.Left), (double)(r.Bottom - r.Top));
         public static global::SkiaSharp.SKColor ToSKColor(this global::Avalonia.Media.Color c) => new global::SkiaSharp.SKColor(c.R, c.G, c.B, c.A);
         public static global::SkiaSharp.SKRectI ToSKRectI(this global::Avalonia.PixelRect r) => new global::SkiaSharp.SKRectI(r.X, r.Y, r.Right, r.Bottom);
+        public static global::SkiaSharp.SKSamplingOptions ToSKSamplingOptions(this global::Avalonia.Media.Imaging.BitmapInterpolationMode interpolationMode) => global::Avalonia.Skia.SkiaSharpExtensions.ToSKSamplingOptions(interpolationMode, true);
     }
 }
 
