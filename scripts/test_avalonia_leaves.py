@@ -1,5 +1,5 @@
 """What `avalonia_leaves.py` takes for a leaf, and what it does not."""
-import collections, unittest, unittest.mock
+import collections, json, re, unittest, unittest.mock
 
 import avalonia_leaves
 
@@ -86,6 +86,14 @@ class Leaves(unittest.TestCase):
 
     def test_the_leaves_of_the_binding_call_nobody(self):
         self.assertEqual(avalonia_leaves.wrong(), [])
+
+    def test_what_is_marked_is_a_leaf(self):
+        # The generated files .NET calls through have the mark where the source has it, and nowhere else.
+        known = set(json.loads(avalonia_leaves.FILE.read_text())["leaves"]) | {f"ferro_{name}" for name in json.loads(avalonia_leaves.BRIDGE.read_text())["leaves"]}
+        marked = re.compile(r"SuppressGCTransition\]\s+internal static extern \S+ (\w+)\(|EntryPoint = \"(\w+)\"\)\]\s+\[SuppressGCTransition\]")
+        for path in sorted((avalonia_leaves.ROOT / "bindings/avalonia/src").glob("*/Generated/Ferro*.g.cs")):
+            with self.subTest(path.parent.parent.name + "/" + path.name):
+                self.assertEqual(sorted({one[1] or one[2] for one in marked.finditer(path.read_text())} - known), [])
 
     def test_the_list_has_readers_only(self):
         known = avalonia_leaves.leaves()

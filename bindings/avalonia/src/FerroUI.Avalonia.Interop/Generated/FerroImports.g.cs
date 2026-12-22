@@ -3071,7 +3071,6 @@ public static unsafe partial class FerroImports
 
     /// <summary>The type of a handle of the C ABI, null for 0. The handle ends. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type_of")]
-    [SuppressGCTransition]
     public static partial void* TypeOf(ulong handle);
 
     /// <summary>Sets what .NET does for its animations. Once, before the first animation. UI thread

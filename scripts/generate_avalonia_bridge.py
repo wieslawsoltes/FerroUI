@@ -1627,7 +1627,8 @@ def csharp_imports(table: dict) -> str:
             returned = imported(found[5] or "c_void")
             functions += [""] + documentation(found[1], "    ")
             functions.append(f'    [LibraryImport(FerroNative.LibraryName, EntryPoint = "{found[2]}")]')
-            if found[3] in leaves(table):
+            # A function of this library says it itself: the names in the table are those of the C ABI, and this may have one of the same name.
+            if found[3] in own_leaves():
                 functions.append("    [SuppressGCTransition]")
             if returned == "bool":
                 functions.append("    [return: MarshalAs(UnmanagedType.U1)]")
