@@ -16,7 +16,8 @@ pub mod menus;
 use crate::notifications::{NotificationCard, WindowNotificationManager};
 use crate::platform::PlatformRequestedDrawnDecoration;
 use crate::presenters::ScrollContentPresenter;
-use crate::primitives::SelectingItemsControl;
+use crate::primitives::popup_positioning::IManagedPopupPositionerPopup;
+use crate::primitives::{OverlayPopupHost, SelectingItemsControl};
 use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};
 use crate::{Carousel, ContentControl, Control, DefinitionBase, Design, Grid, ItemsSource, PreviewTarget, ScrollViewer, SelectionMode, TableViewColumn, TableViewColumnHeader, TextBlock, TopLevel, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
 use ferroui_base::animation::SlideAxis;
@@ -342,6 +343,11 @@ pub fn follow(model: &SelectionModel<BoxedValue>, tell: Rc<dyn Fn(SelectionChang
 /// Has the binding be told every property of a model, and the indexes that are others.
 pub fn watch(model: &InternalSelectionModel, is_watched: bool) {
     model.watch(is_watched);
+}
+
+/// A popup on the overlay layer as what its positioner places.
+pub fn placed_popup(host: &OverlayPopupHost) -> Rc<dyn IManagedPopupPositionerPopup> {
+    host.placed_popup()
 }
 
 /// The axis the pages of a carousel slide on, none where its transition slides nothing.

@@ -191,10 +191,13 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     public string? Event(Type owner, EventInfo e)
     {
         if (FormOf(owner).Type is not { } type || model.Members.GetValueOrDefault(type.Path)?.FirstOrDefault(i => i.Name == AbiModel.Snake(e.Name) && i.Function != null) is not { } item) return null;
-        if (model.Functions[item.Function!] is not [{ Type: "FerroHandle" }, { Type: "callback" }, { Type: "void*" }, { }, { Type: "FerroHandle*" }]) return null;
+        if (!IsSubscription(item.Function!)) return null;
         Used.Add(item.Function!);
         return item.Function;
     }
+
+    /// <summary>Whether a function takes a handler without arguments and gives what ends the subscription.</summary>
+    private bool IsSubscription(string function) => model.Functions[function] is [{ Type: "FerroHandle" }, { Type: "callback" }, { Type: "void*" }, { }, { Type: "FerroHandle*" }];
 
     /// <summary>Gives an object a value that has no setter in the public API, as a constructor does.</summary>
     public string? Given(Type owner, PropertyInfo p, string value) => Bind(owner, ["set_" + AbiModel.Snake(p.Name)], false, [(value, p.PropertyType, false)], null, []);
@@ -1064,6 +1067,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         // A text is a place, its size and its length.
         var names = c.Where((p, i) => p.Name != "present" && !(i > 0 && c.ElementAt(i - 1).Type == "char*") && !(i > 1 && c.ElementAt(i - 2).Type == "char*")).Select(static p => p.Name).ToArray();
         var asked = t;
+        // Several values without a name are given one after the other.
+        if (t.FullName?.StartsWith("System.ValueTuple`", StringComparison.Ordinal) == true && t.GetGenericArguments() is var each && each.Length == names.Length)
+            return each.Select(one => Out(w, c, one, "present")).ToArray() is var some && some.Contains(null) ? null : $"({string.Join(", ", some)})";
         if (t.IsInterface && names.Length > 1) t = t.Assembly.GetType($"{t.Namespace}.{t.Name[1..]}") ?? t;
         if (names.Length < 2 || t.GetConstructors().FirstOrDefault(one => one.GetParameters().Select(static p => AbiModel.Snake(p.Name ?? "")).SequenceEqual(names)) is not { } made) return null;
         var values = made.GetParameters().Select(p => Out(w, c, Nullable(p.ParameterType) ?? p.ParameterType, "present")).ToArray();

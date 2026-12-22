@@ -21,11 +21,12 @@ use ferroui_base::media::{DrawingGroup, GeometryGroup, GradientBrush, PathFigure
 use ferroui_base::{BoxedValue, FerroObject, ObjectType, Ref, TypeIdentity, TypeInfo};
 use ferroui_controls::documents::Span;
 use ferroui_controls::embedding::EmbeddableControlRoot;
-use ferroui_controls::primitives::{FlyoutBase, Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, Thumb};
+use ferroui_controls::presenters::{ItemsPresenter, ScrollContentPresenter};
+use ferroui_controls::primitives::{FlyoutBase, OverlayPopupHost, Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, Thumb};
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::{
-    AutoCompleteBox, CalendarDatePicker, Carousel, CarouselPage, CommandBar, ContextMenu, Control, DrawerPage, Expander, Flyout, Grid, ItemsControl, ItemsSource, MultiPage, NativeMenu, NavigationPage, NotificationCard, Page, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabControl, TabItem, TabbedPage, TableView, TextBlock, TextBox,
-    ToolTip, TopLevel, TrayIcon, TransitioningContentControl, TreeView, TreeViewItem, VirtualizingPanel,
+    AutoCompleteBox, CalendarDatePicker, Carousel, CarouselPage, CommandBar, ContextMenu, Control, DrawerPage, Expander, Flyout, Grid, ItemsControl, ItemsSource, MultiPage, NativeMenu, NavigationPage, NotificationCard, Page, Panel, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabControl, TabItem, TabbedPage, TableView, TextBlock, TextBox,
+    ToolTip, TopLevel, TrayIcon, TransitioningContentControl, TreeView, TreeViewItem, VirtualizingCarouselPanel, VirtualizingPanel,
 };
 use std::any::TypeId;
 use std::rc::Rc;
@@ -68,13 +69,15 @@ pub(crate) struct ClassPart {
     stand_in: Option<fn() -> &'static TypeInfo>,
     /// What the peer of a text box says of a text that is hidden.
     shown_text: Option<&'static ShownText>,
+    /// Has the functions of the interfaces the class implements take its objects ([`crate::managed_views`]).
+    views: Option<fn()>,
     /// The type of the values of a property that .NET has as objects, and such a value of one.
     object_value: Option<(fn() -> TypeId, ValueOf)>,
 }
 
 impl ClassPart {
     const fn of(class: &'static TypeIdentity) -> Self {
-        Self { class, events: &[], connect: None, patch: None, lists: None, items: None, parts: None, selected: None, page_transition: None, stand_in: None, shown_text: None, object_value: None }
+        Self { class, events: &[], connect: None, patch: None, lists: None, items: None, parts: None, selected: None, page_transition: None, stand_in: None, shown_text: None, views: None, object_value: None }
     }
 }
 
@@ -162,6 +165,9 @@ macro_rules! class_parts {
         pub extern "C" fn $function() {
             static PART: ClassPart = ClassPart { $($field: $value,)* ..ClassPart::of(<$class as ObjectType>::IDENTITY) };
             PARTS.offer(&PART);
+            if let Some(views) = PART.views {
+                views();
+            }
         })*
 
         /// How many there are.
@@ -225,6 +231,7 @@ class_parts! {
     ferro_avalonia_class_gradient_brush: GradientBrush { parts: Some(object_parts::stops_of_gradient) }
     ferro_avalonia_class_grid: Grid { lists: Some(crate::managed_trees::lists_of_grid) }
     ferro_avalonia_class_items_control: ItemsControl { patch: Some(crate::managed::patch_items) }
+    ferro_avalonia_class_items_presenter: ItemsPresenter { views: Some(crate::managed_views::scrolls) }
     ferro_avalonia_class_multi_page: MultiPage {
         lists: Some(crate::managed_lists::lists_of_pages),
         items: Some(|object, items| if let Some(page) = object.downcast_ref::<MultiPage>() { page.set_items_source(items); }),
@@ -234,7 +241,9 @@ class_parts! {
     ferro_avalonia_class_notification_card: NotificationCard {
         events: &[("NotificationClosed", || NotificationCard::notification_closed_event().as_routed_event())],
     }
+    ferro_avalonia_class_overlay_popup_host: OverlayPopupHost { views: Some(crate::managed_views::is_placed) }
     ferro_avalonia_class_page: Page { connect: Some(|object| if let Some(page) = object.downcast_ref::<Page>() { crate::managed_pages::connect(page); }) }
+    ferro_avalonia_class_panel: Panel { views: Some(crate::managed_views::has_places) }
     ferro_avalonia_class_path_figure: PathFigure { parts: Some(object_parts::segments_of_figure) }
     ferro_avalonia_class_path_geometry: PathGeometry { parts: Some(object_parts::figures_of_path) }
     ferro_avalonia_class_pips_pager_template_settings: PipsPagerTemplateSettings {
@@ -251,6 +260,7 @@ class_parts! {
         object_value: PLACEMENT,
     }
     ferro_avalonia_class_range_base: RangeBase { stand_in: Some(TypeInfo::register_constructor::<ManagedRange>) }
+    ferro_avalonia_class_scroll_content_presenter: ScrollContentPresenter { views: Some(crate::managed_views::has_anchors) }
     ferro_avalonia_class_scroll_viewer: ScrollViewer {
         connect: Some(|object| if let Some(viewer) = object.downcast_ref::<ScrollViewer>() { crate::managed_scroll::connect(viewer); }),
     }
@@ -307,13 +317,17 @@ class_parts! {
     }
     // They are parts of an application, which every program has.
     ferro_avalonia_class_tray_icon: TrayIcon { parts: Some(object_parts::icons_of_application) }
-    ferro_avalonia_class_tree_view: TreeView { patch: Some(crate::managed_selection::patch_tree) }
+    ferro_avalonia_class_tree_view: TreeView {
+        patch: Some(crate::managed_selection::patch_tree),
+        views: Some(crate::managed_views::navigates),
+    }
     ferro_avalonia_class_tree_view_item: TreeViewItem {
         events: &[
             ("Collapsed", || TreeViewItem::collapsed_event().as_routed_event()),
             ("Expanded", || TreeViewItem::expanded_event().as_routed_event()),
         ],
     }
+    ferro_avalonia_class_virtualizing_carousel_panel: VirtualizingCarouselPanel { views: Some(crate::managed_views::scrolls) }
     ferro_avalonia_class_virtualizing_panel: VirtualizingPanel {
         patch: Some(crate::managed_panels::patch),
         stand_in: Some(TypeInfo::register_constructor::<ManagedPanel>),

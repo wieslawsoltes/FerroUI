@@ -954,15 +954,16 @@ def rust_members(table: dict) -> list:
         # One with a number: that is above the number of the member. One with values of a type gives them where they lie.
         # A list of them is there for the call.
         handler = (f"{{ let tell = crate::managed_input::signal_{'lists' if m['values'][0].endswith('[]') else 'values'}(object, {number}); move |e| tell([{', '.join(m['values'][1:])}]) }}" if "values" in m
-                   else f"{{ let tell = crate::managed_input::signal_with(object, {number}); move |{'e' if 'e.' in m['value'] else '_'}| tell({m['value']}) }}" if "value" in m
+                   else f"{{ let tell = crate::managed_input::signal_with(object, {number}); move |{f"e: &{m['event']}" if 'event' in m else 'e' if 'e.' in m['value'] else '_'}| tell({m['value']}) }}" if "value" in m
                    else f"crate::by_event::signal::<{m['args']}>(object, {number})" if "routed" in m
                    else f"crate::managed_input::signal(object, {number})")
-        # `sender`: FerroUI gives the object too, which .NET knows. `shared`: it is the event of this interface, with a handler that is shared.
+        # `sender`: FerroUI gives the object too, which .NET knows. `shared`: it is the event of this interface, with a handler that is shared; the object
+        # has what implements it where there is `by`.
         handler = f"{{ let tell = {handler}; move |_, e| tell(e) }}" if m.get("sender") else f"std::rc::Rc::new({handler})" if m.get("shared") else handler
         # A crate beside the controls gives what ends the subscription when it is disposed of, and an interface does.
-        made = f"{m['shared']}::{m['slot']}(this, {handler})" if m.get("shared") else f"this.{m['slot']}({handler})"
+        made = f"{m['shared']}::{m['slot']}({'&*own' if 'by' in m else 'this'}, {handler})" if m.get("shared") else f"this.{m['slot']}({handler})"
         out += [*("        " + attribute for attribute in [feature_of(table, m["class"])] if attribute),
-                f"        {number} => object.downcast_ref::<{m['class']}>().map(|this| {f'Subscription::from({made})' if feature_of(table, m['class']) or m.get('shared') else made}),"]
+                f"        {number} => object.downcast_ref::<{m['class']}>(){f".and_then(|this| this.{m['by']}()).map(|own|" if 'by' in m else '.map(|this|'} {f'Subscription::from({made})' if feature_of(table, m['class']) or m.get('shared') else made}),"]
     return out + ["        _ => None,", "    }", "}", ""]
 
 
@@ -1168,7 +1169,8 @@ def csharp_signals(signals: list) -> list:
         given = signal_args(m) or "System.EventArgs"
         kind, field = m.get("handler", "System.EventHandler" + ("" if given == "System.EventArgs" else f"<{given}>")), handlers_of(m)
         out += [f"        private {kind}? {field};",
-                f"        public event {kind}? {m['name']} {{ add {{ if ({field} is null) FerroElementBridge.HearSignal(FerroHandle, {i}); {field} += value; }} remove => {field} -= value; }}"]
+                # `of`: the class has the event through this interface only.
+                f"        {f'event {kind}? global::{m["of"]}.' if 'of' in m else f'public event {kind}? '}{m['name']} {{ add {{ if ({field} is null) FerroElementBridge.HearSignal(FerroHandle, {i}); {field} += value; }} remove => {field} -= value; }}"]
         if m["signal"] is not True:
             taken, e = (f"{given} e", "e") if "args" in m else ("", "System.EventArgs.Empty")
             out.append(f"        protected virtual void {m['signal']}({taken}) => {field}?.Invoke(this, {e});")
