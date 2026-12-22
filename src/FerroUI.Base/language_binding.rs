@@ -13,6 +13,7 @@ use crate::type_system::ChangeHandlerLayer;
 use crate::{FerroObject, FerroProperty, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
 use std::cell::Cell;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::OnceLock;
 
 /// A change of the property makes the measure of the element invalid.
 pub const MEASURE: u8 = 1;
@@ -80,17 +81,27 @@ pub struct Hooks {
     /// each change, before anything is done about it.
     pub hears: fn(&FerroObject, &'static FerroProperty) -> bool,
     /// The bytes of an asset of the binding, by its address; with `true` the addresses of the assets in and below a folder, one on
-    /// each line. None for what it does not have. It is asked for the scheme [`ASSET_SCHEME`] and for embedded resources (`resm:`),
+    /// each line. None for what it does not have. It is asked for its own scheme ([`set_asset_scheme`]) and for embedded resources (`resm:`),
     /// before the assets of the crates.
     pub assets: fn(&url::Url, bool) -> Option<Vec<u8>>,
 }
 
-/// The scheme of the assets of a binding.
-pub const ASSET_SCHEME: &str = "avares";
+/// The scheme of the assets of a binding ([`set_asset_scheme`]).
+static ASSET_SCHEME: OnceLock<&'static str> = OnceLock::new();
+
+/// Sets the scheme of the addresses of the binding's assets, once for the process: they are read as those of the crates.
+pub fn set_asset_scheme(scheme: &'static str) {
+    let _ = ASSET_SCHEME.set(scheme);
+}
+
+/// Whether a scheme is that of the binding's assets.
+pub(crate) fn is_asset_scheme(scheme: &str) -> bool {
+    ASSET_SCHEME.get().is_some_and(|own| *own == scheme)
+}
 
 /// What the binding has at an address ([`Hooks::assets`]).
 pub(crate) fn asset(uri: &url::Url, is_folder: bool) -> Option<Vec<u8>> {
-    if uri.scheme() != ASSET_SCHEME && uri.scheme() != "resm" {
+    if !is_asset_scheme(uri.scheme()) && uri.scheme() != "resm" {
         return None;
     }
     HOOKS.with(Cell::get).and_then(|hooks| (hooks.assets)(uri, is_folder))
