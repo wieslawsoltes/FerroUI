@@ -415,11 +415,5 @@ namespace Avalonia.Controls.Presenters
             SetCurrentValue(ContentProperty, content);
             DataContext = dataContext;
         }
-
-        internal override void ElementTree(int what, nint one, nint other, nint source)
-        {
-            if (what == 8) RaisePropertyChanged(ChildProperty, At(one) as Control, At(other) as Control);
-            else base.ElementTree(what, one, other, source);
-        }
     }
 }

@@ -29,6 +29,7 @@ use ferroui_capi::{
     handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_INVALID_ARGUMENT,
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
+use ferroui_controls::automation::peers::AutomationPeer;
 use ferroui_controls::generators::RecycleKey;
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter};
@@ -89,6 +90,7 @@ const MAGIC: usize = 0x4645_5252_4f4d_4754;
 struct Subscriptions {
     viewport: Option<Subscription>,
     layout_updated: Option<Subscription>,
+    peer: Option<Subscription>,
 }
 
 /// A hasher for the addresses of objects and tables: they are distinct and aligned already.
@@ -976,6 +978,10 @@ fn connect(object: &Ref<FerroObject>) {
         crate::managed_scroll::connect(viewer);
     } else if let Some(settings) = object.downcast_ref::<ferroui_controls::PipsPagerTemplateSettings>() {
         crate::managed_made::connect(object, settings);
+    } else if let Some(peer) = object.cast::<AutomationPeer>() {
+        let told = crate::managed_automation::tell_changes(&peer);
+        hold(object);
+        SUBSCRIPTIONS.with(|all| all.borrow_mut().entry(address_of(object)).or_default().peer = Some(told));
     }
     crate::managed_popups::connect(object);
     if peer_of(object).is_some_and(|peer| peer.hooks & HOOK_SIGNALS != 0) {

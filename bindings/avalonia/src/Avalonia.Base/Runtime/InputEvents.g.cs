@@ -123,6 +123,23 @@ namespace Avalonia
                 _extra.DataContextChanged -= value;
             }
         }
+
+        protected virtual void OnInitialized() => _extra?.Initialized?.Invoke(this, System.EventArgs.Empty);
+
+        protected virtual void OnDataContextChanged(EventArgs e) => _extra?.DataContextChanged?.Invoke(this, e);
+
+        internal override void ElementTree(int what, nint one, nint other, nint source)
+        {
+            switch (what)
+            {
+                case 0 when At(one) is ILogicalRoot root: var e0 = new LogicalTreeAttachmentEventArgs(root, At(source) as ILogical ?? this, At(other) as ILogical); OnAttachedToLogicalTree(e0); _extra?.AttachedToLogicalTree?.Invoke(this, e0); break;
+                case 1 when At(one) is ILogicalRoot root: var e1 = new LogicalTreeAttachmentEventArgs(root, At(source) as ILogical ?? this, At(other) as ILogical); OnDetachedFromLogicalTree(e1); _extra?.DetachedFromLogicalTree?.Invoke(this, e1); break;
+                case 4: OnInitialized(); break;
+                case 5: RaisePropertyChanged(ParentProperty, (At(one) as StyledElement)!, (At(other) as StyledElement)!); break;
+                case 7: RaisePropertyChanged(TemplatedParentProperty, (At(one) as AvaloniaObject)!, (At(other) as AvaloniaObject)!); break;
+                default: base.ElementTree(what, one, other, source); break;
+            }
+        }
     }
 }
 
@@ -161,6 +178,29 @@ namespace Avalonia
             {
                 if (_extra is null) return;
                 _extra.DetachedFromVisualTree -= value;
+            }
+        }
+
+        protected virtual void OnAttachedToVisualTreeCore(VisualTreeAttachmentEventArgs e)
+        {
+            OnAttachedToVisualTree(e);
+            _extra?.AttachedToVisualTree?.Invoke(this, e);
+        }
+
+        protected virtual void OnDetachedFromVisualTreeCore(VisualTreeAttachmentEventArgs e)
+        {
+            OnDetachedFromVisualTree(e);
+            _extra?.DetachedFromVisualTree?.Invoke(this, e);
+        }
+
+        internal override void ElementTree(int what, nint one, nint other, nint source)
+        {
+            switch (what)
+            {
+                case 2: OnAttachedToVisualTreeCore(new(At(other) as Visual, SourceOf(At(one) as Visual ?? this))); break;
+                case 3: OnDetachedFromVisualTreeCore(new(At(other) as Visual, SourceOf(At(one) as Visual ?? this))); break;
+                case 6: InvalidateMirrorTransform(); OnVisualParentChanged((At(one) as Visual)!, (At(other) as Visual)!); break;
+                default: base.ElementTree(what, one, other, source); break;
             }
         }
     }
@@ -204,6 +244,8 @@ namespace Avalonia.Layout
                 if (_extra.LayoutUpdated is null) FerroElementBridge.LayoutEvents(FerroHandle, 2, false);
             }
         }
+
+        internal override void ElementLayoutUpdated() => _extra?.LayoutUpdated?.Invoke(this, System.EventArgs.Empty);
     }
 }
 

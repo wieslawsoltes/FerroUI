@@ -37,7 +37,8 @@ fn start() {
     assert_eq!(ferro_init(), FERRO_OK);
     // SAFETY: the table lives through the call.
     assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&ManagedCallbacks::none()) }, FERRO_OK);
-    ferro_avalonia_peer_host(answer, changed);
+    // SAFETY: the table lives through the call, and its functions as long as the process.
+    unsafe { ferro_avalonia_peer_calls(&PeerCalls { answer, changed }) };
 }
 
 /// A peer of a class (`peers!`) for a new control: its handle, the peer and the control.
@@ -75,7 +76,7 @@ pub(crate) fn a_member_of_a_refused_pattern_says_why() {
     let mut value = PeerValue::NONE;
     // SAFETY: the value lives through the call.
     assert_eq!(unsafe { ferro_avalonia_peer_base(handle, EXPAND, &mut value) }, FERRO_OK);
-    assert_eq!(value.kind, 4, "an operation that is not valid now");
+    assert_eq!(value.kind, 1, "an operation that is not valid now");
     assert_eq!(ferro_release(handle), FERRO_OK);
 }
 
@@ -84,7 +85,6 @@ pub(crate) fn a_change_of_net_is_not_told_to_it_again() {
     start();
     let (handle, peer, _control) = peer_of(11, "Border");
     assert_eq!(ferro_avalonia_managed_attach(handle, 8 as *mut c_void, 0), FERRO_OK);
-    assert_eq!(ferro_avalonia_peer_listen(handle), FERRO_OK);
     let name = property_of(7).unwrap();
     let text = |text: &str| Some(Rc::new(text.to_owned()) as BoxedValue);
     peer.raise_property_changed_event(name, None, text("one"));
@@ -96,6 +96,12 @@ pub(crate) fn a_change_of_net_is_not_told_to_it_again() {
     }
     peer.raise_property_changed_event(name, None, text("three"));
     assert_eq!(TOLD.take(), [(7, Some("one".to_owned())), (7, Some("three".to_owned()))]);
+    // The object of .NET is gone, and another one comes for the same peer: it is told once.
+    crate::managed::forget(handle, 8 as *mut c_void);
+    peer.raise_property_changed_event(name, None, text("four"));
+    assert_eq!(ferro_avalonia_managed_attach(handle, 16 as *mut c_void, 0), FERRO_OK);
+    peer.raise_property_changed_event(name, None, text("five"));
+    assert_eq!(TOLD.take(), [(7, Some("five".to_owned()))]);
     assert_eq!(ferro_release(handle), FERRO_OK);
 }
 

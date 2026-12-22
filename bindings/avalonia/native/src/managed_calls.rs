@@ -41,6 +41,8 @@ pub const HOOK_PLACES: u32 = 1 << 15;
 pub const HOOK_ROOT: u32 = 1 << 16;
 /// The class overrides `RegisterContentPresenter`.
 pub const HOOK_PRESENTERS: u32 = 1 << 17;
+/// The object is an automation peer of a class of an application, or a control whose class makes its own.
+pub const HOOK_PEER: u32 = 1 << 18;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]
@@ -67,6 +69,8 @@ pub struct ManagedCallbacks {
     /// A content presenter is in the template of the object: whether the content of the object is shown
     /// there.
     pub register_presenter: unsafe extern "C" fn(*mut c_void, presenter: *const c_void) -> bool,
+    /// Makes the automation peer of a control whose class says which it has.
+    pub create_peer: unsafe extern "C" fn(*mut c_void) -> FerroHandle,
     /// Builds the panel of an items control: the object is its .NET template (0 for none).
     pub build_panel: unsafe extern "C" fn(*mut c_void) -> FerroHandle,
     /// Whether item `index` needs a container of its own, and the key it is recycled under (0: never).
@@ -181,6 +185,9 @@ impl ManagedCallbacks {
         unsafe extern "C" fn register_presenter(_: *mut c_void, _: *const c_void) -> bool {
             false
         }
+        unsafe extern "C" fn create_peer(_: *mut c_void) -> FerroHandle {
+            0
+        }
         unsafe extern "C" fn build_panel(_: *mut c_void) -> FerroHandle {
             0
         }
@@ -263,6 +270,7 @@ impl ManagedCallbacks {
             build_template,
             template_applied,
             register_presenter,
+            create_peer,
             build_panel,
             needs_container,
             create_container,

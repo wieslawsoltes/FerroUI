@@ -44,6 +44,10 @@ namespace Avalonia
         internal virtual bool ElementRegisterPresenter(nint presenter) { return default; }
         bool IFerroElement.ElementRegisterPresenter(nint presenter) => ElementRegisterPresenter(presenter);
 
+        /// <summary>Makes the automation peer of a control whose class says which it has.</summary>
+        internal virtual ulong ElementCreatePeer() { return default; }
+        ulong IFerroElement.ElementCreatePeer() => ElementCreatePeer();
+
         /// <summary>Whether item <c>index</c> needs a container of its own, and the key it is recycled under (0: never).</summary>
         internal virtual bool ElementNeedsContainer(int index, out long recycleKey) { recycleKey = default; return default; }
         bool IFerroElement.ElementNeedsContainer(int index, out long recycleKey) => ElementNeedsContainer(index, out recycleKey);

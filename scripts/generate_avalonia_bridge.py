@@ -600,11 +600,51 @@ def overridden(members: str) -> str:
     return " || ".join(f"IsOfApplication((System.{'Func' if returned else 'Action'}{f'<{given}>' if given else ''}){name})" for name, given, returned in types)
 
 
+# What the arguments of an event of the trees are made of: the condition that goes before, and the arguments.
+TREE_ARGUMENTS = {
+    "LogicalTreeAttachmentEventArgs": (" when At(one) is ILogicalRoot root", "root, At(source) as ILogical ?? this, At(other) as ILogical"),
+    "VisualTreeAttachmentEventArgs": ("", "At(other) as Visual, SourceOf(At(one) as Visual ?? this)"),
+}
+
+
+def csharp_trees(events: dict) -> list:
+    """What an element does when something happens to it in a tree (`trees`), by the number `managed_trees.rs` tells it with: a member, what that takes,
+    and the event that is raised after it, with what is called before the member and a `+`. After `=` is a property whose value was the first of the two
+    elements and is the other, and their type."""
+    out = ["", "        internal override void ElementTree(int what, nint one, nint other, nint source)", "        {", "            switch (what)", "            {"]
+    for number, entry in events.items():
+        member, taken, event = (entry.split() + ["", ""])[:3]
+        condition, made = TREE_ARGUMENTS.get(taken, ("", ""))
+        two = f"(At(one) as {taken})!, (At(other) as {taken})!"
+        if member.startswith("="):
+            said = f"RaisePropertyChanged({member[1:]}Property, {two});"
+        elif event:
+            said = f"var e{number} = new {taken}({made}); {member}(e{number}); _extra?.{event}?.Invoke(this, e{number});"
+        else:
+            said = f"{member.replace('+', '; ')}({f'new({made})' if made else two if taken else ''});"
+        out.append(f"                case {number}{condition}: {said} break;")
+    return [*out, "                default: base.ElementTree(what, one, other, source); break;", "            }", "        }"]
+
+
+def csharp_raised(members: dict) -> list:
+    """The members that raise an event of `subscribed` (`raised`): the event, its arguments, and the member that is called first. One that starts with
+    `Element` is called by FerroUI."""
+    out = []
+    for member, entry in members.items():
+        event, args, first = (entry.split() + ["", ""])[:3]
+        raises = f"_extra?.{event}?.Invoke(this, {'e' if args else 'System.EventArgs.Empty'});"
+        kind = "internal override" if member.startswith("Element") else "protected virtual"
+        body = [f"        {kind} void {member}({args} e)", "        {", f"            {first}(e);", f"            {raises}", "        }"] if first else [f"        {kind} void {member}({f'{args} e' if args else ''}) => {raises}"]
+        out += ["", *body]
+    return out
+
+
 def csharp_overrides(table: dict, crate: str) -> list:
     """What FerroUI calls an object of a class for (`overrides`), by the members an application overrides; and the events FerroUI tells an
-    object of once it is asked (`subscribed`): the type of the arguments, what asks at the first handler, and what ends that at the last."""
+    object of once it is asked (`subscribed`): the type of the arguments, what asks at the first handler, and what ends that at the last. Then
+    what the members of `raised` and `trees` do."""
     out = []
-    for name in dict.fromkeys([*table["overrides"], *table["subscribed"]]):
+    for name in dict.fromkeys([*table["overrides"], *table["subscribed"], *table["trees"]]):
         if table["classes"][name][0].split("::")[0] != crate:
             continue
         out += [f"namespace {table['classes'][name][1]}", "{", f"    public partial class {name}", "    {"]
@@ -619,6 +659,8 @@ def csharp_overrides(table: dict, crate: str) -> list:
             out += ["", f"        public event System.EventHandler{f'<{args}>' if args else ''}? {event}", "        {", "            add", "            {", f"                {add}",
                     f"                Extra.{event} += value;", "            }", "            remove", "            {", f"                {remove}", f"                _extra.{event} -= value;",
                     *([f"                if (_extra.{event} is null) {ends[0]};"] if ends else []), "            }", "        }"]
+        out += csharp_raised(table["raised"].get(name, {}))
+        out += csharp_trees(table["trees"][name]) if name in table["trees"] else []
         out += ["    }", "}", ""]
     return out
 
@@ -1190,10 +1232,15 @@ WORDS = {"Macos": "MacOS", "Ios": "IOS", "Winui": "WinUI", "Progpu": "ProGPU", "
 
 
 def constants(entry: dict) -> list:
-    """The constants of an enumeration (`enums`) with their documentation and values."""
+    """The constants of an enumeration (`enums`) with their documentation and values. With `from` they are those from one to another in the source, and
+    `without` are the parts of their names that say only what they are of."""
     kind = "u64" if entry.get("flags") else entry.get("type", "i32")
     source = "\n".join((ROOT / path).read_text(encoding="utf-8") for path in entry["of"])
     found = re.findall(rf"((?:^///[^\n]*\n)*)^(?:pub(?:\(crate\))? )?const {entry.get('prefix', '')}([A-Z]\w*): {kind} = ((?:1 << )?-?\d+);", source, re.M)
+    if "from" in entry:
+        names = [name for _, name, _ in found]
+        found = found[names.index(entry["from"][0]):names.index(entry["from"][1]) + 1]
+        found = [(doc, re.sub(entry.get("without", "$^"), "", name), value) for doc, name, value in found]
     return [(doc, "".join(WORDS.get(part, part) for part in (word.capitalize() for word in name.split("_"))), value.replace("1 <<", "1UL <<")) for doc, name, value in found]
 
 
@@ -1547,8 +1594,8 @@ RECEIVERS = [
 def csharp_receivers(receivers: dict, before: list) -> str:
     """What FerroUI calls in .NET through a function it was given: one that takes what crosses, turns it into what the method of .NET
     takes, and keeps what that throws from crossing back. An object is given by its weak handle or by its form; the method is not called for
-    one that is gone. After `else` is the number of the argument such a call gives back. A class with all functions of a table gives it to
-    FerroUI before it is used."""
+    one that is gone. An object after `this` has the method itself. After `else` is the number of the argument such a call gives back. A class
+    with all functions of a table gives it to FerroUI before it is used."""
     out = []
     for owner, (file, methods) in receivers.items():
         source = (ROOT / "bindings/avalonia/native/src" / file).read_text(encoding="utf-8")
@@ -1559,14 +1606,17 @@ def csharp_receivers(receivers: dict, before: list) -> str:
             rust = [re.sub(r"^\s*\w+: ", "", argument).strip() for argument in found[1].split(",") if argument.strip()]
             returned = {"bool": "byte"}.get(imported(found[2] or "c_void"), imported(found[2] or "c_void"))
             method, wanted, other = re.fullmatch(r"(\w+)\((.*?)\)(?: else (\d+))?", text).groups()
-            at, patterns, arguments = 0, [], []
+            at, patterns, arguments, called = 0, [], [], method
             for kind in filter(None, re.split(r", (?![^<]*>)", wanted)):
-                pattern, argument = received(rust[at], at, kind)
+                pattern, argument = received(rust[at], at, kind.removeprefix("this "))
                 patterns += [pattern] if pattern else []
-                arguments.append(argument)
+                if kind.startswith("this "):
+                    called = f"{argument}.{method}"
+                else:
+                    arguments.append(argument)
                 at += 2 if kind.rstrip("?") == "string" else 1
             assert at == len(rust), f"{owner}.{method} takes {at} of {len(rust)} parameters"
-            call = f"{method}({', '.join(arguments)})" + (" ? (byte)1 : (byte)0" if returned == "byte" else "")
+            call = f"{called}({', '.join(arguments)})" + (" ? (byte)1 : (byte)0" if returned == "byte" else "")
             missing = f"p{other}" if other else "default"
             if returned == "void":
                 call = "".join(f"if ({' && '.join(patterns)}) " if patterns else "") + call + ";"
@@ -1629,12 +1679,12 @@ def csharp_peers() -> str:
         return [numbers[at] if kind == "f64" else f"({kind}){numbers[at]}" if kind == "ScrollAmount" else peer_type(kind)[1].format(value) for at, (_, kind) in enumerate(taken)]
 
     def answer(name: str, call: str, taken: list, returned: str, is_property: bool) -> list:
-        arguments = given(taken, "value")
+        arguments = given(taken, "(*value)")
         # What is read comes first: a call may have others cross.
         before = f"var given = {arguments[0]}; " if len(arguments) == 1 else ""
         called = call if is_property else f"{call}({'given' if before else ', '.join(arguments)})"
         called = f"_children = {called}" if name.endswith("ChildrenCore") else called
-        said = f"{before}{peer_type(returned)[2].format('value', called)}; break;"
+        said = f"{before}{peer_type(returned)[2].format('(*value)', called)}; break;"
         return [f"                case PeerMember.{name}: {{ {said} }}" if before else f"                case PeerMember.{name}: {said}"]
 
     classes = [(name, members(text)) for name, text in re.findall(r"^    (\w+) \{\n(.*?)^    \}", table("members"), re.M | re.S)]
@@ -1642,8 +1692,9 @@ def csharp_peers() -> str:
     kinds = re.findall(r"^    (\d+) (\w+)\((\w+)\),$", table("peers"), re.M)
     values = [("1", "string", *peer_type("String")[1:]), *((number, *peer_type(rust)) for number, rust in re.findall(r"^    (\d+) (\w+),$", table("kinds"), re.M))]
     properties = [f"{owner}.{pascal(name)}" for owner, name in re.findall(r"^    \d+ (\w+)::(\w+),$", table("properties"), re.M)]
-    asked = {pascal(name.lower()): number for name, number in re.findall(r"^const (HAS_PATTERN|CREATE_PEER): i32 = (\d+);", source, re.M)}
-    named = [(name, number) for _, all_of in classes for number, name, *_ in all_of] + list(asked.items())
+    refusals = re.findall(r"^    (\d+) (\w+),$", table("refusals"), re.M)
+    has_pattern = re.search(r"^const HAS_PATTERN: i32 = (\d+);", source, re.M)[1]
+    named = [(name, number) for _, all_of in classes for number, name, *_ in all_of] + [("HasPattern", has_pattern)]
     named += [(pattern[1:] + name, number) for _, pattern, all_of in patterns for number, name, *_ in all_of]
 
     def returns(name: str, returned: str) -> bool:
@@ -1659,22 +1710,26 @@ def csharp_peers() -> str:
            f"        private static object? AnyOf(in PeerValue value) => value.Kind switch {{ {', '.join(f'{number} => {reads.format('value')}' for number, _, reads, _ in values)}, _ => null }};", "",
            "        private static PeerValue OfAny(object? any)", "        {", "            PeerValue value = default;", "            switch (any)", "            {",
            *(f"                case {kind} known: {writes.format('value', 'known')}; value.Kind = {number}; break;" for number, kind, _, writes in values),
-           "            }", "            return value;", "        }", "    }"]
+           "            }", "            return value;", "        }", "",
+           "        /// <summary>What a member that refused throws.</summary>",
+           "        private static Exception Refused(in PeerValue value) => value.Kind switch { "
+           + ", ".join(f"{number if at else '_'} => new {name}Exception(TextOf(value)!)" for at, (number, name) in reversed(list(enumerate(refusals)))) + " };", "    }"]
     for at, (owner, all_of) in enumerate(classes):
-        out += ["", f"    partial class {owner}", "    {"]
+        out += ["", f"    unsafe partial class {owner}", "    {"]
         if at == 0:
             out += ["        /// <summary>The patterns by their numbers.</summary>", f"        private static readonly Type[] s_patterns = [{', '.join(f'typeof({name})' for _, name, _ in patterns)}];", "",
                     "        /// <summary>The properties whose changes cross, by their numbers.</summary>", "        private static readonly AutomationProperty[] s_properties =", "        [",
                     *(f"            {name}," for name in properties), "        ];", "", "        /// <summary>The number of the class of FerroUI an object of the class has.</summary>",
                     "        private protected virtual PeerKind Kind => PeerKind.AutomationPeer;", "", "        /// <summary>Calls the member FerroUI asks for. False: the class has none with the number.</summary>"]
-        out += [f"        private protected {'virtual' if at == 0 else 'override'} bool Answer(PeerMember member, ref PeerValue value)", "        {", "            switch (member)", "            {"]
+        out += [f"        private protected {'virtual' if at == 0 else 'override'} bool Answer(int member, PeerValue* value)", "        {", "            switch ((PeerMember)member)", "            {"]
         for number, name, taken, returned in all_of:
             out += answer(name, name, taken, returned, name == "Scroller")
         if at == 0:
+            out.append(f"                case PeerMember.HasPattern: {peer_type('bool')[2].format('(*value)', 'GetProviderCore(s_patterns[(int)value->Whole]) != null')}; break;")
             for _, pattern, others in patterns:
                 for number, name, taken, returned in others:
-                    out += answer(pattern[1:] + name, f"Pattern<{pattern}>().{name}", taken, returned, returns(name, returned))
-        out += [f"                default: return {'false' if at == 0 else 'base.Answer(member, ref value)'};", "            }", "            return true;", "        }", "    }"]
+                    out += answer(pattern[1:] + name, f"GetProvider<{pattern}>()!.{name}", taken, returned, returns(name, returned))
+        out += [f"                default: return {'false' if at == 0 else 'base.Answer(member, value)'};", "            }", "            return true;", "        }", "    }"]
     out += ["", "    /// <summary>A peer FerroUI made that is not the one of a control.</summary>", "    internal sealed class FerroAutomationPeer : UnrealizedElementAutomationPeer", "    {"]
     for number, name, taken, returned in classes[0][1]:
         kind, reads, _ = peer_type(returned)
