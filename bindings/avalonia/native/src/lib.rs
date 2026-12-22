@@ -45,6 +45,7 @@ mod managed_designer;
 mod managed_dialogs;
 mod managed_drawn;
 mod managed_collected;
+mod managed_clipboard;
 mod managed_commands;
 mod managed_elements;
 mod managed_fonts;

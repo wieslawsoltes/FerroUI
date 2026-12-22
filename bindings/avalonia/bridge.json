@@ -1603,6 +1603,11 @@
         "event"
       ]
     },
+    "PastingFromClipboardEventArgs": {
+      "in": "Avalonia.Controls",
+      "of": "PastingFromClipboard",
+      "make": "new PastingFromClipboardEventArgs(routedEvent, input.Count == 0 ? null : TopLevel.GetTopLevel(source)?.TryGetClipboard((global::Avalonia.Input.Platform.ClipboardType)(input.Count - 1)))"
+    },
     "TextInputMethodClientRequestedEventArgs": {
       "change": [
         "Client TextInputMethodClient? client"
@@ -2385,7 +2390,8 @@
       {
         "read": "Read(object, int, int, long)",
         "dispose": "IDisposable.Dispose()",
-        "release": "Release(nint)"
+        "release": "Release(nint)",
+        "raise": "Raise(Exception)"
       }
     ],
     "Avalonia.Input.NativeCommands": [
@@ -2478,6 +2484,13 @@
       {
         "DestroyFn": "Platform.INativeControlHostDestroyableControlHandle.Destroy()"
       }
+    ],
+    "Avalonia.Controls.FerroClipboards": [
+      "managed_clipboard.rs",
+      {
+        "has": "Has(TopLevel, int)",
+        "ask": "Ask(TopLevel, int, int, long, byte*, long, long)"
+      }
     ]
   },
   "package_receivers": {
@@ -2523,38 +2536,67 @@
     "Avalonia.Base": {
       "Avalonia.Media.FontManagerOptions": {
         "is": "ferroui_base::media::FontManagerOptions",
-        "fields": { "DefaultFamilyName": "text?", "FontFallbacks": "fallbacks", "FontFamilyMappings": "mappings" }
+        "fields": {
+          "DefaultFamilyName": "text?",
+          "FontFallbacks": "fallbacks",
+          "FontFamilyMappings": "mappings"
+        }
       },
       "Avalonia.Rendering.Composition.CompositionOptions": {
         "is": "ferroui_base::rendering::composition::CompositionOptions",
-        "fields": { "UseRegionDirtyRectClipping": "bool?", "MaxDirtyRects": "int?", "DirtyRectMergeEagerness": "double?", "UseSaveLayerRootClip": "bool?" }
+        "fields": {
+          "UseRegionDirtyRectClipping": "bool?",
+          "MaxDirtyRects": "int?",
+          "DirtyRectMergeEagerness": "double?",
+          "UseSaveLayerRootClip": "bool?"
+        }
       },
       "Avalonia.Threading.DispatcherOptions": {
         "is": "ferroui_base::threading::DispatcherOptions",
-        "fields": { "InputStarvationTimeout": "time" }
+        "fields": {
+          "InputStarvationTimeout": "time"
+        }
       }
     },
     "Avalonia.Skia": {
       "Avalonia.SkiaOptions": {
-        "is": "ferroui_skia::SkiaOptions", "where": "feature = \"skia\"",
-        "fields": { "MaxGpuResourceSizeBytes": "long? unless 29491200", "UseOpacitySaveLayer": "bool", "UseStencilBuffers": "bool?" }
+        "is": "ferroui_skia::SkiaOptions",
+        "where": "feature = \"skia\"",
+        "fields": {
+          "MaxGpuResourceSizeBytes": "long? unless 29491200",
+          "UseOpacitySaveLayer": "bool",
+          "UseStencilBuffers": "bool?"
+        }
       }
     },
     "Avalonia.Wayland": {
       "Avalonia.WaylandPlatformOptions": {
-        "is": "ferroui_wayland::WaylandPlatformOptions", "where": "all(target_os = \"linux\", feature = \"wayland\")",
+        "is": "ferroui_wayland::WaylandPlatformOptions",
+        "where": "all(target_os = \"linux\", feature = \"wayland\")",
         "fields": {
-          "AppId": "text?", "WlDisplayName": "text?", "DisplayFd": "int?",
-          "EnableReconnects": "bool?", "ForceDrawnDecorations": "bool", "GlProfiles": "versions", "UseDmabufSwapchain": "bool?", "UsePartialPresentation": "bool?",
+          "AppId": "text?",
+          "WlDisplayName": "text?",
+          "DisplayFd": "int?",
+          "EnableReconnects": "bool?",
+          "ForceDrawnDecorations": "bool",
+          "GlProfiles": "versions",
+          "UseDmabufSwapchain": "bool?",
+          "UsePartialPresentation": "bool?",
           "UseGLibMainLoop": "bool"
         },
-        "without": { "ExternalGLibMainLoopExceptionLogger": "What a handler of .NET throws goes to the dispatcher, whichever loop runs." }
+        "without": {
+          "ExternalGLibMainLoopExceptionLogger": "What a handler of .NET throws goes to the dispatcher, whichever loop runs."
+        }
       }
     },
     "Avalonia.LinuxFramebuffer": {
       "Avalonia.LinuxFramebuffer.LinuxFramebufferPlatformOptions": {
-        "is": "ferroui_linuxframebuffer::LinuxFramebufferPlatformOptions", "where": "all(target_os = \"linux\", feature = \"linuxfb\")",
-        "fields": { "Fps": "int", "ShouldRenderOnUIThread": "bool as should_render_on_ui_thread" }
+        "is": "ferroui_linuxframebuffer::LinuxFramebufferPlatformOptions",
+        "where": "all(target_os = \"linux\", feature = \"linuxfb\")",
+        "fields": {
+          "Fps": "int",
+          "ShouldRenderOnUIThread": "bool as should_render_on_ui_thread"
+        }
       }
     },
     "Avalonia.Vulkan": {
@@ -2562,11 +2604,16 @@
         "is": "ferroui_vulkan::VulkanOptions",
         "where": "any(all(target_os = \"linux\", any(feature = \"x11\", feature = \"wayland\")), all(windows, feature = \"win32\"), all(target_os = \"android\", feature = \"android\"))",
         "fields": {
-          "VulkanInstanceCreationOptions.ApplicationName": "text?", "VulkanInstanceCreationOptions.VulkanVersion": "version ferroui_vulkan::Version",
-          "VulkanInstanceCreationOptions.InstanceExtensions": "texts", "VulkanInstanceCreationOptions.EnabledLayers": "texts",
-          "VulkanInstanceCreationOptions.UseDebug": "bool", "VulkanInstanceCreationOptions.RequireSurfaceExtension": "bool",
-          "VulkanDeviceCreationOptions.DeviceExtensions": "texts", "VulkanDeviceCreationOptions.PreferDiscreteGpu": "bool",
-          "VulkanDeviceCreationOptions.RequireComputeBit": "bool", "VulkanDeviceCreationOptions.RequireSwapchainExtension": "bool"
+          "VulkanInstanceCreationOptions.ApplicationName": "text?",
+          "VulkanInstanceCreationOptions.VulkanVersion": "version ferroui_vulkan::Version",
+          "VulkanInstanceCreationOptions.InstanceExtensions": "texts",
+          "VulkanInstanceCreationOptions.EnabledLayers": "texts",
+          "VulkanInstanceCreationOptions.UseDebug": "bool",
+          "VulkanInstanceCreationOptions.RequireSurfaceExtension": "bool",
+          "VulkanDeviceCreationOptions.DeviceExtensions": "texts",
+          "VulkanDeviceCreationOptions.PreferDiscreteGpu": "bool",
+          "VulkanDeviceCreationOptions.RequireComputeBit": "bool",
+          "VulkanDeviceCreationOptions.RequireSwapchainExtension": "bool"
         },
         "without": {
           "VulkanInstanceCreationOptions.CustomGetProcAddressDelegate": "FerroUI opens the Vulkan of the system.",
@@ -2576,12 +2623,16 @@
     },
     "Avalonia.Win32": {
       "Avalonia.Win32PlatformOptions": {
-        "is": "ferroui_win32::Win32PlatformOptions", "where": "all(windows, feature = \"win32\")",
+        "is": "ferroui_win32::Win32PlatformOptions",
+        "where": "all(windows, feature = \"win32\")",
         "fields": {
-          "OverlayPopups": "bool", "RenderingMode": "all ferroui_win32::Win32RenderingMode Software AngleEgl Wgl Vulkan unless 2 1",
+          "OverlayPopups": "bool",
+          "RenderingMode": "all ferroui_win32::Win32RenderingMode Software AngleEgl Wgl Vulkan unless 2 1",
           "CompositionMode": "all ferroui_win32::Win32CompositionMode WinUIComposition DirectComposition LowLatencyDxgiSwapChain RedirectionSurface",
-          "WinUICompositionBackdropCornerRadius": "float? as win_ui_composition_backdrop_corner_radius", "UseCompositionSwapChain": "bool?",
-          "ShouldRenderOnUIThread": "bool as should_render_on_ui_thread", "WglProfiles": "versions",
+          "WinUICompositionBackdropCornerRadius": "float? as win_ui_composition_backdrop_corner_radius",
+          "UseCompositionSwapChain": "bool?",
+          "ShouldRenderOnUIThread": "bool as should_render_on_ui_thread",
+          "WglProfiles": "versions",
           "DpiAwareness": "one ferroui_win32::Win32DpiAwareness Unaware SystemDpiAware PerMonitorDpiAware"
         },
         "without": {
@@ -2590,8 +2641,12 @@
         }
       },
       "Avalonia.Win32.AngleOptions": {
-        "is": "ferroui_win32::AngleOptions", "where": "all(windows, feature = \"win32\")",
-        "fields": { "GlProfiles": "versions", "AllowedPlatformApis": "some ferroui_win32::PlatformApi DirectX9 DirectX11" }
+        "is": "ferroui_win32::AngleOptions",
+        "where": "all(windows, feature = \"win32\")",
+        "fields": {
+          "GlProfiles": "versions",
+          "AllowedPlatformApis": "some ferroui_win32::PlatformApi DirectX9 DirectX11"
+        }
       }
     }
   },
@@ -2788,7 +2843,8 @@
     "bindings/avalonia/native/src/members_bitmaps.rs": [
       "ferro_avalonia_bitmap_save",
       "ferro_avalonia_bitmap_shown"
-    ]
+    ],
+    "bindings/avalonia/native/src/managed_clipboard.rs": []
   },
   "guarded": {
     "animation_frame": "operation",
@@ -2948,18 +3004,54 @@
     ]
   },
   "written": {
-    "1": ["ISolidColorBrush", "it.Opacity, it.Color.ToUInt32(), .. Turned(it)"],
-    "2": ["ILinearGradientBrush", "it.Opacity, (int)it.SpreadMethod, .. Point(it.StartPoint), .. Point(it.EndPoint), .. Stops(it), .. Turned(it)"],
-    "3": ["IRadialGradientBrush", "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), .. Point(it.GradientOrigin), .. Scalar(it.RadiusX), .. Scalar(it.RadiusY), .. Stops(it), .. Turned(it)"],
-    "4": ["IConicGradientBrush", "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), it.Angle, .. Stops(it), .. Turned(it)"],
-    "5": ["IImageBrush", "it.Opacity, (int)it.AlignmentX, (int)it.AlignmentY, .. Area(it.DestinationRect), .. Area(it.SourceRect), (int)it.Stretch, (int)it.TileMode, .. Turned(it)"],
-    "6": ["IPen", "it.Thickness, (int)it.LineCap, (int)it.LineJoin, it.MiterLimit, .. it.DashStyle is { Dashes: { Count: > 0 } dashes } style ? [1, dashes.Count, .. dashes, style.Offset] : (double[])[0]"],
-    "Point": ["RelativePoint", "it.Point.X, it.Point.Y, (int)it.Unit"],
-    "Scalar": ["RelativeScalar", "it.Scalar, (int)it.Unit"],
-    "Area": ["RelativeRect", "it.Rect.X, it.Rect.Y, it.Rect.Width, it.Rect.Height, (int)it.Unit"],
-    "Matrix": ["Matrix", "it.M11, it.M12, it.M13, it.M21, it.M22, it.M23, it.M31, it.M32, it.M33"],
-    "Stops": ["IGradientBrush", "it.GradientStops.Count, .. it.GradientStops.SelectMany(static stop => new double[] { stop.Offset, stop.Color.ToUInt32() })"],
-    "Turned": ["IBrush", ".. it.Transform is { } by ? [1, .. Matrix(by.Value), .. Point(it.TransformOrigin)] : (double[])[0], .. it.RelativeTransform is { } within ? [1, .. Matrix(within.Value)] : (double[])[0]"]
+    "1": [
+      "ISolidColorBrush",
+      "it.Opacity, it.Color.ToUInt32(), .. Turned(it)"
+    ],
+    "2": [
+      "ILinearGradientBrush",
+      "it.Opacity, (int)it.SpreadMethod, .. Point(it.StartPoint), .. Point(it.EndPoint), .. Stops(it), .. Turned(it)"
+    ],
+    "3": [
+      "IRadialGradientBrush",
+      "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), .. Point(it.GradientOrigin), .. Scalar(it.RadiusX), .. Scalar(it.RadiusY), .. Stops(it), .. Turned(it)"
+    ],
+    "4": [
+      "IConicGradientBrush",
+      "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), it.Angle, .. Stops(it), .. Turned(it)"
+    ],
+    "5": [
+      "IImageBrush",
+      "it.Opacity, (int)it.AlignmentX, (int)it.AlignmentY, .. Area(it.DestinationRect), .. Area(it.SourceRect), (int)it.Stretch, (int)it.TileMode, .. Turned(it)"
+    ],
+    "6": [
+      "IPen",
+      "it.Thickness, (int)it.LineCap, (int)it.LineJoin, it.MiterLimit, .. it.DashStyle is { Dashes: { Count: > 0 } dashes } style ? [1, dashes.Count, .. dashes, style.Offset] : (double[])[0]"
+    ],
+    "Point": [
+      "RelativePoint",
+      "it.Point.X, it.Point.Y, (int)it.Unit"
+    ],
+    "Scalar": [
+      "RelativeScalar",
+      "it.Scalar, (int)it.Unit"
+    ],
+    "Area": [
+      "RelativeRect",
+      "it.Rect.X, it.Rect.Y, it.Rect.Width, it.Rect.Height, (int)it.Unit"
+    ],
+    "Matrix": [
+      "Matrix",
+      "it.M11, it.M12, it.M13, it.M21, it.M22, it.M23, it.M31, it.M32, it.M33"
+    ],
+    "Stops": [
+      "IGradientBrush",
+      "it.GradientStops.Count, .. it.GradientStops.SelectMany(static stop => new double[] { stop.Offset, stop.Color.ToUInt32() })"
+    ],
+    "Turned": [
+      "IBrush",
+      ".. it.Transform is { } by ? [1, .. Matrix(by.Value), .. Point(it.TransformOrigin)] : (double[])[0], .. it.RelativeTransform is { } within ? [1, .. Matrix(within.Value)] : (double[])[0]"
+    ]
   },
   "path_nodes": {
     "property": [

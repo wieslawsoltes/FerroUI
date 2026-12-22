@@ -51,4 +51,10 @@
     <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/TouchTestHelper.cs" Link="Upstream/TouchTestHelper.cs" />
     <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.UnitTests/Fonts/BigEndianBuffer.cs" Link="Upstream/Fonts/BigEndianBuffer.cs" />
   </ItemGroup>
+
+  <!-- The clipboard of a platform, which the tests make from what they put into it -->
+  <ItemGroup Condition="Exists('../../../../../third_party/Avalonia/src/Avalonia.Base/Input/Platform/Clipboard.cs')">
+    <Compile Include="../../../../../third_party/Avalonia/src/Avalonia.Base/Input/Platform/Clipboard.cs" Link="Upstream/Platform/Clipboard.cs" />
+    <Compile Include="../../../../../third_party/Avalonia/src/Avalonia.Base/Input/Platform/PlatformClipboardManager.cs" Link="Upstream/Platform/PlatformClipboardManager.cs" />
+  </ItemGroup>
 </Project>
