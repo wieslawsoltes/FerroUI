@@ -81,6 +81,14 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         return false;
     }
 
+    /// <summary>The function that makes a peer of a class for a control. A class that is only a base has none.</summary>
+    public string? MakesPeer(Type t)
+    {
+        var made = FormOf(t).Type is { } type ? model.Members.GetValueOrDefault(type.Path)?.Find(static item => item is { Name: "new", Receiver: null, Function: not null, Parameters.Length: 1 }) : null;
+        if (made != null) Used.Add(made.Function!);
+        return made?.Function;
+    }
+
     public static bool IsStatic(Type t) => t is { IsAbstract: true, IsSealed: true };
 
     private static bool IsElement(Type t)
