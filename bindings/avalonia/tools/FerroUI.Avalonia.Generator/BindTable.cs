@@ -132,7 +132,7 @@ internal sealed class BindTable
             Absent = Read("absent"),
             Asked = [.. Names("asked")],
             Backed = Read("backed"),
-            Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal),
+            Calls = Table("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal),
             Containers = Read("containers"),
             Converters = Read("converters"),
             Converting = Read("converting"),
@@ -168,7 +168,7 @@ internal sealed class BindTable
             Twins = Read("twins"),
             Views = Read("views"),
             Walks = Read("walks"),
-            Windowing = doc.RootElement.GetProperty("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal),
+            Windowing = Table("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal),
         };
         return unread.Count == 0 ? table : throw new InvalidDataException($"bind.json has tables nobody reads: {string.Join(", ", unread)}.");
     }
