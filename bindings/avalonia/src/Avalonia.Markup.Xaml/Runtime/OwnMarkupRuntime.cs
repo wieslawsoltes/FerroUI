@@ -24,14 +24,14 @@ namespace Avalonia.Markup.Xaml
             foreach (var (name, keys) in documents)
             {
                 ResourceDictionary? loaded = null;
-                foreach (var key in keys) all.AddDeferred(key, _ => (loaded ??= Own((IResourceProvider)Load(assembly, name, null, all, around)))[key]);
+                foreach (var key in keys) all.AddDeferred(key, _ => (loaded ??= Own((ResourceDictionary)Load(assembly, name, null, all, around)))[key]);
             }
             return all;
 
-            ResourceDictionary Own(IResourceProvider made)
+            ResourceDictionary Own(ResourceDictionary made)
             {
-                if (all.Owner is { } owner) made.AddOwner(owner);
-                return (ResourceDictionary)made;
+                if (all.Owner is { } owner) ((IResourceProvider)made).AddOwner(owner);
+                return made;
             }
         }
     }
