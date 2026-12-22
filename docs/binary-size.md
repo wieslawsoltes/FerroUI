@@ -2359,6 +2359,12 @@ What changed, in the order of the bytes:
   box of the value before comes back and is used for the next one, so nothing is allocated for a number that changes.
 - **A class is registered by one function.** The initialisation of 365 classes had 180 kB; in the classes of `ferroui-base` the entry in
   the table of handle types was written out each time, about 280 bytes.
+- **The steps of the property store that do not look at a value are written once.** The store had 2,280 kB in functions with twenty or more
+  copies, 1,207 kB of them for one storage type alone (82 types). The disassembly of one copy of the write of a local value, 2,508 bytes,
+  showed the search in the list of effective values twice, the slab of a large value, the entry of the slot and three ways to the value
+  before. Two things stay in the copy: the write into a slot that is there, with the same instructions as before, and the first write of a
+  property the store has nothing for, which makes fewer calls than before. Telling of a change, a value at the priority of an animation, a
+  value a style gives and the fields of a coerced property are one function with the typed step given to it. Estimated 300 to 350 kB.
 
 **Exported functions.** 1,754 functions of the C ABI had 1.23 MB of code and their closures 0.24 MB: a function that reads one property had
 1,100 bytes, of which most found the object, gave a handle, or made a text for a failure. These are one function each now (`shim.rs`,
