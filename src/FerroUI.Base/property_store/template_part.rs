@@ -16,7 +16,7 @@
 //! - a look at every property of the element;
 //! - whoever asks for an entry, a frame or an expression.
 //!
-//! The list takes a property whose values are neither coerced nor inherited, as long as nothing else has a say in it.
+//! The list takes a property whose values are neither inherited nor coerced for the class of the element, as long as nothing else has a say in it.
 //! Anything else goes the way of [`FerroObject::set_value_with_priority`] and of a template binding.
 
 use super::*;
@@ -353,11 +353,12 @@ impl ValueStore {
     // --- what comes into the list ------------------------------------------------------------------------------------
 
     /// Whether nothing but the template has a say in the property now, and the list can say all of it.
-    fn is_left_to_template(&self, property: &FerroProperty) -> bool {
+    fn is_left_to_template(&self, owner: &FerroObject, property: &FerroProperty) -> bool {
         let id = property.id();
         let is_simple = !property.inherits()
             && property.notifying().is_none()
-            && property.styled_codec_if_any().is_some_and(|codec| !codec.has_coercion())
+            && !property.is_direct()
+            && !property.coerces(|| owner.get_type())
             // The list is older than the styles, as the frame for the same values is.
             && (self.has_template_part() || !self.has_style());
         is_simple && self.styling_count() == 0 && self.is_free_for_template(id) && !(self.has_frames() && self.frames_give(property))
@@ -382,7 +383,7 @@ impl ValueStore {
     #[inline(never)]
     pub(crate) fn set_template_value(&self, owner: &FerroObject, property: &'static FerroProperty, value: BoxedValue) {
         let is_valid = property.is_valid_value((*value).as_any());
-        let is_free = |store: &Self| store.is_left_to_template(property) && !store.has_inline_slot_id(property.id()) && !store.is_of_template(property.id());
+        let is_free = |store: &Self| store.is_left_to_template(owner, property) && !store.has_inline_slot_id(property.id()) && !store.is_of_template(property.id());
         if !is_valid || !is_free(self) {
             // It says what is wrong with a value that is not valid.
             property.styled_codec().set_value(owner, (*value).as_any(), BindingPriority::Template);
@@ -396,7 +397,7 @@ impl ValueStore {
     #[inline(never)]
     pub(crate) fn follow_templated_parent(&self, owner: &FerroObject, property: &'static FerroProperty, source: &'static FerroProperty) -> bool {
         if property.property_type() != source.property_type()
-            || !self.is_left_to_template(property)
+            || !self.is_left_to_template(owner, property)
             || self.has_inline_slot_id(property.id())
             || self.is_of_template(property.id())
             || templated_parent_of(owner).is_some()

@@ -6,6 +6,7 @@
 //! time or another frame by the functions of the C ABI for what FerroUI has of it.
 
 use crate::immediate_drawing::{self, FerroImmediateDrawing};
+use crate::managed::for_call;
 use crate::members_composition::{gradient_brush_of, make_visual, stop_of, visual_of};
 use ferroui_base::media::immutable::ImmutableGradientStop;
 use ferroui_base::media::{Color, IGradientStop, ImmediateDrawingContext};
@@ -65,12 +66,17 @@ struct Own {
 
 impl Own {
     fn take(kept: Kept) -> Outcome<Self> {
-        let calls = CALLS.get().ok_or_else(|| shim::fault(FERRO_INVALID_STATE, "no functions of .NET are set"))?;
+        let calls = for_call(CALLS.get()).ok_or_else(|| shim::fault(FERRO_INVALID_STATE, "no functions of .NET are set"))?;
         Ok(Self { kept: kept as usize, calls })
     }
 
     fn kept(&self) -> Kept {
         self.kept as Kept
+    }
+
+    /// The functions of .NET, for who calls one of them now.
+    fn calls(&self) -> &'static CompositionCalls {
+        for_call(self.calls)
     }
 }
 
@@ -78,7 +84,7 @@ impl Drop for Own {
     fn drop(&mut self) {
         if self.kept != 0 {
             // SAFETY: .NET gave the function and the handle, which nobody uses after this.
-            unsafe { (self.calls.release)(self.kept()) };
+            unsafe { (self.calls().release)(self.kept()) };
         }
     }
 }
@@ -89,7 +95,7 @@ impl GradientStopSource for Own {
     fn gradient_stops(&self) -> Vec<Rc<dyn IGradientStop>> {
         let mut stops = Vec::<Rc<dyn IGradientStop>>::new();
         // SAFETY: .NET keeps the list as long as this is there, and uses the address only while it is called.
-        unsafe { (self.calls.stops)(self.kept(), std::ptr::from_mut(&mut stops).cast()) };
+        unsafe { (self.calls().stops)(self.kept(), std::ptr::from_mut(&mut stops).cast()) };
         stops
     }
 
@@ -167,7 +173,7 @@ impl OwnHandler {
     fn new(own: Own) -> Self {
         let base = Rc::new(CompositionCustomVisualHandler::new());
         // SAFETY: .NET gave the function and the handle, which it keeps as long as `own` is there. So it does for the other calls below.
-        unsafe { (own.calls.attach)(own.kept(), opaque::insert_rc(base.clone())) };
+        unsafe { (own.calls().attach)(own.kept(), opaque::insert_rc(base.clone())) };
         Self { base, own }
     }
 }
@@ -180,24 +186,24 @@ impl ICompositionCustomVisualHandler for OwnHandler {
     fn on_message(&self, message: Arc<dyn Any + Send + Sync>) {
         if let Some(message) = message.downcast_ref::<Own>() {
             // SAFETY: as in `new`; the message lives through the call.
-            unsafe { (self.own.calls.message)(self.own.kept(), message.kept()) };
+            unsafe { (self.own.calls().message)(self.own.kept(), message.kept()) };
         }
     }
 
     fn on_animation_frame_update(&self) {
         // SAFETY: as in `new`.
-        unsafe { (self.own.calls.frame)(self.own.kept()) };
+        unsafe { (self.own.calls().frame)(self.own.kept()) };
     }
 
     fn on_render(&self, drawing_context: &mut ImmediateDrawingContext<'_>) {
         // SAFETY: as in `new`; the drawing lives through the call.
-        immediate_drawing::render(drawing_context, |drawing| unsafe { (self.own.calls.render)(self.own.kept(), drawing) });
+        immediate_drawing::render(drawing_context, |drawing| unsafe { (self.own.calls().render)(self.own.kept(), drawing) });
     }
 
     fn get_render_bounds(&self) -> Rect {
         let mut bounds = [0.0; 4];
         // SAFETY: as in `new`; the bounds live through the call.
-        unsafe { (self.own.calls.bounds)(self.own.kept(), &mut bounds) };
+        unsafe { (self.own.calls().bounds)(self.own.kept(), &mut bounds) };
         let [x, y, width, height] = bounds;
         Rect::new(x, y, width, height)
     }

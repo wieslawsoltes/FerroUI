@@ -378,7 +378,7 @@ internal static partial class Program
         given.MinHeight = 3;
         int told = 0;
         IDisposable? asking = null;
-        var asks = new System.Threading.Thread(() => asking = Layoutable.MinHeightProperty.Changed.Subscribe(new Told(e => { if (e.Sender == taking) told++; })));
+        var asks = new System.Threading.Thread(() => asking = Layoutable.MinHeightProperty.Changed.Subscribe(new Hearer(e => { if (e.Sender == taking) told++; })));
         asks.Start();
         asks.Join();
         given.MinHeight = 4;
@@ -1201,7 +1201,7 @@ internal static partial class Program
         public void OnNext(AvaloniaPropertyChangedEventArgs<double> value) => count();
     }
 
-    private sealed class Told(Action<AvaloniaPropertyChangedEventArgs> then) : IObserver<AvaloniaPropertyChangedEventArgs>
+    private sealed class Hearer(Action<AvaloniaPropertyChangedEventArgs> then) : IObserver<AvaloniaPropertyChangedEventArgs>
     {
         public void OnNext(AvaloniaPropertyChangedEventArgs value) => then(value);
         public void OnCompleted() { }
