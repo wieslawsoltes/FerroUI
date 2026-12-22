@@ -16,6 +16,7 @@ pub mod metal;
 
 mod combined_geometry_impl;
 mod composition_effects;
+mod context_canvas;
 mod custom_shader_effects;
 mod drawing_context_impl;
 mod ellipse_geometry_impl;
@@ -24,8 +25,10 @@ mod framebuffer_render_target;
 mod geometry_group_impl;
 mod geometry_impl;
 mod glyph_bounds_cache;
+mod glyph_ink;
 mod glyph_run_impl;
 mod graphite_metal_ownership;
+mod held_clips;
 mod i_drawable_bitmap_impl;
 mod i_skia_api_lease_feature;
 mod image_memory;
@@ -34,6 +37,7 @@ mod line_geometry_impl;
 mod locked_framebuffer;
 #[cfg(ferro_memory_diagnostics)]
 mod memory_counters;
+mod merged_text;
 mod metal_libraries;
 mod picture_render_target;
 mod pipeline_records;

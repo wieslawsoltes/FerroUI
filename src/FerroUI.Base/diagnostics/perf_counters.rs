@@ -367,6 +367,20 @@ perf_counters! {
     /// `PipelinedLayer::play_bands`: the draws of those that lie in the rows of the band that
     /// walks them (#1364); the rest is out-of-band work.
     SkiaBandDrawsInside => "skia: draws the bands of pipelined frames draw in their rows",
+    /// `ContextCanvas::draw` and `draw_text`: a drawing call on the canvas of a drawing context, one
+    /// for each band it lies in.
+    SkiaCanvasDraws => "skia: drawing calls on a canvas",
+    /// `ContextCanvas::push_clip`: a clip was pushed, counted for each band.
+    SkiaClipsPushed => "skia: clips pushed, for each canvas",
+    /// `HeldClips::apply`: a clip was put on a canvas, because a draw could reach over it.
+    SkiaClipsApplied => "skia: clips put on a canvas",
+    /// `MergedText::add`: a glyph run was not drawn by itself but with others like it.
+    SkiaTextRunsMerged => "skia: glyph runs merged",
+    /// `MergedText::draw`: the drawing calls the merged glyph runs took.
+    SkiaMergedTextsDrawn => "skia: drawing calls of merged glyph runs",
+    /// `ContextCanvas::merge` and `prepared`: the merged glyph runs were drawn before the end of the
+    /// frame, because something is drawn over one of them.
+    SkiaMergedTextsDrawnEarly => "skia: merged glyph runs drawn for a draw over them",
 }
 
 /// The number of counters.
