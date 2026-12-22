@@ -93,7 +93,8 @@ namespace Avalonia
                     if (IsDirect) return _isThere = false;
                     if (form.Default != null) throw new InvalidOperationException($"FerroUI has no place for the values of {OwnerType.Name}.{Name}.");
                     // One FerroUI has not, or in another form: it takes the default from here.
-                    (form.Kind, form.Default) = (KindOf(room), room);
+                    form.Kind = KindOf(room);
+                    form.Default = room;
                 }
             if (IsDirect && _isHeard) FerroImports.Heard(_place.Slot.Answers);
             if (_known != null) foreach (var type in _metadata.Keys) TellClass(type);
