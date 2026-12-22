@@ -8,6 +8,7 @@ use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::ffi::c_char;
 use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::ptr::NonNull;
 
 ferroui_base::ferro_thread_local! {
     /// The code of the last failure on this thread ([`ferro_last_error_code`]).
@@ -27,23 +28,53 @@ ferroui_base::ferro_thread_local! {
     static LAST_LOCATION: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
 }
 
-/// A failure of a call: its status code and a message for [`ferro_last_error`].
+/// What a failure says: its status code and a message for [`ferro_last_error`].
 #[derive(Debug)]
-pub(crate) struct Error {
+pub(crate) struct Failure {
     pub(crate) code: FerroStatus,
     pub(crate) message: Cow<'static, str>,
 }
+
+impl Failure {
+    /// A failure that is known where the library is built.
+    pub(crate) const fn known(code: FerroStatus, message: &'static str) -> Self {
+        Self { code, message: Cow::Borrowed(message) }
+    }
+}
+
+/// A failure of a call, as one pointer: an exported function returns its status, and an object, a handle or a number beside an `Error` fits in
+/// two registers (docs/binary-size.md, section 4.40). It points to a static, or to a box of its own; the lowest bit tells which.
+pub(crate) struct Error(NonNull<Failure>);
+
+// SAFETY: a `Failure` is `Send` and `Sync`, and a box has one owner.
+unsafe impl Send for Error {}
+// SAFETY: as above.
+unsafe impl Sync for Error {}
+
+/// The bit of an [`Error`] with a box of its own. A `Failure` starts at an even address.
+const OWNED: usize = 1;
 
 impl Error {
     /// A failure with its code and message. With the feature `error-locations` it also remembers
     /// where in the library it was made, for [`ferro_last_error_location`](crate::ferro_last_error_location);
     /// without it nothing is added to any call site.
     #[cold]
+    #[inline(never)]
     #[cfg_attr(feature = "error-locations", track_caller)]
     pub(crate) fn new(code: FerroStatus, message: impl Into<Cow<'static, str>>) -> Self {
         #[cfg(feature = "error-locations")]
         let _ = PENDING_LOCATION.try_with(|pending| pending.set(Some(std::panic::Location::caller())));
-        Self { code, message: message.into() }
+        let failure = NonNull::from(Box::leak(Box::new(Failure { code, message: message.into() })));
+        Self(failure.map_addr(|address| address | OWNED))
+    }
+
+    /// A [known](Failure::known) failure, for which nothing is allocated. With `error-locations` as [`new`](Self::new).
+    #[inline]
+    #[cfg_attr(feature = "error-locations", track_caller)]
+    pub(crate) fn known(failure: &'static Failure) -> Self {
+        #[cfg(feature = "error-locations")]
+        let _ = PENDING_LOCATION.try_with(|pending| pending.set(Some(std::panic::Location::caller())));
+        Self(NonNull::from(failure))
     }
 
     /// Records the failure as the last one of the thread and returns its code.
@@ -51,6 +82,40 @@ impl Error {
     pub(crate) fn record(self) -> FerroStatus {
         record(self.code, &self.message);
         self.code
+    }
+}
+
+impl std::ops::Deref for Error {
+    type Target = Failure;
+
+    #[inline]
+    fn deref(&self) -> &Failure {
+        // SAFETY: a static, or the box, which is there as long as `self`; without the bit it is the address of either.
+        unsafe { &*self.0.as_ptr().map_addr(|address| address & !OWNED) }
+    }
+}
+
+impl std::fmt::Debug for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        (**self).fmt(f)
+    }
+}
+
+impl Drop for Error {
+    #[inline]
+    fn drop(&mut self) {
+        /// # Safety
+        /// `failure` is that of a box nobody else has.
+        #[cold]
+        #[inline(never)]
+        unsafe fn free(failure: *mut Failure) {
+            // SAFETY: the caller's.
+            drop(unsafe { Box::from_raw(failure) });
+        }
+        if self.0.addr().get() & OWNED != 0 {
+            // SAFETY: `new` made the box for this error alone.
+            unsafe { free(self.0.as_ptr().map_addr(|address| address & !OWNED)) };
+        }
     }
 }
 

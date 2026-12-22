@@ -19,7 +19,7 @@ use std::sync::atomic::{AtomicPtr, Ordering};
 pub(crate) struct Wanted {
     /// Whether nothing is drawn: a platform without a screen has a renderer that does nothing then.
     pub is_not_drawn: bool,
-    /// The options of the platform without a screen, 0 for none.
+    /// The options of the platform without a screen, or the output of the one of the frame buffer; 0 for none.
     pub headless_options: FerroHandle,
 }
 
@@ -347,16 +347,6 @@ fn headless(builder: AppBuilder, wanted: &Wanted) -> Result<AppBuilder, FerroSta
 }
 
 #[cfg(all(target_os = "linux", feature = "linuxfb"))]
-fn linux_framebuffer(builder: AppBuilder, _: &Wanted) -> Result<AppBuilder, FerroStatus> {
-    use ferroui_linuxframebuffer::{output::FbdevOutput, LinuxFramebufferLifetime, LinuxFramebufferPlatformExtensions};
-    use std::cell::RefCell;
-    ferroui_base::ferro_thread_local! {
-        static LIFETIME: RefCell<Option<Rc<LinuxFramebufferLifetime>>> = const { RefCell::new(None) };
-    }
-    let Ok(output) = FbdevOutput::with_format(None, None) else {
-        return Err(crate::managed::not_supported("there is no frame buffer to show the application in"));
-    };
-    let lifetime = builder.use_linux_framebuffer(output, None);
-    LIFETIME.with(|slot| *slot.borrow_mut() = Some(lifetime));
-    Ok(builder)
+fn linux_framebuffer(builder: AppBuilder, wanted: &Wanted) -> Result<AppBuilder, FerroStatus> {
+    crate::members_framebuffer::use_output(builder, wanted.headless_options).map_err(|fault| ferroui_capi::shim::run(|| Err(fault)))
 }

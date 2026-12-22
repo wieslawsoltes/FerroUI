@@ -1166,7 +1166,7 @@ def csharp_overrides(table: dict, crate: str) -> list:
             asked = [(what, *re.fullmatch(r"(\w+)\((\w+),(\w+)\)", member).groups()) for what, members in table["by_event"][name].items() for member in members.split()]
             out += ["", "        internal override bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e) => (what, e) switch", "        {",
                     *(f"            (FerroByEvent.{what}, {args} args) => {member}(({element})of, args)," for what, member, element, args in asked), "            _ => false,", "        };"]
-            out += csharp_asks(table, name)
+        out += csharp_asks(table, name)
         for event, (args, asks, *ends) in table["subscribed"].get(name, {}).items():
             if crate != "ferroui_base":
                 # The handlers of a control are in a field of its own.
