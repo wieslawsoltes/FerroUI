@@ -659,6 +659,7 @@
     ],
     "Avalonia.Controls": [
       "ferro_avalonia_input_element_next_element",
+      "ferro_avalonia_embeddable_control_root_dispose",
       "ferro_avalonia_popup_flyout_base_create_presenter",
       "ferro_avalonia_screen_helper_screen_from_rect",
       "ferro_avalonia_screens_of_visual",

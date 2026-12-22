@@ -8,6 +8,7 @@ use crate::managed_media::{guarded, slice};
 use crate::managed_object::{Form, ManagedObject};
 use crate::members_bitmaps::bitmap_of;
 use crate::slots::Counterpart;
+use crate::store::FERRO_AVALONIA_THROWN;
 use ferroui_base::animation::{IPageTransition, Transitions};
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::BindingPriority;
@@ -17,6 +18,7 @@ use ferroui_base::media::{
     text_trimming_named, BoxShadows, Color, FontFamily, FontFeature, FontFeatureCollection, FontVariationSettings, GlyphRun, IBrush, ITransform,
     MediaCollection, Points, TextTrimming,
 };
+use ferroui_base::refusal;
 use ferroui_base::utilities::{CultureInfo, SpanStringTokenizer};
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, Point, Ref, StyledValue};
 use ferroui_capi::{
@@ -163,6 +165,7 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
             _ => {}
         }
         let Some(handle) = known_handle(object) else { return };
+        let before = refusal::count();
         let answer = match own.kind {
             1 | 6 => ferro_avalonia_set_number(handle, id, number),
             2 => match ferro_avalonia_set_handle(handle, id, own.value) {
@@ -179,7 +182,7 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
             _ => ferro_clear(handle, id),
         };
         // A property that takes no value of the kind is none that .NET gives one.
-        if answer == FERRO_PANIC || answer == crate::store::FERRO_AVALONIA_THROWN {
+        if matches!(answer, FERRO_PANIC | FERRO_AVALONIA_THROWN) || answer != FERRO_OK && refusal::count() != before {
             refused = answer;
         }
     });
