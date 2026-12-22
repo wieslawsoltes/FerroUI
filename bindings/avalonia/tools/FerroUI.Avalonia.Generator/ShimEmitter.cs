@@ -596,7 +596,7 @@ internal sealed partial class ShimEmitter
         // What an interface has an answer for of its own, FerroUI answers for the object of a class that says nothing of it.
         if (_table.Views.ContainsKey(t.FullName ?? ""))
             foreach (var p in t.GetInterfaces().SelectMany(static of => of.GetProperties(BindingFlags.Public | BindingFlags.Instance)).Where(p => p is { GetMethod.IsAbstract: false, SetMethod: null } && !emittedPropNames.Contains(p.Name)))
-                if (Binder!.Getter(t, p) is { } answers && answers.Contains("FerroAbi.", StringComparison.Ordinal)) sb.AppendLine($"{mIndent}{FormatType(p.PropertyType)} {FormatType(p.DeclaringType!)}.{Esc(p.Name)} {{ get {answers} }}");
+                if (Binder!.Getter(t, p) is { } viewed && viewed.Contains("FerroAbi.", StringComparison.Ordinal)) sb.AppendLine($"{mIndent}{FormatType(p.PropertyType)} {FormatType(p.DeclaringType!)}.{Esc(p.Name)} {{ get {viewed} }}");
 
         // 5. Events
         foreach (var e in t.GetEvents(declaredFlags).OrderBy(e => e.Name, StringComparer.Ordinal))
@@ -1301,6 +1301,12 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        if (!isIndexer && !avaloniaPropFields.ContainsKey(p.Name) && NowNamed(owner, p) is { } now)
+        {
+            sb.AppendLine($"{indent}{header} {{ {(gVis ? $"{AccessorPrefix(getter!, propVis)}get => {now}; " : "")}{(sVis ? $"{AccessorPrefix(setter!, propVis)}set => {now} = value; " : "")}}}");
+            return;
+        }
+
         if (TableGetter(owner, p) is { } inTable)
         {
             sb.AppendLine($"{indent}{header} {inTable}");
@@ -1506,6 +1512,13 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        // The routed event of another class.
+        if (Binder?.Net(owner, adder, e.Name) is { } accessors)
+        {
+            sb.AppendLine($"{indent}{string.Join(" ", mods)} event {eType} {Esc(e.Name)} {accessors}");
+            return;
+        }
+
         if (!adder.IsStatic && Said(owner, e, eType, string.Join(" ", mods), indent) is { } said)
         {
             sb.Append(said);
@@ -1575,7 +1588,7 @@ internal sealed partial class ShimEmitter
                     var baseSlot = FindVirtualBaseSlot(owner, m);
                     if (baseSlot != null)
                     {
-                        mods[0] = GetMethodVisibility(baseSlot);
+                        mods[0] = baseSlot.IsFamilyOrAssembly && !baseSlot.Module.Assembly.GetName().Name!.StartsWith("Avalonia", StringComparison.Ordinal) ? "protected" : GetMethodVisibility(baseSlot);
                     }
                 }
             }
@@ -2330,6 +2343,7 @@ internal sealed partial class ShimEmitter
     private static string GetMethodVisibility(MethodBase m)
     {
         if (m.IsPublic) return "public";
+        // What overrides a member of another assembly that does not know this one as a friend says "protected" alone, though its metadata says both.
         if (m.IsFamilyOrAssembly) return "protected internal";
         if (m.IsFamily) return "protected";
         return m.IsFamilyAndAssembly ? "private protected" : m.IsPrivate ? "private" : "internal";

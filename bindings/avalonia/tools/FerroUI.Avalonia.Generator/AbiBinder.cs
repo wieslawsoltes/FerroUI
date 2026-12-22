@@ -738,12 +738,12 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         // A method that gives an object of its class where FerroUI gives nothing gives its own.
         else if (c.Count == 0 && returns == owner && form == Form.Owned && item.Receiver != null && instance == null) last = "return this;";
         else if (IsOwn(item) && c.Count == 1 && c.Peek() is { Name: "pairs", Type: "FerroSlice*" } && Paired(w, returns) is { } pairs) { c.Dequeue(); last = pairs; }
-        else if (IsOwn(item) && c.Count == 1 && c.Peek() is { Name: "items", Type: "FerroSlice*" } && returns.GetProperty("Current")?.PropertyType is { IsValueType: true } one)
+        else if (IsOwn(item) && c.Count == 1 && c.Peek() is { Name: "items", Type: "FerroSlice*" } && returns.GetProperty("Current")?.PropertyType is { IsValueType: true } current)
         {
             c.Dequeue();
             w.Before.Add("global::FerroUI.Avalonia.Interop.FerroSlice __items;");
             w.Arguments.Add("&__items");
-            last = $"return new(__items.Take<{format(one)}>());";
+            last = $"return new(__items.Take<{format(current)}>());";
         }
         else if (IsOwn(item) && Together(w, c, returns) is { } together) last = $"return {together};";
         else
