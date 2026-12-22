@@ -66,7 +66,7 @@ impl Painted {
 
 #[test]
 fn a_brush_is_told_where_somebody_begins_or_ends_to_listen_to_it() {
-    use crate::media::{Colors, IBrush, ImmutableSolidColorBrush, SolidColorBrush};
+    use crate::media::{immutable::ImmutableSolidColorBrush, Colors, IBrush, SolidColorBrush};
     Visual::affects_render::<Painted>(&[Painted::paint_property().as_property()]);
     let questions = count_questions();
     let painted = instantiate(Painted { base: Visual::construct() });
