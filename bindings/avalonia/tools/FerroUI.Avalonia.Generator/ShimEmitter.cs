@@ -313,6 +313,7 @@ internal sealed partial class ShimEmitter
             {
                 string? writes = p.SetMethod is { IsAbstract: true, IsPublic: true } ? Bound(of => Binder.Setter(of, p)) : "";
                 if (writes is null) Binder.Unbound.Add($"{t.FullName}.{p.Name}: {Binder.Why}");
+                if (string.IsNullOrEmpty(writes)) (reads, _) = ElementBinder.Kept(t, p, reads, "", _table);
                 sb.AppendLine($"{inner}{(p.GetMethod!.IsPublic ? overrides : "internal override")} {FormatType(p.PropertyType)} {Esc(p.Name)} {{ get {reads}{(string.IsNullOrEmpty(writes) ? "" : " set " + writes)} }}");
             }
             else Binder.Unbound.Add($"{t.FullName}.{p.Name}: {Binder.Why}");
