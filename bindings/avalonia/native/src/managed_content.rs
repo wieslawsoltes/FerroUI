@@ -641,7 +641,7 @@ pub(crate) fn write_of(property: &'static FerroProperty, value: BoxedValue, form
     }
     if let Some((class, handle)) = crate::values::owned_value((*value).as_any()) {
         (form.what, form.kind, form.value) = (12, class, handle);
-        return Some(true);
+        return Some((true, None));
     }
     let value = ValueTypes::normalize(value);
     write(&value, form).then_some((true, value))
