@@ -734,6 +734,27 @@ internal static partial class Program
         ui.RunJobs();
         Assert(ran[^1] == "loop over", "A loop inside a job ends");
 
+        // A timer ticks until it is stopped: a handler gives it another interval, and another thread starts it again.
+        int ticks = 0;
+        ui.Post(() =>
+        {
+            var frame = new DispatcherFrame();
+            var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(1), DispatcherPriority.Normal, (sender, _) =>
+            {
+                var ticking = (DispatcherTimer)sender!;
+                if (++ticks == 3) ticking.Interval = TimeSpan.Zero;
+                if (ticks == 6) { ticking.Stop(); Task.Run(ticking.Start); }
+                if (ticks != 9) return;
+                ticking.IsEnabled = false;
+                frame.Continue = false;
+            });
+            ui.PushFrame(frame);
+            Assert(!timer.IsEnabled && timer.Interval == TimeSpan.Zero, "The timer has what its handler gave it");
+        });
+        ui.RunJobs();
+        ui.RunJobs();
+        Assert(ticks == 9, $"A timer that was stopped ticks no more, got {ticks} ticks");
+
         foreach (var mode in new[] { ShutdownMode.OnLastWindowClose, ShutdownMode.OnMainWindowClose, ShutdownMode.OnExplicitShutdown })
         {
             // What still waits when the application ends belongs to this round.
@@ -1153,6 +1174,7 @@ internal static partial class Program
         protected override bool BypassFlowDirectionPolicies => Says ?? base.BypassFlowDirectionPolicies;
         internal void Ask() => UpdateIsEffectivelyEnabled();
         internal new void InvalidateMirrorTransform() => base.InvalidateMirrorTransform();
+        internal void Mirror(bool value) => HasMirrorTransform = value;
     }
 
     /// <summary>FerroUI asks an override that answers, and a move has all its points.</summary>
@@ -1180,6 +1202,14 @@ internal static partial class Program
         Assert(asked.IsEffectivelyEnabled, "The command can run now");
         asked.InvalidateMirrorTransform();
         Assert(asked.HasMirrorTransform == outer.HasMirrorTransform, "The override asks its class again");
+        asked.Mirror(!outer.HasMirrorTransform);
+        Assert(asked.HasMirrorTransform != outer.HasMirrorTransform, "A class says itself whether it is mirrored");
+        Assert(Visual.BoundsProperty.IsReadOnly && Visual.HasMirrorTransformProperty.IsReadOnly && TopLevel.ClientSizeProperty.IsReadOnly && WindowBase.OwnerProperty.IsReadOnly
+            && Refuses<ArgumentException>(() => asked.SetValue(Visual.BoundsProperty, new Rect(1, 2, 3, 4))), "What only a class can set is no value of a binding or a style");
+        var scrolls = new ScrollGestureRecognizer();
+        scrolls.SetValue(ScrollGestureRecognizer.OffsetProperty, new Vector(1, 2));
+        scrolls.SetValue(ScrollGestureRecognizer.ExtentProperty, new Size(3, 4));
+        Assert(scrolls is { Offset: { X: 1, Y: 2 }, Extent: { Width: 3, Height: 4 }, Viewport: null }, "The template of a scroll viewer sets what the class of its recognizer only shows");
 
         PointerEventArgs? last = null;
         (Point Place, PointerPoint Current, IReadOnlyList<PointerPoint> All) moved = default;
@@ -1271,7 +1301,7 @@ internal static partial class Program
 
     private static void TestPointersAndFocus()
     {
-        var target = new Button { Width = 40, Height = 20 };
+        var target = new Button { Width = 40, Height = 20, HorizontalAlignment = HorizontalAlignment.Center };
         var window = new Window { Width = 100, Height = 100, Content = target };
         window.Show();
         var told = new List<IPointer>();

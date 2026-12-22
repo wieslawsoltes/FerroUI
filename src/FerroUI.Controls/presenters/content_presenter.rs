@@ -774,6 +774,8 @@ impl ContentPresenter {
             None => self.set_child(None),
             Some(new_child) => {
                 if Some(&new_child) != old_child.as_ref() {
+                    #[cfg(feature = "language-binding")]
+                    Self::take_from_former_presenter(&new_child);
                     new_child.set_inheritance_parent(self.to_ref().upcast::<FerroObject>());
                     self.set_child(Some(new_child.clone()));
 
@@ -794,6 +796,35 @@ impl ContentPresenter {
             crate::language_binding::content::child(self, made);
         }
         self.created_child.set(true);
+    }
+
+    /// Takes the child from a presenter in no tree. Its template is gone, but what a template of another
+    /// language bound to the control itself, and not to the templated parent, still gives it the content.
+    // Deviation (DEVIATIONS.md, FerroUI.Avalonia): upstream refuses the child.
+    #[cfg(feature = "language-binding")]
+    fn take_from_former_presenter(child: &Ref<Control>) {
+        let Some(former) = child.visual_parent().and_then(|parent| parent.cast::<ContentPresenter>()) else {
+            return;
+        };
+        if former.is_attached_to_visual_tree() || former.is_attached_to_logical_tree() {
+            return;
+        }
+        former.release_child();
+        former.created_child.set(false);
+        former.recycling_data_template.set(None);
+        crate::language_binding::content::child(&former, None);
+    }
+
+    /// Removes the child, which is returned.
+    fn release_child(&self) -> Option<Ref<Control>> {
+        let child = self.child()?;
+        self.visual_children().remove(&child.clone().upcast());
+        self.with_effective_logical_children(|logical_children| {
+            logical_children.remove(&child.clone().upcast());
+        });
+        child.set_inheritance_parent(child.parent().map(Ref::upcast::<FerroObject>));
+        self.set_child(None);
+        Some(child)
     }
 
     /// Whether the child of before waits for the next content.
@@ -1046,13 +1077,7 @@ impl ContentPresenter {
             } else {
                 self.update_child();
             }
-        } else if let Some(child) = self.child() {
-            self.visual_children().remove(&child.clone().upcast());
-            self.with_effective_logical_children(|logical_children| {
-                logical_children.remove(&child.clone().upcast());
-            });
-            child.set_inheritance_parent(child.parent().map(Ref::upcast::<FerroObject>));
-            self.set_child(None);
+        } else if let Some(child) = self.release_child() {
             if self.content().is_none() {
                 self.stash_recycled_child(Some(child));
             } else {

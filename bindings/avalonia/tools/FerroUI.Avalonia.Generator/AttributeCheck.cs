@@ -9,22 +9,19 @@ namespace FerroUI.Avalonia.Generator;
 /// </summary>
 internal static class AttributeCheck
 {
-    /// <summary>Whether markup or a compiler reads the attribute.</summary>
-    internal static bool IsCarried(string name) => IsChecked(name) && !IsIgnored(name);
-
-    /// <summary>What is written beside that: what the compiler, an editor or the analyzers of an application read.</summary>
+    /// <summary>What is written of a member: what markup, a compiler, an editor or the analyzers of an application read.</summary>
     internal static bool IsWritten(string name)
-        => IsCarried(name) || IsIgnored(name) || name.StartsWith("System.Diagnostics.CodeAnalysis.", StringComparison.Ordinal) && !name.EndsWith("SuppressMessageAttribute", StringComparison.Ordinal)
-            || name is "System.ObsoleteAttribute" or "System.ThreadStaticAttribute" or "System.Diagnostics.DebuggerDisplayAttribute" || name.StartsWith("System.ComponentModel.", StringComparison.Ordinal) && name.EndsWith("BrowsableAttribute", StringComparison.Ordinal)
-            || name.StartsWith("System.Runtime.CompilerServices.", StringComparison.Ordinal) && (name.Contains(".Caller") || name.Contains(".InterpolatedStringHandler")
-                || name is "System.Runtime.CompilerServices.InlineArrayAttribute" or "System.Runtime.CompilerServices.CollectionBuilderAttribute" or "System.Runtime.CompilerServices.OverloadResolutionPriorityAttribute");
-
-    private static bool IsChecked(string name)
         => name.StartsWith("Avalonia.Metadata.", StringComparison.Ordinal) || name.StartsWith("Avalonia.Controls.Metadata.", StringComparison.Ordinal)
-            || name is "System.ComponentModel.TypeConverterAttribute" or "Avalonia.Data.AssignBindingAttribute" or "Avalonia.Controls.ResolveByNameAttribute"
-                or "System.Reflection.DefaultMemberAttribute" or "System.Diagnostics.CodeAnalysis.ExperimentalAttribute";
+            || name.StartsWith("System.Diagnostics.CodeAnalysis.", StringComparison.Ordinal) && !name.EndsWith("SuppressMessageAttribute", StringComparison.Ordinal)
+            || name.StartsWith("System.ComponentModel.", StringComparison.Ordinal) && name.EndsWith("BrowsableAttribute", StringComparison.Ordinal)
+            || name.StartsWith("System.Runtime.CompilerServices.", StringComparison.Ordinal) && (name.Contains(".Caller") || name.Contains(".InterpolatedStringHandler"))
+            || name is "System.ComponentModel.TypeConverterAttribute" or "Avalonia.Data.AssignBindingAttribute" or "Avalonia.Controls.ResolveByNameAttribute" or "Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute"
+                or "System.Reflection.DefaultMemberAttribute" or "System.ObsoleteAttribute" or "System.ThreadStaticAttribute" or "System.Diagnostics.DebuggerDisplayAttribute"
+                or "System.Runtime.Versioning.SupportedOSPlatformAttribute" or "System.Runtime.Versioning.UnsupportedOSPlatformAttribute" or "System.Runtime.CompilerServices.InlineArrayAttribute"
+                or "System.Runtime.CompilerServices.CollectionBuilderAttribute" or "System.Runtime.CompilerServices.OverloadResolutionPriorityAttribute";
 
-    private static bool IsIgnored(string name) => name is "Avalonia.Metadata.PrivateApiAttribute" or "Avalonia.Metadata.UnstableAttribute" or "Avalonia.Metadata.NotClientImplementableAttribute";
+    /// <summary>What is compared: not what names a field or a member the original has inside.</summary>
+    private static bool IsChecked(string name) => IsWritten(name) && !name.Contains(".MemberNotNull", StringComparison.Ordinal) && !name.EndsWith("DebuggerDisplayAttribute", StringComparison.Ordinal);
 
     public static int Run(Assembly official, Assembly ours)
     {
@@ -73,7 +70,7 @@ internal static class AttributeCheck
     }
 
     private static IEnumerable<string> Texts(IEnumerable<CustomAttributeData> attributes)
-        => attributes.Where(a => IsChecked(a.AttributeType.FullName!) && !IsIgnored(a.AttributeType.FullName!))
+        => attributes.Where(a => IsChecked(a.AttributeType.FullName!))
             .Select(a => $"{a.AttributeType.FullName}({string.Join(", ", a.ConstructorArguments.Select(Text).Concat(a.NamedArguments.Select(n => $"{n.MemberName} = {Text(n.TypedValue)}")))})");
 
     private static string Text(CustomAttributeTypedArgument argument) => argument.Value switch

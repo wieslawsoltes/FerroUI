@@ -146,13 +146,25 @@ impl IExternalObjectsRenderInterfaceContextFeature for GlSkiaExternalObjectsFeat
             ));
         }
         let Some(feature) = &self.feature else {
-            panic!("Importing this platform handle is not supported");
+            ferroui_base::refuse!(
+                NotSupported,
+                return ferroui_base::platform::refused_image(),
+                "Importing this platform handle is not supported"
+            )
         };
         let current = self.gl_context.ensure_current();
         let frame = handle.as_any().downcast_ref::<LeasedPlatformHandle>().map(|h| h.frame().clone());
         let image = feature.import_image(handle, properties);
         current.dispose();
-        let image = image.unwrap_or_else(|error| panic!("{}", error.message()));
+        let image = match image {
+            Ok(image) => image,
+            Err(error) => ferroui_base::refuse!(
+                State,
+                return ferroui_base::platform::refused_image(),
+                "{}",
+                error.message()
+            ),
+        };
         Rc::new(GlSkiaImportedImage::new(
             self.gr_context.clone(),
             self.gl_context.clone(),
@@ -169,7 +181,13 @@ impl IExternalObjectsRenderInterfaceContextFeature for GlSkiaExternalObjectsFeat
         &self,
         image: Arc<dyn ICompositionImportableSharedGpuContextImage>,
     ) -> Rc<dyn IPlatformRenderInterfaceImportedImage> {
-        let img = shared_texture(&image);
+        let Some(img) = shared_texture(&image) else {
+            ferroui_base::refuse!(
+                Argument,
+                return ferroui_base::platform::refused_image(),
+                "The image is not a shared texture of the Skia backend."
+            )
+        };
         // Deviation (DEVIATIONS.md, Skia backend): the context of the
         // texture belongs to the thread that made the texture. That thread
         // asks the context, as upstream; another one compares what the GPU
@@ -180,7 +198,11 @@ impl IExternalObjectsRenderInterfaceContextFeature for GlSkiaExternalObjectsFeat
             Arc::ptr_eq(img.share_group(), &self.share_group)
         };
         if !is_shared {
-            panic!("Contexts do not belong to the same share group");
+            ferroui_base::refuse!(
+                State,
+                return ferroui_base::platform::refused_image(),
+                "Contexts do not belong to the same share group"
+            );
         }
 
         Rc::new(GlSkiaImportedImage::new(
@@ -200,12 +222,24 @@ impl IExternalObjectsRenderInterfaceContextFeature for GlSkiaExternalObjectsFeat
         handle: Rc<dyn IPlatformHandle>,
     ) -> Rc<dyn IPlatformRenderInterfaceImportedSemaphore> {
         let Some(feature) = &self.feature else {
-            panic!("Importing this platform handle is not supported");
+            ferroui_base::refuse!(
+                NotSupported,
+                return ferroui_base::platform::refused_semaphore(),
+                "Importing this platform handle is not supported"
+            )
         };
         let current = self.gl_context.ensure_current();
         let semaphore = feature.import_semaphore(handle);
         current.dispose();
-        let semaphore = semaphore.unwrap_or_else(|error| panic!("{}", error.message()));
+        let semaphore = match semaphore {
+            Ok(semaphore) => semaphore,
+            Err(error) => ferroui_base::refuse!(
+                State,
+                return ferroui_base::platform::refused_semaphore(),
+                "{}",
+                error.message()
+            ),
+        };
         Rc::new(GlSkiaImportedSemaphore::new(semaphore))
     }
 
@@ -254,24 +288,19 @@ impl GlSkiaExternalObjectsFeature {
 }
 
 /// The shared texture behind an image of a context of the share group (the
-/// cast of the original).
+/// cast of the original), none where another backend made the image.
 fn shared_texture(
     image: &Arc<dyn ICompositionImportableSharedGpuContextImage>,
-) -> &GlSkiaSharedTextureForComposition {
-    image
-        .as_any()
-        .downcast_ref::<GlSkiaSharedTextureForComposition>()
-        .unwrap_or_else(|| panic!("The image is not a shared texture of the Skia backend."))
+) -> Option<&GlSkiaSharedTextureForComposition> {
+    image.as_any().downcast_ref::<GlSkiaSharedTextureForComposition>()
 }
 
-/// The imported semaphore behind the contract (the cast of the original).
+/// The imported semaphore behind the contract (the cast of the original),
+/// none where another backend imported it.
 fn imported_semaphore(
     semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
-) -> &GlSkiaImportedSemaphore {
-    semaphore
-        .as_any()
-        .downcast_ref::<GlSkiaImportedSemaphore>()
-        .unwrap_or_else(|| panic!("The semaphore was not imported by the OpenGL Skia GPU."))
+) -> Option<&GlSkiaImportedSemaphore> {
+    semaphore.as_any().downcast_ref::<GlSkiaImportedSemaphore>()
 }
 
 /// Runs its function when it goes out of scope, also while a panic unwinds:
@@ -366,17 +395,13 @@ impl GlSkiaImportedImage {
         }
     }
 
-    /// The external image, for the snapshots that synchronize with it.
-    ///
-    /// # Panics
-    /// Panics when the image is a shared texture.
-    fn external_image(&self) -> &Rc<dyn IGlExternalImageTexture> {
+    /// The external image, for the snapshots that synchronize with it: none
+    /// for a shared texture, and for an immutable frame, which is presented
+    /// by its lease.
+    fn external_image(&self) -> Option<&Rc<dyn IGlExternalImageTexture>> {
         match &self.source {
-            ImportedImageSource::External(image) => image,
-            ImportedImageSource::Shared(_) => panic!("Only supported with an external image"),
-            ImportedImageSource::Frame { .. } | ImportedImageSource::ExternalFrame(..) | ImportedImageSource::Transferred(_) => {
-                panic!("An immutable frame requires lease-backed presentation")
-            }
+            ImportedImageSource::External(image) => Some(image),
+            _ => None,
         }
     }
 
@@ -471,7 +496,13 @@ impl GlSkiaImportedImage {
                     )
                 }
                 ImportedImageSource::Shared(image) => {
-                    let texture = shared_texture(image);
+                    let Some(texture) = shared_texture(image) else {
+                        ferroui_base::refuse!(
+                            State,
+                            return ferroui_base::platform::refused_bitmap(),
+                            "The image is not a shared texture of the Skia backend."
+                        )
+                    };
                     let size = texture.size();
                     (
                         size.width,
@@ -483,7 +514,11 @@ impl GlSkiaImportedImage {
                     )
                 }
                 ImportedImageSource::Frame { .. } | ImportedImageSource::ExternalFrame(..) | ImportedImageSource::Transferred(_) => {
-                    panic!("An immutable frame cannot use a snapshot importer")
+                    ferroui_base::refuse!(
+                        NotSupported,
+                        return ferroui_base::platform::refused_bitmap(),
+                        "An immutable frame cannot use a snapshot importer"
+                    )
                 }
             };
         self.snapshot_texture(width, height, internal_format, texture_id, top_left, texture_type)
@@ -514,7 +549,11 @@ impl GlSkiaImportedImage {
 
         let Some(snapshot_image) = snapshot_image else {
             context.gl_interface().delete_texture(snapshot_texture_id);
-            panic!("Unable to consume provided texture");
+            ferroui_base::refuse!(
+                State,
+                return ferroui_base::platform::refused_bitmap(),
+                "Unable to consume provided texture"
+            )
         };
 
         // The bitmap is shared between threads by its contract, and the
@@ -616,7 +655,9 @@ impl IPlatformRenderInterfaceImportedObject for GlSkiaImportedImage {
         match &self.source {
             ImportedImageSource::External(image) | ImportedImageSource::ExternalFrame(image, _) => image.dispose(),
             ImportedImageSource::Shared(image) => {
-                shared_texture(image).dispose_with(&*self.gl_context)
+                if let Some(texture) = shared_texture(image) {
+                    texture.dispose_with(&*self.gl_context);
+                }
             }
             ImportedImageSource::Frame { .. } => {} // The frame lease owns storage.
             ImportedImageSource::Transferred(_) => {} // The bitmap is a copy; the upload's texture is gone.
@@ -797,7 +838,13 @@ impl IPlatformRenderInterfaceImportedImage for GlSkiaImportedImage {
         acquire_index: u32,
         release_index: u32,
     ) -> Arc<SharedBitmapImpl> {
-        let image = self.external_image();
+        let Some(image) = self.external_image() else {
+            ferroui_base::refuse!(
+                NotSupported,
+                return ferroui_base::platform::refused_bitmap(),
+                "Only supported with an external image"
+            )
+        };
 
         let current = self.gl_context.ensure_current();
         image.acquire_keyed_mutex(acquire_index);
@@ -818,10 +865,22 @@ impl IPlatformRenderInterfaceImportedImage for GlSkiaImportedImage {
         wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
     ) -> Arc<SharedBitmapImpl> {
-        let image = self.external_image();
+        let Some(image) = self.external_image() else {
+            ferroui_base::refuse!(
+                NotSupported,
+                return ferroui_base::platform::refused_bitmap(),
+                "Only supported with an external image"
+            )
+        };
 
-        let wait = imported_semaphore(wait_for_semaphore);
-        let signal = imported_semaphore(signal_semaphore);
+        let (Some(wait), Some(signal)) = (imported_semaphore(wait_for_semaphore), imported_semaphore(signal_semaphore))
+        else {
+            ferroui_base::refuse!(
+                Argument,
+                return ferroui_base::platform::refused_bitmap(),
+                "The semaphore was not imported by the OpenGL Skia GPU."
+            )
+        };
         let current = self.gl_context.ensure_current();
         wait.semaphore().wait_semaphore(&**image);
         let snapshot = {
@@ -843,10 +902,22 @@ impl IPlatformRenderInterfaceImportedImage for GlSkiaImportedImage {
         signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         signal_value: u64,
     ) -> Arc<SharedBitmapImpl> {
-        let image = self.external_image();
+        let Some(image) = self.external_image() else {
+            ferroui_base::refuse!(
+                NotSupported,
+                return ferroui_base::platform::refused_bitmap(),
+                "Only supported with an external image"
+            )
+        };
 
-        let wait = imported_semaphore(wait_for_semaphore);
-        let signal = imported_semaphore(signal_semaphore);
+        let (Some(wait), Some(signal)) = (imported_semaphore(wait_for_semaphore), imported_semaphore(signal_semaphore))
+        else {
+            ferroui_base::refuse!(
+                Argument,
+                return ferroui_base::platform::refused_bitmap(),
+                "The semaphore was not imported by the OpenGL Skia GPU."
+            )
+        };
         let current = self.gl_context.ensure_current();
         wait.semaphore()
             .wait_timeline_semaphore(&**image, wait_for_value);

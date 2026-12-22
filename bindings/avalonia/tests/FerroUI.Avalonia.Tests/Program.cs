@@ -132,17 +132,30 @@ internal static partial class Program
         Run("91. Members That Take Texts, Elements and Changes", TestMembersWithElements);
         Run("92. Sources of Commands Ask Them Again", TestCommandSources);
         Run("93. Dates of Calendars and Their Pickers", TestDatesOfCalendars);
+        Run("94. A Function of the Application Places a Popup", TestPlacementByApplication);
         Run("95. Cursors by Their Names, Numbers and Pictures", TestCursors);
         Run("96. Values Whose Object Is FerroUI's", TestValuesFerroOwns);
         Run("97. What Classes Say as Long as Nothing Is Set, and Classes That Are Bound", TestAnswersOfClasses);
         Run("98. A Cache of Shaped Runs, and Glyphs That Are Released", TestCacheOfRuns);
         Run("99. What Gives an Element Its Values", TestFramesOfValues);
-        Run("100. The Outline of a Glyph Is a Geometry", TestOutlines);
-        Run("101. The Typefaces of the Platform", TestPlatformTypefaces);
-        Run("102. Access Keys Come to an Override", TestAccessKeys);
-        Run("103. Documents Without a Compiled Form", TestDocuments);
-        Run("104. A Class Measures and Places Itself", TestLayoutCores);
-        Run("105. A Class Steers the Focus", TestTabStops);
+        Run("100. Members That Did Nothing Before", TestMembersThatAnswer);
+        Run("101. The Outline of a Glyph Is a Geometry", TestOutlines);
+        Run("102. The Typefaces of the Platform", TestPlatformTypefaces);
+        Run("103. Access Keys Come to an Override", TestAccessKeys);
+        Run("104. Documents Without a Compiled Form", TestDocuments);
+        Run("105. A Class Measures and Places Itself", TestLayoutCores);
+        Run("106. A Class Steers the Focus", TestTabStops);
+        Run("107. Visuals of the Composition Are FerroUI's", TestVisualsOfComposition);
+        Run("108. Lists and Animations of the Composition", TestListsOfComposition);
+        Run("109. A Paragraph of a Class, and a Line It Spreads", TestParagraphsOfClasses);
+        Run("110. Collections of Fonts of an Application", TestCollectionsOfClasses);
+        Run("111. A Class Makes and Draws the Layout of Its Text", TestLayoutsOfTexts);
+        Run("112. Handlers and Gradients of the Composition", TestHandlersOfComposition);
+        Run("113. Key Gestures and Settings of an Application", TestSettingsOfAnApplication);
+        Run("114. The Platform of an Application Is Told and Asked", TestPlatformOfAnApplication);
+        Run("115. FerroUI Shows and Hides What an Application Has a Class For", TestShownByFerro);
+        Run("116. Handlers of the Input of Menus", TestHandlersOfMenus);
+        Run("117. What a Property Refuses, and What It Does with a Value", TestValuesOfProperties);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -356,9 +369,19 @@ internal static partial class Program
         var btn = new Button { Content = "Dispatch Me" };
         int clicks = 0;
         btn.Click += (_, _) => clicks++;
-        // Raise Click natively from Rust -> crosses [UnmanagedCallersOnly] FerroDispatcher -> C# Click handler
+        // Raise Click natively from Rust -> crosses [UnmanagedCallersOnly] -> C# Click handler
         FerroNative.Check(FerroNative.Api->Raise(btn.FerroHandle, FerroIds.Events.Click));
         Assert(clicks == 1, $"Expected 1 click from native dispatch, got {clicks}");
+        // The same event by its number, until the subscription ends.
+        ulong sender = 0;
+        var subscription = FerroDispatcher.Subscribe(btn.FerroHandle, FerroIds.Events.Click, (from, _) => sender = from);
+        FerroNative.Check(FerroNative.Api->Raise(btn.FerroHandle, FerroIds.Events.Click));
+        Assert(sender != 0 && clicks == 2, $"The event by its number has a sender, got {sender} and {clicks} clicks");
+        sender = 0;
+        subscription.Dispose();
+        subscription.Dispose();
+        FerroNative.Check(FerroNative.Api->Raise(btn.FerroHandle, FerroIds.Events.Click));
+        Assert(sender == 0 && clicks == 3, "A subscription that ended hears nothing");
     }
 
     private static void TestPrimitivesAndBrushes()
@@ -379,6 +402,10 @@ internal static partial class Program
 
     private static void TestPropertySystem()
     {
+        // What a class registers is the object it has, with what that takes over from the property it is made of.
+        Assert(ReferenceEquals(AvaloniaPropertyRegistry.Instance.FindRegistered(typeof(TreeView), "SelectedItem"), TreeView.SelectedItemProperty), "The registry has the property of the class");
+        Assert(TreeView.SelectedItemProperty.GetMetadata(typeof(TreeView)).DefaultBindingMode == BindingMode.TwoWay, "A property of another class keeps its binding mode");
+
         var tb = new TextBlock();
         using var styleLease = tb.SetValue(TextBlock.TextProperty, "FromStyle", BindingPriority.Style);
         Assert(tb.Text == "FromStyle", "Style priority value");
@@ -604,9 +631,14 @@ internal static partial class Program
             .With(new SkiaOptions { UseStencilBuffers = false })
             .With(new global::Avalonia.Vulkan.VulkanOptions { VulkanInstanceCreationOptions = { ApplicationName = "Test", EnabledLayers = { "one", "two" } } })
             .With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.Wgl], WinUICompositionBackdropCornerRadius = 8 })
+            .With(new X11PlatformOptions { GlxRendererBlacklist = { "one" }, EnableIme = null, EnableSessionManagement = false })
+            .With(new MacOSPlatformOptions { ShowInDock = false })
+            .With(new AvaloniaNativePlatformOptions { RenderingMode = [AvaloniaNativeRenderingMode.Metal] })
             .SetupWithoutStarting();
 
         Assert(builder.Instance is TestApp, "AppBuilder created Application instance");
+        var (x11, dock) = (new X11PlatformOptions(), new MacOSPlatformOptions().ShowInDock);
+        Assert(dock && x11 is { EnableIme: true, UseDBusMenu: true, GlProfiles.Count: 6, WmClass: "FerroUI.Avalonia.Tests" }, $"Options begin with the values of the original, got {dock}, {x11.EnableIme}, {x11.WmClass}");
         Assert(FerroBackendAppBuilderExtensions.ActiveWindowing == FerroWindowingBackend.Headless, "Active windowing backend");
         Assert(FerroBackendAppBuilderExtensions.ActiveRenderer == FerroRenderingBackend.VelloCpu, "Active rendering backend");
 
@@ -712,6 +744,8 @@ internal static partial class Program
         Assert(ReferenceEquals(sp.Children[0], b3), "Panel.Children.Insert order");
         sp.Children.Clear();
         Assert(detached == 1, $"Panel.Children.Clear must detach removed child, got {detached}");
+
+        Assert(RoutedEventRegistry.Instance.GetRegistered<Control>().Contains(Control.LoadedEvent), "The registry has the event of the class");
 
         // FerroUI loads the elements from its queue: the member of a class first, then who listens to the element.
         var log = new List<string>();
@@ -1242,7 +1276,11 @@ internal static partial class Program
         var n1 = new TreeViewItem { Header = "Root" };
         tv.Items.Add(n1);
         tv.SelectedItem = n1;
+        Assert(ReferenceEquals(tv.SelectedItem, n1) && !n1.IsSelected, "TreeView SelectedItem marks no row before there is one");
+        var treeWindow = new Window { Width = 200, Height = 200, Content = tv };
+        treeWindow.Show();
         Assert(ReferenceEquals(tv.SelectedItem, n1) && n1.IsSelected, "TreeView SelectedItem sets TreeViewItem.IsSelected");
+        treeWindow.Close();
 
         var hostCtrl = new Border();
         hostCtrl.DataTemplates.Add(new FuncDataTemplate<int>((x, _) => new TextBlock { Text = $"#{x}" }));

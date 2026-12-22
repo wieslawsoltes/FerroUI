@@ -265,13 +265,14 @@ pub unsafe extern "C" fn ferro_avalonia_registry_find_registered(registry: i32, 
 /// owner, which .NET sees before it asks.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_registry_find_registered_direct(registry: i32, type_: isize, owner: isize, number: i32, id: i32) -> i32 {
+    let _leaf = crate::managed::leaf();
     if owner == type_ {
         return number;
     }
     let (type_, version) = (type_ as usize, VERSION.load(Ordering::Acquire));
     let known = ANSWERS.with_borrow_mut(|answers| {
         if answers.version != version {
-            answers.known.clear();
+            answers.known = HashMap::new();
             answers.version = version;
         }
         answers.known.get(&(type_, id, registry)).copied()

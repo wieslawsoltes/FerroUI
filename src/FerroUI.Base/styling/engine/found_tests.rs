@@ -2,7 +2,7 @@
 
 use super::found::ALONE;
 use crate::controls::{ResourceDictionary, ResourceKey};
-use crate::data::{BindingBase, BindingExpressionBase, ResourceFound};
+use crate::data::{BindingBase, BindingExpressionBase, BindingPriority, ReflectionBinding, ResourceFound};
 use crate::language_binding::{set_hooks, Hears, Hooks, Marks};
 use crate::layout::Layoutable;
 use crate::reactive::Subscription;
@@ -12,12 +12,16 @@ use crate::{BoxedValue, FerroObject, FerroProperty, Ref, StyledElement, Visual};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+/// What is counted where an expression is made, which only who asks for one has.
+const MADE: u32 = 1000;
+
 /// A binding to a resource, as the markup makes it.
 struct Follows(&'static str, &'static Cell<u32>);
 
 impl BindingBase for Follows {
-    fn create_instance(&self, _: &FerroObject, _: Option<&'static FerroProperty>, _: Option<&Ref<FerroObject>>) -> Rc<dyn BindingExpressionBase> {
-        unreachable!("only looked up")
+    fn create_instance(&self, target: &FerroObject, property: Option<&'static FerroProperty>, anchor: Option<&Ref<FerroObject>>) -> Rc<dyn BindingExpressionBase> {
+        self.1.set(self.1.get() + MADE);
+        ReflectionBinding::new(self.0).create_instance(target, property, anchor)
     }
 
     fn is_resource_reference(&self) -> bool {
@@ -79,6 +83,11 @@ fn elements_with_the_same_resources_have_the_same_state() {
     }
     // One look for all of them, and none for the rule that is off.
     assert_eq!(asked.replace(0), 1);
+    // The setter is what gives the value, as an expression would be, while its rule is on.
+    let giver = |property| crate::language_binding::expression_priority(&all[0], property);
+    let [width, opacity, double, _] = properties();
+    assert_eq!([width, opacity, double].map(giver), [Some(BindingPriority::Style), None, None]);
+    assert_eq!(asked.replace(0), MADE);
     let told = Rc::new(Cell::new(0));
     let hearers: Vec<Subscription> = all
         .iter()
@@ -89,6 +98,8 @@ fn elements_with_the_same_resources_have_the_same_state() {
         .collect();
     all.iter().for_each(|element| element.classes().add("hot"));
     assert_eq!((asked.replace(0), told.get()), (1, 0));
+    assert_eq!([width, opacity, double].map(giver), [Some(BindingPriority::Style), Some(BindingPriority::StyleTrigger), None]);
+    assert_eq!(asked.replace(0), 2 * MADE);
     // Another value is told once at each element, and those that have the rule have the other resource still.
     assert!(resources.remove(&"wide".into()));
     assert_eq!((told.replace(0), all[0].min_width()), (8, 0.0));

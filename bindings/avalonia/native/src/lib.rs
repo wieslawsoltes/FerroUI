@@ -81,6 +81,11 @@ mod markup_nodes;
 mod markup_types;
 pub mod members;
 pub mod members_bitmaps;
+#[cfg(all(target_arch = "wasm32", feature = "browser"))]
+pub mod members_browser;
+pub mod members_composition;
+pub mod members_handlers;
+pub mod members_interop;
 pub mod members_shaped;
 pub mod members_typefaces;
 mod managed_panels;
@@ -96,16 +101,23 @@ pub mod managed_scroll;
 pub mod members_controls;
 mod members_input;
 pub mod members_items;
+pub mod members_menus;
 #[cfg(feature = "designer-support")]
 pub mod members_designer;
 #[cfg(all(target_os = "linux", feature = "linuxfb"))]
 pub mod members_framebuffer;
+#[cfg(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust"))]
+pub mod members_harfbuzz;
 #[cfg(feature = "headless")]
 pub mod members_headless;
 pub mod members_shown;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod members_storage;
+#[cfg(all(windows, feature = "win32"))]
+pub mod members_win32;
 pub mod members_windows;
+#[cfg(all(target_os = "linux", feature = "x11"))]
+pub mod members_x11;
 mod records;
 mod net_metadata;
 mod offered;
@@ -244,6 +256,7 @@ mod tests {
         managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();
         managed_content::tests::a_child_takes_one_call();
         store::tests::an_answer_is_what_a_callback_tells();
+        store::tests::a_member_of_an_enumeration_is_its_number();
         managed_content::tests::texts_come_as_forms();
         managed_convert::tests::a_conversion_is_one_call();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
@@ -279,6 +292,9 @@ mod tests {
         managed_automation::tests::two_texts_cross_at_once();
         managed_automation::tests::a_password_box_shows_its_mask();
         managed_automation::tests::a_peer_is_of_a_control_of_its_class();
+        members_interop::tests::a_picture_crosses_with_what_it_is_like();
+        members_interop::tests::a_renderer_says_what_it_can_import();
+        members_interop::tests::a_task_ends_as_the_job_does();
         errors::tests::a_status_without_a_text_has_its_own();
         #[cfg(feature = "themes-simple")]
         backend::tests::a_theme_works_where_it_is();
@@ -363,6 +379,19 @@ mod tests {
         })
         .join()
         .unwrap();
+    }
+
+    /// The frame of a window is a bitmap .NET reads, writes and releases as every other.
+    #[cfg(all(feature = "headless", feature = "skia"))]
+    fn a_frame_is_a_bitmap_of_net() {
+        use ferroui_base::media::imaging::WriteableBitmap;
+        use ferroui_capi_base::FerroBasePixelSize;
+        let frame = members_bitmaps::issue_writeable(WriteableBitmap::new(ferroui_base::PixelSize::new(6, 3), ferroui_base::Vector::new(96.0, 96.0), None, None));
+        let mut size = FerroBasePixelSize { width: 0, height: 0 };
+        // SAFETY: the pointer lives through the call.
+        assert_eq!(unsafe { members_bitmaps::ferro_avalonia_bitmap_pixel_size(frame, &mut size) }, ferroui_capi::FERRO_OK);
+        assert_eq!((size.width, size.height), (6, 3));
+        assert_eq!(ferroui_capi_base::ferro_opaque_release(frame), ferroui_capi::FERRO_OK);
     }
 
     /// The object that shows a bitmap is the same each time, and goes with the bitmap.
@@ -505,6 +534,7 @@ mod tests {
         assert_ne!(bitmap, 0);
         bitmaps_are_encoded_and_decoded(bitmap);
         what_shows_a_bitmap_goes_with_it(bitmap);
+        a_frame_is_a_bitmap_of_net();
 
         // v4: batch_release frees multiple handles + cleans transform cache in 1 call
         let to_free = [b2, b1, panel];

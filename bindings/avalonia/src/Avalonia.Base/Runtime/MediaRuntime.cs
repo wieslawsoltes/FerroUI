@@ -20,6 +20,10 @@ namespace Avalonia.Media
             _ => 0,
         };
 
+        /// <summary>The object for a handle FerroUI gives for a property: the one .NET set, <paramref name="given"/>, for as long as it is of that handle.</summary>
+        internal static T? Taken<T>(object? given, ulong handle) where T : class
+            => handle == 0 ? null : given is T known && HandleOf(known) == handle ? known : (Rendering.Composition.CompositionObject.Of(handle) ?? FerroObjects.Take<AvaloniaObject>(handle)) as T;
+
         /// <summary>The effect a text names.</summary>
         internal static IEffect Effect(string text) => Described.Read(FerroImports.EffectParse<double>(text)) as IEffect ?? throw new ArgumentException("Unable to parse effect: " + text);
 
@@ -74,9 +78,9 @@ namespace Avalonia.Media
             => CollectionsMarshal.GetValueRefOrAddDefault(s_all.GetOrCreateValue(owner), property?.Id ?? -1, out _) ??= new(owner, property);
 
         /// <summary>Gives an object its collection, or another one; false for a value that is none.</summary>
-        internal static bool Give<T>(AvaloniaObject owner, AvaloniaProperty property, T old, T value)
+        internal static bool Give(AvaloniaObject owner, AvaloniaProperty property, object? old, object? value)
         {
-            if (typeof(T).IsValueType || typeof(T) == typeof(string) || !AreNumbers(value) && (owner is StyledElement || (value ?? old) is not INotifyCollectionChanged or IFerroOwned)) return false;
+            if (!AreNumbers(value) && (owner is StyledElement || (value ?? old) is not INotifyCollectionChanged or IFerroOwned)) return false;
             var own = Of(owner, property);
             if (old is INotifyCollectionChanged before) before.CollectionChanged -= own.OnChanged;
             if (old is GeometryCollection { Parent: { } parent } left && parent == owner) left.Parent = null;

@@ -428,7 +428,10 @@ impl FerroObjectExtensions for FerroObject {
     }
 
     fn get_base_value_untyped(&self, property: &'static FerroProperty) -> BoxedValue {
-        property.routes().route_get_base_value(self)
+        if property.is_direct() {
+            return self.get_value_untyped(property);
+        }
+        self.values().get_boxed_base_value(property).unwrap_or_else(FerroProperty::unset_value)
     }
 }
 
@@ -478,6 +481,11 @@ impl ObjectPropertyChangedObservable {
             }
         })
     }
+}
+
+/// The observable of what `read` gives for a property of an object.
+pub(crate) fn observable_of<T: PropertyValue>(target: &FerroObject, property: &'static FerroProperty, read: fn(&FerroObject) -> T) -> Rc<dyn IObservable<T>> {
+    PropertyObservable::create(target, property, read, |a, b| a == b, true)
 }
 
 /// An observable over the value of a property on an object.

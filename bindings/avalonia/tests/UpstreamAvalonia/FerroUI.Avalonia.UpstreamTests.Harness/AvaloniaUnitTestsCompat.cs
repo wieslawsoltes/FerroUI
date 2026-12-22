@@ -69,6 +69,10 @@ namespace Avalonia.UnitTests
 
         public virtual void Dispose()
         {
+            // A window a test leaves open keeps the application of that test in the original. FerroUI has one for all tests, so the window would get
+            // the styles and the template of each test after it: it goes with its test.
+            if (FerroNative.IsAvailable && FerroNative.IsUiThread)
+                foreach (var window in Window.s_open.ToArray()) window.CloseCore(WindowCloseReason.ApplicationShutdown, true, true);
             if (FerroNative.IsAvailable)
                 FerroHandleRegistry.DrainPendingReleases();
             _scope.Dispose();

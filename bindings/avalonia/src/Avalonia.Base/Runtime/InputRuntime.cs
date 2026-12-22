@@ -170,15 +170,15 @@ namespace Avalonia.Input
         /// <summary>What a class of an application does by an event.</summary>
         internal virtual bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e) => false;
 
-        /// <summary>What FerroUI does by an event, of a route or made by an application, with an element: as the class of <paramref name="control"/>.</summary>
-        internal static bool ByEvent(Visual? control, Visual of, RoutedEventArgs e, FerroByEvent what, RoutedEvent? plain = null)
+        /// <summary>What FerroUI does by an event, of a route or made by an application, with an element: as the class of <paramref name="control"/>, a control or a handler.</summary>
+        internal static bool ByEvent(ulong control, Visual? of, RoutedEventArgs e, FerroByEvent what, RoutedEvent? plain = null)
         {
             var routedEvent = e.RoutedEvent is { Number: >= 0 } known ? known : plain ?? (e is KeyEventArgs ? KeyDownEvent : e is PointerEventArgs ? PointerPressedEvent : GotFocusEvent);
             var input = new FerroInputEvent { Kind = routedEvent.Number, Sequence = e.Sequence, Handled = e.Handled ? 1 : 0, Source = HandleOf(e.Source) };
             Visual? root = null;
             if (e.Sequence == 0 && !routedEvent.Arguments.Read(e, ref input, ref root)) return false;
             routedEvent.Arguments.Give?.Invoke(e, ref input);
-            bool answer = FerroCalls.ByEvent(control?.FerroHandle ?? 0, of.FerroHandle, &input, root?.FerroHandle ?? 0, (int)what);
+            bool answer = FerroCalls.ByEvent(control, of?.FerroHandle ?? 0, &input, root?.FerroHandle ?? 0, (int)what);
             e.Handled = (input.Handled & 1) != 0;
             routedEvent.Arguments.Take?.Invoke(e, in input);
             return answer;
@@ -256,7 +256,7 @@ namespace Avalonia
     {
         /// <summary>The value of an element FerroUI made: what FerroUI gave it, where .NET gave it none.</summary>
         internal TValue OfFerro(AvaloniaObject target)
-            => FerroPropertyId > 0 && TypeUtilities.TryConvert(typeof(TValue), NativeResources.Own(target, FerroPropertyId), CultureInfo.InvariantCulture, out var value)
+            => FerroPropertyId > 0 && NativeResources.TryTake(typeof(TValue), NativeResources.Own(target, FerroPropertyId), out var value)
                 && value is TValue own ? own : GetDefaultValue(target);
     }
 

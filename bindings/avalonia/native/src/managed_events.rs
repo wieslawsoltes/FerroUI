@@ -11,10 +11,10 @@ use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::Visual;
 use ferroui_base::input::DragDrop;
 use ferroui_base::layout::Layoutable;
-use ferroui_controls::{AutoCompleteBox, Button, ButtonSpinner, Calendar, CalendarDatePicker, Canvas, Control, Expander, GridSplitter, MenuBase, MenuItem, MultiPage, NativeControlHost, NumericUpDown, Page, SelectingMultiPage, Slider, Spinner, SplitButton, SplitView, StackPanel, TextBox, ToggleSplitButton, TopLevel, TreeViewItem, WindowBase, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinEventArgs, TextChangedEventArgs};
+use ferroui_controls::{AutoCompleteBox, Button, ButtonSpinner, Calendar, CalendarDatePicker, Canvas, Control, Expander, GridSplitter, MenuBase, MenuItem, MultiPage, NativeControlHost, NumericUpDown, Page, SelectingMultiPage, Slider, Spinner, SplitButton, SplitView, StackPanel, TextBlock, TextBox, ToggleSplitButton, TopLevel, TreeViewItem, WindowBase, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinEventArgs, TextChangedEventArgs};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, TextPresenter};
-use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton, Track};
+use ferroui_controls::primitives::{FlyoutBase, Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton, Track};
 use ferroui_controls::shapes::Shape;
 #[cfg(feature = "color-picker")]
 use ferroui_controls_color_picker::ColorView;
@@ -637,6 +637,40 @@ pub const MEMBER_INPUT_ELEMENT_GET_FIRST_FOCUSABLE_ELEMENT_OVERRIDE: i32 = 112;
 pub const MEMBER_INPUT_ELEMENT_GET_LAST_FOCUSABLE_ELEMENT_OVERRIDE: i32 = 113;
 pub const MEMBER_INPUT_ELEMENT_PROCESS_TAB_STOP_OVERRIDE: i32 = 114;
 pub const MEMBER_INPUT_ELEMENT_PROCESS_CANDIDATE_TAB_STOP_OVERRIDE: i32 = 115;
+pub const MEMBER_LAYOUTABLE_APPLY_TEMPLATE: i32 = 116;
+pub const MEMBER_TEXT_BLOCK_CREATE_TEXT_LAYOUT: i32 = 117;
+pub const MEMBER_TEXT_BLOCK_RENDER_TEXT_LAYOUT: i32 = 118;
+pub const MEMBER_TEXT_PRESENTER_CREATE_TEXT_LAYOUT: i32 = 119;
+pub const MEMBER_TEXT_PRESENTER_INVALIDATE_TEXT_LAYOUT: i32 = 120;
+pub const MEMBER_WINDOW_BASE_HIDE: i32 = 121;
+pub const MEMBER_WINDOW_BASE_SHOW: i32 = 122;
+pub const MEMBER_FLYOUT_BASE_SHOW_AT: i32 = 123;
+pub const MEMBER_FLYOUT_BASE_HIDE: i32 = 124;
+pub const MEMBER_TOP_LEVEL_PLATFORM_CURSOR: i32 = 125;
+pub const MEMBER_TOP_LEVEL_PLATFORM_SAFE_AREA: i32 = 126;
+pub const MEMBER_TOP_LEVEL_PLATFORM_EDGE_TO_EDGE: i32 = 127;
+pub const MEMBER_TOP_LEVEL_PLATFORM_SYSTEM_BAR_COLOR: i32 = 128;
+pub const MEMBER_TOP_LEVEL_PLATFORM_INPUT_PANE_IS_OPEN: i32 = 129;
+pub const MEMBER_TOP_LEVEL_PLATFORM_INPUT_PANE_RECT: i32 = 130;
+
+/// The number of the first member of a handler (`DefaultMenuInteractionHandler` of `handlers`), above those of `members`.
+pub const HANDLER: i32 = 16384;
+pub const HANDLER_GOT_FOCUS: i32 = 16384;
+pub const HANDLER_LOST_FOCUS: i32 = 16385;
+pub const HANDLER_KEY_DOWN: i32 = 16386;
+pub const HANDLER_ACCESS_KEY_PRESSED: i32 = 16387;
+pub const HANDLER_POINTER_ENTERED: i32 = 16388;
+pub const HANDLER_POINTER_MOVED: i32 = 16389;
+pub const HANDLER_POINTER_EXITED: i32 = 16390;
+pub const HANDLER_POINTER_PRESSED: i32 = 16391;
+pub const HANDLER_POINTER_RELEASED: i32 = 16392;
+pub const HANDLER_MENU_OPENED: i32 = 16393;
+pub const HANDLER_ROOT_POINTER_PRESSED: i32 = 16394;
+pub const HANDLER_WINDOW_DEACTIVATED: i32 = 16395;
+pub const HANDLER_RAW_INPUT: i32 = 16396;
+pub const HANDLER_DELAY_RUN: i32 = 16397;
+pub const HANDLER_ATTACH: i32 = 16398;
+pub const HANDLER_DETACH: i32 = 16399;
 
 fn button_on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -1120,6 +1154,56 @@ fn input_element_process_candidate_tab_stop_override_slot(this: &InputElement, f
     answer
 }
 
+fn layoutable_apply_template_slot(this: &Layoutable) {
+    if !overridden_member(this.upcast(), MEMBER_LAYOUTABLE_APPLY_TEMPLATE) {
+        (original_table(this).apply_template)(this);
+    }
+}
+
+fn text_block_create_text_layout_slot(this: &TextBlock, text: Option<&str>) -> std::rc::Rc<ferroui_base::media::text_formatting::TextLayout> {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_TEXT_BLOCK_CREATE_TEXT_LAYOUT, (text.map(str::to_owned),))
+        .unwrap_or_else(|| (original_table(this).create_text_layout)(this, text))
+}
+
+fn text_block_render_text_layout_slot(this: &TextBlock, context: &mut ferroui_base::media::DrawingContext<'_>, origin: ferroui_base::Point) {
+    crate::custom_draw::Drawing::with(context, |context| crate::managed_input::asked_with(this.upcast(), MEMBER_TEXT_BLOCK_RENDER_TEXT_LAYOUT, (context, origin,)))
+        .unwrap_or_else(|| (original_table(this).render_text_layout)(this, context, origin))
+}
+
+fn text_presenter_create_text_layout_slot(this: &TextPresenter) -> std::rc::Rc<ferroui_base::media::text_formatting::TextLayout> {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_TEXT_PRESENTER_CREATE_TEXT_LAYOUT, ())
+        .unwrap_or_else(|| (original_table(this).create_text_layout)(this))
+}
+
+fn text_presenter_invalidate_text_layout_slot(this: &TextPresenter) {
+    if !overridden_member(this.upcast(), MEMBER_TEXT_PRESENTER_INVALIDATE_TEXT_LAYOUT) {
+        (original_table(this).invalidate_text_layout)(this);
+    }
+}
+
+fn window_base_hide_slot(this: &WindowBase) {
+    if !overridden_member(this.upcast(), MEMBER_WINDOW_BASE_HIDE) {
+        (original_table(this).hide)(this);
+    }
+}
+
+fn window_base_show_slot(this: &WindowBase) {
+    if !overridden_member(this.upcast(), MEMBER_WINDOW_BASE_SHOW) {
+        (original_table(this).show)(this);
+    }
+}
+
+fn flyout_base_show_at_slot(this: &FlyoutBase, placement_target: &ferroui_controls::Control) {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_FLYOUT_BASE_SHOW_AT, (placement_target.to_ref(),))
+        .unwrap_or_else(|| (original_table(this).show_at)(this, placement_target))
+}
+
+fn flyout_base_hide_slot(this: &FlyoutBase) {
+    if !overridden_member(this.upcast(), MEMBER_FLYOUT_BASE_HIDE) {
+        (original_table(this).hide)(this);
+    }
+}
+
 /// Replaces the members of a table a class of .NET overrides.
 ///
 /// # Safety
@@ -1316,6 +1400,8 @@ pub(crate) unsafe fn patch_members(table: *mut u8, object: &FerroObject) {
         // SAFETY: a table starts with the one of its base class.
         let table = unsafe { &mut *(table as *mut <WindowBase as ObjectType>::VTable) };
         table.is_visible_changed = window_base_is_visible_changed_slot;
+        table.hide = window_base_hide_slot;
+        table.show = window_base_show_slot;
     }
     if object.is::<InputElement>() {
         // SAFETY: a table starts with the one of its base class.
@@ -1326,6 +1412,24 @@ pub(crate) unsafe fn patch_members(table: *mut u8, object: &FerroObject) {
         table.get_last_focusable_element_override = input_element_get_last_focusable_element_override_slot;
         table.process_tab_stop_override = input_element_process_tab_stop_override_slot;
         table.process_candidate_tab_stop_override = input_element_process_candidate_tab_stop_override_slot;
+    }
+    if object.is::<TextBlock>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <TextBlock as ObjectType>::VTable) };
+        table.create_text_layout = text_block_create_text_layout_slot;
+        table.render_text_layout = text_block_render_text_layout_slot;
+    }
+    if object.is::<TextPresenter>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <TextPresenter as ObjectType>::VTable) };
+        table.create_text_layout = text_presenter_create_text_layout_slot;
+        table.invalidate_text_layout = text_presenter_invalidate_text_layout_slot;
+    }
+    if object.is::<FlyoutBase>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <FlyoutBase as ObjectType>::VTable) };
+        table.show_at = flyout_base_show_at_slot;
+        table.hide = flyout_base_hide_slot;
     }
 }
 
@@ -1357,6 +1461,10 @@ pub(crate) unsafe fn patch_asked(table: *mut u8, object: &FerroObject, hooks: u3
     if hooks & crate::managed_calls::HOOK_CORE != 0 && object.is::<Layoutable>() {
         // SAFETY: a table starts with the one of its base class.
         unsafe { (*(table as *mut <Layoutable as ObjectType>::VTable)).arrange_core = layoutable_arrange_core_slot };
+    }
+    if hooks & crate::managed_calls::HOOK_CORE != 0 && object.is::<Layoutable>() && !object.is::<ContentPresenter>() && !object.is::<TemplatedControl>() && !object.is::<ItemsPresenter>() {
+        // SAFETY: a table starts with the one of its base class.
+        unsafe { (*(table as *mut <Layoutable as ObjectType>::VTable)).apply_template = layoutable_apply_template_slot };
     }
 }
 
@@ -1401,6 +1509,11 @@ pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {
         MEMBER_BUTTON_CAN_EXECUTE_CHANGED => object.downcast_ref::<Button>().map(|this| ferroui_controls::as_command_source(this.upcast()).iter().for_each(|source| source.can_execute_changed())).is_some(),
         MEMBER_MENU_ITEM_CAN_EXECUTE_CHANGED => object.downcast_ref::<MenuItem>().map(|this| ferroui_controls::as_command_source(this.upcast()).iter().for_each(|source| source.can_execute_changed())).is_some(),
         MEMBER_SPLIT_BUTTON_CAN_EXECUTE_CHANGED => object.downcast_ref::<SplitButton>().map(|this| ferroui_controls::as_command_source(this.upcast()).iter().for_each(|source| source.can_execute_changed())).is_some(),
+        MEMBER_LAYOUTABLE_APPLY_TEMPLATE => object.downcast_ref::<Layoutable>().map(|this| (original(this).apply_template)(this)).is_some(),
+        MEMBER_TEXT_PRESENTER_INVALIDATE_TEXT_LAYOUT => object.downcast_ref::<TextPresenter>().map(|this| (original(this).invalidate_text_layout)(this)).is_some(),
+        MEMBER_WINDOW_BASE_HIDE => object.downcast_ref::<WindowBase>().map(|this| (original(this).hide)(this)).is_some(),
+        MEMBER_WINDOW_BASE_SHOW => object.downcast_ref::<WindowBase>().map(|this| (original(this).show)(this)).is_some(),
+        MEMBER_FLYOUT_BASE_HIDE => object.downcast_ref::<FlyoutBase>().map(|this| (original(this).hide)(this)).is_some(),
         _ => false,
     }
 }
@@ -1594,6 +1707,22 @@ pub(crate) unsafe fn call_member_with(_object: &FerroObject, member: i32, _value
         // SAFETY: the caller's: .NET has the room for all of them.
         MEMBER_INPUT_ELEMENT_PROCESS_CANDIDATE_TAB_STOP_OVERRIDE => _object.downcast_ref::<InputElement>().map(|this| unsafe {
             crate::managed_input::answer_with(_value, |(focused_element, candidate_tab_stop_element, overriden_candidate_tab_stop_element, is_reverse, mut new_tab_stop,): (Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>, bool, Option<ferroui_base::Ref<ferroui_base::input::InputElement>>,)| { let answer = (original(this).process_candidate_tab_stop_override)(this, focused_element.as_ref(), candidate_tab_stop_element.as_ref(), overriden_candidate_tab_stop_element.as_ref(), is_reverse, &mut new_tab_stop); (answer, new_tab_stop) })
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_TEXT_BLOCK_CREATE_TEXT_LAYOUT => _object.downcast_ref::<TextBlock>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(text,): (Option<String>,)| (original(this).create_text_layout)(this, text.as_deref()))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_TEXT_BLOCK_RENDER_TEXT_LAYOUT => _object.downcast_ref::<TextBlock>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(context, origin,): (crate::custom_draw::Drawing, ferroui_base::Point,)| context.draw(|context| (original(this).render_text_layout)(this, context, origin)))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_TEXT_PRESENTER_CREATE_TEXT_LAYOUT => _object.downcast_ref::<TextPresenter>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(): ()| (original(this).create_text_layout)(this))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_FLYOUT_BASE_SHOW_AT => _object.downcast_ref::<FlyoutBase>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(placement_target,): (ferroui_base::Ref<ferroui_controls::Control>,)| (original(this).show_at)(this, &placement_target))
         }).is_some(),
         _ => false,
     }

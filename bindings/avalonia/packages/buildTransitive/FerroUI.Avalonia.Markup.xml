@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the loader of documents finds in the runtime by name, where no code of .NET says that it is in use. A trimmed program that keeps the loader has these
+     (FerroUIChooseMarkupLoader in FerroUI.Avalonia.Deploy.targets). The members are those FerroUI calls (`ask("<type>", "<member>", …)` in managed_markup.rs,
+     markup_nodes.rs and markup_types.rs); the types without members are those a document may name or the compiler of documents asks for before the first one;
+     and a text in a document becomes a value by the Parse of its type. scripts/test_native_packaging.py compares the names with those in the sources. -->
+<linker>
+  <assembly fullname="System.Private.CoreLib">
+    <type fullname="System.Activator"><method name="CreateInstance" /></type>
+    <type fullname="System.AggregateException"><method name=".ctor" /></type>
+    <type fullname="System.Array"><method name="get_Length" /><method name="GetValue" /></type>
+    <type fullname="System.Convert"><method name="ToInt32" /></type>
+    <type fullname="System.Delegate"><method name="CreateDelegate" /><method name="get_Target" /></type>
+    <type fullname="System.Reflection.FieldInfo"><method name="SetValue" /></type>
+    <type fullname="System.Reflection.MethodBase"><method name="get_MethodHandle" /></type>
+    <type fullname="System.Reflection.MethodInfo"><method name="MakeGenericMethod" /></type>
+    <type fullname="System.Runtime.CompilerServices.RuntimeHelpers"><method name="GetObjectValue" /><method name="GetUninitializedObject" /></type>
+    <type fullname="System.Type"><method name="get_BaseType" /><method name="get_TypeHandle" /><method name="GetElementType" /><method name="GetGenericArguments" /><method name="GetGenericTypeDefinition" /><method name="GetInterfaces" /><method name="GetType" /><method name="IsAssignableFrom" /><method name="MakeArrayType" /><method name="MakeGenericType" /></type>
+    <type fullname="System.Collections.Generic.Dictionary`2" preserve="all" />
+    <type fullname="System.Collections.Generic.IDictionary`2" preserve="all" />
+    <type fullname="System.Collections.Generic.IEnumerable`1" preserve="all" />
+    <type fullname="System.Collections.Generic.IEnumerator`1" preserve="all" />
+    <type fullname="System.Collections.Generic.IList`1" preserve="all" />
+    <type fullname="System.Collections.Generic.IReadOnlyList`1" preserve="all" />
+    <type fullname="System.Collections.Generic.List`1" preserve="all" />
+    <type fullname="System.Collections.IEnumerable" preserve="all" />
+    <type fullname="System.Collections.IEnumerator" preserve="all" />
+    <type fullname="System.Collections.IList" preserve="all" />
+    <type fullname="System.Threading.Tasks.Task`1" preserve="all" />
+    <type fullname="System.WeakReference`1" preserve="all" />
+    <type fullname="System.IObservable`1" preserve="all" />
+    <type fullname="System.EventHandler`1" preserve="all" />
+    <type fullname="System.IDisposable" preserve="all" />
+    <type fullname="System.IFormatProvider" preserve="all" />
+    <type fullname="System.Nullable`1" preserve="all" />
+    <type fullname="System.Action" preserve="nothing" />
+    <type fullname="System.Object" preserve="nothing" />
+    <type fullname="System.String" preserve="nothing" />
+    <type fullname="System.Void" preserve="nothing" />
+    <type fullname="System.IntPtr" preserve="nothing" />
+    <type fullname="System.MulticastDelegate" preserve="nothing" />
+    <type fullname="System.InvalidCastException" preserve="nothing" />
+    <type fullname="System.NotSupportedException" preserve="nothing" />
+    <type fullname="System.NullReferenceException" preserve="nothing" />
+    <type fullname="System.ObsoleteAttribute" preserve="nothing" />
+    <type fullname="System.Globalization.CultureInfo" preserve="nothing" />
+    <type fullname="System.Diagnostics.CodeAnalysis.ExperimentalAttribute" preserve="nothing" />
+    <type fullname="System.Byte"><method name="Parse" /></type>
+    <type fullname="System.SByte"><method name="Parse" /></type>
+    <type fullname="System.Char"><method name="Parse" /></type>
+    <type fullname="System.Boolean"><method name="Parse" /></type>
+    <type fullname="System.Int16"><method name="Parse" /></type>
+    <type fullname="System.UInt16"><method name="Parse" /></type>
+    <type fullname="System.Int32"><method name="Parse" /></type>
+    <type fullname="System.UInt32"><method name="Parse" /></type>
+    <type fullname="System.Int64"><method name="Parse" /></type>
+    <type fullname="System.UInt64"><method name="Parse" /></type>
+    <type fullname="System.Single"><method name="Parse" /></type>
+    <type fullname="System.Double"><method name="Parse" /></type>
+    <type fullname="System.Decimal"><method name="Parse" /></type>
+    <type fullname="System.DateTime"><method name="Parse" /></type>
+    <type fullname="System.DateTimeOffset"><method name="Parse" /></type>
+    <type fullname="System.DateOnly"><method name="Parse" /></type>
+    <type fullname="System.TimeOnly"><method name="Parse" /></type>
+    <type fullname="System.TimeSpan"><method name="Parse" /></type>
+    <type fullname="System.Guid"><method name="Parse" /></type>
+    <type fullname="System.Version"><method name="Parse" /></type>
+  </assembly>
+  <assembly fullname="System.ComponentModel">
+    <type fullname="System.IServiceProvider"><method name="GetService" /></type>
+  </assembly>
+  <assembly fullname="System.ComponentModel.Primitives">
+    <type fullname="System.ComponentModel.ISupportInitialize" preserve="all" />
+  </assembly>
+  <assembly fullname="System.ComponentModel.TypeConverter">
+    <type fullname="System.ComponentModel.CultureInfoConverter" preserve="all" />
+    <type fullname="System.ComponentModel.ITypeDescriptorContext" preserve="all" />
+    <type fullname="System.ComponentModel.TypeConverter" preserve="all" />
+  </assembly>
+  <assembly fullname="System.ObjectModel">
+    <type fullname="System.Collections.ObjectModel.ObservableCollection`1" preserve="all" />
+    <type fullname="System.ComponentModel.TypeConverterAttribute" preserve="all" />
+    <type fullname="System.Windows.Input.ICommand" preserve="all" />
+  </assembly>
+  <assembly fullname="System.Linq.Expressions">
+    <type fullname="System.Linq.Expressions.Expression"><method name="GetDelegateType" /></type>
+  </assembly>
+  <assembly fullname="System.Private.Uri">
+    <type fullname="System.Uri"><method name=".ctor" /></type>
+    <type fullname="System.UriKind" preserve="all" />
+  </assembly>
+  <assembly fullname="System.Private.Xml">
+    <type fullname="System.Xml.XmlException"><method name=".ctor" /></type>
+  </assembly>
+</linker>

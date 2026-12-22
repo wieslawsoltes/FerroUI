@@ -7,9 +7,10 @@ namespace Avalonia.Threading
     /// <summary>The jobs of a dispatcher, by their priority and in the order in which they were queued. One that is taken back or gets another priority stays
     /// where it is, for nobody. Every member is called with the lock of the dispatcher, but <see cref="RunFirst"/>.</summary>
     internal sealed class FerroJobQueue(Dispatcher dispatcher, IDispatcherImpl platform, FerroJobQueue? before)
-        : FerroJobs(platform switch { FerroDispatcherImpl => 0, IDispatcherImplWithExplicitBackgroundProcessing => 2, _ => 1 })
+        : FerroJobs(platform switch { FerroDispatcherImpl => 0, IDispatcherImplWithExplicitBackgroundProcessing => 2, _ => 1 }, before)
     {
         private readonly PriorityQueue<DispatcherOperation, long> _jobs = before?._jobs ?? new();
+        private readonly Dictionary<long, DispatcherTimer> _timers = before?._timers ?? new();
         private long _last = before?._last ?? 0;
 
         public DispatcherPriority MaxPriority => Peek()?.Priority ?? DispatcherPriority.Invalid;
@@ -56,6 +57,18 @@ namespace Avalonia.Threading
             return true;
         }
 
+        /// <summary>Has a timer run from now on, or no more where the ticks are negative.</summary>
+        public void SetTimer(DispatcherTimer timer, DispatcherPriority priority, long ticks)
+        {
+            if (ticks < 0) _timers.Remove(timer.Number);
+            else _timers[timer.Number] = timer;
+            SetTimer(timer.Number, priority.Value, ticks);
+        }
+
+        public List<DispatcherTimer> Timers => [.. _timers.Values];
+
+        private DispatcherTimer? TimerOf(long number) { lock (dispatcher.InstanceLock) return _timers.GetValueOrDefault(number); }
+
         protected override bool IsEnding => dispatcher.HasShutdownStarted;
 
         protected override long Ask(FerroAsk what, long value)
@@ -63,7 +76,7 @@ namespace Avalonia.Threading
             switch (what)
             {
                 case FerroAsk.Turn: RunFirst((int)value); break;
-                case FerroAsk.Tick: dispatcher.RunTick((nint)value); break;
+                case FerroAsk.Tick: TimerOf(value)?.RunTick(); break;
                 case FerroAsk.Signal: platform.Signal(); break;
                 case FerroAsk.Timer: platform.UpdateTimer(value == long.MinValue ? null : value); break;
                 case FerroAsk.Now: return platform.Now;
@@ -100,11 +113,8 @@ namespace Avalonia.Threading
 
     public partial class Dispatcher
     {
-        private readonly Dictionary<nint, DispatcherTimer> _timers = [];
+        internal bool HasShutdownFinished => _hasShutdownFinished;
         internal FerroJobQueue _queue = null!;
-        /// <summary>The time goes on where another platform has another clock.</summary>
-        private long _clockOffset;
-        internal long Now => _impl.Now + _clockOffset;
 
 #pragma warning disable CA2255 // the dispatcher has to hear of FerroUI before an application calls anything
         [ModuleInitializer]
@@ -124,19 +134,14 @@ namespace Avalonia.Threading
 
         private IControlledDispatcherImpl? _controlledImpl => _impl is FerroDispatcherImpl && !_queue.HasLoops ? null : _impl as IControlledDispatcherImpl;
 
-        /// <summary>FerroUI has another dispatcher for this one with another platform: each job has its turn there, and each timer its time.</summary>
+        /// <summary>FerroUI has another dispatcher for this one with another platform, where each job has its turn.</summary>
         private void ReplaceImplementation(IDispatcherImpl? impl)
         {
             using var _ = NonPumpingLockHelper.Use();
             if (impl?.CurrentThreadIsLoopThread == false) throw new InvalidOperationException("IDispatcherImpl belongs to a different thread");
-            long? now = _impl is null ? null : Now;
-            DispatcherTimer[] timers = [.. _timers.Values];
-            foreach (var timer in timers) timer.Arm(false);
             _initialized |= impl != null;
             _impl = impl ?? new FerroDispatcherImpl();
-            _clockOffset = now - _impl.Now ?? 0;
             lock (InstanceLock) (_queue = new(this, _impl, _queue)).Hear();
-            foreach (var timer in timers) timer.Arm();
         }
 
         internal bool RequestProcessing() { _queue.Wake(); return true; }
@@ -161,48 +166,23 @@ namespace Avalonia.Threading
             ResetGlobalState();
         }
 
-        internal void SetTimer(DispatcherTimer timer, ref nint known, DispatcherPriority priority, long ticks)
-        {
-            _timers.Remove(known);
-            if ((known = _queue.SetTimer(known, priority.Value, _hasShutdownFinished ? -1 : ticks)) != 0) _timers[known] = timer;
-        }
-
-        internal void RunTick(nint timer) { if (_timers.Remove(timer, out var of) && !_hasShutdownFinished) of.RunTick(); }
-
-        internal static List<DispatcherTimer> SnapshotTimersForUnitTests() => [.. s_uiThread!._timers.Values];
+        internal static List<DispatcherTimer> SnapshotTimersForUnitTests() => s_uiThread!._queue.Timers;
     }
 
     public partial class DispatcherTimer
     {
-        /// <summary>That of FerroUI while one waits. The thread of the dispatcher only.</summary>
-        private nint _timer;
+        private static long s_last;
+        /// <summary>FerroUI has the timer that runs, by this number.</summary>
+        internal long Number { get; } = Interlocked.Increment(ref s_last);
 
-        private void Restart()
-        {
-            lock (_instanceLock)
-            {
-                // One that was started again by a handler of the tick waits already.
-                if (_operation != null) return;
-                _operation = new(_dispatcher, _priority, FireTick, false);
-                DueTimeInMs = _dispatcher.Now + (long)_interval.TotalMilliseconds;
-            }
-            Arm();
-        }
+        /// <summary>Has FerroUI run the timer as it is now. Any thread.</summary>
+        private void Arm() => Arm(_isEnabled && !_dispatcher.HasShutdownFinished);
+        private void Arm(bool runs) { lock (_dispatcher.InstanceLock) _dispatcher._queue.SetTimer(this, _priority, runs ? _interval.Ticks : -1); }
 
-        /// <summary>Has a timer of FerroUI wait for the next tick, where there is to be one. Any thread.</summary>
-        internal void Arm() => Arm(true);
-        internal void Arm(bool waits)
-        {
-            if (!_dispatcher.CheckAccess()) _dispatcher.Post(Arm, DispatcherPriority.Send);
-            else lock (_instanceLock)
-                _dispatcher.SetTimer(this, ref _timer, _priority, !waits || _operation is null ? -1 : _interval == TimeSpan.Zero ? 0 : Math.Max(1, (DueTimeInMs - _dispatcher.Now) * TimeSpan.TicksPerMillisecond));
-        }
-
-        /// <summary>The time has come. One that was stopped since has nothing to do.</summary>
+        /// <summary>A handler that failed was the last one the timer has called.</summary>
         internal void RunTick()
         {
-            _timer = 0;
-            if (_operation is not { Status: DispatcherOperationStatus.Pending } operation) return;
+            if (_dispatcher.HasShutdownFinished || _operation is not { } operation) { Arm(false); return; }
             operation.Status = DispatcherOperationStatus.Executing;
             operation.Execute();
         }

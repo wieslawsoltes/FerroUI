@@ -16,57 +16,213 @@
 //! - a look at every property of the element;
 //! - whoever asks for an entry, a frame or an expression.
 //!
-//! The list takes a property whose values are neither coerced nor inherited, as long as nothing else has a say in it.
+//! The list takes a property whose values are neither inherited nor coerced for the class of the element, as long as nothing else has a say in it.
 //! Anything else goes the way of [`FerroObject::set_value_with_priority`] and of a template binding.
 
 use super::*;
 use crate::data::core::{UntypedBindingExpression, ValueTypes};
 use crate::data::TemplateBindingExpression;
-use crate::property_store::FixedValueEntry;
+use crate::property_store::template_shape::ShapeItem;
+use crate::property_store::{FixedValueEntry, TemplateShape};
 use crate::styling::engine::{StateRef, StyleState};
-use crate::{FerroPropertyChangedEventArgs, StyledElement};
+use crate::StyledElement;
+use std::alloc::{alloc, dealloc, handle_alloc_error, realloc, Layout};
+use std::marker::PhantomData;
+use std::ops::Deref;
+use std::ptr::NonNull;
 
 /// The element has values of its template here.
 pub(super) const FLAG_TEMPLATE_PART: u64 = 1 << 31;
 
-/// What a template gives one element.
-#[derive(Default)]
+/// What a template gives one element: the values, in one block of memory with this before them ([`PartBox`]). Which properties they are of says a list
+/// that all elements of the step of the template have together ([`TemplateShape`]).
+#[repr(C)]
 pub(super) struct TemplatePart {
     /// The state of the element, while the store has no rare part (`SideCell`).
     pub style: OptionCell<StateRef>,
     /// The bits of the properties that have a value.
     presence: Cell<u64>,
-    items: RefCell<Vec<Item>>,
+    shape: OptionCell<Rc<TemplateShape>>,
     link: OptionCell<Link>,
+    /// So many items of the list are of the element, and so many values follow.
+    count: Cell<u32>,
+    /// For so many there is room.
+    room: Cell<u32>,
 }
 
-/// One property.
-struct Item {
-    id: u32,
-    /// Its place among the entries of the frame for the values of the template: how many were there when it came.
-    at: u32,
-    property: &'static FerroProperty,
-    /// Of the value type of the property; none for one that follows the templated parent before there is one.
-    value: Option<BoxedValue>,
-    /// Where the value in the box is.
-    data: *const (),
-    /// The property of the templated parent it follows.
-    source: Option<&'static FerroProperty>,
-}
+/// A value, of the value type of the property; none for one that follows the templated parent before there is one.
+type ValueCell = OptionCell<BoxedValue>;
 
-/// The subscriptions of the element to its templated parent, one for each property it follows, in the order of the list.
+/// Where the values are after the part.
+const VALUES: usize = std::mem::size_of::<TemplatePart>();
+const _: () = assert!(VALUES % std::mem::align_of::<ValueCell>() == 0 && std::mem::align_of::<TemplatePart>() >= std::mem::align_of::<ValueCell>());
+
+/// The subscription of the element to its templated parent, for each property it follows, in the order of the list.
 struct Link {
     parent: WeakRef<FerroObject>,
     first: u64,
-    count: u32,
 }
 
-impl Drop for TemplatePart {
+/// The part of an element, with its values.
+pub(super) struct PartBox(NonNull<TemplatePart>, PhantomData<(TemplatePart, BoxedValue)>);
+
+/// A part that is read where it is.
+#[derive(Clone, Copy)]
+pub(super) struct Part<'a>(NonNull<TemplatePart>, PhantomData<&'a TemplatePart>);
+
+impl Deref for Part<'_> {
+    type Target = TemplatePart;
+
+    #[inline(always)]
+    fn deref(&self) -> &TemplatePart {
+        // SAFETY: the part is there for as long as the lifetime says.
+        unsafe { self.0.as_ref() }
+    }
+}
+
+impl<'a> Part<'a> {
+    /// # Safety
+    /// `part` is what [`PartBox::into_raw`] gave, and is not released or resized in the lifetime.
+    #[inline(always)]
+    pub unsafe fn new(part: NonNull<TemplatePart>) -> Self {
+        Self(part, PhantomData)
+    }
+
+    #[inline(always)]
+    fn len(self) -> usize {
+        self.count.get() as usize
+    }
+
+    #[inline]
+    fn values(self) -> &'a [ValueCell] {
+        // SAFETY: so many values were written after the part, in the same block of memory.
+        unsafe { std::slice::from_raw_parts(self.0.as_ptr().byte_add(VALUES).cast::<ValueCell>(), self.len()) }
+    }
+
+    fn shape(self) -> &'a TemplateShape {
+        // SAFETY: the list is replaced where an item is added, which needs the box.
+        unsafe { (*self.0.as_ptr()).shape.peek() }.expect("a part has a list")
+    }
+
+    fn item(self, at: usize) -> Option<ShapeItem> {
+        (at < self.len()).then(|| self.shape().item(at))
+    }
+
+    /// The value of a property, where it is.
+    #[inline]
+    fn value_of(self, id: u32) -> Option<&'a BoxedValue> {
+        if self.presence.get() & bloom_bit(id) == 0 {
+            return None;
+        }
+        let at = self.shape().place_of(self.len(), id)?;
+        // SAFETY: a value is written by code of the store alone, which whoever reads a part does not reach.
+        unsafe { self.values()[at].peek() }
+    }
+}
+
+impl PartBox {
+    fn layout(room: usize) -> Layout {
+        Layout::from_size_align(VALUES + room * std::mem::size_of::<ValueCell>(), std::mem::align_of::<TemplatePart>()).expect("the size of a part")
+    }
+
+    /// The part of an object whose template gives it `item` first, without that item.
+    fn of(owner: &FerroObject, item: ShapeItem) -> Self {
+        let first = TemplateShape::of(owner);
+        let (other, is_known) = first.after(0, item);
+        let shape = other.unwrap_or(first);
+        let part = Self::new(Self::room_after(&shape, 0, is_known));
+        part.part().shape.set(Some(shape));
+        part
+    }
+
+    /// The room to make for an item after `count` others: as much as the elements before had, where it is not the first that has these items.
+    fn room_after(shape: &TemplateShape, count: usize, is_known: bool) -> usize {
+        if is_known { shape.longest() } else { (count * 2).max(4) }
+    }
+
+    fn new(room: usize) -> Self {
+        let layout = Self::layout(room);
+        // SAFETY: the size is not 0.
+        let Some(part) = NonNull::new(unsafe { alloc(layout) }.cast::<TemplatePart>()) else { handle_alloc_error(layout) };
+        let empty = TemplatePart {
+            style: OptionCell::new(),
+            presence: Cell::new(0),
+            shape: OptionCell::new(),
+            link: OptionCell::new(),
+            count: Cell::new(0),
+            room: Cell::new(room as u32),
+        };
+        // SAFETY: the block begins with room for it.
+        unsafe { part.write(empty) };
+        Self(part, PhantomData)
+    }
+
+    pub fn into_raw(self) -> NonNull<TemplatePart> {
+        std::mem::ManuallyDrop::new(self).0
+    }
+
+    /// # Safety
+    /// `part` is what [`into_raw`](Self::into_raw) gave, and nobody else has it.
+    pub unsafe fn from_raw(part: NonNull<TemplatePart>) -> Self {
+        Self(part, PhantomData)
+    }
+
+    #[inline(always)]
+    pub fn part(&self) -> Part<'_> {
+        Part(self.0, PhantomData)
+    }
+
+    /// Makes the room as large as said, and no smaller than what is in it.
+    fn resize(&mut self, room: usize) {
+        let part = self.part();
+        let (now, room) = (part.room.get() as usize, room.max(part.len()));
+        if now == room {
+            return;
+        }
+        let layout = Self::layout(room);
+        // SAFETY: the block was made with the layout for `now`, and what is in it may move: nobody but the box has its address.
+        let Some(moved) = NonNull::new(unsafe { realloc(self.0.as_ptr().cast(), Self::layout(now), layout.size()) }.cast::<TemplatePart>()) else { handle_alloc_error(layout) };
+        self.0 = moved;
+        self.part().room.set(room as u32);
+    }
+
+    /// Adds an item without a value. Its index.
+    fn add(&mut self, item: ShapeItem) -> usize {
+        let count = self.part().len();
+        let (other, is_known) = self.part().shape().after(count, item);
+        if let Some(other) = other {
+            self.part().shape.set(Some(other));
+        }
+        if count == self.part().room.get() as usize {
+            self.resize(Self::room_after(self.part().shape(), count, is_known));
+        }
+        // SAFETY: the value after the last one, for which there is room.
+        unsafe { self.0.as_ptr().byte_add(VALUES).cast::<ValueCell>().add(count).write(ValueCell::new()) };
+        self.part().count.set(count as u32 + 1);
+        count
+    }
+
+    /// Lets go of the room that is left: the template is done.
+    pub fn fit(&mut self) {
+        self.resize(self.part().len());
+    }
+}
+
+impl Drop for PartBox {
     fn drop(&mut self) {
-        if let Some(link) = self.link.take() {
+        let part = self.part();
+        if let Some(link) = part.link.take() {
             if let Some(parent) = link.parent.upgrade() {
-                parent.remove_property_changed_handlers(link.first, link.count);
+                parent.remove_property_changed_handlers(link.first, part.shape().followers(part.len()));
             }
+        }
+        let layout = Self::layout(part.room.get() as usize);
+        // The values go in their order. Each is taken out before: what it was the last hold on may read the element, which has the part no more.
+        part.values().iter().for_each(|value| drop(value.take()));
+        // SAFETY: the box is the only one that has the block, which was made with this layout, and the values in it are gone.
+        unsafe {
+            self.0.drop_in_place();
+            dealloc(self.0.as_ptr().cast(), layout);
         }
     }
 }
@@ -101,7 +257,7 @@ impl ValueStore {
 
     /// Calls `read` with what the template gives the element. `read` runs nothing that could change that.
     #[inline]
-    fn with_template<R>(&self, read: impl FnOnce(&TemplatePart) -> R) -> Option<R> {
+    fn with_template<R>(&self, read: impl FnOnce(Part<'_>) -> R) -> Option<R> {
         if !self.has_template_part() {
             return None;
         }
@@ -117,33 +273,21 @@ impl ValueStore {
     /// Where the value of a property from the template is.
     #[inline(never)]
     pub(super) fn template_data(&self, id: u32) -> Option<*const ()> {
-        self.with_template(|part| {
-            if part.presence.get() & bloom_bit(id) == 0 {
-                return None;
-            }
-            part.items.borrow().iter().find(|item| item.id == id && item.value.is_some()).map(|item| item.data)
-        })
-        .flatten()
+        self.with_template(|part| part.value_of(id).map(data_of)).flatten()
     }
 
     /// The value of a property from the template.
     #[inline(never)]
     pub(super) fn template_value(&self, id: u32) -> Option<BoxedValue> {
-        self.with_template(|part| {
-            if part.presence.get() & bloom_bit(id) == 0 {
-                return None;
-            }
-            part.items.borrow().iter().find(|item| item.id == id).and_then(|item| item.value.clone())
-        })
-        .flatten()
+        self.with_template(|part| part.value_of(id).cloned()).flatten()
     }
 
     /// Writes the value of a property from the template into `out`, as the store keeps it. Whether there is one.
     #[inline(never)]
     pub(super) fn template_stored(&self, id: u32, out: &mut dyn Any) -> bool {
         let found = self.with_template(|part| {
-            let items = part.items.borrow();
-            items.iter().find(|item| item.id == id).and_then(|item| Some((item.property, item.value.clone()?)))
+            let item = part.item(part.shape().place_of(part.len(), id)?)?;
+            Some((item.property, part.value_of(id)?.clone()))
         });
         found.flatten().is_some_and(|(property, value)| property.styled_codec().copy_value((*value).as_any(), out))
     }
@@ -157,12 +301,14 @@ impl ValueStore {
 
     /// Whether the template has a say in a property, with a value or before it has one.
     pub(super) fn is_of_template(&self, id: u32) -> bool {
-        self.template_has_one(|known| known == id)
+        self.with_template(|part| part.shape().place_of(part.len(), id).is_some()).unwrap_or(false)
     }
 
     /// Whether the template has a say in one of the properties that `is` is true for.
     pub(super) fn template_has_one(&self, is: impl Fn(u32) -> bool) -> bool {
-        self.with_template(|part| part.items.borrow().iter().any(|item| is(item.id))).unwrap_or(false)
+        let mut has_one = false;
+        self.with_template(|part| part.shape().for_each(part.len(), |item| has_one = has_one || is(item.id)));
+        has_one
     }
 
     /// Calls `read` with the place of the value that a template or a style gives the property without an effective value.
@@ -186,16 +332,19 @@ impl ValueStore {
         }
     }
 
-    /// The value of a property in a box: the one it is in already where a template or a style gives it.
+    /// The value of a property in a box: the one it is in already where a template or a style gives it, and the one there is for all where it is the
+    /// default value.
     pub(crate) fn shared_value(&self, owner: &FerroObject, property: &'static FerroProperty) -> BoxedValue {
         let id = property.id();
-        if self.bloom_mask.get() & bloom_bit(id) != 0
-            && !property.is_direct()
-            && self.find_inline_index(id).is_none()
-            && !self.has_rare_value_for(id)
-        {
-            if let Some((value, _)) = self.given_value(id) {
-                return value;
+        if !property.is_direct() {
+            if self.bloom_mask.get() & bloom_bit(id) == 0 {
+                if !property.inherits() {
+                    return crate::property_store::shared_boxes::default_value(property, owner.get_type());
+                }
+            } else if self.find_inline_index(id).is_none() && !self.has_rare_value_for(id) {
+                if let Some((value, _)) = self.given_value(id) {
+                    return value;
+                }
             }
         }
         owner.get_value_untyped(property)
@@ -204,11 +353,12 @@ impl ValueStore {
     // --- what comes into the list ------------------------------------------------------------------------------------
 
     /// Whether nothing but the template has a say in the property now, and the list can say all of it.
-    fn is_left_to_template(&self, property: &FerroProperty) -> bool {
+    fn is_left_to_template(&self, owner: &FerroObject, property: &FerroProperty) -> bool {
         let id = property.id();
         let is_simple = !property.inherits()
             && property.notifying().is_none()
-            && property.styled_codec_if_any().is_some_and(|codec| !codec.has_coercion())
+            && !property.is_direct()
+            && !property.coerces(|| owner.get_type())
             // The list is older than the styles, as the frame for the same values is.
             && (self.has_template_part() || !self.has_style());
         is_simple && self.styling_count() == 0 && self.is_free_for_template(id) && !(self.has_frames() && self.frames_give(property))
@@ -221,26 +371,25 @@ impl ValueStore {
             && self.style_now().is_none_or(|state| state.set().of_property(id).is_empty())
     }
 
-    fn add_template_item(&self, property: &'static FerroProperty, source: Option<&'static FerroProperty>) -> usize {
+    fn add_template_item(&self, owner: &FerroObject, property: &'static FerroProperty, source: Option<&'static FerroProperty>) -> usize {
         let at = self.template_frame().map_or(0, |frame| frame.base().entry_count()) as u32;
-        // SAFETY: nothing here takes the part out.
-        let mut items = unsafe { self.rare.template_or_make() }.items.borrow_mut();
-        items.push(Item { id: property.id(), at, property, value: None, data: std::ptr::null(), source });
+        let item = ShapeItem { id: property.id(), at, property, source };
+        let index = self.rare.change_template(|| PartBox::of(owner, item), |part| part.add(item));
         self.set_flag(FLAG_TEMPLATE_PART, true);
-        items.len() - 1
+        index
     }
 
     /// Gives a property the value that the template has for it, `value` of its value type.
     #[inline(never)]
     pub(crate) fn set_template_value(&self, owner: &FerroObject, property: &'static FerroProperty, value: BoxedValue) {
         let is_valid = property.is_valid_value((*value).as_any());
-        let is_free = |store: &Self| store.is_left_to_template(property) && !store.has_inline_slot_id(property.id()) && !store.is_of_template(property.id());
+        let is_free = |store: &Self| store.is_left_to_template(owner, property) && !store.has_inline_slot_id(property.id()) && !store.is_of_template(property.id());
         if !is_valid || !is_free(self) {
             // It says what is wrong with a value that is not valid.
             property.styled_codec().set_value(owner, (*value).as_any(), BindingPriority::Template);
             return;
         }
-        let index = self.add_template_item(property, None);
+        let index = self.add_template_item(owner, property, None);
         self.begin_template_value(owner, index, property, &value);
     }
 
@@ -248,7 +397,7 @@ impl ValueStore {
     #[inline(never)]
     pub(crate) fn follow_templated_parent(&self, owner: &FerroObject, property: &'static FerroProperty, source: &'static FerroProperty) -> bool {
         if property.property_type() != source.property_type()
-            || !self.is_left_to_template(property)
+            || !self.is_left_to_template(owner, property)
             || self.has_inline_slot_id(property.id())
             || self.is_of_template(property.id())
             || templated_parent_of(owner).is_some()
@@ -256,7 +405,7 @@ impl ValueStore {
         {
             return false;
         }
-        self.add_template_item(property, Some(source));
+        self.add_template_item(owner, property, Some(source));
         self.note_templated_parent_reader();
         true
     }
@@ -265,14 +414,12 @@ impl ValueStore {
         self.with_template(|part| part.link.with(|link| link.map(|link| (link.parent.clone(), link.first)))).flatten()
     }
 
-    fn put_template_value(&self, index: usize, value: &BoxedValue) {
+    fn put_template_value(&self, index: usize, property: &FerroProperty, value: &BoxedValue) {
         let old = self.with_template(|part| {
-            let mut items = part.items.borrow_mut();
-            let item = &mut items[index];
-            part.presence.set(part.presence.get() | bloom_bit(item.id));
-            self.bloom_mask.set(self.bloom_mask.get() | bloom_bit(item.id));
-            item.data = data_of(value);
-            item.value.replace(value.clone())
+            let bit = bloom_bit(property.id());
+            part.presence.set(part.presence.get() | bit);
+            self.bloom_mask.set(self.bloom_mask.get() | bit);
+            part.values()[index].replace(Some(value.clone()))
         });
         drop(old);
     }
@@ -280,11 +427,11 @@ impl ValueStore {
     /// The first value of an item: nothing gave the property one before, but for a local one that covers it.
     fn begin_template_value(&self, owner: &FerroObject, index: usize, property: &'static FerroProperty, value: &BoxedValue) {
         if self.inline_len() > 0 && self.find_inline_index(property.id()).is_some() {
-            return self.put_template_value(index, value);
+            return self.put_template_value(index, property, value);
         }
         property.styled_codec().with_value(owner, &mut |old| {
             self.advance_value_generation();
-            self.put_template_value(index, value);
+            self.put_template_value(index, property, value);
             if !old.value_eq(&**value) {
                 self.tell_template_value(owner, property, old, value);
             }
@@ -302,13 +449,14 @@ impl ValueStore {
         if self.template_link().is_some() {
             // It followed one before.
             self.write_out_template(owner);
-        } else if let Some(parent) = templated_parent_of(owner) {
+        } else if let Some(parent) = templated_parent_of(owner).filter(|_| self.has_template_part()) {
+            self.rare.change_template(|| PartBox::new(0), PartBox::fit);
             self.listen_to_templated_parent(owner, &parent);
         }
         let count = || frame.map_or(0, |frame| frame.base().entry_count());
         let (mut item, mut entry) = (0, 0);
         while self.has_template_part() {
-            let next = self.with_template(|part| part.items.borrow().get(item).map(|item| (item.at as usize, item.property, item.source))).flatten();
+            let next = self.with_template(|part| part.item(item)).flatten().map(|item| (item.at as usize, item.property, item.source));
             match next {
                 Some((at, property, source)) if at <= entry || entry >= count() => {
                     if let (Some(source), Some(parent)) = (source, templated_parent_of(owner)) {
@@ -338,41 +486,33 @@ impl ValueStore {
     }
 
     fn listen_to_templated_parent(&self, owner: &FerroObject, parent: &Ref<FerroObject>) {
-        let sources = self.with_template(|part| part.items.borrow().iter().filter_map(|item| item.source.map(FerroProperty::id)).collect::<SmallVec<[u32; 16]>>());
-        let sources = sources.unwrap_or_default();
-        if sources.is_empty() {
+        let Some((shape, count)) = self.with_template(|part| (part.shape.get().expect("a part has a list"), part.count.get())) else { return };
+        if shape.followers(count as usize) == 0 {
             return;
         }
-        let weak = owner.to_weak();
-        let handler: Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)> = Rc::new(move |e| {
-            if let Some(owner) = weak.upgrade() {
-                owner.values().templated_parent_tells(&owner, e.property());
-            }
-        });
-        let first = parent.add_property_changed_handlers(&sources, &handler);
-        let link = Link { parent: parent.downgrade(), first, count: sources.len() as u32 };
-        self.with_template(|part| part.link.set(Some(link)));
+        let first = parent.add_template_follower(owner, &shape, count);
+        self.with_template(|part| part.link.set(Some(Link { parent: parent.downgrade(), first })));
     }
 
     /// A property of the templated parent changed: those that follow it take its value.
-    fn templated_parent_tells(&self, owner: &FerroObject, source: &'static FerroProperty) {
+    pub(crate) fn templated_parent_tells(&self, owner: &FerroObject, source: &'static FerroProperty) {
         let mut next = 0;
         while self.has_template_part() {
             let found = self.with_template(|part| {
-                let items = part.items.borrow();
-                let mut rest = items.iter().enumerate().skip(next);
-                rest.find(|(_, item)| item.source.is_some_and(|of| of.id() == source.id()) && item.value.is_some())
-                    .map(|(index, item)| (index, item.property, item.value.clone()))
+                let index = part.shape().next_that_follows(next, part.len(), source.id())?;
+                Some((index, part.shape().item(index).property, part.values()[index].get()))
             });
-            let Some((index, property, Some(old))) = found.flatten() else { return };
+            let Some((index, property, old)) = found.flatten() else { return };
             next = index + 1;
+            // It has none before the template told it one.
+            let Some(old) = old else { continue };
             let Some(parent) = templated_parent_of(owner) else { return };
             let value = parent.values().shared_value(&parent, source);
             if Rc::ptr_eq(&value, &old) {
                 continue;
             }
             if value.value_eq(&*old) {
-                self.put_template_value(index, &value);
+                self.put_template_value(index, property, &value);
                 continue;
             }
             // A local value that moved out of its slot covers the property as an effective value.
@@ -383,10 +523,10 @@ impl ValueStore {
             }
             if self.inline_len() == 0 || self.find_inline_index(property.id()).is_none() {
                 self.advance_value_generation();
-                self.put_template_value(index, &value);
+                self.put_template_value(index, property, &value);
                 self.tell_template_value(owner, property, &*old, &value);
             } else {
-                self.put_template_value(index, &value);
+                self.put_template_value(index, property, &value);
             }
         }
         // The list was written out on the way, while the templated parent tells the handler of the list: the expressions
@@ -435,10 +575,16 @@ impl ValueStore {
         }
         self.set_flag(FLAG_TEMPLATE_PART, false);
         let Some(part) = self.rare.take_template() else { return };
-        let items = part.items.take();
+        let part = part.part();
         let link = part.link.take();
+        let items: Vec<(ShapeItem, Option<BoxedValue>)> = part.values().iter().enumerate().map(|(at, value)| (part.shape().item(at), value.take())).collect();
         if items.is_empty() {
             return;
+        }
+        let parent = link.as_ref().and_then(|link| link.parent.upgrade());
+        if let (Some(link), Some(parent)) = (&link, &parent) {
+            // Each expression goes on with one of its subscriptions.
+            parent.split_template_follower(link.first);
         }
         let frame = self.template_frame().unwrap_or_else(|| {
             let frame: Rc<dyn ValueFrame> = ImmediateValueFrame::new(BindingPriority::Template);
@@ -451,8 +597,8 @@ impl ValueStore {
         let mut follows = 0;
         let entries: Vec<(usize, Rc<dyn IValueEntry>)> = items
             .iter()
-            .filter_map(|item| {
-                let entry: Rc<dyn IValueEntry> = match (item.source, &item.value) {
+            .filter_map(|(item, value)| {
+                let entry: Rc<dyn IValueEntry> = match (item.source, value) {
                     (Some(source), value) => {
                         let subscription = link.as_ref().map(|link| (link.parent.clone(), link.first + follows));
                         follows += 1;
@@ -465,8 +611,8 @@ impl ValueStore {
             })
             .collect();
         frame.base().add_at(&entries);
-        for (item, (_, entry)) in items.iter().zip(&entries) {
-            let Some(value) = &item.value else { continue };
+        for ((item, value), (_, entry)) in items.iter().zip(&entries) {
+            let Some(value) = value else { continue };
             if self.find_inline_index(item.id).is_none() && !self.has_rare_value_for(item.id) {
                 let effective = item.property.styled_codec().create_effective_value(owner);
                 effective.adopt(value, entry, BindingPriority::Template);
@@ -482,11 +628,6 @@ impl ValueStore {
     pub(super) fn is_over_template(&self, to: Option<&StyleState>) -> bool {
         let Some(to) = to else { return false };
         let set = to.set();
-        self.with_template(|part| {
-            let items = part.items.borrow();
-            let mut rules = items.iter().filter_map(|item| to.on_for(item.id).next());
-            rules.any(|(rule, _)| set.rules[rule as usize].priority < BindingPriority::Template)
-        })
-        .unwrap_or(false)
+        self.template_has_one(|id| to.on_for(id).next().is_some_and(|(rule, _)| set.rules[rule as usize].priority < BindingPriority::Template))
     }
 }

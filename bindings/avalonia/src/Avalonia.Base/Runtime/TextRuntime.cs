@@ -207,11 +207,12 @@ namespace Avalonia.Media.TextFormatting
 
         public override void Justify(JustificationProperties justificationProperties)
         {
-            FerroNative.Check(FerroImports.TextJustify(FerroHandle, justificationProperties.Width));
+            justificationProperties.Justify(this);
+            FerroNative.Check(FerroImports.TextJustify(FerroHandle));
             _isMeasured = false;
         }
 
-        public override void Dispose() { }
+        public override void Dispose() => _ferro.Release();
     }
 
     public partial class ShapedTextRun
@@ -257,6 +258,5 @@ namespace Avalonia.Media.TextFormatting
         }
 
         public void Draw(DrawingContext context, Point origin) => TextDescription.Draw(context, _ferro, origin, _objects.Drawn);
-        public void Dispose() { }
     }
 }

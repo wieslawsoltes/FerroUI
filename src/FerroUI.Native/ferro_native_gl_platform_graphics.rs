@@ -923,13 +923,13 @@ impl IGlExternalSemaphore for MtlEventSemaphore {
     /// # Panics
     /// Always: a shared event is a timeline semaphore.
     fn wait_semaphore(&self, _texture: &dyn IGlExternalImageTexture) {
-        panic!("This is a timeline semaphore");
+        ferroui_base::refuse!(NotSupported, (), "This is a timeline semaphore")
     }
 
     /// # Panics
     /// Always: a shared event is a timeline semaphore.
     fn signal_semaphore(&self, _texture: &dyn IGlExternalImageTexture) {
-        panic!("This is a timeline semaphore");
+        ferroui_base::refuse!(NotSupported, (), "This is a timeline semaphore")
     }
 
     fn wait_timeline_semaphore(&self, _texture: &dyn IGlExternalImageTexture, value: u64) {
@@ -1007,13 +1007,13 @@ impl IGlExternalImageTexture for ImportedTexture {
     /// # Panics
     /// Always: an IOSurface has no keyed mutex.
     fn acquire_keyed_mutex(&self, _key: u32) {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(NotSupported, (), "Specified method is not supported.")
     }
 
     /// # Panics
     /// Always: an IOSurface has no keyed mutex.
     fn release_keyed_mutex(&self, _key: u32) {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(NotSupported, (), "Specified method is not supported.")
     }
 
     fn texture_id(&self) -> i32 {

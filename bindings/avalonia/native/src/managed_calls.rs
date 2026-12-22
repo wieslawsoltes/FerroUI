@@ -63,7 +63,7 @@ pub const HOOK_DEFAULTS: u32 = 1 << 26;
 pub const HOOK_CLOSING: u32 = 1 << 27;
 /// No member: an update of a selecting control runs, in which what is to be selected waits. FerroUI writes it, .NET reads it.
 pub const HOOK_UPDATING: u32 = 1 << 28;
-/// The class overrides `MeasureCore` or `ArrangeCore`.
+/// The class overrides `MeasureCore`, `ArrangeCore` or, where it has no template by its class, `ApplyTemplate`.
 pub const HOOK_CORE: u32 = 1 << 29;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.

@@ -152,6 +152,17 @@ fn of_type_and_is_selector_strings() {
     assert_eq!(Selectors::of_type::<Class1>().target_type(), Some(Class1::TYPE));
 }
 
+// Not from the reference tests: a class of a language binding has its whole name.
+#[cfg(feature = "language-binding")]
+#[test]
+fn a_selector_writes_the_name_of_a_class_alone() {
+    for (whole, alone) in [("Shop.Views+Card", "Card"), ("Shop.Card", "Card"), ("Card", "Card"), ("Shop.Cards`1[[System.Int32, System.Runtime]]", "Cards`1")] {
+        assert_eq!(super::type_name_and_class_selector::name_alone(whole), alone);
+        let class: &'static TypeInfo = Box::leak(Box::new(TypeInfo::new(whole, Some(Class1::TYPE))));
+        assert_eq!(Selectors::is_type_info(None, class).to_string(), format!(":is({alone})"));
+    }
+}
+
 // Not from the reference tests: the selectors compiled markup writes name a class by its
 // identity, so that a style for a class the application never creates does not keep the class.
 #[test]

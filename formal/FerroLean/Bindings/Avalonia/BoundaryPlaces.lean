@@ -12,6 +12,8 @@ import FerroLean.Bindings.Avalonia.Followed
 import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.JoinedTurns
 import FerroLean.Bindings.Avalonia.TurnsWait
+import FerroLean.Bindings.Avalonia.TimersAsked
+import FerroLean.Bindings.Avalonia.KnownObjects
 import FerroLean.Bindings.Avalonia.ListsFollowed
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults
 import FerroLean.Bindings.Avalonia.OneTreeLaws
@@ -34,6 +36,7 @@ import FerroLean.Bindings.Avalonia.ValuesGivenBack
 import FerroLean.Bindings.Avalonia.WaitingTexts
 import FerroLean.Bindings.Avalonia.PeerTables
 import FerroLean.Bindings.Avalonia.OperationLaws
+import FerroLean.Src.FerroUIBase.GivenValues
 import FerroLean.Src.FerroUIBase.LanguageBinding
 import FerroLean.Src.FerroUIBase.RefusedCalls
 import FerroLean.Src.FerroUIBase.StyleEdges
@@ -116,10 +119,12 @@ def placesOf : Area → Places
         ⟨"bindings/avalonia/tools/FerroUI.Avalonia.Generator/ElementBinder.cs", "Direct"⟩]
       tests := ["TestPropertySystem", "TestControlsAndLayout"], contracts := ["second_store"] }
   | .sources => {
-      code := [native "store" "ferro_avalonia_store_open", native "slots" "Values", base "AvaloniaObject" "ValueSource"]
-      tests := ["TestDataBinding", "TestPropertySystem"], laws := [``SourceTable.an_old_number_finds_no_other_source]
+      code := [native "store" "ferro_avalonia_store_open", ⟨"src/FerroUI.Base/language_binding.rs", "GivenValues"⟩, base "AvaloniaObject" "ValueSource"]
+      tests := ["TestDataBinding", "TestPropertySystem"]
+      laws := [``FerroLean.Src.FerroUIBase.GivenValues.same_answers, ``FerroLean.Src.FerroUIBase.GivenValues.same_told, ``FerroLean.Src.FerroUIBase.GivenValues.nobody_hears_what_rests,
+        ``SourceTable.an_old_number_finds_no_other_source]
       costs := [``SourceTable.full_table_is_swept_for_each_add, ``SourceTable.table_that_grows_is_swept_rarely]
-      contracts := ["given_at_a_priority", "last_value_is_repeated", "number_has_uses", "swept_when_full", "grows_when_little_is_found", "refused_value_is_emptied"] }
+      contracts := ["given_at_a_priority", "an_entry_takes_its_values", "nobody_is_told_while_it_rests", "number_has_uses", "swept_when_full", "grows_when_little_is_found", "refused_value_is_emptied"] }
   | .bindings => {
       code := [native "managed_binding" "BindingCalls", native "managed_binding" "BoundValues",
         native "managed_binding" "ferro_avalonia_follow", native "managed_paths" "ferro_avalonia_path",
@@ -185,7 +190,7 @@ def placesOf : Area → Places
   | .nativeEvents => {
       code := [interop "FerroFrameAndDispatcher" "FerroDispatcher", native "managed_events" "connect_signal"]
       tests := ["TestSingleDispatcher"], laws := [``ToldWhenHeard.told_from_the_first_handler], costs := [``ToldWhenHeard.nobody_is_called]
-      contracts := ["static_table", "once_for_the_first_handler", "connected_where_a_class_overrides"] }
+      contracts := ["freed_with_its_subscription", "once_for_the_first_handler", "connected_where_a_class_overrides"] }
   | .layoutOverrides => {
       code := [native "managed" "measure_slot", native "managed" "arrange_slot", native "managed" "ferro_avalonia_class_hooks",
         interop "FerroClasses" "SetHooks", base "Objects" "OverriddenMembers"]
@@ -203,8 +208,12 @@ def placesOf : Area → Places
       tests := ["TestForeignControl", "TestSpans"], laws := [``CommandRing.records_run_in_the_order_they_were_written, ``CommandRing.after_a_flush_nothing_waits]
       contracts := ["context_lives_for_the_call", "an_object_goes_at_once"] }
   | .media => {
-      code := [native "managed_media" "ferro_avalonia_set_parts", base "Media" "NativeMedia"]
-      tests := ["TestPrimitivesAndBrushes", "TestMediaTransformsAndBitmaps"], contracts := ["parts_by_handle"] }
+      code := [native "managed_media" "ferro_avalonia_set_parts", base "Media" "NativeMedia", native "members_composition" "ferro_avalonia_known_as",
+        interop "FerroKnown" "FerroKnown", native "members_handlers" "Own"]
+      tests := ["TestPrimitivesAndBrushes", "TestMediaTransformsAndBitmaps", "TestVisualsOfComposition", "TestHandlersOfComposition"]
+      laws := [``KnownObjects.one_object_for_one, ``KnownObjects.one_that_is_not_told_has_a_second, ``KnownObjects.freed_as_often_as_given,
+        ``KnownObjects.one_that_fails_may_forget]
+      contracts := ["parts_by_handle", "new_object_is_told", "freed_by_its_owner"] }
   | .pixels => {
       code := [native "members_bitmaps" "ferro_avalonia_bitmap_copy_pixels", native "members_bitmaps" "ferro_avalonia_writeable_bitmap_lock"]
       tests := ["TestHeadlessCaptureAndInput", "TestMediaTransformsAndBitmaps"], contracts := ["locked_in_place"] }
@@ -216,10 +225,11 @@ def placesOf : Area → Places
         base "Threading" "FerroJobQueue"]
       tests := ["TestThreading", "TestOneQueue"]
       laws := [``JoinedTurns.the_same_jobs_run, ``JoinedTurns.one_less_is_the_next_turn, ``JoinedTurns.joined_across_a_job_it_is_too_early,
-        ``TurnsWait.no_job_is_forgotten, ``TurnsWait.without_another_turn_one_is_forgotten]
-      costs := [``JoinedTurns.one_call_for_a_row]
+        ``TurnsWait.no_job_is_forgotten, ``TurnsWait.without_another_turn_one_is_forgotten, ``TimersAsked.what_was_asked_last_is_done,
+        ``TimersAsked.no_tick_from_before, ``TimersAsked.left_there_a_stopped_timer_runs]
+      costs := [``JoinedTurns.one_call_for_a_row, ``TimersAsked.many_are_one_job]
       contracts := ["job_stays_in_net", "joined_at_the_same_priority", "one_more_is_written", "closed_by_what_comes_after", "next_one_at_once", "first_of_its_priority",
-        "a_turn_is_given_again", "turns_wait_and_come_back"] }
+        "a_turn_is_given_again", "turns_wait_and_come_back", "asked_last_is_done", "asked_there_is_first", "taken_back_on_its_thread", "one_job_for_many"] }
   | .release => {
       code := [native "managed_released" "ferro_avalonia_release_later", native "managed_released" "take_back", interop "FerroElements" "Look"]
       tests := ["TestRound3Regressions", "TestElementsThatLeft"]

@@ -155,5 +155,8 @@ import FerroLean.Src.FerroUIBase.VisualTreeFiles
 import FerroLean.Src.FerroUIBase.WebResources
 import FerroLean.Src.FerroUIBase.ElementPropertyBindings
 import FerroLean.Src.FerroUIBase.FollowedRows
+import FerroLean.Src.FerroUIBase.TemplateShape
 import FerroLean.Src.FerroUIBase.RefusedCalls
 import FerroLean.Src.FerroUIBase.TurnHosts
+import FerroLean.Src.FerroUIBase.GivenValues
+import FerroLean.Src.FerroUIBase.SharedBoxes

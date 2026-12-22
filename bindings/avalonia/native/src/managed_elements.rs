@@ -1,7 +1,7 @@
 //! The elements a binding of .NET starts at: the ancestor of an element, of a type and at a level, and the control its template is for. FerroUI
 //! hears when an element comes into a tree or leaves it, finds the other one, and tells .NET which it is.
 
-use crate::managed::class_of;
+use crate::managed::{class_of, for_call};
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_trees::{above_in_net, PARENT, TEMPLATED_PARENT, VISUAL_PARENT};
 use crate::store::keep_lease;
@@ -35,7 +35,7 @@ pub unsafe extern "C" fn ferro_avalonia_element_calls(calls: *const ElementCalls
 
 fn calls() -> &'static ElementCalls {
     // SAFETY: the table is leaked, and .NET follows no element before it is there.
-    unsafe { CALLS.load(Ordering::Acquire).as_ref() }.expect("the functions of .NET are given before an element is followed")
+    unsafe { for_call(CALLS.load(Ordering::Acquire)).as_ref() }.expect("the functions of .NET are given before an element is followed")
 }
 
 /// Which type the ancestor has.

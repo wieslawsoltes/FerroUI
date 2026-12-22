@@ -14,18 +14,18 @@ use ferroui_base::input::platform::KeyGestureFormatInfo;
 use ferroui_base::input::raw::RawPointerPoint;
 use ferroui_base::input::{Key, PointerPointProperties};
 use ferroui_base::media::fonts::tables::cmap::CharacterToGlyphMap;
-use ferroui_base::media::fonts::{FontCollectionBase, IFontCollectionBase};
+use ferroui_base::media::fonts::{FontCollectionBase, IFontCollection, IFontCollectionBase};
 use ferroui_base::media::text_formatting::TextLayout;
 use ferroui_base::media::{
     Brush, Color, Drawing, DrawingGroup, ExperimentalAcrylicMaterial, FontFamily, FontFeature, Geometry, GlyphTypeface, IExperimentalAcrylicMaterial, IPen, PathMarkupParser,
-    PathSegment, StreamGeometryContext, SweepDirection, TextDecorationCollection, Transform,
+    PathSegment, StreamGeometryContext, SweepDirection, TextDecorationCollection, Transform, Typeface,
 };
 use ferroui_base::platform::{IGeometryContext, IGeometryImpl, ITransformedGeometryImpl};
 use ferroui_base::utilities::number_format::try_parse_double_float;
 use ferroui_base::utilities::{CultureInfo, FormatError, SpanStringTokenizer};
 use ferroui_base::Visual;
 use ferroui_capi::{shim, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_INVALID_VALUE};
-use ferroui_capi_base::{memory, opaque, FerroBaseColor, FerroBaseCue, FerroBaseGlyphMetrics, FerroBaseMatrix, FerroBasePoint, FerroBasePointerPointProperties, FerroBaseRect, FerroBaseSize, FerroSlice};
+use ferroui_capi_base::{enums, memory, opaque, FerroBaseColor, FerroBaseCue, FerroBaseFontWeight, FerroBaseGlyphMetrics, FerroBaseMatrix, FerroBasePoint, FerroBasePointerPointProperties, FerroBaseRect, FerroBaseSize, FerroSlice};
 use ferroui_controls::shapes::Shape;
 use std::ffi::c_char;
 use std::rc::Rc;
@@ -246,6 +246,55 @@ pub extern "C" fn ferro_avalonia_font_collection_base_add_font_family(this: Ferr
     })
 }
 
+/// Makes a typeface of another style, weight or stretch from one of a collection, as the base class of it does. No handle for one it cannot make. UI
+/// thread only.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_i_font_collection_try_create_synthetic_glyph_typeface(
+    this: FerroHandle,
+    glyph_typeface: FerroHandle,
+    style: i32,
+    weight: FerroBaseFontWeight,
+    stretch: i32,
+    out: *mut FerroHandle,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out) }?;
+        let typeface = opaque::get_rc::<GlyphTypeface>(glyph_typeface)?;
+        let (style, weight, stretch) = (enums::font_style_from(style)?, weight.into_rust()?, enums::font_stretch_from(stretch)?);
+        opaque::with_dyn::<dyn IFontCollection, _>(this, |collection| {
+            out.set(opaque::optional_insert_rc::<GlyphTypeface>(crate::managed_fonts::synthetic(collection, &typeface, style, weight, stretch)));
+            Ok(())
+        })
+    })
+}
+
+/// The typefaces of a family of a collection: `present` is false for a family it does not have. The handles are the caller's. UI thread only.
+///
+/// # Safety
+/// `family_name` has `family_name_length` bytes, `buffer` has room for `capacity` handles, and `count` and `present` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_i_font_collection_try_get_family_typefaces(
+    this: FerroHandle,
+    family_name: *const c_char,
+    family_name_length: i64,
+    buffer: *mut FerroHandle,
+    capacity: i64,
+    count: *mut i64,
+    present: *mut bool,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's, for all of them.
+        let (family_name, buffer, present) = unsafe { (shim::text(family_name, family_name_length)?, shim::slice_out(buffer, capacity, count)?, shim::out(present)?) };
+        let found = opaque::with_dyn::<dyn IFontCollection, _>(this, |collection| Ok(collection.try_get_family_typefaces(family_name)))?;
+        present.set(found.is_some());
+        buffer.set(found.unwrap_or_default().into_iter().map(opaque::insert::<Typeface>))
+    })
+}
+
 /// Adds the font of a file to a collection: its typeface, no handle where the file has none. UI thread only.
 ///
 /// # Safety
@@ -346,9 +395,10 @@ macro_rules! curves {
         /// `out` can be written.
         #[no_mangle]
         pub unsafe extern "C" fn $function(progress: f64, out: *mut f64) -> FerroStatus {
+            let _leaf = crate::managed::leaf();
             shim::run(|| {
                 // SAFETY: the caller's.
-                unsafe { shim::out(out) }?.set($curve.ease(progress));
+                unsafe { shim::out(out) }?.set(IEasing::ease(&$curve, progress));
                 Ok(())
             })
         }
@@ -385,9 +435,10 @@ pub unsafe extern "C" fn ferro_avalonia_spring_easing_ease(
     progress: f64,
     out: *mut f64,
 ) -> FerroStatus {
+    let _leaf = crate::managed::leaf();
     shim::run(|| {
         // SAFETY: the caller's.
-        unsafe { shim::out(out) }?.set(SpringEasing::with_values(mass, stiffness, damping, initial_velocity).ease(progress));
+        unsafe { shim::out(out) }?.set(IEasing::ease(&SpringEasing::with_values(mass, stiffness, damping, initial_velocity), progress));
         Ok(())
     })
 }
@@ -398,6 +449,7 @@ pub unsafe extern "C" fn ferro_avalonia_spring_easing_ease(
 /// `out` can be written.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_spline_easing_ease(x1: f64, y1: f64, x2: f64, y2: f64, progress: f64, out: *mut f64) -> FerroStatus {
+    let _leaf = crate::managed::leaf();
     shim::run(|| {
         // SAFETY: the caller's.
         unsafe { shim::out(out) }?.set(KeySplineSolver::new(x1, y1, x2, y2).get_spline_progress(progress));
@@ -418,6 +470,7 @@ pub unsafe extern "C" fn ferro_avalonia_key_spline_get_spline_progress(
     linear_progress: f64,
     out: *mut f64,
 ) -> FerroStatus {
+    let _leaf = crate::managed::leaf();
     // SAFETY: the caller's.
     unsafe { ferro_avalonia_spline_easing_ease(control_point_x1, control_point_y1, control_point_x2, control_point_y2, linear_progress, out) }
 }
@@ -428,6 +481,7 @@ pub unsafe extern "C" fn ferro_avalonia_key_spline_get_spline_progress(
 /// `out` can be written.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_key_spline_is_valid(control_point_x1: f64, control_point_x2: f64, out: *mut bool) -> FerroStatus {
+    let _leaf = crate::managed::leaf();
     shim::run(|| {
         // SAFETY: the caller's.
         unsafe { shim::out(out) }?.set([control_point_x1, control_point_x2].iter().all(|x| (0.0..=1.0).contains(x)));

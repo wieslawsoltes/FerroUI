@@ -20,6 +20,11 @@
         "Easing.TryCreateEasingInstance"
       ]
     },
+    "Avalonia.Base/AvaloniaLocator.cs": {
+      "replace": {
+        "_locator = locator;": "_locator = locator;\n                Platform.DefaultPlatformSettings.Bound(typeof(TService));"
+      }
+    },
     "Avalonia.Base/AvaloniaObject.cs": {
       "without": [
         "AvaloniaObject._values",
@@ -69,7 +74,11 @@
     },
     "Avalonia.Base/AvaloniaProperty`1.cs": {
       "replace": {
-        "> Changed => _changed;": "> Changed { get { Heard(); return _changed; } }"
+        "private readonly LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>> _changed;": "/// <summary>The property this one was added from, whose observers hear this one too.</summary>\n        private readonly AvaloniaProperty<TValue>? _source;\n\n        /// <summary>Those who hear the property on all objects. Few do, so it is made for the first one.</summary>\n        private LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>>? _changed;",
+        "_changed = new LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>>();": "",
+        "_changed = source._changed;": "_source = source._source ?? source;",
+        "> Changed => _changed;": "> Changed\n        {\n            get\n            {\n                Heard();\n                ref var changed = ref (_source ?? this)._changed;\n                if (changed is null) System.Threading.Interlocked.CompareExchange(ref changed, new(), null);\n                return changed!;\n            }\n        }",
+        "_changed.OnNext(e);": "(_source ?? this)._changed?.OnNext(e);"
       }
     },
     "Avalonia.Base/Controls/ChildNameScope.cs": {
@@ -347,6 +356,12 @@
         "ThemeVariant": "Default Light Dark new(object,ThemeVariant?) new(object) Key InheritVariant Equals(ThemeVariant?) GetHashCode() ToString()"
       }
     },
+    "Avalonia.Base/Utilities/TypeUtilities.cs": {
+      "replace": {
+        "public static bool AcceptsNull(Type type)": "/// <summary>A number as one of another type. Convert.ChangeType has dates and texts with it, and all that reads and writes them.</summary>\n        internal static object Number(IConvertible value, TypeCode to) => to switch\n        {\n            TypeCode.Boolean => value.ToBoolean(CultureInfo.InvariantCulture),\n            TypeCode.Char => value.ToChar(CultureInfo.InvariantCulture),\n            TypeCode.SByte => value.ToSByte(CultureInfo.InvariantCulture),\n            TypeCode.Byte => value.ToByte(CultureInfo.InvariantCulture),\n            TypeCode.Int16 => value.ToInt16(CultureInfo.InvariantCulture),\n            TypeCode.UInt16 => value.ToUInt16(CultureInfo.InvariantCulture),\n            TypeCode.Int32 => value.ToInt32(CultureInfo.InvariantCulture),\n            TypeCode.UInt32 => value.ToUInt32(CultureInfo.InvariantCulture),\n            TypeCode.Int64 => value.ToInt64(CultureInfo.InvariantCulture),\n            TypeCode.UInt64 => value.ToUInt64(CultureInfo.InvariantCulture),\n            TypeCode.Single => value.ToSingle(CultureInfo.InvariantCulture),\n            TypeCode.Double => value.ToDouble(CultureInfo.InvariantCulture),\n            TypeCode.Decimal => value.ToDecimal(CultureInfo.InvariantCulture),\n            _ => throw new InvalidCastException(),\n        };\n\n        public static bool AcceptsNull(Type type)",
+        "result = Convert.ChangeType(value, to, CultureInfo.InvariantCulture);": "result = Number((IConvertible)value, Type.GetTypeCode(to));"
+      }
+    },
     "Avalonia.Base/Utilities/WeakEvent.cs": {
       "without": [
         "Subscription"
@@ -359,6 +374,7 @@
     },
     "Avalonia.Base/Threading/Dispatcher.cs": {
       "without": [
+        "Dispatcher._controlledImpl",
         "Dispatcher._pendingInputImpl",
         "Dispatcher._backgroundProcessingImpl"
       ]
@@ -392,11 +408,16 @@
     },
     "Avalonia.Base/Threading/DispatcherTimer.cs": {
       "without": [
-        "DispatcherTimer.Promote"
+        "DispatcherTimer.Restart",
+        "DispatcherTimer.Promote",
+        "DispatcherTimer.DueTimeInMs"
       ],
       "replace": {
+        "DueTimeInMs = _dispatcher.Now + (long)_interval.TotalMilliseconds;\n                    updateOSTimer": "updateOSTimer",
         "_dispatcher.RescheduleTimers();": "Arm();",
-        "_dispatcher.RemoveTimer(this);": "Arm();"
+        "ActiveTimersCount++;\n\n                Restart();": "ActiveTimersCount++;\n                _operation ??= new(_dispatcher, _priority, FireTick, false);\n                Arm();",
+        "_dispatcher.RemoveTimer(this);": "Arm();",
+        "        if (_isEnabled)\n        {\n            Restart();": "        if (_isEnabled)\n        {\n            _operation ??= new(_dispatcher, _priority, FireTick, false);"
       }
     },
     "Avalonia.Base/Controls/ResourceNodeExtensions.cs": {
@@ -481,6 +502,20 @@
       ],
       "replace": {
         " : ICollection<IDisposable>, IDisposable": " : IDisposable"
+      }
+    },
+    "Avalonia.Base/Reactive/LightweightObservableBase.cs": {
+      "replace": {
+        "private List<IObserver<T>>? _observers = new List<IObserver<T>>();": "private List<object>? _observers = new();",
+        "IObserver<T>[]? observers = null;": "object[]? observers = null;",
+        "switch (count)…default:": "switch (count)\n                    {\n                        case 3:\n                            observer2 = System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(_observers[2]);\n                            goto case 2;\n                        case 2:\n                            observer1 = System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(_observers[1]);\n                            goto case 1;\n                        case 1:\n                            observer0 = System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(_observers[0]);\n                            break;\n                        case 0:\n                            return;\n                        default:",
+        "ArrayPool<IObserver<T>>.Shared.Rent(count)": "ArrayPool<object>.Shared.Rent(count)",
+        "observers[i].OnNext(value);": "System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(observers[i]).OnNext(value);",
+        "ArrayPool<IObserver<T>>.Shared.Return(observers)": "ArrayPool<object>.Shared.Return(observers)",
+        "{\n                IObserver<T>[] observers;": "{\n                object[] observers;",
+        "{\n\n                IObserver<T>[] observers;": "{\n\n                object[] observers;",
+        "foreach (var observer in observers)\n                {\n                    observer.OnCompleted();": "foreach (IObserver<T> observer in observers)\n                {\n                    observer.OnCompleted();",
+        "foreach (var observer in observers)\n                {\n                    observer.OnError(error);": "foreach (IObserver<T> observer in observers)\n                {\n                    observer.OnError(error);"
       }
     },
     "Avalonia.Base/Reactive/Observable.cs": {
@@ -822,11 +857,19 @@
     },
     "Avalonia.Controls/Documents/InlineCollection.cs": {
       "only": {
-        "InlineCollection": "Add(Inline) Add(string)"
+        "InlineCollection": "new() Add(Inline) Add(string) Invalidate OnAdd OnRemove"
       },
       "replace": {
+        "InlineHost?.Invalidate();": "if (InlineHost is { } host) FerroUI.Abi.Avalonia_Controls.FerroAbi.Check(FerroUI.Abi.Avalonia_Controls.FerroAbi.ferro_text_block_invalidate_text_layout(host.FerroHandle));",
+        "            inline.InlineHost = InlineHost;\n\n            LogicalChildren?.Add(inline);\n\n            Invalidate();": "            Invalidated?.Invoke(this, EventArgs.Empty);",
+        "            LogicalChildren?.Remove(inline);\n\n            inline.InlineHost = null;\n\n            Invalidate();": "            Invalidated?.Invoke(this, EventArgs.Empty);",
         "!textBlock.HasComplexContent": "Count == 0",
         "                base.Add(new Run(textBlock.Text));\n\n                textBlock.ClearTextInternal();\n": "                var text = textBlock.Text;\n                textBlock.SetCurrentValue(TextBlock.TextProperty, null!);\n                base.Add(new Run(text));\n"
+      }
+    },
+    "Avalonia.Controls/Documents/Inline.cs": {
+      "only": {
+        "Inline": "CreateTextRunProperties FindParentBackground"
       }
     },
     "Avalonia.Controls/Documents/Span.cs": {
@@ -942,6 +985,14 @@
     "Avalonia.Controls/Shapes/Polyline.cs": {
       "only": {
         "Polyline": "new()"
+      }
+    },
+    "Avalonia.Controls/TextBlock.cs": {
+      "only": {
+        "TextBlock": "SimpleTextSource InlinesTextSource"
+      },
+      "replace": {
+        "var textStyleRun = FormattedTextSource.CreateTextStyleRun(textRun.Text.Slice(skip).Span, textSourceIndex, textCharacters.Properties, _textModifier);\n\n                        return new TextCharacters(textRun.Text.Slice(skip, textStyleRun.Length), textStyleRun.Value);": "return _textModifier is null ? new TextCharacters(textRun.Text.Slice(skip), textCharacters.Properties)\n                            : new FormattedTextSource(textRun.Text.Slice(skip).ToString(), textCharacters.Properties, System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(_textModifier, look => new ValueSpan<TextRunProperties>(look.Start - textSourceIndex, look.Length, look.Value)))).GetTextRun(0);"
       }
     },
     "Avalonia.Controls/TopLevel.cs": {
@@ -1305,6 +1356,11 @@
         "Helper": "Epoch",
         "ExpressionHelper": "GetName GetMemberExpression ExpressionNameVisitor"
       }
+    },
+    "Avalonia.Remote.Protocol/BsonTcpTransport.cs": {
+      "only": {
+        "BsonTcpTransport": "CreateTransport"
+      }
     }
   },
   "Avalonia.OpenGL": {
@@ -1379,7 +1435,9 @@
       "replace": {
         "var lifetime = LinuxFramebufferPlatform.Initialize(builder, outputBackend, inputBackend);": "var output = outputBackend switch { FbdevOutput one => one._ferro, DrmOutput one => one._ferro, _ => throw new NotSupportedException(\"FerroUI draws on the output itself: it has none of .NET.\") };\n        builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.LinuxFramebuffer, \"fbdev\", output);\n        var lifetime = new LinuxFramebufferLifetime(outputBackend, inputBackend);",
         "private void EnsureTopLevel()": "private unsafe void EnsureTopLevel()",
-        "var tl = new EmbeddableControlRoot(…focusManager.SetFocusScope(scope);\n            }": "ulong top;\n            if (inputBackend is not FerroUI.Avalonia.Interop.IFerroOwned input) throw new NotSupportedException(\"FerroUI reads the input itself: events of .NET do not get to its window.\");\n            FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.LinuxFramebufferTopLevel(input.FerroHandle, &top));\n            GC.KeepAlive(input);\n            _topLevel = FerroObjects.Take<EmbeddableControlRoot>(top)!;"
+        "var tl = new EmbeddableControlRoot(…focusManager.SetFocusScope(scope);\n            }": "ulong top;\n            // What an input of the application says goes to its devices; FerroUI reads one of the package itself.\n            var input = inputBackend as FerroUI.Avalonia.Interop.IFerroOwned ?? new Input.NullInput.NullInputBackend();\n            FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.LinuxFramebufferTopLevel(input.FerroHandle, &top));\n            GC.KeepAlive(input);\n            _topLevel = FerroObjects.Take<EmbeddableControlRoot>(top)!;\n            if (ReferenceEquals(input, inputBackend)) return;\n            inputBackend.Initialize(this, static e => Dispatcher.UIThread.Post(() => e.Device.ProcessRawEvent(e), DispatcherPriority.Send));\n            inputBackend.SetInputRoot(_topLevel.PresentationSource);",
+        "ISingleTopLevelApplicationLifetime\n": "ISingleTopLevelApplicationLifetime, IScreenInfoProvider\n",
+        "        public int ExitCode { get; private set; }": "        Size IScreenInfoProvider.ScaledSize => _fb.PixelSize.ToSize(_fb.Scaling);\n\n        public int ExitCode { get; private set; }"
       }
     }
   },
@@ -1393,6 +1451,20 @@
         "_disposed = true;…_simpleServer.Dispose();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, false));",
         "_lastFrameMessage = frame;…_wakeup.Set();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportFrame(_ferro.Handle, frame.SequenceId, frame.Width, frame.Height, frame.Stride, frame.DpiX, frame.DpiY, frame.Data));",
         "_onMessage?.Invoke(this, new Avalonia.Remote.Protocol.Viewport.ClientSupportedPixelFormatsMessage…});": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, true));"
+      }
+    }
+  },
+  "Avalonia.Browser": {
+    "Browser/Avalonia.Browser/BrowserAppBuilder.cs": {
+      "replace": {
+        "if (BrowserWindowingPlatform.IsThreadingEnabled)\n        {\n            var tcs = new TaskCompletionSource();…                .SetupWithLifetime(lifetime);\n        }": "builder.SetupWithLifetime(lifetime);",
+        "options ??= AvaloniaLocator…await RenderWorker.InitializeAsync();\n        }": "if (options != null) builder.With(options);"
+      }
+    },
+    "Browser/Avalonia.Browser/JSObjectControlHandle.cs": {
+      "replace": {
+        "Object = reference;": "Object = reference;\n        JSHost.GlobalThis.SetProperty(\"ferroui-object-\" + Handle, reference);",
+        "inProcess.Dispose();": "JSHost.GlobalThis.SetProperty(\"ferroui-object-\" + Handle, (string?)null);\n            inProcess.Dispose();"
       }
     }
   }

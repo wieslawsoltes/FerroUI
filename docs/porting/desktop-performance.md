@@ -9107,3 +9107,59 @@ what it does when each element goes to the root. `layout_ways_tests.rs` lays 300
 change, also from within the layout, and compares every call with those of a manager that does not share.
 
 Not measured yet.
+
+### 9.119 The values, the styles and the resources of an element take less memory
+
+Measured with the memory benchmark (`cargo bench -p ferroui-capi --bench memory`), a button of the
+Fluent theme with its three elements kept 22,140 bytes in 153 blocks. What its values, styles and
+resources had of that was mostly room for something that did not come, and copies of what is the
+same for every button. The rules now:
+
+- **What a template gives an element is one block** (`property_store/template_part.rs`): a head of 48
+  bytes and 16 bytes for each value. Which properties the values are of, and what each follows, is
+  the same for the elements of a step of a template, so it is a list that they share
+  (`TemplateShape`). An element goes on in the list of the one of its class before it for as long as
+  it gets the same properties, and the list says how much room to make: one allocation, and none that
+  grows. A template that gives an element something else has a list of its own from there on.
+- **One entry at the templated parent.** What follows several properties of an object, the values of
+  a template or the rows of `follow_unset`, has one entry among those that hear it (`Hearer`), not
+  one with a handler for each property. It still counts as a subscription of each: the order in which
+  handlers are called, and how often, is what it was. A binding expression of a template is told
+  without a closure of its own.
+- **Entries of setters are made when they are asked for** (`StyleExtra`). There was a place for each
+  setter of the theme that could need an entry, 24 bytes each, and an element needs a few of them.
+  Now there is a list of those that were made. What runs beside the values, that is listeners,
+  activators and animations, is in a block of its own that few elements have.
+- **The rare part of a store** is 176 bytes and was 320. Local bindings and expressions are one list
+  with room for one. The list of effective values is as long as the state says there will be.
+- **Inherited values.** An object that asked for an inherited property kept what it found, in a list
+  and a rare part made for that. Only the holders of inherited values keep something now, for
+  everybody below them, and only what is more than three holders away. Asking three holders costs
+  what looking into the list did.
+- **A setter that names a resource** (`ResourceEntry`) has 80 bytes and had 112.
+- **A property that follows another one of its object** (the text of the default data template, which
+  shows the data context) is one block (`bind_to_own`), where an observable, an observer, a handler and
+  two subscriptions were eight.
+- **The default template of a content control** in code gives its presenter values that follow the
+  control, as a template in markup does, and no binding expressions. Each cell of a table has one.
+- **Boxes.** The default value of a property for a class, and a member of an enumeration, have one
+  box for the thread (`property_store/shared_boxes.rs`), which everything that follows them holds.
+
+- **Coercion is a matter of a class.** A property that any class coerces had an effective value in
+  every object: a text box coerces its text, so each text block of the application had 640 bytes for
+  its own. The property knows now for which classes its values are coerced (`FerroProperty::coerces`),
+  and the objects of all others keep the value in a slot, take it from a template without an
+  expression, and answer a language binding as if nobody coerced it.
+
+With a language binding the setters that name a resource are values of the states that elements
+share (`styling/engine/found.rs`), so an element has no entries and no effective values of theirs.
+Without it, each element looks its resources up itself.
+
+The laws are `TemplateShape.lean`, `FollowedRows.one_place_for_many` and
+`InheritedRecord.asked_is_a_walk` in `formal/FerroLean/Src/FerroUIBase`. Tests on random histories:
+`template_shape_tests.rs` (shared lists against a list of each element), `differential_tests.rs` of
+the styling engine (values of a template as a part and as entries), the walk up the parents in
+`value_store_tests_inheritance.rs`, and the binding of a property to its own object in
+`ferro_object_tests_get_observable.rs`.
+
+Not measured yet.

@@ -13,7 +13,7 @@ internal static partial class ElementBinder
     private const BindingFlags Own = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
     private const string Flush = "global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ";
 
-    public static string Fill(string code, Assembly assembly, AbiBinder binder, AbiModel model, Func<Type, string> format, BindTable table)
+    public static string Fill(string code, Assembly assembly, AbiBinder binder, AbiModel model, Func<Type, string> format, BindTable table, PropertyFacts facts)
     {
         var lines = code.Split('\n');
         var types = assembly.GetTypes().Where(t => !t.IsNested && t.IsPublic && !t.IsGenericType && binder.FormOf(t).Form == Form.Element).ToDictionary(static t => t.FullName!, StringComparer.Ordinal);
@@ -30,7 +30,7 @@ internal static partial class ElementBinder
             else if (line is "    }") type = inside = null;
             else if (type != null && InnerPattern().Match(line) is { Success: true } inner) inside = assembly.GetType($"{type.FullName}+{inner.Groups[1].Value}");
             else if (line is "        }") inside = null;
-            else if (type != null && Direct(inside ?? type, lines, i, binder, format, table)) continue;
+            else if (type != null && Direct(inside ?? type, lines, i, binder, format, table, facts)) continue;
             else if (type != null && Idle().Match(line) is { Success: true } body && !line.Contains(" virtual ", StringComparison.Ordinal) && !line.Contains(" override ", StringComparison.Ordinal) && !line.Contains(" abstract ", StringComparison.Ordinal))
                 lines[i] = Body(type, table.Through.TryGetValue(type.FullName!, out var through) ? assembly.GetType(through)! : type, line, body, binder, model, format, table) ?? line;
         }
@@ -54,13 +54,13 @@ internal static partial class ElementBinder
                 events.Clear();
                 for (int at = i + 1; at < lines.Length && lines[at] is not "    }"; at++) if (PlainEvent().Match(lines[at]) is { Success: true } found) events.Add(found.Groups[1].Value);
             }
-            else if (Raiser().Match(lines[i]) is { Success: true } raiser && events.Contains(raiser.Groups[2].Value)) lines[i] = $"{raiser.Groups[1].Value}=> {raiser.Groups[2].Value}?.Invoke(this, e);";
+            else if (Raiser().Match(lines[i]) is { Success: true } raiser && events.Contains(raiser.Groups[2].Value)) lines[i] = $"{raiser.Groups[1].Value}=> {raiser.Groups[2].Value}?.Invoke({(raiser.Groups[3].Success ? raiser.Groups[3].Value : "this")}, e);";
         }
     }
 
     /// <summary>A direct property whose value FerroUI has, as every one without a setter and those <c>bind.json</c> names under <c>there</c>, is read there, and
     /// FerroUI tells its changes.</summary>
-    private static bool Direct(Type type, string[] lines, int at, AbiBinder binder, Func<Type, string> format, BindTable table)
+    private static bool Direct(Type type, string[] lines, int at, AbiBinder binder, Func<Type, string> format, BindTable table, PropertyFacts facts)
     {
         var (get, set) = (DirectGet().Match(lines[at]), DirectSet().Match(lines[at]));
         var name = (get.Success ? get : set).Groups[2].Value;
@@ -68,17 +68,36 @@ internal static partial class ElementBinder
         var of = property.PropertyType;
         // An object only .NET knows, or a template, is read as the value FerroUI has of its property; an interface an element has is made of the element.
         bool isObject = get.Success && of.FullName is "System.Object" or "Avalonia.Controls.Templates.IDataTemplate";
-        if (set.Success ? !table.There.Contains(type.FullName!) && !table.There.Contains($"{type.FullName}.{name}") : !isObject && !of.IsValueType && of.FullName != "System.String" && binder.FormOf(of).Form != Form.Element && !table.Made.ContainsKey(of.FullName!)) return false;
-        if ((isObject ? $"=> ({format(of)})global::Avalonia.Controls.NativeResources.Own(this, {name}Property.FerroPropertyId);" : binder.Getter(type, property)) is not { } read || (set.Success ? binder.Setter(type, property) : "") is not { } write) return false;
+        // The internal setter a test asks for (`internals`): the property itself can not be set, and FerroUI has the value.
+        bool isAsked = set.Groups[3].Value == "internal ";
+        if (set.Success ? !isAsked && !table.There.Contains(type.FullName!) && !table.There.Contains($"{type.FullName}.{name}") : !isObject && !of.IsValueType && of.FullName != "System.String" && binder.FormOf(of).Form != Form.Element && !table.Made.ContainsKey(of.FullName!)) return false;
+        // Its class has the setter for itself, and the property can be set.
+        bool isOwn = get.Success && facts.Properties.GetValueOrDefault($"{type.FullName}.{name}Property")?.Writes == true;
+        if ((isObject ? $"=> ({format(of)})global::Avalonia.Controls.NativeResources.Own(this, {name}Property.FerroPropertyId);" : binder.Getter(type, property)) is not { } read || (set.Success || isOwn ? binder.Setter(type, property) : "") is not { } write) return false;
         (read, write) = Kept(type, property, read, write, table);
         for (int above = at - 1; !ClassPattern().IsMatch(lines[above]); above--)
         {
             if (DirectField().Match(lines[above]) is not { Success: true } field || field.Groups[2].Value != name) continue;
-            lines[above] = lines[above].Replace($"static _ => {field.Groups[3].Value}, null", $"static o => o.{name}, {(set.Success ? $"static (o, v) => o.{name} = v" : "null")}").TrimEnd(';') + ".InFerro();";
+            lines[above] = lines[above].Replace($"static _ => {field.Groups[3].Value}, null", $"static o => o.{name}, {(set.Success && !isAsked || isOwn ? $"static (o, v) => o.{name} = v" : "null")}").TrimEnd(';') + ".InFerro();";
             break;
         }
-        lines[at] = $"{((get.Success ? get : set).Groups[1].Value + name).Replace("        ", "        unsafe ")} {{ get {Flushed(read)} {(set.Success ? $"{set.Groups[3].Value}set {Entered(write)} " : "")}}}";
+        lines[at] = $"{((get.Success ? get : set).Groups[1].Value + name).Replace("        ", "        unsafe ")} {{ get {Flushed(read)} {(set.Success || isOwn ? $"{(isOwn ? "private " : set.Groups[3].Value)}set {Entered(write)} " : "")}}}";
         return true;
+    }
+
+    /// <summary>Takes the setter from a direct property that can only be read where its class can set the value: a binding and a style are refused.</summary>
+    public static string WithoutSetters(string code, PropertyFacts facts)
+    {
+        var lines = code.Split('\n');
+        string space = "", type = "";
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (lines[i].StartsWith("namespace ", StringComparison.Ordinal)) space = lines[i][10..].Trim();
+            else if (ClassPattern().Match(lines[i]) is { Success: true } found) type = found.Groups[1].Value;
+            else if (DirectSetter().Match(lines[i]) is { Success: true } set && facts.Properties.GetValueOrDefault($"{space}.{type}.{set.Groups[1].Value}Property")?.Writes == false)
+                lines[i] = lines[i].Replace(set.Groups[2].Value, "null", StringComparison.Ordinal);
+        }
+        return string.Join('\n', lines);
     }
 
     /// <summary>The code of a package without elements FerroUI has: its direct properties have their accessors too.</summary>
@@ -123,7 +142,7 @@ internal static partial class ElementBinder
         return $$"""
             // <auto-generated/>
             #pragma warning disable
-            {{ClassMapEmitter.Emit(assembly, ferro, linked, format, binder.MadeByNet, t => IsMade(t) ? $"new {format(t)}()" : null)}}
+            {{ClassMapEmitter.Emit(assembly, ferro, linked, format, binder.MadeByNet, binder.Written, t => IsMade(t) ? $"new {format(t)}()" : null)}}
             namespace FerroUI.Avalonia.Generated
             {
                 internal static class {{assembly.GetName().Name!.Replace('.', '_')}}_Classes
@@ -261,10 +280,11 @@ internal static partial class ElementBinder
         => AbiModel.Snake(name) is var snake && model.Members.GetValueOrDefault(binder.FormOf(type).Type!.Path)?.FirstOrDefault(i => i.Function != null && i.Receiver != null && i.Name == snake)?.Function is { } function ? binder.Elements(function, returns) : null;
 
     [GeneratedRegex(@"DirectProperty<[^,]*, (.*)> (\w+)Property = .*?(?:RegisterDirect<.*?>\(""\w+"", |\.AddOwner<.*?>\()static _ => (.*?), null")] private static partial Regex DirectField();
+    [GeneratedRegex(@" (\w+)Property = .*RegisterDirect<.*, (static \(o, v\) => o\.\w+ = v)")] private static partial Regex DirectSetter();
     [GeneratedRegex(@"^(.* )(\w+) \{ get => GetValue\(\2Property\); (protected |private protected |internal )?set => SetValue\(\2Property, value\); \}")] private static partial Regex DirectSet();
     [GeneratedRegex(@"^(.* )(\w+) \{ get => GetValue\(\2Property\); \}$")] private static partial Regex DirectGet();
     [GeneratedRegex(@"^        public event global::System\.EventHandler(?:<.*>)?\?? (\w+);$")] private static partial Regex PlainEvent();
-    [GeneratedRegex(@"^(        protected (?:internal )?virtual void On(\w+)\([^,()]* e\) )\{ \}$")] private static partial Regex Raiser();
+    [GeneratedRegex(@"^(        protected (?:internal )?virtual void On(\w+)\((?:object\?? (\w+), )?[^,()]* e\) )\{ \}$")] private static partial Regex Raiser();
     [GeneratedRegex(@"^    public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex ClassPattern();
     [GeneratedRegex(@"^        public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex InnerPattern();
     [GeneratedRegex(@" (?:\{ (?:\w+ = default!; )*return default!; \}|\{ \}|\{ get; (?:set; )?\}(?: = [^;]*;)?|\{ get => (?:default!|-?\d+|true|false); \}|\{ get => \[\]; \})\s*$")] private static partial Regex Idle();

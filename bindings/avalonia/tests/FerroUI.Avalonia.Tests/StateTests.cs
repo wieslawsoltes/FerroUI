@@ -378,7 +378,7 @@ internal static partial class Program
         given.MinHeight = 3;
         int told = 0;
         IDisposable? asking = null;
-        var asks = new System.Threading.Thread(() => asking = Layoutable.MinHeightProperty.Changed.Subscribe(new Told(e => { if (e.Sender == taking) told++; })));
+        var asks = new System.Threading.Thread(() => asking = Layoutable.MinHeightProperty.Changed.Subscribe(new Hearer(e => { if (e.Sender == taking) told++; })));
         asks.Start();
         asks.Join();
         given.MinHeight = 4;
@@ -823,7 +823,8 @@ internal static partial class Program
         foreach (var text in texts) lines.Children.Add(text);
         var page = new Window { Width = 400, Height = 2000, Content = lines };
         page.Show();
-        double narrow = texts[3].Bounds.Width;
+        // The panel gives all of them its width: what a text takes is what it asks for.
+        double narrow = texts[3].DesiredSize.Width;
         for (int turn = 0; turn < 3; turn++)
         {
             for (int at = 0; at < texts.Length; at++) texts[at].Text = $"{turn}: {new string('w', at)} \u00e9\U0001f33f";
@@ -837,7 +838,7 @@ internal static partial class Program
             for (int at = 9; at < texts.Length; at++) Assert(TextOf(texts[at]) == texts[at].Text && texts[at].Text!.StartsWith($"{turn}: "), $"The last text, got {TextOf(texts[at])}");
             Assert(TextOf(texts[5]) == "" && TextOf(texts[6]) == "after a long one" && TextOf(texts[7]) == "" && TextOf(texts[8]) == "", $"No text, got {TextOf(texts[6])}");
         }
-        Assert(texts[30].Bounds.Width > narrow && texts[3].DesiredSize.Width > 0, $"The layout is that of the last text, got {texts[30].Bounds.Width} after {narrow}");
+        Assert(texts[30].DesiredSize.Width > narrow && narrow > texts[8].DesiredSize.Width && texts[3].DesiredSize.Width > 0, $"The layout is that of the last text, got {texts[30].DesiredSize.Width} and {texts[8].DesiredSize.Width} after {narrow}");
         // One with inlines loses them at once.
         texts[9].Text = "before";
         texts[9].Inlines!.Add(new Run("more"));
@@ -1014,11 +1015,12 @@ internal static partial class Program
         }
         Heard("second True>False, first False>True, first True>False, second False>True");
 
-        // A text, a size and a member of an enumeration; one that is added to another class is told as the first one.
-        text.PropertyChanged += (_, e) => { if (e.Property == SelectableTextBlock.SelectedTextProperty) heard.Add($"'{e.OldValue}'>'{e.NewValue}'"); };
+        // A text, which the control tells as an empty one and which is read from it, a size and a member of an enumeration; one that is added to another
+        // class is told as the first one.
+        text.PropertyChanged += (_, e) => { if (e.Property == SelectableTextBlock.SelectedTextProperty) heard.Add($"'{e.OldValue}'>'{e.NewValue}' {text.SelectedText}"); };
         text.SelectionEnd = 4;
         text.SelectionStart = 1;
-        Assert(heard.Count > 0 && heard[^1].EndsWith("'ome'"), $"The text heard {string.Join(", ", heard)}");
+        Assert(heard.Count > 0 && heard[^1] == "''>'' ome", $"The text heard {string.Join(", ", heard)}");
         heard.Clear();
         using (ScrollContentPresenter.ExtentProperty.Changed.Subscribe(new Each<AvaloniaPropertyChangedEventArgs<Size>>(e => { if (e.Sender == scroll) heard.Add($"{e.OldValue.Value}>{e.NewValue.Value}"); })))
         {
@@ -1200,7 +1202,7 @@ internal static partial class Program
         public void OnNext(AvaloniaPropertyChangedEventArgs<double> value) => count();
     }
 
-    private sealed class Told(Action<AvaloniaPropertyChangedEventArgs> then) : IObserver<AvaloniaPropertyChangedEventArgs>
+    private sealed class Hearer(Action<AvaloniaPropertyChangedEventArgs> then) : IObserver<AvaloniaPropertyChangedEventArgs>
     {
         public void OnNext(AvaloniaPropertyChangedEventArgs value) => then(value);
         public void OnCompleted() { }
