@@ -33,8 +33,9 @@ public static unsafe class FerroClasses
         if (isOwn && FerroIds.TypeIdByName.TryGetValue(type.Name, out var id) && id > 0) return (nint)FerroImports.Type(id);
         // 0 is the class of all objects.
         if (type.BaseType is not { } parent || parent == typeof(object)) return (nint)FerroImports.Type(0);
-        // A class of this package that FerroUI has no counterpart of is its base class there.
-        return isOwn ? Of(parent) : Derive(type, Of(parent));
+        if (!isOwn) return Derive(type, Of(parent));
+        // A theme is one of FerroUI where the library has it, and another class of this package without a counterpart its base class.
+        fixed (byte* name = FerroBound.Utf8(type.Name, stackalloc byte[128], out long length)) return (nint)FerroImports.ThemeType(name, (int)length) is not 0 and var theme ? theme : Of(parent);
     }
 
     private static nint Derive(Type type, nint parent)

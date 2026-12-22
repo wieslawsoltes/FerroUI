@@ -244,6 +244,8 @@ The goal: the .NET object of an element has two fields, the address of its eleme
 | Parent, children, templated parent, root | The tree of FerroUI | Leaf reads. `LogicalChildren` and `VisualChildren` are lists that are made when asked for (section 3.6) |
 | Focus, pointer over, enabled, loaded, classes | Flags and lists of the element | Planned: the flags where they are. Today FerroUI reports them, and .NET keeps them |
 | Styles, resources, templates | FerroUI | Calls. What an application wrote in .NET stays there as an object |
+| Themes | A `FluentTheme` or a `SimpleTheme` of .NET is the theme of FerroUI: its native object is one, in the list of styles the program puts it in | It works for the element or the application with that list, several can exist, and one that is removed is gone. Palettes and density are calls for that object |
+| The resource an element found, and its theme variant | A table of 4,096 answers, with the number of the last change that may give another answer (`ResourceAnswers` in `managed_resources.rs`) | A read without a call while that number is the same; then a leaf call that asks what the elements around it answered; then a search |
 | Handlers, bindings to .NET sources, properties and fields of the application | The extension, or the fields of its class | .NET |
 
 **Identity.** An application may compare references and derive from every class, so one element has one .NET object as long as anybody in .NET can see it. The element keeps a weak handle to it. When the object is gone and the element is asked for again, a new one is made. For an element FerroUI made, the element of .NET around it keeps the object, so its handlers stay.

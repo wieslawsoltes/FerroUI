@@ -56,7 +56,7 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong> Capabilities;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<int> ActiveWindowing;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<int> ActiveRenderer;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<int> ActiveTheme;
+    public delegate* unmanaged[Cdecl]<int> ActiveTheme;
     public delegate* unmanaged[Cdecl]<int, int, int, ulong, int> InitBackend;
     public delegate* unmanaged[Cdecl]<int, int> SetTheme;
     public delegate* unmanaged[Cdecl]<ulong, ulong, byte, int> WindowShow;

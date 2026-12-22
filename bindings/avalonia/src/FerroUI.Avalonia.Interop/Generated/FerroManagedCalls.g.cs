@@ -1145,7 +1145,8 @@ unsafe partial class FerroNative
     /// thread.</summary>
     public static FerroRenderingBackend ActiveRenderer() { return (FerroRenderingBackend)FerroNative.Api->ActiveRenderer(); }
 
-    /// <summary>The theme of FerroUI it has (<c>FERRO_THEME_*</c>). Any thread.</summary>
+    /// <summary>The theme of FerroUI in the styles of the application (<c>FERRO_THEME_*</c>). Any thread:
+    /// one without an application gets the last answer.</summary>
     public static FerroThemeKind ActiveTheme() { return (FerroThemeKind)FerroNative.Api->ActiveTheme(); }
 
     /// <summary>Returns the total number of registered FerroUI runtime types in the type registry. Never
@@ -1157,7 +1158,7 @@ unsafe partial class FerroNative
     /// desktop event loop. Idempotent once initialized. UI thread only.</summary>
     public static void InitBackend(int windowing, int renderer, int theme, ulong flags) { FerroNative.Check(FerroNative.Api->InitBackend(windowing, renderer, theme, flags)); }
 
-    /// <summary>Switches the active native FerroUI theme at runtime (<c>FERRO_THEME_*</c>). UI thread
+    /// <summary>Configures FerroUI with another of its themes (<c>FERRO_THEME_*</c>), 0 for none. UI thread
     /// only.</summary>
     public static void SetTheme(int theme) { FerroNative.Api->SetTheme(theme); }
 

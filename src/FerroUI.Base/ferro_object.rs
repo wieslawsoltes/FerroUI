@@ -672,6 +672,8 @@ impl FerroObject {
             old.remove_inheritance_child(self);
         }
         self.inheritance_parent.set(value.map(Ref::downgrade));
+        #[cfg(feature = "language-binding")]
+        crate::controls::element_answers_changed();
         if let Some(new) = value {
             let mut children = new.inheritance_children.get_or_init(Default::default).borrow_mut();
             if children.len() == children.capacity() {

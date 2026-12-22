@@ -99,7 +99,7 @@ namespace Avalonia.Styling
             *form = default;
             if (property.IsDirect) { form->What = 3; Put(this); return; }
             form->Property = (void*)property.Slot.Address;
-            if (Value is IResourceBinding { Resource: { } resource }) { form->What = 5; form->Value = NativeResources.ReferenceTo(property, resource); }
+            if (Value is IResourceBinding { Resource: { } resource }) { form->What = 5; form->Value = (ulong)NativeResources.Follow(null, property, resource); }
             else if (Value is BindingBase) { NativeBindings.Start(); form->What = 1; Put(Value); }
             else if (Value is ITemplate template && (property.PropertyType == typeof(object) || !property.PropertyType.IsInstanceOfType(template))) { form->What = 2; Put(Value); }
             else
@@ -182,7 +182,7 @@ namespace Avalonia.Styling
     {
         private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            NativeResources.Change<IStyle>(this, e, NativeStyles.HandleOf);
+            NativeResources.Change<IStyle>(this, e, Count, NativeStyles.HandleOf);
             var host = Owner as IStyleHost;
             if (e.OldItems is { Count: > 0 } removed) host?.StylesRemoved(removed.Cast<IStyle>().ToArray());
             if (e.NewItems is { Count: > 0 } added) host?.StylesAdded(added.Cast<IStyle>().ToArray());
