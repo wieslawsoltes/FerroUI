@@ -152,7 +152,7 @@ fn joined_turns_run_in_the_order_of_items_of_their_own() {
     let mut queue = DispatcherPriorityQueue::new();
     let words = queue.words();
     let mut jobs: Vec<Job> = Vec::new();
-    let (mut joined, mut own) = (0, 0);
+    let (mut joined, mut own, mut followed) = (0, 0, 0);
     let mut chance = 11_u64;
     let mut next = |below: usize| {
         chance = chance.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F);
@@ -165,7 +165,7 @@ fn joined_turns_run_in_the_order_of_items_of_their_own() {
             0..=4 => {
                 // As the binding does it: one more where the last item has turns of this priority.
                 let last = words.last_turns.load(Ordering::Acquire);
-                if last >> 24 == (priority.value() - DispatcherPriority::INVALID.value() + 1) as u32 {
+                if last >> 24 & 0x7F == (priority.value() - DispatcherPriority::INVALID.value() + 1) as u32 {
                     words.last_turns.store(last + 1, Ordering::Release);
                     joined += 1;
                 } else {
@@ -211,6 +211,19 @@ fn joined_turns_run_in_the_order_of_items_of_their_own() {
                             assert!(item.turn().is_some());
                             assert_eq!(item.priority(), priority);
                             queue.take_turn(&item);
+                            // The binding goes on where the next turn is the next job.
+                            while next(4) != 0 {
+                                let last = words.last_turns.load(Ordering::Acquire);
+                                let first = 0x80 | (priority.value() - DispatcherPriority::INVALID.value() + 1) as u32;
+                                if last >> 24 != first || last & 0xFF_FFFF < 2 || queue.max_priority() != priority {
+                                    break;
+                                }
+                                words.last_turns.store(last - 1, Ordering::Release);
+                                let first = jobs.iter().position(|(of, _)| *of == priority);
+                                let gone = first.map(|at| jobs.remove(at));
+                                assert!(matches!(gone, Some((_, None))), "a turn follows at once, and a job of FerroUI is before it");
+                                followed += 1;
+                            }
                         }
                     }
                 }
@@ -222,5 +235,5 @@ fn joined_turns_run_in_the_order_of_items_of_their_own() {
         assert_eq!(DispatcherPriority::INVALID.value() + 31 - waiting.max(1).leading_zeros() as i32, highest.value());
         assert_eq!(queue.max_priority(), highest);
     }
-    assert!(joined > own, "{joined} turns joined, {own} did not");
+    assert!(joined > own && followed > 1000, "{joined} turns joined, {own} did not, {followed} followed at once");
 }

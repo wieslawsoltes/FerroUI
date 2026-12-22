@@ -810,9 +810,13 @@ public unsafe partial struct JobPlaces
 {
     /// <summary>A bit for each priority a job waits with, the lowest for <c>first</c>.</summary>
     public uint* Waiting;
-    /// <summary>The number of the turns of .NET that the last item of the queue has, and from bit 24 on
-    /// their priority, 1 for <c>first</c>; 0 where it has none.</summary>
+    /// <summary>The number of the turns of .NET that the last item of the queue has, from bit 24 on their
+    /// priority, 1 for <c>first</c>, and bit 31 where no other item of this priority is before it; 0 where
+    /// it has none.</summary>
     public uint* LastTurns;
+    /// <summary>1 while a turn runs that another one of the same item may follow without a return to
+    /// FerroUI.</summary>
+    public uint* GoesOn;
     /// <summary>Whether handles wait to be taken back: what goes with one may make jobs, so that comes
     /// first.</summary>
     public bool* HasReleased;
