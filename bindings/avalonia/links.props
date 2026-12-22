@@ -165,6 +165,13 @@
     <LinkedResource Include="Avalonia.Dialogs/AboutAvaloniaDialog.xaml" LogicalName="Avalonia.Dialogs.AboutAvaloniaDialog.xaml" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Fonts.Inter'">
+    <Linked Include="Avalonia.Fonts.Inter/AppBuilderExtension.cs" />
+    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Bold.ttf" Address="/Assets/Inter-Bold.ttf" />
+    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Light.ttf" Address="/Assets/Inter-Light.ttf" />
+    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Medium.ttf" Address="/Assets/Inter-Medium.ttf" />
+    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Regular.ttf" Address="/Assets/Inter-Regular.ttf" />
+    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-SemiBold.ttf" Address="/Assets/Inter-SemiBold.ttf" />
+    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Thin.ttf" Address="/Assets/Inter-Thin.ttf" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Headless'">
     <Linked Include="Headless/Avalonia.Headless/HeadlessUnitTestSession.cs" />

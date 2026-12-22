@@ -3091,11 +3091,6 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_job_timer")]
     public static partial int JobTimer(long milliseconds);
 
-    /// <summary>Gives the application that is made next the font Inter, which the Fluent theme writes in
-    /// where it is. Never fails. Any thread.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_offer_fonts_inter")]
-    public static partial void OfferFontsInter();
-
     /// <summary>The classes the program has are entered (<c>ferro_type_&lt;class></c>): a Fluent theme that
     /// is made from now on has what these need. Once, after the last of them; with the tables of types it
     /// does nothing. Never fails. Any thread.</summary>

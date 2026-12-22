@@ -4,7 +4,7 @@
 //! `FerroUI.Avalonia`.
 
 use crate::managed::not_supported;
-use crate::offered::{Renderer, Theme, Wanted, FONTS, RENDERERS, THEMES, WINDOWING};
+use crate::offered::{Renderer, Theme, Wanted, RENDERERS, THEMES, WINDOWING};
 #[cfg(not(feature = "headless"))]
 use crate::managed::NO_HEADLESS;
 use ferroui_base::layout::Layoutable;
@@ -88,7 +88,6 @@ pub const FERRO_CAP_THEME_SIMPLE: u64 = 1 << 17;
 pub const FERRO_CAP_THEME_WINUI: u64 = 1 << 18;
 pub const FERRO_CAP_THEME_MATERIAL: u64 = 1 << 19;
 pub const FERRO_CAP_THEME_MACOS: u64 = 1 << 20;
-pub const FERRO_CAP_FONTS_INTER: u64 = 1 << 21;
 pub const FERRO_CAP_COLOR_PICKER: u64 = 1 << 22;
 pub const FERRO_CAP_RUNTIME_MARKUP: u64 = 1 << 24;
 pub const FERRO_CAP_SKIA_CAPI: u64 = 1 << 25;
@@ -247,10 +246,6 @@ pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
     #[cfg(feature = "themes-macos")]
     {
         caps |= FERRO_CAP_THEME_MACOS;
-    }
-    #[cfg(feature = "fonts-inter")]
-    {
-        caps |= FERRO_CAP_FONTS_INTER;
     }
     #[cfg(feature = "color-picker")]
     {
@@ -437,9 +432,6 @@ pub extern "C" fn ferro_avalonia_init_backend(
     }
 
     let mut builder = AppBuilder::configure::<Application>();
-    for fonts in FONTS.all() {
-        builder = (fonts.used_by)(builder);
-    }
 
     let asked = if renderer == FERRO_RENDERER_AUTO { resolve_renderer_auto() } else { renderer };
     let is_not_drawn = asked == FERRO_RENDERER_HEADLESS_STUB;

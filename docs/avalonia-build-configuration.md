@@ -64,6 +64,8 @@ An application that uses SkiaSharp as well gets a second native library with Ski
 ```
 
 - The flavor decides more than anything else on the native side: [2.3](#23-features-and-flavors) has the bytes of each.
+- `FerroUI.Avalonia.Fonts.Inter` is six font files, 1.88 MB. An application with the fonts of the system or its own needs neither the package nor
+  `WithInterFont()`.
 - `PublishTrimmed` drops managed code. That the native side follows what is left is **not built yet**; see
   [Trimming the native side](#trimming-the-native-side).
 

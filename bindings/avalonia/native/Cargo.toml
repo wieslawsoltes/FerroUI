@@ -20,7 +20,7 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 # document loaded at run time can name any class and any theme. Without this feature a class is known once its entry is called
 # (`ferro_type_<class>`, docs/c-abi.md, section 16) or FerroUI uses it: the linker of a program the library is linked into drops the others.
 all-types = ["ferroui-base/full-reflection", "ferroui-capi/type-tables", "ferroui-capi/markup", "ferroui-markup-xaml-loader/runtime"]
-default = ["headless", "desktop", "skia", "vello", "themes-fluent", "themes-simple", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs", "all-types"]
+default = ["headless", "desktop", "skia", "vello", "themes-fluent", "themes-simple", "color-picker", "remote-protocol", "designer-support", "dialogs", "all-types"]
 headless = ["dep:ferroui-headless", "dep:ferroui-harfbuzz", "dep:ferroui-capi-platform", "ferroui-capi-platform/headless", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core"]
 skia = ["dep:ferroui-skia", "dep:ferroui-skia-capi", "dep:skia-safe", "dep:ferroui-harfbuzz"]
 vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz"]
@@ -52,7 +52,6 @@ themes-winui = ["dep:ferroui-themes-winui"]
 themes-material = ["dep:ferroui-themes-material"]
 themes-macos = ["dep:ferroui-themes-macos"]
 all-themes = ["themes-fluent", "themes-simple", "themes-winui", "themes-material", "themes-macos"]
-fonts-inter = ["dep:ferroui-fonts-inter"]
 color-picker = ["dep:ferroui-controls-color-picker", "dep:ferroui-capi-controls-extra"]
 # The messages of the remote protocol (Avalonia.Remote.Protocol): BSON, no transport.
 remote-protocol = ["dep:ferroui-remote-protocol"]
@@ -65,13 +64,13 @@ devtools = ["ferroui-capi/devtools"]
 opengl = ["dep:ferroui-opengl"]
 
 # Everything a system has, for the static library a program is linked with: the linker keeps what the program uses.
-linked-linux = ["headless", "skia", "vello", "x11", "wayland", "linuxfb", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
-linked-windows = ["headless", "skia", "vello", "win32-angle", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
-linked-windows-direct2d = ["headless", "vello", "direct2d", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs"]
-linked-macos = ["headless", "skia", "vello", "macos-native", "quartz", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
-linked-android = ["android-skia", "vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
-linked-ios = ["ios-skia", "quartz", "vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
-linked-browser = ["browser-skia", "browser-vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
+linked-linux = ["headless", "skia", "vello", "x11", "wayland", "linuxfb", "all-themes", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
+linked-windows = ["headless", "skia", "vello", "win32-angle", "all-themes", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
+linked-windows-direct2d = ["headless", "vello", "direct2d", "all-themes", "color-picker", "remote-protocol", "designer-support", "dialogs"]
+linked-macos = ["headless", "skia", "vello", "macos-native", "quartz", "all-themes", "color-picker", "remote-protocol", "designer-support", "dialogs", "opengl"]
+linked-android = ["android-skia", "vello", "all-themes", "color-picker", "remote-protocol", "opengl"]
+linked-ios = ["ios-skia", "quartz", "vello", "all-themes", "color-picker", "remote-protocol", "opengl"]
+linked-browser = ["browser-skia", "browser-vello", "all-themes", "color-picker", "remote-protocol", "opengl"]
 
 # Full per-OS release profiles shipped in FerroUI.Avalonia.Native.<rid>
 all-linux = ["linked-linux", "all-types"]
@@ -84,7 +83,7 @@ all-browser = ["linked-browser", "all-types"]
 
 # Every control, one renderer (Skia) and the two standard themes, FerroUI.Avalonia.Native.Standard.<rid>: the full profile without the second and
 # third renderer and without the themes WinUI, Material and macOS.
-standard = ["skia", "themes-fluent", "themes-simple", "fonts-inter", "color-picker", "remote-protocol", "opengl", "all-types"]
+standard = ["skia", "themes-fluent", "themes-simple", "color-picker", "remote-protocol", "opengl", "all-types"]
 standard-desktop = ["standard", "headless", "designer-support", "dialogs"]
 standard-linux = ["standard-desktop", "x11", "wayland", "linuxfb"]
 standard-windows = ["standard-desktop", "win32-angle"]
@@ -94,20 +93,20 @@ standard-ios = ["standard", "ios-skia"]
 standard-browser = ["standard", "browser-skia"]
 
 # Granular slim zero-Skia flavors shipped in FerroUI.Avalonia.Native.<Flavor>.<rid>
-slim-headless = ["headless", "vello", "themes-fluent", "themes-simple", "fonts-inter", "all-types"]
-slim-vello-linux = ["headless", "vello", "x11", "wayland", "linuxfb", "themes-fluent", "themes-simple", "fonts-inter", "all-types"]
-slim-vello-windows = ["headless", "vello", "win32", "themes-fluent", "themes-simple", "fonts-inter", "all-types"]
-slim-vello-macos = ["headless", "vello", "macos-native", "themes-fluent", "themes-simple", "fonts-inter", "all-types"]
-slim-vello-android = ["android", "vello", "themes-fluent", "themes-simple", "fonts-inter", "all-types"]
-slim-vello-ios = ["ios", "vello", "themes-fluent", "themes-simple", "fonts-inter", "all-types"]
-slim-vello-browser = ["browser-vello", "themes-fluent", "themes-simple", "fonts-inter", "all-types"]
-slim-quartz-macos = ["headless", "macos-native", "quartz-metal", "themes-fluent", "themes-simple", "themes-macos", "fonts-inter", "all-types"]
-slim-quartz-ios = ["ios", "quartz-metal", "themes-fluent", "themes-simple", "themes-macos", "fonts-inter", "all-types"]
-slim-progpu-linux = ["headless", "progpu-rust", "x11", "wayland", "themes-fluent", "themes-simple", "fonts-inter", "all-types"]
-slim-progpu-windows = ["headless", "progpu-rust", "win32", "themes-fluent", "themes-simple", "fonts-inter", "all-types"]
-slim-progpu-macos = ["headless", "progpu-rust", "macos-native", "themes-fluent", "themes-simple", "fonts-inter", "all-types"]
-slim-progpu-android = ["android", "progpu-rust", "themes-fluent", "themes-simple", "fonts-inter", "all-types"]
-slim-progpu-ios = ["ios", "progpu-rust", "themes-fluent", "themes-simple", "fonts-inter", "all-types"]
+slim-headless = ["headless", "vello", "themes-fluent", "themes-simple", "all-types"]
+slim-vello-linux = ["headless", "vello", "x11", "wayland", "linuxfb", "themes-fluent", "themes-simple", "all-types"]
+slim-vello-windows = ["headless", "vello", "win32", "themes-fluent", "themes-simple", "all-types"]
+slim-vello-macos = ["headless", "vello", "macos-native", "themes-fluent", "themes-simple", "all-types"]
+slim-vello-android = ["android", "vello", "themes-fluent", "themes-simple", "all-types"]
+slim-vello-ios = ["ios", "vello", "themes-fluent", "themes-simple", "all-types"]
+slim-vello-browser = ["browser-vello", "themes-fluent", "themes-simple", "all-types"]
+slim-quartz-macos = ["headless", "macos-native", "quartz-metal", "themes-fluent", "themes-simple", "themes-macos", "all-types"]
+slim-quartz-ios = ["ios", "quartz-metal", "themes-fluent", "themes-simple", "themes-macos", "all-types"]
+slim-progpu-linux = ["headless", "progpu-rust", "x11", "wayland", "themes-fluent", "themes-simple", "all-types"]
+slim-progpu-windows = ["headless", "progpu-rust", "win32", "themes-fluent", "themes-simple", "all-types"]
+slim-progpu-macos = ["headless", "progpu-rust", "macos-native", "themes-fluent", "themes-simple", "all-types"]
+slim-progpu-android = ["android", "progpu-rust", "themes-fluent", "themes-simple", "all-types"]
+slim-progpu-ios = ["ios", "progpu-rust", "themes-fluent", "themes-simple", "all-types"]
 
 [dependencies]
 ferroui-capi = { path = "../../../src/FerroUI.CApi", default-features = false, features = ["areas"] }
@@ -139,7 +138,6 @@ ferroui-themes-simple = { workspace = true, optional = true }
 ferroui-themes-winui = { workspace = true, optional = true }
 ferroui-themes-material = { workspace = true, optional = true }
 ferroui-themes-macos = { workspace = true, optional = true }
-ferroui-fonts-inter = { workspace = true, optional = true }
 ferroui-controls-color-picker = { workspace = true, optional = true }
 ferroui-remote-protocol = { workspace = true, optional = true }
 # The page and its server alone: the previewer of an application of .NET is .NET's.
