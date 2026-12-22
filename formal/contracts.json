@@ -61222,6 +61222,18 @@
       "law": "FerroLean.Bindings.Avalonia.FinalizerOwner.an_owner_that_asks_outlives_its_object"
     },
     {
+      "id": "avalonia.object_of_an_element.a_list_is_taken_whole",
+      "file": "bindings/avalonia/native/src/managed_collected.rs",
+      "pattern": "let list = if is_full \\{ old \\} else \\{ young \\};\\s*list\\.append\\(seen\\);\\s*std::mem::swap\\(list, seen\\);",
+      "law": "FerroLean.Bindings.Avalonia.ListsLooked.given_back_once"
+    },
+    {
+      "id": "avalonia.object_of_an_element.what_came_meanwhile_stays",
+      "file": "bindings/avalonia/native/src/managed_collected.rs",
+      "pattern": "kept\\.append\\(list\\);\\s*\\*seen = std::mem::replace\\(list, kept\\);\\s*old\\.append\\(&mut grown\\);[\\s\\S]*?put_down\\(&gone\\);",
+      "law": "FerroLean.Bindings.Avalonia.ListsLooked.nobody_is_lost"
+    },
+    {
       "id": "avalonia.object_of_an_element.look",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElements.cs",
       "pattern": "Class\\) == 0\\) continue;\\s*nint found = GCHandle\\.FromIntPtr\\(element->Peer\\)\\.Target is not \\{ \\} target \\? 2 : !isFull && GC\\.GetGeneration\\(target\\) >= GC\\.MaxGeneration \\? 1 : 0;",
