@@ -61,8 +61,16 @@ namespace Avalonia
 
     public partial class AvaloniaObject
     {
-        /// <summary>The object was made for one FerroUI has: reads what it keeps beside its properties.</summary>
-        private protected virtual void OnTaken() { }
+        /// <summary>The object was made for one FerroUI has: reads what it keeps beside its properties, and hears what FerroUI computes.</summary>
+        private protected virtual void OnTaken()
+        {
+            foreach (var name in (this is StyledElement ? null : ReportedProperties.Of(GetType().Name)) ?? [])
+            {
+                if (AvaloniaPropertyRegistry.Instance.FindRegistered(this, name) is not { } property) continue;
+                property.ReportOf(this);
+                property.ReadBack(this);
+            }
+        }
 
         internal void Taken() => OnTaken();
     }

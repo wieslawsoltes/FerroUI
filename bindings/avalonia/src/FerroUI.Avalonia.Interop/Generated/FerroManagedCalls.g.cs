@@ -70,7 +70,7 @@ public partial interface IFerroElement
     /// <summary>The update of the data context of the element begins, or ends.</summary>
     void ElementDataContext(bool isBegin);
 
-    /// <summary>Builds the control template <c>template</c> for the object, registers its names in <c>scope</c>, and returns the element of its root (0 for none). Null for <c>template</c>: what it built last is removed.</summary>
+    /// <summary>Builds the control template <c>template</c> for the object, registers its names in <c>scope</c>, and returns the element of its root (0 for none). Null for <c>template</c>: what it built last is removed. A scope of 0: a part of the object that is not of its template, as an adorner.</summary>
     ulong ElementBuildTemplate(object? template, long scope);
 
     /// <summary>The template of the element is applied.</summary>
@@ -166,8 +166,11 @@ public partial interface IFerroElement
     /// <summary>What a box that completes the text asks or tells (<c>managed_search</c>), with a text (-1 bytes for none) and numbers; a text it asks for is written as <c>item_text</c> does.</summary>
     int ElementSearch(int what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply);
 
-    /// <summary>FerroUI changed the pages of a pager (1), a list it fills of elements that are no children (4) or the screens (6).</summary>
+    /// <summary>FerroUI changed the pages of a pager (1) or the screens (6).</summary>
     void ElementMade(int what);
+
+    /// <summary>Something happened to a page (<c>FerroPageEvent</c> in <c>managed_pages</c>): 1 for a page that stays where it is asked, 2 for one that answers later.</summary>
+    int ElementPageEvent(nint what);
 }
 
 /// <summary>The events of the input .NET takes part in.</summary>
@@ -312,6 +315,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, byte*, int, byte, void> ClassChanged;
     public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int*, int, byte*, int, int> Search;
     public delegate* unmanaged[Cdecl]<void*, int, void> Made;
+    public delegate* unmanaged[Cdecl]<void*, void*, int> PageEvent;
     public delegate* unmanaged[Cdecl]<void*, int, int> Turn;
     public delegate* unmanaged[Cdecl]<void*, int> Timer;
 }
@@ -360,6 +364,7 @@ public static unsafe partial class FerroElementBridge
         ClassChanged = &OnClassChanged,
         Search = &OnSearch,
         Made = &OnMade,
+        PageEvent = &OnPageEvent,
         Turn = &OnTurn,
         Timer = &OnTimer,
     };
@@ -656,6 +661,13 @@ public static unsafe partial class FerroElementBridge
     {
         try { Of(data)?.ElementMade(what); }
         catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static int OnPageEvent(void* data, void* what)
+    {
+        try { return Of(data)?.ElementPageEvent((nint)what) ?? 0; }
+        catch (Exception e) { Failed(e); return 0; }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

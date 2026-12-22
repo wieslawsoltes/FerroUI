@@ -78,6 +78,7 @@ static TABLE: [Bound; 646] = [
     Bound(ferroui_capi_controls::ferro_control_automation_peer_create_peer_for_element as *const ()),
     Bound(ferroui_capi_controls::ferro_control_bring_into_view as *const ()),
     Bound(ferroui_capi_controls::ferro_control_bring_into_view_rect as *const ()),
+    Bound(ferroui_capi_controls::ferro_control_is_loaded as *const ()),
     Bound(ferroui_capi_base::ferro_cropped_bitmap_invalidated as *const ()),
     Bound(ferroui_capi_base::ferro_cropped_bitmap_size as *const ()),
     Bound(ferroui_capi_base::ferro_culture_info_current_formatting as *const ()),
@@ -358,7 +359,6 @@ static TABLE: [Bound; 646] = [
     Bound(ferroui_capi_base::ferro_ltrb_rect_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_ltrb_rect_union as *const ()),
     Bound(ferroui_capi_base::ferro_ltrb_rect_width as *const ()),
-    Bound(ferroui_capi_controls::ferro_managed_popup_positioner_place_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_transform_matrix as *const ()),
     Bound(ferroui_capi_base::ferro_media_extensions_calculate_scaling as *const ()),
     Bound(ferroui_capi_base::ferro_media_extensions_calculate_size as *const ()),
@@ -660,7 +660,7 @@ static TABLE: [Bound; 646] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 12222313747451088585 {
+    if fingerprint == 12768462129369343297 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

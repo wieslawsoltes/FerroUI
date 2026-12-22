@@ -224,22 +224,13 @@ pub unsafe extern "C" fn ferro_avalonia_screens(window: FerroHandle, rows: *mut 
     all.len() as i32
 }
 
-/// Where a window is on the screens, in pixels. UI thread only.
-///
-/// # Safety
-/// `x` and `y` are writable.
+/// Where a window is on the screens, in pixels: x in the lower half and y in the upper one, 0 for what is no window. It reads, and calls
+/// nobody; UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_window_place(window: FerroHandle, x: *mut i32, y: *mut i32) -> FerroStatus {
-    let Some(window) = object_of(window).and_then(|object| object.cast::<Window>()) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
+pub extern "C" fn ferro_avalonia_window_place(window: FerroHandle) -> i64 {
+    let Some(window) = object_of(window).and_then(|object| object.cast::<Window>()) else { return 0 };
     let place = window.position();
-    // SAFETY: the caller's.
-    unsafe {
-        x.write(place.x);
-        y.write(place.y);
-    }
-    FERRO_OK
+    (i64::from(place.y) << 32) | i64::from(place.x as u32)
 }
 
 /// Moves a window. UI thread only.

@@ -32,7 +32,7 @@ namespace Avalonia
         internal virtual void ElementDataContext(bool isBegin) { }
         void IFerroElement.ElementDataContext(bool isBegin) => ElementDataContext(isBegin);
 
-        /// <summary>Builds the control template <c>template</c> for the object, registers its names in <c>scope</c>, and returns the element of its root (0 for none). Null for <c>template</c>: what it built last is removed.</summary>
+        /// <summary>Builds the control template <c>template</c> for the object, registers its names in <c>scope</c>, and returns the element of its root (0 for none). Null for <c>template</c>: what it built last is removed. A scope of 0: a part of the object that is not of its template, as an adorner.</summary>
         internal virtual ulong ElementBuildTemplate(object? template, long scope) { return default; }
         ulong IFerroElement.ElementBuildTemplate(object? template, long scope) => ElementBuildTemplate(template, scope);
 
@@ -160,8 +160,12 @@ namespace Avalonia
         internal virtual int ElementSearch(int what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply) { return default; }
         int IFerroElement.ElementSearch(int what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply) => ElementSearch(what, text, numbers, reply);
 
-        /// <summary>FerroUI changed the pages of a pager (1), a list it fills of elements that are no children (4) or the screens (6).</summary>
+        /// <summary>FerroUI changed the pages of a pager (1) or the screens (6).</summary>
         internal virtual void ElementMade(int what) { }
         void IFerroElement.ElementMade(int what) => ElementMade(what);
+
+        /// <summary>Something happened to a page (<c>FerroPageEvent</c> in <c>managed_pages</c>): 1 for a page that stays where it is asked, 2 for one that answers later.</summary>
+        internal virtual int ElementPageEvent(nint what) { return default; }
+        int IFerroElement.ElementPageEvent(nint what) => ElementPageEvent(what);
     }
 }

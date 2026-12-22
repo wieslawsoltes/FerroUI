@@ -16,14 +16,6 @@ namespace Avalonia.Controls
         /// <summary>The theme its items control gave it.</summary>
         internal Styling.ControlTheme? GivenTheme;
 
-        public bool IsLoaded => (FerroImports.InputState(FerroHandle) & 16) != 0;
-
-        protected override void OnNativeHandleCreated(ulong handle)
-        {
-            base.OnNativeHandleCreated(handle);
-            if (this is ILogicalScrollable && !OwnAssemblies.Contains(GetType())) RequestHooks(handle, FerroHooks.Scroll);
-        }
-
         /// <summary><see cref="SizeChanged"/> follows the bounds, which FerroUI tells an object somebody asked for.</summary>
         private protected override void OnHandlerAdded(RoutedEvent routedEvent)
         {
@@ -32,41 +24,13 @@ namespace Avalonia.Controls
         }
     }
 
-    public partial class ContentControl : IContentControl
-    {
-        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((Func<ContentPresenter, bool>)RegisterContentPresenter) ? FerroHooks.Presenters : 0);
-        internal override bool ElementRegisterPresenter(nint presenter) => RegisterContentPresenter((ContentPresenter)At(presenter)!);
-        protected virtual bool RegisterContentPresenter(ContentPresenter presenter) => Templates.NativeContent.Register(this, presenter);
-    }
+    public partial class ContentControl : IContentControl;
 
     public partial class Panel
     {
-        // FerroUI may ask for the children as soon as the object is made, before the body of a constructor.
-        private readonly Controls _children = new();
-        private readonly ChildrenLink<Control> _link;
-
-        public Panel() => _link = new(this, FerroBelow.Panel, _children);
-
-        /// <summary>The children, which are in both trees in FerroUI. Of a panel FerroUI may fill, as that of the items and one in a template, they are
-        /// read when somebody asks for them.</summary>
-        [global::Avalonia.Metadata.Content]
-        public Controls Children
-        {
-            get
-            {
-                if (IsFilledByFerro || IsOfTemplate || this is Primitives.DateTimePickerPanel) _link.Follow();
-                return _children;
-            }
-        }
-
         /// <summary>FerroUI puts the children here, not who has the panel.</summary>
         internal bool IsFilledByFerro { get; set; }
-
-        internal override void ElementChildrenChanged(int which, int at, int removed, int added)
-        {
-            if (which == (int)FerroBelow.Panel) _link.Told(at, removed, added);
-            else base.ElementChildrenChanged(which, at, removed, added);
-        }
+        internal override bool IsOfTemplate => IsFilledByFerro || this is Primitives.DateTimePickerPanel || base.IsOfTemplate;
     }
 
     public abstract partial class DefinitionBase
@@ -76,39 +40,10 @@ namespace Avalonia.Controls
         internal void OnExitParentTree() { }
     }
 
-    public partial class Grid
-    {
-        private ChildrenLink<ColumnDefinition>? _columns;
-        private ChildrenLink<RowDefinition>? _rows;
-
-        public ColumnDefinitions ColumnDefinitions
-        {
-            get => ChildrenLink<ColumnDefinition>.Of<ColumnDefinitions>(ref _columns, this, FerroBelow.Columns);
-            set => ChildrenLink<ColumnDefinition>.Put(ref _columns, this, FerroBelow.Columns, value);
-        }
-
-        public RowDefinitions RowDefinitions
-        {
-            get => ChildrenLink<RowDefinition>.Of<RowDefinitions>(ref _rows, this, FerroBelow.Rows);
-            set => ChildrenLink<RowDefinition>.Put(ref _rows, this, FerroBelow.Rows, value);
-        }
-    }
-
-    /// <summary>FerroUI scrolls; its offset, extent and viewport are the values of the properties.</summary>
     public partial class ScrollViewer
     {
-        protected override void OnNativeHandleCreated(ulong handle)
-        {
-            base.OnNativeHandleCreated(handle);
-            if (handle != 0 && FerroNative.IsAvailable) FerroImports.ScrollReport(handle);
-        }
-
         internal override void ElementScrollChanged(double x, double y, double width, double height, double viewportWidth, double viewportHeight)
-        {
-            var args = new ScrollChangedEventArgs(ScrollChangedEvent, new(width, height), new(x, y), new(viewportWidth, viewportHeight));
-            OnScrollChanged(args);
-            RaiseEvent(args);
-        }
+            => OnScrollChanged(new(new(width, height), new(x, y), new(viewportWidth, viewportHeight)));
     }
 
     /// <summary>FerroUI makes the containers of the items, places them and uses them again. What an item is, is known here: FerroUI knows the items by their places.</summary>
@@ -362,7 +297,6 @@ namespace Avalonia.Controls
 
         public Avalonia.Input.IFocusManager FocusManager => _focusManager ??= new Avalonia.Input.FocusManager(this);
         internal Avalonia.Layout.ILayoutManager LayoutManager => _layoutManager ??= new Avalonia.Layout.FerroLayoutManager(this);
-        public virtual IReadOnlyList<Avalonia.Controls.Primitives.Popup> OpenedPopups => ListOf<Avalonia.Controls.Primitives.Popup>(5);
         public Screens Screens => _screens ??= new Screens(Feature<Avalonia.Platform.IScreenImpl>() ?? (_ownScreens = new FerroScreens(this)));
         public double RenderScaling => PlatformImpl is { RenderScaling: > 0 and var scaling } ? scaling : FerroNative.GetRenderScaling(FerroHandle);
 
@@ -384,7 +318,6 @@ namespace Avalonia.Controls
     public partial class WindowBase
     {
         public WindowBase(Avalonia.Platform.IWindowBaseImpl? impl) : base(impl) { }
-        protected internal WindowBase() : base(null) { }
     }
 
     /// <summary>FerroUI shows, moves and closes a window, and says when.</summary>
@@ -399,14 +332,9 @@ namespace Avalonia.Controls
         public Window() : this(AvaloniaLocator.Current.GetService<Avalonia.Platform.IWindowingPlatform>()?.CreateWindow()) { }
         public Window(Avalonia.Platform.IWindowImpl? impl) : base(impl) { }
 
-        public unsafe PixelPoint Position
+        public PixelPoint Position
         {
-            get
-            {
-                int x = 0, y = 0;
-                FerroImports.WindowPlace(FerroHandle, &x, &y);
-                return new PixelPoint(x, y);
-            }
+            get => FerroImports.WindowPlace(FerroHandle) is var place ? new((int)place, (int)(place >> 32)) : default;
             set => FerroImports.WindowMove(FerroHandle, value.X, value.Y);
         }
 
@@ -456,69 +384,6 @@ namespace Avalonia.Controls
             _ended?.Invoke();
         }
     }
-
-    public partial class TextBlock
-    {
-        private ChildrenLink<Inline>? _link;
-
-        [global::Avalonia.Metadata.Content]
-        public InlineCollection? Inlines
-        {
-            get
-            {
-                _inlines = ChildrenLink<Inline>.Of<InlineCollection>(ref _link, this, FerroBelow.Inlines);
-                _inlines.InlineHost = this;
-                return _inlines;
-            }
-            set
-            {
-                if (_inlines != null) _inlines.InlineHost = null;
-                if (value != null) value.InlineHost = this;
-                ChildrenLink<Inline>.Put(ref _link, this, FerroBelow.Inlines, value);
-                SetAndRaise(InlinesProperty, ref _inlines, value);
-            }
-        }
-
-        internal override void ElementChildrenChanged(int which, int at, int removed, int added)
-        {
-            if (which == (int)FerroBelow.Inlines) _link?.Told(at, removed, added);
-            else base.ElementChildrenChanged(which, at, removed, added);
-        }
-    }
-
-}
-
-namespace Avalonia.Controls.Documents
-{
-    public partial class InlineCollection
-    {
-        public InlineCollection() => ResetBehavior = ResetBehavior.Remove;
-
-        /// <summary>The block whose text goes on in the inlines.</summary>
-        internal TextBlock? InlineHost { get; set; }
-
-        public override void Add(Inline inline)
-        {
-            if (InlineHost is { Text: { Length: > 0 } text } block)
-            {
-                // FerroUI has no inlines with a text.
-                block.SetCurrentValue(TextBlock.TextProperty, null!);
-                base.Add(new Run(text));
-            }
-            base.Add(inline);
-        }
-    }
-
-    public partial class Span
-    {
-        private ChildrenLink<Inline>? _link;
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == InlinesProperty) ChildrenLink<Inline>.Put(ref _link, this, FerroBelow.Inlines, change.NewValue as InlineCollection);
-        }
-    }
 }
 
 namespace Avalonia.Controls.Primitives
@@ -529,8 +394,6 @@ namespace Avalonia.Controls.Primitives
     /// </summary>
     public partial class TemplatedControl
     {
-        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((Action<TemplateAppliedEventArgs>)OnApplyTemplate) ? FerroHooks.Template : 0);
-
         private Control? _templateChild;
         private INameScope? _templateScope;
 
@@ -544,8 +407,6 @@ namespace Avalonia.Controls.Primitives
             public object? Find(string name) => FerroObjects.Take<AvaloniaObject>(FerroImports.Part(owner.FerroHandle, System.Text.Encoding.UTF8.GetBytes(name)));
         }
 
-        public sealed override void ApplyTemplate() => FerroElementBridge.ApplyTemplate(FerroHandle);
-
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
@@ -554,6 +415,7 @@ namespace Avalonia.Controls.Primitives
 
         internal override unsafe ulong ElementBuildTemplate(object? template, long scope)
         {
+            if (scope == 0 && template != null) return base.ElementBuildTemplate(template, scope);
             var result = (template as Templates.IControlTemplate)?.Build(this);
             (_templateChild, _templateScope) = (result?.Result, result?.NameScope);
             if (_templateChild is not { } child) return 0;
@@ -565,7 +427,9 @@ namespace Avalonia.Controls.Primitives
                 lengths.Add((int)System.Text.Encoding.UTF8.GetBytes(name, names));
                 places.Add(place);
                 // A control of FerroUI writes to its parts.
-                if (element is TextBlock part && name.StartsWith("PART_", StringComparison.Ordinal)) TextBlock.TextProperty.ReportOf(part);
+                if (!name.StartsWith("PART_", StringComparison.Ordinal)) continue;
+                if (element is TextBlock text) TextBlock.TextProperty.ReportOf(text);
+                else if (element is ContentControl content) ContentControl.ContentProperty.ReportOf(content);
             }
             fixed (byte* first = names.WrittenSpan)
             fixed (int* counts = CollectionsMarshal.AsSpan(lengths))
@@ -577,14 +441,9 @@ namespace Avalonia.Controls.Primitives
         internal override void ElementTemplateApplied()
         {
             var args = new TemplateAppliedEventArgs(_templateScope ?? (Template is null ? new PartScope(this) : new NameScope()));
-            // Controls of this package need no objects for the parts of FerroUI.
-            OnOwnTemplateApplied(Template is null ? new TemplateAppliedEventArgs(new NameScope()) : args);
             OnApplyTemplate(args);
             RaiseEvent(args);
         }
-
-        /// <summary>As <c>OnOwnPropertyChanged</c>, for <see cref="OnApplyTemplate"/>.</summary>
-        private protected virtual void OnOwnTemplateApplied(TemplateAppliedEventArgs e) { }
     }
 }
 
@@ -593,8 +452,6 @@ namespace Avalonia.Controls.Presenters
     /// <summary>FerroUI makes the child from the content, or has a template of .NET build it (<see cref="Templates.NativeContent"/>).</summary>
     public partial class ContentPresenter
     {
-        public sealed override void ApplyTemplate() => FerroElementBridge.ApplyTemplate(FerroHandle);
-
         internal AvaloniaObject? Host => TemplatedParent;
 
         /// <summary>The content of a tab gets the data of the tab, where nothing builds it from data of its own.</summary>

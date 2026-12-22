@@ -2,10 +2,11 @@
 
 use crate::managed::{self, Addresses, HOOK_SCROLL};
 use crate::managed_input::data_of;
+use crate::records::{hold, record_of};
 use ferroui_base::input::{IScrollable, NavigationDirection};
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::{FerroObject, Rect, Ref, Size, Upcast, Vector};
-use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_OK, FERRO_TYPE_MISMATCH};
+use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_OK};
 use ferroui_controls::primitives::{register_logical_scrollable_cast, ILogicalScrollable};
 use ferroui_controls::{Control, ScrollViewer};
 use std::cell::{Cell, RefCell};
@@ -131,25 +132,26 @@ impl ILogicalScrollable for ManagedScrollable {
     }
 }
 
+/// The .NET half of a control whose class has the hook, made when a scroll viewer asks for it first.
 fn managed_scrollable(object: &FerroObject) -> Option<&dyn ILogicalScrollable> {
     let address = managed::address_of(object);
-    SCROLLABLES.with(|all| all.borrow().get(&address).copied()).map(|found| found as &dyn ILogicalScrollable)
+    if let Some(found) = SCROLLABLES.with(|all| all.borrow().get(&address).copied()) {
+        return Some(found);
+    }
+    let record = record_of(object).filter(|record| record.hooks() & HOOK_SCROLL != 0 && !record.data.get().is_null())?;
+    hold(object);
+    // Kept for the life of the process: a scroll viewer may hold the reference it was given while the object is released. An
+    // application has a few of these controls, not one for each row.
+    let made: &'static ManagedScrollable = Box::leak(Box::new(ManagedScrollable { data: record.data.get(), handlers: Rc::default(), next: Cell::new(0) }));
+    SCROLLABLES.with(|all| all.borrow_mut().insert(address, made));
+    Some(made)
 }
 
-/// The .NET object of `object` implements `ILogicalScrollable`.
-pub(crate) fn attach(object: &FerroObject, data: *mut c_void, hooks: u32) {
-    if hooks & HOOK_SCROLL == 0 {
-        return;
+/// A class of .NET, or an object, has `hooks`: with that for it, FerroUI finds that its controls scroll themselves.
+pub(crate) fn listen(hooks: u32) {
+    if hooks & HOOK_SCROLL != 0 {
+        register_logical_scrollable_cast(Control::TYPE, managed_scrollable);
     }
-    register_logical_scrollable_cast(Control::TYPE, managed_scrollable);
-    crate::records::hold(object);
-    SCROLLABLES.with(|all| {
-        all.borrow_mut().entry(managed::address_of(object)).or_insert_with(|| {
-            // Kept for the life of the process: a scroll viewer may hold the reference it was given while the
-            // object is released. An application has a few of these controls, not one for each row.
-            Box::leak(Box::new(ManagedScrollable { data, handlers: Rc::default(), next: Cell::new(0) }))
-        });
-    });
 }
 
 pub(crate) fn forget(address: usize) {
@@ -177,15 +179,8 @@ pub(crate) fn alive() -> usize {
     SCROLLABLES.with(|all| all.borrow().len())
 }
 
-/// The .NET object of a scroll viewer hears `scroll_changed` from now on. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_scroll_report(handle: FerroHandle) -> FerroStatus {
-    let Some(object) = object_of(handle) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(viewer) = object.downcast_ref::<ScrollViewer>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
+/// Tells the .NET object of a scroll viewer what `scroll_changed` says.
+pub(crate) fn connect(viewer: &ScrollViewer) {
     // The viewer keeps the listener as long as it lives itself. The event of a viewer inside goes through this one
     // too: .NET raises that one itself.
     let _ = viewer.scroll_changed(|viewer, e| {
@@ -201,5 +196,4 @@ pub extern "C" fn ferro_avalonia_scroll_report(handle: FerroHandle) -> FerroStat
         // SAFETY: .NET gave the function and the data for this object.
         unsafe { (calls.scroll_changed)(data, offset.x, offset.y, extent.x, extent.y, viewport.x, viewport.y) };
     });
-    FERRO_OK
 }

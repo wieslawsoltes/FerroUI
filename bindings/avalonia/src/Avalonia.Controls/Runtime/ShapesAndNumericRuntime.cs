@@ -8,7 +8,7 @@ namespace Avalonia.Controls.Shapes
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((Func<Geometry?>)CreateDefiningGeometry) ? FerroHooks.Template : 0);
 
-        internal override ulong ElementBuildTemplate(object? template, long scope) => CreateDefiningGeometry()?.FerroHandle ?? 0;
+        internal override ulong ElementBuildTemplate(object? template, long scope) => template is null ? CreateDefiningGeometry()?.FerroHandle ?? 0 : base.ElementBuildTemplate(template, scope);
 
         /// <summary>FerroUI has a copy of the points, which it gets again when one changes.</summary>
         private protected void OnPointsChanged(IList<Point>? before, IList<Point>? now)
