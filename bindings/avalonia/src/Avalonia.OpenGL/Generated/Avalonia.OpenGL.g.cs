@@ -923,7 +923,7 @@ namespace Avalonia.OpenGL.Features
     }
     public partial class ExternalObjectsOpenGlExtensionFeature : global::Avalonia.OpenGL.IGlContextExternalObjectsFeature
     {
-        public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.PlatformGraphicsExternalImageFormat> GetSupportedFormatsForExternalMemoryType(string type) => ;
+        public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.PlatformGraphicsExternalImageFormat> GetSupportedFormatsForExternalMemoryType(string type) => new global::Avalonia.Platform.PlatformGraphicsExternalImageFormat[1];
     }
 }
 
