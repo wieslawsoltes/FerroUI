@@ -607,11 +607,10 @@ public unsafe partial struct StyleCalls
 }
 
 /// <summary>A setter: <c>what</c> is 0 for a value of the type of <c>kind</c> at <c>value</c>, 1 for a
-/// binding, 2 for a template, 3 for the setter itself when .NET keeps the property, 4 for an animation, and
-/// 5 for what the property follows without .NET, which <c>crate::managed_binding::ferro_avalonia_follow</c>
-/// made; the form of the object is there. <c>property</c> is null for 3 and 4. For an object <c>fourth</c>
-/// is 1 when <c>third</c> is the handle of what it is for FerroUI, whose property beside this one gets it
-/// too.</summary>
+/// binding, 2 for a template, 3 for the setter itself when .NET keeps the property, and 5 for what the
+/// property follows without .NET, which <c>crate::managed_binding::ferro_avalonia_follow</c> made; the form
+/// of the object is there. <c>property</c> is null for 3. For an object <c>fourth</c> is 1 when <c>third</c>
+/// is the handle of what it is for FerroUI, whose property beside this one gets it too.</summary>
 public unsafe partial struct SetterForm
 {
     public void* Property;
@@ -1686,25 +1685,25 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_canvas_render")]
     public static partial int CanvasRender(void* canvas, ulong visual, double* clip, double dpiX, double dpiY);
 
-    /// <summary>Makes something of a text, by the number <c>what</c>: - 0: a line, and 1: a layout of lines.
-    /// - 2: the line <c>of</c> cut to the width of the text with its trimming, and 3: the runs that would
-    /// have, <c>0</c> where the line fits. - 4: the line <c>of</c> with the runs of the text in the place of
-    /// its own, which a class of .NET cut it to. - 5: the runs of the first characters of the line
-    /// <c>of</c>, as many as the length of the prefix, and those of the text after them. - 6: the first run,
-    /// shaped. The text is its characters, their runs and the looks of those, whose cultures and features
-    /// are in <c>texts</c> and whose decorations in <c>decorations</c>. The handle the caller owns, or
-    /// <c>0</c>. UI thread only.</summary>
+    /// <summary>Makes something of a text, by the number <c>what</c>: - 0: a line, whose shaped runs the
+    /// cache <c>of</c> has from before or gets, and 1: a layout of lines. - 2: the line <c>of</c> cut to the
+    /// width of the text with its trimming, and 3: the runs that would have, <c>0</c> where the line fits. -
+    /// 4: the line <c>of</c> with the runs of the text in the place of its own, which a class of .NET cut it
+    /// to. - 5: the runs of the first characters of the line <c>of</c>, as many as the length of the prefix,
+    /// and those of the text after them. - 6: the first run, shaped. The text is its characters, their runs
+    /// and the looks of those, whose cultures and features are in <c>texts</c> and whose decorations in
+    /// <c>decorations</c>. The handle the caller owns, or <c>0</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_create")]
     public static partial ulong TextCreate(FerroText text, int what, ulong of, char* characters, long charactersCount, FerroTextRun* runs, long runsCount, FerroTextStyle* styles, long stylesCount, char* texts, long textsCount, ulong* decorations, long decorationsCount);
 
-    /// <summary>Makes something of a text, by the number <c>what</c>: - 0: a line, and 1: a layout of lines.
-    /// - 2: the line <c>of</c> cut to the width of the text with its trimming, and 3: the runs that would
-    /// have, <c>0</c> where the line fits. - 4: the line <c>of</c> with the runs of the text in the place of
-    /// its own, which a class of .NET cut it to. - 5: the runs of the first characters of the line
-    /// <c>of</c>, as many as the length of the prefix, and those of the text after them. - 6: the first run,
-    /// shaped. The text is its characters, their runs and the looks of those, whose cultures and features
-    /// are in <c>texts</c> and whose decorations in <c>decorations</c>. The handle the caller owns, or
-    /// <c>0</c>. UI thread only.</summary>
+    /// <summary>Makes something of a text, by the number <c>what</c>: - 0: a line, whose shaped runs the
+    /// cache <c>of</c> has from before or gets, and 1: a layout of lines. - 2: the line <c>of</c> cut to the
+    /// width of the text with its trimming, and 3: the runs that would have, <c>0</c> where the line fits. -
+    /// 4: the line <c>of</c> with the runs of the text in the place of its own, which a class of .NET cut it
+    /// to. - 5: the runs of the first characters of the line <c>of</c>, as many as the length of the prefix,
+    /// and those of the text after them. - 6: the first run, shaped. The text is its characters, their runs
+    /// and the looks of those, whose cultures and features are in <c>texts</c> and whose decorations in
+    /// <c>decorations</c>. The handle the caller owns, or <c>0</c>. UI thread only.</summary>
     public static ulong TextCreate(FerroText text, int what, ulong of, ReadOnlySpan<char> characters, ReadOnlySpan<FerroTextRun> runs, ReadOnlySpan<FerroTextStyle> styles, ReadOnlySpan<char> texts, ReadOnlySpan<ulong> decorations)
     {
         fixed (char* __characters = &MemoryMarshal.GetReference(characters)) fixed (FerroTextRun* __runs = &MemoryMarshal.GetReference(runs)) fixed (FerroTextStyle* __styles = &MemoryMarshal.GetReference(styles)) fixed (char* __texts = &MemoryMarshal.GetReference(texts)) fixed (ulong* __decorations = &MemoryMarshal.GetReference(decorations)) return TextCreate(text, what, of, __characters, characters.Length, __runs, runs.Length, __styles, styles.Length, __texts, texts.Length, __decorations, decorations.Length);
@@ -2030,8 +2029,9 @@ public static unsafe partial class FerroImports
     public static partial bool PresenterRegister(void* host, void* presenter);
 
     /// <summary>Reads the value FerroUI gave an element it made itself, as <c>read_own</c>: whether there is
-    /// one. The kind of the form is 7 for a data template of .NET, with its weak handle, and 11 for
-    /// <c>length</c> colors. UI thread only.</summary>
+    /// one. The kind of the form is 7 for a data template of .NET, with its weak handle, 11 for
+    /// <c>length</c> colors, and 12 for a value the object .NET makes for it owns by the handle. UI thread
+    /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_own_object")]
     public static partial int OwnObject(ulong element, long id, ValueForm* form);
 
@@ -2885,6 +2885,12 @@ public static unsafe partial class FerroImports
     /// <summary>Gives a style its setters, in their order. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_setters")]
     public static partial int StyleSetters(void* style, SetterForm* setters, int count);
+
+    /// <summary>Gives a style one of its animations, after its setters and in their order. It is a function
+    /// of its own for the programs the library is linked into: one whose styles have no animations has
+    /// nothing that runs them. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_animation")]
+    public static partial int StyleAnimation(void* style, FerroObjectForm* animation);
 
     /// <summary>The list of a <c>Styles</c>, of the children of a style, of the dictionaries merged into
     /// one, or of the data templates of a control or of the application changed: <c>removed</c> items at
@@ -4126,6 +4132,17 @@ public static unsafe class FerroCalls
         int result = FerroImports.StyleSetters(style, setters, count);
         FerroElementBridge.Leave();
         if (result != 0) FerroBound.ThrowOperation(result);
+    }
+
+    /// <summary>Gives a style one of its animations, after its setters and in their order. It is a function
+    /// of its own for the programs the library is linked into: one whose styles have no animations has
+    /// nothing that runs them. UI thread only.</summary>
+    public static void StyleAnimation(void* style, FerroObjectForm* animation)
+    {
+        FerroElementBridge.Enter();
+        int result = FerroImports.StyleAnimation(style, animation);
+        FerroElementBridge.Leave();
+        FerroNative.Check(result);
     }
 
     /// <summary>The list of a <c>Styles</c>, of the children of a style, of the dictionaries merged into

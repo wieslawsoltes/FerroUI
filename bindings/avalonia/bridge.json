@@ -3164,6 +3164,7 @@
     "selection_event": "",
     "selection_give": "",
     "selection_take": "",
+    "style_animation": "",
     "style_attach": "",
     "style_setters": "operation",
     "styled_element_apply_styling": "",

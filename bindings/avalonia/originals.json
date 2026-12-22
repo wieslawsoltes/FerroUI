@@ -407,7 +407,7 @@
         "private List<SetterBase>? _setters;": "private AvaloniaList<SetterBase>? _setters;",
         "_setters ??= new();": "_setters ??= Watched<SetterBase>();",
         "private List<IAnimation>? _animations;": "private AvaloniaList<IAnimation>? _animations;",
-        "_animations ??= new List<IAnimation>();": "_animations ??= Watched<IAnimation>();"
+        "_animations ??= new List<IAnimation>();": "_animations ??= WatchedAnimations();"
       }
     },
     "Avalonia.Base/Input/DragEventArgs.cs": {

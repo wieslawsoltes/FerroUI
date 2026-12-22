@@ -7,22 +7,28 @@
 
 use crate::managed_automation::{ShownText, SHOWN_TEXT};
 use crate::managed_gestures::ManagedRecognizer;
+use crate::managed_media::transitions_of;
 use crate::managed_panels::ManagedPanel;
 use crate::managed_range::ManagedRange;
 use crate::managed_trees::ChildList;
 use crate::offered::Offered;
+use ferroui_base::animation::IPageTransition;
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::interactivity::RoutedEvent;
 use ferroui_base::{FerroObject, ObjectType, Ref, TypeIdentity, TypeInfo};
 use ferroui_controls::primitives::{FlyoutBase, PopupFlyoutBase, RangeBase, SelectingItemsControl, Thumb};
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::{
-    AutoCompleteBox, CommandBar, ContextMenu, DrawerPage, Expander, Flyout, Grid, ItemsControl, NotificationCard, Page, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabItem, TableView, TextBox,
+    AutoCompleteBox, Carousel, CarouselPage, CommandBar, ContextMenu, DrawerPage, Expander, Flyout, Grid, ItemsControl, NavigationPage, NotificationCard, Page, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabControl, TabItem, TabbedPage, TableView, TextBox,
     ToolTip, TransitioningContentControl, TreeView, TreeViewItem, VirtualizingPanel,
 };
+use std::rc::Rc;
 
 /// Finds a list of the children of an object by its number.
 type ListsOf = fn(&FerroObject, i32, &mut dyn FnMut(&dyn ChildList));
+
+/// Reads a transition between pages from its text.
+type PageTransitionOf = fn(&str) -> Option<Rc<dyn IPageTransition>>;
 
 /// The part of one class.
 pub(crate) struct ClassPart {
@@ -38,6 +44,8 @@ pub(crate) struct ClassPart {
     patch: Option<unsafe fn(*mut u8, u32)>,
     /// Calls a function with the list of children that has this number, where only this class has it (`FerroTreeList` in .NET).
     lists: Option<ListsOf>,
+    /// What reads a transition between pages from its text, for a class with a property for one.
+    page_transition: Option<PageTransitionOf>,
     /// What an object of .NET is made as whose class derives from this one, which can not be made. Its constructor is known then.
     stand_in: Option<fn() -> &'static TypeInfo>,
     /// What the peer of a text box says of a text that is hidden.
@@ -46,7 +54,7 @@ pub(crate) struct ClassPart {
 
 impl ClassPart {
     const fn of(class: &'static TypeIdentity) -> Self {
-        Self { class, events: &[], connect: None, patch: None, lists: None, stand_in: None, shown_text: None }
+        Self { class, events: &[], connect: None, patch: None, lists: None, page_transition: None, stand_in: None, shown_text: None }
     }
 }
 
@@ -82,6 +90,12 @@ pub(crate) unsafe fn patch(table: *mut u8, object: &FerroObject, hooks: u32) {
 /// Calls a function with the list of children of an object that only its class has, by its number. Not at all for an object without it.
 pub(crate) fn with_list(object: &FerroObject, which: i32, with: &mut dyn FnMut(&dyn ChildList)) {
     PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).filter_map(|part| part.lists).for_each(|lists| lists(object, which, with));
+}
+
+/// The transition between pages a text says, for a property of an object: none for one of a class without such a property.
+pub(crate) fn page_transition(object: &FerroObject, text: &str) -> Option<Rc<dyn IPageTransition>> {
+    let of = PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).find_map(|part| part.page_transition)?;
+    of(text)
 }
 
 /// What an object is made as whose class derives from one that can not be made; none for a class that has nothing for that.
@@ -121,6 +135,8 @@ class_parts! {
         events: &[("TextChanged", || AutoCompleteBox::text_changed_event().as_routed_event())],
         connect: Some(|object| if let Some(control) = object.downcast_ref::<AutoCompleteBox>() { crate::managed_search::connect(object, control); }),
     }
+    ferro_avalonia_class_carousel: Carousel { page_transition: Some(transitions_of) }
+    ferro_avalonia_class_carousel_page: CarouselPage { page_transition: Some(transitions_of) }
     ferro_avalonia_class_command_bar: CommandBar {
         events: &[
             ("Closed", || CommandBar::closed_event().as_routed_event()),
@@ -146,6 +162,7 @@ class_parts! {
             ("Collapsing", || Expander::collapsing_event().as_routed_event()),
             ("Expanding", || Expander::expanding_event().as_routed_event()),
         ],
+        page_transition: Some(transitions_of),
     }
     ferro_avalonia_class_flyout_base: FlyoutBase {
         connect: Some(|object| if let Some(flyout) = object.downcast_ref::<FlyoutBase>() { crate::managed_popups::connect_flyout(object, flyout); }),
@@ -156,6 +173,7 @@ class_parts! {
     }
     ferro_avalonia_class_grid: Grid { lists: Some(crate::managed_trees::lists_of_grid) }
     ferro_avalonia_class_items_control: ItemsControl { patch: Some(crate::managed::patch_items) }
+    ferro_avalonia_class_navigation_page: NavigationPage { page_transition: Some(transitions_of) }
     ferro_avalonia_class_notification_card: NotificationCard {
         events: &[("NotificationClosed", || NotificationCard::notification_closed_event().as_routed_event())],
     }
@@ -187,9 +205,11 @@ class_parts! {
         ],
     }
     // The styles of .NET show which tab is selected.
+    ferro_avalonia_class_tab_control: TabControl { page_transition: Some(transitions_of) }
     ferro_avalonia_class_tab_item: TabItem {
         connect: Some(|object| if let Some(tab) = object.downcast_ref::<TabItem>() { tab.leave_indicator_to_theme(); }),
     }
+    ferro_avalonia_class_tabbed_page: TabbedPage { page_transition: Some(transitions_of) }
     ferro_avalonia_class_table_view: TableView { lists: Some(crate::managed_trees::lists_of_table) }
     ferro_avalonia_class_text_box: TextBox {
         events: &[
@@ -208,6 +228,7 @@ class_parts! {
     ferro_avalonia_class_tool_tip: ToolTip { events: &[("ToolTipOpening", || ToolTip::tool_tip_opening_event().as_routed_event())] }
     ferro_avalonia_class_transitioning_content_control: TransitioningContentControl {
         events: &[("TransitionCompleted", || TransitioningContentControl::transition_completed_event().as_routed_event())],
+        page_transition: Some(transitions_of),
     }
     ferro_avalonia_class_tree_view: TreeView { patch: Some(crate::managed_selection::patch_tree) }
     ferro_avalonia_class_tree_view_item: TreeViewItem {
