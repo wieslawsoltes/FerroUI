@@ -4413,6 +4413,7 @@ dependencies = [
  "bitflags 2.13.2",
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-microcom",
  "ferroui-opengl",
  "ferroui-printing",
@@ -4436,6 +4437,7 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-microcom",
  "ferroui-system",
  "ferroui-win32",

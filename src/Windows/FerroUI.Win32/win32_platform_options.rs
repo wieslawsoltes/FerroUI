@@ -21,6 +21,23 @@ pub enum Win32RenderingMode {
     Vulkan = 4,
     /// A native D3D11 renderer owns its device and HWND swapchain. ANGLE is not initialized.
     Direct3D11 = 5,
+    /// Dawn (WebGPU) platform graphics on Windows (D3D12 -> D3D11 -> Vulkan, #2417).
+    Dawn = 6,
+}
+
+impl Win32RenderingMode {
+    /// Parses a Win32 rendering mode name (case-insensitive).
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "software" | "cpu" => Some(Self::Software),
+            "angle" | "angleegl" | "angle_egl" | "angle-egl" | "egl" => Some(Self::AngleEgl),
+            "wgl" | "opengl" | "gl" => Some(Self::Wgl),
+            "vulkan" | "vk" => Some(Self::Vulkan),
+            "d3d11" | "direct3d11" | "dx11" => Some(Self::Direct3D11),
+            "dawn" | "webgpu" => Some(Self::Dawn),
+            _ => None,
+        }
+    }
 }
 
 /// Represents the DPI Awareness for the application.
@@ -203,6 +220,13 @@ mod tests {
         assert_eq!(Win32RenderingMode::AngleEgl as i32, 2);
         assert_eq!(Win32RenderingMode::Wgl as i32, 3);
         assert_eq!(Win32RenderingMode::Vulkan as i32, 4);
+        assert_eq!(Win32RenderingMode::Direct3D11 as i32, 5);
+        assert_eq!(Win32RenderingMode::Dawn as i32, 6);
+        assert_eq!(Win32RenderingMode::parse("dawn"), Some(Win32RenderingMode::Dawn));
+        assert_eq!(Win32RenderingMode::parse("WebGPU"), Some(Win32RenderingMode::Dawn));
+        assert_eq!(Win32RenderingMode::parse("angle-egl"), Some(Win32RenderingMode::AngleEgl));
+        assert_eq!(Win32RenderingMode::parse("d3d11"), Some(Win32RenderingMode::Direct3D11));
+        assert_eq!(Win32RenderingMode::parse("unknown"), None);
         assert_eq!(Win32CompositionMode::WinUIComposition as i32, 1);
         assert_eq!(Win32CompositionMode::DirectComposition as i32, 2);
         assert_eq!(Win32CompositionMode::LowLatencyDxgiSwapChain as i32, 3);
