@@ -87,7 +87,9 @@ namespace Avalonia
             | (IsOfApplication((System.Action)OnDataContextBeginUpdate) || IsOfApplication((System.Action)OnDataContextEndUpdate) ? FerroHooks.DataContext : 0)
             | (IsOfApplication((System.Action<LogicalTreeAttachmentEventArgs>)OnAttachedToLogicalTree) || IsOfApplication((System.Action<LogicalTreeAttachmentEventArgs>)OnDetachedFromLogicalTree) || IsOfApplication((System.Action)OnInitialized) ? FerroHooks.Trees : 0)
             | (HearsInApplication ? FerroHooks.Places : 0)
-            | (IsRootItself ? FerroHooks.Root : 0);
+            | (IsRootItself ? FerroHooks.Root : 0)
+            | (IsOfApplication((System.Action<object, NotifyCollectionChangedEventArgs>)LogicalChildrenCollectionChanged) ? FerroHooks.Children : 0)
+            | (!OwnAssemblies.Contains(GetType()) ? FerroHooks.Defaults : 0);
 
         public event System.EventHandler? Initialized
         {
@@ -158,6 +160,8 @@ namespace Avalonia
                 case 4: OnInitialized(); break;
                 case 5: RaisePropertyChanged(ParentProperty, (At(one) as StyledElement)!, (At(other) as StyledElement)!); break;
                 case 7: RaisePropertyChanged(TemplatedParentProperty, (At(one) as AvaloniaObject)!, (At(other) as AvaloniaObject)!); break;
+                case 9: OnDataContextBeginUpdate(); break;
+                case 10: OnDataContextEndUpdate(); break;
                 default: base.ElementTree(what, one, other, source); break;
             }
         }
@@ -224,6 +228,17 @@ namespace Avalonia
                 case 6: InvalidateMirrorTransform(); OnVisualParentChanged((At(one) as Visual)!, (At(other) as Visual)!); break;
                 default: base.ElementTree(what, one, other, source); break;
             }
+        }
+
+        internal override void ElementRender(long context)
+        {
+            using var made = new FerroDrawingContext(context);
+            Render(made);
+        }
+
+        internal override void ElementBoundsChanged(in FerroRect before, in FerroRect after)
+        {
+            RaisePropertyChanged(BoundsProperty, Unsafe.BitCast<FerroRect, Rect>(before), Unsafe.BitCast<FerroRect, Rect>(after));
         }
     }
 }

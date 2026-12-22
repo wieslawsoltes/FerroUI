@@ -21,14 +21,26 @@ namespace Avalonia.Controls
         {
         }
 
+        public ICollection<object?> Values => (ICollection<object?>? )_inner?.Values ?? Array.Empty<object?>();
+
         bool ICollection<KeyValuePair<object, object?>>.IsReadOnly => false;
 
         public void AddDeferred(object key, Func<IServiceProvider?, object?> factory) => Add(key, new DeferredItem(factory));
         public void AddDeferred(object key, IDeferredContent deferredContent) => Add(key, deferredContent);
         public void AddNotSharedDeferred(object key, IDeferredContent deferredContent) => Add(key, new NotSharedDeferredItem(deferredContent));
+        public IEnumerator<KeyValuePair<object, object?>> GetEnumerator()
+        {
+            return _inner?.GetEnumerator() ?? Enumerable.Empty<KeyValuePair<object, object?>>().GetEnumerator();
+        }
+
         void ICollection<KeyValuePair<object, object?>>.Add(KeyValuePair<object, object?> item)
         {
             Add(item.Key, item.Value);
+        }
+
+        void ICollection<KeyValuePair<object, object?>>.CopyTo(KeyValuePair<object, object?>[] array, int arrayIndex)
+        {
+            (_inner as ICollection<KeyValuePair<object, object?>>)?.CopyTo(array, arrayIndex);
         }
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();

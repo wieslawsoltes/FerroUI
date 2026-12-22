@@ -703,6 +703,26 @@ fn a_frame_in_any_number_of_bands_shows_what_the_layer_draws_band_by_band() {
     }
 }
 
+/// The clips a recorded frame holds back and the glyph runs it merges change no pixel: the ordinary layer, whose
+/// drawing context gives the canvas everything at once (it leases the Skia API), shows the same random scenes.
+#[test]
+fn a_pipelined_frame_that_holds_back_clips_and_merges_text_shows_what_is_drawn_at_once() {
+    use crate::unit_tests::held_drawing_tests::{draw_scene, runs};
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let runs = runs();
+    for bands in [1, 3] {
+        let layers = Layers::with_bands(&device, SkiaFramePipelining::On, bands);
+        for seed in 1..=40 {
+            layers.draw(|context| draw_scene(context, seed, &runs));
+            layers.assert_same_pixels(&format!("scene {seed} in {bands} bands"));
+        }
+        layers.dispose();
+    }
+}
+
 /// How many pixels of the scene a band that is a pass of its own may draw
 /// otherwise than a frame that is one pass, and by how much in a channel:
 /// the antialiased edges of the shapes Graphite draws with coverage it

@@ -279,7 +279,7 @@ namespace Avalonia.Controls.Primitives
             if (_templateChild is not { } child) return 0;
             var names = new System.Buffers.ArrayBufferWriter<byte>();
             var (lengths, places) = (new List<int>(), new List<nint>());
-            foreach (var (name, element) in NameScope.NamesOf(_templateScope!))
+            foreach (var (name, element) in (_templateScope as NameScope ?? (_templateScope as ChildNameScope)?._inner)?._inner ?? [])
             {
                 if (element is not AvaloniaObject { NativeAddress: not 0 and var place }) continue;
                 lengths.Add((int)System.Text.Encoding.UTF8.GetBytes(name, names));

@@ -58,6 +58,8 @@ const DETACHED_VISUAL: i32 = 3;
 const INITIALIZED: i32 = 4;
 const PLACED: i32 = 5;
 const CHILD: i32 = 8;
+pub(crate) const DATA_CONTEXT_BEGINS: i32 = 9;
+pub(crate) const DATA_CONTEXT_ENDS: i32 = 10;
 
 /// There is an element, and .NET has no object for it.
 const UNKNOWN: isize = 1;
@@ -527,7 +529,7 @@ fn address<T: ObjectType + Upcast<FerroObject>>(object: Option<&Ref<T>>) -> *con
 }
 
 /// Tells .NET what happened to an element, with the addresses of up to three others.
-fn tell(this: &FerroObject, what: i32, others: [*const FerroObject; 3]) {
+pub(crate) fn tell(this: &FerroObject, what: i32, others: [*const FerroObject; 3]) {
     if let Some((data, calls)) = managed_of(this) {
         // SAFETY: .NET gave the function and the data; the objects live through the call.
         unsafe { (calls.tree)(data, what, others[0].cast(), others[1].cast(), others[2].cast()) };

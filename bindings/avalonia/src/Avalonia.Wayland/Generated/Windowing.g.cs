@@ -6,7 +6,7 @@ namespace Avalonia
     public static partial class AvaloniaWaylandPlatformExtensions
     {
         public static global::Avalonia.AppBuilder UseWayland(this global::Avalonia.AppBuilder builder)
-            => global::Avalonia.FerroPlatform.UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowingBackend.Wayland, "FerroUI.Wayland");
+            => global::Avalonia.FerroPlatform.UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowings.Wayland, "FerroUI.Wayland");
     }
 }
 
@@ -15,6 +15,6 @@ namespace Avalonia
     public static partial class AvaloniaWaylandPlatformExtensions
     {
         public static global::Avalonia.AppBuilder UseWaylandWithFallback(this global::Avalonia.AppBuilder builder)
-            => global::Avalonia.FerroPlatform.UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowingBackend.Wayland, "FerroUI.Wayland");
+            => global::Avalonia.FerroPlatform.UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowings.Wayland, "FerroUI.Wayland");
     }
 }
