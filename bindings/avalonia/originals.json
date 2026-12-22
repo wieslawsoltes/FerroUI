@@ -257,10 +257,10 @@
       }
     },
     "Avalonia.Base/Interactivity/Interactive.cs": {
-      "named": {
-        "Interactive.AddEventSubscription": "AddSubscription",
-        "Interactive.RemoveHandler(RoutedEvent, Delegate)": "RemoveSubscription",
-        "Interactive.RaiseEvent": "RaiseInNet"
+      "replace": {
+        "subscriptions.Add(subscription);": "subscriptions.Add(subscription);\n            if (subscriptions.Count == 1) routedEvent.HearOn(this, true);",
+        "subscriptions.RemoveAt(i);": "if (subscriptions.Count > 1) _eventHandlers[routedEvent] = subscriptions = [.. subscriptions];\n                        subscriptions.RemoveAt(i);\n                        if (subscriptions.Count == 0) routedEvent.HearOn(this, false);",
+        "using var route = BuildEventRoute(e.RoutedEvent);": "if (!e.RoutedEvent.ReachesAnybody) return;\n            e.Source ??= this;\n            if (Input.InputElement.Raise(FerroHandle, e)) return;\n            using var route = BuildEventRoute(e.RoutedEvent);"
       }
     },
     "Avalonia.Base/Interactivity/RoutedEvent.cs": {
@@ -1199,19 +1199,6 @@
       }
     }
   },
-  "Avalonia.DesignerSupport": {
-    "Avalonia.DesignerSupport/Remote/HtmlTransport/HtmlTransport.cs": {
-      "only": {
-        "HtmlWebSocketTransport": "_signalTransport _lock _onMessage _onException new OnMessage OnSignalTransportMessage OnException OnSignalTransportException Send Start Dispose"
-      },
-      "replace": {
-        "_listenUri = listenUri;…listenUri.Port + \"/\" });": "_signalTransport = signalTransport; _ferro = HtmlTransport(listenUri.OriginalString, this);",
-        "_disposed = true;…_simpleServer.Dispose();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, false));",
-        "_lastFrameMessage = frame;…_wakeup.Set();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportFrame(_ferro.Handle, frame.SequenceId, frame.Width, frame.Height, frame.Stride, frame.DpiX, frame.DpiY, frame.Data));",
-        "_onMessage?.Invoke(this, new Avalonia.Remote.Protocol.Viewport.ClientSupportedPixelFormatsMessage…});": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, true));"
-      }
-    }
-  },
   "Avalonia.Remote.Protocol": {
     "Avalonia.Remote.Protocol/BsonStreamTransport.cs": {
       "replace": {
@@ -1292,6 +1279,19 @@
     "Linux/Avalonia.LinuxFramebuffer/LinuxFramebufferPlatformOptions.cs": {
       "only": {
         "LinuxFramebufferPlatformOptions": "Fps"
+      }
+    }
+  },
+  "Avalonia.DesignerSupport": {
+    "Avalonia.DesignerSupport/Remote/HtmlTransport/HtmlTransport.cs": {
+      "only": {
+        "HtmlWebSocketTransport": "_signalTransport _lock _onMessage _onException new OnMessage OnSignalTransportMessage OnException OnSignalTransportException Send Start Dispose"
+      },
+      "replace": {
+        "_listenUri = listenUri;…listenUri.Port + \"/\" });": "_signalTransport = signalTransport; _ferro = HtmlTransport(listenUri.OriginalString, this);",
+        "_disposed = true;…_simpleServer.Dispose();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, false));",
+        "_lastFrameMessage = frame;…_wakeup.Set();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportFrame(_ferro.Handle, frame.SequenceId, frame.Width, frame.Height, frame.Stride, frame.DpiX, frame.DpiY, frame.Data));",
+        "_onMessage?.Invoke(this, new Avalonia.Remote.Protocol.Viewport.ClientSupportedPixelFormatsMessage…});": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, true));"
       }
     }
   }
