@@ -55,6 +55,23 @@ public unsafe partial struct FerroTypeface
     public int Stretch;
 }
 
+/// <summary>A frame, or a value of the one before it. For a frame <c>what</c> is its type
+/// (<c>IValueFrameDiagnostic.FrameType</c>) and <c>value</c> the object it is from; its values have the
+/// <c>priority</c>, and count where it <c>is_active</c>. For a value <c>what</c> is -1 and <c>number</c>
+/// that of the property in .NET. A property .NET has not used yet has none: it goes by its <c>class</c> and
+/// its <c>name</c>. What <c>value</c> has the address of is there until the next question.</summary>
+public unsafe partial struct FrameForm
+{
+    public ValueForm Value;
+    public void* Class;
+    public byte* Name;
+    public int Length;
+    public int Number;
+    public int What;
+    public int Priority;
+    public bool IsActive;
+}
+
 /// <summary>What .NET does for a palette of an application.</summary>
 public unsafe partial struct PaletteCalls
 {
@@ -1454,6 +1471,22 @@ public static unsafe partial class FerroImports
         fixed (int* __keys = &MemoryMarshal.GetReference(keys)) fixed (ulong* __typefaces = &MemoryMarshal.GetReference(typefaces)) return FontNearest(__keys, keys.Length, __typefaces, typefaces.Length);
     }
 
+    /// <summary>The frames of values an object has, on or off: the values set on it, then the others, the
+    /// weakest first, each with its values after it. A frame of a style of .NET has none here, as .NET has
+    /// its setters. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_frames")]
+    public static partial int StoreFrames(void* @object, FerroSlice* @out);
+
+    /// <summary>The frames of values an object has, on or off: the values set on it, then the others, the
+    /// weakest first, each with its values after it. A frame of a style of .NET has none here, as .NET has
+    /// its setters. UI thread only.</summary>
+    public static T[] StoreFrames<T>(nint @object) where T : unmanaged
+    {
+        FerroSlice items;
+        FerroNative.Check(StoreFrames((void*)@object, &items));
+        return items.Take<T>();
+    }
+
     /// <summary>Sets what .NET does for the palettes of applications. Once, before the first view. Any
     /// thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_palette_calls")]
@@ -2272,11 +2305,11 @@ public static unsafe partial class FerroImports
         fixed (int* __indexes = &MemoryMarshal.GetReference(indexes)) return SelectionEvent(control, what, __indexes, indexes.Length, joined);
     }
 
-    /// <summary>What FerroUI decides, or does, by an event (<c>BY_EVENT_…</c>): <c>base.</c> of the members
-    /// a control has for it, those of the class that has the rules where <c>control</c> is 0, and for a
-    /// container its owner's, with what an application overrides. Whether the event is handled is written
-    /// back. <c>root</c> is an element of the tree the position of an event an application made is one of
-    /// the root of. UI thread only.</summary>
+    /// <summary>What FerroUI decides by an event (<c>BY_EVENT_…</c>): <c>base.</c> of the members a control
+    /// has for it, those of the class that has the rules where <c>control</c> is 0, and for a container its
+    /// owner's, with what an application overrides. Whether the event is handled is written back.
+    /// <c>root</c> is an element of the tree the position of an event an application made is one of the root
+    /// of. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_by_event")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool ByEvent(ulong control, ulong of, FerroInputEvent* @event, ulong root, int what);
@@ -2392,6 +2425,12 @@ public static unsafe partial class FerroImports
         long __length = 0;
         fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return Culture(__name, __length);
     }
+
+    /// <summary>How many pages the template of a <c>PipsPager</c> shows, from its settings: they are
+    /// numbered from 1. It reads, and calls nobody; UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pips")]
+    [SuppressGCTransition]
+    public static partial int Pips(void* settings);
 
     /// <summary>The element named <c>name</c> (UTF-8) in the template of a control, where the template is
     /// one of FerroUI: its handle, or <c>0</c>. UI thread only.</summary>
@@ -3833,11 +3872,11 @@ public static unsafe class FerroCalls
         FerroNative.Check(result);
     }
 
-    /// <summary>What FerroUI decides, or does, by an event (<c>BY_EVENT_…</c>): <c>base.</c> of the members
-    /// a control has for it, those of the class that has the rules where <c>control</c> is 0, and for a
-    /// container its owner's, with what an application overrides. Whether the event is handled is written
-    /// back. <c>root</c> is an element of the tree the position of an event an application made is one of
-    /// the root of. UI thread only.</summary>
+    /// <summary>What FerroUI decides by an event (<c>BY_EVENT_…</c>): <c>base.</c> of the members a control
+    /// has for it, those of the class that has the rules where <c>control</c> is 0, and for a container its
+    /// owner's, with what an application overrides. Whether the event is handled is written back.
+    /// <c>root</c> is an element of the tree the position of an event an application made is one of the root
+    /// of. UI thread only.</summary>
     public static bool ByEvent(ulong control, ulong of, FerroInputEvent* @event, ulong root, int what)
     {
         FerroElementBridge.Enter();

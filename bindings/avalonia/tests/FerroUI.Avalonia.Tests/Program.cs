@@ -135,6 +135,7 @@ internal static partial class Program
         Run("96. Values Whose Object Is FerroUI's", TestValuesFerroOwns);
         Run("97. What Classes Say as Long as Nothing Is Set, and Classes That Are Bound", TestAnswersOfClasses);
         Run("98. A Cache of Shaped Runs, and Glyphs That Are Released", TestCacheOfRuns);
+        Run("99. What Gives an Element Its Values", TestFramesOfValues);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
