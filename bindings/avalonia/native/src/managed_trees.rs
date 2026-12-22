@@ -38,7 +38,7 @@ const ITEMS_CONTROL: i32 = 9;
 // The lists of what is below it (`FerroBelow` in .NET, to the last below).
 const LOGICAL_CHILDREN: i32 = 0;
 pub(crate) const VISUAL_CHILDREN: i32 = 1;
-const PANEL_CHILDREN: i32 = 2;
+pub(crate) const PANEL_CHILDREN: i32 = 2;
 const COLUMNS: i32 = 3;
 const ROWS: i32 = 4;
 const INLINES: i32 = 5;
