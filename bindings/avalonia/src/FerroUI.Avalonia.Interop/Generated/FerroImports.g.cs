@@ -198,7 +198,9 @@ public unsafe partial struct ShownForm
     public FerroObjectForm Kept;
     /// <summary>The data as an object of .NET, where it came in another form.</summary>
     public FerroObjectForm Object;
-    /// <summary>1 to ask whether the template matches, 2 to build, 3 for both.</summary>
+    /// <summary>1 to ask whether the template matches, 2 to build, 3 for both. 4: whether it is one of a
+    /// tree; 8: it gives the items below the data to the element <c>before</c>; 16: it gives them no
+    /// longer.</summary>
     public int Steps;
 }
 
@@ -279,6 +281,11 @@ public unsafe partial struct Selecting
     /// where the property needs a write: it has none, or one that something else gave it or has a copy of.
     /// It is good until FerroUI is called again.</summary>
     public FerroObjectForm* Place;
+}
+
+/// <summary>What a panel of an application is made as, which has the members.</summary>
+public unsafe partial struct ManagedPanel
+{
 }
 
 /// <summary>An inclusive range of indexes. The arithmetic wraps on overflow, as the managed implementation's
@@ -414,8 +421,9 @@ public unsafe partial struct KeyForm
 /// <summary>A resource. <c>what</c> is 0 for null, 1 for a value of the type of <c>kind</c> at <c>value</c>,
 /// 2 for an object only .NET knows, 3 for a text, 4 for a handle of an object of FerroUI, 5 for the content
 /// of .NET that makes it (<c>kind</c> is 1 where all get the same), and 6 for a brush of one color that does
-/// not change, with the color and the opacity. What .NET gave has its <c>object</c>, which .NET gets
-/// back.</summary>
+/// not change, with the color and the opacity; 8 for an item of a control, by the weak handle of that
+/// (<c>value</c>) and the place of the item (<c>second</c>). What .NET gave has its <c>object</c>, which
+/// .NET gets back.</summary>
 public unsafe partial struct ValueForm
 {
     public FerroObjectForm Object;
@@ -1412,6 +1420,29 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_content_calls")]
     public static partial void ContentCalls(ContentCalls* calls);
 
+    /// <summary>Gives a container what it shows of an item, as the class of FerroUI does: with the item as
+    /// .NET has it, which is the data context of the container without one here, and as FerroUI has it, an
+    /// element (<c>element</c>), a text (<c>text</c>, <c>length</c> units of UTF-16) or that object. What
+    /// .NET has beside the values follows. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_prepare_container")]
+    public static partial int PrepareContainer(void* control, void* container, FerroObjectForm* item, void* element, char* text, int length, int index);
+
+    /// <summary>Takes away from a container what it shows of an item, as the class of FerroUI does. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_clear_container")]
+    public static partial int ClearContainer(void* control, void* container);
+
+    /// <summary>What the generator of an items control does with a container, for a panel of an application
+    /// that makes its own (<c>CONTAINER_…</c>): the members the control overrides and its events come from
+    /// there. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_container_step")]
+    public static partial int ContainerStep(void* control, void* container, int what, int index, int before);
+
+    /// <summary>Gives an items control the template that shows a member of each item, by its handle, or none
+    /// (0). UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_template")]
+    public static partial int MemberTemplate(void* control, long template, FerroObjectForm* @object);
+
     /// <summary>What the class of FerroUI of a control answers a content presenter in its template: whether
     /// it shows its content there. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_presenter_register")]
@@ -1507,10 +1538,6 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_scope_fill")]
     public static partial int ScopeFill(long scope, byte* names, int* lengths, void** elements, int count);
 
-    /// <summary>Whether the box of a combo box has a template of .NET of its own. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_box_templated")]
-    public static partial int BoxTemplated(ulong handle, [MarshalAs(UnmanagedType.U1)] bool templated);
-
     /// <summary>Which items a control is to select as soon as its selection has the items it gets next:
     /// their places, -1 for one that is none of them. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selection_wants")]
@@ -1598,9 +1625,52 @@ public static unsafe partial class FerroImports
         fixed (int* __indexes = &MemoryMarshal.GetReference(indexes)) return SelectionEvent(control, what, __indexes, indexes.Length, joined);
     }
 
+    /// <summary>What FerroUI decides by an event (<c>BY_EVENT_…</c>): <c>base.</c> of the members a control
+    /// has for it, those of the class that has the rules where <c>control</c> is 0, and for a container its
+    /// owner's, with what an application overrides. Whether the event is handled is written back.
+    /// <c>root</c> is an element of the tree the position of an event an application made is one of the root
+    /// of. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_by_event")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool ByEvent(ulong control, ulong of, FerroInputEvent* @event, ulong root, int what);
+
+    /// <summary>The container of a selecting control an element is in, or is: its handle, or 0. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_container_of")]
+    public static partial ulong ContainerOf(ulong control, ulong element);
+
+    /// <summary>The next control of a panel in a direction from another one, or from none, whether the focus
+    /// can go there or not: its handle, or 0. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_next_control")]
+    public static partial ulong NextControl(void* panel, int direction, void* from, [MarshalAs(UnmanagedType.U1)] bool wrap);
+
+    /// <summary>The containers a panel of .NET answers with. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_panel_give")]
+    public static partial void PanelGive(void** containers, int count);
+
+    /// <summary>What the class of FerroUI a panel is of has for a member, by its number: a handle, an index,
+    /// or how many containers there are, whose handles are written to <c>of</c> as far as <c>value</c> of
+    /// them have room there. Any other member takes the container or the element it is asked with there. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_panel_own")]
+    public static partial long PanelOwn(void* panel, int member, int value, void* of, [MarshalAs(UnmanagedType.U1)] bool wrap);
+
     /// <summary>Tells .NET the events of a box. Once for each; UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_connect")]
     public static partial int SearchConnect(ulong control);
+
+    /// <summary>Whether a text matches what is searched for, as a mode of a box says it
+    /// (<c>AutoCompleteFilterMode</c>, whose numbers begin with 0 for none).</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_matches")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool SearchMatches(int mode, byte* search, long searchLength, byte* text, long length);
+
+    /// <summary>Whether a text matches what is searched for, as a mode of a box says it
+    /// (<c>AutoCompleteFilterMode</c>, whose numbers begin with 0 for none).</summary>
+    public static bool SearchMatches(int mode, ReadOnlySpan<byte> search, ReadOnlySpan<byte> text)
+    {
+        fixed (byte* __search = &MemoryMarshal.GetReference(search)) fixed (byte* __text = &MemoryMarshal.GetReference(text)) return SearchMatches(mode, __search, search.Length, __text, text.Length);
+    }
 
     /// <summary>Has a box use a function of .NET, by its number in <c>search</c> (0 to 4), or no longer. UI
     /// thread only.</summary>
@@ -2575,6 +2645,45 @@ public static unsafe class FerroCalls
         finally { FerroElementBridge.Leave(); }
     }
 
+    /// <summary>Gives a container what it shows of an item, as the class of FerroUI does: with the item as
+    /// .NET has it, which is the data context of the container without one here, and as FerroUI has it, an
+    /// element (<c>element</c>), a text (<c>text</c>, <c>length</c> units of UTF-16) or that object. What
+    /// .NET has beside the values follows. UI thread only.</summary>
+    public static void PrepareContainer(void* control, void* container, FerroObjectForm* item, void* element, ReadOnlySpan<char> text, int index)
+    {
+        FerroElementBridge.Enter();
+        try { fixed (char* __text = &MemoryMarshal.GetReference(text)) FerroNative.Check(FerroImports.PrepareContainer(control, container, item, element, __text, text.Length, index)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>Takes away from a container what it shows of an item, as the class of FerroUI does. UI
+    /// thread only.</summary>
+    public static void ClearContainer(void* control, void* container)
+    {
+        FerroElementBridge.Enter();
+        try { FerroNative.Check(FerroImports.ClearContainer(control, container)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>What the generator of an items control does with a container, for a panel of an application
+    /// that makes its own (<c>CONTAINER_…</c>): the members the control overrides and its events come from
+    /// there. UI thread only.</summary>
+    public static void ContainerStep(void* control, void* container, int what, int index, int before)
+    {
+        FerroElementBridge.Enter();
+        try { FerroNative.Check(FerroImports.ContainerStep(control, container, what, index, before)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>Gives an items control the template that shows a member of each item, by its handle, or none
+    /// (0). UI thread only.</summary>
+    public static void MemberTemplate(void* control, long template, FerroObjectForm* @object)
+    {
+        FerroElementBridge.Enter();
+        try { FerroNative.Check(FerroImports.MemberTemplate(control, template, @object)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
     /// <summary>What the class of FerroUI of a control answers a content presenter in its template: whether
     /// it shows its content there. UI thread only.</summary>
     public static bool PresenterRegister(void* host, void* presenter)
@@ -2677,6 +2786,18 @@ public static unsafe class FerroCalls
     {
         FerroElementBridge.Enter();
         try { fixed (int* __indexes = &MemoryMarshal.GetReference(indexes)) FerroNative.Check(FerroImports.SelectionEvent(control, what, __indexes, indexes.Length, joined)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>What FerroUI decides by an event (<c>BY_EVENT_…</c>): <c>base.</c> of the members a control
+    /// has for it, those of the class that has the rules where <c>control</c> is 0, and for a container its
+    /// owner's, with what an application overrides. Whether the event is handled is written back.
+    /// <c>root</c> is an element of the tree the position of an event an application made is one of the root
+    /// of. UI thread only.</summary>
+    public static bool ByEvent(ulong control, ulong of, FerroInputEvent* @event, ulong root, int what)
+    {
+        FerroElementBridge.Enter();
+        try { return FerroImports.ByEvent(control, of, @event, root, what); }
         finally { FerroElementBridge.Leave(); }
     }
 

@@ -302,12 +302,58 @@ pub(crate) fn active_args(sequence: i64, body: impl FnOnce(&dyn IRoutedEventArgs
     }
 }
 
+/// The number of the event of arguments, by which .NET knows it.
+fn number_of_args(args: &dyn IRoutedEventArgs) -> Option<i32> {
+    let event = args.as_routed_event_args().routed_event()?;
+    (0..PLAIN_EVENTS).map_while(|number| Some((number, event_of(number)?))).find(|(_, known)| *known == event).map(|(number, _)| number)
+}
+
+/// Asks .NET something about an event, which it knows by the time of its route. `None`: .NET does not know such events.
+pub(crate) fn ask<T>(args: &dyn IRoutedEventArgs, body: impl FnOnce(*mut InputEvent) -> T) -> Option<T> {
+    let kind = number_of_args(args)?;
+    let address = address_of_args(args);
+    let count = ACTIVE.with(|all| all.borrow().len());
+    let is_routed = ACTIVE.with(|all| all.borrow().iter().any(|active| active.is(address, kind)));
+    let result = tell(args, kind, if is_routed { ON_ROUTE } else { ONCE }, body);
+    if !is_routed {
+        ACTIVE.with(|all| all.borrow_mut().truncate(count));
+    }
+    Some(result)
+}
+
+/// Gives `body` the arguments of an event of .NET: those of the route it is of, or for one an application made, with a position in the tree of `root`,
+/// arguments of their own. What is handled is taken from the event and written to it.
+///
+/// # Safety
+/// The text of the event has the bytes its length says.
+pub(crate) unsafe fn args_of<T>(event: &mut InputEvent, element: &Ref<Visual>, root: FerroHandle, body: impl FnOnce(&dyn IRoutedEventArgs) -> T) -> Option<T> {
+    let known = ACTIVE.with(|all| all.borrow().iter().rev().find(|active| active.sequence == event.sequence).map(|active| active.args));
+    let made;
+    let args = match known {
+        // SAFETY: the arguments of an event in the list live (`activate`).
+        Some(args) => unsafe { &*args },
+        None => {
+            let source = object_of(event.source as FerroHandle);
+            let root = object_of(root).and_then(|object| object.cast::<Visual>());
+            // SAFETY: the caller's.
+            made = unsafe { args_for(event, &element.cast::<Interactive>()?, root.as_ref()) }?;
+            made.as_routed_event_args().set_source(source);
+            &*made
+        }
+    };
+    let routed = args.as_routed_event_args();
+    routed.set_handled(event.handled & 1 != 0);
+    let result = body(args);
+    event.handled = i32::from(routed.handled());
+    Some(result)
+}
+
 /// Calls .NET for an event outside its route: for a recognizer, which gets those of a pointer it captured without one.
 pub(crate) fn deliver(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IRoutedEventArgs, kind: i32) {
     let address = address_of_args(args);
     let count = ACTIVE.with(|all| all.borrow().len());
     let is_routed = ACTIVE.with(|all| all.borrow().iter().any(|active| active.is(address, kind)));
-    call(data, calls, args, kind, if is_routed { 1 } else { 3 });
+    call(data, calls, args, kind, if is_routed { ON_ROUTE } else { ONCE });
     if !is_routed {
         ACTIVE.with(|all| all.borrow_mut().truncate(count));
     }
@@ -315,7 +361,17 @@ pub(crate) fn deliver(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IR
 
 // ---- the route ----------------------------------------------------------------------------------
 
+/// The phase of an event .NET is asked about on its route, and of one it is asked about once.
+const ON_ROUTE: i32 = 1;
+const ONCE: i32 = 3;
+
 fn call(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IRoutedEventArgs, kind: i32, phase: i32) {
+    // SAFETY: .NET gave the function and the data; the event lives through the call.
+    tell(args, kind, phase, |event| unsafe { (calls.input)(data, event) });
+}
+
+/// Has `body` give .NET an event, and takes what it changed.
+fn tell<T>(args: &dyn IRoutedEventArgs, kind: i32, phase: i32, body: impl FnOnce(*mut InputEvent) -> T) -> T {
     let event = active(args, kind);
     // SAFETY: the two sides have the event one after the other, on one thread; what is lent here ends before .NET is called.
     let before = unsafe {
@@ -324,10 +380,10 @@ fn call(data: *mut c_void, calls: &ManagedCallbacks, args: &dyn IRoutedEventArgs
         write(args, event);
         event.handled
     };
-    // SAFETY: .NET gave the function and the data; the event lives through the call.
-    unsafe { (calls.input)(data, event.get()) };
+    let result = body(event.get());
     // SAFETY: as above, after the call.
     take(args, unsafe { &mut *event.get() }, before);
+    result
 }
 
 /// Whether a handler stopped what an event announces; `None` for one that cannot be stopped.

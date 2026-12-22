@@ -30,7 +30,9 @@
     ["Trees", "Somebody hears when the element comes into a tree, leaves it or is initialized."],
     ["Places", "Somebody hears the properties that say what is above the element."],
     ["Root", "The element is the root of the trees below it."],
-    ["Presenters", "The class overrides `RegisterContentPresenter`."]
+    ["Presenters", "The class overrides `RegisterContentPresenter`."],
+    ["Selecting", "The class overrides a member that selects by an event."],
+    ["Virtualizing", "The class overrides a member of a panel that makes the containers it shows."]
   ],
   "classes": {
     "StyledElement": ["ferroui_base", "Avalonia"], "Visual": ["ferroui_base", "Avalonia"], "Layoutable": ["ferroui_base::layout", "Avalonia.Layout"], "GestureRecognizer": ["ferroui_base::input::gesture_recognizers", "Avalonia.Input.GestureRecognizers"],
@@ -69,6 +71,12 @@
     "ContentControl": ["ferroui_controls", "Avalonia.Controls"],
     "ContentPresenter": ["ferroui_controls::presenters", "Avalonia.Controls.Presenters"],
     "ContextMenu": ["ferroui_controls", "Avalonia.Controls"],
+    "TabControl": ["ferroui_controls", "Avalonia.Controls"],
+    "SelectingItemsControl": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
+    "ItemsControl": ["ferroui_controls", "Avalonia.Controls"],
+    "ItemsPresenter": ["ferroui_controls::presenters", "Avalonia.Controls.Presenters"],
+    "VirtualizingPanel": ["ferroui_controls", "Avalonia.Controls"],
+    "TreeView": ["ferroui_controls", "Avalonia.Controls"],
     "HeaderedItemsControl": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
     "HeaderedSelectingItemsControl": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"],
     "TemplatedControl": ["ferroui_controls::primitives", "Avalonia.Controls.Primitives"]
@@ -273,12 +281,12 @@
     "Avalonia.Controls.TextBlock": {"Inlines": {"list": "InlineCollection?", "of": "Inline", "which": "Inlines", "content": true, "told": true, "field": "_inlines", "host": "InlineHost"}},
     "Avalonia.Controls.TopLevel": {"OpenedPopups": {"read": "virtual ", "of": "Primitives.Popup", "which": "Popups"}}
   },
-  "presenters": ["Avalonia.Controls.ContentControl", "Avalonia.Controls.Primitives.HeaderedItemsControl", "Avalonia.Controls.Primitives.HeaderedSelectingItemsControl"],
-  "forwards": {
-    "Avalonia.Controls.VirtualizingCarouselPanel": ["Control? ContainerFromIndex (int:index)", "IEnumerable<Control>? GetRealizedContainers ()", "int IndexFromContainer (Control:container) -1"],
-    "Avalonia.Controls.VirtualizingStackPanel": ["Control? ContainerFromIndex (int:index)", "IEnumerable<Control>? GetRealizedContainers ()", "int IndexFromContainer (Control:container) -1"]
-  },
+  "presenters": ["Avalonia.Controls.ContentControl", "Avalonia.Controls.TabControl", "Avalonia.Controls.Primitives.HeaderedItemsControl", "Avalonia.Controls.Primitives.HeaderedSelectingItemsControl"],
   "asked": {
+    "Avalonia.Controls.VirtualizingPanel": {"member": "ElementPanel", "interface": "VirtualizingPanel", "members": [
+      "element ScrollIntoView int", "element ContainerFromIndex int", "index IndexFromContainer Control", "element GetControl Avalonia.Input.NavigationDirection Avalonia.Input.IInputElement? bool", "each GetRealizedContainers",
+      "change OnItemsChanged"
+    ]},
     "Avalonia.Controls.Control": {"member": "ElementScroll", "interface": "Avalonia.Controls.Primitives.ILogicalScrollable", "members": [
       "Size Extent", "Size Viewport", "Vector Offset", "set Offset Vector", "flags CanHorizontallyScroll CanVerticallyScroll", "set CanHorizontallyScroll bool",
       "set CanVerticallyScroll bool", "bool IsLogicalScrollEnabled", "Size ScrollSize", "Size PageScrollSize", "is BringIntoView Control Rect",
@@ -308,6 +316,13 @@
     "ContentControl": {"Presenters": "RegisterContentPresenter(ContentPresenter):bool"},
     "HeaderedItemsControl": {"Presenters": "RegisterContentPresenter(ContentPresenter):bool"},
     "HeaderedSelectingItemsControl": {"Presenters": "RegisterContentPresenter(ContentPresenter):bool"},
+    "TabControl": {"Presenters": "RegisterContentPresenter(ContentPresenter):bool"},
+    "ItemsControl": {"Items": "true"},
+    "ItemsPresenter": {"Places": "true"},
+    "ComboBox": {"Trees": "true"},
+    "VirtualizingPanel": {"Items": "true", "Virtualizing": "ScrollIntoView(int):Control ContainerFromIndex(int):Control IndexFromContainer(Control):int GetRealizedContainers():IEnumerable<Control> GetControl(NavigationDirection,IInputElement,bool):IInputElement OnItemsChanged(IReadOnlyList<object>,NotifyCollectionChangedEventArgs)"},
+    "SelectingItemsControl": {"DataContext": "true", "Trees": "true", "Selecting": "UpdateSelectionFromEvent(Control,RoutedEventArgs):bool ShouldTriggerSelection(Visual,PointerEventArgs):bool ShouldTriggerSelection(Visual,KeyEventArgs):bool"},
+    "TreeView": {"Selecting": "UpdateSelectionFromEvent(Control,RoutedEventArgs):bool ShouldTriggerSelection(Visual,PointerEventArgs):bool ShouldTriggerSelection(Visual,KeyEventArgs):bool"},
     "TemplatedControl": {"Template": "OnApplyTemplate(TemplateAppliedEventArgs)"},
     "WindowNotificationManager": { "Template": "true" },
     "GestureRecognizer": {"Gestures": "PointerPressed(PointerPressedEventArgs) PointerMoved(PointerEventArgs) PointerReleased(PointerReleasedEventArgs) PointerCaptureLost(IPointer)"}
@@ -322,6 +337,7 @@
   "reports": {
     "ScrollViewer": ["Offset"],
     "ScrollContentPresenter": ["Offset"],
+    "TabControl": ["SelectedContent", "SelectedContentTemplate"],
     "Page": ["IsInNavigationPage", "CurrentPage"],
     "NotificationCard": ["IsClosed"],
     "CalendarDayButton": ["Content"],
@@ -401,11 +417,13 @@
     "bindings/avalonia/native/src/managed_transfer.rs": [],
     "bindings/avalonia/native/src/managed_content.rs": [],
     "bindings/avalonia/native/src/managed_reports.rs": ["ferro_avalonia_report_of", "ferro_avalonia_own_value", "ferro_avalonia_classes_set"],
-    "bindings/avalonia/native/src/managed.rs": ["Made", "ferro_avalonia_box_templated", "ferro_avalonia_template", "ferro_avalonia_scope_fill", "ferro_avalonia_selection_wants", "ferro_avalonia_layout_places", "ferro_avalonia_type", "ferro_avalonia_class", "ferro_avalonia_class_style_key", "ferro_avalonia_make", "ferro_avalonia_initialized", "ferro_avalonia_class_hooks"],
+    "bindings/avalonia/native/src/managed.rs": ["Made", "ferro_avalonia_template", "ferro_avalonia_scope_fill", "ferro_avalonia_selection_wants", "ferro_avalonia_layout_places", "ferro_avalonia_type", "ferro_avalonia_class", "ferro_avalonia_class_style_key", "ferro_avalonia_make", "ferro_avalonia_initialized", "ferro_avalonia_class_hooks"],
     "src/FerroUI.Base/layout/layoutable.rs": ["LayoutPlaces"],
     "bindings/avalonia/native/src/managed_lists.rs": [],
     "bindings/avalonia/native/src/managed_hits.rs": [],
     "bindings/avalonia/native/src/managed_selection.rs": [],
+    "bindings/avalonia/native/src/by_event.rs": [],
+    "bindings/avalonia/native/src/managed_panels.rs": [],
     "src/FerroUI.Controls/selection/index_range.rs": ["IndexRange"],
     "bindings/avalonia/native/src/managed_search.rs": [],
     "bindings/avalonia/native/src/managed_culture.rs": [],
@@ -443,8 +461,8 @@
   },
   "guarded": {
     "animation_frame": "operation", "animation_run": "operation", "animation_set": "operation", "animation_setter": "operation",
-    "application": "", "application_variant": "", "canvas_render": "", "classes_set": "", "data_templates": "", "dictionary_ask": "", "dictionary_put": "status", "has_resources": "", "hit_test": "", "initialized": "",
-    "list_change": "operation", "palette_set": "", "presenter_register": "", "provider_own": "operation", "resource_find": "", "resource_follow": "", "resources_notify": "", "resources_set": "operation",
+    "application": "", "application_variant": "", "canvas_render": "", "classes_set": "", "clear_container": "", "by_event": "", "container_step": "", "data_templates": "", "dictionary_ask": "", "dictionary_put": "status", "has_resources": "", "hit_test": "", "initialized": "",
+    "list_change": "operation", "member_template": "", "palette_set": "", "prepare_container": "", "presenter_register": "", "provider_own": "operation", "resource_find": "", "resource_follow": "", "resources_notify": "", "resources_set": "operation",
     "resources_watch": "", "select": "", "selection_do": "", "selection_event": "", "selection_give": "", "selection_items": "", "selection_take": "", "style_attach": "", "style_selector": "operation", "theme_density": "", "theme_dictionary": "", "theme_palette": "", "theme_set": "operation", "tree_change": "", "tree_move": "", "tree_notify": "", "tree_parent": "", "variant_request": ""
   },
   "answers": {
@@ -511,10 +529,10 @@
     {"name": "scroll_changed", "args": ["x f64", "y f64", "width f64", "height f64", "viewport_width f64", "viewport_height f64"], "doc": "A scroll viewer has another offset, extent or viewport: by how much each is another one."},
     {"name": "closing", "args": ["reason i32", "is_programmatic bool"], "returns": "bool", "doc": "The window is about to close, for a `WindowCloseReason`: whether it stays open."},
     {"name": "closed", "doc": "The window is closed."},
+    {"name": "panel", "args": ["member i32", "values in_out f64", "target element"], "returns": "i64", "doc": "A member of a panel of an application that makes the containers it shows (`managed_panels`), with the number it takes and the element."},
     {"name": "scroll", "args": ["member i32", "values in_out f64", "target element"], "returns": "i64", "doc": "A member of `ILogicalScrollable` (`managed_scroll`), with the four values it takes and returns."},
     {"name": "item_text", "args": ["index i32", "text out u8(capacity)", "capacity i32"], "returns": "i32", "doc": "The text of item `index`, as UTF-8 into `capacity` bytes: how many bytes it has."},
     {"name": "item_control", "args": ["index i32"], "returns": "handle", "doc": "The element item `index` is, 0 where it is none."},
-    {"name": "build_item", "args": ["index i32"], "returns": "handle", "doc": "Builds the item template of an items control for item `index` (0 for none)."},
     {"name": "input", "args": ["input input"], "doc": "An event of the input, for the handlers of the object or for the member it overrides.", "does": "Input.InputElement.Route(this, ref input)"},
     {"name": "member", "args": ["member i32"], "doc": "Calls the member a class overrides, by its number in `members`."},
     {"name": "command", "args": ["execute bool"], "returns": "bool", "doc": "Whether the command of the object can run, or runs it."},
@@ -525,6 +543,7 @@
     {"name": "value_changed", "args": ["property i32", "priority i32", "flags i32", "values memory"], "doc": "A property of an object .NET made has another value (`store.rs`): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it.", "does": "AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values)"},
     {"name": "coerce", "args": ["property i32", "value memory"], "returns": "bool", "doc": "What .NET coerces a value of a property to: whether it replaced the value.", "does": "AvaloniaProperty.OfNumber(property).Coerce(this, value)"},
     {"name": "selection_changed", "args": ["what i32", "joined ints(joined_ranges * 2)", "joined_ranges i32", "left ints(left_ranges * 2)", "left_ranges i32", "flags i32"], "doc": "Something happened to a selection (`managed_selection`): the first and the last index of each range that joined it, and the same of those that left."},
+    {"name": "by_event", "args": ["what i32", "of memory", "told input"], "returns": "bool", "doc": "Asks a class that overrides a member what to do by an event (`by_event`) that came to an element.", "does": "Input.InputElement.Route(this, ref told, (FerroByEvent)what, At(of) as Visual)"},
     {"name": "selection_call", "args": ["what i32", "first i32", "last i32"], "returns": "i32", "doc": "Asks a model of .NET something, or changes it, by the numbers of `managed_selection`."},
     {"name": "tree_selection_changed", "args": ["owners objects(controls)", "controls i32", "places ints((added + removed) * 2)", "added i32", "removed i32"], "doc": "The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index."},
     {"name": "class_changed", "args": ["name utf8(length)", "length i32", "has bool"], "doc": "A pseudo class of an element whose classes are watched."},
@@ -545,6 +564,8 @@
     {"name": "FerroSignalKind", "of": ["src/FerroUI.CApi/signals.rs"], "prefix": "FERRO_SIGNAL_", "doc": "The kind of a shared signal (`FERRO_SIGNAL_*`)."},
     {"name": "FerroValueKind", "of": ["src/FerroUI.CApi/value_types.rs"], "prefix": "FERRO_VALUE_", "doc": "The kind of a value (`FERRO_VALUE_*`)."},
     {"name": "FerroSearch", "of": ["bindings/avalonia/native/src/managed_search.rs"], "doc": "What a box that completes the text asks or tells .NET (`managed_search.rs`)."},
+    {"name": "FerroContainer", "of": ["bindings/avalonia/native/src/managed_content.rs"], "prefix": "CONTAINER_", "doc": "What a panel has done with a container (`managed_content.rs`)."},
+    {"name": "FerroByEvent", "of": ["bindings/avalonia/native/src/by_event.rs"], "prefix": "BY_EVENT_", "doc": "What is decided by an event (`by_event.rs`)."},
     {"name": "FerroSelect", "of": ["bindings/avalonia/native/src/managed_selection.rs"], "prefix": "SELECTION_", "doc": "What is read of a selection, and done to it (`managed_selection.rs`)."},
     {"name": "FerroSelected", "of": ["bindings/avalonia/native/src/managed_selection.rs"], "prefix": "TOLD_", "doc": "What happens to a selection (`managed_selection.rs`)."},
     {"name": "FerroChange", "of": ["bindings/avalonia/native/src/managed_selection.rs"], "prefix": "CHANGE_", "doc": "What is said with a change of a selection (`managed_selection.rs`)."},
@@ -566,7 +587,6 @@
     ["ItemsChanged", "items_changed"],
     ["CloseWindow", "window_close", "ignore"],
     ["ScrollInvalidated", "scroll_invalidated", "ignore"],
-    ["SetItemsTemplated", "items_templated", "ignore"],
     ["SetWindowScaling", "window_set_scaling"],
     ["HideWindow", "window_hide", "ignore"],
     ["ShowWindow", "window_show"],

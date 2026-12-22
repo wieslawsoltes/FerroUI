@@ -226,6 +226,9 @@ namespace Avalonia
         /// <summary>Keeps an object as long as FerroUI has it.</summary>
         internal FerroObjectForm KeepValue(object? value) => _held.Keep(value, WeakHandle);
 
+        /// <summary>The item at a place, for a control with items: FerroUI knows them by that.</summary>
+        internal virtual object? ItemAt(int place) => null;
+
         /// <summary>A value in the form it crosses in as one of .NET: an object lies here, or with the one that gave it.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal T FromForm<T>(StyledProperty<T> property, void* value)

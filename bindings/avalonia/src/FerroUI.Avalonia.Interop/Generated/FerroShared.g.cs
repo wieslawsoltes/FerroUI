@@ -207,6 +207,32 @@ public enum FerroSearch
     Key = 15,
 }
 
+/// <summary>What a panel has done with a container (<c>managed_content.rs</c>).</summary>
+public enum FerroContainer
+{
+    /// <summary>It gets what it shows, its theme and its data.</summary>
+    Prepare = 0,
+    /// <summary>It is in the panel.</summary>
+    Prepared = 1,
+    /// <summary>It shows the same item at another index.</summary>
+    Moved = 2,
+    /// <summary>It is let go of.</summary>
+    Clear = 3,
+}
+
+/// <summary>What is decided by an event (<c>by_event.rs</c>).</summary>
+public enum FerroByEvent
+{
+    /// <summary>Selects a container if the event is one that does.</summary>
+    Selects = 0,
+    /// <summary>Whether an event is one that selects.</summary>
+    Triggers = 1,
+    /// <summary>Whether an event selects a range.</summary>
+    Range = 2,
+    /// <summary>Whether an event adds to what is selected.</summary>
+    Toggle = 3,
+}
+
 /// <summary>What is read of a selection, and done to it (<c>managed_selection.rs</c>).</summary>
 public enum FerroSelect
 {

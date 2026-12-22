@@ -906,9 +906,9 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
 
 /// The objects, the templates and the bindings .NET gives in another way: an item is a number of FerroUI, which has nothing of it to bind, the
 /// parameter of a command and a tag stay in .NET, and the data context goes to what is below an element by itself.
-const GIVEN_OTHERWISE: [&str; 11] = [
-    "DataContext", "SelectedItem", "SelectedValue", "CommandParameter", "ItemTemplate", "SelectionBoxItemTemplate", "PageTemplate", "Tag",
-    "DisplayMemberBinding", "SelectedValueBinding", "ValueMemberBinding",
+const GIVEN_OTHERWISE: [&str; 9] = [
+    "DataContext", "SelectedItem", "SelectedValue", "CommandParameter", "PageTemplate", "Tag", "DisplayMemberBinding", "SelectedValueBinding",
+    "ValueMemberBinding",
 ];
 
 /// Whether a property of FerroUI takes what [`ferro_avalonia_slot_write_both`] gives it: 1 for brushes, 3 for texts, 8 for any object and for

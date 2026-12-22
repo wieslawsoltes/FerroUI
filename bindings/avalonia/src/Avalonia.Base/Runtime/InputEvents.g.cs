@@ -225,6 +225,7 @@ namespace Avalonia
         {
             "ScrollViewer" => ["Offset"],
             "ScrollContentPresenter" => ["Offset"],
+            "TabControl" => ["SelectedContent", "SelectedContentTemplate"],
             "Page" => ["IsInNavigationPage", "CurrentPage"],
             "NotificationCard" => ["IsClosed"],
             "CalendarDayButton" => ["Content"],

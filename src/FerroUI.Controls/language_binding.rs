@@ -12,10 +12,10 @@ pub mod content;
 
 use crate::primitives::SelectingItemsControl;
 use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};
-use crate::{ContentControl, Control, ItemsSource, TableView, TreeView};
+use crate::{ContentControl, ItemsSource, TreeView};
 use ferroui_base::data::model::INotifyPropertyChanged;
 use ferroui_base::data::BindingBase;
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, StyledElement};
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, StyledElement};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -60,15 +60,41 @@ pub struct Hooks {
     pub selection: fn(&SelectingItemsControl, SelectionChange<'_>),
     /// Items left the selection of a tree of the binding, and others joined it.
     pub tree_selection: fn(&TreeView, &[Option<BoxedValue>], &[Option<BoxedValue>]),
-    /// A control gave an element it made the values of an object of the binding, as a table gives a cell those of the column, or took them away
-    /// (`None`): what the binding has beside them follows.
-    pub copied: fn(&FerroObject, Option<&FerroObject>, &[PropertyPair]),
+    /// A control gives an element values that are from an object of the binding, as a table gives a cell those of the column, or takes them away.
+    /// The function given does it, once: what the binding has beside them goes with them.
+    pub copied: fn(&FerroObject, &[Copied<'_>], &mut dyn FnMut()),
     /// Makes the binding of a content to the item an element of the binding shows, which is an object of the binding.
     pub item: fn() -> Rc<dyn BindingBase>,
 }
 
-/// A property of an element, and that of another object it has the value of.
-pub type PropertyPair = (&'static FerroProperty, &'static FerroProperty);
+/// A value a control gives an element.
+#[derive(Clone, Copy)]
+pub struct Copied<'a> {
+    /// The property that gets it.
+    pub property: &'static FerroProperty,
+    /// Where it is from.
+    pub from: CopiedFrom<'a>,
+    /// Whether the element keeps who gives the property its value otherwise ([`FerroObject::set_current_value`]).
+    pub is_current: bool,
+}
+
+/// Where a value is from that a control gives an element.
+#[derive(Clone, Copy)]
+pub enum CopiedFrom<'a> {
+    /// There is none any more.
+    Nothing,
+    /// Another object has it, in a property.
+    Property(&'a FerroObject, &'static FerroProperty),
+    /// It is the item a container is prepared for.
+    Item,
+}
+
+impl<'a> Copied<'a> {
+    /// The value of a property of another object, or none.
+    pub(crate) fn of(property: &'static FerroProperty, from: Option<(&'a FerroObject, &'static FerroProperty)>) -> Self {
+        Self { property, from: from.map_or(CopiedFrom::Nothing, |(object, property)| CopiedFrom::Property(object, property)), is_current: false }
+    }
+}
 
 ferroui_base::ferro_thread_local! {
     static HOOKS: Cell<Option<&'static Hooks>> = const { Cell::new(None) };
@@ -85,29 +111,26 @@ pub(crate) fn hooks_of(control: &FerroObject) -> Option<&'static Hooks> {
     HOOKS.with(Cell::get).filter(|hooks| (hooks.is_own)(control))
 }
 
-/// Tells the binding that `target` has values of `source`, where that is an object of the binding.
-pub(crate) fn copy_values(target: &FerroObject, source: &FerroObject, properties: &[PropertyPair]) {
-    if let Some(hooks) = hooks_of(source) {
-        (hooks.copied)(target, Some(source), properties);
-    }
+/// Gives an element values with `write`, and has the binding give it what it has beside them.
+pub(crate) fn copy_values(target: &FerroObject, values: &[Copied<'_>], write: impl FnOnce()) {
+    let Some(hooks) = HOOKS.with(Cell::get) else { return write() };
+    let mut write = Some(write);
+    (hooks.copied)(target, values, &mut || {
+        if let Some(write) = write.take() {
+            write();
+        }
+    });
 }
 
-/// Tells the binding that a control an application gets from another one has no theme, no template and no content any more.
-pub(crate) fn clear_content(control: &ContentControl) {
-    if let Some(hooks) = HOOKS.with(Cell::get) {
-        let cleared = [StyledElement::theme_property().as_property(), ContentControl::content_template_property().as_property(), ContentControl::content_property().as_property()];
-        (hooks.copied)(control, None, &cleared.map(|property| (property, property)));
-    }
+/// Takes the theme, the template and the content away from a control an application gets from another one, with `write`.
+pub(crate) fn clear_content(control: &ContentControl, write: impl FnOnce()) {
+    let properties = [StyledElement::theme_property().as_property(), ContentControl::content_template_property().as_property(), ContentControl::content_property().as_property()];
+    copy_values(control, &properties.map(|property| Copied::of(property, None)), write);
 }
 
 /// The binding of a content to the item of an object of the binding.
 pub(crate) fn item_binding(object: &FerroObject) -> Option<Rc<dyn BindingBase>> {
     hooks_of(object).map(|hooks| (hooks.item)())
-}
-
-/// Gives a table the container the binding prepared for an item: it shows the columns of the table.
-pub fn prepare_row(table: &TableView, container: &Ref<Control>, index: i32) {
-    table.prepare_row(container, index);
 }
 
 /// Begins an update of a control: what is selected waits for its end.

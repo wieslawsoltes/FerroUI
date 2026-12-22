@@ -11,7 +11,7 @@ use ferroui_base::utilities::{CancelEventArgs, HandlerList};
 use ferroui_base::{BoxedValue, FerroObject, Ref, WeakRef};
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
 use ferroui_controls::utils::ISelectionAdapter;
-use ferroui_controls::{AutoCompleteAsyncPopulator, AutoCompleteBox, AutoCompleteFilterPredicate, AutoCompleteSelector, ItemsSource, SelectionChangedEventArgs};
+use ferroui_controls::{AutoCompleteAsyncPopulator, AutoCompleteBox, AutoCompleteFilterMode, AutoCompleteFilterPredicate, AutoCompleteSelector, ItemsSource, SelectionChangedEventArgs};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -126,6 +126,24 @@ pub extern "C" fn ferro_avalonia_search_connect(control: FerroHandle) -> FerroSt
         control.drop_down_opening(cancelling(OPENING)).detach();
         control.drop_down_closing(cancelling(CLOSING)).detach();
     })
+}
+
+/// Whether a text matches what is searched for, as a mode of a box says it (`AutoCompleteFilterMode`, whose numbers begin with 0 for none).
+///
+/// # Safety
+/// `search` and `text` have as many bytes of UTF-8 as they say.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_search_matches(mode: i32, search: *const u8, search_length: i64, text: *const u8, length: i64) -> bool {
+    use AutoCompleteFilterMode::*;
+    const MODES: [AutoCompleteFilterMode; 13] = [
+        None, StartsWith, StartsWithCaseSensitive, StartsWithOrdinal, StartsWithOrdinalCaseSensitive, Contains, ContainsCaseSensitive, ContainsOrdinal,
+        ContainsOrdinalCaseSensitive, Equals, EqualsCaseSensitive, EqualsOrdinal, EqualsOrdinalCaseSensitive,
+    ];
+    let Some(filter) = usize::try_from(mode).ok().and_then(|mode| MODES.get(mode)?.filter()) else { return true };
+    // SAFETY: the caller's.
+    let read = |at: *const u8, length: i64| String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(at, length as usize) });
+    let (search, text) = (read(search, search_length), read(text, length).into_owned());
+    filter.invoke(Some(&search), &Some(text))
 }
 
 /// Has a box use a function of .NET, by its number in `search` (0 to 4), or no longer. UI thread only.

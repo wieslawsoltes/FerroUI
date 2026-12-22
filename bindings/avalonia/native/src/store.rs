@@ -9,6 +9,7 @@ use crate::backend::cached_solid_brush;
 use crate::changes::Answers;
 use crate::managed::{managed_of, original, peer_data};
 use crate::managed_object::ManagedObject;
+use crate::managed_resources::managed_object;
 use crate::records::record_of;
 use crate::slots::{give, kind_of, open, put, Room, ELEMENT};
 use ferroui_base::data::core::ValueTypes;
@@ -16,8 +17,9 @@ use ferroui_base::data::{BindingPriority, BindingValue};
 use ferroui_base::language_binding::{boxed_value, concerns_classes};
 use ferroui_base::media::IBrush;
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, WeakRef};
+use ferroui_base::{BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, WeakRef};
 use ferroui_capi::{known_handle, FerroStatus, FERRO_OK};
+use ferroui_controls::templates::IDataTemplate;
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
@@ -302,6 +304,39 @@ pub(crate) fn written(object: &FerroObject, property: &FerroProperty, untold: bo
     })
 }
 
+/// Writes a value to a property of .NET for a control of FerroUI, before that has its own beside it: what [`tell_given`] tells .NET then, when
+/// somebody there hears it and the value is another one.
+pub(crate) fn give_untold(this: &FerroObject, property: &'static FerroProperty, write: impl FnOnce()) -> Option<Given> {
+    let (number, _, is_unheard) = hearing(this, property);
+    let before = (number != 0 && !is_unheard).then(|| this.get_value_untyped(property));
+    let (_, has_changed) = written(this, property, true, || {
+        write();
+        FERRO_OK
+    });
+    before.filter(|_| has_changed).map(|before| Given { property, before })
+}
+
+/// A property of .NET with another value .NET has not heard of, and the one before.
+pub(crate) struct Given {
+    property: &'static FerroProperty,
+    before: BoxedValue,
+}
+
+/// Tells .NET such a value: the property of FerroUI beside has it too by now.
+pub(crate) fn tell_given(this: &FerroObject, given: &Given) {
+    let Some((data, calls)) = managed_of(this) else { return };
+    let (property, kind, mut room) = (given.property, kind_of(given.property), Room::default());
+    let (before, after) = room.split_at_mut(4);
+    let now = this.get_value_untyped(property);
+    // SAFETY: each half has room for a value of every kind; .NET gave the function and the data; the room lives through the call.
+    unsafe {
+        let had = give(property, kind, (*given.before).as_any(), before.as_mut_ptr().cast());
+        if give(property, kind, (*now).as_any(), after.as_mut_ptr().cast()) {
+            (calls.value_changed)(data, number_of(property), this.value_priority(property) as i32, 1 | i32::from(had) << 1 | 4, room.as_ptr().cast());
+        }
+    }
+}
+
 /// Whether a change is that of a write .NET is not told of. The write hears of it so, whichever it is.
 fn is_untold(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) -> bool {
     note_written(this, change.property(), change.is_effective_value_change())
@@ -575,16 +610,26 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
     unsafe { (calls.value_changed)(data, number, change.priority() as i32, flags, room.as_ptr().cast()) };
 }
 
-/// Writes a value without a form both sides know, for as long as the value is there: a text as its address and its length, an object as what
-/// .NET has for it and -1. False: it is neither, or .NET has nothing for it.
+/// Writes a value without a form both sides know, for as long as the value is there: a text as its address and its length, an element or a template
+/// as what .NET has for it and -1, an object of .NET as its form and 1. False: it is none of them, or .NET has nothing for it.
 fn give_apart(property: &'static FerroProperty, value: &dyn Any, out: &mut [u64]) -> bool {
     let text = value.downcast_ref::<String>().or_else(|| value.downcast_ref::<Option<String>>()?.as_ref());
     if let Some(text) = text {
         out[..2].copy_from_slice(&[text.as_ptr() as u64, text.len() as u64]);
         return true;
     }
-    let known = boxed_value(property, value).and_then(|value| ValueTypes::as_object(&*value));
-    let data = known.and_then(|object| peer_data(&object));
+    if let Some(template) = value.downcast_ref::<Option<Rc<dyn IDataTemplate>>>() {
+        let Some(data) = template.as_ref().and_then(crate::managed_content::data_of_template) else { return false };
+        out[..2].copy_from_slice(&[data as u64, u64::MAX]);
+        return true;
+    }
+    let boxed = boxed_value(property, value);
+    if let Some(object) = boxed.as_ref().and_then(|value| managed_object(&**value)) {
+        let form = object.form();
+        out[..3].copy_from_slice(&[form.number, form.serial, 1]);
+        return true;
+    }
+    let data = boxed.and_then(|value| ValueTypes::as_object(&*value)).and_then(|object| peer_data(&object));
     if let Some(data) = data {
         out[..2].copy_from_slice(&[data as u64, u64::MAX]);
     }

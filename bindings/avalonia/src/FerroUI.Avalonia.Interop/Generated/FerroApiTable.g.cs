@@ -95,7 +95,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<ulong, int, byte, int> LayoutEvents;
     public delegate* unmanaged[Cdecl]<ulong, int, long, int> SetTemplate;
     public delegate* unmanaged[Cdecl]<ulong, int, int, int, int, int> ItemsChanged;
-    public delegate* unmanaged[Cdecl]<ulong, byte, int> ItemsTemplated;
     public delegate* unmanaged[Cdecl]<ulong, int> ScrollInvalidated;
     public delegate* unmanaged[Cdecl]<ulong, double*, int> ShapeTransform;
     public delegate* unmanaged[Cdecl]<ulong, int> WindowClose;

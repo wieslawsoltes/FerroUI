@@ -152,6 +152,15 @@ namespace Avalonia.Controls
     }
 }
 
+namespace Avalonia.Controls
+{
+    public partial class TabControl
+    {
+        internal override bool ElementRegisterPresenter(nint presenter) => RegisterContentPresenter((ContentPresenter)At(presenter)!);
+        protected virtual unsafe bool RegisterContentPresenter(ContentPresenter presenter) => FerroCalls.PresenterRegister((void*)NativeAddress, (void*)presenter.NativeAddress);
+    }
+}
+
 namespace Avalonia.Controls.Primitives
 {
     public partial class HeaderedItemsControl
@@ -167,25 +176,5 @@ namespace Avalonia.Controls.Primitives
     {
         internal override bool ElementRegisterPresenter(nint presenter) => RegisterContentPresenter((ContentPresenter)At(presenter)!);
         protected virtual unsafe bool RegisterContentPresenter(ContentPresenter presenter) => FerroCalls.PresenterRegister((void*)NativeAddress, (void*)presenter.NativeAddress);
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class VirtualizingCarouselPanel
-    {
-        protected internal override Control? ContainerFromIndex(int index) => ItemsControl?.ContainerFromIndex(index);
-        protected internal override IEnumerable<Control>? GetRealizedContainers() => ItemsControl?.GetRealizedContainers();
-        protected internal override int IndexFromContainer(Control container) => ItemsControl?.IndexFromContainer(container) ?? -1;
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class VirtualizingStackPanel
-    {
-        protected internal override Control? ContainerFromIndex(int index) => ItemsControl?.ContainerFromIndex(index);
-        protected internal override IEnumerable<Control>? GetRealizedContainers() => ItemsControl?.GetRealizedContainers();
-        protected internal override int IndexFromContainer(Control container) => ItemsControl?.IndexFromContainer(container) ?? -1;
     }
 }

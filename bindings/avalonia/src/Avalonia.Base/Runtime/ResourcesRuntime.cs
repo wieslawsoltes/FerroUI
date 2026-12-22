@@ -76,7 +76,7 @@ namespace Avalonia.Controls
         private static object? ReadKey(KeyForm* key)
             => key->Class != null ? FerroClasses.ClassOf((nint)key->Class) : key->Text != null ? Encoding.UTF8.GetString(key->Text, (int)key->Length) : ObjectAt(&key->Object);
 
-        private static object? ObjectAt(FerroObjectForm* form) => default(FerroHeld).Read(in *form, 0);
+        internal static object? ObjectAt(FerroObjectForm* form) => default(FerroHeld).Read(in *form, 0);
 
         /// <summary>Writes a resource as FerroUI has it: the place of the object, which <paramref name="holder"/> keeps, with its value where that is a number or a struct.</summary>
         private static void Write(AvaloniaObject holder, object? value, ValueForm* form)
@@ -104,6 +104,7 @@ namespace Avalonia.Controls
             4 => FerroObjects.Take<AvaloniaObject>(form->Value),
             6 => new ImmutableSolidColorBrush(Color.FromUInt32((uint)form->Value), BitConverter.UInt64BitsToDouble(form->Second)),
             7 => FerroElementBridge.ObjectOf((void*)form->Value),
+            8 => (FerroElementBridge.ObjectOf((void*)form->Value) as AvaloniaObject)?.ItemAt((int)form->Second),
             _ => null,
         };
 

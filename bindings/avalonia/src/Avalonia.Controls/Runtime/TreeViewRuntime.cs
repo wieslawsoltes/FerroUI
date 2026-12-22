@@ -7,6 +7,10 @@ namespace Avalonia.Controls
         /// <summary>What changes here follows FerroUI, or is being told to it.</summary>
         private bool _isFollowing;
 
+        /// <summary>What an application overrides of selecting by an event.</summary>
+        internal override bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e) => what == FerroByEvent.Selects ? UpdateSelectionFromEvent((Control)of, e)
+            : e is KeyEventArgs key ? ShouldTriggerSelection(of, key) : ShouldTriggerSelection(of, (PointerEventArgs)e);
+
         static TreeView()
         {
             SelectedItemProperty.KeepManaged();

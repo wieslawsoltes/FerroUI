@@ -41,6 +41,10 @@ pub const HOOK_PLACES: u32 = 1 << 15;
 pub const HOOK_ROOT: u32 = 1 << 16;
 /// The class overrides `RegisterContentPresenter`.
 pub const HOOK_PRESENTERS: u32 = 1 << 17;
+/// The class overrides a member that selects by an event.
+pub const HOOK_SELECTING: u32 = 1 << 18;
+/// The class overrides a member of a panel that makes the containers it shows.
+pub const HOOK_VIRTUALIZING: u32 = 1 << 19;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]
@@ -93,14 +97,15 @@ pub struct ManagedCallbacks {
     pub closing: unsafe extern "C" fn(*mut c_void, reason: i32, is_programmatic: bool) -> bool,
     /// The window is closed.
     pub closed: unsafe extern "C" fn(*mut c_void),
+    /// A member of a panel of an application that makes the containers it shows (`managed_panels`), with the
+    /// number it takes and the element.
+    pub panel: unsafe extern "C" fn(*mut c_void, member: i32, values: *mut f64, target: FerroHandle) -> i64,
     /// A member of `ILogicalScrollable` (`managed_scroll`), with the four values it takes and returns.
     pub scroll: unsafe extern "C" fn(*mut c_void, member: i32, values: *mut f64, target: FerroHandle) -> i64,
     /// The text of item `index`, as UTF-8 into `capacity` bytes: how many bytes it has.
     pub item_text: unsafe extern "C" fn(*mut c_void, index: i32, text: *mut u8, capacity: i32) -> i32,
     /// The element item `index` is, 0 where it is none.
     pub item_control: unsafe extern "C" fn(*mut c_void, index: i32) -> FerroHandle,
-    /// Builds the item template of an items control for item `index` (0 for none).
-    pub build_item: unsafe extern "C" fn(*mut c_void, index: i32) -> FerroHandle,
     /// An event of the input, for the handlers of the object or for the member it overrides.
     pub input: unsafe extern "C" fn(*mut c_void, input: *mut InputEvent),
     /// Calls the member a class overrides, by its number in `members`.
@@ -130,6 +135,8 @@ pub struct ManagedCallbacks {
     /// Something happened to a selection (`managed_selection`): the first and the last index of each range
     /// that joined it, and the same of those that left.
     pub selection_changed: unsafe extern "C" fn(*mut c_void, what: i32, joined: *const i32, joined_ranges: i32, left: *const i32, left_ranges: i32, flags: i32),
+    /// Asks a class that overrides a member what to do by an event (`by_event`) that came to an element.
+    pub by_event: unsafe extern "C" fn(*mut c_void, what: i32, of: *const c_void, told: *mut InputEvent) -> bool,
     /// Asks a model of .NET something, or changes it, by the numbers of `managed_selection`.
     pub selection_call: unsafe extern "C" fn(*mut c_void, what: i32, first: i32, last: i32) -> i32,
     /// The same for a tree: the .NET objects of the controls that have the items, and two numbers for each
@@ -196,6 +203,9 @@ impl ManagedCallbacks {
             false
         }
         unsafe extern "C" fn closed(_: *mut c_void) {}
+        unsafe extern "C" fn panel(_: *mut c_void, _: i32, _: *mut f64, _: FerroHandle) -> i64 {
+            0
+        }
         unsafe extern "C" fn scroll(_: *mut c_void, _: i32, _: *mut f64, _: FerroHandle) -> i64 {
             0
         }
@@ -203,9 +213,6 @@ impl ManagedCallbacks {
             0
         }
         unsafe extern "C" fn item_control(_: *mut c_void, _: i32) -> FerroHandle {
-            0
-        }
-        unsafe extern "C" fn build_item(_: *mut c_void, _: i32) -> FerroHandle {
             0
         }
         unsafe extern "C" fn input(_: *mut c_void, _: *mut InputEvent) {}
@@ -224,6 +231,9 @@ impl ManagedCallbacks {
             false
         }
         unsafe extern "C" fn selection_changed(_: *mut c_void, _: i32, _: *const i32, _: i32, _: *const i32, _: i32, _: i32) {}
+        unsafe extern "C" fn by_event(_: *mut c_void, _: i32, _: *const c_void, _: *mut InputEvent) -> bool {
+            false
+        }
         unsafe extern "C" fn selection_call(_: *mut c_void, _: i32, _: i32, _: i32) -> i32 {
             0
         }
@@ -266,10 +276,10 @@ impl ManagedCallbacks {
             scroll_changed,
             closing,
             closed,
+            panel,
             scroll,
             item_text,
             item_control,
-            build_item,
             input,
             member,
             command,
@@ -280,6 +290,7 @@ impl ManagedCallbacks {
             value_changed,
             coerce,
             selection_changed,
+            by_event,
             selection_call,
             tree_selection_changed,
             class_changed,

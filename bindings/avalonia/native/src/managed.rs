@@ -14,6 +14,7 @@
 pub use crate::managed_calls::*;
 use crate::custom_draw::run_managed_render;
 use crate::managed_gestures::{GestureTable, ManagedRecognizer};
+use crate::managed_panels::ManagedPanel;
 use crate::managed_range::ManagedRange;
 use crate::records::{give_first_record, give_record, hold, numbered, record_of, take_from, Record};
 use ferroui_base::collections::FerroList;
@@ -33,8 +34,8 @@ use ferroui_controls::generators::RecycleKey;
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, ScrollContentPresenter};
 use ferroui_controls::primitives::{Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
-use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{AutoCompleteBox, ComboBox, Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TableView, TopLevel, TreeViewItem, VirtualizingPanel, Window, WindowBaseImpl};
+use ferroui_controls::templates::{IControlTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
+use ferroui_controls::{AutoCompleteBox, Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TopLevel, TreeView, TreeViewItem, VirtualizingPanel, Window, WindowBaseImpl};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -358,7 +359,7 @@ pub(crate) fn with_element<R>(control: &Ref<Control>, call: impl FnOnce(FerroHan
 }
 
 /// The control of a handle .NET returned: .NET keeps its own reference.
-fn control_of(handle: FerroHandle) -> Option<Ref<Control>> {
+pub(crate) fn control_of(handle: FerroHandle) -> Option<Ref<Control>> {
     object_of(handle)?.cast::<Control>()
 }
 
@@ -396,18 +397,11 @@ fn create_container_slot(
     (original_table(this).create_container_for_item_override)(this, item, index, recycle_key)
 }
 
+/// .NET calls the class of FerroUI, where no class of an application does something else (`ferro_avalonia_prepare_container`).
 fn prepare_container_slot(this: &ItemsControl, container: &Ref<Control>, item: &Option<BoxedValue>, index: i32) {
     match managed(this.upcast()) {
         // SAFETY: as in `measure_slot`.
-        Some((peer, calls)) => {
-            unsafe { (calls.prepare_container)(peer.data, place_of(container), index) };
-            let object: &FerroObject = this.upcast();
-            if let Some(tabs) = object.downcast_ref::<TabControl>() {
-                tabs.prepare_tab(container, index);
-            } else if let Some(table) = object.downcast_ref::<TableView>() {
-                ferroui_controls::language_binding::prepare_row(table, container, index);
-            }
-        }
+        Some((peer, calls)) => unsafe { (calls.prepare_container)(peer.data, place_of(container), index) },
         None => (original_table(this).prepare_container_for_item_override)(this, container, item, index),
     }
 }
@@ -442,15 +436,12 @@ fn container_index_changed_slot(this: &ItemsControl, container: &Ref<Control>, o
     }
 }
 
+/// As [`prepare_container_slot`].
 fn clear_container_slot(this: &ItemsControl, container: &Ref<Control>) {
-    // The class first: what it takes from the container is not a change of the selection.
-    let object: &FerroObject = this.upcast();
-    if !object.is::<TreeViewItem>() {
-        (original_table(this).clear_container_for_item_override)(this, container);
-    }
-    if let Some((peer, calls)) = managed(this.upcast()) {
+    match managed(this.upcast()) {
         // SAFETY: as in `measure_slot`.
-        unsafe { (calls.clear_container)(peer.data, place_of(container)) };
+        Some((peer, calls)) => unsafe { (calls.clear_container)(peer.data, place_of(container)) },
+        None => (original_table(this).clear_container_for_item_override)(this, container),
     }
 }
 
@@ -487,6 +478,8 @@ fn table_size(class: &'static TypeInfo) -> Option<usize> {
         RangeBase::TYPE
     } else if std::ptr::eq(class, ManagedRecognizer::TYPE) {
         GestureRecognizer::TYPE
+    } else if std::ptr::eq(class, ManagedPanel::TYPE) {
+        VirtualizingPanel::TYPE
     } else {
         class
     };
@@ -595,8 +588,16 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
             items.container_index_changed_override = container_index_changed_slot;
             items.clear_container_for_item_override = clear_container_slot;
         }
+        if hooks & HOOK_SELECTING != 0 && object.is::<SelectingItemsControl>() {
+            crate::by_event::selecting::patch(&mut *(table as *mut <SelectingItemsControl as ObjectType>::VTable));
+        } else if hooks & HOOK_SELECTING != 0 && object.is::<TreeView>() {
+            crate::by_event::tree::patch(&mut *(table as *mut <TreeView as ObjectType>::VTable));
+        }
         if object.is::<VirtualizingPanel>() && hooks & HOOK_ITEMS != 0 {
             (*(table as *mut <VirtualizingPanel as ObjectType>::VTable)).on_items_control_changed = panel_hosted_slot;
+        }
+        if object.is::<VirtualizingPanel>() && hooks & HOOK_VIRTUALIZING != 0 {
+            crate::managed_panels::patch(&mut *(table as *mut <VirtualizingPanel as ObjectType>::VTable));
         }
         let head: &'static PatchedHead = &*head;
         TABLES.with(|tables| tables.borrow_mut().insert(key, head));
@@ -688,6 +689,8 @@ fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
         ManagedRange::TYPE
     } else if is(GestureRecognizer::TYPE) {
         ManagedRecognizer::TYPE
+    } else if is(VirtualizingPanel::TYPE) {
+        ManagedPanel::TYPE
     } else if is(Shape::TYPE) {
         Path::TYPE
     } else if is(ferroui_base::controls::ResourceProvider::TYPE) {
@@ -1170,6 +1173,9 @@ pub(crate) struct ManagedTemplate {
     pub(crate) data: *mut c_void,
     /// A data template that takes the control it built before, as it said when it was last asked.
     pub(crate) recycles: Cell<bool>,
+    /// Whether it is a template of a tree, when that was asked.
+    pub(crate) has_branches: Cell<Option<bool>>,
+    pub(crate) this: Weak<ManagedTemplate>,
 }
 
 impl Drop for ManagedTemplate {
@@ -1256,7 +1262,7 @@ impl ITemplateOf<Option<Ref<Panel>>> for ManagedTemplate {
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_template(data: *mut c_void) -> FerroHandle {
     TEMPLATES.with(|templates| templates.set(templates.get() + 1));
-    ferroui_capi_base::opaque::insert_rc(Rc::new(ManagedTemplate { data, recycles: Cell::new(false) }))
+    ferroui_capi_base::opaque::insert_rc(Rc::new_cyclic(|this| ManagedTemplate { data, recycles: Cell::new(false), has_branches: Cell::new(None), this: this.clone() }))
 }
 
 /// The transform a shape draws its geometry with, for its size and its stretch. UI thread only.
@@ -1426,51 +1432,6 @@ impl std::fmt::Display for ManagedItem {
             text.resize(length, 0);
         }
     }
-}
-
-/// The item template of an items control of .NET: what shows an item outside of its container.
-struct ManagedItemTemplate {
-    /// The one for the box of a combo box, which is asked for with -2 less the index.
-    is_of_box: bool,
-}
-
-impl ITemplateWithParam<Option<BoxedValue>, Option<Ref<Control>>> for ManagedItemTemplate {
-    fn build(&self, data: &Option<BoxedValue>) -> Option<Ref<Control>> {
-        let (peer, calls, index) = data.as_ref()?.downcast_ref::<ManagedItem>()?.place().filter(|place| place.2 >= 0)?;
-        // SAFETY: .NET gave the function and the data.
-        control_of(unsafe { (calls.build_item)(peer.data, if self.is_of_box { -2 - index } else { index }) })
-    }
-}
-
-impl IDataTemplate for ManagedItemTemplate {
-    fn match_(&self, data: Option<&BoxedValue>) -> bool {
-        data.is_some_and(|data| data.is::<ManagedItem>())
-    }
-}
-
-/// Whether the items of an items control have a template of .NET. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_items_templated(handle: FerroHandle, templated: bool) -> FerroStatus {
-    let template = templated.then(|| Rc::new(ManagedItemTemplate { is_of_box: false }) as Rc<dyn IDataTemplate>);
-    let Some(object) = object_of(handle) else {
-        return FERRO_BAD_HANDLE;
-    };
-    if let Some(control) = object.downcast_ref::<ItemsControl>() {
-        status_of(|| control.set_item_template(template))
-    } else if let Some(control) = object.downcast_ref::<AutoCompleteBox>() {
-        status_of(|| control.set_item_template(template))
-    } else {
-        FERRO_TYPE_MISMATCH
-    }
-}
-
-/// Whether the box of a combo box has a template of .NET of its own. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_box_templated(handle: FerroHandle, templated: bool) -> FerroStatus {
-    let Some(control) = object_of(handle).and_then(|object| object.cast::<ComboBox>()) else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    status_of(|| control.set_selection_box_item_template(templated.then(|| Rc::new(ManagedItemTemplate { is_of_box: true }) as Rc<dyn IDataTemplate>)))
 }
 
 ferroui_base::ferro_thread_local! {

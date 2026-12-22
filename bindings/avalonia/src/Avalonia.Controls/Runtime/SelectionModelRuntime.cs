@@ -607,6 +607,10 @@ namespace Avalonia.Controls.Primitives
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedValue", "SelectedValueBinding")]
     public unsafe partial class SelectingItemsControl
     {
+        /// <summary>What an application overrides of selecting by an event.</summary>
+        internal override bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e) => what == FerroByEvent.Selects ? UpdateSelectionFromEvent((Control)of, e)
+            : e is KeyEventArgs key ? ShouldTriggerSelection(of, key) : ShouldTriggerSelection(of, (PointerEventArgs)e);
+
         /// <summary>The old value of a property that is told to be another one.</summary>
         private struct Held<T>
         {
@@ -626,7 +630,6 @@ namespace Avalonia.Controls.Primitives
             foreach (var property in new AvaloniaProperty[] { SelectedIndexProperty, SelectedItemProperty, SelectedValueProperty }) property.KeepManaged();
         }
 
-        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.DataContext | FerroHooks.Trees;
 
         /// <summary>Has FerroUI change its selection, which knows of the items first.</summary>
         internal void Do(FerroSelect what, int first = 0, int last = 0)
