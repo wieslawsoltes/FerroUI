@@ -5,7 +5,7 @@ use crate::managed::{control_of, managed_of, original_table};
 use ferroui_base::input::{InputElement, InputElementImpl, NavigationDirection};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
-use ferroui_base::{FerroObject, FerroObjectImpl, ObjectType, Ref, StyledElementImpl, Upcast, VisualImpl};
+use ferroui_base::{FerroObjectImpl, ObjectType, Ref, StyledElementImpl, Upcast, VisualImpl};
 use ferroui_capi::{handle_of, object_of, FerroHandle};
 use ferroui_controls::{Control, ControlImpl, ItemsChangedEventArgs, ItemsSourceView, PanelImpl, VirtualizingPanel, VirtualizingPanelImpl};
 use std::cell::RefCell;

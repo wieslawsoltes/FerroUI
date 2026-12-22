@@ -286,7 +286,8 @@ pub(crate) fn take_record(object: &FerroObject) {
 
 /// The objects that have a record.
 pub(crate) fn all() -> Vec<Ref<FerroObject>> {
-    RECORDS.with(|records| records.borrow().iter().flat_map(|block| block.iter()).filter_map(Record::object).collect())
+    // SAFETY: a block has `BLOCK` records, and lives as long as the program.
+    RECORDS.with(|records| records.borrow().iter().flat_map(|block| unsafe { std::slice::from_raw_parts(*block, BLOCK) }).filter_map(Record::object).collect())
 }
 
 /// The records objects have now.

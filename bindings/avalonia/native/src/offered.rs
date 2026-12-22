@@ -7,7 +7,7 @@
 
 use crate::backend::*;
 use ferroui_base::platform::IPlatformRenderInterface;
-use ferroui_base::{StaticType, TypeInfo};
+use ferroui_base::TypeInfo;
 use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_controls::AppBuilder;
 use ferroui_markup_xaml::xaml_il::runtime::compiled::register_theme_parts_if_absent;
