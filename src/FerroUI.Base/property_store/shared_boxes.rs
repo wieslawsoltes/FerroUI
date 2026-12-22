@@ -53,11 +53,14 @@ pub(crate) fn default_value(property: &'static FerroProperty, class: &'static Ty
     if let Ok(Some(value)) = known {
         return value;
     }
-    // Outside of the list: the metadata of a class may be made now.
+    // Outside of the list: the metadata of a class may be made now, and another thread may change some. Then nobody knows which generation the value is
+    // of, and it is not kept.
     let value = property.styled_codec().default_value_boxed(class);
+    if metadata_generation() != generation {
+        return value;
+    }
     let before = DEFAULTS.try_with(|defaults| {
         let mut defaults = defaults.borrow_mut();
-        let generation = metadata_generation();
         let before = if defaults.generation == generation { Vec::new() } else { std::mem::take(&mut defaults.boxes) };
         defaults.generation = generation;
         if let Err(at) = find(&defaults.boxes, key) {

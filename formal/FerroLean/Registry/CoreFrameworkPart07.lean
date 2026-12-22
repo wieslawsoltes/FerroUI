@@ -230,7 +230,14 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.RefusedCalls.a_mark_is_heard_by_the_wrong_call" "coreFramework" "src/FerroUI.Base/refusal.rs" "L1-L60" "Counterexample: with a mark instead of a number a call hears what was refused before it began.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.TurnHosts.a_dispatcher_has_its_own_turns" "coreFramework" "src/FerroUI.Base/threading/turn_host.rs" "L23-L55" "The turns and the host of a dispatcher are what its own history makes of them: one beside that of a thread has nothing to do with it.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.TurnHosts.the_last_host_stays" "coreFramework" "src/FerroUI.Base/threading/turn_host.rs" "L57-L72" "A host that leaves late takes nothing from the one that came after it.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.TurnHosts.no_turn_after_the_end" "coreFramework" "src/FerroUI.Base/threading/turn_host.rs" "L45-L49" "A dispatcher that was closed never has a turn again."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.TurnHosts.no_turn_after_the_end" "coreFramework" "src/FerroUI.Base/threading/turn_host.rs" "L45-L49" "A dispatcher that was closed never has a turn again.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.GivenValues.same_answers" "coreFramework" "src/FerroUI.Base/property_store/boxed_binding_entry.rs" "L15-L25" "After every history the store finds the same value in an entry that has its values given as in one that listens to a source which repeats its last.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.GivenValues.same_told" "coreFramework" "src/FerroUI.Base/property_store/boxed_binding_entry.rs" "L15-L25" "The store is told of the same values in the same order by an entry that has its values given as by one that listens.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.GivenValues.nobody_hears_what_rests" "coreFramework" "src/FerroUI.Base/property_store/boxed_binding_entry.rs" "L15-L25" "A value given to an entry that another value hides is told to nobody.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.SharedBoxes.the_same_box_again" "coreFramework" "src/FerroUI.Base/property_store/shared_boxes.rs" "L28-L46" "A member of an enumeration asked for again is the same box, whatever was asked for between.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.SharedBoxes.what_is_kept_is_right" "coreFramework" "src/FerroUI.Base/property_store/shared_boxes.rs" "L48-L78" "A default value that is kept is that of the generation of the metadata it is kept with, also where the metadata change while it is read.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.SharedBoxes.the_answer_is_of_the_call" "coreFramework" "src/FerroUI.Base/property_store/shared_boxes.rs" "L48-L78" "Whoever asks for a default value gets that of a generation there was during the call.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.SharedBoxes.kept_with_a_later_generation_it_is_wrong" "coreFramework" "src/FerroUI.Base/property_store/shared_boxes.rs" "L48-L78" "Counterexample: a value kept with the generation there is after it was read may be that of the one before."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart07
