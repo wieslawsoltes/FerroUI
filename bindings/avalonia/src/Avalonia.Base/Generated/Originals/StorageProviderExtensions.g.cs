@@ -2,6 +2,7 @@
 #nullable enable
 #pragma warning disable
 using System.Threading.Tasks;
+using Avalonia.Platform.Storage.FileIO;
 
 namespace Avalonia.Platform.Storage;
 public static partial class StorageProviderExtensions

@@ -277,16 +277,4 @@ public partial class Dispatcher
         lock (InstanceLock)
             return _queue.MaxPriority >= priority;
     }
-
-    internal List<DispatcherOperation> GetJobs()
-    {
-        lock (InstanceLock)
-            return _queue.PeekAll();
-    }
-
-    internal void ClearJobs()
-    {
-        lock (InstanceLock)
-            _queue.Clear();
-    }
 }
