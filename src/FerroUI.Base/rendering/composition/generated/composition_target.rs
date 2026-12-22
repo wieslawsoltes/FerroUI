@@ -453,7 +453,7 @@ impl ServerCompositionTargetProps {
     }
 
     /// The composition property of `Root`.
-    pub fn id_of_root_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+    pub const fn id_of_root_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
         server_property!(ServerCompositionTargetProps.root: OptionCell<Rc<dyn IServerObject>>, "Root" of "ServerCompositionTarget")
     }
 
@@ -484,7 +484,7 @@ impl ServerCompositionTargetProps {
     }
 
     /// The composition property of `IsEnabled`.
-    pub fn id_of_is_enabled_property() -> &'static CompositionPropertyOf<bool> {
+    pub const fn id_of_is_enabled_property() -> &'static CompositionPropertyOf<bool> {
         server_property!(ServerCompositionTargetProps.is_enabled: Cell<bool>, "IsEnabled" of "ServerCompositionTarget", readable)
     }
 
@@ -515,7 +515,7 @@ impl ServerCompositionTargetProps {
     }
 
     /// The composition property of `DebugOverlays`.
-    pub fn id_of_debug_overlays_property() -> &'static CompositionPropertyOf<RendererDebugOverlays> {
+    pub const fn id_of_debug_overlays_property() -> &'static CompositionPropertyOf<RendererDebugOverlays> {
         server_property!(ServerCompositionTargetProps.debug_overlays: Cell<RendererDebugOverlays>, "DebugOverlays" of "ServerCompositionTarget")
     }
 
@@ -546,7 +546,7 @@ impl ServerCompositionTargetProps {
     }
 
     /// The composition property of `LastLayoutPassTiming`.
-    pub fn id_of_last_layout_pass_timing_property() -> &'static CompositionPropertyOf<LayoutPassTiming> {
+    pub const fn id_of_last_layout_pass_timing_property() -> &'static CompositionPropertyOf<LayoutPassTiming> {
         server_property!(ServerCompositionTargetProps.last_layout_pass_timing: Cell<LayoutPassTiming>, "LastLayoutPassTiming" of "ServerCompositionTarget")
     }
 
@@ -577,7 +577,7 @@ impl ServerCompositionTargetProps {
     }
 
     /// The composition property of `Scaling`.
-    pub fn id_of_scaling_property() -> &'static CompositionPropertyOf<f64> {
+    pub const fn id_of_scaling_property() -> &'static CompositionPropertyOf<f64> {
         server_property!(ServerCompositionTargetProps.scaling: Cell<f64>, "Scaling" of "ServerCompositionTarget", readable)
     }
 
@@ -608,7 +608,7 @@ impl ServerCompositionTargetProps {
     }
 
     /// The composition property of `Size`.
-    pub fn id_of_size_property() -> &'static CompositionPropertyOf<Size> {
+    pub const fn id_of_size_property() -> &'static CompositionPropertyOf<Size> {
         server_property!(ServerCompositionTargetProps.size: Cell<Size>, "Size" of "ServerCompositionTarget")
     }
 
@@ -639,7 +639,7 @@ impl ServerCompositionTargetProps {
     }
 
     /// The composition property of `TransparencyLevel`.
-    pub fn id_of_transparency_level_property() -> &'static CompositionPropertyOf<CompositionTransparencyLevel> {
+    pub const fn id_of_transparency_level_property() -> &'static CompositionPropertyOf<CompositionTransparencyLevel> {
         server_property!(ServerCompositionTargetProps.transparency_level: Cell<CompositionTransparencyLevel>, "TransparencyLevel" of "ServerCompositionTarget")
     }
 
@@ -670,7 +670,7 @@ impl ServerCompositionTargetProps {
     }
 
     /// The composition property of `PlatformSpecificSceneInfo`.
-    pub fn id_of_platform_specific_scene_info_property() -> &'static CompositionPropertyOf<Option<Arc<dyn Any + Send + Sync>>> {
+    pub const fn id_of_platform_specific_scene_info_property() -> &'static CompositionPropertyOf<Option<Arc<dyn Any + Send + Sync>>> {
         server_property!(ServerCompositionTargetProps.platform_specific_scene_info: OptionCell<Arc<dyn Any + Send + Sync>>, "PlatformSpecificSceneInfo" of "ServerCompositionTarget")
     }
 
@@ -749,12 +749,10 @@ impl ServerCompositionTargetProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "IsEnabled" {
-            return Some(Self::id_of_is_enabled_property().base());
-        }
-        if name == "Scaling" {
-            return Some(Self::id_of_scaling_property().base());
-        }
-        None
+        static PROPERTIES: [&CompositionProperty; 2] = [
+            ServerCompositionTargetProps::id_of_is_enabled_property().base(),
+            ServerCompositionTargetProps::id_of_scaling_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name)
     }
 }

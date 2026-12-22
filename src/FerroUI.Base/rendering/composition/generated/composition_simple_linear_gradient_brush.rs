@@ -90,7 +90,7 @@ impl ServerCompositionSimpleLinearGradientBrushProps {
     }
 
     /// The composition property of `StartPoint`.
-    pub fn id_of_start_point_property() -> &'static CompositionPropertyOf<RelativePoint> {
+    pub const fn id_of_start_point_property() -> &'static CompositionPropertyOf<RelativePoint> {
         server_property!(ServerCompositionSimpleLinearGradientBrushProps.start_point: Cell<RelativePoint>, "StartPoint" of "ServerCompositionSimpleLinearGradientBrush", readable)
     }
 
@@ -121,7 +121,7 @@ impl ServerCompositionSimpleLinearGradientBrushProps {
     }
 
     /// The composition property of `EndPoint`.
-    pub fn id_of_end_point_property() -> &'static CompositionPropertyOf<RelativePoint> {
+    pub const fn id_of_end_point_property() -> &'static CompositionPropertyOf<RelativePoint> {
         server_property!(ServerCompositionSimpleLinearGradientBrushProps.end_point: Cell<RelativePoint>, "EndPoint" of "ServerCompositionSimpleLinearGradientBrush", readable)
     }
 

@@ -12,6 +12,8 @@ use crate::Vector;
 use crate::rendering::composition::ICompositionObjectHost;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerAnimatedPropertyHost;
@@ -150,15 +152,10 @@ impl CompositionShapeProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("CenterPoint") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_shape.set(self.changed_fields_of_composition_shape.get() | CompositionShapeChangedFields::CENTER_POINT_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionShapeProps::id_of_center_point_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "CenterPoint", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionShapeProps::id_of_center_point_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_shape.get().contains(CompositionShapeChangedFields::CENTER_POINT_ANIMATED) {
                     self.changed_fields_of_composition_shape.set(self.changed_fields_of_composition_shape.get() & !CompositionShapeChangedFields::CENTER_POINT);
@@ -195,15 +192,10 @@ impl CompositionShapeProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Offset") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_shape.set(self.changed_fields_of_composition_shape.get() | CompositionShapeChangedFields::OFFSET_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionShapeProps::id_of_offset_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Offset", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionShapeProps::id_of_offset_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_shape.get().contains(CompositionShapeChangedFields::OFFSET_ANIMATED) {
                     self.changed_fields_of_composition_shape.set(self.changed_fields_of_composition_shape.get() & !CompositionShapeChangedFields::OFFSET);
@@ -240,15 +232,10 @@ impl CompositionShapeProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("RotationAngle") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_shape.set(self.changed_fields_of_composition_shape.get() | CompositionShapeChangedFields::ROTATION_ANGLE_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionShapeProps::id_of_rotation_angle_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "RotationAngle", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionShapeProps::id_of_rotation_angle_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_shape.get().contains(CompositionShapeChangedFields::ROTATION_ANGLE_ANIMATED) {
                     self.changed_fields_of_composition_shape.set(self.changed_fields_of_composition_shape.get() & !CompositionShapeChangedFields::ROTATION_ANGLE);
@@ -285,15 +272,10 @@ impl CompositionShapeProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Scale") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_shape.set(self.changed_fields_of_composition_shape.get() | CompositionShapeChangedFields::SCALE_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionShapeProps::id_of_scale_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Scale", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionShapeProps::id_of_scale_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_shape.get().contains(CompositionShapeChangedFields::SCALE_ANIMATED) {
                     self.changed_fields_of_composition_shape.set(self.changed_fields_of_composition_shape.get() & !CompositionShapeChangedFields::SCALE);
@@ -330,15 +312,10 @@ impl CompositionShapeProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("TransformMatrix") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_shape.set(self.changed_fields_of_composition_shape.get() | CompositionShapeChangedFields::TRANSFORM_MATRIX_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionShapeProps::id_of_transform_matrix_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "TransformMatrix", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionShapeProps::id_of_transform_matrix_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_shape.get().contains(CompositionShapeChangedFields::TRANSFORM_MATRIX_ANIMATED) {
                     self.changed_fields_of_composition_shape.set(self.changed_fields_of_composition_shape.get() & !CompositionShapeChangedFields::TRANSFORM_MATRIX);
@@ -361,38 +338,16 @@ impl CompositionShapeProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "CenterPoint" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionShapeProps::id_of_center_point_property().base(), server);
-            self.changed_fields_of_composition_shape.set(self.changed_fields_of_composition_shape.get() | CompositionShapeChangedFields::CENTER_POINT_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Offset" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionShapeProps::id_of_offset_property().base(), server);
-            self.changed_fields_of_composition_shape.set(self.changed_fields_of_composition_shape.get() | CompositionShapeChangedFields::OFFSET_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "RotationAngle" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionShapeProps::id_of_rotation_angle_property().base(), server);
-            self.changed_fields_of_composition_shape.set(self.changed_fields_of_composition_shape.get() | CompositionShapeChangedFields::ROTATION_ANGLE_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Scale" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionShapeProps::id_of_scale_property().base(), server);
-            self.changed_fields_of_composition_shape.set(self.changed_fields_of_composition_shape.get() | CompositionShapeChangedFields::SCALE_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "TransformMatrix" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionShapeProps::id_of_transform_matrix_property().base(), server);
-            self.changed_fields_of_composition_shape.set(self.changed_fields_of_composition_shape.get() | CompositionShapeChangedFields::TRANSFORM_MATRIX_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 5] = [
+            (ServerCompositionShapeProps::id_of_center_point_property().base(), CompositionShapeChangedFields::CENTER_POINT_ANIMATED.bits() as u64),
+            (ServerCompositionShapeProps::id_of_offset_property().base(), CompositionShapeChangedFields::OFFSET_ANIMATED.bits() as u64),
+            (ServerCompositionShapeProps::id_of_rotation_angle_property().base(), CompositionShapeChangedFields::ROTATION_ANGLE_ANIMATED.bits() as u64),
+            (ServerCompositionShapeProps::id_of_scale_property().base(), CompositionShapeChangedFields::SCALE_ANIMATED.bits() as u64),
+            (ServerCompositionShapeProps::id_of_transform_matrix_property().base(), CompositionShapeChangedFields::TRANSFORM_MATRIX_ANIMATED.bits() as u64),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_composition_shape.set(self.changed_fields_of_composition_shape.get() | CompositionShapeChangedFields::from_bits_retain(flag as u16));
             host.register_for_serialization();
             return true;
         }
@@ -408,31 +363,31 @@ impl CompositionShapeProps {
             writer.write(self.center_point.get());
         }
         if changed.contains(CompositionShapeChangedFields::CENTER_POINT_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionShapeProps::id_of_center_point_property().base()));
+            host.pending_animations().write(ServerCompositionShapeProps::id_of_center_point_property().base(), writer);
         }
         if changed.contains(CompositionShapeChangedFields::OFFSET) {
             writer.write(self.offset.get());
         }
         if changed.contains(CompositionShapeChangedFields::OFFSET_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionShapeProps::id_of_offset_property().base()));
+            host.pending_animations().write(ServerCompositionShapeProps::id_of_offset_property().base(), writer);
         }
         if changed.contains(CompositionShapeChangedFields::ROTATION_ANGLE) {
             writer.write(self.rotation_angle.get());
         }
         if changed.contains(CompositionShapeChangedFields::ROTATION_ANGLE_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionShapeProps::id_of_rotation_angle_property().base()));
+            host.pending_animations().write(ServerCompositionShapeProps::id_of_rotation_angle_property().base(), writer);
         }
         if changed.contains(CompositionShapeChangedFields::SCALE) {
             writer.write(self.scale.get());
         }
         if changed.contains(CompositionShapeChangedFields::SCALE_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionShapeProps::id_of_scale_property().base()));
+            host.pending_animations().write(ServerCompositionShapeProps::id_of_scale_property().base(), writer);
         }
         if changed.contains(CompositionShapeChangedFields::TRANSFORM_MATRIX) {
             writer.write(self.transform_matrix.get());
         }
         if changed.contains(CompositionShapeChangedFields::TRANSFORM_MATRIX_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionShapeProps::id_of_transform_matrix_property().base()));
+            host.pending_animations().write(ServerCompositionShapeProps::id_of_transform_matrix_property().base(), writer);
         }
         self.changed_fields_of_composition_shape.set(CompositionShapeChangedFields::empty());
     }
@@ -483,7 +438,7 @@ impl ServerCompositionShapeProps {
     }
 
     /// The composition property of `CenterPoint`.
-    pub fn id_of_center_point_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_center_point_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerCompositionShapeProps.center_point: Cell<Vector>, "CenterPoint" of "ServerCompositionShape", readable, animated)
     }
 
@@ -498,7 +453,7 @@ impl ServerCompositionShapeProps {
     }
 
     /// The composition property of `Offset`.
-    pub fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerCompositionShapeProps.offset: Cell<Vector>, "Offset" of "ServerCompositionShape", readable, animated)
     }
 
@@ -513,7 +468,7 @@ impl ServerCompositionShapeProps {
     }
 
     /// The composition property of `RotationAngle`.
-    pub fn id_of_rotation_angle_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_rotation_angle_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerCompositionShapeProps.rotation_angle: Cell<f32>, "RotationAngle" of "ServerCompositionShape", readable, animated)
     }
 
@@ -528,7 +483,7 @@ impl ServerCompositionShapeProps {
     }
 
     /// The composition property of `Scale`.
-    pub fn id_of_scale_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_scale_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerCompositionShapeProps.scale: Cell<Vector>, "Scale" of "ServerCompositionShape", readable, animated)
     }
 
@@ -543,7 +498,7 @@ impl ServerCompositionShapeProps {
     }
 
     /// The composition property of `TransformMatrix`.
-    pub fn id_of_transform_matrix_property() -> &'static CompositionPropertyOf<Matrix> {
+    pub const fn id_of_transform_matrix_property() -> &'static CompositionPropertyOf<Matrix> {
         server_property!(ServerCompositionShapeProps.transform_matrix: Cell<Matrix>, "TransformMatrix" of "ServerCompositionShape", readable, animated)
     }
 
@@ -613,21 +568,13 @@ impl ServerCompositionShapeProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "CenterPoint" {
-            return Some(Self::id_of_center_point_property().base());
-        }
-        if name == "Offset" {
-            return Some(Self::id_of_offset_property().base());
-        }
-        if name == "RotationAngle" {
-            return Some(Self::id_of_rotation_angle_property().base());
-        }
-        if name == "Scale" {
-            return Some(Self::id_of_scale_property().base());
-        }
-        if name == "TransformMatrix" {
-            return Some(Self::id_of_transform_matrix_property().base());
-        }
-        None
+        static PROPERTIES: [&CompositionProperty; 5] = [
+            ServerCompositionShapeProps::id_of_center_point_property().base(),
+            ServerCompositionShapeProps::id_of_offset_property().base(),
+            ServerCompositionShapeProps::id_of_rotation_angle_property().base(),
+            ServerCompositionShapeProps::id_of_scale_property().base(),
+            ServerCompositionShapeProps::id_of_transform_matrix_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name)
     }
 }

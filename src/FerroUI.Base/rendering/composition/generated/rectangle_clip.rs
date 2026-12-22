@@ -8,6 +8,8 @@ use bitflags::bitflags;
 use crate::Vector;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::ServerPropertyValue;
@@ -179,15 +181,10 @@ impl RectangleClipProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Left") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() | RectangleClipChangedFields::LEFT_ANIMATED);
-                    host.pending_animations().set(
-                        ServerRectangleClipProps::id_of_left_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Left", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerRectangleClipProps::id_of_left_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_rectangle_clip.get().contains(RectangleClipChangedFields::LEFT_ANIMATED) {
                     self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() & !RectangleClipChangedFields::LEFT);
@@ -224,15 +221,10 @@ impl RectangleClipProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Top") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() | RectangleClipChangedFields::TOP_ANIMATED);
-                    host.pending_animations().set(
-                        ServerRectangleClipProps::id_of_top_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Top", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerRectangleClipProps::id_of_top_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_rectangle_clip.get().contains(RectangleClipChangedFields::TOP_ANIMATED) {
                     self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() & !RectangleClipChangedFields::TOP);
@@ -269,15 +261,10 @@ impl RectangleClipProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Right") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() | RectangleClipChangedFields::RIGHT_ANIMATED);
-                    host.pending_animations().set(
-                        ServerRectangleClipProps::id_of_right_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Right", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerRectangleClipProps::id_of_right_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_rectangle_clip.get().contains(RectangleClipChangedFields::RIGHT_ANIMATED) {
                     self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() & !RectangleClipChangedFields::RIGHT);
@@ -314,15 +301,10 @@ impl RectangleClipProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Bottom") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() | RectangleClipChangedFields::BOTTOM_ANIMATED);
-                    host.pending_animations().set(
-                        ServerRectangleClipProps::id_of_bottom_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Bottom", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerRectangleClipProps::id_of_bottom_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_rectangle_clip.get().contains(RectangleClipChangedFields::BOTTOM_ANIMATED) {
                     self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() & !RectangleClipChangedFields::BOTTOM);
@@ -359,15 +341,10 @@ impl RectangleClipProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("TopLeftRadius") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() | RectangleClipChangedFields::TOP_LEFT_RADIUS_ANIMATED);
-                    host.pending_animations().set(
-                        ServerRectangleClipProps::id_of_top_left_radius_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "TopLeftRadius", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerRectangleClipProps::id_of_top_left_radius_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_rectangle_clip.get().contains(RectangleClipChangedFields::TOP_LEFT_RADIUS_ANIMATED) {
                     self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() & !RectangleClipChangedFields::TOP_LEFT_RADIUS);
@@ -404,15 +381,10 @@ impl RectangleClipProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("TopRightRadius") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() | RectangleClipChangedFields::TOP_RIGHT_RADIUS_ANIMATED);
-                    host.pending_animations().set(
-                        ServerRectangleClipProps::id_of_top_right_radius_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "TopRightRadius", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerRectangleClipProps::id_of_top_right_radius_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_rectangle_clip.get().contains(RectangleClipChangedFields::TOP_RIGHT_RADIUS_ANIMATED) {
                     self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() & !RectangleClipChangedFields::TOP_RIGHT_RADIUS);
@@ -449,15 +421,10 @@ impl RectangleClipProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("BottomLeftRadius") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() | RectangleClipChangedFields::BOTTOM_LEFT_RADIUS_ANIMATED);
-                    host.pending_animations().set(
-                        ServerRectangleClipProps::id_of_bottom_left_radius_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "BottomLeftRadius", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerRectangleClipProps::id_of_bottom_left_radius_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_rectangle_clip.get().contains(RectangleClipChangedFields::BOTTOM_LEFT_RADIUS_ANIMATED) {
                     self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() & !RectangleClipChangedFields::BOTTOM_LEFT_RADIUS);
@@ -494,15 +461,10 @@ impl RectangleClipProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("BottomRightRadius") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() | RectangleClipChangedFields::BOTTOM_RIGHT_RADIUS_ANIMATED);
-                    host.pending_animations().set(
-                        ServerRectangleClipProps::id_of_bottom_right_radius_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "BottomRightRadius", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerRectangleClipProps::id_of_bottom_right_radius_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_rectangle_clip.get().contains(RectangleClipChangedFields::BOTTOM_RIGHT_RADIUS_ANIMATED) {
                     self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() & !RectangleClipChangedFields::BOTTOM_RIGHT_RADIUS);
@@ -525,59 +487,19 @@ impl RectangleClipProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "Left" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerRectangleClipProps::id_of_left_property().base(), server);
-            self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() | RectangleClipChangedFields::LEFT_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Top" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerRectangleClipProps::id_of_top_property().base(), server);
-            self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() | RectangleClipChangedFields::TOP_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Right" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerRectangleClipProps::id_of_right_property().base(), server);
-            self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() | RectangleClipChangedFields::RIGHT_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Bottom" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerRectangleClipProps::id_of_bottom_property().base(), server);
-            self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() | RectangleClipChangedFields::BOTTOM_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "TopLeftRadius" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerRectangleClipProps::id_of_top_left_radius_property().base(), server);
-            self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() | RectangleClipChangedFields::TOP_LEFT_RADIUS_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "TopRightRadius" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerRectangleClipProps::id_of_top_right_radius_property().base(), server);
-            self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() | RectangleClipChangedFields::TOP_RIGHT_RADIUS_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "BottomLeftRadius" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerRectangleClipProps::id_of_bottom_left_radius_property().base(), server);
-            self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() | RectangleClipChangedFields::BOTTOM_LEFT_RADIUS_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "BottomRightRadius" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerRectangleClipProps::id_of_bottom_right_radius_property().base(), server);
-            self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() | RectangleClipChangedFields::BOTTOM_RIGHT_RADIUS_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 8] = [
+            (ServerRectangleClipProps::id_of_left_property().base(), RectangleClipChangedFields::LEFT_ANIMATED.bits() as u64),
+            (ServerRectangleClipProps::id_of_top_property().base(), RectangleClipChangedFields::TOP_ANIMATED.bits() as u64),
+            (ServerRectangleClipProps::id_of_right_property().base(), RectangleClipChangedFields::RIGHT_ANIMATED.bits() as u64),
+            (ServerRectangleClipProps::id_of_bottom_property().base(), RectangleClipChangedFields::BOTTOM_ANIMATED.bits() as u64),
+            (ServerRectangleClipProps::id_of_top_left_radius_property().base(), RectangleClipChangedFields::TOP_LEFT_RADIUS_ANIMATED.bits() as u64),
+            (ServerRectangleClipProps::id_of_top_right_radius_property().base(), RectangleClipChangedFields::TOP_RIGHT_RADIUS_ANIMATED.bits() as u64),
+            (ServerRectangleClipProps::id_of_bottom_left_radius_property().base(), RectangleClipChangedFields::BOTTOM_LEFT_RADIUS_ANIMATED.bits() as u64),
+            (ServerRectangleClipProps::id_of_bottom_right_radius_property().base(), RectangleClipChangedFields::BOTTOM_RIGHT_RADIUS_ANIMATED.bits() as u64),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_rectangle_clip.set(self.changed_fields_of_rectangle_clip.get() | RectangleClipChangedFields::from_bits_retain(flag as u16));
             host.register_for_serialization();
             return true;
         }
@@ -594,49 +516,49 @@ impl RectangleClipProps {
             writer.write(self.left.get());
         }
         if changed.contains(RectangleClipChangedFields::LEFT_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerRectangleClipProps::id_of_left_property().base()));
+            host.pending_animations().write(ServerRectangleClipProps::id_of_left_property().base(), writer);
         }
         if changed.contains(RectangleClipChangedFields::TOP) {
             writer.write(self.top.get());
         }
         if changed.contains(RectangleClipChangedFields::TOP_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerRectangleClipProps::id_of_top_property().base()));
+            host.pending_animations().write(ServerRectangleClipProps::id_of_top_property().base(), writer);
         }
         if changed.contains(RectangleClipChangedFields::RIGHT) {
             writer.write(self.right.get());
         }
         if changed.contains(RectangleClipChangedFields::RIGHT_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerRectangleClipProps::id_of_right_property().base()));
+            host.pending_animations().write(ServerRectangleClipProps::id_of_right_property().base(), writer);
         }
         if changed.contains(RectangleClipChangedFields::BOTTOM) {
             writer.write(self.bottom.get());
         }
         if changed.contains(RectangleClipChangedFields::BOTTOM_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerRectangleClipProps::id_of_bottom_property().base()));
+            host.pending_animations().write(ServerRectangleClipProps::id_of_bottom_property().base(), writer);
         }
         if changed.contains(RectangleClipChangedFields::TOP_LEFT_RADIUS) {
             writer.write(self.top_left_radius.get());
         }
         if changed.contains(RectangleClipChangedFields::TOP_LEFT_RADIUS_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerRectangleClipProps::id_of_top_left_radius_property().base()));
+            host.pending_animations().write(ServerRectangleClipProps::id_of_top_left_radius_property().base(), writer);
         }
         if changed.contains(RectangleClipChangedFields::TOP_RIGHT_RADIUS) {
             writer.write(self.top_right_radius.get());
         }
         if changed.contains(RectangleClipChangedFields::TOP_RIGHT_RADIUS_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerRectangleClipProps::id_of_top_right_radius_property().base()));
+            host.pending_animations().write(ServerRectangleClipProps::id_of_top_right_radius_property().base(), writer);
         }
         if changed.contains(RectangleClipChangedFields::BOTTOM_LEFT_RADIUS) {
             writer.write(self.bottom_left_radius.get());
         }
         if changed.contains(RectangleClipChangedFields::BOTTOM_LEFT_RADIUS_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerRectangleClipProps::id_of_bottom_left_radius_property().base()));
+            host.pending_animations().write(ServerRectangleClipProps::id_of_bottom_left_radius_property().base(), writer);
         }
         if changed.contains(RectangleClipChangedFields::BOTTOM_RIGHT_RADIUS) {
             writer.write(self.bottom_right_radius.get());
         }
         if changed.contains(RectangleClipChangedFields::BOTTOM_RIGHT_RADIUS_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerRectangleClipProps::id_of_bottom_right_radius_property().base()));
+            host.pending_animations().write(ServerRectangleClipProps::id_of_bottom_right_radius_property().base(), writer);
         }
         self.changed_fields_of_rectangle_clip.set(RectangleClipChangedFields::empty());
     }
@@ -700,7 +622,7 @@ impl ServerRectangleClipProps {
     }
 
     /// The composition property of `Left`.
-    pub fn id_of_left_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_left_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerRectangleClipProps.left: Cell<f32>, "Left" of "ServerRectangleClip", readable, animated)
     }
 
@@ -715,7 +637,7 @@ impl ServerRectangleClipProps {
     }
 
     /// The composition property of `Top`.
-    pub fn id_of_top_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_top_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerRectangleClipProps.top: Cell<f32>, "Top" of "ServerRectangleClip", readable, animated)
     }
 
@@ -730,7 +652,7 @@ impl ServerRectangleClipProps {
     }
 
     /// The composition property of `Right`.
-    pub fn id_of_right_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_right_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerRectangleClipProps.right: Cell<f32>, "Right" of "ServerRectangleClip", readable, animated)
     }
 
@@ -745,7 +667,7 @@ impl ServerRectangleClipProps {
     }
 
     /// The composition property of `Bottom`.
-    pub fn id_of_bottom_property() -> &'static CompositionPropertyOf<f32> {
+    pub const fn id_of_bottom_property() -> &'static CompositionPropertyOf<f32> {
         server_property!(ServerRectangleClipProps.bottom: Cell<f32>, "Bottom" of "ServerRectangleClip", readable, animated)
     }
 
@@ -760,7 +682,7 @@ impl ServerRectangleClipProps {
     }
 
     /// The composition property of `TopLeftRadius`.
-    pub fn id_of_top_left_radius_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_top_left_radius_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerRectangleClipProps.top_left_radius: Cell<Vector>, "TopLeftRadius" of "ServerRectangleClip", readable, animated)
     }
 
@@ -775,7 +697,7 @@ impl ServerRectangleClipProps {
     }
 
     /// The composition property of `TopRightRadius`.
-    pub fn id_of_top_right_radius_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_top_right_radius_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerRectangleClipProps.top_right_radius: Cell<Vector>, "TopRightRadius" of "ServerRectangleClip", readable, animated)
     }
 
@@ -790,7 +712,7 @@ impl ServerRectangleClipProps {
     }
 
     /// The composition property of `BottomLeftRadius`.
-    pub fn id_of_bottom_left_radius_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_bottom_left_radius_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerRectangleClipProps.bottom_left_radius: Cell<Vector>, "BottomLeftRadius" of "ServerRectangleClip", readable, animated)
     }
 
@@ -805,7 +727,7 @@ impl ServerRectangleClipProps {
     }
 
     /// The composition property of `BottomRightRadius`.
-    pub fn id_of_bottom_right_radius_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_bottom_right_radius_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerRectangleClipProps.bottom_right_radius: Cell<Vector>, "BottomRightRadius" of "ServerRectangleClip", readable, animated)
     }
 
@@ -900,30 +822,16 @@ impl ServerRectangleClipProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "Left" {
-            return Some(Self::id_of_left_property().base());
-        }
-        if name == "Top" {
-            return Some(Self::id_of_top_property().base());
-        }
-        if name == "Right" {
-            return Some(Self::id_of_right_property().base());
-        }
-        if name == "Bottom" {
-            return Some(Self::id_of_bottom_property().base());
-        }
-        if name == "TopLeftRadius" {
-            return Some(Self::id_of_top_left_radius_property().base());
-        }
-        if name == "TopRightRadius" {
-            return Some(Self::id_of_top_right_radius_property().base());
-        }
-        if name == "BottomLeftRadius" {
-            return Some(Self::id_of_bottom_left_radius_property().base());
-        }
-        if name == "BottomRightRadius" {
-            return Some(Self::id_of_bottom_right_radius_property().base());
-        }
-        ServerCompositionClipProps::get_composition_property(name)
+        static PROPERTIES: [&CompositionProperty; 8] = [
+            ServerRectangleClipProps::id_of_left_property().base(),
+            ServerRectangleClipProps::id_of_top_property().base(),
+            ServerRectangleClipProps::id_of_right_property().base(),
+            ServerRectangleClipProps::id_of_bottom_property().base(),
+            ServerRectangleClipProps::id_of_top_left_radius_property().base(),
+            ServerRectangleClipProps::id_of_top_right_radius_property().base(),
+            ServerRectangleClipProps::id_of_bottom_left_radius_property().base(),
+            ServerRectangleClipProps::id_of_bottom_right_radius_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name).or_else(|| ServerCompositionClipProps::get_composition_property(name))
     }
 }
