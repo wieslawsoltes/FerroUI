@@ -215,7 +215,7 @@ impl LayoutableImpl for DateTimePickerPanel {
 
         let children = this.children();
         let previous_count = children.count();
-        this.create_or_destroy_items(&children);
+        ferroui_base::unless_refused!(this.create_or_destroy_items(&children), return Size::default());
 
         for child in children.snapshot().iter() {
             child.measure(available_size);
@@ -527,7 +527,7 @@ impl DateTimePickerPanel {
         self.selected_index.set((value - self.minimum_value()) / self.increment());
 
         if !self.should_loop() {
-            self.create_or_destroy_items(&self.children());
+            ferroui_base::unless_refused!(self.create_or_destroy_items(&self.children()), return);
         }
 
         if !self.suppress_update_offset.get() {
@@ -800,8 +800,9 @@ impl DateTimePickerPanel {
         if (children.count() as i64) > i64::from(total_items_in_viewport) {
             // A negative number of items leaves no item: the range of the
             // removal starts before the first one upstream, which fails.
-            let total_items_in_viewport = usize::try_from(total_items_in_viewport)
-                .unwrap_or_else(|_| ferroui_base::refuse!(Argument, return, "Index was out of range. Must be non-negative."));
+            let Ok(total_items_in_viewport) = usize::try_from(total_items_in_viewport) else {
+                ferroui_base::refuse!(Argument, return, "Index was out of range. Must be non-negative.");
+            };
             let num_to_remove = children.count() - total_items_in_viewport;
             children.remove_range(children.count() - num_to_remove, num_to_remove);
         }

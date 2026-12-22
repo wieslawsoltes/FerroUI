@@ -44,7 +44,7 @@ internal sealed partial class ShimEmitter
         written = type is null ? "bool" : isLater ? written[(written.IndexOf('<') + 1)..^1] : written;
         var given = m.GetParameters();
         var read = type is null ? "static _ => true" : Reads(type, given);
-        var texts = given.SelectMany(p => Said(p.ParameterType, TypeOf(p).EndsWith('?') ? Esc(p.Name!) : $"{Interop}.FerroBound.NotNull({Esc(p.Name!)})", Esc(p.Name!), null));
+        var texts = given.SelectMany(p => Said(p.ParameterType, p.ParameterType.IsValueType || TypeOf(p).EndsWith('?') ? Esc(p.Name!) : $"{Interop}.FerroBound.NotNull({Esc(p.Name!)})", Esc(p.Name!), null));
         return $"=> {(isLater ? "Ask" : "Now")}<{written}>({Interop}.FerroAsks.{asked}, {read}, [{string.Join(", ", texts)}]);";
     }
 
