@@ -7,7 +7,7 @@ namespace Avalonia.Platform
     public unsafe partial class DefaultPlatformSettings
     {
         /// <summary>The settings FerroUI has as numbers, in its order.</summary>
-        private enum Setting { TapWidth, TapHeight, DoubleTapWidth, DoubleTapHeight, DoubleTapTime, HoldTime, Command, Selection, Word }
+        private enum Setting { TapWidth, TapHeight, DoubleTapWidth, DoubleTapHeight, DoubleTapTime, HoldTime }
 
         private static DefaultPlatformSettings? s_current;
         private static PlatformHotkeyConfiguration? s_hotkeys;
@@ -27,14 +27,8 @@ namespace Avalonia.Platform
             if (Current is DefaultPlatformSettings own) Dispatcher.UIThread.Post(() => own.OnColorValuesChanged(own.GetColorValues()));
         }
 
-        /// <summary>The gestures of the platform: a line for each property.</summary>
-        private static PlatformHotkeyConfiguration Hotkeys()
-        {
-            var keys = new PlatformHotkeyConfiguration((KeyModifiers)Number(Setting.Command), (KeyModifiers)Number(Setting.Selection), (KeyModifiers)Number(Setting.Word));
-            foreach (var line in Encoding.UTF8.GetString(FerroImports.PlatformGestures<byte>()).Split('\n'))
-                typeof(PlatformHotkeyConfiguration).GetProperty(line[..line.IndexOf('\t')])!.SetValue(keys, line[(line.IndexOf('\t') + 1)..].Split(',', StringSplitOptions.RemoveEmptyEntries).Select(KeyGesture.Parse).ToList());
-            return Watch() ? s_hotkeys = keys : keys;
-        }
+        /// <summary>The gestures of the platform, which are kept as soon as there is one.</summary>
+        private static PlatformHotkeyConfiguration Hotkeys() => new PlatformHotkeyConfiguration(FerroImports.Hotkeys<int>(0, 0, 0, 0)) is var keys && Watch() ? s_hotkeys = keys : keys;
 
         public virtual Size GetTapSize(PointerType type) => new(Number(Setting.TapWidth, type), Number(Setting.TapHeight, type));
         public virtual Size GetDoubleTapSize(PointerType type) => new(Number(Setting.DoubleTapWidth, type), Number(Setting.DoubleTapHeight, type));

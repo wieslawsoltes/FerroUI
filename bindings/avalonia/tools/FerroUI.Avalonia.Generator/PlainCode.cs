@@ -14,7 +14,7 @@ namespace FerroUI.Avalonia.Generator;
 /// <summary>Members of the official assemblies that only say something of the public API in other words: a constant, a call of
 /// another member, a cast. Their code is a line without a branch over members that applications could call too, so it is a fact
 /// of the API as the default of a property is. Anything else has no answer here.</summary>
-internal sealed class PlainCode(Func<Type, string> format, Func<string, string> escape, Func<object?, Type, string> literal)
+internal sealed class PlainCode(Func<Type, string> format, Func<string, string> escape, Func<object?, Type, string> literal, Func<MethodBase, bool> isWritten)
 {
     private readonly Dictionary<string, (PEReader Image, MetadataReader Reader)> _images = new(StringComparer.Ordinal);
 
@@ -288,7 +288,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     {
         var (value, self) = (stack.Pop(), stack.Pop());
         if (!self.IsThis || from is not ConstructorInfo || MetadataTokens.EntityHandle(token) is not { Kind: HandleKind.FieldDefinition } handle) throw new NotPlain();
-        if (Held(from.DeclaringType!, reader.GetString(reader.GetFieldDefinition((FieldDefinitionHandle)handle).Name)) is not { GetMethod: { } get } held || !(get.IsPublic || get.IsFamily || get.IsFamilyOrAssembly)) throw new NotPlain();
+        if (Held(from.DeclaringType!, reader.GetString(reader.GetFieldDefinition((FieldDefinitionHandle)handle).Name)) is not { GetMethod: { } get } held || !isWritten(get)) throw new NotPlain();
         steps.Add($"this.{escape(held.Name)} = {As(value, held.PropertyType)}");
     }
 

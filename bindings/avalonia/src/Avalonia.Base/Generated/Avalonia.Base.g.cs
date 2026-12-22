@@ -675,6 +675,12 @@ namespace Avalonia.Input
         Move = unchecked((int)2),
         Link = unchecked((int)4),
     }
+    public partial class DragEventArgs : global::Avalonia.Interactivity.RoutedEventArgs, global::Avalonia.Input.IKeyModifiersEventArgs
+    {
+        public global::Avalonia.Input.IDataTransfer DataTransfer { get; }
+        public global::Avalonia.Input.DragDropEffects DragEffects { get; set; }
+        public global::Avalonia.Input.KeyModifiers KeyModifiers { get; }
+    }
     public sealed partial class FindNextElementOptions
     {
         public FindNextElementOptions() { }
@@ -684,6 +690,22 @@ namespace Avalonia.Input
         public bool IgnoreOcclusivity { get; init; }
         public global::System.Nullable<global::Avalonia.Input.XYFocusNavigationStrategy> NavigationStrategyOverride { get; init; }
         public global::Avalonia.Input.InputElement SearchRoot { get; init; }
+    }
+    public partial class FocusChangedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs, global::Avalonia.Input.IKeyModifiersEventArgs
+    {
+        public FocusChangedEventArgs(global::Avalonia.Interactivity.RoutedEvent routedEvent) : base(routedEvent) { }
+        protected internal FocusChangedEventArgs() { }
+        public global::Avalonia.Input.KeyModifiers KeyModifiers { get; init; }
+        public global::Avalonia.Input.NavigationMethod NavigationMethod { get; init; }
+        public global::Avalonia.Input.IInputElement NewFocusedElement { get; init; }
+        public global::Avalonia.Input.IInputElement OldFocusedElement { get; init; }
+    }
+    public partial class FocusChangingEventArgs : global::Avalonia.Interactivity.RoutedEventArgs, global::Avalonia.Input.IKeyModifiersEventArgs
+    {
+        public FocusChangingEventArgs(global::Avalonia.Interactivity.RoutedEvent routedEvent) : base(routedEvent) { }
+        public global::Avalonia.Input.KeyModifiers KeyModifiers { get; init; }
+        public global::Avalonia.Input.NavigationMethod NavigationMethod { get; init; }
+        public global::Avalonia.Input.IInputElement OldFocusedElement { get; init; }
     }
     public unsafe partial class FocusManager : global::Avalonia.Input.IFocusManager, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
@@ -704,6 +726,31 @@ namespace Avalonia.Input
         public void SetFocusScope(global::Avalonia.Input.IFocusScope scope) { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); try { FerroAbi.Check(FerroAbi.ferro_focus_manager_set_focus_scope(FerroHandle, (ulong)global::Avalonia.Input.InputElement.HandleOf(scope))); global::System.GC.KeepAlive(_ferro); } finally { global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); } }
         public bool TryMoveFocus(global::Avalonia.Input.NavigationDirection direction, global::Avalonia.Input.FindNextElementOptions options = null) { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); try { ulong options_0_made = 0; if (options is not null) global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.FocusOptions((ulong)global::Avalonia.Input.InputElement.HandleOf(options.FocusedElement), (ulong)global::Avalonia.Input.InputElement.HandleOf(options.SearchRoot), global::System.Runtime.CompilerServices.Unsafe.BitCast<global::Avalonia.Rect, global::FerroUI.Avalonia.Interop.FerroBaseRect>(options.ExclusionRect), options.FocusHintRectangle.HasValue, global::System.Runtime.CompilerServices.Unsafe.BitCast<global::Avalonia.Rect, global::FerroUI.Avalonia.Interop.FerroBaseRect>(options.FocusHintRectangle.GetValueOrDefault()), (int?)options.NavigationStrategyOverride ?? -1, options.IgnoreOcclusivity, &options_0_made)); using var options_0 = new FerroBound.Temporary(options_0_made, options); byte __result; FerroAbi.Check(FerroAbi.ferro_focus_manager_try_move_focus(FerroHandle, (int)direction, options_0.Handle, &__result)); global::System.GC.KeepAlive(_ferro); return __result != 0; } finally { global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); } }
     }
+    public partial class HoldingRoutedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
+    {
+        internal HoldingRoutedEventArgs(global::Avalonia.Input.HoldingState holdingState, global::Avalonia.Point position, global::Avalonia.Input.PointerType pointerType, global::Avalonia.Input.PointerEventArgs pointerEventArgs) : base(global::Avalonia.Input.InputElement.HoldingEvent) { this.PointerEventArgs = pointerEventArgs; this.HoldingState = holdingState; this.Position = position; this.PointerType = pointerType; }
+        protected internal HoldingRoutedEventArgs() { }
+        public global::Avalonia.Input.HoldingState HoldingState { get; }
+        internal global::Avalonia.Input.PointerEventArgs PointerEventArgs { get; }
+        public global::Avalonia.Input.PointerType PointerType { get; }
+        public global::Avalonia.Point Position { get; }
+    }
+    public enum HoldingState : int
+    {
+        Started = unchecked((int)0),
+        Completed = unchecked((int)1),
+        Canceled = unchecked((int)2),
+    }
+    public partial interface IAsyncDataTransfer : global::System.IDisposable
+    {
+         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Input.DataFormat> Formats { get; }
+         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Input.IAsyncDataTransferItem> Items { get; }
+    }
+    public partial interface IAsyncDataTransferItem
+    {
+         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Input.DataFormat> Formats { get; }
+         global::System.Threading.Tasks.Task<object> TryGetRawAsync(global::Avalonia.Input.DataFormat format);
+    }
     public partial interface ICloseable
     {
          event global::System.EventHandler Closed;
@@ -718,6 +765,16 @@ namespace Avalonia.Input
     public partial interface ICustomKeyboardNavigation
     {
          (bool handled, global::Avalonia.Input.IInputElement next) GetNext(global::Avalonia.Input.IInputElement element, global::Avalonia.Input.NavigationDirection direction);
+    }
+    public partial interface IDataTransfer : global::System.IDisposable
+    {
+         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Input.DataFormat> Formats { get; }
+         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Input.IDataTransferItem> Items { get; }
+    }
+    public partial interface IDataTransferItem
+    {
+         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Input.DataFormat> Formats { get; }
+         object TryGetRaw(global::Avalonia.Input.DataFormat format);
     }
     public partial interface IFocusManager
     {
@@ -913,6 +970,18 @@ namespace Avalonia.Input
         protected internal virtual bool ProcessTabStopOverride(global::Avalonia.Input.IInputElement focusedElement, global::Avalonia.Input.IInputElement candidateTabStopElement, bool isReverse, bool didCycleFocusAtRootVisual, ref global::Avalonia.Input.IInputElement newTabStop) { return default!; }
         public static void SetIsHoldWithMouseEnabled(global::Avalonia.StyledElement element, bool value) => element.SetValue(IsHoldWithMouseEnabledProperty, value);
         public static void SetIsHoldingEnabled(global::Avalonia.StyledElement element, bool value) => element.SetValue(IsHoldingEnabledProperty, value);
+    }
+    public static unsafe partial class InputExtensions
+    {
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Input.IInputElement> GetInputElementsAt(this global::Avalonia.Input.IInputElement element, global::Avalonia.Point p) { global::System.ArgumentNullException.ThrowIfNull(element); return global::Avalonia.Rendering.FerroPresentationSource.Test(element as global::Avalonia.Visual, p, null, false, null, 3).ConvertAll(static hit => (global::Avalonia.Input.IInputElement)hit.VisualHit); }
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Input.IInputElement> GetInputElementsAt(this global::Avalonia.Input.IInputElement element, global::Avalonia.Point p, bool enabledElementsOnly = true) { global::System.ArgumentNullException.ThrowIfNull(element); return global::Avalonia.Rendering.FerroPresentationSource.Test(element as global::Avalonia.Visual, p, null, false, null, enabledElementsOnly ? 3 : 2).ConvertAll(static hit => (global::Avalonia.Input.IInputElement)hit.VisualHit); }
+        public static global::System.Collections.Generic.IEnumerable<global::Avalonia.Media.GeometryHitTestResult> GetInputElementsAt(this global::Avalonia.Input.IInputElement element, global::Avalonia.Media.Geometry geometry, bool enabledElementsOnly = true) { global::System.ArgumentNullException.ThrowIfNull(element); global::System.ArgumentNullException.ThrowIfNull(geometry); return global::Avalonia.Rendering.FerroPresentationSource.Test(element as global::Avalonia.Visual, default, geometry, false, null, enabledElementsOnly ? 3 : 2); }
+        public static global::Avalonia.Input.IInputElement InputHitTest(this global::Avalonia.Input.IInputElement element, global::Avalonia.Point p) { global::System.ArgumentNullException.ThrowIfNull(element); return global::Avalonia.Rendering.FerroPresentationSource.Test(element as global::Avalonia.Visual, p, null, true, null, 3) is [var hit, ..] ? hit.VisualHit as global::Avalonia.Input.IInputElement : null; }
+        public static global::Avalonia.Input.IInputElement InputHitTest(this global::Avalonia.Input.IInputElement element, global::Avalonia.Point p, bool enabledElementsOnly = true) { global::System.ArgumentNullException.ThrowIfNull(element); return global::Avalonia.Rendering.FerroPresentationSource.Test(element as global::Avalonia.Visual, p, null, true, null, enabledElementsOnly ? 3 : 2) is [var hit, ..] ? hit.VisualHit as global::Avalonia.Input.IInputElement : null; }
+        public static global::Avalonia.Media.GeometryHitTestResult InputHitTest(this global::Avalonia.Input.IInputElement element, global::Avalonia.Media.Geometry geometry, bool enabledElementsOnly = true) { global::System.ArgumentNullException.ThrowIfNull(element); global::System.ArgumentNullException.ThrowIfNull(geometry); return global::Avalonia.Rendering.FerroPresentationSource.Test(element as global::Avalonia.Visual, default, geometry, true, null, enabledElementsOnly ? 3 : 2) is [var hit, ..] ? hit : null; }
+        public static global::Avalonia.Input.IInputElement InputHitTest(this global::Avalonia.Input.IInputElement element, global::Avalonia.Point p, global::System.Func<global::Avalonia.Visual, bool> filter) { global::System.ArgumentNullException.ThrowIfNull(element); global::System.ArgumentNullException.ThrowIfNull(filter); return global::Avalonia.Rendering.FerroPresentationSource.Test(element as global::Avalonia.Visual, p, null, true, filter, 3) is [var hit, ..] ? hit.VisualHit as global::Avalonia.Input.IInputElement : null; }
+        public static global::Avalonia.Input.IInputElement InputHitTest(this global::Avalonia.Input.IInputElement element, global::Avalonia.Point p, global::System.Func<global::Avalonia.Visual, bool> filter, bool enabledElementsOnly = true) { global::System.ArgumentNullException.ThrowIfNull(element); global::System.ArgumentNullException.ThrowIfNull(filter); return global::Avalonia.Rendering.FerroPresentationSource.Test(element as global::Avalonia.Visual, p, null, true, filter, enabledElementsOnly ? 3 : 2) is [var hit, ..] ? hit.VisualHit as global::Avalonia.Input.IInputElement : null; }
+        public static global::Avalonia.Input.IInputElement InputHitTest(this global::Avalonia.Input.IInputElement element, global::Avalonia.Media.Geometry geometry, global::System.Func<global::Avalonia.Visual, bool> filter, bool enabledElementsOnly = true) { global::System.ArgumentNullException.ThrowIfNull(element); global::System.ArgumentNullException.ThrowIfNull(geometry); global::System.ArgumentNullException.ThrowIfNull(filter); return global::Avalonia.Rendering.FerroPresentationSource.Test(element as global::Avalonia.Visual, default, geometry, true, filter, enabledElementsOnly ? 3 : 2) is [var hit, ..] ? hit.VisualHit as global::Avalonia.Input.IInputElement : null; }
     }
     public partial class InputMethod
     {
@@ -1167,6 +1236,37 @@ namespace Avalonia.Input
         Gamepad = unchecked((int)1),
         Remote = unchecked((int)2),
     }
+    public partial class KeyEventArgs : global::Avalonia.Interactivity.RoutedEventArgs, global::Avalonia.Input.IKeyModifiersEventArgs
+    {
+        public KeyEventArgs() { }
+        public string AlternateKeyText { get; init; }
+        public global::System.Nullable<global::Avalonia.Input.KeyModifiers> ConsumedModifiers { get; init; }
+        public global::Avalonia.Input.Key Key { get; init; }
+        public global::Avalonia.Input.KeyDeviceType KeyDeviceType { get; init; }
+        public global::Avalonia.Input.KeyModifiers KeyModifiers { get; init; }
+        public string KeySymbol { get; init; }
+        public string KeyText { get; init; }
+        public global::Avalonia.Input.PhysicalKey PhysicalKey { get; init; }
+        public global::System.Nullable<global::Avalonia.Input.PlatformKeyInfo> PlatformKeyInfo { get; init; }
+    }
+    public sealed unsafe partial class KeyGesture : global::System.IEquatable<global::Avalonia.Input.KeyGesture>, global::System.IFormattable
+    {
+        internal struct Held { internal global::Avalonia.Input.Key _key; internal global::Avalonia.Input.KeyModifiers _key_modifiers; }
+        internal readonly Held _held;
+        internal KeyGesture(Held held) { _held = held; }
+        public KeyGesture(global::Avalonia.Input.Key key, global::Avalonia.Input.KeyModifiers modifiers = (global::Avalonia.Input.KeyModifiers)0) { _held._key = key; _held._key_modifiers = modifiers; }
+        public global::Avalonia.Input.Key Key { get => _held._key; }
+        public global::Avalonia.Input.KeyModifiers KeyModifiers { get => _held._key_modifiers; }
+        public bool Equals(global::Avalonia.Input.KeyGesture other) => other is not null && _held._key == other._held._key && _held._key_modifiers == other._held._key_modifiers;
+        public override bool Equals(object obj) => obj is global::Avalonia.Input.KeyGesture other && Equals(other);
+        public override int GetHashCode() => global::System.HashCode.Combine(_held._key, _held._key_modifiers);
+        public bool Matches(global::Avalonia.Input.KeyEventArgs keyEvent) { if (keyEvent is null) return false; byte __result; fixed (global::Avalonia.Input.KeyGesture.Held* __self = &_held) FerroAbi.Check(FerroAbi.ferro_key_gesture_matches_key_by_value(__self, (int)keyEvent.Key, (int)keyEvent.KeyModifiers, &__result)); return __result != 0; }
+        public static global::Avalonia.Input.KeyGesture Parse(string gesture) { global::System.ArgumentNullException.ThrowIfNull(gesture); global::Avalonia.Input.KeyGesture.Held __result; fixed (byte* gesture_0 = FerroBound.Utf8(gesture, stackalloc byte[256], out long gesture_0_length)) FerroAbi.CheckArgument(FerroAbi.ferro_key_gesture_parse_by_value(gesture_0, gesture_0_length, &__result)); return new global::Avalonia.Input.KeyGesture(__result); }
+        public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; fixed (global::Avalonia.Input.KeyGesture.Held* __self = &_held) do __status = FerroAbi.ferro_key_gesture_to_string_by_value(__self, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText(); }
+        public string ToString(string format, global::System.IFormatProvider formatProvider) { var formatProvider_2 = formatProvider?.GetFormat(typeof(global::Avalonia.Input.Platform.KeyGestureFormatInfo)) as global::Avalonia.Input.Platform.KeyGestureFormatInfo ?? global::Avalonia.AvaloniaLocator.Current.GetService(typeof(global::Avalonia.Input.Platform.KeyGestureFormatInfo)) as global::Avalonia.Input.Platform.KeyGestureFormatInfo; byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; fixed (global::Avalonia.Input.KeyGesture.Held* __self = &_held) fixed (byte* format_0 = FerroBound.Utf8(format, stackalloc byte[256], out long format_0_length)) do __status = FerroAbi.ferro_key_gesture_to_string_format_by_value(__self, (byte)(format != null ? 1 : 0), format_0, format_0_length, (formatProvider_2?.FerroHandle ?? 0), __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.CheckFormat(__status); global::System.GC.KeepAlive(formatProvider_2); return __text.TakeText(); }
+        public static bool operator ==(global::Avalonia.Input.KeyGesture left, global::Avalonia.Input.KeyGesture right) => object.Equals(left, right);
+        public static bool operator !=(global::Avalonia.Input.KeyGesture left, global::Avalonia.Input.KeyGesture right) => !object.Equals(left, right);
+    }
     [global::System.Flags]
     public enum KeyModifiers : int
     {
@@ -1219,6 +1319,22 @@ namespace Avalonia.Input
         None = unchecked((int)4),
         Local = unchecked((int)5),
     }
+    public static unsafe partial class KnownPlatformKeyInfoFormats
+    {
+        public const string MacOS = "MacOS";
+        public const string Wayland = "Wayland";
+        public const string Win32 = "Win32";
+        public const string X11 = "X11";
+    }
+    public enum MouseButton : int
+    {
+        None = unchecked((int)0),
+        Left = unchecked((int)1),
+        Right = unchecked((int)2),
+        Middle = unchecked((int)3),
+        XButton1 = unchecked((int)4),
+        XButton2 = unchecked((int)5),
+    }
     public partial class MouseDevice : global::Avalonia.Input.IMouseDevice, global::Avalonia.Input.IPointerDevice, global::Avalonia.Input.IInputDevice, global::System.IDisposable
     {
         public MouseDevice(global::Avalonia.Input.Pointer pointer = null) { }
@@ -1226,6 +1342,25 @@ namespace Avalonia.Input
         public void Dispose() { }
         public void ProcessRawEvent(global::Avalonia.Input.Raw.RawInputEventArgs e) { }
         public global::Avalonia.Input.IPointer TryGetPointer(global::Avalonia.Input.Raw.RawPointerEventArgs ev) { return default!; }
+    }
+    public enum NavigationDirection : int
+    {
+        Next = unchecked((int)0),
+        Previous = unchecked((int)1),
+        First = unchecked((int)2),
+        Last = unchecked((int)3),
+        Left = unchecked((int)4),
+        Right = unchecked((int)5),
+        Up = unchecked((int)6),
+        Down = unchecked((int)7),
+        PageUp = unchecked((int)8),
+        PageDown = unchecked((int)9),
+    }
+    public static unsafe partial class NavigationDirectionExtensions
+    {
+        public static bool IsDirectional(this global::Avalonia.Input.NavigationDirection direction) { byte __result; FerroAbi.Check(FerroAbi.ferro_navigation_direction_is_directional((int)direction, &__result)); return __result != 0; }
+        public static bool IsTab(this global::Avalonia.Input.NavigationDirection direction) { byte __result; FerroAbi.Check(FerroAbi.ferro_navigation_direction_is_tab((int)direction, &__result)); return __result != 0; }
+        public static global::System.Nullable<global::Avalonia.Input.NavigationDirection> ToNavigationDirection(this global::Avalonia.Input.Key key, global::Avalonia.Input.KeyModifiers modifiers = (global::Avalonia.Input.KeyModifiers)0) { int __result; byte __present; FerroAbi.Check(FerroAbi.ferro_key_to_navigation_direction((int)key, (int)modifiers, &__result, &__present)); return __present != 0 ? (global::Avalonia.Input.NavigationDirection)__result : null; }
     }
     public enum NavigationMethod : int
     {
@@ -1410,6 +1545,25 @@ namespace Avalonia.Input
         Select = unchecked((int)163),
         Undo = unchecked((int)164),
     }
+    public static unsafe partial class PhysicalKeyExtensions
+    {
+        public static global::Avalonia.Input.Key ToQwertyKey(this global::Avalonia.Input.PhysicalKey physicalKey) { int __result; FerroAbi.Check(FerroAbi.ferro_physical_key_to_qwerty_key((int)physicalKey, &__result)); return (global::Avalonia.Input.Key)__result; }
+        public static string ToQwertyKeySymbol(this global::Avalonia.Input.PhysicalKey physicalKey, bool useShiftModifier = false) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); byte __present = 1; int __status; do __status = FerroAbi.ferro_physical_key_to_qwerty_key_symbol((int)physicalKey, (byte)(useShiftModifier ? 1 : 0), __text.Room, __text.Size, __text.Count, &__present); while (__text.Grow(__status)); FerroAbi.Check(__status); return __present == 0 ? null! : __text.TakeText(); }
+    }
+    public partial class PinchEndedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
+    {
+        public PinchEndedEventArgs() { }
+    }
+    public partial class PinchEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
+    {
+        public PinchEventArgs(double scale, global::Avalonia.Point scaleOrigin) : base(global::Avalonia.Input.InputElement.PinchEvent) { this.Scale = 1d; this.Scale = scale; this.ScaleOrigin = scaleOrigin; }
+        public PinchEventArgs(double scale, global::Avalonia.Point scaleOrigin, double angle, double angleDelta) : base(global::Avalonia.Input.InputElement.PinchEvent) { this.Scale = 1d; this.Scale = scale; this.ScaleOrigin = scaleOrigin; this.Angle = angle; this.AngleDelta = angleDelta; }
+        protected internal PinchEventArgs() { }
+        public double Angle { get; }
+        public double AngleDelta { get; }
+        public double Scale { get; }
+        public global::Avalonia.Point ScaleOrigin { get; }
+    }
     public partial class PinchGestureRecognizer : global::Avalonia.Input.GestureRecognizers.GestureRecognizer
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.PinchGestureRecognizer;
@@ -1418,6 +1572,20 @@ namespace Avalonia.Input
         protected override void PointerMoved(global::Avalonia.Input.PointerEventArgs e) => CallBase(e);
         protected override void PointerPressed(global::Avalonia.Input.PointerPressedEventArgs e) => CallBase(e);
         protected override void PointerReleased(global::Avalonia.Input.PointerReleasedEventArgs e) => CallBase(e);
+    }
+    public readonly partial struct PlatformKeyInfo : global::System.IEquatable<global::Avalonia.Input.PlatformKeyInfo>
+    {
+        public PlatformKeyInfo(string format) { this = default; Format = format; }
+        public string Format { get; }
+        public global::System.Nullable<ulong> Modifiers { get; init; }
+        public global::System.Nullable<uint> ScanCode { get; init; }
+        public global::System.Nullable<uint> VirtualKey { get; init; }
+        public override bool Equals(object obj) => obj is global::Avalonia.Input.PlatformKeyInfo known && Equals(known);
+        public bool Equals(global::Avalonia.Input.PlatformKeyInfo other) => global::System.Collections.Generic.EqualityComparer<string>.Default.Equals(Format, other.Format) && global::System.Collections.Generic.EqualityComparer<global::System.Nullable<uint>>.Default.Equals(ScanCode, other.ScanCode) && global::System.Collections.Generic.EqualityComparer<global::System.Nullable<uint>>.Default.Equals(VirtualKey, other.VirtualKey) && global::System.Collections.Generic.EqualityComparer<global::System.Nullable<ulong>>.Default.Equals(Modifiers, other.Modifiers);
+        public override int GetHashCode() => global::System.HashCode.Combine(Format, ScanCode, VirtualKey, Modifiers);
+        public override string ToString() => $"PlatformKeyInfo {{ Format = {Format}, ScanCode = {ScanCode}, VirtualKey = {VirtualKey}, Modifiers = {Modifiers} }}";
+        public static bool operator ==(global::Avalonia.Input.PlatformKeyInfo left, global::Avalonia.Input.PlatformKeyInfo right) => left.Equals(right);
+        public static bool operator !=(global::Avalonia.Input.PlatformKeyInfo left, global::Avalonia.Input.PlatformKeyInfo right) => !left.Equals(right);
     }
     public partial class Pointer : global::Avalonia.Input.IPointer, global::System.IDisposable
     {
@@ -1428,21 +1596,139 @@ namespace Avalonia.Input
     }
     public partial class PointerCaptureLostEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
+        public PointerCaptureLostEventArgs(object source, global::Avalonia.Input.IPointer pointer) : base(global::Avalonia.Input.InputElement.PointerCaptureLostEvent) { this.Pointer = pointer; base.Source = source; }
+        protected internal PointerCaptureLostEventArgs() { }
+        public global::Avalonia.Input.IPointer Pointer { get; }
+    }
+    public partial class PointerDeltaEventArgs : global::Avalonia.Input.PointerEventArgs
+    {
+        public PointerDeltaEventArgs(global::Avalonia.Interactivity.RoutedEvent routedEvent, object source, global::Avalonia.Input.IPointer pointer, global::Avalonia.Visual rootVisual, global::Avalonia.Point rootVisualPosition, ulong timestamp, global::Avalonia.Input.PointerPointProperties properties, global::Avalonia.Input.KeyModifiers modifiers, global::Avalonia.Vector delta) : base(routedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers) { this.Delta = delta; }
+        protected internal PointerDeltaEventArgs() : base((global::Avalonia.Interactivity.RoutedEvent)default!, (object)default!, (global::Avalonia.Input.IPointer)default!, (global::Avalonia.Visual)default!, (global::Avalonia.Point)default!, (ulong)default!, (global::Avalonia.Input.PointerPointProperties)default!, (global::Avalonia.Input.KeyModifiers)default!) { }
+        public global::Avalonia.Vector Delta { get; }
     }
     public partial class PointerEventArgs : global::Avalonia.Interactivity.RoutedEventArgs, global::Avalonia.Input.IKeyModifiersEventArgs
     {
     }
+    public partial struct PointerPoint : global::System.IEquatable<global::Avalonia.Input.PointerPoint>
+    {
+        public PointerPoint(global::Avalonia.Input.IPointer pointer, global::Avalonia.Point position, global::Avalonia.Input.PointerPointProperties properties) { this = default; Pointer = pointer; Position = position; Properties = properties; }
+        public global::Avalonia.Input.IPointer Pointer { get; }
+        public global::Avalonia.Point Position { get; }
+        public global::Avalonia.Input.PointerPointProperties Properties { get; }
+        public override bool Equals(object obj) => obj is global::Avalonia.Input.PointerPoint known && Equals(known);
+        public bool Equals(global::Avalonia.Input.PointerPoint other) => global::System.Collections.Generic.EqualityComparer<global::Avalonia.Input.IPointer>.Default.Equals(Pointer, other.Pointer) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Input.PointerPointProperties>.Default.Equals(Properties, other.Properties) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Point>.Default.Equals(Position, other.Position);
+        public override int GetHashCode() => global::System.HashCode.Combine(Pointer, Properties, Position);
+        public override string ToString() => $"PointerPoint {{ Pointer = {Pointer}, Properties = {Properties}, Position = {Position} }}";
+        public static bool operator ==(global::Avalonia.Input.PointerPoint left, global::Avalonia.Input.PointerPoint right) => left.Equals(right);
+        public static bool operator !=(global::Avalonia.Input.PointerPoint left, global::Avalonia.Input.PointerPoint right) => !left.Equals(right);
+    }
+    public unsafe partial struct PointerPointProperties : global::System.IEquatable<global::Avalonia.Input.PointerPointProperties>
+    {
+        private global::Avalonia.Rect _contact_rect;
+        private bool _is_left_button_pressed;
+        private bool _is_middle_button_pressed;
+        private bool _is_right_button_pressed;
+        private bool _is_x_button1_pressed;
+        private bool _is_x_button2_pressed;
+        private bool _is_barrel_button_pressed;
+        private bool _is_eraser;
+        private bool _is_inverted;
+        private float _twist;
+        private float _pressure;
+        private float _x_tilt;
+        private float _y_tilt;
+        private global::Avalonia.Input.PointerUpdateKind _pointer_update_kind;
+        public PointerPointProperties() { global::Avalonia.Input.PointerPointProperties __result; FerroAbi.Check(FerroAbi.ferro_pointer_point_properties_none(&__result)); this = __result; }
+        public PointerPointProperties(global::Avalonia.Input.RawInputModifiers modifiers, global::Avalonia.Input.PointerUpdateKind kind) { global::Avalonia.Input.PointerPointProperties __result; FerroAbi.Check(FerroAbi.ferro_pointer_point_properties_new((int)modifiers, (int)kind, &__result)); this = __result; }
+        internal PointerPointProperties(global::Avalonia.Input.PointerPointProperties basedOn, global::Avalonia.Input.Raw.RawPointerPoint rawPoint) { global::Avalonia.Input.PointerPointProperties __result; FerroAbi.Check(FerroAbi.ferro_avalonia_pointer_point_properties_based_on(basedOn, rawPoint.Twist, rawPoint.Pressure, rawPoint.XTilt, rawPoint.YTilt, &__result)); this = __result; }
+        public PointerPointProperties(global::Avalonia.Input.RawInputModifiers modifiers, global::Avalonia.Input.PointerUpdateKind kind, float twist, float pressure, float xTilt, float yTilt) { global::Avalonia.Input.PointerPointProperties __result; FerroAbi.Check(FerroAbi.ferro_pointer_point_properties_with_pen_state((int)modifiers, (int)kind, twist, pressure, xTilt, yTilt, &__result)); this = __result; }
+        public PointerPointProperties(global::Avalonia.Input.RawInputModifiers modifiers, global::Avalonia.Input.PointerUpdateKind kind, float twist, float pressure, float xTilt, float yTilt, global::Avalonia.Rect contactRect) { global::Avalonia.Input.PointerPointProperties __result; FerroAbi.Check(FerroAbi.ferro_pointer_point_properties_with_pen_state_and_contact_rect((int)modifiers, (int)kind, twist, pressure, xTilt, yTilt, contactRect, &__result)); this = __result; }
+        public global::Avalonia.Rect ContactRect { get => _contact_rect; }
+        public bool IsBarrelButtonPressed { get => _is_barrel_button_pressed; }
+        public bool IsEraser { get => _is_eraser; }
+        public bool IsInverted { get => _is_inverted; }
+        public bool IsLeftButtonPressed { get => _is_left_button_pressed; }
+        public bool IsMiddleButtonPressed { get => _is_middle_button_pressed; }
+        public bool IsRightButtonPressed { get => _is_right_button_pressed; }
+        public bool IsXButton1Pressed { get => _is_x_button1_pressed; }
+        public bool IsXButton2Pressed { get => _is_x_button2_pressed; }
+        public static global::Avalonia.Input.PointerPointProperties None { get { global::Avalonia.Input.PointerPointProperties __result; FerroAbi.Check(FerroAbi.ferro_pointer_point_properties_none(&__result)); return __result; } }
+        public global::Avalonia.Input.PointerUpdateKind PointerUpdateKind { get => _pointer_update_kind; }
+        public float Pressure { get => _pressure; }
+        public float Twist { get => _twist; }
+        public float XTilt { get => _x_tilt; }
+        public float YTilt { get => _y_tilt; }
+        public override bool Equals(object obj) => obj is global::Avalonia.Input.PointerPointProperties other && Equals(other);
+        public bool Equals(global::Avalonia.Input.PointerPointProperties other) => _contact_rect == other._contact_rect && _is_left_button_pressed == other._is_left_button_pressed && _is_middle_button_pressed == other._is_middle_button_pressed && _is_right_button_pressed == other._is_right_button_pressed && _is_x_button1_pressed == other._is_x_button1_pressed && _is_x_button2_pressed == other._is_x_button2_pressed && _is_barrel_button_pressed == other._is_barrel_button_pressed && _is_eraser == other._is_eraser && _is_inverted == other._is_inverted && _twist == other._twist && _pressure == other._pressure && _x_tilt == other._x_tilt && _y_tilt == other._y_tilt && _pointer_update_kind == other._pointer_update_kind;
+        public override int GetHashCode() => global::System.HashCode.Combine(_contact_rect, _is_left_button_pressed, _is_middle_button_pressed, _is_right_button_pressed, _is_x_button1_pressed, _is_x_button2_pressed, _is_barrel_button_pressed, global::System.HashCode.Combine(_is_eraser, _is_inverted, _twist, _pressure, _x_tilt, _y_tilt, _pointer_update_kind));
+        public override string ToString() => $"PointerPointProperties {{ ContactRect = {ContactRect}, IsLeftButtonPressed = {IsLeftButtonPressed}, IsMiddleButtonPressed = {IsMiddleButtonPressed}, IsRightButtonPressed = {IsRightButtonPressed}, IsXButton1Pressed = {IsXButton1Pressed}, IsXButton2Pressed = {IsXButton2Pressed}, IsBarrelButtonPressed = {IsBarrelButtonPressed}, IsEraser = {IsEraser}, IsInverted = {IsInverted}, Twist = {Twist}, Pressure = {Pressure}, XTilt = {XTilt}, YTilt = {YTilt}, PointerUpdateKind = {PointerUpdateKind} }}";
+        public static bool operator ==(global::Avalonia.Input.PointerPointProperties left, global::Avalonia.Input.PointerPointProperties right) => left.Equals(right);
+        public static bool operator !=(global::Avalonia.Input.PointerPointProperties left, global::Avalonia.Input.PointerPointProperties right) => !left.Equals(right);
+    }
     public partial class PointerPressedEventArgs : global::Avalonia.Input.PointerEventArgs
     {
+        public PointerPressedEventArgs(object source, global::Avalonia.Input.IPointer pointer, global::Avalonia.Visual rootVisual, global::Avalonia.Point rootVisualPosition, ulong timestamp, global::Avalonia.Input.PointerPointProperties properties, global::Avalonia.Input.KeyModifiers modifiers, int clickCount = 1) : base(global::Avalonia.Input.InputElement.PointerPressedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers) { this.ClickCount = clickCount; }
+        public PointerPressedEventArgs(object source, global::Avalonia.Input.IPointer pointer, global::Avalonia.Visual rootVisual, global::Avalonia.Point rootVisualPosition, ulong timestamp, global::Avalonia.Input.PointerPointProperties properties, global::Avalonia.Input.KeyModifiers modifiers, int clickCount, object platformInputEventCookie) : base(global::Avalonia.Input.InputElement.PointerPressedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers, null, platformInputEventCookie) { this.ClickCount = clickCount; }
+        protected internal PointerPressedEventArgs() : base((global::Avalonia.Interactivity.RoutedEvent)default!, (object)default!, (global::Avalonia.Input.IPointer)default!, (global::Avalonia.Visual)default!, (global::Avalonia.Point)default!, (ulong)default!, (global::Avalonia.Input.PointerPointProperties)default!, (global::Avalonia.Input.KeyModifiers)default!) { }
+        public int ClickCount { get; }
     }
     public partial class PointerReleasedEventArgs : global::Avalonia.Input.PointerEventArgs
     {
+        public PointerReleasedEventArgs(object source, global::Avalonia.Input.IPointer pointer, global::Avalonia.Visual rootVisual, global::Avalonia.Point rootVisualPosition, ulong timestamp, global::Avalonia.Input.PointerPointProperties properties, global::Avalonia.Input.KeyModifiers modifiers, global::Avalonia.Input.MouseButton initialPressMouseButton) : base(global::Avalonia.Input.InputElement.PointerReleasedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers) { this.InitialPressMouseButton = initialPressMouseButton; }
+        protected internal PointerReleasedEventArgs() : base((global::Avalonia.Interactivity.RoutedEvent)default!, (object)default!, (global::Avalonia.Input.IPointer)default!, (global::Avalonia.Visual)default!, (global::Avalonia.Point)default!, (ulong)default!, (global::Avalonia.Input.PointerPointProperties)default!, (global::Avalonia.Input.KeyModifiers)default!) { }
+        public global::Avalonia.Input.MouseButton InitialPressMouseButton { get; }
     }
     public enum PointerType : int
     {
         Mouse = unchecked((int)0),
         Touch = unchecked((int)1),
         Pen = unchecked((int)2),
+    }
+    public enum PointerUpdateKind : int
+    {
+        LeftButtonPressed = unchecked((int)0),
+        MiddleButtonPressed = unchecked((int)1),
+        RightButtonPressed = unchecked((int)2),
+        XButton1Pressed = unchecked((int)3),
+        XButton2Pressed = unchecked((int)4),
+        LeftButtonReleased = unchecked((int)5),
+        MiddleButtonReleased = unchecked((int)6),
+        RightButtonReleased = unchecked((int)7),
+        XButton1Released = unchecked((int)8),
+        XButton2Released = unchecked((int)9),
+        Other = unchecked((int)10),
+    }
+    public static unsafe partial class PointerUpdateKindExtensions
+    {
+        public static global::Avalonia.Input.MouseButton GetMouseButton(this global::Avalonia.Input.PointerUpdateKind kind) { int __result; FerroAbi.Check(FerroAbi.ferro_pointer_update_kind_get_mouse_button((int)kind, &__result)); return (global::Avalonia.Input.MouseButton)__result; }
+    }
+    public partial class PointerWheelEventArgs : global::Avalonia.Input.PointerEventArgs
+    {
+        public PointerWheelEventArgs(object source, global::Avalonia.Input.IPointer pointer, global::Avalonia.Visual rootVisual, global::Avalonia.Point rootVisualPosition, ulong timestamp, global::Avalonia.Input.PointerPointProperties properties, global::Avalonia.Input.KeyModifiers modifiers, global::Avalonia.Vector delta) : base(global::Avalonia.Input.InputElement.PointerWheelChangedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers) { this.Delta = delta; }
+        protected internal PointerWheelEventArgs() : base((global::Avalonia.Interactivity.RoutedEvent)default!, (object)default!, (global::Avalonia.Input.IPointer)default!, (global::Avalonia.Visual)default!, (global::Avalonia.Point)default!, (ulong)default!, (global::Avalonia.Input.PointerPointProperties)default!, (global::Avalonia.Input.KeyModifiers)default!) { }
+        public global::Avalonia.Vector Delta { get; }
+    }
+    public enum PullDirection : int
+    {
+        TopToBottom = unchecked((int)0),
+        BottomToTop = unchecked((int)1),
+        LeftToRight = unchecked((int)2),
+        RightToLeft = unchecked((int)3),
+    }
+    public partial class PullGestureEndedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
+    {
+        public PullGestureEndedEventArgs(int id, global::Avalonia.Input.PullDirection pullDirection) : base(global::Avalonia.Input.InputElement.PullGestureEndedEvent) { this.Id = id; this.PullDirection = pullDirection; }
+        protected internal PullGestureEndedEventArgs() { }
+        public int Id { get; }
+        public global::Avalonia.Input.PullDirection PullDirection { get; }
+    }
+    public partial class PullGestureEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
+    {
+        public PullGestureEventArgs(int id, global::Avalonia.Vector delta, global::Avalonia.Input.PullDirection pullDirection) : base(global::Avalonia.Input.InputElement.PullGestureEvent) { this.Id = id; this.Delta = delta; this.PullDirection = pullDirection; }
+        protected internal PullGestureEventArgs() { }
+        public global::Avalonia.Vector Delta { get; }
+        public int Id { get; }
+        public global::Avalonia.Input.PullDirection PullDirection { get; }
     }
     public partial class PullGestureRecognizer : global::Avalonia.Input.GestureRecognizers.GestureRecognizer
     {
@@ -1491,8 +1777,37 @@ namespace Avalonia.Input
     }
     public sealed partial class ScrollGestureInertiaStartingEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
+        internal ScrollGestureInertiaStartingEventArgs(int id, global::Avalonia.Vector inertia) : base(global::Avalonia.Input.InputElement.ScrollGestureInertiaStartingEvent) { this.Id = id; this.Inertia = inertia; }
+        protected internal ScrollGestureInertiaStartingEventArgs() { }
         public int Id { get; }
         public global::Avalonia.Vector Inertia { get; }
+    }
+    public enum StandardCursorType : int
+    {
+        Arrow = unchecked((int)0),
+        Ibeam = unchecked((int)1),
+        Wait = unchecked((int)2),
+        Cross = unchecked((int)3),
+        UpArrow = unchecked((int)4),
+        SizeWestEast = unchecked((int)5),
+        SizeNorthSouth = unchecked((int)6),
+        SizeAll = unchecked((int)7),
+        No = unchecked((int)8),
+        Hand = unchecked((int)9),
+        AppStarting = unchecked((int)10),
+        Help = unchecked((int)11),
+        TopSide = unchecked((int)12),
+        BottomSide = unchecked((int)13),
+        LeftSide = unchecked((int)14),
+        RightSide = unchecked((int)15),
+        TopLeftCorner = unchecked((int)16),
+        TopRightCorner = unchecked((int)17),
+        BottomLeftCorner = unchecked((int)18),
+        BottomRightCorner = unchecked((int)19),
+        DragMove = unchecked((int)20),
+        DragCopy = unchecked((int)21),
+        DragLink = unchecked((int)22),
+        None = unchecked((int)23),
     }
     public enum SwipeDirection : int
     {
@@ -1501,8 +1816,27 @@ namespace Avalonia.Input
         Up = unchecked((int)2),
         Down = unchecked((int)3),
     }
+    public partial class SwipeGestureEndedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
+    {
+        public SwipeGestureEndedEventArgs(int id, global::Avalonia.Vector velocity) : base(global::Avalonia.Input.InputElement.SwipeGestureEndedEvent) { this.Id = id; this.Velocity = velocity; }
+        protected internal SwipeGestureEndedEventArgs() { }
+        public int Id { get; }
+        public global::Avalonia.Vector Velocity { get; }
+    }
+    public partial class SwipeGestureEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
+    {
+        public global::Avalonia.Vector Delta { get; }
+        public int Id { get; }
+        public global::Avalonia.Input.SwipeDirection SwipeDirection { get; }
+        public global::Avalonia.Vector Velocity { get; }
+    }
     public partial class TappedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs, global::Avalonia.Input.IKeyModifiersEventArgs
     {
+    }
+    public partial class TextInputEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
+    {
+        public TextInputEventArgs() { }
+        public string Text { get; set; }
     }
     public partial class TouchDevice : global::Avalonia.Input.IPointerDevice, global::Avalonia.Input.IInputDevice, global::System.IDisposable
     {
@@ -1510,6 +1844,11 @@ namespace Avalonia.Input
         public void Dispose() { }
         public void ProcessRawEvent(global::Avalonia.Input.Raw.RawInputEventArgs ev) { }
         public global::Avalonia.Input.IPointer TryGetPointer(global::Avalonia.Input.Raw.RawPointerEventArgs ev) { return default!; }
+    }
+    public partial class VectorEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
+    {
+        public VectorEventArgs() { }
+        public global::Avalonia.Vector Vector { get; init; }
     }
     public enum WindowDecorationsElementRole : int
     {
@@ -1678,6 +2017,88 @@ namespace Avalonia.Input.Platform
     {
          global::System.Threading.Tasks.Task<global::Avalonia.Input.DragDropEffects> DoDragDropAsync(global::Avalonia.Input.PointerPressedEventArgs triggerEvent, global::Avalonia.Input.IDataTransfer dataTransfer, global::Avalonia.Input.DragDropEffects allowedEffects);
     }
+    public sealed unsafe partial class KeyGestureFormatInfo : global::System.IFormatProvider, global::FerroUI.Avalonia.Interop.IFerroOwned
+    {
+        internal global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal KeyGestureFormatInfo(ulong ferro) { _ferro = new(ferro); }
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        internal ulong FerroHandle => _ferro.Handle;
+        public KeyGestureFormatInfo(global::System.Collections.Generic.IReadOnlyDictionary<global::Avalonia.Input.Key, string> platformKeyOverrides = null, string meta = "Cmd", string ctrl = "Ctrl", string alt = "Alt", string shift = "Shift") { global::System.ArgumentNullException.ThrowIfNull(meta); global::System.ArgumentNullException.ThrowIfNull(ctrl); global::System.ArgumentNullException.ThrowIfNull(alt); global::System.ArgumentNullException.ThrowIfNull(shift); ulong __result; fixed (byte* platformKeyOverrides_0 = FerroBound.Utf8(platformKeyOverrides is null ? null : string.Concat(global::System.Linq.Enumerable.Select(platformKeyOverrides, static pair => $"{(int)pair.Key}\t{pair.Value}\0")), stackalloc byte[256], out long platformKeyOverrides_0_length)) fixed (byte* meta_1 = FerroBound.Utf8(meta, stackalloc byte[256], out long meta_1_length)) fixed (byte* ctrl_2 = FerroBound.Utf8(ctrl, stackalloc byte[256], out long ctrl_2_length)) fixed (byte* alt_3 = FerroBound.Utf8(alt, stackalloc byte[256], out long alt_3_length)) fixed (byte* shift_4 = FerroBound.Utf8(shift, stackalloc byte[256], out long shift_4_length)) FerroAbi.Check(FerroAbi.ferro_avalonia_key_gesture_format_info_new((byte)(platformKeyOverrides != null ? 1 : 0), platformKeyOverrides_0, platformKeyOverrides_0_length, meta_1, meta_1_length, ctrl_2, ctrl_2_length, alt_3, alt_3_length, shift_4, shift_4_length, &__result)); _ferro = new(__result); }
+        private string ReadAlt() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_key_gesture_format_info_alt(FerroHandle, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(_ferro); return __text.TakeText(); }
+        public string Alt { get => _ferro.Kept(0) is string known ? known : _ferro.Keep(0, ReadAlt()); }
+        [global::System.ThreadStatic] private static global::Avalonia.Input.Platform.KeyGestureFormatInfo t_apple;
+        private static global::Avalonia.Input.Platform.KeyGestureFormatInfo MakeApple() { ulong __result; FerroAbi.Check(FerroAbi.ferro_key_gesture_format_info_apple(&__result)); return (__result == 0 ? default(global::Avalonia.Input.Platform.KeyGestureFormatInfo) : new global::Avalonia.Input.Platform.KeyGestureFormatInfo(__result)); }
+        public static global::Avalonia.Input.Platform.KeyGestureFormatInfo Apple { get => t_apple ??= MakeApple(); }
+        private string ReadCtrl() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_key_gesture_format_info_ctrl(FerroHandle, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(_ferro); return __text.TakeText(); }
+        public string Ctrl { get => _ferro.Kept(2) is string known ? known : _ferro.Keep(2, ReadCtrl()); }
+        [global::System.ThreadStatic] private static global::Avalonia.Input.Platform.KeyGestureFormatInfo t_invariant;
+        private static global::Avalonia.Input.Platform.KeyGestureFormatInfo MakeInvariant() { ulong __result; FerroAbi.Check(FerroAbi.ferro_key_gesture_format_info_invariant(&__result)); return (__result == 0 ? default(global::Avalonia.Input.Platform.KeyGestureFormatInfo) : new global::Avalonia.Input.Platform.KeyGestureFormatInfo(__result)); }
+        public static global::Avalonia.Input.Platform.KeyGestureFormatInfo Invariant { get => t_invariant ??= MakeInvariant(); }
+        private string ReadMeta() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_key_gesture_format_info_meta(FerroHandle, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(_ferro); return __text.TakeText(); }
+        public string Meta { get => _ferro.Kept(4) is string known ? known : _ferro.Keep(4, ReadMeta()); }
+        private string ReadShift() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_key_gesture_format_info_shift(FerroHandle, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(_ferro); return __text.TakeText(); }
+        public string Shift { get => _ferro.Kept(5) is string known ? known : _ferro.Keep(5, ReadShift()); }
+        public string FormatKey(global::Avalonia.Input.Key key) { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_key_gesture_format_info_format_key(FerroHandle, (int)key, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(_ferro); return __text.TakeText(); }
+        public object GetFormat(global::System.Type formatType) => formatType == typeof(global::Avalonia.Input.Platform.KeyGestureFormatInfo) ? this : null;
+        public static global::Avalonia.Input.Platform.KeyGestureFormatInfo GetInstance(global::System.IFormatProvider formatProvider) { if ((formatProvider?.GetFormat(typeof(global::Avalonia.Input.Platform.KeyGestureFormatInfo)) as global::Avalonia.Input.Platform.KeyGestureFormatInfo ?? global::Avalonia.AvaloniaLocator.Current.GetService(typeof(global::Avalonia.Input.Platform.KeyGestureFormatInfo)) as global::Avalonia.Input.Platform.KeyGestureFormatInfo) is { } provided) return provided; var formatProvider_1 = formatProvider?.GetFormat(typeof(global::Avalonia.Input.Platform.KeyGestureFormatInfo)) as global::Avalonia.Input.Platform.KeyGestureFormatInfo ?? global::Avalonia.AvaloniaLocator.Current.GetService(typeof(global::Avalonia.Input.Platform.KeyGestureFormatInfo)) as global::Avalonia.Input.Platform.KeyGestureFormatInfo; ulong __result; FerroAbi.Check(FerroAbi.ferro_key_gesture_format_info_get_instance((formatProvider_1?.FerroHandle ?? 0), &__result)); global::System.GC.KeepAlive(formatProvider_1); return (__result == 0 ? default(global::Avalonia.Input.Platform.KeyGestureFormatInfo) : new global::Avalonia.Input.Platform.KeyGestureFormatInfo(__result)); }
+    }
+    public sealed partial class PlatformHotkeyConfiguration
+    {
+        public PlatformHotkeyConfiguration() : this(global::FerroUI.Avalonia.Interop.FerroImports.Hotkeys<int>(2, 0, 0, 0)) { }
+        public PlatformHotkeyConfiguration(global::Avalonia.Input.KeyModifiers commandModifiers, global::Avalonia.Input.KeyModifiers selectionModifiers = (global::Avalonia.Input.KeyModifiers)4, global::Avalonia.Input.KeyModifiers wholeWordTextActionModifiers = (global::Avalonia.Input.KeyModifiers)2) : this(global::FerroUI.Avalonia.Interop.FerroImports.Hotkeys<int>(3, (int)commandModifiers, (int)selectionModifiers, (int)wholeWordTextActionModifiers)) { }
+        /// <summary>What FerroUI says, as `Hotkeys` gives it.</summary>
+        internal PlatformHotkeyConfiguration(global::System.ReadOnlySpan<int> numbers)
+        {
+            int at = 0;
+            CommandModifiers = (global::Avalonia.Input.KeyModifiers)numbers[at++];
+            WholeWordTextActionModifiers = (global::Avalonia.Input.KeyModifiers)numbers[at++];
+            SelectionModifiers = (global::Avalonia.Input.KeyModifiers)numbers[at++];
+            Copy = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) Copy.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            Cut = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) Cut.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            Paste = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) Paste.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            Undo = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) Undo.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            Redo = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) Redo.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            SelectAll = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) SelectAll.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            MoveCursorToTheStartOfLine = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) MoveCursorToTheStartOfLine.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            MoveCursorToTheEndOfLine = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) MoveCursorToTheEndOfLine.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            MoveCursorToTheStartOfDocument = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) MoveCursorToTheStartOfDocument.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            MoveCursorToTheEndOfDocument = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) MoveCursorToTheEndOfDocument.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            MoveCursorToTheStartOfLineWithSelection = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) MoveCursorToTheStartOfLineWithSelection.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            MoveCursorToTheEndOfLineWithSelection = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) MoveCursorToTheEndOfLineWithSelection.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            MoveCursorToTheStartOfDocumentWithSelection = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) MoveCursorToTheStartOfDocumentWithSelection.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            MoveCursorToTheEndOfDocumentWithSelection = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) MoveCursorToTheEndOfDocumentWithSelection.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            OpenContextMenu = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) OpenContextMenu.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            Back = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) Back.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            PageUp = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) PageUp.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            PageDown = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) PageDown.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            PageRight = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) PageRight.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+            PageLeft = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) PageLeft.Add(new((global::Avalonia.Input.Key)numbers[at++], (global::Avalonia.Input.KeyModifiers)numbers[at++]));
+        }
+        public static global::Avalonia.Input.Platform.PlatformHotkeyConfiguration Apple => new(global::FerroUI.Avalonia.Interop.FerroImports.Hotkeys<int>(1, 0, 0, 0));
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> Back { get; set; }
+        public global::Avalonia.Input.KeyModifiers CommandModifiers { get; set; } = global::Avalonia.Input.KeyModifiers.Control;
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> Copy { get; set; }
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> Cut { get; set; }
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> MoveCursorToTheEndOfDocument { get; set; }
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> MoveCursorToTheEndOfDocumentWithSelection { get; set; }
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> MoveCursorToTheEndOfLine { get; set; }
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> MoveCursorToTheEndOfLineWithSelection { get; set; }
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> MoveCursorToTheStartOfDocument { get; set; }
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> MoveCursorToTheStartOfDocumentWithSelection { get; set; }
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> MoveCursorToTheStartOfLine { get; set; }
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> MoveCursorToTheStartOfLineWithSelection { get; set; }
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> OpenContextMenu { get; set; }
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> PageDown { get; set; }
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> PageLeft { get; set; }
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> PageRight { get; set; }
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> PageUp { get; set; }
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> Paste { get; set; }
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> Redo { get; set; }
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> SelectAll { get; set; }
+        public global::Avalonia.Input.KeyModifiers SelectionModifiers { get; set; } = global::Avalonia.Input.KeyModifiers.Shift;
+        public global::System.Collections.Generic.List<global::Avalonia.Input.KeyGesture> Undo { get; set; }
+        public global::Avalonia.Input.KeyModifiers WholeWordTextActionModifiers { get; set; } = global::Avalonia.Input.KeyModifiers.Control;
+    }
 }
 
 namespace Avalonia.Input.Raw
@@ -1685,10 +2106,142 @@ namespace Avalonia.Input.Raw
     public partial interface IDragDropDevice : global::Avalonia.Input.IInputDevice
     {
     }
+    public partial class RawDragEvent : global::Avalonia.Input.Raw.RawInputEventArgs
+    {
+        public RawDragEvent(global::Avalonia.Input.Raw.IDragDropDevice inputDevice, global::Avalonia.Input.Raw.RawDragEventType type, global::Avalonia.Input.IInputRoot root, global::Avalonia.Point location, global::Avalonia.Input.IDataTransfer dataTransfer, global::Avalonia.Input.DragDropEffects effects, global::Avalonia.Input.RawInputModifiers modifiers) : base(inputDevice, 0, root) { Type = type; Location = location; DataTransfer = dataTransfer; Effects = effects; KeyModifiers = (global::Avalonia.Input.KeyModifiers)((int)modifiers & 15); }
+        protected internal RawDragEvent() : base((global::Avalonia.Input.IInputDevice)default!, (ulong)default!, (global::Avalonia.Input.IInputRoot)default!) { }
+        public global::Avalonia.Input.IDataTransfer DataTransfer { get; }
+        public global::Avalonia.Input.DragDropEffects Effects { get; set; }
+        public global::Avalonia.Input.KeyModifiers KeyModifiers { get; }
+        public global::Avalonia.Point Location { get; set; }
+        public global::Avalonia.Input.Raw.RawDragEventType Type { get; }
+    }
+    public enum RawDragEventType : int
+    {
+        DragEnter = unchecked((int)0),
+        DragOver = unchecked((int)1),
+        DragLeave = unchecked((int)2),
+        Drop = unchecked((int)3),
+    }
+    public partial class RawInputEventArgs : global::System.EventArgs
+    {
+        public RawInputEventArgs(global::Avalonia.Input.IInputDevice device, ulong timestamp, global::Avalonia.Input.IInputRoot root) { global::System.ArgumentNullException.ThrowIfNull(device); global::System.ArgumentNullException.ThrowIfNull(root); Device = device; Timestamp = timestamp; Root = root; }
+        protected internal RawInputEventArgs() { }
+        public global::Avalonia.Input.IInputDevice Device { get; }
+        public bool Handled { get; set; }
+        public global::Avalonia.Input.IInputRoot Root { get; }
+        public ulong Timestamp { get; set; }
+    }
+    public partial class RawKeyEventArgs : global::Avalonia.Input.Raw.RawInputEventArgs
+    {
+        public RawKeyEventArgs(global::Avalonia.Input.IInputDevice device, ulong timestamp, global::Avalonia.Input.IInputRoot root, global::Avalonia.Input.Raw.RawKeyEventType type, global::Avalonia.Input.Key key, global::Avalonia.Input.RawInputModifiers modifiers, global::Avalonia.Input.PhysicalKey physicalKey, string keySymbol, global::Avalonia.Input.KeyDeviceType keyDeviceType = (global::Avalonia.Input.KeyDeviceType)0) : base(device, timestamp, root) { this.Type = type; this.Key = key; this.Modifiers = modifiers; this.PhysicalKey = physicalKey; this.KeySymbol = keySymbol; this.KeyDeviceType = keyDeviceType; }
+        protected internal RawKeyEventArgs() : base((global::Avalonia.Input.IInputDevice)default!, (ulong)default!, (global::Avalonia.Input.IInputRoot)default!) { }
+        public string AlternateKeyText { get; set; }
+        public global::System.Nullable<global::Avalonia.Input.RawInputModifiers> ConsumedModifiers { get; set; }
+        public global::Avalonia.Input.Key Key { get; set; }
+        public global::Avalonia.Input.KeyDeviceType KeyDeviceType { get; set; }
+        public string KeySymbol { get; set; }
+        public string KeyText { get; set; }
+        public global::Avalonia.Input.RawInputModifiers Modifiers { get; set; }
+        public global::Avalonia.Input.PhysicalKey PhysicalKey { get; set; }
+        public global::System.Nullable<global::Avalonia.Input.PlatformKeyInfo> PlatformKeyInfo { get; set; }
+        public global::Avalonia.Input.Raw.RawKeyEventType Type { get; set; }
+    }
+    public enum RawKeyEventType : int
+    {
+        KeyDown = unchecked((int)0),
+        KeyUp = unchecked((int)1),
+    }
+    public partial class RawMouseWheelEventArgs : global::Avalonia.Input.Raw.RawPointerEventArgs
+    {
+        public RawMouseWheelEventArgs(global::Avalonia.Input.IInputDevice device, ulong timestamp, global::Avalonia.Input.IInputRoot root, global::Avalonia.Point position, global::Avalonia.Vector delta, global::Avalonia.Input.RawInputModifiers inputModifiers) : base(device, timestamp, root, global::Avalonia.Input.Raw.RawPointerEventType.Wheel, position, inputModifiers) { Delta = delta; }
+        protected internal RawMouseWheelEventArgs() : base((global::Avalonia.Input.IInputDevice)default!, (ulong)default!, (global::Avalonia.Input.IInputRoot)default!, (global::Avalonia.Input.Raw.RawPointerEventType)default!, (global::Avalonia.Point)default!, (global::Avalonia.Input.RawInputModifiers)default!) { }
+        public global::Avalonia.Vector Delta { get; }
+    }
+    public partial class RawPointerEventArgs : global::Avalonia.Input.Raw.RawInputEventArgs
+    {
+        public RawPointerEventArgs(global::Avalonia.Input.IInputDevice device, ulong timestamp, global::Avalonia.Input.IInputRoot root, global::Avalonia.Input.Raw.RawPointerEventType type, global::Avalonia.Input.Raw.RawPointerPoint point, global::Avalonia.Input.RawInputModifiers inputModifiers) : base(device, timestamp, root) { this.Point = point; this.Type = type; this.InputModifiers = inputModifiers; }
+        public global::Avalonia.Input.RawInputModifiers InputModifiers { get; set; }
+        public global::System.Lazy<global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Input.Raw.RawPointerPoint>> IntermediatePoints { get; set; }
+        public object PlatformInputEventCookie { get; set; }
+        public long RawPointerId { get; set; }
+        public global::Avalonia.Input.Raw.RawPointerEventType Type { get; set; }
+    }
+    public enum RawPointerEventType : int
+    {
+        LeaveWindow = unchecked((int)0),
+        LeftButtonDown = unchecked((int)1),
+        LeftButtonUp = unchecked((int)2),
+        RightButtonDown = unchecked((int)3),
+        RightButtonUp = unchecked((int)4),
+        MiddleButtonDown = unchecked((int)5),
+        MiddleButtonUp = unchecked((int)6),
+        XButton1Down = unchecked((int)7),
+        XButton1Up = unchecked((int)8),
+        XButton2Down = unchecked((int)9),
+        XButton2Up = unchecked((int)10),
+        Move = unchecked((int)11),
+        Wheel = unchecked((int)12),
+        NonClientLeftButtonDown = unchecked((int)13),
+        TouchBegin = unchecked((int)14),
+        TouchUpdate = unchecked((int)15),
+        TouchEnd = unchecked((int)16),
+        TouchCancel = unchecked((int)17),
+        Magnify = unchecked((int)18),
+        Rotate = unchecked((int)19),
+        Swipe = unchecked((int)20),
+        CancelCapture = unchecked((int)21),
+    }
+    public partial class RawPointerGestureEventArgs : global::Avalonia.Input.Raw.RawPointerEventArgs
+    {
+        public RawPointerGestureEventArgs(global::Avalonia.Input.IInputDevice device, ulong timestamp, global::Avalonia.Input.IInputRoot root, global::Avalonia.Input.Raw.RawPointerEventType gestureType, global::Avalonia.Point position, global::Avalonia.Vector delta, global::Avalonia.Input.RawInputModifiers inputModifiers) : base(device, timestamp, root, gestureType, position, inputModifiers) { Delta = delta; }
+        protected internal RawPointerGestureEventArgs() : base((global::Avalonia.Input.IInputDevice)default!, (ulong)default!, (global::Avalonia.Input.IInputRoot)default!, (global::Avalonia.Input.Raw.RawPointerEventType)default!, (global::Avalonia.Point)default!, (global::Avalonia.Input.RawInputModifiers)default!) { }
+        public global::Avalonia.Vector Delta { get; }
+    }
+    public partial struct RawPointerPoint : global::System.IEquatable<global::Avalonia.Input.Raw.RawPointerPoint>
+    {
+        public global::Avalonia.Point Position { get; set; }
+        public float Pressure { get; set; }
+        public float Twist { get; set; }
+        public float XTilt { get; set; }
+        public float YTilt { get; set; }
+        public override bool Equals(object obj) => obj is global::Avalonia.Input.Raw.RawPointerPoint known && Equals(known);
+        public bool Equals(global::Avalonia.Input.Raw.RawPointerPoint other) => global::System.Collections.Generic.EqualityComparer<global::Avalonia.Point>.Default.Equals(Position, other.Position) && global::System.Collections.Generic.EqualityComparer<float>.Default.Equals(Twist, other.Twist) && global::System.Collections.Generic.EqualityComparer<float>.Default.Equals(Pressure, other.Pressure) && global::System.Collections.Generic.EqualityComparer<float>.Default.Equals(XTilt, other.XTilt) && global::System.Collections.Generic.EqualityComparer<float>.Default.Equals(YTilt, other.YTilt) && global::System.Collections.Generic.EqualityComparer<global::Avalonia.Rect>.Default.Equals(ContactRect, other.ContactRect);
+        public override int GetHashCode() => global::System.HashCode.Combine(Position, Twist, Pressure, XTilt, YTilt, ContactRect);
+        public override string ToString() => $"RawPointerPoint {{ Position = {Position}, Twist = {Twist}, Pressure = {Pressure}, XTilt = {XTilt}, YTilt = {YTilt}, ContactRect = {ContactRect} }}";
+        public static bool operator ==(global::Avalonia.Input.Raw.RawPointerPoint left, global::Avalonia.Input.Raw.RawPointerPoint right) => left.Equals(right);
+        public static bool operator !=(global::Avalonia.Input.Raw.RawPointerPoint left, global::Avalonia.Input.Raw.RawPointerPoint right) => !left.Equals(right);
+    }
+    public partial class RawSizeEventArgs : global::System.EventArgs
+    {
+        public RawSizeEventArgs(global::Avalonia.Size size) { Size = size; }
+        public RawSizeEventArgs(double width, double height) { Size = new global::Avalonia.Size(width, height); }
+        protected internal RawSizeEventArgs() { }
+        public global::Avalonia.Size Size { get; }
+    }
+    public partial class RawTextInputEventArgs : global::Avalonia.Input.Raw.RawInputEventArgs
+    {
+        public RawTextInputEventArgs(global::Avalonia.Input.IKeyboardDevice device, ulong timestamp, global::Avalonia.Input.IInputRoot root, string text) : base(device, timestamp, root) { this.Text = text; }
+        protected internal RawTextInputEventArgs() : base((global::Avalonia.Input.IInputDevice)default!, (ulong)default!, (global::Avalonia.Input.IInputRoot)default!) { }
+        public string Text { get; }
+    }
+    public partial class RawTouchEventArgs : global::Avalonia.Input.Raw.RawPointerEventArgs
+    {
+        public RawTouchEventArgs(global::Avalonia.Input.IInputDevice device, ulong timestamp, global::Avalonia.Input.IInputRoot root, global::Avalonia.Input.Raw.RawPointerEventType type, global::Avalonia.Point position, global::Avalonia.Input.RawInputModifiers inputModifiers, long rawPointerId) : base(device, timestamp, root, type, position, inputModifiers) { base.RawPointerId = rawPointerId; }
+        public RawTouchEventArgs(global::Avalonia.Input.IInputDevice device, ulong timestamp, global::Avalonia.Input.IInputRoot root, global::Avalonia.Input.Raw.RawPointerEventType type, global::Avalonia.Input.Raw.RawPointerPoint point, global::Avalonia.Input.RawInputModifiers inputModifiers, long rawPointerId) : base(device, timestamp, root, type, point, inputModifiers) { base.RawPointerId = rawPointerId; }
+        protected internal RawTouchEventArgs() : base((global::Avalonia.Input.IInputDevice)default!, (ulong)default!, (global::Avalonia.Input.IInputRoot)default!, (global::Avalonia.Input.Raw.RawPointerEventType)default!, (global::Avalonia.Point)default!, (global::Avalonia.Input.RawInputModifiers)default!) { }
+    }
 }
 
 namespace Avalonia.Input.TextInput
 {
+    public enum ContextMenuAction : int
+    {
+        Copy = unchecked((int)0),
+        Cut = unchecked((int)1),
+        Paste = unchecked((int)2),
+        SelectAll = unchecked((int)3),
+    }
     public partial interface ITextInputMethodImpl
     {
          void Reset();
@@ -1709,6 +2262,31 @@ namespace Avalonia.Input.TextInput
         Password = unchecked((int)8),
         Social = unchecked((int)9),
         Search = unchecked((int)10),
+    }
+    public abstract partial class TextInputMethodClient
+    {
+        protected TextInputMethodClient() { }
+        public abstract global::Avalonia.Rect CursorRectangle { get; }
+        public abstract global::Avalonia.Input.TextInput.TextSelection Selection { get; set; }
+        public abstract bool SupportsPreedit { get; }
+        public abstract bool SupportsSurroundingText { get; }
+        public abstract string SurroundingText { get; }
+        public abstract global::Avalonia.Visual TextViewVisual { get; }
+        public event global::System.EventHandler CursorRectangleChanged;
+        public event global::System.EventHandler InputPaneActivationRequested;
+        public event global::System.EventHandler ResetRequested;
+        public event global::System.EventHandler SelectionChanged;
+        public event global::System.EventHandler SurroundingTextChanged;
+        public event global::System.EventHandler TextViewVisualChanged;
+        public virtual void ExecuteContextMenuAction(global::Avalonia.Input.TextInput.ContextMenuAction action) { }
+        protected virtual void RaiseCursorRectangleChanged() => CursorRectangleChanged?.Invoke(this, global::System.EventArgs.Empty);
+        protected virtual void RaiseInputPaneActivationRequested() => InputPaneActivationRequested?.Invoke(this, global::System.EventArgs.Empty);
+        protected virtual void RaiseSelectionChanged() => SelectionChanged?.Invoke(this, global::System.EventArgs.Empty);
+        protected virtual void RaiseSurroundingTextChanged() => SurroundingTextChanged?.Invoke(this, global::System.EventArgs.Empty);
+        protected virtual void RaiseTextViewVisualChanged() => TextViewVisualChanged?.Invoke(this, global::System.EventArgs.Empty);
+        protected virtual void RequestReset() => ResetRequested?.Invoke(this, global::System.EventArgs.Empty);
+        public virtual void SetPreeditText(string preeditText) { }
+        public virtual void SetPreeditText(string preeditText, global::System.Nullable<int> cursorPos) { this.SetPreeditText(preeditText); }
     }
     public partial class TextInputMethodClientRequeryRequestedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
@@ -1772,6 +2350,21 @@ namespace Avalonia.Input.TextInput
         Next = unchecked((int)6),
         Previous = unchecked((int)7),
     }
+    public unsafe partial struct TextSelection : global::System.IEquatable<global::Avalonia.Input.TextInput.TextSelection>
+    {
+        private int _start;
+        private int _end;
+        public TextSelection(int Start, int End) { this._start = Start; this._end = End; }
+        public int End { get => _end; set => _end = value; }
+        public int Start { get => _start; set => _start = value; }
+        public void Deconstruct(out int Start, out int End) { Start = this.Start; End = this.End; }
+        public override bool Equals(object obj) => obj is global::Avalonia.Input.TextInput.TextSelection other && Equals(other);
+        public bool Equals(global::Avalonia.Input.TextInput.TextSelection other) => _start == other._start && _end == other._end;
+        public override int GetHashCode() => global::System.HashCode.Combine(_start, _end);
+        public override string ToString() => $"TextSelection {{ Start = {Start}, End = {End} }}";
+        public static bool operator ==(global::Avalonia.Input.TextInput.TextSelection left, global::Avalonia.Input.TextInput.TextSelection right) => left.Equals(right);
+        public static bool operator !=(global::Avalonia.Input.TextInput.TextSelection left, global::Avalonia.Input.TextInput.TextSelection right) => !left.Equals(right);
+    }
 }
 
 namespace Avalonia.Interactivity
@@ -1797,6 +2390,13 @@ namespace Avalonia.Interactivity
     public partial class RoutedEvent<TEventArgs> : global::Avalonia.Interactivity.RoutedEvent where TEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
     {
     }
+    [global::System.Flags]
+    public enum RoutingStrategies : int
+    {
+        Direct = unchecked((int)1),
+        Tunnel = unchecked((int)2),
+        Bubble = unchecked((int)4),
+    }
 }
 
 namespace Avalonia.Layout
@@ -1806,6 +2406,13 @@ namespace Avalonia.Layout
         public EffectiveViewportChangedEventArgs(global::Avalonia.Rect effectiveViewport) : base() { this.EffectiveViewport = effectiveViewport; }
         protected internal EffectiveViewportChangedEventArgs() { }
         public global::Avalonia.Rect EffectiveViewport { get; }
+    }
+    public enum HorizontalAlignment : int
+    {
+        Stretch = unchecked((int)0),
+        Left = unchecked((int)1),
+        Center = unchecked((int)2),
+        Right = unchecked((int)3),
     }
     public partial interface ILayoutManager : global::System.IDisposable
     {
@@ -1869,6 +2476,13 @@ namespace Avalonia.Layout
     {
         Horizontal = unchecked((int)0),
         Vertical = unchecked((int)1),
+    }
+    public enum VerticalAlignment : int
+    {
+        Stretch = unchecked((int)0),
+        Top = unchecked((int)1),
+        Center = unchecked((int)2),
+        Bottom = unchecked((int)3),
     }
 }
 
@@ -6775,6 +7389,13 @@ namespace Avalonia.Threading
 {
     public partial class DispatcherOperation
     {
+    }
+    public enum DispatcherOperationStatus : int
+    {
+        Pending = unchecked((int)0),
+        Aborted = unchecked((int)1),
+        Completed = unchecked((int)2),
+        Executing = unchecked((int)3),
     }
     public partial class DispatcherOperation<T> : global::Avalonia.Threading.DispatcherOperation
     {

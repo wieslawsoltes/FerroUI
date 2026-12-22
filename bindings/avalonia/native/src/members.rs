@@ -4,13 +4,17 @@
 
 use crate::custom_draw::begin_drawing;
 use crate::managed_media::slice;
+use ferroui_base::input::platform::KeyGestureFormatInfo;
+use ferroui_base::input::raw::RawPointerPoint;
+use ferroui_base::input::{Key, PointerPointProperties};
 use ferroui_base::media::fonts::{FontCollectionBase, IFontCollectionBase};
 use ferroui_base::media::text_formatting::TextLayout;
 use ferroui_base::media::{Drawing, DrawingGroup, FontFamily, Geometry, GlyphTypeface, IPen, Transform};
 use ferroui_base::Visual;
 use ferroui_capi::images::{invalidate_bitmap, target_of_handle};
 use ferroui_capi::{shim, FerroHandle, FerroStatus, FERRO_BAD_HANDLE};
-use ferroui_capi_base::{opaque, FerroBaseGlyphMetrics, FerroBaseMatrix, FerroBasePoint, FerroBaseRect};
+use ferroui_capi_base::{opaque, FerroBaseGlyphMetrics, FerroBaseMatrix, FerroBasePoint, FerroBasePointerPointProperties, FerroBaseRect};
+use std::ffi::c_char;
 
 // ---- geometries and drawings --------------------------------------------------------------------
 
@@ -233,5 +237,73 @@ pub unsafe extern "C" fn ferro_avalonia_font_collection_base_try_add_glyph_typef
             out.set(opaque::optional_insert_rc::<GlyphTypeface>(FontCollectionBase::try_add_glyph_typeface_from_stream(collection, &mut file)));
             Ok(())
         })
+    })
+}
+
+// ---- input --------------------------------------------------------------------------------------
+
+/// The properties of a point between two events: the buttons of the event `based_on`, and the pen of the point.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_pointer_point_properties_based_on(
+    based_on: FerroBasePointerPointProperties,
+    twist: f32,
+    pressure: f32,
+    x_tilt: f32,
+    y_tilt: f32,
+    out: *mut FerroBasePointerPointProperties,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out) }?;
+        let mut point = RawPointerPoint::new();
+        (point.twist, point.pressure, point.x_tilt, point.y_tilt) = (twist, pressure, x_tilt, y_tilt);
+        out.set(FerroBasePointerPointProperties::from_rust(&PointerPointProperties::based_on(based_on.into_rust()?, point)));
+        Ok(())
+    })
+}
+
+/// How key gestures are written: with the names of the modifiers, and where `has_platform_key_overrides` with the names of keys: for each the
+/// number of the key, a tab, its name and a NUL.
+///
+/// # Safety
+/// The texts have their lengths, and `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_key_gesture_format_info_new(
+    has_platform_key_overrides: bool,
+    platform_key_overrides: *const c_char,
+    platform_key_overrides_length: i64,
+    meta: *const c_char,
+    meta_length: i64,
+    ctrl: *const c_char,
+    ctrl_length: i64,
+    alt: *const c_char,
+    alt_length: i64,
+    shift: *const c_char,
+    shift_length: i64,
+    out: *mut FerroHandle,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out) }?;
+        // SAFETY: the caller's, for each of the texts.
+        let (names, meta, ctrl, alt, shift) = unsafe {
+            (
+                shim::text(platform_key_overrides, platform_key_overrides_length)?,
+                shim::text(meta, meta_length)?,
+                shim::text(ctrl, ctrl_length)?,
+                shim::text(alt, alt_length)?,
+                shim::text(shift, shift_length)?,
+            )
+        };
+        let names = names.split('\0').filter_map(|name| {
+            let (key, name) = name.split_once('\t')?;
+            Some((Key::from_value(key.parse().ok()?)?, name.to_string()))
+        });
+        let names = has_platform_key_overrides.then(|| names.collect());
+        out.set(opaque::insert(KeyGestureFormatInfo::new(names, meta, ctrl, alt, shift)));
+        Ok(())
     })
 }

@@ -1218,8 +1218,7 @@ public static unsafe partial class FerroImports
 
     /// <summary>A setting of the platform as a number, for the kind of pointer <c>pointer</c> (0 a mouse, 1
     /// a finger, 2 a pen) where it differs by it: the width (0) and height (1) of a tap, those of a double
-    /// tap (2, 3) and its time in milliseconds (4), how long a press is held (5), and the modifiers of
-    /// commands (6), of a selection (7) and of whole words (8).</summary>
+    /// tap (2, 3) and its time in milliseconds (4), and how long a press is held (5).</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_number")]
     public static partial double PlatformNumber(int setting, int pointer);
 
@@ -1251,19 +1250,23 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
-    /// <summary>The key gestures of the platform as text: a line for each list of them, with its name in
-    /// .NET, a tab, and the gestures with commas between. The bytes are the caller's
+    /// <summary>Key gestures as numbers: the modifiers of commands, of whole words and of a selection, then
+    /// each list of gestures as their number and the key and the modifiers of each, in the order of the
+    /// fields. <c>which</c> says of whom: the platform (0), those of Apple (1), or those the modifiers
+    /// <c>command</c>, <c>selection</c> and <c>words</c> make (2). The list is the caller's
     /// (<c>ferro_slice_release</c>).</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_gestures")]
-    public static partial int PlatformGestures(FerroSlice* @out);
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hotkeys")]
+    public static partial int Hotkeys(int which, int command, int selection, int words, FerroSlice* @out);
 
-    /// <summary>The key gestures of the platform as text: a line for each list of them, with its name in
-    /// .NET, a tab, and the gestures with commas between. The bytes are the caller's
+    /// <summary>Key gestures as numbers: the modifiers of commands, of whole words and of a selection, then
+    /// each list of gestures as their number and the key and the modifiers of each, in the order of the
+    /// fields. <c>which</c> says of whom: the platform (0), those of Apple (1), or those the modifiers
+    /// <c>command</c>, <c>selection</c> and <c>words</c> make (2). The list is the caller's
     /// (<c>ferro_slice_release</c>).</summary>
-    public static T[] PlatformGestures<T>() where T : unmanaged
+    public static T[] Hotkeys<T>(int which, int command, int selection, int words) where T : unmanaged
     {
         FerroSlice items;
-        FerroNative.Check(PlatformGestures(&items));
+        FerroNative.Check(Hotkeys(which, command, selection, words, &items));
         return items.Take<T>();
     }
 
@@ -1494,11 +1497,13 @@ public static unsafe partial class FerroImports
 
     /// <summary>Finds the elements at the point <c>x</c>, <c>y</c> of <c>visual</c>, or those
     /// <c>geometry</c> meets where it is not 0, the topmost first and with <c>first</c> only that, and
-    /// writes to <c>count</c> how many there are. They are there until the next test. <c>filter</c> says
-    /// with <c>state</c> whether an element counts; one that does not takes what is in it along. Without a
-    /// <c>state</c> all count. UI thread only.</summary>
+    /// writes to <c>count</c> how many there are. They are there until the next test. Of <c>elements</c> all
+    /// count with 0, the visible ones with 1, those that take input with 2, and of these the enabled ones
+    /// with 3. <c>filter</c> says with <c>state</c> whether an element that does counts for the caller, too;
+    /// without a <c>state</c> it is not asked. An element that does not count takes what is in it along. UI
+    /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hit_test")]
-    public static partial FerroHit* HitTest(ulong visual, double x, double y, ulong geometry, [MarshalAs(UnmanagedType.U1)] bool first, void* state, delegate* unmanaged[Cdecl]<void*, void*, byte> filter, int* count);
+    public static partial FerroHit* HitTest(ulong visual, double x, double y, ulong geometry, [MarshalAs(UnmanagedType.U1)] bool first, int elements, void* state, delegate* unmanaged[Cdecl]<void*, void*, byte> filter, int* count);
 
     /// <summary>What the selection of a control is, by the numbers above up to <c>SELECTION_IS_SELECTED</c>.
     /// It calls nothing. UI thread only.</summary>
@@ -2541,13 +2546,15 @@ public static unsafe class FerroCalls
 
     /// <summary>Finds the elements at the point <c>x</c>, <c>y</c> of <c>visual</c>, or those
     /// <c>geometry</c> meets where it is not 0, the topmost first and with <c>first</c> only that, and
-    /// writes to <c>count</c> how many there are. They are there until the next test. <c>filter</c> says
-    /// with <c>state</c> whether an element counts; one that does not takes what is in it along. Without a
-    /// <c>state</c> all count. UI thread only.</summary>
-    public static FerroHit* HitTest(ulong visual, double x, double y, ulong geometry, bool first, void* state, delegate* unmanaged[Cdecl]<void*, void*, byte> filter, int* count)
+    /// writes to <c>count</c> how many there are. They are there until the next test. Of <c>elements</c> all
+    /// count with 0, the visible ones with 1, those that take input with 2, and of these the enabled ones
+    /// with 3. <c>filter</c> says with <c>state</c> whether an element that does counts for the caller, too;
+    /// without a <c>state</c> it is not asked. An element that does not count takes what is in it along. UI
+    /// thread only.</summary>
+    public static FerroHit* HitTest(ulong visual, double x, double y, ulong geometry, bool first, int elements, void* state, delegate* unmanaged[Cdecl]<void*, void*, byte> filter, int* count)
     {
         FerroElementBridge.Enter();
-        try { return FerroImports.HitTest(visual, x, y, geometry, first, state, filter, count); }
+        try { return FerroImports.HitTest(visual, x, y, geometry, first, elements, state, filter, count); }
         finally { FerroElementBridge.Leave(); }
     }
 

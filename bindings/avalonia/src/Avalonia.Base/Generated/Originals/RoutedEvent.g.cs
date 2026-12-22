@@ -6,14 +6,6 @@ using Avalonia.Reactive;
 
 namespace Avalonia.Interactivity
 {
-    [Flags]
-    public enum RoutingStrategies
-    {
-        Direct = 0x01,
-        Tunnel = 0x02,
-        Bubble = 0x04,
-    }
-
     public partial class RoutedEvent
     {
         private readonly LightweightSubject<(object, RoutedEventArgs)> _raised = new();
