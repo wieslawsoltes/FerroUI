@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1792] = [
+static TABLE: [Bound; 1793] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
@@ -342,6 +342,7 @@ static TABLE: [Bound; 1792] = [
     Bound(crate::members_composition::ferro_avalonia_element_composition_get_element_child_visual as *const ()),
     Bound(crate::members_composition::ferro_avalonia_element_composition_get_element_visual as *const ()),
     Bound(crate::members_composition::ferro_avalonia_element_composition_set_element_child_visual as *const ()),
+    Bound(crate::members_windows::ferro_avalonia_embeddable_control_root_dispose as *const ()),
     Bound(crate::members_windows::ferro_avalonia_embeddable_control_root_start_rendering as *const ()),
     Bound(crate::members_windows::ferro_avalonia_embeddable_control_root_stop_rendering as *const ()),
     #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
@@ -3485,7 +3486,7 @@ mod absent {
 }
 
 /// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 6202793120603073810;
+pub const FINGERPRINT: u64 = 13218510997154112177;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
