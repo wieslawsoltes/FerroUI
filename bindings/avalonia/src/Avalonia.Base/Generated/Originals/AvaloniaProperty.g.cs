@@ -36,7 +36,7 @@ namespace Avalonia
             PropertyType = valueType;
             OwnerType = ownerType;
             Notifying = notifying;
-            Id = System.Threading.Interlocked.Increment(ref s_nextId);
+            Id = Number = TakeNumber();
             metadata.Freeze();
             _metadata.Add(hostType, metadata);
             _defaultMetadata = metadata.GenerateTypeSafeMetadata();
@@ -50,7 +50,7 @@ namespace Avalonia
             PropertyType = source.PropertyType;
             OwnerType = ownerType ?? throw new ArgumentNullException(nameof(ownerType));
             Notifying = source.Notifying;
-            Id = source.Id;
+            (Id, Number) = (source.Id, TakeNumber());
             _defaultMetadata = source._defaultMetadata;
             if (metadata != null)
             {

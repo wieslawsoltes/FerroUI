@@ -64,6 +64,7 @@ mod markup_nodes;
 mod markup_types;
 pub mod members;
 pub mod managed_popups;
+pub mod managed_registry;
 mod managed_released;
 #[cfg(feature = "remote-protocol")]
 mod managed_remote;

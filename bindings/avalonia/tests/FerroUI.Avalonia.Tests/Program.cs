@@ -103,6 +103,8 @@ internal static partial class Program
         Run("56. Lengths, Weights, Points and States Are One Value on Both Sides", TestSmallValues);
         Run("57. Keys, Gestures, Their Names & Points", TestKeysAndPoints);
         Run("58. OpenGL Functions & Control", TestOpenGl);
+        Run("70. What FerroUI Gave an Element Is Found Beside All Other Values", TestWhatFerroGaveIsFound);
+        Run("71. What Properties of an Application Affect", TestWhatPropertiesAffect);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

@@ -42,7 +42,6 @@
     <Linked Include="Avalonia.Base/AvaloniaObjectExtensions.cs" />
     <Linked Include="Avalonia.Base/AvaloniaPropertyChangedExtensions.cs" />
     <Linked Include="Avalonia.Base/AvaloniaPropertyMetadata.cs" />
-    <Linked Include="Avalonia.Base/AvaloniaPropertyRegistry.cs" />
     <Linked Include="Avalonia.Base/ClassBindingManager.cs" />
     <Linked Include="Avalonia.Base/Collections/AvaloniaDictionary.cs" />
     <Linked Include="Avalonia.Base/Collections/AvaloniaDictionaryExtensions.cs" />
@@ -96,7 +95,6 @@
     <Linked Include="Avalonia.Base/Diagnostics/Diagnostic.Consts.cs" />
     <Linked Include="Avalonia.Base/DirectPropertyMetadata`1.cs" />
     <Linked Include="Avalonia.Base/EnumExtensions.cs" />
-    <Linked Include="Avalonia.Base/IOptionalFeatureProvider.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncDataTransferExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncDataTransferItemExtensions.cs" />
     <Linked Include="Avalonia.Base/Input/AsyncToSyncDataTransfer.cs" />
@@ -174,8 +172,6 @@
     <Linked Include="Avalonia.Base/Platform/StandardRuntimePlatform.cs" />
     <Linked Include="Avalonia.Base/Platform/StandardRuntimePlatformServices.cs" />
     <Linked Include="Avalonia.Base/Platform/Surfaces/IFramebufferPlatformSurface.cs" />
-    <Linked Include="Avalonia.Base/Point.cs" />
-    <Linked Include="Avalonia.Base/Points.cs" />
     <Linked Include="Avalonia.Base/PropertyStore/IValueEntry.cs" />
     <Linked Include="Avalonia.Base/Reactive/AnonymousObserver.cs" />
     <Linked Include="Avalonia.Base/Reactive/AnonymousObserverNonGenericHelper.cs" />
@@ -183,7 +179,6 @@
     <Linked Include="Avalonia.Base/Reactive/LightweightObservableBase.cs" />
     <Linked Include="Avalonia.Base/Reactive/LightweightSubject.cs" />
     <Linked Include="Avalonia.Base/Reactive/WeakObserverSubscription.cs" />
-    <Linked Include="Avalonia.Base/Rect.cs" />
     <Linked Include="Avalonia.Base/Rendering/DefaultRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/RendererDiagnostics.cs" />
     <Linked Include="Avalonia.Base/Rendering/SleepLoopRenderTimer.cs" />
@@ -220,10 +215,8 @@
     <Linked Include="Avalonia.Base/Utilities/TypeUtilities.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEventHandlerManager.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEvents.cs" />
-    <Linked Include="Avalonia.Base/Vector.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualExtensions.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualLocator.cs" />
-    <Linked Include="Avalonia.Base/VisualTreeAttachmentEventArgs.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls.ColorPicker'">
     <Linked Include="Avalonia.Controls.ColorPicker/Automation/Peers/ColorSpectrumAutomationPeer.cs" />

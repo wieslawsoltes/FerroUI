@@ -47,6 +47,10 @@ internal sealed class BindTable
     /// <summary>What a converter from text makes, where its name does not say it.</summary>
     public Dictionary<string, string> Converters { get; private init; } = new(StringComparer.Ordinal);
 
+    /// <summary>Classes whose state the library of this package has, with the Rust file of the functions that are their members
+    /// (<c>ShimEmitter.Tables.cs</c>).</summary>
+    public Dictionary<string, string> Tables { get; private init; } = new(StringComparer.Ordinal);
+
     /// <summary>The functions the handwritten code of an assembly calls.</summary>
     public Dictionary<string, string[]> Calls { get; private init; } = new(StringComparer.Ordinal);
 
