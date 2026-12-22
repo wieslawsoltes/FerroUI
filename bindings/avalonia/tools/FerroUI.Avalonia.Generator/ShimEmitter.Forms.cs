@@ -60,15 +60,21 @@ internal sealed partial class ShimEmitter
         var set = Binder!.FieldsOf(owner).Select(field => owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).FirstOrDefault(p => AbiModel.Snake(p.Name) == field)
             ?? throw new InvalidOperationException($"{owner.FullName} has no property for {field}")).Select(p =>
         {
-            if (p.PropertyType.IsEnum) return $"{Esc(p.Name)} = ({FormatType(p.PropertyType)})numbers[at++];";
+            if (p.PropertyType.IsEnum) return (Read: $"{Esc(p.Name)} = ({FormatType(p.PropertyType)})numbers[at++];", Write: $"numbers.Add((int){Esc(p.Name)});");
             var item = p.PropertyType.GenericTypeArguments[0];
             var made = item.GetConstructors().First(static c => c.GetParameters().Length == 2 && c.GetParameters().All(static p => p.ParameterType.IsEnum)).GetParameters();
-            return $"{Esc(p.Name)} = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) {Esc(p.Name)}.Add(new(({FormatType(made[0].ParameterType)})numbers[at++], ({FormatType(made[1].ParameterType)})numbers[at++]));";
-        });
+            var parts = made.Select(part => item.GetProperties().Single(one => one.PropertyType == part.ParameterType).Name);
+            return (Read: $"{Esc(p.Name)} = new(numbers[at]); for (int left = numbers[at++]; left > 0; left--) {Esc(p.Name)}.Add(new(({FormatType(made[0].ParameterType)})numbers[at++], ({FormatType(made[1].ParameterType)})numbers[at++]));",
+                Write: $"numbers.Add({Esc(p.Name)}.Count); foreach (var one in {Esc(p.Name)}) {{ {string.Join(" ", parts.Select(static part => $"numbers.Add((int)one.{Esc(part)});"))} }}");
+        }).ToArray();
         sb.AppendLine($"{indent}/// <summary>What FerroUI says, as `{Listed(owner)!.Value.Function}` gives it.</summary>");
         sb.AppendLine($"{indent}internal {Esc(StripArity(owner.Name))}(global::System.ReadOnlySpan<int> numbers)").AppendLine($"{indent}{{").AppendLine($"{indent}    int at = 0;");
-        foreach (var one in set) sb.AppendLine($"{indent}    {one}");
+        foreach (var one in set) sb.AppendLine($"{indent}    {one.Read}");
         sb.AppendLine($"{indent}}}");
+        sb.AppendLine($"{indent}/// <summary>The same numbers of what it has now, which an application can change.</summary>");
+        sb.AppendLine($"{indent}internal int[] Numbers").AppendLine($"{indent}{{").AppendLine($"{indent}    get").AppendLine($"{indent}    {{").AppendLine($"{indent}        var numbers = new global::System.Collections.Generic.List<int>();");
+        foreach (var one in set) sb.AppendLine($"{indent}        {one.Write}");
+        sb.AppendLine($"{indent}        return numbers.ToArray();").AppendLine($"{indent}    }}").AppendLine($"{indent}}}");
     }
 
     /// <summary>A parameter that is a set of flags of which a property holds a part: every member of the property is one of the parameter with the same value.</summary>

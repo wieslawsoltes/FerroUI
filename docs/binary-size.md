@@ -324,22 +324,44 @@ macOS arm64, stripped, every feature the system has (`all-macos`):
 | Profile | State of | Bytes |
 | --- | --- | ---: |
 | `fast-release`: no link-time optimization, unwinds; for tests | 22 December | 93,041,400 |
-| `dist-unwind`: whole-program optimization, unwinds; what the packages ship | 22 December, the same source | 72,111,208 |
+| `dist-unwind`, crate by crate (below), unwinds; what the packages shipped | 22 December, the same source | 72,111,208 |
 | `dist-unwind` | 20 December | 63,220,536 |
-| `release-unwind`: thin link-time optimization, unwinds | 19 December | 82,232,488 |
+| `release-unwind`, crate by crate, unwinds | 19 December | 82,232,488 |
+
+**None of these libraries was optimized as a whole,** whatever its profile says. The manifest of the crate names an `rlib` beside the
+`cdylib`, and an `rlib` cannot have link-time optimization. The build gave `--crate-type cdylib` to rustc, after the `--`, so Cargo did not know
+that no `rlib` was made and left the optimization out without a word: the link map has one object for each crate instead of one for all. The
+option stands before the `--` now (`scripts/native_build.py`), and the linker script refuses a link of single crates in a profile with link-time
+optimization. The size with it is **not measured yet**.
 
 The library of 20 December is not the same library in a smaller form: since then `all-macos` has the remote protocol, the support for
 designers, the dialogs, OpenGL and the bodies for a binding, and the binding itself is three times as many files.
+
+The flavor `standard` (`standard-macos`), with everything described below:
+
+| Profile | State of | Bytes | Of the baseline |
+| --- | --- | ---: | ---: |
+| `dist`, crate by crate, ends the program at a panic | 22 December, evening | 36,221,048 | 0.50 |
+
+That is one library against one other, 1.99 times smaller, not the effect of one change: the renderers and themes that are left out, the
+exports, the fonts, unwinding, the colour picker and the work of the day on the binding and on shared bodies are all in it. By section:
+
+| | `dist-unwind`, `all-macos` | `dist`, `standard-macos` |
+| --- | ---: | ---: |
+| `__text` | 46,827,604 | 29,339,008 |
+| Constants (`__const` of both segments, `__cstring`) | 11,462,218 | 5,492,376 |
+| `__eh_frame`, `__gcc_except_tab`, `__unwind_info` | 12,100,804 | 564,828 |
+| `__LINKEDIT` | 1,409,024 | 540,672 |
 
 For comparison: a Rust hello world with the profile `dist` has 16.04 MB (Vello) or 9.59 MB (Quartz); the three native libraries of the
 official packages have 20,237,824 bytes for two processors each, 9,670,144 of them for arm64. The published folder of the comparison
 application had 77,639,742 bytes with the library of 20 December, and has 38,331,760 with the official packages.
 
-The library that ships (`dist-unwind`, 22 December), by section: code (`__text`) 46,827,604; constants 11,220,700; the tables only unwinding
+The baseline (`dist-unwind`, 22 December), by section: code (`__text`) 46,827,604; constants 11,220,700; the tables only unwinding
 needs 12,100,804 (`__eh_frame` 6,138,320, `__gcc_except_tab` 4,607,596, `__unwind_info` 1,354,888). By crate, code with its constants and
 tables, from the link map (`__unwind_info` is one table for all and counted as native):
 
-| Part | Bytes |
+| Part | Bytes of the baseline |
 | --- | ---: |
 | `ferroui_base` | 18,592,011 |
 | `ferroui_controls` | 9,325,619 |
@@ -363,22 +385,44 @@ In `ferroui_base`, 14,881,604 bytes are code: 2.08 MB are the values of bindings
 composition, 1.28 MB the store of values, 0.92 MB its effective values and 1.13 MB animation. Much of it is one function made again for
 each type: 1,091 forms of `nullable_operation` have 464,300 bytes, 2,376 of `__property_first_use` 413,880.
 
+What `standard` with `dist` consists of, code and constants from its link map, in MB:
+
+| Part | Baseline | `standard`, `dist` | Of it code |
+| --- | ---: | ---: | ---: |
+| `ferroui_base` | 18.58 | 10.97 | 9.55 |
+| `ferroui_controls` | 9.32 | 5.63 | 4.13 |
+| Skia and HarfBuzz | 5.01 | 5.01 | 4.52 |
+| The standard library of Rust, made for the types of the others | 7.73 | 4.87 | 4.85 |
+| The binding | 2.09 | 1.56 | 1.40 |
+| XAML at run time | 2.03 | 1.44 | 1.27 |
+| The C ABI | 3.06 | 0.93 | 0.83 |
+| The Fluent and the Simple theme | 2.11 | 1.36 | 0.70 |
+| `__unwind_info`, other native code | 1.70 | 0.82 | 0.14 |
+| The window system, Skia's bindings, OpenGL | 1.14 | 0.78 | 0.55 |
+| `ferroui_markup_xaml` | 1.05 | 0.49 | 0.34 |
+| The colour picker | 1.33 | 0.44 | 0.28 |
+| All other crates | 15.12 | 1.20 | 0.76 |
+
+No function has more than 75 kB, and none keeps a large part of the library: what is left is many small functions. 23.3 of the 29.3 MB of code
+are Rust. 1,517,664 bytes are 12,789 closures without a name of their own (`call_once`); their largest group are the getters and setters in the
+markup metadata of the types (826 tables with 0.82 of 2.19 MB in the archive of the baseline). 789,148 bytes are drop glue.
+
 What keeps code in this library, and what decides it:
 
-- **Exports.** The library exports the functions the C# imports, some 280 with those of the tests, and none of the C ABI for other languages
-  (`scripts/avalonia_linker.py` reads the names from the C#). A function that is not exported and not called is dropped. No library of the
-  table is narrowed in this way: the two of 22 December have 3,390 exports. `fast-release` was linked without the script, and for
+- **Exports.** The library exports the functions the C# imports, 294 with those of the tests, and none of the C ABI for other languages
+  (`scripts/avalonia_linker.py` reads the names from the C#). A function that is not exported and not called is dropped. The two libraries of
+  22 December with all features are not narrowed: they have 3,390 exports, `standard` has 301, seven of which no C# imports. `fast-release` was linked without the script, and for
   `dist-unwind` the script did not find the list of exports, which rustc gives as two arguments on macOS, `-Wl,-exported_symbols_list` and
-  `-Wl,<file>`. It finds both forms now, and a link of the library without a list is an error; the effect is not measured yet. 1,889 of the
+  `-Wl,<file>`. It finds both forms now, and a link of the library without a list is an error. 1,889 of the
   exported functions, 1,093,288 bytes of code, are named neither by the C# nor by the binding; what only they reach comes on top. On Windows
   the module definition is narrowed in the same way, which has not been built there yet.
 - **Fonts.** The six files of Inter, 1,880,323 bytes with what registers them, were in every library. They are resources of the .NET assembly
   `Avalonia.Fonts.Inter` now, at the addresses they have in the original (`avares://Avalonia.Fonts.Inter/Assets/`), and FerroUI reads them as
-  it reads the fonts of an application. An application that references the package ships them once, any other does not. Computed from the
-  baseline, not built yet; the time to the first window with Inter is to be measured, as the bytes come through .NET.
+  it reads the fonts of an application. An application that references the package ships them once, any other does not. `standard` was built
+  without them; the time to the first window with Inter is to be measured, as the bytes come through .NET.
 - **Every class.** The feature `all-types` keeps the constructors, properties and markup support of all classes and all units of the
   themes. The libraries .NET loads have it. The sets `linked-<system>` are without it: a class is there when the program calls its entry
-  (section 3.7, "by use"; docs/c-abi.md, section 16). A library that .NET loads and that is built without the feature enters the 301 classes
+  (section 3.7, "by use"; docs/c-abi.md, section 16). A library that .NET loads and that is built without the feature enters the 302 classes
   .NET has, of 491, when it is loaded, and registers their units of the Fluent theme (`added_types.rs`, written by
   `scripts/generate_avalonia_ids.py`). No set is built that way: `FerroUI.Avalonia.Crates` makes any class by its name. For the set
   `standard-macos` it would be 4.49 MB less, computed from the archive of the baseline and not built.
@@ -390,12 +434,29 @@ What keeps code in this library, and what decides it:
   of them are changed when it is loaded. For macOS 12.0, which the packages need at least, the linker writes chained fixups instead. The last
   link asks for 12.0 now (`scripts/avalonia_linker.py`); the difference is not measured yet.
 - **Renderers and themes.** The set `standard-<system>` has Skia alone and the themes Fluent and Simple: 94 crates on macOS instead of 163.
-  Its size is not measured yet.
+  Its size is above.
+- **Unwinding.** The packages ship `dist`, which ends the program at a panic (docs/avalonia-build-configuration.md, section 2.2). The tables of
+  unwinding were 12.1 MB of the baseline, and the landing pads are code beside them.
+
+What an application that references `FerroUI.Avalonia` alone would lose with a library that has the classes of .NET only and no `own-markup`,
+from comparing the public types of the 29 assemblies with the entries of the library and following each call that looks a type up:
+
+- **The API of the official packages: nothing.** 311 public classes have a class of FerroUI beside them. The library enters all of them but
+  `TableViewRowAutomationPeer`, which has a number and no entry; such a class is made as one that derives from the class above it, in every
+  library and not in linked programs alone. An enumeration needs no table: its form comes from .NET or from the property of FerroUI, and
+  a property that is used registers its own.
+- **The functions of `FerroNative` for FerroUI's own classes** (`FerroUI.Avalonia.Interop`): `CreateByName`, `Create` and `BatchCreate` for the
+  188 classes .NET does not have, among them `NavigationView`, `TabView`, `RichTextBlock`, `NumberBox`, `ContentDialog`, the storyboards and
+  the visual states; `LoadMarkup`; and `RegisteredTypeCount` is smaller. Of the packages only `FerroUI.Avalonia.Crates` calls them. The class
+  `ListView` is the 189th without an entry; .NET has a structure of that name, which is not a class of a control.
+
+The list is not empty, so `standard` keeps every class and `own-markup`. It would be empty if these functions were part of
+`FerroUI.Avalonia.Crates`, whose applications need the full library in any case.
 
 **The gate** (`scripts/avalonia_size_gate.py`): `features` checks with `cargo tree` that a loaded library has the tables, that a linked one
-has none of what keeps every class, and that the standard flavor has one renderer and two themes; it runs with the gate of the C ABI.
+has none of what keeps every class, that the standard flavor has one renderer and two themes, that no profile the packages ship unwinds and that each has link-time optimization; it runs with the gate of the C ABI.
 `sizes <stage>` compares the libraries `scripts/native_build.py` made with `bindings/avalonia/native/sizes.json`: more than 0.5 % larger
-fails, and more than 2 % smaller fails until the size is recorded. No size is recorded yet, so it reports sizes and judges none.
+fails, and more than 2 % smaller fails until the size is recorded. One size is recorded, `standard` for macOS arm64.
 
 ## 4. The changes
 
@@ -2314,8 +2375,8 @@ what is the same in a row or for a third component is computed once, whole rows 
 | Box, hue and value | 11.6 ms | 3.3 ms | 3.5x |
 | Ring, hue as the third component | 24.6 ms | 18.6 ms | 1.3x |
 
-The crate is at `opt-level = "z"` in `dist` and `dist-pgo`. In the library of FerroUI.Avalonia it had 1,336,271 bytes before (section 3.8);
-the bytes after are not measured yet.
+The crate is at `opt-level = "z"` in `dist` and `dist-pgo`. In the library of FerroUI.Avalonia it had 1,336,271 bytes with unwinding
+and has about 440,000 in `standard` with `dist` (section 3.8). Both changes are in that number; what the level alone gives is not measured.
 
 ### 4.40 One body for all value types, again
 

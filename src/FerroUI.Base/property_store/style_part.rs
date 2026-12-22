@@ -11,6 +11,7 @@
 
 use super::*;
 use crate::controls::{ClassChange, Classes, IClassesChangedListener};
+use crate::property_store::resource_entry::ResourceEntry;
 use crate::property_store::{BoxedBindingEntry, SetterBindingEntry, ValueFrameBase};
 use crate::styling::activators::{IStyleActivator, IStyleActivatorSink};
 use crate::styling::engine::{self, is_on, set_on, Activated, Edge, EntryKind, On, Place, StateRef, StyleSet, StyleState, Winner};
@@ -23,20 +24,28 @@ pub(super) const FLAG_STYLE_GOING: u64 = 1 << 29;
 /// The set of the element changes at the end of the styling pass (`NEXT`).
 const FLAG_STYLE_NEXT: u64 = 1 << 30;
 
-/// What an element keeps beside its state, when its styles need it.
+/// What an element keeps beside its state: made with the first entry it needs for itself, or with what runs beside its values.
+///
+/// Of the entries a set has for each element most are never made: their rules are off, or a stronger one gives the value. So the list has those that
+/// were made, each with its place, and is made as long as the state says that there will be (`StyleState::own_givers`).
 pub(super) struct StyleExtra {
-    /// The set that `entries` belong to.
+    /// The set that `entries` belong to, by which their places are numbered (`StyleSet::layout`).
     set: Rc<StyleSet>,
-    /// The entries the element made for itself, at their places in the set.
-    entries: Vec<Option<OwnEntry>>,
+    /// The entries the element made for itself, in the order in which it made them.
+    entries: Vec<OwnEntry>,
+    /// Few sets ask for something that runs.
+    runs: Option<Box<Runs>>,
+}
+
+/// What runs at an element beside its values.
+#[derive(Default)]
+struct Runs {
     /// Listens to the classes of the templated parent.
     parent: Option<Rc<ParentClasses>>,
     /// The activators of the open rules of the set, in their order, and what they tell.
     activators: Vec<(Activated, Rc<RuleTurned>)>,
     /// The animations of the rules that have some, applied to the element.
     animations: Vec<RuleAnimations>,
-    /// The values of resource setters the element keeps, looked up again when its resources or theme variant change.
-    resources: SmallVec<[Weak<crate::property_store::resource_entry::ResourceEntry>; 2]>,
 }
 
 /// The animations of a rule at an element: they run while the rule is on, as those of a style instance do while it is
@@ -79,16 +88,29 @@ impl IStyleActivatorSink for RuleTurned {
 
 /// An entry of one element for a setter. A source of values has a frame to tell its values to, and the frame loses the
 /// entry when the source ends.
-#[derive(Clone)]
 struct OwnEntry {
+    /// The place among the entries of its set that elements make for themselves (`StyleSet::own_entry`).
+    place: u32,
+    /// The entry is a [`ResourceEntry`], looked up again when the resources or the theme variant of the element change.
+    is_resource: bool,
     entry: Rc<dyn IValueEntry>,
-    frame: Option<Rc<dyn ValueFrame>>,
+    frame: Option<Rc<EntryFrame>>,
 }
 
 impl OwnEntry {
     fn get(&self) -> Option<Rc<dyn IValueEntry>> {
         let has_ended = self.frame.as_ref().is_some_and(|frame| frame.base().entry_count() == 0);
         (!has_ended).then(|| self.entry.clone())
+    }
+
+    /// The entry as what looks a resource up.
+    fn resource(&self) -> Option<Rc<ResourceEntry>> {
+        if !self.is_resource {
+            return None;
+        }
+        let entry = Rc::into_raw(self.entry.clone()) as *const ResourceEntry;
+        // SAFETY: `ValueStore::rule_entry` says so of the entries it made as one, and the count that is given away here is the one taken above.
+        Some(unsafe { Rc::from_raw(entry) })
     }
 }
 
@@ -125,6 +147,53 @@ impl IClassesChangedListener for ParentClasses {
 }
 
 impl StyleExtra {
+    fn of(set: Rc<StyleSet>) -> Self {
+        Self { set, entries: Vec::new(), runs: None }
+    }
+
+    fn find(&self, place: usize) -> Option<&OwnEntry> {
+        self.entries.iter().find(|own| own.place as usize == place)
+    }
+
+    /// Has the entries fit another set: those of rules that it has too get their places there, and the others end (`ended`, with the places they had), as
+    /// do those of the kinds of rules in `removed`, a bit for each, though the set has the rules. Whether some of these did.
+    fn fit(&mut self, set: &Rc<StyleSet>, removed: u8, ended: &mut Vec<OwnEntry>) -> bool {
+        let mut is_renewed = false;
+        let before = std::mem::replace(&mut self.set, set.clone());
+        let mut at = 0;
+        while at < self.entries.len() {
+            let (rule, entry) = before.own_entries[self.entries[at].place as usize];
+            let known = &before.rules[rule as usize];
+            let rule = set.rules.iter().position(|other| Rc::ptr_eq(other, known));
+            let place = rule.and_then(|rule| set.own_entry(rule as u32, entry));
+            let is_removed = place.is_some() && removed >> known.type_ as u8 & 1 != 0;
+            is_renewed |= is_removed;
+            match place.filter(|_| !is_removed) {
+                Some(place) => {
+                    self.entries[at].place = place as u32;
+                    at += 1;
+                }
+                None => ended.push(self.entries.remove(at)),
+            }
+        }
+        is_renewed
+    }
+
+    /// Keeps an entry: the one that was at its place before. `expected`: so many there will be.
+    fn put(&mut self, own: OwnEntry, expected: usize) -> Option<OwnEntry> {
+        if let Some(known) = self.entries.iter_mut().find(|known| known.place == own.place) {
+            return Some(std::mem::replace(known, own));
+        }
+        let count = self.entries.len();
+        if count == self.entries.capacity() {
+            self.entries.reserve_exact(expected.saturating_sub(count).max(1));
+        }
+        self.entries.push(own);
+        None
+    }
+}
+
+impl Runs {
     fn stop_listening(&mut self) {
         if let Some(parent) = self.parent.take() {
             parent.classes.remove_listener(parent.token.get());
@@ -132,7 +201,7 @@ impl StyleExtra {
     }
 }
 
-impl Drop for StyleExtra {
+impl Drop for Runs {
     fn drop(&mut self) {
         self.stop_listening();
         self.activators.iter().for_each(|((_, activator), _)| activator.dispose());
@@ -516,7 +585,8 @@ impl ValueStore {
         let Some(rare) = self.rare.get() else { return bits };
         let activators: SmallVec<[Rc<dyn IStyleActivator>; 4]> = {
             let extra = rare.style_extra.borrow();
-            extra.as_ref().map_or_else(SmallVec::new, |extra| extra.activators.iter().map(|((_, activator), _)| activator.clone()).collect())
+            let runs = extra.as_ref().and_then(|extra| extra.runs.as_ref());
+            runs.map_or_else(SmallVec::new, |runs| runs.activators.iter().map(|((_, activator), _)| activator.clone()).collect())
         };
         bits.resize(activators.len().div_ceil(64), 0);
         for (index, activator) in activators.iter().enumerate() {
@@ -527,13 +597,13 @@ impl ValueStore {
 
     fn parent_classes(&self) -> Option<Classes> {
         let extra = self.rare.get()?.style_extra.borrow();
-        extra.as_ref().and_then(|extra| extra.parent.as_ref()).map(|parent| parent.classes.clone())
+        extra.as_ref()?.runs.as_ref()?.parent.as_ref().map(|parent| parent.classes.clone())
     }
 
     /// Makes what the element keeps beside its state fit the set: the entries of rules that stay go with them, those of
     /// the others end, and the classes the rules ask for are listened to. `removed`: the kinds of rules whose entries end
     /// though the set has the rules. Whether some did.
-    fn prepare_extra(&self, owner: &FerroObject, set: Option<&Rc<StyleSet>>, removed: u8, mut activated: Vec<Activated>) -> bool {
+    fn prepare_extra(&self, owner: &FerroObject, set: Option<&Rc<StyleSet>>, removed: u8, activated: Vec<Activated>) -> bool {
         let element = owner.downcast_ref::<StyledElement>();
         if let Some(element) = element {
             let asked = set.map_or(0, |set| set.asked());
@@ -545,12 +615,15 @@ impl ValueStore {
         }
         let known = self.rare.get().is_some_and(|rare| rare.style_extra.borrow().is_some());
         let asks_parent = set.is_some_and(|set| set.asks_parent());
-        let needs = set.filter(|set| asks_parent || !set.own_entries.is_empty() || !set.open.is_empty() || set.animated);
+        let runs = |set: &StyleSet| asks_parent || !set.open.is_empty() || set.animated;
+        // Entries come with the first one that is asked for.
+        let needs = set.filter(|set| runs(set) || known && !set.own_entries.is_empty());
         if !known && needs.is_none() {
             return false;
         }
         let mut extra = self.rare().style_extra.take();
-        let fits = removed == 0 && activated.is_empty() && matches!((&extra, needs), (Some(extra), Some(needs)) if Rc::ptr_eq(&extra.set, needs) && extra.parent.is_some() == asks_parent);
+        let listens = |extra: &StyleExtra| extra.runs.as_ref().is_some_and(|runs| runs.parent.is_some());
+        let fits = removed == 0 && activated.is_empty() && matches!((&extra, needs), (Some(extra), Some(needs)) if std::ptr::eq(&*extra.set, needs.layout()) && listens(extra) == asks_parent);
         if fits {
             *self.rare().style_extra.borrow_mut() = extra;
             return false;
@@ -558,93 +631,73 @@ impl ValueStore {
         let mut is_renewed = false;
         let mut ended = Vec::new();
         let mut ended_animations: Vec<RuleAnimations> = Vec::new();
+        let mut before = extra.as_mut().and_then(|extra| extra.runs.take()).map_or_else(Runs::default, |runs| *runs);
         let next = needs.map(|set| {
-            let mut entries = vec![None; set.own_entries.len()];
-            let mut activators = Vec::new();
-            let mut animations = Vec::new();
-            let mut resources = SmallVec::new();
-            let mut parent = None;
-            if let Some(extra) = &mut extra {
-                for (at, (rule, entry)) in extra.set.own_entries.iter().enumerate() {
-                    let Some(own) = extra.entries[at].take() else { continue };
-                    let known = &extra.set.rules[*rule as usize];
-                    let place = set.rules.iter().position(|other| Rc::ptr_eq(other, known));
-                    match place.and_then(|place| set.own_entry(place as u32, *entry)) {
-                        Some(_) if removed >> known.type_ as u8 & 1 != 0 => {
-                            is_renewed = true;
-                            ended.push(own);
-                        }
-                        Some(place) => entries[place] = Some(own),
-                        None => ended.push(own),
-                    }
-                }
-                parent = extra.parent.take();
-                resources = std::mem::take(&mut extra.resources);
-                resources.retain(|entry: &mut Weak<crate::property_store::resource_entry::ResourceEntry>| entry.strong_count() > 0);
-                for running in std::mem::take(&mut extra.animations) {
-                    let stays = set.rules.iter().any(|rule| Rc::ptr_eq(rule, &running.rule)) && removed >> running.rule.type_ as u8 & 1 == 0;
-                    if stays {
-                        animations.push(running);
-                    } else {
-                        ended_animations.push(running);
-                    }
-                }
-            }
-            if set.animated {
-                if let Some(element) = element {
-                    for rule in set.rules.iter().filter(|rule| rule.animations.is_some()) {
-                        if !animations.iter().any(|running: &RuleAnimations| Rc::ptr_eq(&running.rule, rule)) {
-                            animations.push(RuleAnimations::new(rule, element));
-                        }
-                    }
-                }
-            }
-            if asks_parent && parent.is_none() {
-                parent = element.and_then(|element| element.templated_parent()).and_then(|parent| parent.cast::<StyledElement>()).map(|parent| {
-                    let classes = parent.classes();
-                    let listener = Rc::new(ParentClasses { element: owner.to_weak(), classes: classes.clone(), token: Cell::new(0) });
-                    listener.token.set(classes.add_changed_listener(listener.clone()));
-                    listener
-                });
-            }
-            if !set.open.is_empty() {
-                let mut known = extra.as_mut().map_or_else(Vec::new, |extra| std::mem::take(&mut extra.activators));
-                known.extend(std::mem::take(&mut activated).into_iter().map(|activated| {
-                    let sink = RuleTurned { element: owner.to_weak(), rule: Rc::downgrade(&activated.0) };
-                    (activated, Rc::new(sink))
-                }));
-                // The strongest first, as a look meets them, and the newest where a rule was applied again.
-                for rule in set.open.iter().rev().map(|rule| &set.rules[*rule as usize]) {
-                    let Some(at) = known.iter().rposition(|((of, _), _)| Rc::ptr_eq(of, rule)) else { continue };
-                    let own = known.remove(at);
-                    if !own.0 .1.is_subscribed() {
-                        let sink: Weak<dyn IStyleActivatorSink> = Rc::downgrade(&own.1) as Weak<dyn IStyleActivatorSink>;
-                        own.0 .1.subscribe(sink);
-                    }
-                    activators.push(own);
-                }
-                activators.reverse();
-                debug_assert_eq!(activators.len(), set.open.len(), "an activator for each open rule");
-                known.iter().for_each(|((_, activator), _)| activator.dispose());
-            }
-            StyleExtra { set: set.clone(), entries, parent, activators, animations, resources }
+            let layout = set.layout_rc();
+            let entries = extra.as_mut().map_or_else(Vec::new, |extra| {
+                is_renewed = extra.fit(&layout, removed, &mut ended);
+                std::mem::take(&mut extra.entries)
+            });
+            let runs = runs(set).then(|| Box::new(self.runs_of(owner, set, &mut before, removed, activated, &mut ended_animations)));
+            StyleExtra { set: layout, entries, runs }
         });
-        let next = match next {
-            Some(mut next) if !asks_parent => {
-                next.stop_listening();
-                Some(next)
-            }
-            next => next,
-        };
         *self.rare().style_extra.borrow_mut() = next;
-        if let Some(mut extra) = extra {
-            ended.extend(extra.entries.iter_mut().filter_map(Option::take));
-            ended_animations.append(&mut extra.animations);
-        }
+        ended.extend(extra.into_iter().flat_map(|extra| extra.entries));
+        // From the weakest rule to the strongest.
+        ended.sort_by_key(|own| own.place);
+        ended_animations.append(&mut before.animations);
+        drop(before);
         ended.iter().for_each(|own: &OwnEntry| own.entry.unsubscribe());
         // Out of the element before they end: what an animation stops may ask for it.
         drop(ended_animations);
         is_renewed
+    }
+
+    /// What runs at the element with a set, made of what ran `before`, from which it takes what goes on.
+    fn runs_of(&self, owner: &FerroObject, set: &Rc<StyleSet>, before: &mut Runs, removed: u8, activated: Vec<Activated>, ended: &mut Vec<RuleAnimations>) -> Runs {
+        let element = owner.downcast_ref::<StyledElement>();
+        let mut runs = Runs::default();
+        for running in std::mem::take(&mut before.animations) {
+            let stays = set.rules.iter().any(|rule| Rc::ptr_eq(rule, &running.rule)) && removed >> running.rule.type_ as u8 & 1 == 0;
+            if stays { runs.animations.push(running) } else { ended.push(running) }
+        }
+        if let Some(element) = element.filter(|_| set.animated) {
+            for rule in set.rules.iter().filter(|rule| rule.animations.is_some()) {
+                if !runs.animations.iter().any(|running: &RuleAnimations| Rc::ptr_eq(&running.rule, rule)) {
+                    runs.animations.push(RuleAnimations::new(rule, element));
+                }
+            }
+        }
+        if set.asks_parent() {
+            runs.parent = before.parent.take().or_else(|| {
+                let parent = element?.templated_parent()?.cast::<StyledElement>()?;
+                let classes = parent.classes();
+                let listener = Rc::new(ParentClasses { element: owner.to_weak(), classes: classes.clone(), token: Cell::new(0) });
+                listener.token.set(classes.add_changed_listener(listener.clone()));
+                Some(listener)
+            });
+        }
+        if !set.open.is_empty() {
+            let mut known = std::mem::take(&mut before.activators);
+            known.extend(activated.into_iter().map(|activated| {
+                let sink = RuleTurned { element: owner.to_weak(), rule: Rc::downgrade(&activated.0) };
+                (activated, Rc::new(sink))
+            }));
+            // The strongest first, as a look meets them, and the newest where a rule was applied again.
+            for rule in set.open.iter().rev().map(|rule| &set.rules[*rule as usize]) {
+                let Some(at) = known.iter().rposition(|((of, _), _)| Rc::ptr_eq(of, rule)) else { continue };
+                let own = known.remove(at);
+                if !own.0 .1.is_subscribed() {
+                    let sink: Weak<dyn IStyleActivatorSink> = Rc::downgrade(&own.1) as Weak<dyn IStyleActivatorSink>;
+                    own.0 .1.subscribe(sink);
+                }
+                runs.activators.push(own);
+            }
+            runs.activators.reverse();
+            debug_assert_eq!(runs.activators.len(), set.open.len(), "an activator for each open rule");
+            known.iter().for_each(|((_, activator), _)| activator.dispose());
+        }
+        runs
     }
 
     /// The entry of a rule for this element, made when it is asked for.
@@ -663,16 +716,17 @@ impl ValueStore {
             return found.or_else(|| owner.downcast_ref::<StyledElement>().map(|element| resource.alone(element)));
         }
         let place = set.own_entry(rule, place)?;
-        let rare = self.rare.get()?;
-        if let Some(known) = rare.style_extra.borrow().as_ref()?.entries.get(place)? {
-            return known.get();
+        let known = self.made_entry(state, place).or_else(|| if self.fit_entries(state) { self.made_entry(state, place) } else { None });
+        if let Some(known) = known {
+            return known;
         }
-        let mut frame = None;
+        let (mut frame, mut is_resource) = (None, false);
         let made: Rc<dyn IValueEntry> = match setter.value()? {
             SetterValue::Binding(source) => {
-                let of_entry: Rc<dyn ValueFrame> = Rc::new(EntryFrame(ValueFrameBase::new(of.priority, of.type_)));
+                let of_entry = Rc::new(EntryFrame(ValueFrameBase::new(of.priority, of.type_)));
                 of_entry.base().set_owner(Some(owner.to_weak()));
-                let made = BoxedBindingEntry::new(owner, Rc::downgrade(&of_entry), entry.property, source);
+                let for_values: Weak<dyn ValueFrame> = Rc::downgrade(&of_entry) as Weak<dyn ValueFrame>;
+                let made = BoxedBindingEntry::new(owner, for_values, entry.property, source);
                 of_entry.base().add(made.clone());
                 frame = Some(of_entry);
                 made
@@ -680,8 +734,13 @@ impl ValueStore {
             // A resource reference keeps running while the element keeps the entry: the next turn of the rule finds its
             // value ready instead of looking the resource up and listening to it again.
             SetterValue::BindingBase(binding) if binding.is_resource_reference() => {
-                match owner.downcast_ref::<StyledElement>().and_then(|element| self.resource_entry(element, entry.property, &binding, of.priority)) {
-                    Some(made) => made,
+                match owner.downcast_ref::<StyledElement>().and_then(|element| Some((element, ResourceEntry::new(element, entry.property, &binding, of.priority)?))) {
+                    Some((element, made)) => {
+                        // One listener for all of them (`style_resources_changed`).
+                        element.hear_resources();
+                        is_resource = true;
+                        made
+                    }
                     None => SetterBindingEntry::kept(owner, entry.property, binding, of.priority),
                 }
             }
@@ -693,27 +752,36 @@ impl ValueStore {
             )),
             _ => return None,
         };
-        rare.style_extra.borrow_mut().as_mut()?.entries[place] = Some(OwnEntry { entry: made.clone(), frame });
+        let own = OwnEntry { place: place as u32, is_resource, entry: made.clone(), frame };
+        self.fit_entries(state);
+        // Making it may have asked for it, and there is another one already.
+        let before = {
+            let mut extra = self.rare().style_extra.borrow_mut();
+            extra.get_or_insert_with(|| StyleExtra::of(state.set_rc().layout_rc())).put(own, state.own_givers as usize)
+        };
+        drop(before);
         Some(made)
     }
 
-    /// The value of a setter that looks up a resource, kept by the element, which listens to its resources and its theme
-    /// variant once for all of them; `None` where the binding does not look its resource up itself.
-    fn resource_entry(
-        &self,
-        element: &StyledElement,
-        property: &'static FerroProperty,
-        binding: &Rc<dyn crate::data::BindingBase>,
-        priority: crate::data::BindingPriority,
-    ) -> Option<Rc<dyn IValueEntry>> {
-        let entry = crate::property_store::resource_entry::ResourceEntry::new(element, property, binding, priority)?;
-        let rare = self.rare.get()?;
-        let mut extra = rare.style_extra.borrow_mut();
-        let extra = extra.as_mut()?;
-        extra.resources.retain(|known| known.strong_count() > 0);
-        extra.resources.push(Rc::downgrade(&entry));
-        element.hear_resources();
-        Some(entry)
+    /// Has the entries the element made for itself have their places in the set of `state`. Whether they had others.
+    fn fit_entries(&self, state: &StyleState) -> bool {
+        let Some(rare) = self.rare.get() else { return false };
+        let mut ended = Vec::new();
+        match rare.style_extra.borrow_mut().as_mut() {
+            Some(extra) if !std::ptr::eq(&*extra.set, state.set().layout()) => {
+                extra.fit(&state.set_rc().layout_rc(), 0, &mut ended);
+            }
+            _ => return false,
+        }
+        ended.iter().for_each(|own: &OwnEntry| own.entry.unsubscribe());
+        true
+    }
+
+    /// The entry at a place of the set of `state` that the element made for itself, `None` within for one whose source ended.
+    fn made_entry(&self, state: &StyleState, place: usize) -> Option<Option<Rc<dyn IValueEntry>>> {
+        let extra = self.rare.get()?.style_extra.borrow();
+        let extra = extra.as_ref().filter(|extra| std::ptr::eq(&*extra.set, state.set().layout()))?;
+        extra.find(place).map(OwnEntry::get)
     }
 
     /// The resources (`Some`) or the theme variant of the element changed: the values of its resource setters are looked
@@ -725,12 +793,11 @@ impl ValueStore {
             return self.find_anew(element, &state);
         }
         let Some(rare) = self.rare.get() else { return };
-        let entries: SmallVec<[Rc<crate::property_store::resource_entry::ResourceEntry>; 4]> = {
+        // In the order in which they were made.
+        let entries: SmallVec<[Rc<ResourceEntry>; 4]> = {
             let extra = rare.style_extra.borrow();
-            match extra.as_ref() {
-                Some(extra) if !extra.resources.is_empty() => extra.resources.iter().filter_map(Weak::upgrade).collect(),
-                _ => return,
-            }
+            let Some(extra) = extra.as_ref() else { return };
+            extra.entries.iter().filter_map(OwnEntry::resource).collect()
         };
         for entry in entries {
             if resources.is_none_or(|e| e.is_newer_than(entry.looked_up_at())) {
@@ -821,7 +888,8 @@ impl ValueStore {
     /// Whether a value of the element follows a resource.
     #[cfg(all(feature = "language-binding", debug_assertions))]
     pub(crate) fn style_hears_resources(&self) -> bool {
-        self.style_now().is_some_and(|state| state.set().has_found()) || self.rare.get().is_some_and(|rare| rare.style_extra.borrow().as_ref().is_some_and(|extra| extra.resources.iter().any(|entry| entry.strong_count() > 0)))
+        self.style_now().is_some_and(|state| state.set().has_found())
+            || self.rare.get().is_some_and(|rare| rare.style_extra.borrow().as_ref().is_some_and(|extra| extra.entries.iter().any(|own| own.is_resource)))
     }
 
     /// The entry of a rule that the element made for itself, if it did.
@@ -830,16 +898,17 @@ impl ValueStore {
         if let Some(found) = state.set().found_entry(rule, place) {
             return Some(found.clone());
         }
-        let place = state.set().own_entry(rule, place)?;
-        let extra = self.rare.get()?.style_extra.borrow();
-        extra.as_ref()?.entries.get(place)?.as_ref()?.get()
+        self.made_entry(state, state.set().own_entry(rule, place)?)?
     }
 
     /// The entries the element made for itself.
     pub(super) fn own_style_entries(&self) -> Vec<Rc<dyn IValueEntry>> {
         let Some(rare) = self.rare.get() else { return Vec::new() };
         let extra = rare.style_extra.borrow();
-        extra.as_ref().map_or(Vec::new(), |extra| extra.entries.iter().flatten().map(|own| own.entry.clone()).collect())
+        let mut own: SmallVec<[&OwnEntry; 8]> = extra.iter().flat_map(|extra| &extra.entries).collect();
+        // From the weakest rule to the strongest.
+        own.sort_by_key(|own| own.place);
+        own.into_iter().map(|own| own.entry.clone()).collect()
     }
 
     // --- from state to state -----------------------------------------------------------------------------------------
@@ -945,9 +1014,8 @@ impl ValueStore {
         let Some(rare) = self.rare.get() else { return };
         let told: SmallVec<[(crate::reactive::LightweightSubject<bool>, bool); 2]> = {
             let extra = rare.style_extra.borrow();
-            let Some(extra) = extra.as_ref().filter(|extra| !extra.animations.is_empty()) else { return };
-            extra
-                .animations
+            let Some(runs) = extra.as_ref().and_then(|extra| extra.runs.as_ref()) else { return };
+            runs.animations
                 .iter()
                 .filter_map(|running| {
                     let on = state.is_some_and(|state| {
@@ -1052,6 +1120,7 @@ impl ValueStore {
         }
         #[cfg(feature = "language-binding")]
         let mut waiting_effects = 0;
+        self.reserve_effective_values(|| edge.changes.iter().filter(|change| change.is_kept && change.new.is_some()).count());
         // The presence bits are made once the element is going: they take in what it has not told yet.
         let going = Going::new(self, edge.clone(), from, turned);
         let _end = self.begin_going(&going);
@@ -1796,33 +1865,26 @@ impl ValueStore {
                     }
                 }
                 Giver::Rule(rule, place) => {
-                    return Some(self.rule_entry(owner, &state, rule, place).and_then(|entry| entry.as_binding_expression()));
+                    let entry = self.rule_entry(owner, &state, rule, place);
+                    let expression = entry.and_then(|entry| entry.as_binding_expression());
+                    return Some(expression.or_else(|| Self::reference_expression(owner, &state, rule, place)));
                 }
             }
         }
         None
     }
 
-    /// The priority of the setter that gives the property a resource, where one does: the element keeps what was found, and has no expression for it.
-    #[cfg(feature = "language-binding")]
-    pub(crate) fn resource_priority(&self, property: &'static FerroProperty) -> Option<BindingPriority> {
-        let state = self.rare.state()?;
-        for (rank, giver) in self.givers(Some(property), false).into_iter().rev() {
-            if rank.to_binding_priority() > BindingPriority::LocalValue && self.has_local_value_binding(property) {
-                return None;
-            }
-            match giver {
-                Giver::Frame(frame) if frame.try_get_entry_if_active(property).0.is_none() => {}
-                Giver::Frame(_) => return None,
-                Giver::Rule(rule, place) => {
-                    let rule = &state.set().rules[rule as usize];
-                    let EntryKind::Own(setter) = &rule.entries[place as usize].kind else { return None };
-                    let is_resource = matches!(setter.value(), Some(SetterValue::BindingBase(binding)) if binding.is_resource_reference());
-                    return is_resource.then_some(rule.priority);
-                }
-            }
+    /// The expression of a setter that follows a resource: the element has the resource itself and no expression for it
+    /// (`resource_entry`, `engine::found`), so whoever asks gets one of the binding that was not started.
+    fn reference_expression(owner: &FerroObject, state: &StateRef, rule: u32, place: u32) -> Option<Rc<dyn BindingExpressionBase>> {
+        let of = &state.set().rules[rule as usize];
+        let entry = &of.entries[place as usize];
+        let EntryKind::Own(setter) = &entry.kind else { return None };
+        let SetterValue::BindingBase(binding) = setter.value()? else { return None };
+        if !binding.is_resource_reference() {
+            return None;
         }
-        None
+        SetterBindingEntry::new(owner, entry.property, binding, of.priority).as_binding_expression()
     }
 
     /// `reevaluate_effective_value` for an element with a state.

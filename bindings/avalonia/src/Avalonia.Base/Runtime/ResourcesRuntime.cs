@@ -228,16 +228,34 @@ namespace Avalonia.Controls
             if (value is ControlTheme && FerroHeld.HolderOf(in *resource) is AvaloniaObject holder) native->Object = ((holder as IResourceProvider)?.Owner as AvaloniaObject ?? holder).KeepValue(value);
         }
 
+        /// <summary>A value FerroUI has as one of a type of .NET: a member of an enumeration is its number there, and a transform its words. The converters of
+        /// types are not asked: every program would have them, and FerroUI has no other value as a text.</summary>
+        internal static bool TryTake(Type to, object? value, out object? made)
+        {
+            made = value;
+            if (value is null) return !to.IsValueType || Nullable.GetUnderlyingType(to) is not null;
+            to = Nullable.GetUnderlyingType(to) ?? to;
+            if (to.IsInstanceOfType(value)) return true;
+            made = value switch
+            {
+                string words => to.IsEnum && Enum.TryParse(to, words, out var member) ? member : to.IsAssignableFrom(typeof(Media.Transformation.TransformOperations)) ? Media.Transformation.TransformOperations.Parse(words) : null,
+                IConvertible number => to.IsEnum ? Enum.ToObject(to, value) : to.IsPrimitive || to == typeof(decimal) ? Utilities.TypeUtilities.Number(number, Type.GetTypeCode(to)) : null,
+                _ => null,
+            };
+            return made is not null;
+        }
+
         private static int Adapt(int property, ValueForm* form) => Adapt(null, property, form);
 
         /// <summary>Makes a value of FerroUI one of a property: a resource, or what a class of FerroUI gave the property beside it of <paramref name="owner"/>, which keeps it then.</summary>
+        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingMessages.ImplicitTypeConversionSupressWarningMessage)]
         internal static int Adapt(AvaloniaObject? owner, int property, ValueForm* form)
         {
             var target = AvaloniaProperty.OfNumber(property);
             var value = Read(form);
             var made = value is Color color && target.PropertyType == typeof(IBrush) ? new ImmutableSolidColorBrush(color) : value;
             bool isOne = target.IsValidValue(made) || (owner is null ? Utilities.TypeUtilities.TryConvertImplicit(target.PropertyType, made, out made)
-                : Utilities.TypeUtilities.TryConvert(target.PropertyType, made, CultureInfo.InvariantCulture, out made));
+                : TryTake(target.PropertyType, made, out made));
             if (!isOne || owner != null && Equals(owner.GetValue(target), made)) return 0;
             if (owner is null && form->What == 2 && ReferenceEquals(made, value)) return 1;
             form->Object = owner != null ? owner.KeepValue(made) : made is null ? default : NativeStyles.Keep(made);

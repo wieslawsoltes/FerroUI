@@ -30,6 +30,13 @@ class SizeGate(unittest.TestCase):
     def test_a_loaded_library_loads_documents_of_ferroui_alone(self):
         self.assertIn("own-markup", gate.judge_features("standard-linux", {"ferroui-base": FULL["ferroui-base"]})[0])
 
+    def test_what_ships_does_not_unwind(self):
+        profiles = {"release": {"panic": "abort", "lto": "thin"}, "dist": {"inherits": "release", "lto": "fat"},
+                    "dist-unwind": {"inherits": "dist", "panic": "unwind"}, "fast": {"inherits": "release", "lto": False}}
+        rows = [{"rid": "a", "os": "linux", "profile": "dist"}, {"rid": "b", "os": "macos", "profile": "dist-unwind"},
+                {"rid": "c", "os": "browser", "profile": "dist-unwind"}, {"rid": "d", "os": "ios", "profile": "fast"}, {"rid": "e", "os": "ios", "profile": "dev"}]
+        self.assertEqual([fault.split(":")[0] for fault in gate.judge_profiles(rows, profiles)], ["b", "d", "e", "e"])
+
     def test_a_size_may_change_a_little(self):
         self.assertEqual(gate.judge_size("x", 1004, 1000), "")
         self.assertEqual(gate.judge_size("x", 990, 1000), "")

@@ -9,7 +9,7 @@
         "ferro_avalonia_direct_property", "ferro_avalonia_effect_parse", "ferro_avalonia_error_is_range", "ferro_avalonia_error_text", "ferro_avalonia_follow",
         "ferro_avalonia_font_features", "ferro_avalonia_hearing_version", "ferro_avalonia_inherited_version", "ferro_avalonia_object_address",
         "ferro_avalonia_points", "ferro_avalonia_property", "ferro_avalonia_property_coerce", "ferro_avalonia_property_default",
-        "ferro_avalonia_property_number", "ferro_avalonia_quiet", "ferro_avalonia_record_blocks", "ferro_avalonia_set_handle",
+        "ferro_avalonia_property_number", "ferro_avalonia_quiet", "ferro_avalonia_record_blocks", "ferro_avalonia_report", "ferro_avalonia_set_handle",
         "ferro_avalonia_set_number", "ferro_avalonia_set_numbers", "ferro_avalonia_set_text", "ferro_avalonia_slot_clear", "ferro_avalonia_slot_over",
         "ferro_avalonia_slot_read", "ferro_avalonia_slot_write", "ferro_avalonia_slot_write_both", "ferro_avalonia_store_base",
         "ferro_avalonia_store_coerce", "ferro_avalonia_store_end", "ferro_avalonia_store_expression", "ferro_avalonia_store_frames",
@@ -125,12 +125,14 @@
         "ferro_avalonia_composition_animation_group_add", "ferro_avalonia_composition_animation_group_new",
         "ferro_avalonia_composition_animation_group_remove", "ferro_avalonia_composition_animation_group_remove_all",
         "ferro_avalonia_composition_animation_set_reference_parameter", "ferro_avalonia_composition_container_visual_children",
+        "ferro_avalonia_composition_custom_visual_handler_get_render_bounds", "ferro_avalonia_composition_custom_visual_send_handler_message",
+        "ferro_avalonia_composition_gradient_brush_gradient_stops", "ferro_avalonia_composition_gradient_brush_set_gradient_stops",
         "ferro_avalonia_composition_object_compositor", "ferro_avalonia_composition_object_dispose",
         "ferro_avalonia_composition_object_implicit_animations", "ferro_avalonia_composition_object_is_disposed",
         "ferro_avalonia_composition_object_register_for_serialization", "ferro_avalonia_composition_object_set_implicit_animations",
         "ferro_avalonia_composition_object_start_animation", "ferro_avalonia_composition_object_start_animation_group",
         "ferro_avalonia_composition_object_stop_animation", "ferro_avalonia_composition_object_stop_animation_group",
-        "ferro_avalonia_composition_radial_gradient_brush_radius", "ferro_avalonia_composition_surface_visual_set_surface",
+        "ferro_avalonia_composition_radial_gradient_brush_radius", "ferro_avalonia_composition_stops", "ferro_avalonia_composition_surface_visual_set_surface",
         "ferro_avalonia_composition_surface_visual_surface", "ferro_avalonia_composition_visual_collection_add",
         "ferro_avalonia_composition_visual_collection_clear", "ferro_avalonia_composition_visual_collection_contains",
         "ferro_avalonia_composition_visual_collection_count", "ferro_avalonia_composition_visual_collection_get",
@@ -142,6 +144,7 @@
         "ferro_avalonia_composition_visual_disable_sub_tree_bounds_hit_test_optimization", "ferro_avalonia_composition_visual_opacity_mask",
         "ferro_avalonia_composition_visual_render_options", "ferro_avalonia_composition_visual_set_opacity_mask",
         "ferro_avalonia_composition_visual_set_render_options", "ferro_avalonia_compositor_create_composition_visual_snapshot",
+        "ferro_avalonia_compositor_create_custom_visual",
         "ferro_avalonia_compositor_create_drawing_surface", "ferro_avalonia_compositor_create_expression_animation_with",
         "ferro_avalonia_compositor_create_gradient_stop_with", "ferro_avalonia_compositor_create_solid_color_brush_with",
         "ferro_avalonia_compositor_new", "ferro_avalonia_compositor_request_composition_batch_commit_async",
@@ -268,7 +271,7 @@
     ],
     "hands the functions or the memory of the other side over, once, when a program starts": [
       "ferro_avalonia_animation_calls", "ferro_avalonia_binding_calls", "ferro_avalonia_bound", "ferro_avalonia_clipboard_calls",
-      "ferro_avalonia_command_calls", "ferro_avalonia_content_calls", "ferro_avalonia_custom_draw_calls", "ferro_avalonia_element_calls",
+      "ferro_avalonia_command_calls", "ferro_avalonia_composition_calls", "ferro_avalonia_content_calls", "ferro_avalonia_custom_draw_calls", "ferro_avalonia_element_calls",
       "ferro_avalonia_heard", "ferro_avalonia_linked", "ferro_avalonia_managed_attach", "ferro_avalonia_managed_callbacks",
       "ferro_avalonia_managed_data", "ferro_avalonia_palette_calls", "ferro_avalonia_peer_calls", "ferro_avalonia_resource_calls",
       "ferro_avalonia_ring_flush", "ferro_avalonia_ring_init", "ferro_avalonia_style_calls", "ferro_avalonia_template",
@@ -277,9 +280,10 @@
     "chooses what the library starts with, which the check does itself": [
       "ferro_avalonia_angle_options", "ferro_avalonia_classes_entered", "ferro_avalonia_composition_options", "ferro_avalonia_dispatcher_options",
       "ferro_avalonia_font_manager_options", "ferro_avalonia_init_backend", "ferro_avalonia_linux_framebuffer_platform_options",
+      "ferro_avalonia_macos_platform_options", "ferro_avalonia_native_platform_options",
       "ferro_avalonia_offer_controls_color_picker", "ferro_avalonia_offer_renderer_auto", "ferro_avalonia_offer_windowing_auto",
       "ferro_avalonia_skia_options", "ferro_avalonia_vulkan_options", "ferro_avalonia_wayland_platform_options",
-      "ferro_avalonia_win32_platform_options"
+      "ferro_avalonia_win32_platform_options", "ferro_avalonia_x11_platform_options"
     ],
     "takes a function of the other side, in which nothing but null can be wrong": ["ferro_avalonia_top_level_hit_tester"],
     "answers a call of the library, with the place that call gave": [
@@ -293,6 +297,21 @@
     "takes the address of pixels as a number, in which nothing but null can be wrong": [
       "ferro_avalonia_bitmap_copy_pixels", "ferro_avalonia_bitmap_copy_pixels_to", "ferro_avalonia_bitmap_new_pixels",
       "ferro_avalonia_writeable_bitmap_new_pixels"
+    ],
+    "works with a screen or an input of the machine, in a library for the frame buffer of Linux": [
+      "ferro_avalonia_drm_card_dispose", "ferro_avalonia_drm_card_fd", "ferro_avalonia_drm_card_new", "ferro_avalonia_drm_card_new_fd",
+      "ferro_avalonia_drm_connector_connection", "ferro_avalonia_drm_connector_connector_type", "ferro_avalonia_drm_connector_connector_type_id",
+      "ferro_avalonia_drm_connector_id", "ferro_avalonia_drm_connector_modes", "ferro_avalonia_drm_connector_name",
+      "ferro_avalonia_drm_connector_size_mm", "ferro_avalonia_drm_connector_sub_pixel", "ferro_avalonia_drm_mode_info_is_preferred",
+      "ferro_avalonia_drm_mode_info_name", "ferro_avalonia_drm_mode_info_resolution", "ferro_avalonia_drm_output_new",
+      "ferro_avalonia_drm_output_new_card", "ferro_avalonia_drm_output_new_mode", "ferro_avalonia_drm_output_options_new",
+      "ferro_avalonia_drm_output_orientation", "ferro_avalonia_drm_output_pixel_size", "ferro_avalonia_drm_output_scaling",
+      "ferro_avalonia_drm_output_set_orientation", "ferro_avalonia_drm_output_set_scaling", "ferro_avalonia_drm_resources_connectors",
+      "ferro_avalonia_drm_resources_new", "ferro_avalonia_ev_dev_backend_create_from_environment", "ferro_avalonia_ev_dev_backend_new",
+      "ferro_avalonia_fbdev_output_dispose", "ferro_avalonia_fbdev_output_id", "ferro_avalonia_fbdev_output_lock", "ferro_avalonia_fbdev_output_new",
+      "ferro_avalonia_fbdev_output_new_format", "ferro_avalonia_fbdev_output_new_options", "ferro_avalonia_fbdev_output_pixel_size",
+      "ferro_avalonia_fbdev_output_scaling", "ferro_avalonia_fbdev_output_set_scaling", "ferro_avalonia_lib_input_backend_new",
+      "ferro_avalonia_lib_input_backend_new_options", "ferro_avalonia_linux_framebuffer_top_level", "ferro_avalonia_null_input_backend_new"
     ]
   },
   "left_of_the_c_abi": "Every other function of the C ABI: only those of the first part are called.",

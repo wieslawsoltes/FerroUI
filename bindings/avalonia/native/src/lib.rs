@@ -81,7 +81,10 @@ mod markup_nodes;
 mod markup_types;
 pub mod members;
 pub mod members_bitmaps;
+#[cfg(all(target_arch = "wasm32", feature = "browser"))]
+pub mod members_browser;
 pub mod members_composition;
+pub mod members_handlers;
 pub mod members_shaped;
 pub mod members_typefaces;
 mod managed_panels;
@@ -108,7 +111,11 @@ pub mod members_headless;
 pub mod members_shown;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod members_storage;
+#[cfg(all(windows, feature = "win32"))]
+pub mod members_win32;
 pub mod members_windows;
+#[cfg(all(target_os = "linux", feature = "x11"))]
+pub mod members_x11;
 mod records;
 mod net_metadata;
 mod offered;

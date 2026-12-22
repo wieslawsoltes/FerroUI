@@ -354,7 +354,7 @@ namespace Avalonia
                 }
             }
             if (isEffective && property.NeedsSync && !isGiven) SyncPropertyToFerro(property, old, value);
-            if (property.IsElement && isEffective)
+            if (!typeof(T).IsValueType && property.IsElement && isEffective)
             {
                 ElementValueChanged(old, value);
                 if (!IsHeard(property)) return;
@@ -389,12 +389,21 @@ namespace Avalonia
 
         // ---- The property of FerroUI beside one of .NET ------------------------------------------------------------------
 
-        /// <summary>Gives the property of FerroUI beside one of .NET its value.</summary>
+        /// <summary>Gives the property of FerroUI beside one of .NET its value. What is no number is an object from here on: a program has the code once, not for
+        /// each type of value.</summary>
         internal void SyncPropertyToFerro<T>(AvaloniaProperty property, T old, T value)
         {
             if (_ferroHandle == 0 || property.FerroPropertyId <= 0) return;
-            if (property.Place.OwnKind != 0 && GivesBeside(property, value) || !typeof(T).IsPrimitive && Media.MediaParts.Give(this, property, old, value)) return;
-            switch ((object?)value)
+            if (typeof(T) == typeof(double)) GivesBeside(property, 4, Unsafe.As<T, ulong>(ref value), null, null, null, null);
+            else if (typeof(T) == typeof(bool)) GivesBeside(property, 5, Unsafe.As<T, byte>(ref value), null, null, null, null);
+            else if (typeof(T) == typeof(int)) GivesBeside(property, 6, (ulong)Unsafe.As<T, int>(ref value), null, null, null, null);
+            else SyncObjectToFerro(property, typeof(T).IsValueType ? null : (object?)old, value);
+        }
+
+        private void SyncObjectToFerro(AvaloniaProperty property, object? old, object? value)
+        {
+            if (property.Place.OwnKind != 0 && GivesBeside(property, value) || Media.MediaParts.Give(this, property, old, value)) return;
+            switch (value)
             {
                 case Styling.ThemeVariant variant: FerroCalls.VariantRequest(There, variant.Number); break;
                 case NumberFormatInfo numbers: FerroChanges.TakeIfPending(); FerroCulture.Give(_ferroHandle, property.FerroPropertyId, numbers); break;
@@ -405,16 +414,22 @@ namespace Avalonia
 
         /// <summary>Gives the property of FerroUI beside one of .NET what a value is there, and <paramref name="kept"/> to the one of .NET, unless
         /// that has it: false for what FerroUI knows nothing of. <paramref name="told"/> has room for the change where somebody hears it.</summary>
-        private bool GivesBeside<T>(AvaloniaProperty property, T value, FerroObjectForm* kept = null, ulong* told = null)
+        private bool GivesBeside(AvaloniaProperty property, object? value, FerroObjectForm* kept = null, ulong* told = null)
         {
             var (kind, bits, text) = Beside(property, value);
             if (kind < 0) return false;
+            GivesBeside(property, kind, bits, text, value, kept, told);
+            return true;
+        }
+
+        private void GivesBeside(AvaloniaProperty property, int kind, ulong bits, string? text, object? value, FerroObjectForm* kept, ulong* told)
+        {
             // No template is not the template of a theme.
             if (kind == 0 && property.Place.OwnKind == 9 && (kept != null || IsSet(property))) kind = 9;
             FerroObjectForm form;
             // The default of its class is no value of the object.
             if (kind == 8 && kept == null && !IsSet(property)) { form = KeepValue(value); bits = (ulong)&form; }
-            var matrix = kind == 7 ? (Matrix)(object)value! : default;
+            var matrix = kind == 7 ? (Matrix)value! : default;
             fixed (char* chars = text)
             {
                 var own = new Counterpart { Property = property.Place.Own, Id = property.FerroPropertyId, Kind = kind, Value = text != null ? (ulong)chars : kind == 7 ? (ulong)&matrix : bits, Length = text?.Length ?? sizeof(Matrix) / sizeof(double) };
@@ -422,15 +437,11 @@ namespace Avalonia
             }
             GC.KeepAlive(value);
             FerroFreed.Take();
-            return true;
         }
 
         /// <summary>What a value of .NET is in FerroUI (<c>Counterpart</c> in <c>slots.rs</c>): the kind with its bits or its text, or -1.</summary>
-        private (int Kind, ulong Bits, string? Text) Beside<T>(AvaloniaProperty property, T value)
+        private (int Kind, ulong Bits, string? Text) Beside(AvaloniaProperty property, object? value)
         {
-            if (typeof(T) == typeof(double)) return (4, Unsafe.As<T, ulong>(ref value), null);
-            if (typeof(T) == typeof(bool)) return (5, Unsafe.As<T, byte>(ref value), null);
-            if (typeof(T) == typeof(int)) return (6, (ulong)Unsafe.As<T, int>(ref value), null);
             if (property.Place.OwnKind == 3 && value is string given) return (3, 0, given);
             // A command and its parameter are the objects themselves (KEPT in slots.rs).
             if (property.Place.OwnKind == 12)
@@ -438,11 +449,11 @@ namespace Avalonia
                 if (value is System.Windows.Input.ICommand) Input.NativeCommands.Start();
                 return (value is null or UnsetValueType ? 0 : 8, 0, null);
             }
-            if (property.Place.OwnKind is 8 or 9 or 10 && (object?)value is { } own and not UnsetValueType)
+            if (property.Place.OwnKind is 8 or 9 or 10 && value is { } own and not UnsetValueType)
                 return property.Place.OwnKind == 9 ? (9, (ulong)FerroElementBridge.TemplateId(own), null) : own is StyledElement { FerroHandle: not 0 and var element } ? (2, element, null)
                     : property.Place.OwnKind == 10 && OwnAssemblies.Contains(own.GetType()) ? (2, Media.NativeMedia.HandleOf(own), null) : (8, 0, null);
             bool isAny = property.PropertyType == typeof(object);
-            return (object?)value switch
+            return value switch
             {
                 // Null is a value where the default is another one, as of a check box with three states or the transition of a content.
                 null when property.Place.OwnKind == 1 || property.Place.OwnKind != 9 && property.GetDefaultValueUntyped(GetType()) is not null => (2, 0, null),
@@ -723,7 +734,7 @@ namespace Avalonia.PropertyStore
                     var value = NativeResources.Read(&form->Value);
                     if (form->What >= 0) frames.Add(new AppliedFrame(value, (IValueFrameDiagnostic.FrameType)form->What, form->IsActive, (BindingPriority)form->Priority, form->Number == 0 ? values = [] : Setters((StyleBase)value!)));
                     else if ((form->Number != 0 ? AvaloniaProperty.OfNumber(form->Number) : AvaloniaPropertyRegistry.Instance.FindRegistered(FerroClasses.ClassOf((nint)form->Class) ?? owner.GetType(), Encoding.UTF8.GetString(form->Name, form->Length))) is { } property)
-                        values.Add(new(property, TypeUtilities.TryConvert(property.PropertyType, value, CultureInfo.InvariantCulture, out var made) ? made : value));
+                        values.Add(new(property, NativeResources.TryTake(property.PropertyType, value, out var made) ? made : value));
                 }
             return new(frames);
 

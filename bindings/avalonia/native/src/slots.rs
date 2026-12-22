@@ -18,7 +18,7 @@ use ferroui_base::input::{ICommand, XYFocusNavigationModes};
 use ferroui_base::media::{Color, FontWeight, HslColor, HsvColor, IBrush};
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, ObservableExt};
-use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectExtensions, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Ref, RelativePoint, RelativeUnit, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector};
+use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectExtensions, FerroObjectImpl, FerroProperty, Point, Rect, Ref, RelativePoint, RelativeUnit, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector};
 use ferroui_capi::{ferro_property_id, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
@@ -452,7 +452,7 @@ fn registered(property: &'static FerroProperty, known: &OnceCell<&'static FerroP
         DATA_CONTEXT_OF_NET.with(|known| known.set(Some(property)));
     }
     if let Some(owner) = owner {
-        FerroPropertyRegistry::instance().register(owner, property);
+        ferroui_base::language_binding::register_property(owner, property);
     }
     // .NET is told before this matters (`store::changed_slot`).
     property.mark_foreign();

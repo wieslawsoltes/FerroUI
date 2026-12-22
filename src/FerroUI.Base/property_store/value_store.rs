@@ -8,7 +8,7 @@ use super::effective_value::cast_effective_value;
 use super::{
     entry_ptr_eq, frame_ptr_eq, BindingSource, BoxedBindingEntry, BoxedLocalValueBindingObserver, BoxedSource,
     DirectBindingObserver, DirectBoxedBindingObserver, EffectiveValue, EffectiveValueDyn, FramePriority, FrameType,
-    ImmediateValueFrame, IValueEntry, LocalValueBindingObserver, ValueFrame,
+    ImmediateValueFrame, IValueEntry, LocalValueBindingObserver, OwnPropertyBinding, ValueFrame,
 };
 use crate::data::core::SinkRef;
 use crate::data::{BindingExpressionBase, BindingPriority, BindingValueType};
@@ -104,17 +104,70 @@ crate::ferro_thread_local! {
         const { RefCell::new(Vec::new()) };
 }
 
-/// Local value bindings, allocated on first use.
+/// What gives a property its local values, with the number of the property.
+enum LocalBinding {
+    Source(u32, Rc<dyn IDisposable>),
+    Expression(u32, Rc<dyn BindingExpressionBase>),
+}
+
+impl LocalBinding {
+    fn id(&self) -> u32 {
+        let (Self::Source(id, _) | Self::Expression(id, _)) = self;
+        *id
+    }
+
+    fn expression(&self) -> Option<&Rc<dyn BindingExpressionBase>> {
+        match self {
+            Self::Expression(_, expression) => Some(expression),
+            Self::Source(..) => None,
+        }
+    }
+
+    /// The binding, held to be ended outside of the list.
+    fn source(&self) -> Rc<dyn IDisposable> {
+        match self {
+            Self::Source(_, source) => source.clone(),
+            Self::Expression(_, expression) => expression.clone(),
+        }
+    }
+}
+
+/// Local value bindings, allocated on first use: one for each property, in the order in which they came. Most objects that have one have only this.
 #[derive(Default)]
-struct LocalBindings {
-    bindings: RefCell<Vec<(u32, Rc<dyn IDisposable>)>>,
-    /// The local value bindings that are binding expressions.
-    expressions: RefCell<Vec<(u32, Rc<dyn BindingExpressionBase>)>>,
+struct LocalBindings(RefCell<SmallVec<[LocalBinding; 1]>>);
+
+impl LocalBindings {
+    /// What `read` makes of the binding of a property.
+    fn of<R>(&self, id: u32, read: impl FnOnce(&LocalBinding) -> R) -> Option<R> {
+        self.0.borrow().iter().find(|binding| binding.id() == id).map(read)
+    }
+
+    fn expression_of(&self, id: u32) -> Option<Rc<dyn BindingExpressionBase>> {
+        self.of(id, |binding| binding.expression().cloned()).flatten()
+    }
+
+    /// Takes the binding of a property out, where `is` it, to be dropped by the caller: that may ask for the list.
+    fn take(&self, id: u32, is: impl FnOnce(&LocalBinding) -> bool) -> Option<LocalBinding> {
+        let mut bindings = self.0.borrow_mut();
+        let at = bindings.iter().position(|binding| binding.id() == id)?;
+        is(&bindings[at]).then(|| bindings.remove(at))
+    }
+}
+
+/// So many holders of inherited values are asked before what one of them inherits is kept.
+const NEAR_HOLDERS: usize = 3;
+
+/// What a holder of inherited values inherits itself, found once for all that are below it.
+#[derive(Default)]
+struct InheritedLookups {
+    /// The generation of the inherited values (`inheritance_generation`) they were found at.
+    generation: Cell<u64>,
+    found: RefCell<Vec<(u32, Option<EffectiveValueRef>)>>,
 }
 
 /// Rare overflow storage for [`ValueStore`] (`CompactValueStore`), allocated strictly on demand
-/// when an object has > 8 properties, style/animation frames, coercion/bindings, instance data,
-/// or multi-hop inherited lookup caches.
+/// when an object has > 8 properties, style/animation frames, coercion/bindings, or instance data. What only some of those
+/// objects have is in a block of its own.
 #[derive(Default)]
 struct ValueStoreRareExt {
     /// Value frames ordered from lowest to highest precedence.
@@ -126,9 +179,8 @@ struct ValueStoreRareExt {
     /// Object-owned data slots (`FerroObject::instance_data` / C ABI wrappers), kept directly on
     /// `ValueStoreRareExt` so wrapper lookups (`ferro_wrapper_get`) take a single indirection.
     instance_data: OptionCell<Box<crate::ferro_object::InstanceDataMap>>,
-    /// Cached inherited property lookups keyed by process-wide inheritance generation.
-    inherited_lookups: RefCell<Vec<(u32, Option<EffectiveValueRef>)>>,
-    inherited_lookups_generation: Cell<u64>,
+    /// For a holder of inherited values, what it inherits itself.
+    inherited_lookups: OnceCell<Box<InheritedLookups>>,
     /// What the objects below inherit, for a holder of inherited values that some came below or left.
     #[cfg(feature = "language-binding")]
     below: OptionCell<Rc<inherited_record::InheritedRecord>>,
@@ -139,7 +191,7 @@ struct ValueStoreRareExt {
     /// The state of an element that has this part; without it the store has the state itself.
     style: OptionCell<crate::styling::engine::StateRef>,
     /// What a template gives an element that has this part; without it the store has that itself.
-    template: OptionCell<Box<template_part::TemplatePart>>,
+    template: OptionCell<template_part::PartBox>,
 }
 
 // Bit layout of `ValueStore::packed`:
@@ -169,6 +221,10 @@ const FLAG_HAS_RARE_VALUES: u64 = 1 << 26;
 const FLAG_HAS_FRAMES: u64 = 1 << 27;
 const FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES: u64 = 1 << 28;
 const FRAME_GEN_SHIFT: u32 = 32;
+
+// One element in two has this part (docs/porting/desktop-performance.md, section 9.119).
+#[cfg(target_pointer_width = "64")]
+const _: () = assert!(std::mem::size_of::<ValueStoreRareExt>() <= 176);
 
 /// Stores the styled property values of a [`FerroObject`] and resolves the
 /// effective value of each property from the values supplied at different
@@ -680,11 +736,16 @@ impl ValueStore {
 
     #[cfg(all(debug_assertions, feature = "hot-reload"))]
     fn record_local_write(&self, property: &FerroProperty) {
+        self.record_local_write_of(property.id());
+    }
+
+    #[cfg(all(debug_assertions, feature = "hot-reload"))]
+    fn record_local_write_of(&self, property: u32) {
         if let Some((_, version, assignment)) = self
             .local_write_versions
             .borrow_mut()
             .iter_mut()
-            .find(|(id, _, _)| *id == property.id())
+            .find(|(id, _, _)| *id == property)
         {
             *version = version.checked_add(1).expect("local write version overflow");
             *assignment = assignment.checked_add(1).expect("local assignment version overflow");
@@ -788,7 +849,7 @@ impl ValueStore {
         if priority == BindingPriority::LocalValue {
             let observer = LocalValueBindingObserver::new(owner, property);
             self.dispose_existing_local_value_binding(property);
-            self.set_local_value_binding(property, observer.clone());
+            self.set_local_value_binding(LocalBinding::Source(property.id(), observer.clone()));
             start_local(&observer, source);
             observer
         } else {
@@ -815,7 +876,7 @@ impl ValueStore {
         if priority == BindingPriority::LocalValue {
             let observer = BoxedLocalValueBindingObserver::new(owner, property);
             self.dispose_existing_local_value_binding(property);
-            self.set_local_value_binding(property, observer.clone());
+            self.set_local_value_binding(LocalBinding::Source(property.id(), observer.clone()));
             observer.start(source);
             observer
         } else {
@@ -842,6 +903,20 @@ impl ValueStore {
         result
     }
 
+    /// Has the local value of a property follow another property of the object ([`OwnPropertyBinding`]).
+    pub(crate) fn bind_to_own<T: StyledValue>(
+        &self,
+        owner: &FerroObject,
+        property: &'static StyledProperty<T>,
+        source: &'static FerroProperty,
+        read: fn(&FerroObject) -> T,
+    ) {
+        let binding = OwnPropertyBinding::new(owner, property, source, read);
+        self.dispose_existing_local_value_binding(property);
+        self.set_local_value_binding(LocalBinding::Source(property.id(), binding.clone()));
+        binding.start(owner);
+    }
+
     /// Adds a binding to a direct property.
     pub fn add_direct_binding<T: PropertyValue, U: 'static>(
         &self,
@@ -852,7 +927,7 @@ impl ValueStore {
     ) -> Rc<dyn IDisposable> {
         let observer = DirectBindingObserver::new(owner, property);
         self.dispose_existing_local_value_binding(property);
-        self.set_local_value_binding(property, observer.clone());
+        self.set_local_value_binding(LocalBinding::Source(property.id(), observer.clone()));
         start(&observer, source);
         observer
     }
@@ -867,7 +942,7 @@ impl ValueStore {
     ) -> Rc<dyn IDisposable> {
         let observer = DirectBoxedBindingObserver::new(owner, property);
         self.dispose_existing_local_value_binding(property);
-        self.set_local_value_binding(property, observer.clone());
+        self.set_local_value_binding(LocalBinding::Source(property.id(), observer.clone()));
         observer.start(source);
         observer
     }
@@ -897,10 +972,7 @@ impl ValueStore {
     ) -> Rc<dyn BindingExpressionBase> {
         if priority == BindingPriority::LocalValue || property.is_direct() {
             self.dispose_existing_local_value_binding(property);
-            let disposable: Rc<dyn IDisposable> = source.clone();
-            self.set_local_value_binding(property, disposable);
-            let local = self.local_bindings();
-            local.expressions.borrow_mut().push((property.id(), source.clone()));
+            self.set_local_value_binding(LocalBinding::Expression(property.id(), source.clone()));
             INITIALIZING_LOCAL_EXPRESSIONS.with(|stack| stack.borrow_mut().push(Rc::downgrade(&source)));
             let _initializing = LocalBindingInitializationGuard;
             source.attach(SinkRef::Store(owner.to_weak()), None, owner, property, BindingPriority::LocalValue);
@@ -933,7 +1005,7 @@ impl ValueStore {
         loop {
             let expression = self
                 .local_bindings_opt()
-                .and_then(|local| local.expressions.borrow().get(index).map(|(_, e)| e.clone()));
+                .and_then(|local| local.0.borrow().iter().filter_map(LocalBinding::expression).nth(index).cloned());
             let Some(expression) = expression else { break };
             if let Some(untyped) = expression.as_untyped() {
                 untyped.templated_parent_changed();
@@ -972,11 +1044,7 @@ impl ValueStore {
     /// any.
     pub fn get_expression(&self, owner: &FerroObject, property: &'static FerroProperty) -> Option<Rc<dyn BindingExpressionBase>> {
         self.write_out_template_of(owner, property);
-        let local = || {
-            self.local_bindings_opt().and_then(|local| {
-                local.expressions.borrow().iter().find(|(id, _)| *id == property.id()).map(|(_, e)| e.clone())
-            })
-        };
+        let local = || self.get_local_expression(property);
         let has_local = self.has_local_value_binding(property);
         if self.has_style() {
             return self.style_expression(owner, property, has_local).unwrap_or_else(local);
@@ -994,22 +1062,12 @@ impl ValueStore {
     }
 
     pub fn get_local_expression(&self, property: &'static FerroProperty) -> Option<Rc<dyn BindingExpressionBase>> {
-        self.local_bindings_opt()?
-            .expressions
-            .borrow()
-            .iter()
-            .find(|(id, _)| *id == property.id())
-            .map(|(_, expression)| expression.clone())
+        self.local_bindings_opt()?.expression_of(property.id())
     }
 
     pub fn is_local_binding_expression_initializing(&self, property: &FerroProperty) -> bool {
         let Some(local) = self.local_bindings_opt() else { return false };
-        let current = local
-            .expressions
-            .borrow()
-            .iter()
-            .find(|(id, _)| *id == property.id())
-            .map(|(_, expression)| Rc::downgrade(expression));
+        let current = local.expression_of(property.id()).map(|expression| Rc::downgrade(&expression));
         current.is_some_and(|current| {
             INITIALIZING_LOCAL_EXPRESSIONS
                 .with(|stack| stack.borrow().iter().any(|expression| Weak::ptr_eq(expression, &current)))
@@ -1023,15 +1081,10 @@ impl ValueStore {
         expression: &Rc<dyn BindingExpressionBase>,
     ) -> bool {
         let Some(local) = self.local_bindings_opt() else { return false };
-        let mut expressions = local.expressions.borrow_mut();
-        let Some(index) = expressions
-            .iter()
-            .position(|(id, value)| *id == property.id() && Rc::ptr_eq(value, expression))
-        else {
+        let is_it = |binding: &LocalBinding| binding.expression().is_some_and(|value| Rc::ptr_eq(value, expression));
+        if local.take(property.id(), is_it).is_none() {
             return false;
-        };
-        expressions.remove(index);
-        local.bindings.borrow_mut().retain(|(id, _)| *id != property.id());
+        }
         self.record_local_write(property);
         true
     }
@@ -1043,8 +1096,7 @@ impl ValueStore {
         expression: Rc<dyn BindingExpressionBase>,
     ) {
         assert!(!self.has_local_value_binding(property));
-        self.set_local_value_binding(property, expression.clone());
-        self.local_bindings().expressions.borrow_mut().push((property.id(), expression));
+        self.set_local_value_binding(LocalBinding::Expression(property.id(), expression));
     }
 
     fn is_current_local_expression(
@@ -1052,13 +1104,8 @@ impl ValueStore {
         property: &'static FerroProperty,
         expression: &Rc<dyn BindingExpressionBase>,
     ) -> bool {
-        self.local_bindings_opt().is_some_and(|local| {
-            local
-                .expressions
-                .borrow()
-                .iter()
-                .any(|(id, value)| *id == property.id() && Rc::ptr_eq(value, expression))
-        })
+        let is_it = |binding: &LocalBinding| binding.expression().is_some_and(|value| Rc::ptr_eq(value, expression));
+        self.local_bindings_opt().and_then(|local| local.of(property.id(), is_it)).unwrap_or(false)
     }
 
     /// Called by a binding expression attached to this store when its value
@@ -1257,25 +1304,11 @@ impl ValueStore {
 
     pub fn clear_local_value_and_binding(&self, owner: &FerroObject, property: &'static FerroProperty) {
         if let Some(local) = self.local_bindings_opt() {
-            let binding = {
-                let mut bindings = local.bindings.borrow_mut();
-                bindings
-                    .iter()
-                    .position(|(id, _)| *id == property.id())
-                    .map(|index| bindings.remove(index).1)
-            };
-            let expression = {
-                let mut expressions = local.expressions.borrow_mut();
-                expressions
-                    .iter()
-                    .position(|(id, _)| *id == property.id())
-                    .map(|index| expressions.remove(index).1)
-            };
-            let had_validation = expression.as_ref().is_some_and(|e| e.is_data_validation_enabled());
+            let binding = local.take(property.id(), |_| true);
+            let had_validation = binding.as_ref().and_then(LocalBinding::expression).is_some_and(|e| e.is_data_validation_enabled());
             if let Some(binding) = binding {
-                binding.dispose();
+                binding.source().dispose();
             }
-            drop(expression);
             self.clear_local_value(owner, property);
             if had_validation {
                 owner.on_update_data_validation(property, BindingValueType::UNSET_VALUE, None);
@@ -1410,9 +1443,9 @@ impl ValueStore {
 
         // 2. Brand-new property: store inline if eligible (zero EffectiveValue allocation). Nearly every one: the
         // store has nothing for the property, which its Bloom bit says, and a slot is free.
-        let in_slot = can_store_in_compact_slot::<S>() && !property.has_any_coercion();
-        let at_once = in_slot && self.is_slot_free_at_once(id);
-        let effective = if at_once { None } else { self.effective_for_local(owner, prop, in_slot) };
+        let fits = can_store_in_compact_slot::<S>();
+        let at_once = fits && self.is_slot_free_at_once(id) && !prop.coerces(|| owner.get_type());
+        let effective = if at_once { None } else { self.effective_for_local(owner, prop, fits) };
         let effective = match effective {
             Some(effective) => effective,
             None => {
@@ -1455,23 +1488,24 @@ impl ValueStore {
     }
 
     /// The effective value a local value of a property without a slot goes to, for every type of value; `None` where the property gets a slot of
-    /// its own. `in_slot` says whether a slot is for the property: not where its values are too large or coerced.
+    /// its own. `fits` says whether a value of the property fits in one.
     #[inline(never)]
     fn effective_for_local(
         &self,
         owner: &FerroObject,
         property: &'static FerroProperty,
-        in_slot: bool,
+        fits: bool,
     ) -> Option<EffectiveValueRef> {
         if (self.bloom_mask.get() & bloom_bit(property.id())) != 0 {
             if let Some(effective) = self.get_rare_effective_value(property) {
                 return Some(effective);
             }
         }
-        let has_slot = in_slot
+        let has_slot = fits
             && self.inline_len() < INLINE_SLOTS
             && property.id() < u16::MAX as u32
-            && !self.has_higher_than_local_frames();
+            && !self.has_higher_than_local_frames()
+            && !property.coerces(|| owner.get_type());
         if has_slot { None } else { Some(self.get_or_add_effective_value(owner, property)) }
     }
 
@@ -1701,21 +1735,33 @@ impl ValueStore {
         self.try_get_inherited_stored_slow::<S>(prop)
     }
 
+    /// The inherited value, read where it is: a slot of a holder stays a slot.
     #[inline(never)]
     fn try_get_inherited_stored_slow<S: StyledValue>(&self, prop: &'static FerroProperty) -> Option<S> {
-        if self.rare.get().is_none() {
-            if let Some(ancestor) = self.inheritance_ancestor() {
-                let store = ancestor.values();
-                if (store.bloom_mask.get() & bloom_bit(prop.id())) != 0 {
-                    if let Some(idx) = store.find_inline_index(prop.id()) {
-                        // SAFETY: short read-only copy of payload word before cloning stored value.
-                        let payload = unsafe { *(&*store.inline_payloads.get()).get_unchecked(idx) };
-                        return Some(unsafe { clone_soa_value::<S>(payload) });
-                    }
-                }
+        let mut holder = self.inheritance_ancestor()?;
+        for _ in 0..NEAR_HOLDERS {
+            if let Some(value) = holder.values().held_stored::<S>(&holder, prop) {
+                return Some(value);
             }
+            let above = holder.values().holder_above(&holder)?;
+            holder = above;
         }
-        self.try_get_inherited_value(prop).map(|value| cast_effective_value::<S>(&*value).value())
+        let store = holder.values();
+        store.held_stored::<S>(&holder, prop).or_else(|| store.inherited_by_holder(&holder, prop).map(|value| cast_effective_value::<S>(&*value).value()))
+    }
+
+    /// The value of an inherited property that a holder has itself.
+    #[inline]
+    fn held_stored<S: StyledValue>(&self, owner: &Ref<FerroObject>, prop: &'static FerroProperty) -> Option<S> {
+        let id = prop.id();
+        if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
+            return None;
+        }
+        if let Some(value) = self.try_read_inline_stored::<S>(id) {
+            return Some(value);
+        }
+        let value = if self.has_rare_values() { self.try_read_rare_stored::<S>(id) } else { None };
+        value.or_else(|| self.get_or_promote_effective_value(owner, prop).map(|value| cast_effective_value::<S>(&*value).value()))
     }
 
     pub fn is_animating(&self, property: &FerroProperty) -> bool {
@@ -1739,8 +1785,7 @@ impl ValueStore {
     }
 
     pub fn has_local_value_binding(&self, property: &FerroProperty) -> bool {
-        self.local_bindings_opt()
-            .is_some_and(|local| local.bindings.borrow().iter().any(|(id, _)| *id == property.id()))
+        self.local_bindings_opt().is_some_and(|local| local.of(property.id(), |_| ()).is_some())
     }
 
     pub fn coerce_value(&self, owner: &FerroObject, property: &'static FerroProperty) {
@@ -1769,7 +1814,7 @@ impl ValueStore {
     /// Coerces the default value of a property.
     #[inline]
     pub(crate) fn coerce_stored_default<S: StyledValue>(&self, owner: &FerroObject, property: &'static StoredProperty<S>) {
-        if !property.has_any_coercion() {
+        if !property.as_property().has_coercion() {
             return;
         }
         let metadata = property.get_metadata_for(owner);
@@ -1849,53 +1894,57 @@ impl ValueStore {
 
     /// Finds the effective value of an inherited property on the nearest
     /// ancestor that has one.
+    ///
+    /// Only holders of inherited values are asked. The nearest ones ([`NEAR_HOLDERS`]) are asked each time: that costs as much as to look into a list.
+    /// What is further up is kept by the next one, for everybody below it, and not by each object that asks: who has the same holders inherits the same.
     pub fn try_get_inherited_value(&self, property: &'static FerroProperty) -> Option<EffectiveValueRef> {
         debug_assert!(property.inherits());
         if property.holders() == 0 {
             return None;
         }
-        let generation = inheritance_generation::current();
-        if let Some(rare) = self.rare.get() {
-            if rare.inherited_lookups_generation.get() == generation {
-                if let Some((_, found)) = rare.inherited_lookups.borrow().iter().find(|(id, _)| *id == property.id()) {
-                    return found.clone();
-                }
-            } else {
-                rare.inherited_lookups.borrow_mut().clear();
-                rare.inherited_lookups_generation.set(generation);
+        let mut holder = self.inheritance_ancestor()?;
+        for _ in 0..NEAR_HOLDERS {
+            if let Some(value) = holder.values().get_or_promote_effective_value(&holder, property) {
+                return Some(value);
             }
-            let (found, _) = self.find_inherited_value(property);
-            rare.inherited_lookups.borrow_mut().push((property.id(), found.clone()));
-            return found;
+            let above = holder.values().holder_above(&holder)?;
+            holder = above;
         }
-        // Avoid allocating `ValueStoreRareExt` on leaf controls for a single-hop lookup
-        // (e.g. 58,696 `TextBlock` tiles reading `FontFamily`/`FontSize` straight from `Window`).
-        let (found, hops) = self.find_inherited_value(property);
-        if hops >= 2 {
-            let rare = self.rare();
-            rare.inherited_lookups_generation.set(generation);
-            rare.inherited_lookups.borrow_mut().push((property.id(), found.clone()));
-        }
-        found
+        let store = holder.values();
+        store.get_or_promote_effective_value(&holder, property).or_else(|| store.inherited_by_holder(&holder, property))
     }
 
-    /// Walks the inheritance ancestors for the nearest effective value of `property`.
-    fn find_inherited_value(&self, property: &'static FerroProperty) -> (Option<EffectiveValueRef>, u32) {
-        let mut current = self.inheritance_ancestor();
-        let mut hops = 0u32;
-        while let Some(ancestor) = current {
-            hops += 1;
-            let store = ancestor.values();
-            if let Some(v) = store.get_or_promote_effective_value(&ancestor, property) {
-                return (Some(v), hops);
+    /// The holder that a holder inherits from.
+    #[inline]
+    fn holder_above(&self, owner: &Ref<FerroObject>) -> Option<Ref<FerroObject>> {
+        self.inheritance_ancestor().filter(|above| !above.ptr_eq(owner))
+    }
+
+    /// What a holder of inherited values that has none for the property inherits itself: found at the generation of the inherited values and kept
+    /// until it moves. A holder that comes elsewhere lets go of it (`on_inheritance_ancestor_changed`).
+    #[inline(never)]
+    fn inherited_by_holder(&self, owner: &Ref<FerroObject>, property: &'static FerroProperty) -> Option<EffectiveValueRef> {
+        let mut holder = self.holder_above(owner);
+        let known = holder.as_ref().map(|_| self.rare().inherited_lookups.get_or_init(Box::default))?;
+        let generation = inheritance_generation::current();
+        if known.generation.get() == generation {
+            if let Some((_, found)) = known.found.borrow().iter().find(|(id, _)| *id == property.id()) {
+                return found.clone();
             }
-            let next = store.inheritance_ancestor();
-            current = match next {
-                Some(n) if n.ptr_eq(&ancestor) => None,
-                other => other,
-            };
         }
-        (None, hops)
+        let mut found = None;
+        while let Some(above) = holder {
+            found = above.values().get_or_promote_effective_value(&above, property);
+            if found.is_some() {
+                break;
+            }
+            holder = above.values().holder_above(&above);
+        }
+        let before = if known.generation.replace(generation) == generation { Vec::new() } else { known.found.take() };
+        known.found.borrow_mut().push((property.id(), found.clone()));
+        // A value that goes may ask for others.
+        drop(before);
+        found
     }
 
     /// [`create_stored_effective_value`](Self::create_stored_effective_value) of the typed view
@@ -2112,12 +2161,12 @@ impl ValueStore {
         });
         if !is_self {
             self.inheritance_ancestor.set(ancestor.map(Ref::downgrade));
-            if let Some(rare) = self.rare.get() {
-                rare.inherited_lookups.borrow_mut().clear();
+            if let Some(known) = self.rare.get().and_then(|rare| rare.inherited_lookups.get()) {
+                drop(known.found.take());
             }
             if self.inherited_value_count() > 0 {
-                // What is below this holder has the same nearest one, which inherits from another one itself. For all others below the one that
-                // moved, the lookups they keep are dropped here, one by one: those of everybody else are as good as before.
+                // What is below this holder has the same nearest one, which inherits from another one itself: what the holders below it keep is
+                // looked up again.
                 if owner.has_inheritance_children() {
                     inheritance_generation::advance();
                 }
@@ -2150,18 +2199,12 @@ impl ValueStore {
         property: &'static FerroProperty,
         observer: &dyn IDisposable,
     ) {
-        let removed = self.local_bindings_opt().is_some_and(|local| {
-            let mut bindings = local.bindings.borrow_mut();
-            match bindings.iter().position(|(id, _)| *id == property.id()) {
-                Some(index) if std::ptr::addr_eq(Rc::as_ptr(&bindings[index].1), std::ptr::from_ref(observer)) => {
-                    bindings.remove(index);
-                    local.expressions.borrow_mut().retain(|(id, _)| *id != property.id());
-                    true
-                }
-                _ => false,
-            }
-        });
-        if removed {
+        let is_it = |binding: &LocalBinding| match binding {
+            LocalBinding::Source(_, source) => std::ptr::addr_eq(Rc::as_ptr(source), std::ptr::from_ref(observer)),
+            LocalBinding::Expression(_, expression) => std::ptr::addr_eq(Rc::as_ptr(expression), std::ptr::from_ref(observer)),
+        };
+        let ended = self.local_bindings_opt().and_then(|local| local.take(property.id(), is_it));
+        if ended.is_some() {
             self.clear_value(owner, property);
         }
     }
@@ -2465,7 +2508,8 @@ impl ValueStore {
         {
             let mut values = rare.effective_values.borrow_mut();
             if values.capacity() == 0 {
-                values.reserve_exact(8);
+                // Most have one or two; for more of them from a style there is room already (`reserve_effective_values`).
+                values.reserve_exact(2);
             }
             let index = values.partition_point(|(id, _)| *id < property.id());
             debug_assert!(values.get(index).is_none_or(|(id, _)| *id != property.id()));
@@ -2475,6 +2519,20 @@ impl ValueStore {
         self.bloom_mask.set(self.bloom_mask.get() | bloom_bit(property.id()));
         if count_inherited && property.inherits() {
             self.on_inherited_value_added(owner, property);
+        }
+    }
+
+    /// Makes room for the effective values that come now, where there are none yet.
+    fn reserve_effective_values(&self, count: impl FnOnce() -> usize) {
+        if self.has_rare_values() {
+            return;
+        }
+        let count = count();
+        if count > 0 {
+            let mut values = self.rare().effective_values.borrow_mut();
+            if values.capacity() == 0 {
+                values.reserve_exact(count);
+            }
         }
     }
 
@@ -3031,27 +3089,19 @@ impl ValueStore {
         ValueStoreDiagnostic::new(frames)
     }
 
-    fn set_local_value_binding(&self, property: &FerroProperty, binding: Rc<dyn IDisposable>) {
+    /// Notes what gives a property its local values, in the place of what did before.
+    fn set_local_value_binding(&self, binding: LocalBinding) {
+        let id = binding.id();
         #[cfg(all(debug_assertions, feature = "hot-reload"))]
-        self.record_local_write(property);
+        self.record_local_write_of(id);
         let local = self.local_bindings();
-        local.expressions.borrow_mut().retain(|(id, _)| *id != property.id());
-        let mut bindings = local.bindings.borrow_mut();
-        match bindings.iter_mut().find(|(id, _)| *id == property.id()) {
-            Some(slot) => slot.1 = binding,
-            None => bindings.push((property.id(), binding)),
-        }
+        let before = local.take(id, |_| true);
+        local.0.borrow_mut().push(binding);
+        drop(before);
     }
 
     fn dispose_existing_local_value_binding(&self, property: &FerroProperty) {
-        let existing = self.local_bindings_opt().and_then(|local| {
-            local
-                .bindings
-                .borrow()
-                .iter()
-                .find(|(id, _)| *id == property.id())
-                .map(|(_, b)| b.clone())
-        });
+        let existing = self.local_bindings_opt().and_then(|local| local.of(property.id(), LocalBinding::source));
         if let Some(existing) = existing {
             existing.dispose();
         }

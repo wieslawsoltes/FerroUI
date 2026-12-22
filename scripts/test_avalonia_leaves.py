@@ -1,5 +1,5 @@
 """What `avalonia_leaves.py` takes for a leaf, and what it does not."""
-import collections, unittest, unittest.mock
+import collections, json, re, unittest, unittest.mock
 
 import avalonia_leaves
 
@@ -56,7 +56,7 @@ class Leaves(unittest.TestCase):
 
     def test_what_is_more_than_reckoning(self):
         for body in ("COUNT.with(|count| count.get())", "TABLE.lock().len()", "NEXT.fetch_add(1)", "Dispatcher::current().run_jobs()", "(self.function)(self.x)", "other(self.x)", "far(self.x)",
-                     "format!(\"{}\", self.x).len()", "static NEXT: Cell<i32> = Cell::new(1); NEXT.get()"):
+                     "format!(\"{}\", self.x).len()", "static NEXT: Cell<i32> = Cell::new(1); NEXT.get()", "if self.x < 0.0 { refuse!(Range, 0.0, \"negative\") } else { self.x }"):
             self.assertNotEqual(reckons("impl Sample { fn asked(&self) -> f64 { %s } } fn far(x: f64) -> f64 { HANDLERS.with(|all| all.len()) }" % body), "", body)
 
     def test_a_function_without_an_answer_is_none(self):
@@ -73,6 +73,7 @@ class Leaves(unittest.TestCase):
                          {"callbacks": "asked > other > third"})
         self.assertEqual(reached("asked", first=leaf % "for_call(CALLS.get()).map_or(0, |calls| (calls.count)(1))"), {"for_call": "asked", "a function it was given": "asked"})
         self.assertEqual(reached("asked", first=leaf % "object.items().count()"), {".items": "asked"})
+        self.assertEqual(reached("asked", first=leaf % "(0..Row::rows(object)).len() as i32"), {"Row::rows": "asked"})
         self.assertEqual(reached("asked", first=leaf % "object.items()", second="impl Item { fn items(&self) -> i32 { changes::take() } }"), {"changes::take": "asked > items"})
 
     def test_a_table_is_asked_for_a_call_only(self):
@@ -85,6 +86,14 @@ class Leaves(unittest.TestCase):
 
     def test_the_leaves_of_the_binding_call_nobody(self):
         self.assertEqual(avalonia_leaves.wrong(), [])
+
+    def test_what_is_marked_is_a_leaf(self):
+        # The generated files .NET calls through have the mark where the source has it, and nowhere else.
+        known = set(json.loads(avalonia_leaves.FILE.read_text())["leaves"]) | {f"ferro_{name}" for name in json.loads(avalonia_leaves.BRIDGE.read_text())["leaves"]}
+        marked = re.compile(r"SuppressGCTransition\]\s+internal static extern \S+ (\w+)\(|EntryPoint = \"(\w+)\"\)\]\s+\[SuppressGCTransition\]")
+        for path in sorted((avalonia_leaves.ROOT / "bindings/avalonia/src").glob("*/Generated/Ferro*.g.cs")):
+            with self.subTest(path.parent.parent.name + "/" + path.name):
+                self.assertEqual(sorted({one[1] or one[2] for one in marked.finditer(path.read_text())} - known), [])
 
     def test_the_list_has_readers_only(self):
         known = avalonia_leaves.leaves()

@@ -205,7 +205,7 @@ offers! {
     #[cfg(all(target_arch = "wasm32", feature = "browser"))]
     ferro_avalonia_offer_windowing_browser: system = Windowing {
         number: FERRO_WINDOWING_BROWSER,
-        used_by: |builder, _| Ok(ferroui_browser::BrowserAppBuilder::use_browser(&builder)),
+        used_by: |builder, _| Ok(ferroui_browser::pre_setup_browser(&builder, None)),
     };
     /// The frame buffer of Linux.
     #[cfg(all(target_os = "linux", feature = "linuxfb"))]

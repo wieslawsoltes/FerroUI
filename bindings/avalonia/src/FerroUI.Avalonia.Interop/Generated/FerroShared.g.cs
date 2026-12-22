@@ -358,7 +358,7 @@ public enum FerroAsk
     /// the others wait until who runs the jobs is back: the job failed, or was the last one it runs. A tick
     /// has the same answers.</summary>
     Turn = 0,
-    /// <summary>The timer at the address <c>value</c> is due. It is gone.</summary>
+    /// <summary>The timer with the number <c>value</c> ticks.</summary>
     Tick = 1,
     /// <summary>The platform is to call for the jobs. Any thread.</summary>
     Signal = 2,
@@ -402,6 +402,11 @@ public enum FerroPlatform
     DoubleTapTime = 3,
     /// <summary>How long a pointer is held for a press that is long (kind 32).</summary>
     HoldTime = 4,
+    /// <summary>The language of the user, which is a text
+    /// (<c>ferro_avalonia_platform_language</c>).</summary>
+    Language = 5,
+    /// <summary>The key gestures (<c>ferro_avalonia_hotkeys</c>).</summary>
+    Hotkeys = 6,
 }
 
 /// <summary>What a call of the C ABI answers: 0, or why it failed.</summary>
@@ -811,23 +816,23 @@ unsafe partial class FerroNative
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnTurn(long token, long ticks)
     {
-        try { Turn(token, ticks); }
+        try { var held = GCHandle.FromIntPtr((nint)token); var target = (Action<TimeSpan>)held.Target!; held.Free(); FerroChanges.TakeIfPending(); target.Invoke(TimeSpan.FromTicks(ticks)); }
         catch (Exception e) { Report(e); }
     }
 }
 
-unsafe partial class FerroDispatcher
+unsafe partial class FerroEvent
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static long OnNativeEvent(long token, ulong sender, long arg)
+    private static long OnHeard(void* userData, ulong sender, long arg)
     {
-        try { Raise(token, sender, arg); }
+        try { (GCHandle.FromIntPtr((nint)userData).Target as Action<ulong, long>)?.Invoke(sender, arg); }
         catch (Exception e) { FerroElementBridge.Failed(e); }
         return 0;
     }
 
-    /// <summary>Gives FerroUI the address of <see cref="OnNativeEvent"/>.</summary>
-    internal static void Install() => FerroNative.Check(FerroNative.Api->FrameDispatcher((void*)(delegate* unmanaged[Cdecl]<long, ulong, long, long>)&OnNativeEvent));
+    /// <summary>The address of <see cref="OnHeard"/>.</summary>
+    public static void* Heard => (delegate* unmanaged[Cdecl]<void*, ulong, long, long>)&OnHeard;
 }
 
 unsafe partial class FerroEvent

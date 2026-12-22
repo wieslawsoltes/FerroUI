@@ -162,4 +162,28 @@ theorem who_is_asked_is_enough (may own hears : Nat → Bool) (law : ∀ p, hear
       · simp [a, h, ih]
       · simp [a, h, ih]
 
+/-- What an object finds that has no value itself (`ValueStore::try_get_inherited_value`): the nearest holders are asked one after the other, and the one
+behind them has what it inherits itself, which `kept` says. -/
+def asked (has : Nat → Nat → Option Nat) (kept : Nat → List Nat → Option Nat) (property : Nat) : Nat → List Nat → Option Nat
+  | _, [] => none
+  | 0, holder :: above => (has holder property).or (kept property above)
+  | near + 1, holder :: above => (has holder property).or (asked has kept property near above)
+
+/-- If what a holder keeps is what it inherits, everybody below it finds what a walk finds, whatever number of holders is asked before. -/
+theorem asked_is_a_walk (has : Nat → Nat → Option Nat) (kept : Nat → List Nat → Option Nat) (property : Nat)
+    (keeps : ∀ above, kept property above = walk has property above) :
+    ∀ (near : Nat) (chain : List Nat), asked has kept property near chain = walk has property chain := by
+  intro near
+  induction near with
+  | zero =>
+    intro chain
+    cases chain with
+    | nil => rfl
+    | cons holder above => simp only [asked, walk, keeps]
+  | succ near ih =>
+    intro chain
+    cases chain with
+    | nil => rfl
+    | cons holder above => simp only [asked, walk, ih]
+
 end FerroLean.Src.FerroUIBase.InheritedRecord

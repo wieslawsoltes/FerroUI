@@ -210,7 +210,7 @@ namespace Avalonia
 
     public abstract partial class AvaloniaProperty<TValue>
     {
-        internal override bool HasChangedObservers => _changed.HasObservers;
+        internal override bool HasChangedObservers => (_source ?? this)._changed is { HasObservers: true };
     }
 
     public unsafe partial class StyledProperty<TValue>

@@ -66,6 +66,91 @@ pub extern "C" fn ferro_avalonia_skia_options(max_gpu_resource_size_bytes: i64, 
     }
 }
 
+/// Gives FerroUI the `AvaloniaNativePlatformOptions` of an application, which are read when the part they are for starts; a library without it has no use for them. A
+/// negative number is a truth value that is null, the smallest number and no number are null, too. UI thread only.
+///
+/// # Safety
+/// An address is null, or has as many items as the number after it says.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_native_platform_options(rendering_mode: *const i32, rendering_mode_count: i32, overlay_popups: bool, app_sandbox_enabled: bool) -> FerroStatus {
+    #[cfg(all(target_os = "macos", feature = "macos-native"))]
+    {
+        // SAFETY: the caller's.
+        options::give(|own: &mut ferroui_native::FerroNativePlatformOptions| {
+            if let Some(all) = unsafe { options::all(rendering_mode, rendering_mode_count) } { own.rendering_mode = all.iter().copied().filter_map(|number| [ferroui_native::FerroNativeRenderingMode::OpenGl, ferroui_native::FerroNativeRenderingMode::Software, ferroui_native::FerroNativeRenderingMode::Metal].into_iter().find(|one| *one as i32 == number)).collect(); }
+            own.overlay_popups = overlay_popups;
+            own.app_sandbox_enabled = app_sandbox_enabled;
+            Ok(())
+        })
+    }
+    #[cfg(not(all(target_os = "macos", feature = "macos-native")))]
+    {
+        let _ = (rendering_mode, rendering_mode_count, overlay_popups, app_sandbox_enabled);
+        ferroui_capi::FERRO_OK
+    }
+}
+
+/// Gives FerroUI the `MacOSPlatformOptions` of an application, which are read when the part they are for starts; a library without it has no use for them. A
+/// negative number is a truth value that is null, the smallest number and no number are null, too. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_macos_platform_options(show_in_dock: bool, disable_default_application_menu_items: bool, disable_native_menus: bool, disable_set_process_name: bool, disable_ferro_app_delegate: bool) -> FerroStatus {
+    #[cfg(all(target_os = "macos", feature = "macos-native"))]
+    {
+        options::give(|own: &mut ferroui_native::MacOSPlatformOptions| {
+            own.show_in_dock = show_in_dock;
+            own.disable_default_application_menu_items = disable_default_application_menu_items;
+            own.disable_native_menus = disable_native_menus;
+            own.disable_set_process_name = disable_set_process_name;
+            own.disable_ferro_app_delegate = disable_ferro_app_delegate;
+            Ok(())
+        })
+    }
+    #[cfg(not(all(target_os = "macos", feature = "macos-native")))]
+    {
+        let _ = (show_in_dock, disable_default_application_menu_items, disable_native_menus, disable_set_process_name, disable_ferro_app_delegate);
+        ferroui_capi::FERRO_OK
+    }
+}
+
+/// Gives FerroUI the `X11PlatformOptions` of an application, which are read when the part they are for starts; a library without it has no use for them. A
+/// negative number is a truth value that is null, the smallest number and no number are null, too. UI thread only.
+///
+/// # Safety
+/// An address is null, or has as many items as the number after it says.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_x11_platform_options(rendering_mode: *const i32, rendering_mode_count: i32, overlay_popups: bool, use_d_bus_menu: bool, use_d_bus_file_picker: bool, enable_ime: i32, enable_input_focus_proxy: bool, enable_session_management: bool, should_render_on_ui_thread: bool, gl_profiles: *const i32, gl_profiles_count: i32, glx_renderer_blacklist: *const c_char, glx_renderer_blacklist_length: i64, wm_class: *const c_char, wm_class_length: i64, enable_multi_touch: i32, use_retained_framebuffer: i32, use_x_shm_framebuffer: i32, use_partial_presentation: i32, use_g_lib_main_loop: bool, enable_drawn_decorations: i32, force_drawn_decorations: bool) -> FerroStatus {
+    #[cfg(all(target_os = "linux", feature = "x11"))]
+    {
+        // SAFETY: the caller's.
+        options::give(|own: &mut ferroui_x11::X11PlatformOptions| {
+            if let Some(all) = unsafe { options::all(rendering_mode, rendering_mode_count) } { own.rendering_mode = all.iter().copied().filter_map(|number| [ferroui_x11::X11RenderingMode::Software, ferroui_x11::X11RenderingMode::Glx, ferroui_x11::X11RenderingMode::Egl, ferroui_x11::X11RenderingMode::Vulkan].into_iter().find(|one| *one as i32 == number)).collect(); }
+            own.overlay_popups = overlay_popups;
+            own.use_d_bus_menu = use_d_bus_menu;
+            own.use_d_bus_file_picker = use_d_bus_file_picker;
+            own.enable_ime = options::chosen(enable_ime);
+            own.enable_input_focus_proxy = enable_input_focus_proxy;
+            own.enable_session_management &= enable_session_management;
+            own.should_render_on_ui_thread = should_render_on_ui_thread;
+            if let Some(all) = unsafe { options::all(gl_profiles, gl_profiles_count) } { own.gl_profiles = options::versions(all); }
+            if let Some(all) = unsafe { options::texts(glx_renderer_blacklist, glx_renderer_blacklist_length) }? { own.glx_renderer_blacklist = all; }
+            own.wm_class = unsafe { options::text(wm_class, wm_class_length) }?;
+            own.enable_multi_touch = options::chosen(enable_multi_touch);
+            own.use_retained_framebuffer = options::chosen(use_retained_framebuffer);
+            own.use_x_shm_framebuffer = options::chosen(use_x_shm_framebuffer);
+            own.use_partial_presentation = options::chosen(use_partial_presentation);
+            own.use_g_lib_main_loop = use_g_lib_main_loop;
+            own.enable_drawn_decorations = options::chosen(enable_drawn_decorations);
+            own.force_drawn_decorations = force_drawn_decorations;
+            Ok(())
+        })
+    }
+    #[cfg(not(all(target_os = "linux", feature = "x11")))]
+    {
+        let _ = (rendering_mode, rendering_mode_count, overlay_popups, use_d_bus_menu, use_d_bus_file_picker, enable_ime, enable_input_focus_proxy, enable_session_management, should_render_on_ui_thread, gl_profiles, gl_profiles_count, glx_renderer_blacklist, glx_renderer_blacklist_length, wm_class, wm_class_length, enable_multi_touch, use_retained_framebuffer, use_x_shm_framebuffer, use_partial_presentation, use_g_lib_main_loop, enable_drawn_decorations, force_drawn_decorations);
+        ferroui_capi::FERRO_OK
+    }
+}
+
 /// Gives FerroUI the `WaylandPlatformOptions` of an application, which are read when the part they are for starts; a library without it has no use for them. A
 /// negative number is a truth value that is null, the smallest number and no number are null, too. UI thread only.
 ///
@@ -194,6 +279,31 @@ pub unsafe extern "C" fn ferro_avalonia_angle_options(gl_profiles: *const i32, g
     #[cfg(not(all(windows, feature = "win32")))]
     {
         let _ = (gl_profiles, gl_profiles_count, allowed_platform_apis, allowed_platform_apis_count);
+        ferroui_capi::FERRO_OK
+    }
+}
+
+/// Gives FerroUI the `BrowserPlatformOptions` of an application, which are read when the part they are for starts; a library without it has no use for them. A
+/// negative number is a truth value that is null, the smallest number and no number are null, too. UI thread only.
+///
+/// # Safety
+/// An address is null, or has as many items as the number after it says.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_browser_platform_options(rendering_mode: *const i32, rendering_mode_count: i32, register_ferro_service_worker: bool, ferro_service_worker_scope: *const c_char, ferro_service_worker_scope_length: i64, prefer_file_dialog_polyfill: bool) -> FerroStatus {
+    #[cfg(all(target_arch = "wasm32", feature = "browser"))]
+    {
+        // SAFETY: the caller's.
+        options::give(|own: &mut ferroui_browser::BrowserPlatformOptions| {
+            if let Some(all) = unsafe { options::all(rendering_mode, rendering_mode_count) }.filter(|all| *all != [3, 2, 1]) { own.rendering_mode = all.iter().copied().filter_map(|number| [ferroui_browser::BrowserRenderingMode::Software2D, ferroui_browser::BrowserRenderingMode::WebGL1, ferroui_browser::BrowserRenderingMode::WebGL2].into_iter().find(|one| *one as i32 == number)).collect(); }
+            own.register_ferro_service_worker = register_ferro_service_worker;
+            own.ferro_service_worker_scope = unsafe { options::text(ferro_service_worker_scope, ferro_service_worker_scope_length) }?;
+            own.prefer_file_dialog_polyfill = prefer_file_dialog_polyfill;
+            Ok(())
+        })
+    }
+    #[cfg(not(all(target_arch = "wasm32", feature = "browser")))]
+    {
+        let _ = (rendering_mode, rendering_mode_count, register_ferro_service_worker, ferro_service_worker_scope, ferro_service_worker_scope_length, prefer_file_dialog_polyfill);
         ferroui_capi::FERRO_OK
     }
 }

@@ -46,7 +46,12 @@ impl XEmbedPlug {
     /// # Panics
     /// Once the plug is disposed.
     pub fn root(&self) -> Ref<EmbeddableControlRoot> {
-        self.root.borrow().clone().unwrap_or_else(|| panic!("Cannot access a disposed object: XEmbedPlug"))
+        self.try_root().unwrap_or_else(|| panic!("Cannot access a disposed object: XEmbedPlug"))
+    }
+
+    /// The root of the controls of the plug, `None` once the plug is disposed.
+    pub fn try_root(&self) -> Option<Ref<EmbeddableControlRoot>> {
+        self.root.borrow().clone()
     }
 
     fn mode(&self) -> &XEmbedClientWindowMode {

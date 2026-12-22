@@ -392,9 +392,9 @@ pub fn ends_with_binding(object: &FerroObject, property: &'static FerroProperty)
         && !starts_transitions(object)
 }
 
-/// The priority of the expression that gives a property its value, or of the setter of a style that gives it a resource, which has no expression.
+/// The priority of the expression that gives a property its value, or of the setter of a style that gives it a resource.
 pub fn expression_priority(object: &FerroObject, property: &'static FerroProperty) -> Option<BindingPriority> {
-    object.get_expression(property).map(|expression| expression.priority()).or_else(|| object.values().resource_priority(property))
+    object.get_expression(property).map(|expression| expression.priority())
 }
 
 /// What the answers for all objects of a class go by ([`InheritedHearing::of`]).
@@ -596,7 +596,7 @@ fn starts_transitions(object: &FerroObject) -> bool {
 /// hear the change, or may. What the object itself hears is not part of the answer
 /// ([`watched_by`]), and neither is whether FerroUI refuses some values ([`is_validated`]).
 pub fn effects_on<T: StyledValue>(object: &FerroObject, property: &'static StyledProperty<T>, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
-    if property.has_any_coercion() {
+    if property.as_property().coerces(|| object.get_type()) {
         return None;
     }
     effects_of(object, property.as_property(), is_own)
@@ -605,7 +605,7 @@ pub fn effects_on<T: StyledValue>(object: &FerroObject, property: &'static Style
 /// Whether a change of `property` on an object of the class of `object` may be told later than it was asked for, with the last of several values: it has
 /// effects only, as for [`effects_on`], or a handler that hears when the value changes itself.
 pub fn may_wait<T: StyledValue>(object: &FerroObject, property: &'static StyledProperty<T>, is_own: fn(&TypeInfo) -> bool) -> bool {
-    !property.has_any_coercion() && find_settled(object.get_type(), property.as_property(), is_own).is_some_and(|settled| settled.unless.is_none())
+    !property.as_property().coerces(|| object.get_type()) && find_settled(object.get_type(), property.as_property(), is_own).is_some_and(|settled| settled.unless.is_none())
 }
 
 fn effects_of(object: &FerroObject, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
@@ -654,7 +654,7 @@ pub fn boxed_value(property: &'static FerroProperty, value: &dyn std::any::Any) 
 /// binding gives the effects. `None`, with nothing done, where the object has another value, inherits one, or has one above the local ones: then
 /// [`FerroObject::set_value`] does it.
 pub fn put_over<T: StyledValue>(object: &FerroObject, property: &'static StyledProperty<T>, value: T) -> Option<(T, bool)> {
-    if property.has_any_coercion() {
+    if property.as_property().coerces(|| object.get_type()) {
         return None;
     }
     let value = value.into_storage();
@@ -735,6 +735,11 @@ pub fn boxed_member(property: &'static FerroProperty, number: i64) -> Option<cra
     crate::ferro_property::box_enum_member(members, members.index_of(number)?)
 }
 
+/// Registers a styled property of any value type on a class.
+pub fn register_property(owner: &'static TypeInfo, property: &'static FerroProperty) {
+    crate::FerroPropertyRegistry::instance().register_core(owner, property, None);
+}
+
 /// Begins or ends the update of the data context of an object, which a binding has in a property of its own.
 pub fn notify_data_context(object: &FerroObject, property: &'static FerroProperty, update_started: bool) {
     if let Some(element) = object.downcast_ref::<crate::StyledElement>() {
@@ -763,7 +768,7 @@ pub struct MemberSlot {
 pub fn member_slot(object: &FerroObject, property: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<MemberSlot> {
     let members = property.members()?;
     let count = members.count_in_order()?;
-    if property.is_direct() || property.styled_codec().has_coercion() || property.validates_values() {
+    if property.is_direct() || property.coerces(|| object.get_type()) || property.validates_values() {
         return None;
     }
     // Only what the store keeps as a number.

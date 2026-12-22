@@ -1,5 +1,5 @@
 use crate::interop::{native_control_host_helper, non_null, JsObject};
-use crate::js_object_control_handle::JsObjectControlHandle;
+use crate::js_object_control_handle::{object_of, JsObjectControlHandle, ELEMENT_REFERENCE_DESCRIPTOR};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{Rect, Size};
 use ferroui_controls::platform::{
@@ -73,7 +73,7 @@ impl INativeControlHostImpl for BrowserNativeControlHost {
     }
 
     fn is_compatible_with(&self, handle: &dyn IPlatformHandle) -> bool {
-        handle.as_any().is::<JsObjectControlHandle>()
+        handle.as_any().is::<JsObjectControlHandle>() || object_of(handle).is_some()
     }
 }
 
@@ -85,13 +85,13 @@ struct Attachment {
 
 impl Attachment {
     /// # Panics
-    /// Panics when `handle` is not a [`JsObjectControlHandle`] (an invalid
+    /// Panics when `handle` is not that of an object of the page (an invalid
     /// cast in the managed original) or has been destroyed.
     fn new(native: JsObject, handle: &dyn IPlatformHandle) -> Self {
-        let Some(handle) = handle.as_any().downcast_ref::<JsObjectControlHandle>() else {
+        if handle.handle_descriptor() != Some(ELEMENT_REFERENCE_DESCRIPTOR) {
             panic!("Unable to cast the platform handle to JsObjectControlHandle.");
-        };
-        let Some(child) = handle.object() else {
+        }
+        let Some(child) = object_of(handle) else {
             panic!("Cannot access a disposed object. Object name: 'JsObjectControlHandle'.");
         };
         native_control_host_helper::initialize_with_child_handle(&native, &child);

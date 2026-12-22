@@ -636,7 +636,7 @@ namespace Avalonia.Controls
         {
             switch (member)
             {
-                case 10: { var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, nint>(values); _selectedDatesChangedHandlers?.Invoke(this, new SelectionChangedEventArgs(Primitives.SelectingItemsControl.SelectionChangedEvent, FerroAbi.FerroBaseDateTime.List(given[0], given[1]), FerroAbi.FerroBaseDateTime.List(given[2], given[3]))); break; }
+                case 10: { var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, nint>(values); _selectedDatesChangedHandlers?.Invoke(this, new SelectionChangedEventArgs(Primitives.SelectingItemsControl.SelectionChangedEvent, global::FerroUI.Abi.Avalonia_Controls.FerroAbi.FerroBaseDateTime.List(given[0], given[1]), global::FerroUI.Abi.Avalonia_Controls.FerroAbi.FerroBaseDateTime.List(given[2], given[3]))); break; }
                 default: base.ElementMemberWith(member, values); break;
             }
         }
@@ -744,14 +744,29 @@ namespace Avalonia.Controls.Presenters
 {
     public partial class TextPresenter
     {
+        protected virtual void InvalidateTextLayout() => FerroElementBridge.CallMember(FerroHandle, 120);
+        protected virtual global::Avalonia.Media.TextFormatting.TextLayout CreateTextLayout() { unsafe { double* __room = stackalloc double[9]; FerroNative.Check(FerroImports.MemberWith(FerroHandle, 119, __room)); return new global::Avalonia.Media.TextFormatting.TextLayout(*(ulong*)__room); } }
         private System.EventHandler? _caretBoundsChangedHandlers;
         public event System.EventHandler? CaretBoundsChanged { add { if (_caretBoundsChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 16); _caretBoundsChangedHandlers += value; } remove => _caretBoundsChangedHandlers -= value; }
+
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | (IsOfApplication((System.Func<global::Avalonia.Media.TextFormatting.TextLayout>)CreateTextLayout) || IsOfApplication((System.Action)InvalidateTextLayout) ? FerroHooks.Members : 0);
+
+        internal override void ElementMemberWith(int member, System.Span<double> values)
+        {
+            switch (member)
+            {
+                case 119: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var __answer = CreateTextLayout(); *(ulong*)__room = __answer?.FerroHandle ?? 0; } break;
+                default: base.ElementMemberWith(member, values); break;
+            }
+        }
 
         internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
+                case 120: InvalidateTextLayout(); break;
                 case 16: _caretBoundsChangedHandlers?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
@@ -1461,6 +1476,28 @@ namespace Avalonia.Controls.Shapes
             {
                 case 103: OnGeometryChanged(DefiningGeometry, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class TextBlock
+    {
+        protected virtual global::Avalonia.Media.TextFormatting.TextLayout CreateTextLayout(string? text) { unsafe { double* __room = stackalloc double[9]; *__room = text is null ? 0 : 1; { var __text = FerroImports.PeerText(text); *(byte**)(__room + 1) = (byte*)__text->Data; *(long*)((__room + 1) + 1) = __text->Whole; } FerroNative.Check(FerroImports.MemberWith(FerroHandle, 117, __room)); return new global::Avalonia.Media.TextFormatting.TextLayout(*(ulong*)__room); } }
+        protected virtual void RenderTextLayout(global::Avalonia.Media.DrawingContext context, global::Avalonia.Point origin) { unsafe { double* __room = stackalloc double[9]; FerroChanges.TakeIfPending(); *(long*)__room = (context as global::Avalonia.Media.FerroDrawingContext)?.Drawing ?? 0; *(global::Avalonia.Point*)(__room + 1) = origin; FerroNative.Check(FerroImports.MemberWith(FerroHandle, 118, __room)); } }
+
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | (IsOfApplication((System.Func<string?, global::Avalonia.Media.TextFormatting.TextLayout>)CreateTextLayout) || IsOfApplication((System.Action<global::Avalonia.Media.DrawingContext, global::Avalonia.Point>)RenderTextLayout) ? FerroHooks.Members : 0);
+
+        internal override void ElementMemberWith(int member, System.Span<double> values)
+        {
+            switch (member)
+            {
+                case 117: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var __answer = CreateTextLayout(*__room != 0 ? global::System.Text.Encoding.UTF8.GetString(*(byte**)(__room + 1), (int)*(long*)((__room + 1) + 1)) : null); *(ulong*)__room = __answer?.FerroHandle ?? 0; } break;
+                case 118: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); using var __context = new global::Avalonia.Media.FerroDrawingContext(*(long*)__room); RenderTextLayout(__context, *(global::Avalonia.Point*)(__room + 1)); } break;
+                default: base.ElementMemberWith(member, values); break;
             }
         }
     }

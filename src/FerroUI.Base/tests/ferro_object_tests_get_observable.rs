@@ -199,3 +199,51 @@ fn typed_accessors_route_by_property_kind() {
     assert!(other.get_typed_base_value(Class1::foo_property()).is_none());
     assert!(other.get_base_value_untyped(Class1::foo_property()).is::<UnsetValueType>());
 }
+
+/// A property that follows another one of its object in one block against a binding to an observable of it: the same changes in the same order, on
+/// histories in which both properties are set, cleared and bound again.
+#[test]
+fn bind_to_own_does_what_a_binding_to_the_observable_does() {
+    fn told_by(is_own: bool, seed: u64) -> Vec<String> {
+        let target = Class2::new();
+        let told: std::rc::Rc<std::cell::RefCell<Vec<String>>> = Default::default();
+        let log = told.clone();
+        target
+            .property_changed(move |e| {
+                let shown = |value: &dyn std::any::Any| value.downcast_ref::<String>().cloned();
+                log.borrow_mut().push(format!("{} {:?} {:?} {:?}", e.property().name(), e.old_value().and_then(shown), shown(e.new_value()), e.priority()));
+            })
+            .detach();
+        let bind = |target: &Class2| {
+            if is_own {
+                target.bind_to_own(Class2::bar_property(), Class1::foo_property().as_property(), |object| object.get_value(Class1::foo_property()) + "!");
+            } else {
+                let observable = target.get_observable_with(Class1::foo_property(), |value| value + "!");
+                let _binding = target.bind(Class2::bar_property(), observable, crate::data::BindingPriority::LocalValue);
+            }
+        };
+        let mut state = seed * 0x9E37_79B9;
+        let mut below = move |end: u64| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 16) % end
+        };
+        for _ in 0..40 {
+            match below(8) {
+                0 | 1 => bind(&target),
+                2 => target.set_value(Class2::bar_property(), format!("set {}", below(3))),
+                3 => target.clear_value(Class2::bar_property()),
+                4 => target.clear_value(Class1::foo_property()),
+                _ => target.set_value(Class1::foo_property(), format!("source {}", below(3))),
+            }
+            let line = format!("{} {}", target.get_value(Class2::bar_property()), target.property_changed_subscriber_count());
+            told.borrow_mut().push(line);
+        }
+        let told = told.borrow().clone();
+        told
+    }
+    for seed in 1..60 {
+        assert_eq!(told_by(true, seed), told_by(false, seed), "seed {seed}");
+    }
+}

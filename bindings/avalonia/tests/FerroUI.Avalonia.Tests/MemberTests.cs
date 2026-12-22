@@ -55,7 +55,10 @@ internal static partial class Program
         Assert(number.Value is null, $"no value is {number.Value}");
         Assert(number.Maximum == 100.5m, $"the maximum is {number.Maximum}, not 100.5");
         number.Value = 5000m;
-        Assert(number.Value == 100m, $"the value is {number.Value}, not 100");
+        Assert(number.Value == 5000m, $"the range does not coerce a value that is set: {number.Value}, not 5000");
+        number.ClipValueToMinMax = true;
+        number.Maximum = 50.5m;
+        Assert(number.Value == 50m, $"a new range clips the value, which the override gets: {number.Value}, not 50");
 
         var expander = new OpenExpander { IsExpanded = true };
         expander.IsExpanded = false;
