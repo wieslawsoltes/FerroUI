@@ -8,6 +8,8 @@ use bitflags::bitflags;
 use crate::Vector;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::ServerPropertyValue;
@@ -131,15 +133,10 @@ impl CompositionRectangleGeometryProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Offset") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_rectangle_geometry.set(self.changed_fields_of_composition_rectangle_geometry.get() | CompositionRectangleGeometryChangedFields::OFFSET_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionRectangleGeometryProps::id_of_offset_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Offset", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionRectangleGeometryProps::id_of_offset_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_rectangle_geometry.get().contains(CompositionRectangleGeometryChangedFields::OFFSET_ANIMATED) {
                     self.changed_fields_of_composition_rectangle_geometry.set(self.changed_fields_of_composition_rectangle_geometry.get() & !CompositionRectangleGeometryChangedFields::OFFSET);
@@ -176,15 +173,10 @@ impl CompositionRectangleGeometryProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Size") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_rectangle_geometry.set(self.changed_fields_of_composition_rectangle_geometry.get() | CompositionRectangleGeometryChangedFields::SIZE_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionRectangleGeometryProps::id_of_size_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Size", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionRectangleGeometryProps::id_of_size_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_rectangle_geometry.get().contains(CompositionRectangleGeometryChangedFields::SIZE_ANIMATED) {
                     self.changed_fields_of_composition_rectangle_geometry.set(self.changed_fields_of_composition_rectangle_geometry.get() & !CompositionRectangleGeometryChangedFields::SIZE);
@@ -207,17 +199,13 @@ impl CompositionRectangleGeometryProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "Offset" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionRectangleGeometryProps::id_of_offset_property().base(), server);
-            self.changed_fields_of_composition_rectangle_geometry.set(self.changed_fields_of_composition_rectangle_geometry.get() | CompositionRectangleGeometryChangedFields::OFFSET_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Size" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionRectangleGeometryProps::id_of_size_property().base(), server);
-            self.changed_fields_of_composition_rectangle_geometry.set(self.changed_fields_of_composition_rectangle_geometry.get() | CompositionRectangleGeometryChangedFields::SIZE_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 2] = [
+            (ServerCompositionRectangleGeometryProps::id_of_offset_property().base(), CompositionRectangleGeometryChangedFields::OFFSET_ANIMATED.bits() as u64),
+            (ServerCompositionRectangleGeometryProps::id_of_size_property().base(), CompositionRectangleGeometryChangedFields::SIZE_ANIMATED.bits() as u64),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_composition_rectangle_geometry.set(self.changed_fields_of_composition_rectangle_geometry.get() | CompositionRectangleGeometryChangedFields::from_bits_retain(flag as u8));
             host.register_for_serialization();
             return true;
         }
@@ -234,13 +222,13 @@ impl CompositionRectangleGeometryProps {
             writer.write(self.offset.get());
         }
         if changed.contains(CompositionRectangleGeometryChangedFields::OFFSET_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionRectangleGeometryProps::id_of_offset_property().base()));
+            host.pending_animations().write(ServerCompositionRectangleGeometryProps::id_of_offset_property().base(), writer);
         }
         if changed.contains(CompositionRectangleGeometryChangedFields::SIZE) {
             writer.write(self.size.get());
         }
         if changed.contains(CompositionRectangleGeometryChangedFields::SIZE_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionRectangleGeometryProps::id_of_size_property().base()));
+            host.pending_animations().write(ServerCompositionRectangleGeometryProps::id_of_size_property().base(), writer);
         }
         self.changed_fields_of_composition_rectangle_geometry.set(CompositionRectangleGeometryChangedFields::empty());
     }
@@ -292,7 +280,7 @@ impl ServerCompositionRectangleGeometryProps {
     }
 
     /// The composition property of `Offset`.
-    pub fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerCompositionRectangleGeometryProps.offset: Cell<Vector>, "Offset" of "ServerCompositionRectangleGeometry", readable, animated)
     }
 
@@ -307,7 +295,7 @@ impl ServerCompositionRectangleGeometryProps {
     }
 
     /// The composition property of `Size`.
-    pub fn id_of_size_property() -> &'static CompositionPropertyOf<Vector> {
+    pub const fn id_of_size_property() -> &'static CompositionPropertyOf<Vector> {
         server_property!(ServerCompositionRectangleGeometryProps.size: Cell<Vector>, "Size" of "ServerCompositionRectangleGeometry", readable, animated)
     }
 
@@ -354,12 +342,10 @@ impl ServerCompositionRectangleGeometryProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "Offset" {
-            return Some(Self::id_of_offset_property().base());
-        }
-        if name == "Size" {
-            return Some(Self::id_of_size_property().base());
-        }
-        ServerCompositionGeometryProps::get_composition_property(name)
+        static PROPERTIES: [&CompositionProperty; 2] = [
+            ServerCompositionRectangleGeometryProps::id_of_offset_property().base(),
+            ServerCompositionRectangleGeometryProps::id_of_size_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name).or_else(|| ServerCompositionGeometryProps::get_composition_property(name))
     }
 }

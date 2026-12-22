@@ -31,6 +31,23 @@ fn hotkeys() -> Rc<PlatformHotkeyConfiguration> {
     }
 }
 
+/// The one window of an application that is shown in a frame buffer, with the input `input` is the handle of (`members_framebuffer.rs`). The
+/// window is laid out and drawn from now on. UI thread only.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_top_level(input: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
+    // SAFETY: the caller's.
+    return unsafe { crate::members_framebuffer::top_level(input, out) };
+    #[cfg(not(all(target_os = "linux", feature = "linuxfb")))]
+    {
+        let _ = (input, out);
+        crate::managed::not_supported("this library was built without the frame buffer of Linux")
+    }
+}
+
 /// The theme, the contrast and the three accent colors (kind 30 of [`crate::described`]).
 pub const FERRO_PLATFORM_COLORS: i32 = 0;
 /// How far a pointer may move in a tap (kind 31).

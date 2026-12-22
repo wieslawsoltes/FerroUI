@@ -275,7 +275,9 @@
     "Avalonia.Base/taken/Text*Trimming": "Applications derive from the class of a trimming and override its members; FerroUI asks one of theirs, and has its own for these.",
     "Avalonia.Base/taken/FuncTransformNode": "A node that calls a function the compiled code of applications has.",
     "Avalonia.Base/taken/MathUtilities": "Comparisons of two numbers with a tolerance, made in place: a call of FerroUI would take longer than one.",
-    "Avalonia.Controls/taken/FuncTreeDataTemplate*": "A template that calls the functions an application gave it, for the content and for the items below."
+    "Avalonia.Controls/taken/FuncTreeDataTemplate*": "A template that calls the functions an application gave it, for the content and for the items below.",
+    "Avalonia.LinuxFramebuffer/taken/LinuxFramebufferLifetime": "The lifetime an application of .NET sees: its events and the token that ends its loop are objects of .NET. FerroUI has the window.",
+    "Avalonia.LinuxFramebuffer/taken/LinuxFramebufferPlatformExtensions": "Starts an application of .NET: its lifetime and its loop are those of .NET, the output is FerroUI's."
   },
   "more": [
     {

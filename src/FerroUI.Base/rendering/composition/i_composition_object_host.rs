@@ -1,10 +1,10 @@
 //! The seam between the generated property blocks of composition objects
 //! and the hand-written classes that embed them.
 
-use super::animations::{AnimationInstanceFactory, ICompositionAnimationBase};
+use super::animations::{AnimationInstanceFactory, ICompositionAnimation, ICompositionAnimationBase};
 use super::expressions::ExpressionVariant;
 use super::server::{CompositionProperty, ServerObjectId};
-use super::transport::IRegisterForSerialization;
+use super::transport::{BatchStreamWriter, IRegisterForSerialization};
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -38,8 +38,15 @@ impl PendingAnimations {
 
     /// Drops the pending animation of a property. Returns whether there
     /// was one.
+    #[inline(never)]
     pub fn remove(&self, property: &CompositionProperty) -> bool {
-        self.get_and_remove(property).is_some()
+        !self.items.borrow().is_empty() && self.get_and_remove(property).is_some()
+    }
+
+    /// Moves the pending animation of a property into a batch.
+    #[inline(never)]
+    pub(crate) fn write(&self, property: &CompositionProperty, writer: &mut BatchStreamWriter<'_>) {
+        writer.write_value(self.get_and_remove(property));
     }
 
     /// Sets the pending animation of a property, replacing the previous
@@ -83,4 +90,38 @@ pub trait ICompositionObjectHost: IRegisterForSerialization {
         target: &str,
         final_value: ExpressionVariant,
     ) -> bool;
+}
+
+/// Prepares the animation of the property `name`, when it is one of `properties`: those a class animates, each with its flag.
+/// Returns the flag of the property, which the class sets.
+///
+/// One function for all classes, as are the next and [`PendingAnimations::write`] (docs/binary-size.md, section 4.40).
+#[inline(never)]
+pub(crate) fn start_property_animation(
+    host: &dyn ICompositionObjectHost,
+    properties: &[(&'static CompositionProperty, u64)],
+    name: &str,
+    animation: &dyn ICompositionAnimation,
+    final_value: Option<ExpressionVariant>,
+) -> Option<u64> {
+    let &(property, flag) = properties.iter().find(|(property, _)| property.name() == name)?;
+    let server = animation.create_instance(host.server(), final_value);
+    host.pending_animations().set(property, server);
+    Some(flag)
+}
+
+/// Starts the implicit animation of a property that was just set to `value`.
+#[cold]
+#[inline(never)]
+pub(crate) fn start_implicit_animation(
+    host: &dyn ICompositionObjectHost,
+    implicit: &Rc<dyn ICompositionAnimationBase>,
+    property: &'static CompositionProperty,
+    value: ExpressionVariant,
+) {
+    if let Some(animation) = implicit.as_composition_animation() {
+        host.pending_animations().set(property, animation.create_instance(host.server(), Some(value)));
+    }
+    // Animation is triggered by the current field, but does not necessary affects it
+    host.start_animation_group(implicit, property.name(), value);
 }
