@@ -2,8 +2,9 @@
 //!
 //! The property store of FerroUI (`ferroui_base`) is compiled once for each type it keeps values
 //! as, the storage type of a value type, and not once for each value type of a property: the
-//! members of every enumeration are kept as one [`EnumValue`] and an optional member as an
-//! `Option<EnumValue>`. Every other type is its own storage type. The trait is here, beside the
+//! members of every enumeration and every set of flags are kept as one [`EnumValue`] and an optional
+//! member as an `Option<EnumValue>`, the values of the types few properties have as one
+//! [`StoredShared`]. Every other type is its own storage type. The trait is here, beside the
 //! other items without a user interface, so that a library that has no user interface (a model
 //! of the application) states it for its own types; `ferroui_base` re-exports it with the
 //! impls of its own types.
@@ -18,6 +19,8 @@
 //! value, reads that table with code that every enumeration shares.
 
 use std::any::{Any, TypeId};
+use std::cell::Cell;
+use std::ptr::NonNull;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -146,8 +149,55 @@ pub trait StyledValue: Clone + PartialEq + 'static {
 /// // A generic type:
 /// ferroui_base::styled_value!(impl<T> for Selector<T>);
 /// ```
+///
+/// Each storage type is a copy of the property store, about 20 kB. A type few properties have is kept with the values of
+/// all such types, as one [`StoredShared`]: a value is then on the heap, and its property costs no copy.
+///
+/// ```ignore
+/// ferroui_base::styled_value!(shared ErrorConverter, TickList);
+/// ferroui_base::styled_value!(shared impl<T> for Selector<T>);
+/// ```
+///
+/// A set of flags (a `bitflags!` type of at most 64 bits) is kept as its number, with the members of the enumerations:
+///
+/// ```ignore
+/// ferroui_base::styled_value!(flags KeyModifiers);
+/// ```
 #[macro_export]
 macro_rules! styled_value {
+    (shared impl<$($param:ident),* $(,)?> for $type_:ty) => {
+        impl<$($param: 'static),*> $crate::StyledValue for $type_
+        where
+            $type_: ::core::clone::Clone + ::core::cmp::PartialEq,
+        {
+            $crate::__shared_storage!();
+        }
+    };
+    (shared $($type_:ty),* $(,)?) => {
+        $(
+            impl $crate::StyledValue for $type_ {
+                $crate::__shared_storage!();
+            }
+        )*
+    };
+    (flags $($type_:ty),* $(,)?) => {
+        $(
+            impl $crate::StyledValue for $type_ {
+                type Storage = $crate::EnumValue;
+
+                #[inline(always)]
+                fn into_storage(self) -> $crate::EnumValue {
+                    $crate::EnumValue::new(self.bits() as i64)
+                }
+
+                // A value may hold bits no member names, which are kept.
+                #[inline(always)]
+                fn from_storage(storage: $crate::EnumValue) -> Self {
+                    <$type_>::from_bits_retain(storage.value() as _)
+                }
+            }
+        )*
+    };
     (impl<$($param:ident),* $(,)?> for $type_:ty) => {
         impl<$($param: 'static),*> $crate::StyledValue for $type_
         where
@@ -192,6 +242,42 @@ macro_rules! styled_value {
                 }
             }
         )*
+    };
+}
+
+/// The items of [`StyledValue`] for a type kept as a [`StoredShared`].
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __shared_storage {
+    () => {
+        type Storage = $crate::StoredShared;
+
+        #[inline]
+        fn into_storage(self) -> $crate::StoredShared {
+            $crate::StoredShared::new(self)
+        }
+
+        #[inline]
+        fn from_storage(storage: $crate::StoredShared) -> Self {
+            ::core::clone::Clone::clone(storage.get::<Self>())
+        }
+
+        #[inline]
+        fn with_storage<R>(storage: &$crate::StoredShared, read: impl FnOnce(&Self) -> R) -> R {
+            read(storage.get::<Self>())
+        }
+
+        #[inline]
+        unsafe fn from_storage_trusted(storage: $crate::StoredShared) -> Self {
+            // SAFETY: the caller's: the value was made by `into_storage` of this type.
+            ::core::clone::Clone::clone(unsafe { storage.get_trusted::<Self>() })
+        }
+
+        #[inline]
+        unsafe fn with_storage_trusted<R>(storage: &$crate::StoredShared, read: impl FnOnce(&Self) -> R) -> R {
+            // SAFETY: as above.
+            read(unsafe { storage.get_trusted::<Self>() })
+        }
     };
 }
 
@@ -344,6 +430,150 @@ impl StyledValue for EnumValue {
     fn member_of(&self, members: Option<&'static EnumMembers>) -> Option<&'static dyn Any> {
         members?.member(self.0)
     }
+
+    #[inline(always)]
+    fn into_storage(self) -> Self {
+        self
+    }
+
+    #[inline(always)]
+    fn from_storage(storage: Self) -> Self {
+        storage
+    }
+
+    #[inline(always)]
+    fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
+        read(storage)
+    }
+}
+
+/// The form the property store keeps the values of the types in that few properties have
+/// ([`styled_value!`](crate::styled_value) with `shared`): one word for a value of any of them, so that the
+/// store is compiled once for all.
+///
+/// The value is on the heap with the number of those who have it. Nobody writes it: a copy is the same value,
+/// and a read borrows it.
+pub struct StoredShared(NonNull<SharedHead>);
+
+#[repr(C)]
+struct SharedHead {
+    owners: Cell<usize>,
+    form: &'static SharedForm,
+}
+
+#[repr(C)]
+struct SharedValue<T> {
+    head: SharedHead,
+    value: T,
+}
+
+/// What the shared code cannot know of a value without its type.
+struct SharedForm {
+    type_id: fn() -> TypeId,
+    /// Whether two values of the type are equal.
+    equals: unsafe fn(NonNull<SharedHead>, NonNull<SharedHead>) -> bool,
+    /// Frees a value nobody has any more.
+    release: unsafe fn(NonNull<SharedHead>),
+}
+
+impl SharedForm {
+    const fn of<T: PartialEq + 'static>() -> Self {
+        /// # Safety
+        /// Both are heads of a `SharedValue<T>`.
+        unsafe fn equals<T: PartialEq>(this: NonNull<SharedHead>, other: NonNull<SharedHead>) -> bool {
+            // SAFETY: the caller's.
+            unsafe { this.cast::<SharedValue<T>>().as_ref().value == other.cast::<SharedValue<T>>().as_ref().value }
+        }
+        /// # Safety
+        /// The head is that of a `SharedValue<T>`, which nobody has.
+        unsafe fn release<T>(this: NonNull<SharedHead>) {
+            // SAFETY: the caller's; `StoredShared::new` made it as a box.
+            drop(unsafe { Box::from_raw(this.cast::<SharedValue<T>>().as_ptr()) });
+        }
+        Self { type_id: TypeId::of::<T>, equals: equals::<T>, release: release::<T> }
+    }
+}
+
+impl StoredShared {
+    /// The stored form of a value.
+    #[inline]
+    pub fn new<T: PartialEq + 'static>(value: T) -> Self {
+        let head = SharedHead { owners: Cell::new(1), form: const { &SharedForm::of::<T>() } };
+        // The address of the whole value: that of its head, which is its first field.
+        Self(NonNull::from(Box::leak(Box::new(SharedValue { head, value }))).cast())
+    }
+
+    #[inline]
+    fn head(&self) -> &SharedHead {
+        // SAFETY: the value lives as long as somebody has it.
+        unsafe { self.0.as_ref() }
+    }
+
+    /// The value, which is one of the type `T`: the store gives a property the values it was given.
+    #[inline]
+    pub fn get<T: 'static>(&self) -> &T {
+        if (self.head().form.type_id)() != TypeId::of::<T>() {
+            Self::foreign();
+        }
+        // SAFETY: the value is of the type `T`.
+        unsafe { self.get_trusted() }
+    }
+
+    /// [`get`](Self::get) without asking for the type.
+    ///
+    /// # Safety
+    /// The value is of the type `T`.
+    #[doc(hidden)]
+    #[inline]
+    pub unsafe fn get_trusted<T: 'static>(&self) -> &T {
+        debug_assert!((self.head().form.type_id)() == TypeId::of::<T>());
+        // SAFETY: the caller's; the value lives as long as `self` has it.
+        unsafe { &self.0.cast::<SharedValue<T>>().as_ref().value }
+    }
+
+    #[cold]
+    #[inline(never)]
+    #[track_caller]
+    fn foreign() -> ! {
+        panic!("a stored value is read as one of another type")
+    }
+}
+
+impl Clone for StoredShared {
+    #[inline]
+    fn clone(&self) -> Self {
+        let owners = &self.head().owners;
+        owners.set(owners.get().checked_add(1).expect("a stored value has too many owners"));
+        Self(self.0)
+    }
+}
+
+impl Drop for StoredShared {
+    #[inline]
+    fn drop(&mut self) {
+        let head = self.head();
+        let left = head.owners.get() - 1;
+        head.owners.set(left);
+        if left == 0 {
+            let release = head.form.release;
+            // SAFETY: nobody else has the value.
+            unsafe { release(self.0) };
+        }
+    }
+}
+
+impl PartialEq for StoredShared {
+    #[inline(never)]
+    fn eq(&self, other: &Self) -> bool {
+        let (form, others) = (self.head().form, other.head().form);
+        // SAFETY: both values are of the type the form is of.
+        (form.type_id)() == (others.type_id)() && unsafe { (form.equals)(self.0, other.0) }
+    }
+}
+
+impl StyledValue for StoredShared {
+    type Storage = Self;
+    const SHARED_STORAGE: bool = true;
 
     #[inline(always)]
     fn into_storage(self) -> Self {
@@ -681,17 +911,55 @@ impl<T: StyledValue> StyledValue for Option<T> {
 }
 
 styled_value!(
-    bool, char, f32, f64, i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize, (), String,
-    std::time::Duration,
+    bool, f32, f64, i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize, (), String,
 );
+styled_value!(shared std::time::Duration);
+
+/// A character is kept as its number, with the members of the enumerations.
+impl StyledValue for char {
+    type Storage = EnumValue;
+
+    #[inline(always)]
+    fn into_storage(self) -> EnumValue {
+        EnumValue::new(i64::from(u32::from(self)))
+    }
+
+    #[inline]
+    fn from_storage(storage: EnumValue) -> Self {
+        u32::try_from(storage.value()).ok().and_then(char::from_u32).unwrap_or(char::REPLACEMENT_CHARACTER)
+    }
+}
 
 // The value types of other crates that properties of FerroUI hold.
 #[cfg(feature = "locale")]
-styled_value!(icu_locale_core::Locale);
+styled_value!(shared icu_locale_core::Locale);
 #[cfg(feature = "url")]
-styled_value!(url::Url);
+styled_value!(shared url::Url);
 
-/// The generic types the property store keeps values of as they are.
+/// The store keeps a shared value as it is: the brushes and the templates of the controls are such.
+impl<T: ?Sized + 'static> StyledValue for Rc<T>
+where
+    Rc<T>: PartialEq,
+{
+    type Storage = Self;
+
+    #[inline(always)]
+    fn into_storage(self) -> Self {
+        self
+    }
+
+    #[inline(always)]
+    fn from_storage(storage: Self) -> Self {
+        storage
+    }
+
+    #[inline(always)]
+    fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
+        read(storage)
+    }
+}
+
+/// The generic types few properties have.
 macro_rules! generic_styled_values {
     ($(impl<$($param:ident $(: ?$sized:ident)?),*> for $type_:ty;)*) => {
         $(
@@ -699,29 +967,13 @@ macro_rules! generic_styled_values {
             where
                 $type_: Clone + PartialEq,
             {
-                type Storage = Self;
-
-                #[inline(always)]
-                fn into_storage(self) -> Self {
-                    self
-                }
-
-                #[inline(always)]
-                fn from_storage(storage: Self) -> Self {
-                    storage
-                }
-
-                #[inline(always)]
-                fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
-                    read(storage)
-                }
+                __shared_storage!();
             }
         )*
     };
 }
 
 generic_styled_values! {
-    impl<T: ?Sized> for Rc<T>;
     impl<T: ?Sized> for Arc<T>;
     impl<T: ?Sized> for &'static T;
     impl<T> for Vec<T>;
@@ -955,7 +1207,61 @@ mod tests {
     }
 
     #[test]
+    fn a_value_few_properties_have_is_one_word_and_lives_as_long_as_somebody_has_it() {
+        #[derive(Clone)]
+        struct Tracked(Rc<()>, f64);
+        impl PartialEq for Tracked {
+            fn eq(&self, other: &Self) -> bool {
+                self.1 == other.1
+            }
+        }
+        styled_value!(shared Tracked);
+
+        assert_eq!(size_of::<Option<StoredShared>>(), size_of::<usize>());
+        let owned = Rc::new(());
+        let stored = Tracked(owned.clone(), 1.0).into_storage();
+        let copy = stored.clone();
+        assert_eq!(Rc::strong_count(&owned), 2, "a copy is the same value");
+        assert!(stored == copy && stored == Tracked(owned.clone(), 1.0).into_storage());
+        assert!(stored != Tracked(owned.clone(), 2.0).into_storage());
+        // A value of another type is no equal one.
+        assert!(stored != String::from("1").into_shared() && 1.0f64.into_shared() == 1.0f64.into_shared());
+        assert_eq!(Tracked::with_storage(&stored, |value| Rc::strong_count(&value.0)), 2, "a read borrows");
+        assert_eq!(Tracked::from_storage(stored).1, 1.0);
+        assert_eq!(Rc::strong_count(&owned), 2);
+        drop(copy);
+        assert_eq!(Rc::strong_count(&owned), 1);
+        // A value that is not equal to itself, as a number that is none, is no equal one here either.
+        let nan = Tracked(owned, f64::NAN).into_storage();
+        assert!(nan != nan.clone());
+        assert!(Option::<Tracked>::from_storage(None).is_none());
+        assert_eq!(Option::<Vec<i32>>::from_storage(Some(vec![1, 2]).into_storage()), Some(vec![1, 2]));
+    }
+
+    trait IntoShared: PartialEq + Sized + 'static {
+        fn into_shared(self) -> StoredShared {
+            StoredShared::new(self)
+        }
+    }
+    impl<T: PartialEq + 'static> IntoShared for T {}
+
+    #[test]
+    #[should_panic(expected = "read as one of another type")]
+    fn a_shared_value_of_another_type_is_not_read() {
+        let _ = Vec::<i32>::from_storage(StoredShared::new(1i32));
+    }
+
+    #[test]
+    fn a_character_is_kept_as_its_number() {
+        for character in ['\0', 'a', '\u{10FFFF}'] {
+            assert_eq!(char::from_storage(character.into_storage()), character);
+        }
+        assert_eq!(char::from_storage(EnumValue::new(-1)), char::REPLACEMENT_CHARACTER);
+    }
+
+    #[test]
     fn the_shared_storage_types_say_so() {
+        assert!(StoredShared::SHARED_STORAGE && <Option<StoredShared> as StyledValue>::SHARED_STORAGE);
         assert!(EnumValue::SHARED_STORAGE);
         assert!(<Option<EnumValue> as StyledValue>::SHARED_STORAGE);
         assert!(!f64::SHARED_STORAGE);

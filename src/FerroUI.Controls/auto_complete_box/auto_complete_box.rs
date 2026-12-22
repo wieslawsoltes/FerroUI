@@ -62,7 +62,7 @@ use std::time::Duration;
 /// from, two filters made from the same function do not.
 pub struct AutoCompleteFilterPredicate<T: 'static>(Rc<dyn Fn(Option<&str>, &T) -> bool>);
 
-ferroui_base::styled_value!(impl<T> for AutoCompleteFilterPredicate<T>);
+ferroui_base::styled_value!(shared impl<T> for AutoCompleteFilterPredicate<T>);
 
 impl<T: 'static> AutoCompleteFilterPredicate<T> {
     /// Wraps a filter function.
@@ -101,7 +101,7 @@ impl<T: 'static> PartialEq for AutoCompleteFilterPredicate<T> {
 /// from, two selectors made from the same function do not.
 pub struct AutoCompleteSelector<T: 'static>(Rc<dyn Fn(Option<&str>, &T) -> String>);
 
-ferroui_base::styled_value!(impl<T> for AutoCompleteSelector<T>);
+ferroui_base::styled_value!(shared impl<T> for AutoCompleteSelector<T>);
 
 impl<T: 'static> AutoCompleteSelector<T> {
     /// Wraps a selector function.
@@ -140,7 +140,7 @@ pub type AutoCompletePopulation = Pin<Box<dyn Future<Output = Result<Vec<Option<
 #[derive(Clone)]
 pub struct AutoCompleteAsyncPopulator(Rc<dyn Fn(Option<String>, CancellationToken) -> AutoCompletePopulation>);
 
-ferroui_base::styled_value!(AutoCompleteAsyncPopulator);
+ferroui_base::styled_value!(shared AutoCompleteAsyncPopulator);
 
 impl AutoCompleteAsyncPopulator {
     /// Wraps a populator function.

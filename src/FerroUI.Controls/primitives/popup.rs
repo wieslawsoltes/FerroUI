@@ -38,7 +38,7 @@ use std::rc::Rc;
 #[derive(Clone)]
 pub struct CustomPopupPlacementCallbackValue(pub CustomPopupPlacementCallback);
 
-ferroui_base::styled_value!(CustomPopupPlacementCallbackValue);
+ferroui_base::styled_value!(shared CustomPopupPlacementCallbackValue);
 
 impl PartialEq for CustomPopupPlacementCallbackValue {
     fn eq(&self, other: &Self) -> bool {

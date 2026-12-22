@@ -149,7 +149,7 @@ macro_rules! plain {
 
 plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color HsvColor HslColor i64);
 
-/// Flags: .NET has the same bits, and reads and writes them as the number of an enumeration, in 64 bits. Above them the word of a slot has zeros.
+/// Flags: .NET has the same bits, and reads and writes them as the number of an enumeration, in 64 bits, as a slot has them.
 macro_rules! flags {
     ($($type:ty)*) => {
         $(impl Shared for $type {

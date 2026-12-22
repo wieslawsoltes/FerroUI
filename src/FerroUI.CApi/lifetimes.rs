@@ -250,7 +250,7 @@ impl PartialEq for Wrapper {
     }
 }
 
-ferroui_base::styled_value!(Wrapper);
+ferroui_base::styled_value!(shared Wrapper);
 
 ferroui_base::ferro_thread_local! {
     /// The attached property that holds the wrapper of an object, registered on first use.
