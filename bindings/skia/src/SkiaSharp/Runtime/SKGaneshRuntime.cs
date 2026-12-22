@@ -195,7 +195,7 @@ namespace SkiaSharp
         public virtual bool IsAbandoned => _handle == IntPtr.Zero || (FerroSkiaNative.HasV3 && FerroSkiaNative.Api->GrContextIsAbandoned((void*)_handle) != 0);
         public int MaxTextureSize => _handle != IntPtr.Zero ? 8192 : 0;
         public int MaxRenderTargetSize => _handle != IntPtr.Zero ? 8192 : 0;
-        public virtual int GetMaxSurfaceSampleCount(SKColorType colorType) => _handle != IntPtr.Zero ? 4 : 0;
+        public int GetMaxSurfaceSampleCount(SKColorType colorType) => _handle != IntPtr.Zero ? 4 : 0;
     }
 
     public unsafe partial class GRContext
@@ -244,13 +244,13 @@ namespace SkiaSharp
                 FerroSkiaNative.Api->GrContextCheckAsyncWork((void*)_handle);
         }
 
-        public void ResetContext(uint state = 0xFFFFFFFFu)
+        public void ResetContext(uint state)
         {
             if (_handle != IntPtr.Zero && FerroSkiaNative.HasV3)
                 FerroSkiaNative.Api->GrContextReset((void*)_handle, state);
         }
         public void ResetContext(GRGlBackendState state) => ResetContext((uint)state);
-        public void ResetContext(GRBackendState state) => ResetContext((uint)state);
+        public void ResetContext(GRBackendState state = GRBackendState.All) => ResetContext((uint)state);
 
         public void AbandonContext(bool releaseResources = false)
         {

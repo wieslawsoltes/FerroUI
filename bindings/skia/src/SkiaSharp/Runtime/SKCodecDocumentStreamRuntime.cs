@@ -207,9 +207,9 @@ namespace SkiaSharp
 
         protected internal SKWStream() : base(IntPtr.Zero, owns: false) { }
 
-        public int BytesWritten => _bytesWritten;
+        public virtual int BytesWritten => _bytesWritten;
 
-        public bool Write(byte[] buffer, int size)
+        public virtual bool Write(byte[] buffer, int size)
         {
             if (_wstream is null || buffer is null || size < 0) return false;
             int n = Math.Min(size, buffer.Length);
@@ -226,7 +226,7 @@ namespace SkiaSharp
             return true;
         }
 
-        public void Flush() => _wstream?.Flush();
+        public virtual void Flush() => _wstream?.Flush();
         public bool NewLine() => WriteSpan("\n"u8);
         public bool Write8(byte value) { Span<byte> s = stackalloc byte[1]; s[0] = value; return WriteSpan(s); }
         public bool Write16(ushort value) { Span<byte> s = stackalloc byte[2]; MemoryMarshal.Write(s, value); return WriteSpan(s); }

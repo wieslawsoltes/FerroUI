@@ -22,13 +22,15 @@ internal sealed class RuntimeKernelIndex
     public HashSet<string> TypesWithCtorParamCounts { get; } = new(StringComparer.Ordinal);
     /// <summary>The types declared as records: the compiler compares them and says what they are.</summary>
     public HashSet<string> Records { get; } = new(StringComparer.Ordinal);
+    /// <summary>The attributes a type has where a part of it is declared, as `Type:Name`: they are not written again.</summary>
+    public HashSet<string> Attributes { get; } = new(StringComparer.Ordinal);
     /// <summary>The members of originals that are left to the generator, as it writes them too.</summary>
     public HashSet<string> LeftMembers { get; } = new(StringComparer.Ordinal);
 
     public RuntimeKernelIndex Copy()
     {
         var copy = new RuntimeKernelIndex();
-        foreach (var (from, to) in new[] { (DeclaredTypes, copy.DeclaredTypes), (LinkedTypes, copy.LinkedTypes), (ExplicitMembers, copy.ExplicitMembers), (TypesWithCtorParamCounts, copy.TypesWithCtorParamCounts), (Records, copy.Records), (LeftMembers, copy.LeftMembers) }) to.UnionWith(from);
+        foreach (var (from, to) in new[] { (DeclaredTypes, copy.DeclaredTypes), (LinkedTypes, copy.LinkedTypes), (ExplicitMembers, copy.ExplicitMembers), (TypesWithCtorParamCounts, copy.TypesWithCtorParamCounts), (Records, copy.Records), (Attributes, copy.Attributes), (LeftMembers, copy.LeftMembers) }) to.UnionWith(from);
         return copy;
     }
 
@@ -84,12 +86,16 @@ internal sealed class RuntimeKernelIndex
         LinkedTypes.Add(name);
     }
 
+    internal void AddAttributes(string type, TypeDeclarationSyntax part)
+        => Attributes.UnionWith(part.AttributeLists.SelectMany(static list => list.Attributes).Select(one => $"{type}:{one.Name.ToString().Split('.', ':')[^1].Replace("Attribute", "")}"));
+
     private static void IndexType(TypeDeclarationSyntax tds, string prefix, RuntimeKernelIndex idx)
     {
         var arity = tds.TypeParameterList?.Parameters.Count ?? 0;
         var name = arity > 0 ? $"{tds.Identifier.Text}`{arity}" : tds.Identifier.Text;
         var full = string.IsNullOrEmpty(prefix) ? name : (tds.Parent is TypeDeclarationSyntax ? $"{prefix}+{name}" : $"{prefix}.{name}");
         idx.DeclaredTypes.Add(full);
+        idx.AddAttributes(full, tds);
         // The constructor a class has in its own line, and what the compiler makes of that of a record.
         if (tds.ParameterList is { Parameters: var first })
         {
