@@ -145,6 +145,12 @@ class Member:
         return text if self.kind in ("property", "constant") else f"{text}({inside})"
 
     @property
+    def shown(self):
+        """The name in the file of reasons, as `scripts/avalonia_unanswered.py` writes it: the names of the parameters without their types."""
+        name = "new" if self.kind == "constructor" else self.name
+        return f"SkiaSharp.{self.cls}.{name}" + ("" if self.kind in ("property", "constant") else f"({', '.join(p.name for p in self.params)})")
+
+    @property
     def key(self):
         """What makes two members of one class the same: the name and the types of the parameters."""
         plain = lambda p: ("ref " if p.mod in ("out", "ref", "in") else "") + p.type.replace("?", "").replace("IO.", "")
@@ -1422,7 +1428,7 @@ def generate():
         cls, _, name = name.rpartition(".")
         sharp.stubs += [m for m in sharp.members[cls] if m.name == name and m not in sharp.stubs]
     for m in sharp.stubs:
-        reason = next((value for key, value in reasons.items() if fnmatch.fnmatchcase(m.path, key.replace("[", "[[]"))), None)
+        reason = next((value for key, value in reasons.items() if fnmatch.fnmatchcase(m.shown, key.replace("[", "[[]"))), None)
         if reason:
             m.group, m.answer, m.body = "right", reason, "{ }" if m.ret in (None, "void") else m.tail
             if "NotSupportedException" in m.tail or "unsafe" in m.tail:

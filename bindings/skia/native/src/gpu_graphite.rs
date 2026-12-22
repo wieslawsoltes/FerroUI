@@ -75,7 +75,7 @@ pub extern "C" fn ferro_skia_graphite_is_backend_available(backend: i32) -> bool
     feature = "graphite-vulkan",
     feature = "graphite-dawn"
 ))]
-unsafe fn make_context_options(opts: *const FerroSkiaGraphiteContextOptions) -> graphite::ContextOptions {
+pub(crate) unsafe fn make_context_options(opts: *const FerroSkiaGraphiteContextOptions) -> graphite::ContextOptions {
     let mut out = graphite::ContextOptions::new();
     if !opts.is_null() {
         let o = &*opts;

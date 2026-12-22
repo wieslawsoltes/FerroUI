@@ -145,6 +145,15 @@
   "BackendTexture": [
    "GRBackendTexture"
   ],
+  "GraphiteContext": [
+   "SKGraphiteContext"
+  ],
+  "Recorder": [
+   "SKGraphiteRecorder"
+  ],
+  "Texture": [
+   "SKGraphiteBackendTexture"
+  ],
   "PathIterator": [
    "SKPath.Iterator"
   ],
@@ -422,6 +431,15 @@
   ]
  },
  "own": [
+  "gr_context_has_vulkan",
+  "gr_context_create_vulkan",
+  "gr_backend_texture_create_vulkan",
+  "gr_backend_render_target_create_vulkan",
+  "graphite_context_create_vulkan",
+  "bitmap_get_pixel_colors",
+  "canvas_save_layer",
+  "graphite_context_max_budgeted_bytes",
+  "graphite_context_set_max_budgeted_bytes",
   "font_set_flags",
   "paint_set_color_f",
   "gr_context_create_gl",

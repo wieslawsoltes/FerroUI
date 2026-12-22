@@ -187,14 +187,20 @@ mod ganesh {
             Some(interface) => interface.clone(),
             None => Interface::new_native()?,
         };
-        let mut all = sk::gpu::ContextOptions::default();
-        all.avoid_stencil_buffers = options.avoid_stencil_buffers;
-        all.runtime_program_cache_size = options.runtime_program_cache_size;
-        all.glyph_cache_texture_maximum_bytes = options.glyph_cache_texture_maximum_bytes;
-        all.allow_path_mask_caching = options.allow_path_mask_caching;
-        all.do_manual_mipmapping = options.do_manual_mipmapping;
-        all.buffer_map_threshold = options.buffer_map_threshold;
-        sk::gpu::ganesh::gl::direct_contexts::make_gl(interface, Some(&all))
+        sk::gpu::ganesh::gl::direct_contexts::make_gl(interface, Some(&options.all()))
+    }
+
+    impl Options {
+        pub fn all(&self) -> sk::gpu::ContextOptions {
+            let mut all = sk::gpu::ContextOptions::default();
+            all.avoid_stencil_buffers = self.avoid_stencil_buffers;
+            all.runtime_program_cache_size = self.runtime_program_cache_size;
+            all.glyph_cache_texture_maximum_bytes = self.glyph_cache_texture_maximum_bytes;
+            all.allow_path_mask_caching = self.allow_path_mask_caching;
+            all.do_manual_mipmapping = self.do_manual_mipmapping;
+            all.buffer_map_threshold = self.buffer_map_threshold;
+            all
+        }
     }
 
     pub fn subset(
@@ -396,9 +402,9 @@ use ganesh::{BackendRenderTarget, BackendTexture, DirectContext, Interface};
     feature = "graphite-dawn"
 ))]
 mod graphite {
-    use super::sk;
+    use super::{sk, PointerWrapper};
     use sk::gpu::graphite::surfaces;
-    pub use sk::gpu::graphite::{BackendTexture as Texture, Recorder};
+    pub use sk::gpu::graphite::{BackendTexture as Texture, Context, Recorder};
 
     pub fn surface(
         recorder: &mut Recorder,
@@ -423,6 +429,43 @@ mod graphite {
     ) -> Option<sk::Surface> {
         surfaces::wrap_backend_texture(recorder, texture, color_type, color_space, Some(props))
     }
+
+    // `skia-safe` has no names for the functions below; they are methods of the C++ objects.
+
+    pub fn max_texture_size(context: &Context) -> i32 {
+        unsafe { PointerWrapper::inner(context).maxTextureSize() }
+    }
+
+    pub fn supports_protected_content(context: &Context) -> bool {
+        unsafe { PointerWrapper::inner(context).supportsProtectedContent() }
+    }
+
+    pub fn current_budgeted_bytes(context: &Context) -> usize {
+        unsafe { PointerWrapper::inner(context).currentBudgetedBytes() }
+    }
+
+    pub fn max_budgeted_bytes(context: &Context) -> usize {
+        unsafe { PointerWrapper::inner(context).maxBudgetedBytes() }
+    }
+
+    pub fn set_max_budgeted_bytes(context: &mut Context, bytes: usize) {
+        unsafe { PointerWrapper::inner_mut(context).setMaxBudgetedBytes(bytes) }
+    }
+
+    pub fn free_resources(context: &mut Context) {
+        unsafe { PointerWrapper::inner_mut(context).freeGpuResources() }
+    }
+
+    pub fn max_texture_size_of_recorder(recorder: &Recorder) -> i32 {
+        unsafe { PointerWrapper::inner(recorder).maxTextureSize() }
+    }
+
+    pub fn delete_texture(recorder: &mut Recorder, texture: &Texture) {
+        unsafe {
+            PointerWrapper::inner_mut(recorder)
+                .deleteBackendTexture(super::RefWrapper::inner(texture))
+        }
+    }
 }
 
 /// A library without Graphite: there is no object of it, so nothing here is called.
@@ -434,6 +477,7 @@ mod graphite {
 mod graphite {
     use super::sk;
 
+    pub enum Context {}
     pub enum Texture {}
     pub enum Recorder {}
 
@@ -455,8 +499,300 @@ mod graphite {
     ) -> Option<sk::Surface> {
         match *recorder {}
     }
+
+    pub fn max_texture_size(context: &Context) -> i32 {
+        match *context {}
+    }
+
+    pub fn supports_protected_content(context: &Context) -> bool {
+        match *context {}
+    }
+
+    pub fn current_budgeted_bytes(context: &Context) -> usize {
+        match *context {}
+    }
+
+    pub fn max_budgeted_bytes(context: &Context) -> usize {
+        match *context {}
+    }
+
+    pub fn set_max_budgeted_bytes(context: &mut Context, _: usize) {
+        match *context {}
+    }
+
+    pub fn free_resources(context: &mut Context) {
+        match *context {}
+    }
+
+    pub fn max_texture_size_of_recorder(recorder: &Recorder) -> i32 {
+        match *recorder {}
+    }
+
+    pub fn delete_texture(recorder: &mut Recorder, _: &Texture) {
+        match *recorder {}
+    }
 }
-use graphite::{Recorder, Texture};
+use graphite::{Context as GraphiteContext, Recorder, Texture};
+
+/// A device of Vulkan, as .NET describes it.
+#[repr(C)]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub struct VulkanDevice {
+    pub instance: *mut c_void,
+    pub physical_device: *mut c_void,
+    pub device: *mut c_void,
+    pub queue: *mut c_void,
+    /// Gives the address of a function of Vulkan: of the context, its name, the instance and the device.
+    pub get_proc: Option<
+        unsafe extern "C" fn(
+            *mut c_void,
+            *const std::ffi::c_char,
+            *mut c_void,
+            *mut c_void,
+        ) -> *const c_void,
+    >,
+    pub get_proc_context: *mut c_void,
+    /// The names of the extensions that are switched on, with a zero between two of them.
+    pub instance_extensions: *const u8,
+    pub instance_extensions_size: usize,
+    pub device_extensions: *const u8,
+    pub device_extensions_size: usize,
+    pub queue_index: u32,
+    pub max_api_version: u32,
+    pub protected: u32,
+}
+
+/// An image of Vulkan, as .NET describes it: numbers of the API of Vulkan.
+#[repr(C)]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub struct VulkanImage {
+    pub image: u64,
+    pub memory: u64,
+    pub memory_offset: u64,
+    pub memory_size: u64,
+    pub backend_memory: isize,
+    pub external_format: u64,
+    pub memory_flags: u32,
+    pub tiling: u32,
+    pub layout: u32,
+    pub format: u32,
+    pub usage: u32,
+    pub sample_count: u32,
+    pub level_count: u32,
+    pub queue_family: u32,
+    pub protected: u32,
+    pub sharing_mode: u32,
+    pub ycbcr_format: u32,
+    pub ycbcr_model: u32,
+    pub ycbcr_range: u32,
+    pub x_chroma_offset: u32,
+    pub y_chroma_offset: u32,
+    pub chroma_filter: u32,
+    pub force_explicit_reconstruction: u32,
+    pub components: [u32; 4],
+    pub must_match_chroma_filter: u32,
+    pub supports_linear_filter: u32,
+}
+
+/// What Skia makes of a device of Vulkan. Ganesh has it on Linux, Graphite where it is built with it.
+mod vulkan {
+    pub use images::*;
+    #[cfg(any(target_os = "linux", feature = "graphite-vulkan"))]
+    use {super::sk::gpu::vk, super::*};
+
+    /// The names in a text, with a zero between two of them.
+    #[cfg(any(target_os = "linux", feature = "graphite-vulkan"))]
+    unsafe fn names<'a>(text: *const u8, size: usize) -> Vec<&'a str> {
+        let text = std::str::from_utf8(list(text, size)).unwrap_or_default();
+        text.split('\0').filter(|name| !name.is_empty()).collect()
+    }
+
+    /// Describes the device to Skia, which asks it for its functions until `make` is done.
+    #[cfg(any(target_os = "linux", feature = "graphite-vulkan"))]
+    pub unsafe fn with<T>(
+        device: &VulkanDevice,
+        make: impl FnOnce(&vk::BackendContext) -> Option<T>,
+    ) -> Option<T> {
+        let get_proc = device.get_proc?;
+        let context = device.get_proc_context;
+        let none = std::ptr::null_mut();
+        let resolve = move |wanted: vk::GetProcOf| match wanted {
+            vk::GetProcOf::Instance(instance, name) => {
+                get_proc(context, name, instance.cast(), none)
+            }
+            vk::GetProcOf::Device(device, name) => get_proc(context, name, none, device.cast()),
+        };
+        let version = (device.max_api_version != 0).then(|| device.max_api_version.into());
+        let described = vk::BackendContext::new_builder(
+            device.instance.cast(),
+            device.physical_device.cast(),
+            device.device.cast(),
+            (device.queue.cast(), device.queue_index as usize),
+            &resolve,
+            version,
+        )
+        .with_extensions(
+            &names(device.instance_extensions, device.instance_extensions_size),
+            &names(device.device_extensions, device.device_extensions_size),
+        )
+        .with_protected_context(if device.protected != 0 {
+            sk::gpu::Protected::Yes
+        } else {
+            sk::gpu::Protected::No
+        })
+        .build();
+        make(&described)
+    }
+
+    #[cfg(target_os = "linux")]
+    mod images {
+        use super::*;
+        use std::mem::{transmute, MaybeUninit};
+        use std::ptr::addr_of_mut;
+
+        pub unsafe fn context(
+            device: &VulkanDevice,
+            options: &ganesh::Options,
+        ) -> Option<DirectContext> {
+            with(device, |described| {
+                sk::gpu::direct_contexts::make_vulkan(described, Some(&options.all()))
+            })
+        }
+
+        /// The description for Skia. The numbers are written as they are: a value that this version of Skia has no
+        /// name for is none of the Rust type.
+        unsafe fn described(image: &VulkanImage) -> MaybeUninit<sb::GrVkImageInfo> {
+            let mut made = MaybeUninit::new(transmute::<vk::ImageInfo, sb::GrVkImageInfo>(
+                vk::ImageInfo::default(),
+            ));
+            let all = made.as_mut_ptr();
+            addr_of_mut!((*all).fImage).cast::<u64>().write(image.image);
+            let alloc = addr_of_mut!((*all).fAlloc);
+            addr_of_mut!((*alloc).fMemory)
+                .cast::<u64>()
+                .write(image.memory);
+            (*alloc).fOffset = image.memory_offset;
+            (*alloc).fSize = image.memory_size;
+            (*alloc).fFlags = image.memory_flags;
+            (*alloc).fBackendMemory = image.backend_memory as _;
+            addr_of_mut!((*all).fImageTiling)
+                .cast::<u32>()
+                .write(image.tiling);
+            addr_of_mut!((*all).fImageLayout)
+                .cast::<u32>()
+                .write(image.layout);
+            addr_of_mut!((*all).fFormat)
+                .cast::<u32>()
+                .write(image.format);
+            (*all).fImageUsageFlags = image.usage;
+            (*all).fSampleCount = image.sample_count;
+            (*all).fLevelCount = image.level_count;
+            (*all).fCurrentQueueFamily = image.queue_family;
+            (*all).fProtected = if image.protected != 0 {
+                sk::gpu::Protected::Yes
+            } else {
+                sk::gpu::Protected::No
+            };
+            addr_of_mut!((*all).fSharingMode)
+                .cast::<u32>()
+                .write(image.sharing_mode);
+            let info = addr_of_mut!((*all).fYcbcrConversionInfo);
+            addr_of_mut!((*info).fFormat)
+                .cast::<u32>()
+                .write(image.ycbcr_format);
+            (*info).fExternalFormat = image.external_format;
+            addr_of_mut!((*info).fYcbcrModel)
+                .cast::<u32>()
+                .write(image.ycbcr_model);
+            addr_of_mut!((*info).fYcbcrRange)
+                .cast::<u32>()
+                .write(image.ycbcr_range);
+            addr_of_mut!((*info).fXChromaOffset)
+                .cast::<u32>()
+                .write(image.x_chroma_offset);
+            addr_of_mut!((*info).fYChromaOffset)
+                .cast::<u32>()
+                .write(image.y_chroma_offset);
+            addr_of_mut!((*info).fChromaFilter)
+                .cast::<u32>()
+                .write(image.chroma_filter);
+            (*info).fForceExplicitReconstruction = image.force_explicit_reconstruction;
+            addr_of_mut!((*info).fComponents)
+                .cast::<[u32; 4]>()
+                .write(image.components);
+            (*info).fSamplerFilterMustMatchChromaFilter = image.must_match_chroma_filter != 0;
+            (*info).fSupportsLinearFilter = image.supports_linear_filter != 0;
+            made
+        }
+
+        pub unsafe fn texture(
+            width: i32,
+            height: i32,
+            image: &VulkanImage,
+        ) -> Option<BackendTexture> {
+            let label = c"".as_ptr();
+            let made =
+                sb::C_GrBackendTexture_newVk(width, height, described(image).as_ptr(), label, 0);
+            PointerWrapper::wrap(made)
+        }
+
+        pub unsafe fn target(
+            width: i32,
+            height: i32,
+            image: &VulkanImage,
+        ) -> Option<BackendRenderTarget> {
+            let mut made = MaybeUninit::<sb::GrBackendRenderTarget>::uninit();
+            let image = described(image);
+            sb::C_GrBackendRenderTargets_ConstructVk(
+                made.as_mut_ptr(),
+                width,
+                height,
+                image.as_ptr(),
+            );
+            // The Rust type is the C++ object and nothing else.
+            let made =
+                transmute::<sb::GrBackendRenderTarget, BackendRenderTarget>(made.assume_init());
+            made.is_valid().then_some(made)
+        }
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    mod images {
+        use super::super::{ganesh, BackendRenderTarget, BackendTexture, DirectContext};
+        use super::super::{VulkanDevice, VulkanImage};
+
+        pub unsafe fn context(_: &VulkanDevice, _: &ganesh::Options) -> Option<DirectContext> {
+            None
+        }
+
+        pub unsafe fn texture(_: i32, _: i32, _: &VulkanImage) -> Option<BackendTexture> {
+            None
+        }
+
+        pub unsafe fn target(_: i32, _: i32, _: &VulkanImage) -> Option<BackendRenderTarget> {
+            None
+        }
+    }
+    #[cfg(feature = "graphite-vulkan")]
+    pub unsafe fn graphite_context(
+        device: &VulkanDevice,
+        options: Option<&FerroSkiaGraphiteContextOptions>,
+    ) -> Option<GraphiteContext> {
+        let options = options.map_or(std::ptr::null(), |options| options as *const _);
+        let options = crate::gpu_graphite::make_context_options(options);
+        with(device, |described| {
+            sk::gpu::graphite::vk::context_factory::make_vulkan(described, Some(&options))
+        })
+    }
+
+    #[cfg(not(feature = "graphite-vulkan"))]
+    pub unsafe fn graphite_context(
+        _: &super::VulkanDevice,
+        _: Option<&crate::types::FerroSkiaGraphiteContextOptions>,
+    ) -> Option<super::GraphiteContext> {
+        None
+    }
+}
 
 // The colour functions of Skia, which `skia-bindings` has no names for.
 extern "C" {
@@ -1298,6 +1634,52 @@ members! {
         ))
     }
 
+    /// Whether Ganesh draws with Vulkan in this library.
+    fn gr_context_has_vulkan() -> bool {
+        cfg!(target_os = "linux")
+    }
+
+    /// A context over a device of Vulkan with options.
+    fn gr_context_create_vulkan(
+        backend_context: Option<&VulkanDevice>,
+        avoid_stencil_buffers: bool,
+        runtime_program_cache_size: i32,
+        glyph_cache_texture_maximum_bytes: usize,
+        allow_path_mask_caching: bool,
+        do_manual_mipmapping: bool,
+        buffer_map_threshold: i32,
+    ) -> Option<Box<DirectContext>> {
+        boxed(vulkan::context(
+            backend_context?,
+            &ganesh::Options {
+                avoid_stencil_buffers,
+                runtime_program_cache_size,
+                glyph_cache_texture_maximum_bytes,
+                allow_path_mask_caching,
+                do_manual_mipmapping,
+                buffer_map_threshold,
+            },
+        ))
+    }
+
+    /// The texture that an image of Vulkan is.
+    fn gr_backend_texture_create_vulkan(
+        width: i32,
+        height: i32,
+        image: Option<&VulkanImage>,
+    ) -> Option<Box<BackendTexture>> {
+        boxed(vulkan::texture(width, height, image?))
+    }
+
+    /// The target that an image of Vulkan is.
+    fn gr_backend_render_target_create_vulkan(
+        width: i32,
+        height: i32,
+        image: Option<&VulkanImage>,
+    ) -> Option<Box<BackendRenderTarget>> {
+        boxed(vulkan::target(width, height, image?))
+    }
+
     /// Hands what was drawn to the API of the GPU, and the API to the GPU.
     fn gr_context_flush(this: Option<&mut DirectContext>, submit: bool, synchronous: bool) {
         if let Some(context) = this {
@@ -1435,6 +1817,19 @@ members! {
         }
     }
 
+    /// The colours of all picture elements, line by line, as many as there is room for.
+    fn bitmap_get_pixel_colors(this: Option<&sk::Bitmap>, colors: *mut u32, count: usize) {
+        let Some(bitmap) = this.filter(|bitmap| !bitmap.draws_nothing()) else {
+            return;
+        };
+        let places = (0..bitmap.height())
+            .flat_map(|y| (0..bitmap.width()).map(move |x| sk::IPoint::new(x, y)));
+        for (place, color) in places.zip(room(colors, count)) {
+            let found = bitmap.get_color(place);
+            *color = u32::from_be_bytes([found.a(), found.r(), found.g(), found.b()]);
+        }
+    }
+
     /// The address of a picture element.
     fn bitmap_get_address(this: Option<&sk::Bitmap>, x: i32, y: i32) -> isize {
         match this {
@@ -1506,6 +1901,29 @@ members! {
     }
 
     // ---- canvases
+
+    /// Begins a layer over what is there, which `backdrop` filters into it.
+    fn canvas_save_layer(
+        this: Option<&sk::Canvas>,
+        bounds: Option<&sk::Rect>,
+        paint: Option<&sk::Paint>,
+        backdrop: Option<&sk::ImageFilter>,
+        flags: u32,
+    ) {
+        let Some(canvas) = this else { return };
+        let mut layer = sk::canvas::SaveLayerRec::default()
+            .flags(sk::canvas::SaveLayerFlags::from_bits_truncate(flags));
+        if let Some(bounds) = bounds {
+            layer = layer.bounds(bounds);
+        }
+        if let Some(paint) = paint {
+            layer = layer.paint(paint);
+        }
+        if let Some(backdrop) = backdrop {
+            layer = layer.backdrop(backdrop);
+        }
+        canvas.save_layer(&layer);
+    }
 
     /// Attaches a value to a rectangle of a document.
     fn canvas_draw_annotation(
@@ -3872,6 +4290,65 @@ members! {
             color_space.cloned(),
             &surface_props(flags, pixel_geometry),
         ))
+    }
+
+    // ---- the contexts of Graphite
+
+    /// A context over a device of Vulkan.
+    fn graphite_context_create_vulkan(
+        backend_context: Option<&VulkanDevice>,
+        options: Option<&FerroSkiaGraphiteContextOptions>,
+    ) -> Option<Box<GraphiteContext>> {
+        boxed(vulkan::graphite_context(backend_context?, options))
+    }
+
+    /// The longest side of a texture of the device.
+    fn graphite_context_max_texture_size(this: Option<&GraphiteContext>) -> i32 {
+        this.map_or(0, graphite::max_texture_size)
+    }
+
+    /// Whether the context can draw into protected memory.
+    fn graphite_context_supports_protected_content(this: Option<&GraphiteContext>) -> bool {
+        this.is_some_and(graphite::supports_protected_content)
+    }
+
+    /// The bytes of the budget that are in use.
+    fn graphite_context_current_budgeted_bytes(this: Option<&GraphiteContext>) -> i64 {
+        this.map_or(0, graphite::current_budgeted_bytes) as i64
+    }
+
+    /// The budget for what the context keeps on the GPU, in bytes.
+    fn graphite_context_max_budgeted_bytes(this: Option<&GraphiteContext>) -> i64 {
+        this.map_or(0, graphite::max_budgeted_bytes) as i64
+    }
+
+    /// Sets the budget; the context gives back what is over it.
+    fn graphite_context_set_max_budgeted_bytes(this: Option<&mut GraphiteContext>, bytes: i64) {
+        if let Some(context) = this {
+            graphite::set_max_budgeted_bytes(context, bytes.max(0) as usize);
+        }
+    }
+
+    /// Gives back what the context keeps on the GPU and does not use now.
+    fn graphite_context_free_gpu_resources(this: Option<&mut GraphiteContext>) {
+        if let Some(context) = this {
+            graphite::free_resources(context);
+        }
+    }
+
+    /// The longest side of a texture of the device.
+    fn graphite_recorder_max_texture_size(this: Option<&Recorder>) -> i32 {
+        this.map_or(0, graphite::max_texture_size_of_recorder)
+    }
+
+    /// Deletes a texture that the recorder made.
+    fn graphite_recorder_delete_backend_texture(
+        this: Option<&mut Recorder>,
+        backend_texture: Option<&Texture>,
+    ) {
+        if let (Some(recorder), Some(texture)) = (this, backend_texture) {
+            graphite::delete_texture(recorder, texture);
+        }
     }
 
     // ---- text blobs
