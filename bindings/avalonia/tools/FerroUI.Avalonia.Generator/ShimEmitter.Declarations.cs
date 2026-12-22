@@ -122,6 +122,14 @@ internal sealed partial class ShimEmitter
         return count;
     }
 
+    /// <summary>Whether FerroUI has the value of a property of an element: nobody sets it in .NET.</summary>
+    private bool IsRead(Type t, PropertyInfo p)
+    {
+        bool isRead = false;
+        if (Binder is { } binder && binder.FormOf(t).Form == Form.Element && !_table.Idle.Contains($"{t.FullName}.{p.Name}")) GuessesOf(() => isRead = binder.Getter(t, p) != null);
+        return isRead;
+    }
+
     private bool IsMissable(MethodBase m) => IsInternal(m) && !_table.Internals.Contains($"{m.DeclaringType!.FullName}.{m.Name}");
 
     /// <summary>What a file declares that this would not write as it is: the members that are guesses, and types that nobody names or that are private.</summary>

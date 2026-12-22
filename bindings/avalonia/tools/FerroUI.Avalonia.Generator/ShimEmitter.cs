@@ -453,7 +453,7 @@ internal sealed partial class ShimEmitter
             }
             // An accessor that is a guess is left out by itself.
             void Emit(StringBuilder into, bool withSetter) => EmitProperty(into, t, p, g, withSetter ? s : null, gVis, withSetter && sVis, mIndent, isInterface, isStruct, isReadOnlyStruct, derivesAvaloniaObject, avaloniaPropFields);
-            if (sVis && gVis && IsMissable(s!) && !IsInternal(t) && GuessesOf(() => Emit(new(), true)) > GuessesOf(() => Emit(new(), false))) sVis = false;
+            if (sVis && gVis && IsMissable(s!) && !IsInternal(t) && (IsRead(t, p) || GuessesOf(() => Emit(new(), true)) > GuessesOf(() => Emit(new(), false)))) sVis = false;
             bool isMissable = !IsInternal(t) && (!gVis || IsMissable(g!)) && (!sVis || IsMissable(s!));
             if (!Certainly(sb, isMissable, () => Emit(sb, true)) && isMissable) emittedPropNames.Remove(p.Name);
         }

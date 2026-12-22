@@ -8,22 +8,21 @@ use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::IBrush;
 use ferroui_base::platform::PixelFormat;
 use ferroui_base::styling::{IStyle, Styles};
-use ferroui_base::threading::{CancellationToken, Dispatcher};
+use ferroui_base::threading::Dispatcher;
 use ferroui_base::{Rect, Ref, Size, TypeInfo, Visual};
 use ferroui_capi::{
     call, ferro_init, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
-    FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
+    FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 use ferroui_controls::documents::{Inline, InlineCollection, Run, Span};
 use ferroui_controls::{
-    AppBuilder, Application, Control, Panel, TextBlock, TopLevel, Window, WindowBaseImpl,
+    AppBuilder, Application, TextBlock, TopLevel, Window, WindowBaseImpl,
 };
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_char;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
-use std::sync::Mutex;
 
 // Windowing backend identifiers
 pub const FERRO_WINDOWING_AUTO: i32 = 0;
@@ -86,7 +85,6 @@ pub const FERRO_CAP_THEME_MATERIAL: u64 = 1 << 19;
 pub const FERRO_CAP_THEME_MACOS: u64 = 1 << 20;
 pub const FERRO_CAP_FONTS_INTER: u64 = 1 << 21;
 pub const FERRO_CAP_COLOR_PICKER: u64 = 1 << 22;
-pub const FERRO_CAP_PNG_CAPTURE: u64 = 1 << 23;
 pub const FERRO_CAP_RUNTIME_MARKUP: u64 = 1 << 24;
 pub const FERRO_CAP_SKIA_CAPI: u64 = 1 << 25;
 pub const FERRO_CAP_SKIA_CUSTOM_DRAW: u64 = 1 << 26;
@@ -103,7 +101,6 @@ static RUNNING: AtomicBool = AtomicBool::new(false);
 pub(crate) fn is_running() -> bool {
     RUNNING.load(Ordering::Acquire)
 }
-static LOOP_STOP: Mutex<Vec<CancellationToken>> = Mutex::new(Vec::new());
 
 /// Animation-frame callback signature invoked by FerroUI's native compositor tick.
 pub type FerroAnimFrameFn = Option<unsafe extern "C" fn(token: i64, ticks: i64)>;
@@ -127,8 +124,6 @@ pub struct FerroAvaloniaFramebuffer {
 ferroui_base::ferro_thread_local! {
     static INITIALIZED: Cell<bool> = const { Cell::new(false) };
     static LAST_PIXELS: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
-    /// `(width, height, stride, format)` where `format`: `1 = BGRA8888`, `2 = RGBA8888`.
-    static LAST_DIMS: Cell<(u32, u32, u32, u32)> = const { Cell::new((0, 0, 0, 1)) };
     static BRUSH_CACHE: RefCell<HashMap<u32, Rc<dyn IBrush>>> = RefCell::new(HashMap::new());
     #[cfg(all(target_os = "linux", feature = "linuxfb"))]
     static LINUXFB_LIFETIME: RefCell<Option<Rc<ferroui_linuxframebuffer::LinuxFramebufferLifetime>>> = const { RefCell::new(None) };
@@ -256,10 +251,6 @@ pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
     #[cfg(feature = "color-picker")]
     {
         caps |= FERRO_CAP_COLOR_PICKER;
-    }
-    #[cfg(feature = "png-capture")]
-    {
-        caps |= FERRO_CAP_PNG_CAPTURE;
     }
     caps
 }
@@ -473,8 +464,7 @@ const FERRO_HEADLESS_ONE_MOUSE: u64 = 8;
 const FERRO_HEADLESS_OWN_MOUSE: u64 = 16;
 
 /// Initializes FerroUI with explicit windowing backend, rendering backend, and theme
-/// without entering a blocking OS event loop. Call `ferro_avalonia_run_loop` afterwards
-/// to enter the OS desktop event loop. Idempotent once initialized. UI thread only.
+/// without entering a blocking OS event loop: the dispatcher does that. Idempotent once initialized. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_init_backend(
     windowing: i32,
@@ -708,63 +698,6 @@ pub extern "C" fn ferro_avalonia_init_backend(
     FERRO_OK
 }
 
-/// Shows `window` (if non-zero) and enters FerroUI's native desktop event loop until
-/// `window` closes or `ferro_avalonia_stop_loop()` is invoked. In Headless mode,
-/// shows the window and returns immediately. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_run_loop(window: FerroHandle) -> FerroStatus {
-    let Some(app) = Application::current() else {
-        return FERRO_INVALID_STATE;
-    };
-    let stop = CancellationToken::new();
-    struct LoopStopGuard;
-    impl Drop for LoopStopGuard {
-        fn drop(&mut self) {
-            if let Ok(mut guard) = LOOP_STOP.lock() {
-                guard.pop();
-            }
-        }
-    }
-    if let Ok(mut guard) = LOOP_STOP.lock() {
-        guard.push(stop.clone());
-    }
-    let _loop_guard = LoopStopGuard;
-
-    if window != 0 {
-        let Some(obj) = object_of(window) else {
-            return FERRO_BAD_HANDLE;
-        };
-        let Some(win) = obj.cast::<Window>() else {
-            return FERRO_TYPE_MISMATCH;
-        };
-        let stop_on_close = stop.clone();
-        win.closed(move || {
-            stop_on_close.cancel();
-        })
-        .detach();
-        WindowBaseImpl::show(&*win);
-    }
-
-    if ACTIVE_WINDOWING.load(Ordering::Relaxed) == FERRO_WINDOWING_HEADLESS {
-        Dispatcher::ui_thread().run_jobs(None);
-        return FERRO_OK;
-    }
-
-    app.run_with_token(&stop);
-    FERRO_OK
-}
-
-/// Stops the running `ferro_avalonia_run_loop`. Safe to call from any thread.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_stop_loop() -> FerroStatus {
-    if let Ok(guard) = LOOP_STOP.lock() {
-        if let Some(tok) = guard.last() {
-            tok.cancel();
-        }
-    }
-    FERRO_OK
-}
-
 /// Schedules a native compositor animation-frame callback on `top_level` (`Window`/`TopLevel`).
 /// UI thread only.
 #[no_mangle]
@@ -800,78 +733,6 @@ pub extern "C" fn ferro_avalonia_render_scaling(top_level: FerroHandle) -> f64 {
     };
     let s = top.render_scaling();
     if s > 0.0 && s.is_finite() { s } else { 1.0 }
-}
-
-/// Inserts `child` at `index` inside a native `Panel`'s `Children` collection. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_panel_insert_child(
-    parent: FerroHandle,
-    index: i32,
-    child: FerroHandle,
-) -> FerroStatus {
-    let Some(pobj) = object_of(parent) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(cobj) = object_of(child) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(panel) = pobj.cast::<Panel>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    let Some(ctrl) = cobj.cast::<Control>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let children = panel.children();
-        let idx = (index.max(0) as usize).min(children.count());
-        children.insert(idx, ctrl);
-        FERRO_OK
-    }))
-    .unwrap_or(FERRO_INVALID_STATE)
-}
-
-/// Moves a child inside a native `Panel` from `old_index` to `new_index` without detachment.
-/// UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_panel_move_child(
-    parent: FerroHandle,
-    old_index: i32,
-    new_index: i32,
-) -> FerroStatus {
-    let Some(pobj) = object_of(parent) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(panel) = pobj.cast::<Panel>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    let children = panel.children();
-    let len = children.count();
-    if old_index < 0 || new_index < 0 || (old_index as usize) >= len || (new_index as usize) >= len {
-        return FERRO_INVALID_ARGUMENT;
-    }
-    children.move_item(old_index as usize, new_index as usize);
-    FERRO_OK
-}
-
-/// Removes `count` children of a native `Panel` from `index` on, at once: one by one the others would move up for each. They go from `first`
-/// to `last`, or nothing is removed (`FERRO_NOT_FOUND`): the panel may have lost some already. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_panel_remove_range(parent: FerroHandle, index: i32, count: i32, first: FerroHandle, last: FerroHandle) -> FerroStatus {
-    let Some(pobj) = object_of(parent) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(panel) = pobj.cast::<Panel>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    let children = panel.children();
-    let (Ok(index), Ok(count)) = (usize::try_from(index), usize::try_from(count)) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
-    let is_at = |at: usize, child| at < children.count() && object_of(child).and_then(|child| child.cast::<Control>()).is_some_and(|child| children.get(at).ptr_eq(&child));
-    if count == 0 || !is_at(index, first) || index.checked_add(count - 1).is_none_or(|at| !is_at(at, last)) {
-        return FERRO_NOT_FOUND;
-    }
-    call(|| children.remove_range(index, count))
 }
 
 /// Sets the `Inlines` of a `TextBlock` or of a `Span` from an array of native `Run`/`Inline` handles.
@@ -968,28 +829,6 @@ pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle, owner: FerroHa
     })
 }
 
-/// Runs explicit Measure + Arrange on a window or layoutable element at `width` x `height`.
-/// UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_window_layout(window: FerroHandle, width: f64, height: f64) -> FerroStatus {
-    if !(width.is_finite() && height.is_finite() && width > 0.0 && height > 0.0) {
-        return FERRO_INVALID_ARGUMENT;
-    }
-    let Some(obj) = object_of(window) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(lay) = obj.cast::<Layoutable>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        lay.measure(Size::new(width, height));
-        lay.arrange(Rect::new(0.0, 0.0, width, height));
-        Dispatcher::ui_thread().run_jobs(None);
-    }))
-    .map(|_| FERRO_OK)
-    .unwrap_or(ferroui_capi::FERRO_ERROR)
-}
-
 /// Runs native `Layoutable::measure(Size::new(width, height))` on any `Layoutable` handle.
 /// UI thread only.
 #[no_mangle]
@@ -1076,31 +915,6 @@ pub unsafe extern "C" fn ferro_avalonia_element_bounds(
         *y = b.y;
         *w = b.width;
         *h = b.height;
-    }
-    FERRO_OK
-}
-
-/// Reads the current `DesiredSize` (`width, height`) of any `Layoutable` handle.
-/// UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_element_desired_size(
-    handle: FerroHandle,
-    w: *mut f64,
-    h: *mut f64,
-) -> FerroStatus {
-    if w.is_null() || h.is_null() {
-        return FERRO_NULL_POINTER;
-    }
-    let Some(obj) = object_of(handle) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let Some(lay) = obj.cast::<Layoutable>() else {
-        return FERRO_TYPE_MISMATCH;
-    };
-    let d = lay.desired_size();
-    unsafe {
-        *w = d.width;
-        *h = d.height;
     }
     FERRO_OK
 }
@@ -1193,7 +1007,6 @@ unsafe fn render_capture_impl(
                 ptr = dst.as_ptr();
             });
             drop(locked_guard);
-            LAST_DIMS.with(|d| d.set((width, height, stride, format)));
 
             let gen = FRAME_GEN.fetch_add(1, Ordering::Relaxed) + 1;
             unsafe {
@@ -1234,89 +1047,6 @@ pub unsafe extern "C" fn ferro_avalonia_window_render_fast(
     out: *mut FerroAvaloniaFramebuffer,
 ) -> FerroStatus {
     unsafe { render_capture_impl(window, out, false) }
-}
-
-/// Encodes the last captured framebuffer to a PNG file at `path` (UTF-8). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_save_last_png(path: *const c_char, length: i64) -> FerroStatus {
-    if path.is_null() {
-        return FERRO_NULL_POINTER;
-    }
-    #[cfg(not(feature = "png-capture"))]
-    {
-        let _ = length;
-        return FERRO_NOT_SUPPORTED;
-    }
-    #[cfg(feature = "png-capture")]
-    {
-        let Some(path_str) = (unsafe { slice_from_c_str(path, length) }) else {
-            return FERRO_INVALID_ARGUMENT;
-        };
-        let (width, height, stride, format) = LAST_DIMS.with(|d| d.get());
-        if width == 0 || height == 0 {
-            return FERRO_INVALID_STATE;
-        }
-        let Some(row_bytes) = (width as usize).checked_mul(4) else {
-            return ferroui_capi::FERRO_INVALID_ARGUMENT;
-        };
-        let Some(expected) = row_bytes.checked_mul(height as usize) else {
-            return ferroui_capi::FERRO_INVALID_ARGUMENT;
-        };
-        let Ok(file) = std::fs::File::create(path_str) else {
-            return ferroui_capi::FERRO_ERROR;
-        };
-        let mut encoder = png::Encoder::new(std::io::BufWriter::new(file), width, height);
-        encoder.set_color(png::ColorType::Rgba);
-        encoder.set_depth(png::BitDepth::Eight);
-        let Ok(mut writer) = encoder.write_header() else {
-            return ferroui_capi::FERRO_ERROR;
-        };
-
-        // Zero-copy fast path when framebuffer is already tightly packed RGBA8888!
-        if format == 2 && (stride as usize) == row_bytes {
-            let ok = LAST_PIXELS.with(|cell| {
-                let src = cell.borrow();
-                src.len() >= expected && writer.write_image_data(&src[..expected]).is_ok()
-            });
-            return if ok { FERRO_OK } else { ferroui_capi::FERRO_ERROR };
-        }
-
-        let mut rgba = Vec::with_capacity(expected);
-        LAST_PIXELS.with(|cell| {
-            let src = cell.borrow();
-            if format == 2 {
-                // RGBA8888 with stride padding: copy rows directly without swizzle.
-                for row in 0..(height as usize) {
-                    let Some(row_start) = row.checked_mul(stride as usize) else { break; };
-                    if let Some(end) = row_start.checked_add(row_bytes) {
-                        if end <= src.len() {
-                            rgba.extend_from_slice(&src[row_start..end]);
-                        }
-                    }
-                }
-            } else {
-                // BGRA8888 -> RGBA8888 swizzle.
-                for row in 0..(height as usize) {
-                    let Some(row_start) = row.checked_mul(stride as usize) else { break; };
-                    for col in 0..(width as usize) {
-                        let Some(i) = row_start.checked_add(col * 4) else { break; };
-                        if let Some(end) = i.checked_add(4) {
-                            if end <= src.len() {
-                                rgba.push(src[i + 2]);
-                                rgba.push(src[i + 1]);
-                                rgba.push(src[i]);
-                                rgba.push(src[i + 3]);
-                            }
-                        }
-                    }
-                }
-            }
-        });
-        if rgba.len() != expected || writer.write_image_data(&rgba).is_err() {
-            return ferroui_capi::FERRO_ERROR;
-        }
-        FERRO_OK
-    }
 }
 
 #[cfg(feature = "headless")]

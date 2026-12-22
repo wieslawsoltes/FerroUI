@@ -102,7 +102,7 @@ namespace Avalonia.Media
         /// <summary>Puts parts in the place of <paramref name="removed"/> others, of all for a negative number.</summary>
         private void Send(AvaloniaObject owner, int index, int removed, IEnumerable? parts, bool isChange)
         {
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             if (parts is IEnumerable<double> or IEnumerable<Point>)
             {
                 var numbers = parts is IEnumerable<Point> points ? MemoryMarshal.Cast<Point, double>(points.ToArray()) : ((IEnumerable<double>)parts).ToArray();

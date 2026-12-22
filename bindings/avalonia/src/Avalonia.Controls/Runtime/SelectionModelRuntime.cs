@@ -238,7 +238,7 @@ namespace Avalonia.Controls.Primitives
         /// <summary>Reads something of the selection of FerroUI.</summary>
         internal int Ask(FerroSelect what, int index = 0)
         {
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             return FerroImports.SelectionOf((void*)Address, (int)what, index);
         }
 
@@ -247,7 +247,7 @@ namespace Avalonia.Controls.Primitives
         {
             get
             {
-                FerroSharedRing.FlushIfPending();
+                FerroChanges.TakeIfPending();
                 int count;
                 var first = FerroImports.SelectionRanges((void*)Address, &count);
                 return new(first, count);

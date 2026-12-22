@@ -51,7 +51,7 @@ namespace Avalonia.Animation
         internal static ulong Prepare(Animation animation, AvaloniaObject target)
         {
             var (handle, count) = (animation.FerroHandle, animation.IterationCount);
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             FerroCalls.AnimationSet(handle, animation.Duration.Ticks, animation.Delay.Ticks, animation.DelayBetweenIterations.Ticks, count.IsInfinite ? -1 : (long)count.Value,
                 (int)animation.PlaybackDirection, (int)animation.PlaybackBehavior, (int)animation.FillMode, animation.SpeedRatio, animation.Easing?.FerroName);
             foreach (var frame in animation.Children)

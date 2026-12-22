@@ -106,9 +106,12 @@ internal sealed class PropertyFacts
         var all = properties.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
         var byNumber = properties.GetMethod("FindRegistered", BindingFlags.NonPublic | BindingFlags.Instance, [typeof(int)])!;
         var number = property.GetProperty("Id", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)!;
+        // A class that does not see the protected field of the first owner has the property from a class between them that shows it.
+        FieldInfo? Home(FieldInfo field, object value) => declared.GetValueOrDefault(value) is not { } home ? null
+            : home.IsFamily && !home.DeclaringType!.IsAssignableFrom(field.DeclaringType) && fields.Find(pair => ReferenceEquals(pair.Value, value) && pair.Field.IsPublic && home.DeclaringType.IsAssignableFrom(pair.Field.DeclaringType)).Field is { } shown ? shown : home;
         foreach (var (field, value) in fields)
             facts.Add($"{field.DeclaringType!.FullName}.{field.Name}", field.DeclaringType!, value!,
-                declared.GetValueOrDefault(field.FieldType.Name == "DirectProperty`2" ? byNumber.Invoke(all, [number.GetValue(value)]) ?? value! : value!));
+                Home(field, field.FieldType.Name == "DirectProperty`2" ? byNumber.Invoke(all, [number.GetValue(value)]) ?? value! : value!));
 
         var routed = property.Assembly.GetType("Avalonia.Interactivity.RoutedEvent")!;
         var events = loaded.SelectMany(TypesOf).Where(type => type.IsVisible && !type.ContainsGenericParameters).SelectMany(StaticFields).Where(field => routed.IsAssignableFrom(field.FieldType))
@@ -290,7 +293,7 @@ internal sealed class PropertyFacts
         if (value != null && !IsDefault(type, value) && (literal = Literal(value) ?? Expression(value, typeof(object))) == null) Unknown.Add($"{name}: {value.GetType().FullName}");
         var fact = new Fact(literal, mode is "Default" or "OneWay" ? null : mode, (bool)Get(property, "Inherits")!, null, Validates(property, owner));
         fact = WithLimits(fact, name, property, type);
-        if ((Type)Get(property, "OwnerType")! is var registered && registered != owner && registered.IsVisible) fact = fact with { Owner = TypeName(registered) };
+        if ((Type)Get(property, "OwnerType")! is var registered && registered != owner && registered.IsVisible && registered != typeof(object)) fact = fact with { Owner = TypeName(registered) };
         if (fact != new Fact(null, null, false)) Properties[name] = fact;
     }
 

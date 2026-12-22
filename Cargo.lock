@@ -1803,7 +1803,6 @@ dependencies = [
  "ferroui-wayland",
  "ferroui-win32",
  "ferroui-x11",
- "png",
  "skia-safe",
  "url",
  "xamlx",
