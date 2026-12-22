@@ -167,7 +167,7 @@ pub(crate) fn listen() {
                 }
             },
             item: || Rc::new(ItemBinding),
-            bound,
+            bound: |target, property, from| bound(target, property, from, property),
         });
     }
 }
