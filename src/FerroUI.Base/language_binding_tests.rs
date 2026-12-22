@@ -98,8 +98,18 @@ fn an_object_with_transitions_hears_everything() {
     assert_eq!(watched_by(&element), Marks::default());
     element.enable_transitions();
     let animated: &Animatable = (*element).upcast();
-    animated.set_transitions(Some(Transitions::new()));
+    let transitions = Transitions::new();
+    animated.set_transitions(Some(transitions.clone()));
+    // An empty list starts none; one that is added later does.
+    assert_eq!(watched_by(&element), Marks::default());
+    transitions.add(opacity_transition());
     assert_eq!(watched_by(&element), Marks::ALL);
+}
+
+fn opacity_transition() -> Rc<dyn crate::animation::ITransition> {
+    let transition = DoubleTransition::new();
+    transition.set_property(Some(Visual::opacity_property()));
+    transition.into()
 }
 
 #[test]
@@ -127,7 +137,7 @@ fn a_foreign_property_concerns_the_transitions_alone() {
     assert!(!concerns_classes(&element, property.as_property()) && concerns_classes(&element, Layoutable::width_property().as_property()));
     element.enable_transitions();
     let animated: &Animatable = (*element).upcast();
-    animated.set_transitions(Some(Transitions::new()));
+    animated.set_transitions(Some(Transitions::from_items([opacity_transition()])));
     assert!(concerns_classes(&element, property.as_property()));
 }
 
@@ -381,9 +391,7 @@ fn what_somebody_reacts_to_is_never_settled() {
     assert_eq!(questions(), 1);
     element.enable_transitions();
     let animated: &Animatable = (*element).upcast();
-    let transition = DoubleTransition::new();
-    transition.set_property(Some(Visual::opacity_property()));
-    animated.set_transitions(Some(Transitions::from_items([transition.into()])));
+    animated.set_transitions(Some(Transitions::from_items([opacity_transition()])));
     questions();
     element.set_min_width(2.0);
     assert_eq!(questions(), 0);
