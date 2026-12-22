@@ -30,7 +30,21 @@ pub type CollectionChangedHandler<T> = dyn for<'a> Fn(&NotifyCollectionChangedEv
 /// refer to the same list and handles compare by identity.
 pub struct FerroList<T>(Rc<FerroListData<T>>);
 
+/// Where the items of a list are now, for a language binding that reads them there: the first of them, how many there are, and a number
+/// that is another one after every change, by which who goes through the list finds that it is no more the one it began with.
+#[cfg(feature = "language-binding")]
+#[repr(C)]
+pub struct ListView {
+    pub items: Cell<*const u8>,
+    pub count: Cell<u32>,
+    pub version: Cell<u32>,
+}
+
+#[cfg_attr(feature = "language-binding", repr(C))]
 struct FerroListData<T> {
+    /// It is the first, so that the lists of all types have it at the same place.
+    #[cfg(feature = "language-binding")]
+    view: ListView,
     items: RefCell<Rc<Vec<T>>>,
     collection_changed: HandlerList<CollectionChangedHandler<T>>,
     /// The untyped form of the collection changed event
@@ -137,6 +151,8 @@ impl<T: Clone> FerroList<T> {
     /// Creates an empty list.
     pub fn new() -> Self {
         Self(Rc::new(FerroListData {
+            #[cfg(feature = "language-binding")]
+            view: ListView { items: Cell::new(std::ptr::null()), count: Cell::new(0), version: Cell::new(0) },
             items: RefCell::new(Rc::new(Vec::new())),
             collection_changed: HandlerList::new(),
             untyped_collection_changed: Event::new(),
@@ -151,8 +167,36 @@ impl<T: Clone> FerroList<T> {
     /// Creates a list with initial items.
     pub fn from_items(items: impl IntoIterator<Item = T>) -> Self {
         let list = Self::new();
-        *list.0.items.borrow_mut() = Rc::new(items.into_iter().collect());
+        let mut inner = list.0.items.borrow_mut();
+        *inner = Rc::new(items.into_iter().collect());
+        list.show(&inner);
+        drop(inner);
         list
+    }
+
+    /// The items are here from now on, for who reads them in place ([`ListView`]).
+    #[inline(always)]
+    fn show(&self, _items: &[T]) {
+        #[cfg(feature = "language-binding")]
+        {
+            self.0.view.items.set(_items.as_ptr().cast());
+            self.0.view.count.set(_items.len() as u32);
+        }
+    }
+
+    /// As [`show`](Self::show), after a change.
+    #[inline(always)]
+    fn show_changed(&self, items: &[T]) {
+        self.show(items);
+        #[cfg(feature = "language-binding")]
+        self.0.view.version.set(self.0.view.version.get().wrapping_add(1));
+    }
+
+    /// Where the items are, for a language binding.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn view(&self) -> &ListView {
+        &self.0.view
     }
 
     /// Subscribes to changes. Returns a token for
@@ -212,6 +256,7 @@ impl<T: Clone> FerroList<T> {
         let mut resized = Vec::with_capacity(capacity);
         resized.extend(items.iter().cloned());
         *items = Rc::new(resized);
+        self.show(&items);
     }
 
     /// The reset behavior of the list.
@@ -474,6 +519,7 @@ impl<T: Clone> FerroList<T> {
         let mut items = self.0.items.borrow_mut();
         let next: Vec<T> = order.iter().map(|&src| items[src].clone()).collect();
         *items = Rc::new(next);
+        self.show_changed(&items);
         true
     }
 
@@ -516,7 +562,9 @@ impl<T: Clone> FerroList<T> {
             self.validate_item(item);
         }
         let count_changed = old.len() != items.len();
-        *self.0.items.borrow_mut() = Rc::new(items);
+        let items = Rc::new(items);
+        self.show_changed(&items);
+        *self.0.items.borrow_mut() = items;
         self.notify(NotifyCollectionChangedEventArgs {
             action: NotifyCollectionChangedAction::Reset,
             new_items: &[],
@@ -539,6 +587,8 @@ impl<T: Clone> FerroList<T> {
             // snapshot is alive the storage is left to it (upstream `OnMutating` of the list that can be
             // enumerated while it changes).
             let old = {
+                // Before they go: what goes with the last of them may look.
+                self.show_changed(&[]);
                 let mut items = self.0.items.borrow_mut();
                 match Rc::get_mut(&mut items) {
                     Some(inner) => {
@@ -623,7 +673,12 @@ impl<T: Clone> FerroList<T> {
 
     fn modify<R>(&self, f: impl FnOnce(&mut Vec<T>) -> R) -> R {
         let mut items = self.0.items.borrow_mut();
-        f(Rc::make_mut(&mut items))
+        let items = Rc::make_mut(&mut items);
+        // They may be in a list of their own by now, and a change that is refused leaves them there.
+        self.show(items);
+        let result = f(items);
+        self.show_changed(items);
+        result
     }
 
     #[inline(never)]

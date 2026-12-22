@@ -111,6 +111,7 @@ internal static partial class Program
         Run("74. Handlers of a Write See the Same Values in the Same Order", TestHandlersOfWrites);
         Run("75. Direct Properties of FerroUI Are Told to Those Who Hear Them", TestHeardDirectProperties);
         Run("76. The Page of the Previewer Between Two Connections", TestPreviewer);
+        Run("77. The Walks Through the Trees Are Those Over the Lists of the Children", TestWalksWhileTheTreeChanges);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

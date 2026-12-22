@@ -230,7 +230,6 @@ mod tests {
             a_child_of_another_parent_leaves_it_or_stays();
             an_element_never_comes_below_itself();
             a_root_of_net_in_a_host_knows_nobody_above();
-            a_way_through_a_tree_goes_on_where_it_stopped();
             the_owner_is_the_nearest_element_of_net_around();
             a_list_that_follows_is_the_one_of_ferroui();
         }
@@ -263,6 +262,7 @@ mod tests {
             managed_trees::tests::a_window_is_the_top_and_its_host_is_nobody();
             managed_trees::tests::an_element_outlives_its_object_of_net();
             managed_trees::tests::elements_that_left_are_counted_once();
+            managed_trees::tests::the_trees_in_place_are_those_of_the_elements();
             managed_trees::tests::an_element_gets_a_second_object_of_net();
             assets_of_dotnet_are_read();
         }

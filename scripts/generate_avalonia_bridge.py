@@ -254,7 +254,8 @@ def csharp(table: dict, calls: list) -> str:
     for entry in table["parts"]:
         out += ["", f"unsafe partial class {entry['in']}", "{", *wrapped(entry["calls"], "" if entry.get("objects") else "static ")]
         out[-1] = "}"
-    out += csharp_places(table["places"])
+    for entry in table["places"]:
+        out += csharp_places(entry)
     return "\n".join(out) + "\n"
 
 
@@ -1609,19 +1610,33 @@ def static(place: str) -> str:
 
 def csharp_places(entry: dict) -> list:
     """What an object of FerroUI has of a member, read where it is: a struct of Rust says where (`places`). What .NET wrote comes first, unless the
-    member is `still` whatever that was."""
+    member is `still` whatever that was. After the place comes the type of what is there, or `bit X`, a bit of the byte; `any`, whether the word is
+    not 0; `object`, the address of the object a weak reference has, 0 for none and for one that is gone; `list`, where the items of a list are, null
+    without one, and `record`, the record with the number that is there (`records.rs`, which has 1024 in a block), that of nobody for one no block has."""
     source = (ROOT / next(path for path, names in entry["of"].items())).read_text(encoding="utf-8")
     struct = next(iter(entry["of"].values()))
     out = ["", *documentation(re.search(ITEM + rf"pub struct {struct} ", source, re.M)[1], ""), f"public static unsafe class {entry['in']}", "{", f"    private static readonly {struct} s_places = FerroImports.{struct}();"]
     # Each place is a constant to the compiler of .NET once it is known.
-    places = dict.fromkeys(place for _, place, *_ in entry["members"])
+    kinds = {kind for _, _, kind, *_ in entry["members"]}
+    places = dict.fromkeys([place for _, place, *_ in entry["members"]] + ["object"] * ("object" in kinds) + ["child"] * ("list" in kinds))
     out += [f"    private static readonly nint {static(place)} = (nint)s_places.{pascal(place)};" for place in places] + [""]
     for name, place, kind, *how in entry["members"]:
         at = f"(element + {static(place)})"
-        is_bit, first = kind.startswith("bit "), "" if "still" in how else "FerroChanges.TakeIfPending(); "
-        # A struct is not copied: who asks takes a part of it, or all.
-        kind, value = ("bool", f"(*(byte*){at} & s_places.{pascal(kind[4:])}) != 0") if is_bit else (f"ref readonly {kind}", f"ref *({kind}*){at}")
-        out += ["    [MethodImpl(MethodImplOptions.AggressiveInlining)]", f"    public static {kind} {name}(nint element) {{ {first}return {value}; }}"]
+        returned, value = {
+            "bit": ("bool", f"(*(byte*){at} & s_places.{pascal(kind[4:])}) != 0"),
+            "any": ("bool", f"*(nint*){at} != 0"),
+            "object": ("nint", f"*(nint*){at} is not 0 and var counts && *(nint*)counts != 0 ? counts + s_object : 0"),
+            "list": ("ListView*", f"*(nint*){at} is not 0 and var list ? (ListView*)(list + s_object) : null"),
+            "record": ("FerroRecord*", f"*(uint*){at} is var number && number >> 10 < Blocks.All->Count ? Blocks.All->First[number >> 10] + (number & 1023) : *Blocks.All->First"),
+            "bool": ("bool", f"*(bool*){at}"),
+            # A struct is not copied: who asks takes a part of it, or all.
+        }.get(kind.split()[0], (f"ref readonly {kind}", f"ref *({kind}*){at}"))
+        first = "" if "still" in how else "FerroChanges.TakeIfPending(); "
+        out += ["    [MethodImpl(MethodImplOptions.AggressiveInlining)]", f"    public static {returned} {name}(nint element) {{ {first}return {value}; }}"]
+    if "list" in kinds:
+        out += ["", "    /// <summary>The address of the object at a place of a list.</summary>", "    [MethodImpl(MethodImplOptions.AggressiveInlining)]", "    public static nint Child(ListView* list, uint index) => *(nint*)(list->Items + index * s_child) + s_object;"]
+    if "record" in kinds:
+        out += ["", "    /// <summary>The records of the thread of the interface, which alone asks for one, once .NET has an object.</summary>", "    private static class Blocks", "    {", "        public static readonly RecordBlocks* All = FerroImports.RecordBlocks();", "    }"]
     return [*out, "}"]
 
 

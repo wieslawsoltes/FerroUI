@@ -22,7 +22,7 @@ internal static class Times
     public static int Measure(string file, string? only, double seconds, bool write)
     {
         var known = File.Exists(file) ? JsonSerializer.Deserialize<SortedDictionary<string, Timed>>(File.ReadAllText(file))! : [];
-        var results = Sample((only is null ? Operations.All : Operations.All.Concat(Operations.Styles).Where(o => o.Name.Contains(only, StringComparison.OrdinalIgnoreCase))).ToArray(), seconds);
+        var results = Sample((only is null ? Operations.All : Operations.Every.Where(o => o.Name.Contains(only, StringComparison.OrdinalIgnoreCase))).ToArray(), seconds);
         Console.WriteLine($"{"ns for each thing, of " + Size,-66} {"least",10} {"middle",10} {"middle half",20} {"bytes",8}   before");
         foreach (var (name, samples) in results)
         {
@@ -85,14 +85,11 @@ internal static class Times
         return results;
     }
 
-    /// <summary>What is compared with the official packages: every operation, once.</summary>
-    private static IEnumerable<Operation> Compared => Operations.All.Concat(Operations.Styles).DistinctBy(static o => o.Name);
-
     /// <summary>Times the operations and adds what they took to a file.</summary>
     public static int AddSamples(string file, string? only, double seconds)
     {
         var all = File.Exists(file) ? JsonSerializer.Deserialize<SortedDictionary<string, Samples>>(File.ReadAllText(file))! : [];
-        foreach (var (name, samples) in Sample(Compared.Where(o => only is null || o.Name.Contains(only, StringComparison.OrdinalIgnoreCase)).ToArray(), seconds))
+        foreach (var (name, samples) in Sample(Operations.Every.Where(o => only is null || o.Name.Contains(only, StringComparison.OrdinalIgnoreCase)).ToArray(), seconds))
             if (all.TryGetValue(name, out var before)) { before.Times.AddRange(samples.Times); before.Bytes.AddRange(samples.Bytes); }
             else all[name] = samples;
         File.WriteAllText(file, JsonSerializer.Serialize(all));
@@ -106,7 +103,7 @@ internal static class Times
         var (mine, theirs, counted) = (Read<Samples>(ours), Read<Samples>(official), Read<Budget>(counts));
         var slower = new List<(double Factor, string Line)>();
         Console.WriteLine($"{"for each thing, of " + Size,-62} {"least ns",10} {"middle",10} {"calls",7} {"of .NET",8} {"bytes",8} | {"official",10} {"middle",10} {"bytes",8}");
-        foreach (var operation in Compared.Where(o => mine.ContainsKey(o.Name) && theirs.ContainsKey(o.Name)))
+        foreach (var operation in Operations.Every.Where(o => mine.ContainsKey(o.Name) && theirs.ContainsKey(o.Name)))
         {
             var (now, other) = (mine[operation.Name].Timed, theirs[operation.Name].Timed);
             counted.TryGetValue($"{operation.Name} ({Size})", out var budget);

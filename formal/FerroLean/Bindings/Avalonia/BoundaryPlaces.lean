@@ -19,10 +19,9 @@ import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
 import FerroLean.Src.FerroUIBase.StyleSharing
 import FerroLean.Bindings.Avalonia.TakenObjects
+import FerroLean.Bindings.Avalonia.TreesInPlace
 import FerroLean.Bindings.Avalonia.ValuesGivenBack
 import FerroLean.Bindings.Avalonia.PeerTables
-import FerroLean.Bindings.Avalonia.WayInBlocks
-import FerroLean.Bindings.Avalonia.WindowTableLaws
 import FerroLean.Bindings.Avalonia.OperationLaws
 import FerroLean.Src.FerroUIBase.LanguageBinding
 import FerroLean.Src.FerroUIBase.StyleEdges
@@ -134,20 +133,20 @@ def placesOf : Area → Places
         ⟨"bindings/avalonia/src/Avalonia.Markup.Xaml/Runtime/MarkupHost.cs", "MarkupHost"⟩]
       tests := ["TestXamlLoader"], contracts := ["net_makes_objects"] }
   | .tree => {
-      code := [native "managed_trees" "ferro_avalonia_above", native "managed_trees" "ferro_avalonia_tree_children",
+      code := [⟨"src/FerroUI.Base/language_binding.rs", "TreePlaces"⟩, ⟨"src/FerroUI.Base/collections/ferro_list.rs", "ListView"⟩,
+        native "managed_trees" "ferro_avalonia_above", native "managed_trees" "ferro_avalonia_tree_find", native "managed_trees" "ferro_avalonia_tree_children",
         native "managed_trees" "ferro_avalonia_tree_change", native "managed_trees" "ferro_avalonia_tree_watch",
-        native "managed_trees" "ferro_avalonia_tree_notify", native "managed_trees" "ferro_avalonia_owner_of", native "managed_trees" "ferro_avalonia_tree_walk",
-        native "records" "unleave",
-        base "Trees" "ChildrenLink", base "Trees" "Told", base "Trees" "Around"]
-      tests := ["TestVisualTreeAndPanelOps", "TestManyChildren", "TestAChildIsOneValue", "TestShownStaysWithoutHolders", "TestPeersAndWalks"]
+        native "managed_trees" "ferro_avalonia_tree_notify", native "managed_trees" "ferro_avalonia_owner_of", native "records" "unleave",
+        base "Trees" "Above", base "Trees" "Walk", base "Trees" "ChildrenLink", base "Trees" "Told", base "Trees" "Around"]
+      tests := ["TestVisualTreeAndPanelOps", "TestWalksWhileTheTreeChanges", "TestManyChildren", "TestAChildIsOneValue", "TestShownStaysWithoutHolders", "TestPeersAndWalks"]
       laws := [``OneTreeLaws.one_tree, ``OneTreeLaws.places_alone_are_wrong, ``OneTreeLaws.two_may_be_one_too_many,
         ``OneTreeLaws.a_change_in_between_is_missed, ``TakenObjects.kept_as_long_as_its_owner, ``TakenObjects.parts_of_what_is_not_shown_are_lost,
         ``ElementsThatLeft.the_count_is_the_number_of_marks, ``ElementsThatLeft.a_mark_seen_is_not_a_mark_taken,
-        ``WindowTableLaws.a_walk_is_the_list_of_ferroui, ``WindowTableLaws.half_a_change_loses_the_others,
-        ``WayInBlocks.blocks_are_the_way, ``WayInBlocks.room_for_one_finds_the_first, ``WayInBlocks.an_element_that_comes_twice_turns_back]
+        ``TreesInPlace.the_view_is_the_list, ``TreesInPlace.a_view_written_later_is_of_the_old_items, ``TreesInPlace.the_same_version_is_the_same_list,
+        ``TreesInPlace.a_walk_is_the_order_of_the_tree, ``TreesInPlace.an_old_address_finds_no_other, ``TreesInPlace.a_bare_address_finds_another]
       costs := [``OperationLaws.attach_crossings, ``OperationLaws.attach_memory]
-      contracts := ["read_as_weak_handles", "changed_with_one_call", "told_to_a_list_that_follows", "second_list", "told_by_place_if_next",
-        "read_after_more_than_given", "owner_is_asked_for", "mark_is_taken_once", "a_way_goes_on_after_the_last"] }
+      contracts := ["read_in_place", "shown_with_the_change", "version_is_compared", "changed_with_one_call", "told_to_a_list_that_follows", "second_list", "told_by_place_if_next",
+        "read_after_more_than_given", "owner_is_asked_for", "mark_is_taken_once"] }
   | .items => {
       code := [native "managed" "needs_container_slot", native "managed" "ferro_avalonia_items_changed",
         controls "Controls" "ElementPrepareContainer"]

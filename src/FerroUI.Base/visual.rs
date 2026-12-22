@@ -1421,6 +1421,17 @@ impl Visual {
     #[cfg(feature = "language-binding")]
     pub(crate) const BOUNDS_PLACE: usize = std::mem::offset_of!(Visual, bounds);
 
+    /// Where a visual has what is above and below it.
+    #[cfg(feature = "language-binding")]
+    pub(crate) const TREE_PLACES: crate::language_binding::TreePlaces = crate::language_binding::TreePlaces {
+        visual_parent: std::mem::offset_of!(Visual, visual_parent) as u32,
+        presentation_source: std::mem::offset_of!(Visual, presentation_source) as u32,
+        visual_children: std::mem::offset_of!(Visual, visual_children) as u32,
+        has_mirror_transform: std::mem::offset_of!(Visual, has_mirror_transform) as u32,
+        is_effectively_visible: std::mem::offset_of!(Visual, is_effectively_visible) as u32,
+        ..StyledElement::TREE_PLACES
+    };
+
     /// Sets the bounds of the control. Called by the layout system.
     pub fn set_bounds(&self, value: Rect) {
         // A layout pass sets this for every child, mostly to what it is: unchanged bounds do not

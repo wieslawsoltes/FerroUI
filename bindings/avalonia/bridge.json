@@ -2338,7 +2338,9 @@
     "bindings/avalonia/native/src/store.rs": [],
     "bindings/avalonia/native/src/changes.rs": [],
     "bindings/avalonia/native/src/records.rs": [
-      "Record"
+      "Record",
+      "RecordBlocks",
+      "ferro_avalonia_record_blocks"
     ],
     "src/FerroUI.Base/property_store/value_store.rs": [
       "StoreLayout"
@@ -2363,10 +2365,12 @@
     ],
     "bindings/avalonia/native/src/managed_jobs.rs": [],
     "bindings/avalonia/native/src/offered.rs": [
-      "ferro_avalonia_offer_fonts_inter", "ferro_avalonia_classes_entered"
+      "ferro_avalonia_offer_fonts_inter",
+      "ferro_avalonia_classes_entered"
     ],
     "bindings/avalonia/native/src/api_table.rs": [
-      "ferro_avalonia_api_table", "ferro_avalonia_linked"
+      "ferro_avalonia_api_table",
+      "ferro_avalonia_linked"
     ],
     "bindings/avalonia/native/src/bound.rs": [],
     "bindings/avalonia/native/src/ring.rs": [
@@ -2407,6 +2411,12 @@
     "src/FerroUI.CApi/buffers.rs": [
       "ferro_buffer_lock",
       "ferro_buffer_release"
+    ],
+    "src/FerroUI.Base/language_binding.rs": [
+      "TreePlaces"
+    ],
+    "src/FerroUI.Base/collections/ferro_list.rs": [
+      "ListView"
     ]
   },
   "guarded": {
@@ -3129,7 +3139,15 @@
       ],
       "prefix": "FERRO_WINDOWING_",
       "backend": "SetWindowing",
-      "offers": { "in": "FerroWindowings", "kind": "windowing", "as": { "HeadlessVnc": "headless", "WinUI": "headless" }, "without": [] },
+      "offers": {
+        "in": "FerroWindowings",
+        "kind": "windowing",
+        "as": {
+          "HeadlessVnc": "headless",
+          "WinUI": "headless"
+        },
+        "without": []
+      },
       "doc": "The platform the windows are of (`FERRO_WINDOWING_*`)."
     },
     {
@@ -3139,7 +3157,21 @@
       ],
       "prefix": "FERRO_RENDERER_",
       "backend": "SetRenderer",
-      "offers": { "in": "FerroRenderers", "kind": "renderer", "as": { "VelloCpu": "vello", "VelloHybrid": "vello", "VelloGpu": "vello", "Vulkan": "auto", "Metal": "auto", "OpenGL": "auto" }, "without": ["HeadlessStub"] },
+      "offers": {
+        "in": "FerroRenderers",
+        "kind": "renderer",
+        "as": {
+          "VelloCpu": "vello",
+          "VelloHybrid": "vello",
+          "VelloGpu": "vello",
+          "Vulkan": "auto",
+          "Metal": "auto",
+          "OpenGL": "auto"
+        },
+        "without": [
+          "HeadlessStub"
+        ]
+      },
       "doc": "What draws (`FERRO_RENDERER_*`)."
     },
     {
@@ -3148,7 +3180,13 @@
         "bindings/avalonia/native/src/backend.rs"
       ],
       "prefix": "FERRO_THEME_",
-      "offers": { "in": "FerroThemes", "kind": "theme", "without": ["None"] },
+      "offers": {
+        "in": "FerroThemes",
+        "kind": "theme",
+        "without": [
+          "None"
+        ]
+      },
       "doc": "A theme of FerroUI (`FERRO_THEME_*`)."
     },
     {
@@ -3230,14 +3268,6 @@
       ],
       "without": "_CHILDREN|_COMMANDS|OPENED_|_PAGES",
       "doc": "The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, and the columns of a table."
-    },
-    {
-      "name": "FerroWalk",
-      "of": [
-        "bindings/avalonia/native/src/managed_trees.rs"
-      ],
-      "prefix": "WALK_",
-      "doc": "The ways through the trees."
     },
     {
       "name": "FerroSelect",
@@ -3775,43 +3805,145 @@
       ]
     }
   ],
-  "places": {
-    "in": "FerroLayout",
-    "of": {
-      "src/FerroUI.Base/layout/layoutable.rs": "LayoutPlaces"
-    },
-    "members": [
-      [
-        "Bounds",
-        "bounds",
-        "FerroRect",
-        "still"
-      ],
-      [
-        "DesiredSize",
-        "desired_size",
-        "FerroSize"
-      ],
-      [
-        "PreviousMeasure",
-        "previous_measure",
-        "FerroSize"
-      ],
-      [
-        "PreviousArrange",
-        "previous_arrange",
-        "FerroRect"
-      ],
-      [
-        "IsMeasureValid",
-        "flags",
-        "bit measure_valid"
-      ],
-      [
-        "IsArrangeValid",
-        "flags",
-        "bit arrange_valid"
+  "places": [
+    {
+      "in": "FerroLayout",
+      "of": {
+        "src/FerroUI.Base/layout/layoutable.rs": "LayoutPlaces"
+      },
+      "members": [
+        [
+          "Bounds",
+          "bounds",
+          "FerroRect",
+          "still"
+        ],
+        [
+          "DesiredSize",
+          "desired_size",
+          "FerroSize"
+        ],
+        [
+          "PreviousMeasure",
+          "previous_measure",
+          "FerroSize"
+        ],
+        [
+          "PreviousArrange",
+          "previous_arrange",
+          "FerroRect"
+        ],
+        [
+          "IsMeasureValid",
+          "flags",
+          "bit measure_valid"
+        ],
+        [
+          "IsArrangeValid",
+          "flags",
+          "bit arrange_valid"
+        ]
       ]
-    ]
-  }
+    },
+    {
+      "in": "FerroTrees",
+      "of": {
+        "src/FerroUI.Base/language_binding.rs": "TreePlaces"
+      },
+      "members": [
+        [
+          "Record",
+          "number",
+          "record",
+          "still"
+        ],
+        [
+          "Parent",
+          "parent",
+          "object",
+          "still"
+        ],
+        [
+          "VisualParent",
+          "visual_parent",
+          "object",
+          "still"
+        ],
+        [
+          "TemplatedParent",
+          "templated_parent",
+          "object",
+          "still"
+        ],
+        [
+          "LogicalRoot",
+          "logical_root",
+          "object",
+          "still"
+        ],
+        [
+          "LogicalChildren",
+          "logical_children",
+          "list",
+          "still"
+        ],
+        [
+          "VisualChildren",
+          "visual_children",
+          "list",
+          "still"
+        ],
+        [
+          "IsInLogicalTree",
+          "logical_root",
+          "any",
+          "still"
+        ],
+        [
+          "IsInVisualTree",
+          "presentation_source",
+          "any",
+          "still"
+        ],
+        [
+          "IsInitialized",
+          "is_initialized",
+          "bool",
+          "still"
+        ],
+        [
+          "HasMirrorTransform",
+          "has_mirror_transform",
+          "bool",
+          "still"
+        ],
+        [
+          "IsEffectivelyVisible",
+          "is_effectively_visible",
+          "bool",
+          "still"
+        ],
+        [
+          "IsEffectivelyEnabled",
+          "is_effectively_enabled",
+          "bool"
+        ],
+        [
+          "IsFocused",
+          "is_focused",
+          "bool"
+        ],
+        [
+          "IsKeyboardFocusWithin",
+          "is_keyboard_focus_within",
+          "bool"
+        ],
+        [
+          "IsPointerOver",
+          "is_pointer_over",
+          "bool"
+        ]
+      ]
+    }
+  ]
 }
