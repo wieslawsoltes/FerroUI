@@ -366,6 +366,40 @@ namespace Avalonia.Controls
     }
 }
 
+namespace Avalonia.Platform
+{
+    unsafe partial class NativeAssets
+    {
+        static NativeAssets()
+        {
+            var calls = new AssemblyCalls { Find = &FindCalled, Found = &FoundCalled, Release = &FreeCalled };
+            FerroImports.AssemblyCalls(&calls);
+            Started();
+        }
+        static partial void Started();
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void FindCalled(byte* p0, long p1, void* p2, void* p3)
+        {
+            try { Find(Encoding.UTF8.GetString(p0, (int)p1), p2, p3); }
+            catch (Exception) { }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void FoundCalled(void* p0, void* p1, byte* p2, long p3, byte* p4, long p5)
+        {
+            try { Found(FerroReceivers.At((nint)p0) as Assembly, p1, Encoding.UTF8.GetString(p2, (int)p3), (nint)p4, p5); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void FreeCalled(void* p0)
+        {
+            try { GCHandle.FromIntPtr((nint)p0).Free(); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}
+
 namespace Avalonia.Media.Fonts
 {
     unsafe partial class FontAssets

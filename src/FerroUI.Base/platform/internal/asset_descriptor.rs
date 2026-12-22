@@ -8,7 +8,8 @@ use std::io::Cursor;
 /// addressed by path): each is a registered byte slice. Upstream declares the
 /// contract as the internal interface `IAssetDescriptor`, which the port has no
 /// other implementation of (docs/porting/data/upstream-names.toml).
-pub(crate) struct EmbeddedAssetDescriptor {
+#[derive(Clone)]
+pub struct EmbeddedAssetDescriptor {
     assembly: AssetAssembly,
     bytes: &'static [u8],
 }
@@ -21,6 +22,12 @@ impl EmbeddedAssetDescriptor {
     /// Opens the content of the asset (`IAssetDescriptor.GetStream`).
     pub fn get_stream(&self) -> Box<dyn AssetStream> {
         Box::new(Cursor::new(self.bytes))
+    }
+
+    /// The content of the asset, where it lies.
+    #[cfg(feature = "language-binding")]
+    pub fn bytes(&self) -> &'static [u8] {
+        self.bytes
     }
 
     /// The assembly that contains the asset (`IAssetDescriptor.Assembly`).

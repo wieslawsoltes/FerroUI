@@ -268,6 +268,39 @@ pub enum Hears {
 /// The scheme of the assets of a binding.
 pub const ASSET_SCHEME: &str = "avares";
 
+/// FerroUI's loader for the assets of the assemblies of a binding, which makes the tables of them ([`AssemblyDescriptor::of`]) and says which assembly has a name.
+pub mod assets {
+    pub use crate::platform::internal::{AssemblyDescriptor, AssetMap, EmbeddedAssetDescriptor, IAssemblyDescriptor, IAssemblyDescriptorResolver};
+    use crate::platform::StandardAssetLoader;
+    use crate::utilities::UriRef;
+    use std::rc::Rc;
+
+    /// One question to the loader: on any thread, as it holds nothing of its own.
+    pub struct Question(StandardAssetLoader);
+
+    impl Question {
+        /// With the assembly that is meant where the address of a resource names none.
+        pub fn new(resolver: Box<dyn IAssemblyDescriptorResolver>, default: Option<Rc<dyn IAssemblyDescriptor>>) -> Self {
+            Self(StandardAssetLoader::with_resolver(resolver, default))
+        }
+
+        /// The asset at an address, with the assembly that has it.
+        pub fn asset(&self, uri: &UriRef, base: Option<&url::Url>) -> Option<(Rc<dyn IAssemblyDescriptor>, EmbeddedAssetDescriptor)> {
+            self.0.try_get_asset(uri, base)
+        }
+
+        /// The assembly an address names.
+        pub fn assembly(&self, uri: &UriRef, base: Option<&url::Url>) -> Option<Rc<dyn IAssemblyDescriptor>> {
+            self.0.assembly_at(uri, base)
+        }
+
+        /// The addresses of the assets in and below a folder, or of the resources with a text in their names.
+        pub fn assets(&self, uri: &UriRef, base: Option<&url::Url>) -> Vec<url::Url> {
+            self.0.assets_at(uri, base)
+        }
+    }
+}
+
 /// What the binding has at an address ([`Hooks::assets`]).
 pub(crate) fn asset(uri: &url::Url, is_folder: bool) -> Option<Vec<u8>> {
     if uri.scheme() != ASSET_SCHEME && uri.scheme() != "resm" {

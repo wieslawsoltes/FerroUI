@@ -2957,7 +2957,7 @@ def csharp_receivers(receivers: dict, before: list) -> str:
             else:
                 call = f"return {' && '.join(patterns)} ? {f'({call})' if answers else call} : {missing};" if patterns else f"return {call};"
             parameters = ", ".join(f"{'byte' if kind == 'bool' else imported(kind)} p{i}" for i, kind in enumerate(rust))
-            thrown = f'catch (Exception e) {{ FerroReceivers.Log((nint)p0, "{method}", e);{"" if returned == "void" else f" return {missing};"} }}' if is_logged else f"catch (Exception e) {{ {throws}(e, p{len(rust) - 1}); return -1; }}" if throws else f"catch (Exception) {{ return {missing}; }}" if quiet else (
+            thrown = f'catch (Exception e) {{ FerroReceivers.Log((nint)p0, "{method}", e);{"" if returned == "void" else f" return {missing};"} }}' if is_logged else f"catch (Exception e) {{ {throws}(e, p{len(rust) - 1}); return -1; }}" if throws else f"catch (Exception) {{ {'' if returned == 'void' else f'return {missing}; '}}}" if quiet else (
                 f"catch (Exception e) {{ FerroElementBridge.Failed(e);{'' if returned == 'void' else f' return {missing};'} }}")
             out += ["        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]", f"        private static {returned} {method}Called({parameters})", "        {",
                     f"            try {{ {call} }}", f"            {thrown}", *(["            finally { GCHandle.FromIntPtr((nint)p0).Free(); }"] if is_last else []), "        }"]

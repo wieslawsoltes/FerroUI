@@ -43,6 +43,19 @@ public unsafe partial struct FerroPointerPoint
     public FerroBasePointerPointProperties Properties;
 }
 
+/// <summary>What .NET does for the assets of its assemblies. It is called on the thread that asks.</summary>
+public unsafe partial struct AssemblyCalls
+{
+    /// <summary>Finds the assembly of a name, or that of the question for no name, and says what it has
+    /// (<c>ferro_avalonia_assembly_is</c>). It says nothing for none.</summary>
+    public delegate* unmanaged[Cdecl]<byte*, long, void*, void*, void> Find;
+    /// <summary>Answers a question with an assembly and what was found in it: an asset at a place of its
+    /// memory, a resource by its name, or the addresses of several, each on a line.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void*, byte*, long, byte*, long, void> Found;
+    /// <summary>Lets an assembly go.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void> Release;
+}
+
 /// <summary>A typeface as .NET has it.</summary>
 public unsafe partial struct FerroTypeface
 {
@@ -1938,6 +1951,58 @@ public static unsafe partial class FerroImports
     /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_focus_options")]
     public static partial int FocusOptions(ulong focusedElement, ulong searchRoot, FerroBaseRect exclusion, [MarshalAs(UnmanagedType.U1)] bool hasHint, FerroBaseRect hint, int strategy, [MarshalAs(UnmanagedType.U1)] bool ignoreOcclusivity, ulong* @out);
+
+    /// <summary>Sets what .NET does for the assets of its assemblies. Once, before the first
+    /// question.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_assembly_calls")]
+    public static partial void AssemblyCalls(AssemblyCalls* calls);
+
+    /// <summary>Says what the assembly has that .NET found: its name and the names of its resources, each on
+    /// a line, and the resource with the assets of its project, null for none.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_assembly_is")]
+    public static partial void AssemblyIs(void* into, void* @object, byte* names, long length, byte* assets, long size);
+
+    /// <summary>Says what the assembly has that .NET found: its name and the names of its resources, each on
+    /// a line, and the resource with the assets of its project, null for none.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static void AssemblyIs(void* into, void* @object, string? names, byte* assets, long size)
+    {
+        long __length = 0;
+        fixed (byte* __names = names is null ? default : FerroBound.Utf8(names, stackalloc byte[256], out __length)) AssemblyIs(into, @object, __names, __length, assets, size);
+    }
+
+    /// <summary>Finds for .NET what is at an address: with <c>what</c> 0 the asset, with 1 the assembly it
+    /// names, and with 2 the addresses of the assets in and below a folder. The answer is given with
+    /// <c>found</c> before this returns, and none where there is nothing. A relative address without one it
+    /// is from is an error. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_asset_find")]
+    public static partial int AssetFind(byte* uri, long uriLength, byte* baseUri, long baseUriLength, void* question, int what);
+
+    /// <summary>Finds for .NET what is at an address: with <c>what</c> 0 the asset, with 1 the assembly it
+    /// names, and with 2 the addresses of the assets in and below a folder. The answer is given with
+    /// <c>found</c> before this returns, and none where there is nothing. A relative address without one it
+    /// is from is an error. Any thread.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int AssetFind(string? uri, string? baseUri, void* question, int what)
+    {
+        long __uriLength = 0;
+        long __baseUriLength = 0;
+        fixed (byte* __uri = uri is null ? default : FerroBound.Utf8(uri, stackalloc byte[256], out __uriLength)) fixed (byte* __baseUri = baseUri is null ? default : FerroBound.Utf8(baseUri, stackalloc byte[256], out __baseUriLength)) return AssetFind(__uri, __uriLength, __baseUri, __baseUriLength, question, what);
+    }
+
+    /// <summary>Forgets the assembly of a name, or with null all of them: the next question has .NET find
+    /// them again. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_assets_forget")]
+    public static partial int AssetsForget(byte* name, long length);
+
+    /// <summary>Forgets the assembly of a name, or with null all of them: the next question has .NET find
+    /// them again. Any thread.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int AssetsForget(string? name)
+    {
+        long __length = 0;
+        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return AssetsForget(__name, __length);
+    }
 
     /// <summary>Sets the function that reads the assets of .NET, which FerroUI asks for the fonts of a
     /// family from now on. Any thread: the first name of a font may be given on another one than that of the

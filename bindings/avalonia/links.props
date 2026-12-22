@@ -70,14 +70,11 @@
     <Linked Include="Avalonia.Base/Media/TextTrimming.cs" />
     <Linked Include="Avalonia.Base/Platform/AssetLoader.cs" />
     <Linked Include="Avalonia.Base/Platform/IScopedResource.cs" />
-    <Linked Include="Avalonia.Base/Platform/Internal/AssemblyDescriptorResolver.cs" />
-    <Linked Include="Avalonia.Base/Platform/Internal/SlicedStream.cs" />
     <Linked Include="Avalonia.Base/Platform/Interop/Utf8Buffer.cs" />
     <Linked Include="Avalonia.Base/Platform/LockedFramebuffer.cs" />
     <Linked Include="Avalonia.Base/Platform/ManagedDispatcherImpl.cs" />
     <Linked Include="Avalonia.Base/Platform/PlatformColorValues.cs" />
     <Linked Include="Avalonia.Base/Platform/PlatformHandle.cs" />
-    <Linked Include="Avalonia.Base/Platform/StandardAssetLoader.cs" />
     <Linked Include="Avalonia.Base/Platform/StandardRuntimePlatform.cs" />
     <Linked Include="Avalonia.Base/Platform/Storage/OpenFilePickerResult.cs" />
     <Linked Include="Avalonia.Base/Reactive/AnonymousObserverNonGenericHelper.cs" />

@@ -35,6 +35,7 @@ pub mod managed;
 pub mod managed_calls;
 pub mod managed_events;
 pub mod managed_animations;
+mod managed_assets;
 mod managed_automation;
 mod managed_binding;
 pub mod managed_content;
