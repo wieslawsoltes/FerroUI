@@ -75,8 +75,8 @@ theorem capi_gen_pure_body_that_ends_answers (body : Body) (h : ends body = true
     | inl both =>
       apply answer_goes_on
       by_cases t : test env = true
-      · rw [if_pos t]; exact ihOne both.1 env
-      · rw [if_neg t]; exact ihOther both.2 env
+      · rw [ite_eq_left t]; exact ihOne both.1 env
+      · rw [ite_eq_right t]; exact ihOther both.2 env
     | inr later => exact answer_of_the_rest _ _ (ihRest later)
   | result value => intro env; rfl
   | fail => intro env; rfl
