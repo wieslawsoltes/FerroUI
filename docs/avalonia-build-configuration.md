@@ -174,6 +174,9 @@ four things a plain `cargo build` does not:
   of them when the library is loaded. The effect on the start is **not measured yet**. Do not set `MACOSX_DEPLOYMENT_TARGET` for this:
   it applies to every crate and has Skia built again.
 - the flags that strip the library without breaking its layout.
+- `--crate-type cdylib` as an option of Cargo. In a build of your own put it before the `--`: after it, Cargo goes by the manifest, which names
+  an `rlib` too, and leaves link-time optimization out without a word. With `FERROUI_WHOLE_PROGRAM=1`, which the script sets, the linker refuses
+  such a library.
 
 ### 2.1 Profiles
 
@@ -186,7 +189,8 @@ four things a plain `cargo build` does not:
 | `dist-unwind` | `dist` for a host that catches panics | fat, 1 unit | unwinds | stripped |
 | `browser-unwind` | the browser: the link of a module for .NET needs exceptions | thin, 1 unit | unwinds | kept |
 
-The library, macOS arm64:
+The library, macOS arm64. All of them were built **without the link-time optimization of their profile**, which Cargo had left out
+([binary-size.md](binary-size.md), section 3.8); the build has it since, and that size is **not measured yet**:
 
 | Profile | Features | Library | State |
 |---|---|---:|---|

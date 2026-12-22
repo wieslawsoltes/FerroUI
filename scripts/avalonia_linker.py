@@ -18,6 +18,9 @@ the library is loaded. It is changed in the arguments of this link alone: MACOSX
 On Windows rustc starts it through `scripts/avalonia_linker.bat`, as it can not start a Python file there.
 
 A list without functions of FerroUI (a build script, a macro) is left alone; the library itself without a list is an error.
+
+With FERROUI_WHOLE_PROGRAM, which the build sets for a profile with link-time optimization, a link of the crates one by one is an error: Cargo
+leaves that optimization out without a word when it believes that the build makes an rlib too.
 """
 
 import os
@@ -90,6 +93,8 @@ def lists(given):
 
 # The library as the output of the link.
 LIBRARY = re.compile(r"(?:^|[/\\:])(?:lib)?ferroui_avalonia\.(?:dylib|so|dll)$")
+# The crate the others are built on, as a library of its own among the inputs: after link-time optimization it has nothing to link.
+CRATE = re.compile(r"(?:^|[/\\])libferroui_base-[0-9a-f]+\.rlib$")
 # The lowest version of macOS the library is for.
 MACOS = "12.0"
 VERSION = re.compile(r"^(-mmacosx?-version-min=|(?:--target=)?[a-z0-9_]+-apple-macosx?)[0-9.]+$")
@@ -120,6 +125,8 @@ def main():
         # A library with every function of the C ABI looks as good as one without, and is some megabytes larger.
         some = [one[:200] for one in plain if re.search("symbol|version-script|DEF:|^-Wl|^-Xlinker", one)]
         raise SystemExit(f"rustc gave no list of the exports of the library: {some}")
+    if os.environ.get("FERROUI_WHOLE_PROGRAM") and any(LIBRARY.search(one) for one in plain) and any(CRATE.search(one) for one in plain):
+        raise SystemExit("the crates of the library are linked one by one, without link-time optimization: give Cargo the --crate-type, before the --")
     # rustc puts the folder of the linker of Visual Studio first in the PATH it gives this process.
     linker = os.environ.get("FERROUI_LINKER") or (shutil.which("link.exe") or "link.exe" if os.name == "nt" else "cc")
     return subprocess.run([linker, *for_macos(given)]).returncode
