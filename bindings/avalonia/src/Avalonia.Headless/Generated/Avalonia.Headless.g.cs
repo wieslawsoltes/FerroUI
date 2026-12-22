@@ -14,7 +14,7 @@ namespace Avalonia.Headless
     }
     public partial class AvaloniaHeadlessPlatformOptions
     {
-        public AvaloniaHeadlessPlatformOptions() { }
+        public AvaloniaHeadlessPlatformOptions() { this.Fps = 60; this.ShouldRenderOnUIThread = true; this.UseHeadlessDrawing = true; this.FrameBufferFormat = global::Avalonia.Platform.PixelFormat.Rgba8888; this.OverlayPopups = true; this.SupportsWindowPositioning = true; }
         public int Fps { get; set; } = 60;
         public global::Avalonia.Platform.PixelFormat FrameBufferFormat { get; set; } = global::Avalonia.Platform.PixelFormat.Rgba8888;
         public bool OverlayPopups { get; set; } = true;
@@ -24,8 +24,46 @@ namespace Avalonia.Headless
         public bool UseLogicalDesktopCoordinates { get; set; }
         public global::System.Nullable<bool> UseSharedMouseDevice { get; set; }
     }
+    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)1, AllowMultiple = false)]
+    public sealed partial class AvaloniaTestApplicationAttribute : global::System.Attribute
+    {
+        public AvaloniaTestApplicationAttribute([global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembersAttribute((global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes)25)] global::System.Type appBuilderEntryPointType) : base() { this.AppBuilderEntryPointType = appBuilderEntryPointType; }
+        protected internal AvaloniaTestApplicationAttribute() { }
+        [global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembersAttribute((global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes)25)]
+        public global::System.Type AppBuilderEntryPointType { get; }
+    }
+    [global::System.AttributeUsageAttribute((global::System.AttributeTargets)1)]
+    public sealed partial class AvaloniaTestIsolationAttribute : global::System.Attribute
+    {
+        public AvaloniaTestIsolationAttribute(global::Avalonia.Headless.AvaloniaTestIsolationLevel isolationLevel) : base() { this.IsolationLevel = isolationLevel; }
+        protected internal AvaloniaTestIsolationAttribute() { }
+        public global::Avalonia.Headless.AvaloniaTestIsolationLevel IsolationLevel { get; }
+    }
+    public enum AvaloniaTestIsolationLevel : int
+    {
+        PerAssembly = unchecked((int)0),
+        PerTest = unchecked((int)1),
+    }
     public static unsafe partial class HeadlessWindowExtensions
     {
+    }
+    [global::Avalonia.Metadata.NotClientImplementableAttribute()]
+    public partial interface IHeadlessTouchPointer : global::System.IDisposable
+    {
+    }
+    internal partial interface IHeadlessWindow
+    {
+         void DragDrop(global::Avalonia.Point point, global::Avalonia.Input.Raw.RawDragEventType type, global::Avalonia.Input.IDataTransfer data, global::Avalonia.Input.DragDropEffects effects, global::Avalonia.Input.RawInputModifiers modifiers = (global::Avalonia.Input.RawInputModifiers)0);
+         global::Avalonia.Media.Imaging.WriteableBitmap? GetLastRenderedFrame();
+         void KeyPress(global::Avalonia.Input.Key key, global::Avalonia.Input.RawInputModifiers modifiers, global::Avalonia.Input.PhysicalKey physicalKey, string? keySymbol);
+         void KeyRelease(global::Avalonia.Input.Key key, global::Avalonia.Input.RawInputModifiers modifiers, global::Avalonia.Input.PhysicalKey physicalKey, string? keySymbol);
+         void MouseDown(global::Avalonia.Point point, global::Avalonia.Input.MouseButton button, global::Avalonia.Input.RawInputModifiers modifiers = (global::Avalonia.Input.RawInputModifiers)0);
+         void MouseMove(global::Avalonia.Point point, global::Avalonia.Input.RawInputModifiers modifiers = (global::Avalonia.Input.RawInputModifiers)0);
+         void MouseUp(global::Avalonia.Point point, global::Avalonia.Input.MouseButton button, global::Avalonia.Input.RawInputModifiers modifiers = (global::Avalonia.Input.RawInputModifiers)0);
+         void MouseWheel(global::Avalonia.Point point, global::Avalonia.Vector delta, global::Avalonia.Input.RawInputModifiers modifiers = (global::Avalonia.Input.RawInputModifiers)0);
+         void SetRenderScaling(double scaling);
+         void TextInput(string text);
+         void Touch(global::Avalonia.Point point, long touchPointId, global::Avalonia.Input.Raw.RawPointerEventType type, global::Avalonia.Input.RawInputModifiers modifiers = (global::Avalonia.Input.RawInputModifiers)0);
     }
 }
 

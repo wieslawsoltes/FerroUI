@@ -53,6 +53,168 @@ namespace Avalonia.Animation
 
 namespace Avalonia.Automation
 {
+    public enum AccessibilityView : int
+    {
+        Default = unchecked((int)0),
+        Raw = unchecked((int)1),
+        Control = unchecked((int)2),
+        Content = unchecked((int)3),
+    }
+    public static unsafe partial class AutomationElementIdentifiers
+    {
+        public static global::Avalonia.Automation.AutomationProperty AutomationIdProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty BoundingRectangleProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty ClassNameProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty HeadingLevelProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty HelpTextProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty ItemStatusProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty LandmarkTypeProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty NameProperty { get; } = new();
+    }
+    public enum AutomationLiveSetting : int
+    {
+        Off = unchecked((int)0),
+        Polite = unchecked((int)1),
+        Assertive = unchecked((int)2),
+    }
+    public static unsafe partial class AutomationProperties
+    {
+        public static readonly global::Avalonia.AttachedProperty<string?> AcceleratorKeyProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("AcceleratorKey", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<string?> AccessKeyProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("AccessKey", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Automation.AccessibilityView> AccessibilityViewProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::Avalonia.Automation.AccessibilityView>("AccessibilityView", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<string?> AutomationIdProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("AutomationId", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<string?> ClassNameOverrideProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("ClassNameOverride", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<global::System.Nullable<global::Avalonia.Automation.Peers.AutomationControlType>> ControlTypeOverrideProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::System.Nullable<global::Avalonia.Automation.Peers.AutomationControlType>>("ControlTypeOverride", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<int> HeadingLevelProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, int>("HeadingLevel", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<string?> HelpTextProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("HelpText", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<bool> IsColumnHeaderProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, bool>("IsColumnHeader", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<global::System.Nullable<bool>> IsControlElementOverrideProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::System.Nullable<bool>>("IsControlElementOverride", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Automation.IsOffscreenBehavior> IsOffscreenBehaviorProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::Avalonia.Automation.IsOffscreenBehavior>("IsOffscreenBehavior", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<bool> IsRequiredForFormProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, bool>("IsRequiredForForm", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<bool> IsRowHeaderProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, bool>("IsRowHeader", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<string?> ItemStatusProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("ItemStatus", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<string?> ItemTypeProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("ItemType", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Controls.Control> LabeledByProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::Avalonia.Controls.Control>("LabeledBy", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<global::System.Nullable<global::Avalonia.Automation.Peers.AutomationLandmarkType>> LandmarkTypeProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::System.Nullable<global::Avalonia.Automation.Peers.AutomationLandmarkType>>("LandmarkType", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<global::Avalonia.Automation.AutomationLiveSetting> LiveSettingProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, global::Avalonia.Automation.AutomationLiveSetting>("LiveSetting", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<string?> NameProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, string>("Name", typeof(global::Avalonia.Automation.AutomationProperties));
+        public static readonly global::Avalonia.AttachedProperty<int> PositionInSetProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, int>("PositionInSet", typeof(global::Avalonia.Automation.AutomationProperties), defaultValue: -1);
+        public static readonly global::Avalonia.AttachedProperty<int> SizeOfSetProperty = global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, int>("SizeOfSet", typeof(global::Avalonia.Automation.AutomationProperties), defaultValue: -1);
+        public static string? GetAcceleratorKey(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(AcceleratorKeyProperty); }
+        public static string? GetAccessKey(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(AccessKeyProperty); }
+        public static global::Avalonia.Automation.AccessibilityView GetAccessibilityView(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(AccessibilityViewProperty); }
+        public static string? GetAutomationId(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(AutomationIdProperty); }
+        public static string? GetClassNameOverride(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(ClassNameOverrideProperty); }
+        public static global::System.Nullable<global::Avalonia.Automation.Peers.AutomationControlType> GetControlTypeOverride(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(ControlTypeOverrideProperty); }
+        public static int GetHeadingLevel(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(HeadingLevelProperty); }
+        public static string? GetHelpText(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(HelpTextProperty); }
+        public static bool GetIsColumnHeader(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(IsColumnHeaderProperty); }
+        public static global::System.Nullable<bool> GetIsControlElementOverride(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(IsControlElementOverrideProperty); }
+        public static global::Avalonia.Automation.IsOffscreenBehavior GetIsOffscreenBehavior(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(IsOffscreenBehaviorProperty); }
+        public static bool GetIsRequiredForForm(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(IsRequiredForFormProperty); }
+        public static bool GetIsRowHeader(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(IsRowHeaderProperty); }
+        public static string? GetItemStatus(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(ItemStatusProperty); }
+        public static string? GetItemType(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(ItemTypeProperty); }
+        public static global::Avalonia.Controls.Control GetLabeledBy(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(LabeledByProperty); }
+        public static global::System.Nullable<global::Avalonia.Automation.Peers.AutomationLandmarkType> GetLandmarkType(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(LandmarkTypeProperty); }
+        public static global::Avalonia.Automation.AutomationLiveSetting GetLiveSetting(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(LiveSettingProperty); }
+        public static string? GetName(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(NameProperty); }
+        public static int GetPositionInSet(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(PositionInSetProperty); }
+        public static int GetSizeOfSet(global::Avalonia.StyledElement element) { global::System.ArgumentNullException.ThrowIfNull(element); return element.GetValue(SizeOfSetProperty); }
+        public static void SetAcceleratorKey(global::Avalonia.StyledElement element, string value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(AcceleratorKeyProperty, value); }
+        public static void SetAccessKey(global::Avalonia.StyledElement element, string value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(AccessKeyProperty, value); }
+        public static void SetAccessibilityView(global::Avalonia.StyledElement element, global::Avalonia.Automation.AccessibilityView value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(AccessibilityViewProperty, value); }
+        public static void SetAutomationId(global::Avalonia.StyledElement element, string? value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(AutomationIdProperty, value); }
+        public static void SetClassNameOverride(global::Avalonia.StyledElement element, string? value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(ClassNameOverrideProperty, value); }
+        public static void SetControlTypeOverride(global::Avalonia.StyledElement element, global::System.Nullable<global::Avalonia.Automation.Peers.AutomationControlType> value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(ControlTypeOverrideProperty, value); }
+        public static void SetHeadingLevel(global::Avalonia.StyledElement element, int value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(HeadingLevelProperty, value); }
+        public static void SetHelpText(global::Avalonia.StyledElement element, string? value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(HelpTextProperty, value); }
+        public static void SetIsColumnHeader(global::Avalonia.StyledElement element, bool value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(IsColumnHeaderProperty, value); }
+        public static void SetIsControlElementOverride(global::Avalonia.StyledElement element, global::System.Nullable<bool> value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(IsControlElementOverrideProperty, value); }
+        public static void SetIsOffscreenBehavior(global::Avalonia.StyledElement element, global::Avalonia.Automation.IsOffscreenBehavior value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(IsOffscreenBehaviorProperty, value); }
+        public static void SetIsRequiredForForm(global::Avalonia.StyledElement element, bool value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(IsRequiredForFormProperty, value); }
+        public static void SetIsRowHeader(global::Avalonia.StyledElement element, bool value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(IsRowHeaderProperty, value); }
+        public static void SetItemStatus(global::Avalonia.StyledElement element, string? value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(ItemStatusProperty, value); }
+        public static void SetItemType(global::Avalonia.StyledElement element, string? value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(ItemTypeProperty, value); }
+        public static void SetLabeledBy(global::Avalonia.StyledElement element, global::Avalonia.Controls.Control value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(LabeledByProperty, value); }
+        public static void SetLandmarkType(global::Avalonia.StyledElement element, global::System.Nullable<global::Avalonia.Automation.Peers.AutomationLandmarkType> value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(LandmarkTypeProperty, value); }
+        public static void SetLiveSetting(global::Avalonia.StyledElement element, global::Avalonia.Automation.AutomationLiveSetting value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(LiveSettingProperty, value); }
+        public static void SetName(global::Avalonia.StyledElement element, string? value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(NameProperty, value); }
+        public static void SetPositionInSet(global::Avalonia.StyledElement element, int value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(PositionInSetProperty, value); }
+        public static void SetSizeOfSet(global::Avalonia.StyledElement element, int value) { global::System.ArgumentNullException.ThrowIfNull(element); element.SetValue(SizeOfSetProperty, value); }
+    }
+    public sealed partial class AutomationProperty
+    {
+        internal AutomationProperty() { }
+    }
+    public partial class AutomationPropertyChangedEventArgs : global::System.EventArgs
+    {
+        public AutomationPropertyChangedEventArgs(global::Avalonia.Automation.AutomationProperty property, object? oldValue, object? newValue) : base() { this.Property = property; this.OldValue = oldValue; this.NewValue = newValue; }
+        protected internal AutomationPropertyChangedEventArgs() { }
+        public object? NewValue { get; }
+        public object? OldValue { get; }
+        public global::Avalonia.Automation.AutomationProperty Property { get; }
+    }
+    public partial class ElementNotEnabledException : global::System.Exception
+    {
+        public ElementNotEnabledException() : base("Element not enabled.") { }
+        public ElementNotEnabledException(string message) : base(message) { }
+    }
+    public static unsafe partial class ExpandCollapsePatternIdentifiers
+    {
+        public static global::Avalonia.Automation.AutomationProperty ExpandCollapseStateProperty { get; } = new();
+    }
+    public enum ExpandCollapseState : int
+    {
+        Collapsed = unchecked((int)0),
+        Expanded = unchecked((int)1),
+        LeafNode = unchecked((int)2),
+        PartiallyExpanded = unchecked((int)3),
+    }
+    public enum IsOffscreenBehavior : int
+    {
+        Default = unchecked((int)0),
+        Onscreen = unchecked((int)1),
+        Offscreen = unchecked((int)2),
+        FromClip = unchecked((int)3),
+    }
+    public static unsafe partial class RangeValuePatternIdentifiers
+    {
+        public static global::Avalonia.Automation.AutomationProperty IsReadOnlyProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty MaximumProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty MinimumProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty ValueProperty { get; } = new();
+    }
+    public static unsafe partial class ScrollPatternIdentifiers
+    {
+        public const double NoScroll = -1d;
+        public static global::Avalonia.Automation.AutomationProperty HorizontalScrollPercentProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty HorizontalViewSizeProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty HorizontallyScrollableProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty VerticalScrollPercentProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty VerticalViewSizeProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty VerticallyScrollableProperty { get; } = new();
+    }
+    public static unsafe partial class SelectionItemPatternIdentifiers
+    {
+        public static global::Avalonia.Automation.AutomationProperty IsSelectedProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty SelectionContainerProperty { get; } = new();
+    }
+    public static unsafe partial class SelectionPatternIdentifiers
+    {
+        public static global::Avalonia.Automation.AutomationProperty CanSelectMultipleProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty IsSelectionRequiredProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty SelectionProperty { get; } = new();
+    }
+    public static unsafe partial class TogglePatternIdentifiers
+    {
+        public static global::Avalonia.Automation.AutomationProperty ToggleStateProperty { get; } = new();
+    }
+    public static unsafe partial class ValuePatternIdentifiers
+    {
+        public static global::Avalonia.Automation.AutomationProperty IsReadOnlyProperty { get; } = new();
+        public static global::Avalonia.Automation.AutomationProperty ValueProperty { get; } = new();
+    }
 }
 
 namespace Avalonia.Automation.Peers
@@ -75,14 +237,51 @@ namespace Avalonia.Automation.Peers
     public unsafe partial class ControlAutomationPeer : global::Avalonia.Automation.Peers.AutomationPeer
     {
     }
+    public unsafe partial class DatePickerAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer, global::Avalonia.Automation.Provider.IValueProvider
+    {
+        public DatePickerAutomationPeer(global::Avalonia.Controls.DatePicker owner) : base(owner) { }
+        protected internal DatePickerAutomationPeer() : base((global::Avalonia.Controls.Control)default!) { }
+        unsafe public bool IsReadOnly { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_date_picker_automation_peer_is_read_only(__object0, &__result)); return __result != 0; } }
+        public global::Avalonia.Controls.DatePicker Owner { get => (global::Avalonia.Controls.DatePicker)base.Owner; }
+        public string? Value { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); byte __present = 1; int __status; do __status = FerroAbi.ferro_date_picker_automation_peer_value(__object0, __text.Room, __text.Size, __text.Count, &__present); while (__text.Grow(__status)); FerroAbi.Check(__status); return __present == 0 ? null! : __text.TakeText(); } }
+        protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => (global::Avalonia.Automation.Peers.AutomationControlType)27;
+        public void SetValue(string? value) { if (!IsEnabled()) throw new global::Avalonia.Automation.ElementNotEnabledException(); ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); fixed (byte* value_0 = FerroBound.Utf8(value, stackalloc byte[256], out long value_0_length)) FerroAbi.Check(FerroAbi.ferro_date_picker_automation_peer_set_value(__object0, (byte)(value != null ? 1 : 0), value_0, value_0_length)); }
+    }
+    public unsafe partial class ListBoxAutomationPeer : global::Avalonia.Automation.Peers.SelectingItemsControlAutomationPeer
+    {
+        public ListBoxAutomationPeer(global::Avalonia.Controls.ListBox owner) : base(owner) { }
+        protected internal ListBoxAutomationPeer() : base((global::Avalonia.Controls.Primitives.SelectingItemsControl)default!) { }
+    }
     public unsafe partial class MenuItemAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer, global::Avalonia.Automation.Provider.IExpandCollapseProvider, global::Avalonia.Automation.Provider.IInvokeProvider, global::Avalonia.Automation.Provider.IToggleProvider
     {
         public void Collapse() { if (!IsEnabled()) throw new global::Avalonia.Automation.ElementNotEnabledException(); ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.CheckOperation(FerroAbi.ferro_menu_item_automation_peer_collapse(__object0)); }
         public void Expand() { if (!IsEnabled()) throw new global::Avalonia.Automation.ElementNotEnabledException(); ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.CheckOperation(FerroAbi.ferro_menu_item_automation_peer_expand(__object0)); }
         public void Invoke() { if (!IsEnabled()) throw new global::Avalonia.Automation.ElementNotEnabledException(); ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_menu_item_automation_peer_invoke(__object0)); }
     }
+    public unsafe partial class NativeMenuBarAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer
+    {
+        public NativeMenuBarAutomationPeer(global::Avalonia.Controls.NativeMenuBar owner) : base(owner) { }
+        protected internal NativeMenuBarAutomationPeer() : base((global::Avalonia.Controls.Control)default!) { }
+        protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => (global::Avalonia.Automation.Peers.AutomationControlType)12;
+    }
+    public unsafe partial class NoneAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer
+    {
+        public NoneAutomationPeer(global::Avalonia.Controls.Control owner) : base(owner) { }
+        protected internal NoneAutomationPeer() : base((global::Avalonia.Controls.Control)default!) { }
+        protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => (global::Avalonia.Automation.Peers.AutomationControlType)0;
+        protected override bool IsContentElementCore() => false;
+        protected override bool IsControlElementCore() => false;
+    }
     public unsafe partial class PopupAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer
     {
+    }
+    public unsafe partial class ScrollBarAutomationPeer : global::Avalonia.Automation.Peers.RangeBaseAutomationPeer
+    {
+        public ScrollBarAutomationPeer(global::Avalonia.Controls.Primitives.ScrollBar owner) : base(owner) { }
+        protected internal ScrollBarAutomationPeer() : base((global::Avalonia.Controls.Primitives.RangeBase)default!) { }
+        protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => (global::Avalonia.Automation.Peers.AutomationControlType)16;
+        protected override string GetClassNameCore() => "ScrollBar";
+        protected override bool IsContentElementCore() => false;
     }
     public unsafe partial class ScrollViewerAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer, global::Avalonia.Automation.Provider.IScrollProvider
     {
@@ -110,8 +309,26 @@ namespace Avalonia.Automation.Peers
     public unsafe partial class TabbedPageAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer
     {
     }
+    public unsafe partial class TimePickerAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer, global::Avalonia.Automation.Provider.IValueProvider
+    {
+        public TimePickerAutomationPeer(global::Avalonia.Controls.TimePicker owner) : base(owner) { }
+        protected internal TimePickerAutomationPeer() : base((global::Avalonia.Controls.Control)default!) { }
+        unsafe public bool IsReadOnly { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_time_picker_automation_peer_is_read_only(__object0, &__result)); return __result != 0; } }
+        public global::Avalonia.Controls.TimePicker Owner { get => (global::Avalonia.Controls.TimePicker)base.Owner; }
+        public string? Value { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); byte __present = 1; int __status; do __status = FerroAbi.ferro_time_picker_automation_peer_value(__object0, __text.Room, __text.Size, __text.Count, &__present); while (__text.Grow(__status)); FerroAbi.Check(__status); return __present == 0 ? null! : __text.TakeText(); } }
+        protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => (global::Avalonia.Automation.Peers.AutomationControlType)27;
+        public void SetValue(string? value) { if (!IsEnabled()) throw new global::Avalonia.Automation.ElementNotEnabledException(); ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); fixed (byte* value_0 = FerroBound.Utf8(value, stackalloc byte[256], out long value_0_length)) FerroAbi.Check(FerroAbi.ferro_time_picker_automation_peer_set_value(__object0, (byte)(value != null ? 1 : 0), value_0, value_0_length)); }
+    }
     public unsafe partial class ToggleSplitButtonAutomationPeer : global::Avalonia.Automation.Peers.SplitButtonAutomationPeer, global::Avalonia.Automation.Provider.IToggleProvider
     {
+    }
+    public unsafe partial class ToolTipAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer
+    {
+        public ToolTipAutomationPeer(global::Avalonia.Controls.ToolTip owner) : base(owner) { }
+        protected internal ToolTipAutomationPeer() : base((global::Avalonia.Controls.Control)default!) { }
+        public global::Avalonia.Controls.ToolTip Owner { get => (global::Avalonia.Controls.ToolTip)base.Owner; }
+        protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => (global::Avalonia.Automation.Peers.AutomationControlType)24;
+        protected override string GetClassNameCore() => "ToolTip";
     }
     public unsafe partial class WindowAutomationPeer : global::Avalonia.Automation.Peers.WindowBaseAutomationPeer
     {
@@ -2286,6 +2503,13 @@ namespace Avalonia.Controls
         protected internal PageRemovedEventArgs() { }
         public global::Avalonia.Controls.Page Page { get; }
     }
+    public partial class PageSelectionChangedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
+    {
+        public PageSelectionChangedEventArgs(global::Avalonia.Interactivity.RoutedEvent? routedEvent, global::Avalonia.Controls.Page? previousPage, global::Avalonia.Controls.Page? currentPage) : base(routedEvent) { this.PreviousPage = previousPage; this.CurrentPage = currentPage; }
+        protected internal PageSelectionChangedEventArgs() { }
+        public global::Avalonia.Controls.Page? CurrentPage { get; }
+        public global::Avalonia.Controls.Page? PreviousPage { get; }
+    }
     public partial class Panel : global::Avalonia.Controls.Control, global::Avalonia.LogicalTree.IChildIndexProvider
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.Panel;
@@ -2631,6 +2855,11 @@ namespace Avalonia.Controls
         public static global::Avalonia.Controls.RowDefinitions Parse(string s) => new global::Avalonia.Controls.RowDefinitions(s);
         public override string ToString() => string.Join(",", global::System.Linq.Enumerable.Select(this, static item => item.Height));
     }
+    internal static unsafe partial class SafeAreaPaddingExtensions
+    {
+        public static global::Avalonia.Thickness ApplySafeAreaPadding(this global::Avalonia.Thickness padding, global::Avalonia.Thickness safeAreaPadding) => new global::Avalonia.Thickness(global::System.Math.Max(padding.Left, safeAreaPadding.Left), global::System.Math.Max(padding.Top, safeAreaPadding.Top), global::System.Math.Max(padding.Right, safeAreaPadding.Right), global::System.Math.Max(padding.Bottom, safeAreaPadding.Bottom));
+        public static global::Avalonia.Thickness GetRemainingSafeAreaPadding(this global::Avalonia.Thickness padding, global::Avalonia.Thickness safeAreaPadding) => new global::Avalonia.Thickness(global::System.Math.Max(0d, safeAreaPadding.Left - padding.Left), global::System.Math.Max(0d, safeAreaPadding.Top - padding.Top), global::System.Math.Max(0d, safeAreaPadding.Right - padding.Right), global::System.Math.Max(0d, safeAreaPadding.Bottom - padding.Bottom));
+    }
     public partial class Screens
     {
     }
@@ -2768,6 +2997,13 @@ namespace Avalonia.Controls
         unsafe protected void CommitSelection(int newIndex, global::Avalonia.Controls.Page? newPage, global::Avalonia.Controls.NavigationType navigationType = (global::Avalonia.Controls.NavigationType)5) { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); try { ulong __object0 = FerroHandle; ulong __object2 = newPage?.FerroHandle ?? 0; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_selecting_multi_page_commit_selection(__object0, newIndex, __object2, (int)navigationType)); global::System.GC.KeepAlive(newPage); } finally { global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); } }
         unsafe protected global::Avalonia.Controls.Page? ResolvePageAtIndex(int index) { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_selecting_multi_page_resolve_page_at_index(__object0, index, &__result)); return FerroObjects.Take<global::Avalonia.Controls.Page>(__result)!; }
         unsafe protected void StoreSelectedIndex(int index) { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); try { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_selecting_multi_page_store_selected_index(__object0, index)); } finally { global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); } }
+    }
+    public partial class SelectionChangedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
+    {
+        public SelectionChangedEventArgs(global::Avalonia.Interactivity.RoutedEvent? routedEvent, global::System.Collections.IList removedItems, global::System.Collections.IList addedItems) : base(routedEvent) { this.RemovedItems = removedItems; this.AddedItems = addedItems; }
+        protected internal SelectionChangedEventArgs() { }
+        public global::System.Collections.IList AddedItems { get; }
+        public global::System.Collections.IList RemovedItems { get; }
     }
     [global::System.Flags]
     public enum SelectionMode : int
@@ -3849,6 +4085,21 @@ namespace Avalonia.Controls
         protected virtual void OnResized(global::Avalonia.Controls.WindowResizedEventArgs e) => Resized?.Invoke(this, e);
         public virtual void Show() { }
     }
+    public enum WindowCloseReason : int
+    {
+        Undefined = unchecked((int)0),
+        WindowClosing = unchecked((int)1),
+        OwnerWindowClosing = unchecked((int)2),
+        ApplicationShutdown = unchecked((int)3),
+        OSShutdown = unchecked((int)4),
+    }
+    public partial class WindowClosingEventArgs : global::System.ComponentModel.CancelEventArgs
+    {
+        internal WindowClosingEventArgs(global::Avalonia.Controls.WindowCloseReason reason, bool isProgrammatic) : base() { this.CloseReason = reason; this.IsProgrammatic = isProgrammatic; }
+        protected internal WindowClosingEventArgs() { }
+        public global::Avalonia.Controls.WindowCloseReason CloseReason { get; }
+        public bool IsProgrammatic { get; }
+    }
     public enum WindowEdge : int
     {
         NorthWest = unchecked((int)0),
@@ -3862,6 +4113,21 @@ namespace Avalonia.Controls
     }
     public partial class WindowIcon
     {
+    }
+    public enum WindowResizeReason : int
+    {
+        Unspecified = unchecked((int)0),
+        User = unchecked((int)1),
+        Application = unchecked((int)2),
+        Layout = unchecked((int)3),
+        DpiChange = unchecked((int)4),
+    }
+    public partial class WindowResizedEventArgs : global::System.EventArgs
+    {
+        internal WindowResizedEventArgs(global::Avalonia.Size clientSize, global::Avalonia.Controls.WindowResizeReason reason) : base() { this.ClientSize = clientSize; this.Reason = reason; }
+        protected internal WindowResizedEventArgs() { }
+        public global::Avalonia.Size ClientSize { get; }
+        public global::Avalonia.Controls.WindowResizeReason Reason { get; }
     }
     public enum WindowStartupLocation : int
     {
@@ -3919,12 +4185,30 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls.ApplicationLifetimes
 {
+    public partial class ActivatedEventArgs : global::System.EventArgs
+    {
+        public ActivatedEventArgs(global::Avalonia.Controls.ApplicationLifetimes.ActivationKind kind) : base() { this.Kind = kind; }
+        protected internal ActivatedEventArgs() { }
+        public global::Avalonia.Controls.ApplicationLifetimes.ActivationKind Kind { get; }
+    }
     public enum ActivationKind : int
     {
         File = unchecked((int)10),
         OpenUri = unchecked((int)20),
         Reopen = unchecked((int)30),
         Background = unchecked((int)40),
+    }
+    public partial class ControlledApplicationLifetimeExitEventArgs : global::System.EventArgs
+    {
+        public ControlledApplicationLifetimeExitEventArgs(int applicationExitCode) : base() { this.ApplicationExitCode = applicationExitCode; }
+        protected internal ControlledApplicationLifetimeExitEventArgs() { }
+        public int ApplicationExitCode { get; set; }
+    }
+    public sealed partial class FileActivatedEventArgs : global::Avalonia.Controls.ApplicationLifetimes.ActivatedEventArgs
+    {
+        public FileActivatedEventArgs(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.Storage.IStorageItem> files) : base((global::Avalonia.Controls.ApplicationLifetimes.ActivationKind)10) { this.Files = files; }
+        protected internal FileActivatedEventArgs() : base((global::Avalonia.Controls.ApplicationLifetimes.ActivationKind)default!) { }
+        public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.Storage.IStorageItem> Files { get; }
     }
     [global::Avalonia.Metadata.NotClientImplementableAttribute()]
     public partial interface IActivatableLifetime
@@ -3960,6 +4244,11 @@ namespace Avalonia.Controls.ApplicationLifetimes
          event global::System.EventHandler<global::Avalonia.Controls.ApplicationLifetimes.ControlledApplicationLifetimeStartupEventArgs> Startup;
          void Shutdown(int exitCode = 0);
     }
+    internal partial interface ISetupApplicationLifetime
+    {
+         void AfterAppInit();
+         void BeforeAppInit();
+    }
     [global::Avalonia.Metadata.NotClientImplementableAttribute()]
     [global::Avalonia.Metadata.PrivateApiAttribute()]
     [global::System.ComponentModel.EditorBrowsableAttribute((global::System.ComponentModel.EditorBrowsableState)1)]
@@ -3971,6 +4260,18 @@ namespace Avalonia.Controls.ApplicationLifetimes
     public partial interface ISingleViewApplicationLifetime : global::Avalonia.Controls.ApplicationLifetimes.IApplicationLifetime
     {
          global::Avalonia.Controls.Control? MainView { get; set; }
+    }
+    public sealed partial class ProtocolActivatedEventArgs : global::Avalonia.Controls.ApplicationLifetimes.ActivatedEventArgs
+    {
+        public ProtocolActivatedEventArgs(global::System.Uri uri) : base((global::Avalonia.Controls.ApplicationLifetimes.ActivationKind)20) { this.Uri = uri; }
+        protected internal ProtocolActivatedEventArgs() : base((global::Avalonia.Controls.ApplicationLifetimes.ActivationKind)default!) { }
+        public global::System.Uri Uri { get; }
+    }
+    public partial class ShutdownRequestedEventArgs : global::System.ComponentModel.CancelEventArgs
+    {
+        public ShutdownRequestedEventArgs() { }
+        internal bool IsOSShutdown { get; init; }
+        internal bool WillExitMainLoop { get; set; }
     }
 }
 
@@ -3985,6 +4286,40 @@ namespace Avalonia.Controls.Automation.Peers
         public global::Avalonia.Automation.Peers.AutomationPeer? GetFocus() { return default!; }
         public global::Avalonia.Automation.Peers.AutomationPeer? GetPeerFromPoint(global::Avalonia.Point p) { return default!; }
         global::Avalonia.Platform.ITopLevelImpl? global::Avalonia.Automation.Provider.IRootProvider.PlatformImpl { get => this.Owner.PlatformImpl; }
+    }
+    public unsafe partial class ImageAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer
+    {
+        public ImageAutomationPeer(global::Avalonia.Controls.Control owner) : base(owner) { }
+        protected internal ImageAutomationPeer() : base((global::Avalonia.Controls.Control)default!) { }
+        protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => (global::Avalonia.Automation.Peers.AutomationControlType)8;
+        protected override string GetClassNameCore() => "Image";
+    }
+    public unsafe partial class ProgressBarAutomationPeer : global::Avalonia.Automation.Peers.RangeBaseAutomationPeer
+    {
+        public ProgressBarAutomationPeer(global::Avalonia.Controls.Primitives.RangeBase owner) : base(owner) { }
+        protected internal ProgressBarAutomationPeer() : base((global::Avalonia.Controls.Primitives.RangeBase)default!) { }
+        protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => (global::Avalonia.Automation.Peers.AutomationControlType)14;
+        protected override string GetClassNameCore() => "ProgressBar";
+    }
+    public unsafe partial class SliderAutomationPeer : global::Avalonia.Automation.Peers.RangeBaseAutomationPeer
+    {
+        public SliderAutomationPeer(global::Avalonia.Controls.Slider owner) : base(owner) { }
+        protected internal SliderAutomationPeer() : base((global::Avalonia.Controls.Primitives.RangeBase)default!) { }
+        protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => (global::Avalonia.Automation.Peers.AutomationControlType)17;
+        protected override string GetClassNameCore() => "Slider";
+    }
+    public unsafe partial class ThumbAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer
+    {
+        public ThumbAutomationPeer(global::Avalonia.Controls.Primitives.Thumb owner) : base(owner) { }
+        protected internal ThumbAutomationPeer() : base((global::Avalonia.Controls.Control)default!) { }
+        protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => (global::Avalonia.Automation.Peers.AutomationControlType)29;
+        protected override bool IsContentElementCore() => false;
+    }
+    public unsafe partial class UserControlAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer
+    {
+        public UserControlAutomationPeer(global::Avalonia.Controls.UserControl owner) : base(owner) { }
+        protected internal UserControlAutomationPeer() : base((global::Avalonia.Controls.Control)default!) { }
+        protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => (global::Avalonia.Automation.Peers.AutomationControlType)27;
     }
 }
 
@@ -4081,7 +4416,7 @@ namespace Avalonia.Controls.Converters
     }
     public partial class CornerRadiusFilterConverter : global::Avalonia.Data.Converters.IValueConverter
     {
-        public CornerRadiusFilterConverter() { }
+        public CornerRadiusFilterConverter() { this.Scale = 1d; }
         public global::Avalonia.Controls.Converters.Corners Filter { get; set; }
         public double Scale { get; set; } = 1d;
         public object? Convert(object? value, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(2, [value], parameter, [(double)Filter, Scale]);
@@ -4125,6 +4460,12 @@ namespace Avalonia.Controls.Converters
         public static readonly global::Avalonia.Controls.Converters.MenuScrollingVisibilityConverter Instance = new();
         public MenuScrollingVisibilityConverter() { }
         public object? Convert(global::System.Collections.Generic.IList<object?> values, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(1, values, parameter, []);
+    }
+    public partial class TreeViewItemIndentConverter : global::Avalonia.Data.Converters.IMultiValueConverter
+    {
+        public static readonly global::Avalonia.Controls.Converters.TreeViewItemIndentConverter Instance = new();
+        public TreeViewItemIndentConverter() { }
+        public object? Convert(global::System.Collections.Generic.IList<object?> values, global::System.Type targetType, object? parameter, global::System.Globalization.CultureInfo culture) => global::Avalonia.Controls.Templates.NativeContent.Convert(5, values, parameter, []);
     }
 }
 
@@ -4288,7 +4629,7 @@ namespace Avalonia.Controls.Embedding.Offscreen
     [global::Avalonia.Metadata.UnstableAttribute()]
     public abstract partial class OffscreenTopLevelImplBase : global::Avalonia.Platform.ITopLevelImpl, global::Avalonia.IOptionalFeatureProvider, global::System.IDisposable
     {
-        public OffscreenTopLevelImplBase() { }
+        public OffscreenTopLevelImplBase() { this.DesktopScaling = 1d; this.AcrylicCompensationLevels = new global::Avalonia.Controls.AcrylicPlatformCompensationLevels(1d, 1d, 1d); this.Compositor = new global::Avalonia.Rendering.Composition.Compositor(null, false); }
         public global::Avalonia.Controls.AcrylicPlatformCompensationLevels AcrylicCompensationLevels { get; }
         public global::Avalonia.Size ClientSize { get; set; }
         public global::System.Action? Closed { get; set; }
@@ -4310,7 +4651,7 @@ namespace Avalonia.Controls.Embedding.Offscreen
         public global::System.Action<global::Avalonia.Controls.WindowTransparencyLevel>? TransparencyLevelChanged { get; set; }
         public global::Avalonia.Platform.IPopupImpl? CreatePopup() => null;
         public virtual void Dispose() { }
-        public virtual global::Avalonia.Point PointToClient(global::Avalonia.PixelPoint point) { return default!; }
+        public virtual global::Avalonia.Point PointToClient(global::Avalonia.PixelPoint point) => point.ToPoint(1d);
         public virtual global::Avalonia.PixelPoint PointToScreen(global::Avalonia.Point point) => global::Avalonia.PixelPoint.FromPoint(point, 1d);
         public virtual void SetCursor(global::Avalonia.Platform.ICursorImpl? cursor) { }
         public void SetFrameThemeVariant(global::System.Nullable<global::Avalonia.Platform.PlatformThemeVariant> themeVariant) { }
@@ -5158,6 +5499,14 @@ namespace Avalonia.Controls.Primitives
         protected override void OnDataContextEndUpdate() { base.OnDataContextEndUpdate(); }
         protected override void OnInitialized() { base.OnInitialized(); }
     }
+    public partial class RangeBaseValueChangedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
+    {
+        public RangeBaseValueChangedEventArgs(double oldValue, double newValue, global::Avalonia.Interactivity.RoutedEvent? routedEvent) : base(routedEvent) { this.OldValue = oldValue; this.NewValue = newValue; }
+        public RangeBaseValueChangedEventArgs(double oldValue, double newValue, global::Avalonia.Interactivity.RoutedEvent? routedEvent, object? source) : base(routedEvent, source) { this.OldValue = oldValue; this.NewValue = newValue; }
+        protected internal RangeBaseValueChangedEventArgs() { }
+        public double NewValue { get; init; }
+        public double OldValue { get; init; }
+    }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_LineDownButton", typeof(global::Avalonia.Controls.Button))]
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_LineUpButton", typeof(global::Avalonia.Controls.Button))]
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_PageDownButton", typeof(global::Avalonia.Controls.Button))]
@@ -5306,6 +5655,12 @@ namespace Avalonia.Controls.Primitives
         public object? Icon { get => GetValue(IconProperty); set => SetValue(IconProperty, value); }
         public global::Avalonia.Controls.Templates.IDataTemplate? IconTemplate { get => GetValue(IconTemplateProperty); set => SetValue(IconTemplateProperty, value); }
         protected override void OnGotFocus(global::Avalonia.Input.FocusChangedEventArgs e) { base.OnGotFocus(e); }
+    }
+    public partial class TemplateAppliedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
+    {
+        public TemplateAppliedEventArgs(global::Avalonia.Controls.INameScope nameScope) : base(global::Avalonia.Controls.Primitives.TemplatedControl.TemplateAppliedEvent) { this.NameScope = nameScope; }
+        protected internal TemplateAppliedEventArgs() { }
+        public global::Avalonia.Controls.INameScope NameScope { get; }
     }
     public partial class TemplatedControl : global::Avalonia.Controls.Control
     {
@@ -5551,6 +5906,13 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
 
 namespace Avalonia.Controls.Selection
 {
+    public partial class SelectionModelIndexesChangedEventArgs : global::System.EventArgs
+    {
+        public SelectionModelIndexesChangedEventArgs(int startIndex, int delta) : base() { this.StartIndex = startIndex; this.Delta = delta; }
+        protected internal SelectionModelIndexesChangedEventArgs() { }
+        public int Delta { get; }
+        public int StartIndex { get; }
+    }
 }
 
 namespace Avalonia.Controls.Shapes
@@ -5705,6 +6067,15 @@ namespace Avalonia.Controls.Templates
 
 namespace Avalonia.Controls.Utils
 {
+    public partial interface ISelectionAdapter
+    {
+         global::System.Collections.IEnumerable? ItemsSource { get; set; }
+         object? SelectedItem { get; set; }
+         event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs>? Cancel;
+         event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs>? Commit;
+         event global::System.EventHandler<global::Avalonia.Controls.SelectionChangedEventArgs>? SelectionChanged;
+         void HandleKeyDown(global::Avalonia.Input.KeyEventArgs e);
+    }
 }
 
 namespace Avalonia.Platform
@@ -5735,6 +6106,38 @@ namespace Avalonia.Platform
          void SetHitTestVisible(bool isHitTestVisible);
          void SetWindowManagerAddShadowHint(bool enabled);
          void TakeFocus();
+    }
+    [global::Avalonia.Metadata.UnstableAttribute()]
+    public partial interface ITopLevelImpl : global::Avalonia.IOptionalFeatureProvider, global::System.IDisposable
+    {
+        public partial record struct PaintOptions : global::System.IEquatable<global::Avalonia.Platform.ITopLevelImpl.PaintOptions>
+        {
+            public bool FlushRenderPass { get; init; }
+        }
+         global::Avalonia.Controls.AcrylicPlatformCompensationLevels AcrylicCompensationLevels { get; }
+         global::Avalonia.Size ClientSize { get; }
+         global::System.Action? Closed { get; set; }
+         global::Avalonia.Rendering.Composition.Compositor Compositor { get; }
+         double DesktopScaling { get; }
+         global::Avalonia.Platform.IPlatformHandle? Handle { get; }
+         global::System.Action<global::Avalonia.Input.Raw.RawInputEventArgs>? Input { get; set; }
+         global::System.Action? LostFocus { get; set; }
+         global::System.Action<global::System.Nullable<global::Avalonia.Platform.ITopLevelImpl.PaintOptions>>? Paint { get; set; }
+         object? PlatformSpecificSceneInfo { get => null; }
+         global::System.Action<object?>? PlatformSpecificSceneInfoChanged { get => null; set { } }
+         double RenderScaling { get; }
+         global::System.Action<global::Avalonia.Size, global::Avalonia.Controls.WindowResizeReason>? Resized { get; set; }
+         global::System.Action<double>? ScalingChanged { get; set; }
+         global::Avalonia.Platform.Surfaces.IPlatformRenderSurface[] Surfaces { get; }
+         global::Avalonia.Controls.WindowTransparencyLevel TransparencyLevel { get; }
+         global::System.Action<global::Avalonia.Controls.WindowTransparencyLevel>? TransparencyLevelChanged { get; set; }
+         global::Avalonia.Platform.IPopupImpl? CreatePopup();
+         global::Avalonia.Point PointToClient(global::Avalonia.PixelPoint point);
+         global::Avalonia.PixelPoint PointToScreen(global::Avalonia.Point point);
+         void SetCursor(global::Avalonia.Platform.ICursorImpl? cursor);
+         void SetFrameThemeVariant(global::System.Nullable<global::Avalonia.Platform.PlatformThemeVariant> themeVariant);
+         void SetInputRoot(global::Avalonia.Input.IInputRoot inputRoot);
+         void SetTransparencyLevelHint(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.WindowTransparencyLevel> transparencyLevels);
     }
     [global::Avalonia.Metadata.UnstableAttribute()]
     public partial interface ITrayIconImpl : global::System.IDisposable
@@ -5768,6 +6171,41 @@ namespace Avalonia.Platform
     public partial interface IWindowIconImpl
     {
          void Save(global::System.IO.Stream outputStream);
+    }
+    [global::Avalonia.Metadata.UnstableAttribute()]
+    public partial interface IWindowImpl : global::Avalonia.Platform.IWindowBaseImpl, global::Avalonia.Platform.ITopLevelImpl, global::Avalonia.IOptionalFeatureProvider, global::System.IDisposable
+    {
+         global::Avalonia.Controls.Platform.PlatformAllowedWindowActions AllowedWindowActions { get => (global::Avalonia.Controls.Platform.PlatformAllowedWindowActions)7; }
+         global::System.Action<global::Avalonia.Controls.Platform.PlatformAllowedWindowActions>? AllowedWindowActionsChanged { get => null; set { } }
+         global::System.Func<global::Avalonia.Controls.WindowCloseReason, bool>? Closing { get; set; }
+         global::System.Action? DrawnDecorationsRequestChanged { get => null; set { } }
+         global::System.Action<bool>? ExtendClientAreaToDecorationsChanged { get; set; }
+         global::Avalonia.Thickness ExtendedMargins { get; }
+         global::System.Action? GotInputWhenDisabled { get; set; }
+         bool IsClientAreaExtendedToDecorations { get; }
+         bool NeedsManagedDecorations { get; }
+         global::Avalonia.Thickness OffScreenMargin { get; }
+         global::Avalonia.Controls.Platform.PlatformRequestedDrawnDecoration RequestedDrawnDecorations { get; }
+         global::Avalonia.Controls.WindowState WindowState { get; set; }
+         global::System.Action<global::Avalonia.Controls.WindowState>? WindowStateChanged { get; set; }
+         bool WindowStateGetterIsUsable { get; }
+         void BeginMoveDrag(global::Avalonia.Input.PointerPressedEventArgs e);
+         void BeginResizeDrag(global::Avalonia.Controls.WindowEdge edge, global::Avalonia.Input.PointerPressedEventArgs e);
+         void CanResize(bool value);
+         void Move(global::Avalonia.PixelPoint point);
+         void Resize(global::Avalonia.Size clientSize, global::Avalonia.Controls.WindowResizeReason reason = (global::Avalonia.Controls.WindowResizeReason)2);
+         void SetCanMaximize(bool value);
+         void SetCanMinimize(bool value);
+         void SetEnabled(bool enable);
+         void SetExtendClientAreaTitleBarHeightHint(double titleBarHeight);
+         void SetExtendClientAreaToDecorationsHint(bool extendIntoClientAreaHint);
+         void SetIcon(global::Avalonia.Platform.IWindowIconImpl? icon);
+         void SetMinMaxSize(global::Avalonia.Size minSize, global::Avalonia.Size maxSize);
+         void SetParent(global::Avalonia.Platform.IWindowImpl? parent);
+         void SetShadowExtents(global::Avalonia.Thickness extents) { }
+         void SetTitle(string? title);
+         void SetWindowDecorations(global::Avalonia.Controls.WindowDecorations enabled);
+         void ShowTaskbarIcon(bool value);
     }
     [global::Avalonia.Metadata.UnstableAttribute()]
     [global::Avalonia.Metadata.PrivateApiAttribute()]

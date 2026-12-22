@@ -101,6 +101,7 @@ internal sealed partial class ShimEmitter
     /// <summary>Members whose official code does more than the API says: what is written for them is a guess.</summary>
     public List<string> Guessed { get; } = [];
     private void Guess(Type owner, string member) => Guessed.Add($"{GetTypeKey(owner)}\t{member}");
+    private string? Unknown(Type owner, MethodInfo m) { if (!IsBound(owner)) Guess(owner, Signature(m)); return null; }
     private static string Signature(MethodBase m) => $"{(m.IsConstructor ? "new" : m.Name)}({string.Join(",", m.GetParameters().Select(static p => StripArity((p.ParameterType.Name == "Nullable`1" ? p.ParameterType.GetGenericArguments()[0] : p.ParameterType).Name.TrimEnd('&'))))})";
 
     public ShimEmitter(string asmName, FerroApiModel ferro, RuntimeKernelIndex kernel, PropertyFacts facts, BindTable table)
@@ -713,7 +714,7 @@ internal sealed partial class ShimEmitter
         }
         var plain = _plain.Constructor(c);
         if (plain is null || IsAvaloniaObject(owner) && !IsAsked(owner) && !IsSaid(owner, c)) Guess(owner, Signature(c));
-        else if ((isStruct || c.GetParameters().Length > 0 || plain.Value.Body.Contains("this.", StringComparison.Ordinal) && !IsAvaloniaObject(owner)) && owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(p => !IsByHand(owner, p) || p.GetSetMethod() != null || !plain.Value.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal)))
+        else if ((isStruct || c.GetParameters().Length > 0 || (plain.Value.Body != "{ }" || plain.Value.Chained.EndsWith(')') && !plain.Value.Chained.EndsWith("()", StringComparison.Ordinal)) && !IsAvaloniaObject(owner)) && owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(p => !IsByHand(owner, p) || p.GetSetMethod() != null || !plain.Value.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal)))
         {
             var first = plain.Value.Chained.StartsWith(" : this", StringComparison.Ordinal) ? "" : FirstParts(owner);
             sb.AppendLine($"{indent}{vis} {name}({pars}){plain.Value.Chained} {(first.Length > 0 ? "{" + first + plain.Value.Body[1..] : plain.Value.Body)}");
@@ -1074,7 +1075,7 @@ internal sealed partial class ShimEmitter
         {
             bool cannotAutoProp = (isReadOnlyStruct && !isStatic && !(sVis ? isInitOnly && IsPlain(owner, p) : IsPlain(owner, p) || IsCarried(owner, p)))
                 || (isStruct && !isStatic && p.PropertyType == owner)
-                || HasAttr(p.PropertyType, "System.Runtime.CompilerServices.IsByRefLikeAttribute");
+                || HasAttr(p.PropertyType, "System.Runtime.CompilerServices.IsByRefLikeAttribute") && !HasAttr(owner, "System.Runtime.CompilerServices.IsByRefLikeAttribute");
             if (cannotAutoProp)
             {
                 var gPart = gVis ? $"{AccessorPrefix(getter!, propVis)}get => default!; " : "";
@@ -1367,7 +1368,7 @@ internal sealed partial class ShimEmitter
         EmittedMembers++;
         var ret = WithNames(TypeOf(m.ReturnParameter), m.ReturnParameter.GetCustomAttributesData());
         var pars = FormatParameters(m.GetParameters());
-        sb.AppendLine($"{indent}public static {ret} operator {opTok}({pars}) {Order(owner, m) ?? (IsBound(owner) ? Binder!.Operator(owner, m) : null) ?? FormatComparison(owner, m) ?? Missing(owner, $"{m.Name}({string.Join(",", m.GetParameters().Select(static p => p.ParameterType.Name))})", FormatDefaultBody(m))}");
+        sb.AppendLine($"{indent}public static {ret} operator {opTok}({pars}) {Order(owner, m) ?? (IsBound(owner) ? Binder!.Operator(owner, m) : null) ?? FormatComparison(owner, m) ?? Unknown(owner, m) ?? Missing(owner, $"{m.Name}({string.Join(",", m.GetParameters().Select(static p => p.ParameterType.Name))})", FormatDefaultBody(m))}");
     }
 
     private void EmitConversionOperator(StringBuilder sb, Type owner, MethodInfo m, string indent)
@@ -1376,7 +1377,7 @@ internal sealed partial class ShimEmitter
         var kw = m.Name == "op_Implicit" ? "implicit" : "explicit";
         var ret = WithNames(TypeOf(m.ReturnParameter), m.ReturnParameter.GetCustomAttributesData());
         var pars = FormatParameters(m.GetParameters());
-        sb.AppendLine($"{indent}public static {kw} operator {ret}({pars}) {Binder?.Conversion(owner, m) ?? _plain.Body(m) ?? Missing(owner, $"{m.Name}({m.GetParameters()[0].ParameterType.Name}):{m.ReturnType.Name}", FormatDefaultBody(m))}");
+        sb.AppendLine($"{indent}public static {kw} operator {ret}({pars}) {Binder?.Conversion(owner, m) ?? _plain.Body(m) ?? Unknown(owner, m) ?? Missing(owner, $"{m.Name}({m.GetParameters()[0].ParameterType.Name}):{m.ReturnType.Name}", FormatDefaultBody(m))}");
     }
 
     private void EmitMissingInterfaceImplementations(StringBuilder sb, Type t, string indent, (Type Interface, MethodInfo? Member)? only = null)

@@ -14,9 +14,29 @@ namespace Avalonia.Dialogs
         public static global::Avalonia.AppBuilder UseManagedSystemDialogs(this global::Avalonia.AppBuilder builder) { return default!; }
         public static global::Avalonia.AppBuilder UseManagedSystemDialogs<TWindow>(this global::Avalonia.AppBuilder builder) where TWindow : global::Avalonia.Controls.Window, new() { return default!; }
     }
+    public partial record class ManagedFileDialogOptions : global::System.IEquatable<global::Avalonia.Dialogs.ManagedFileDialogOptions>
+    {
+        public ManagedFileDialogOptions() { }
+        public bool AllowDirectorySelection { get; set; }
+        public global::Avalonia.Controls.Platform.IMountedVolumeInfoProvider? CustomVolumeInfoProvider { get; set; }
+        public global::System.Func<global::Avalonia.Controls.ContentControl>? ContentRootFactory { get; set; }
+    }
 }
 
 namespace Avalonia.Dialogs.Internal
 {
+    public enum ManagedFileChooserItemType : int
+    {
+        File = unchecked((int)0),
+        Folder = unchecked((int)1),
+        Volume = unchecked((int)2),
+    }
+    public partial class ManagedFileChooserNavigationItem
+    {
+        public ManagedFileChooserNavigationItem() { }
+        public string? DisplayName { get; set; }
+        public global::Avalonia.Dialogs.Internal.ManagedFileChooserItemType ItemType { get; set; }
+        public string? Path { get; set; }
+    }
 }
 

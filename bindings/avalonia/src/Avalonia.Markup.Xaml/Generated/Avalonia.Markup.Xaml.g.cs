@@ -6,10 +6,63 @@
 
 namespace Avalonia.Markup.Xaml
 {
+    public partial interface IProvideValueTarget
+    {
+         object TargetObject { get; }
+         object TargetProperty { get; }
+    }
+    public partial interface IRootObjectProvider
+    {
+         object IntermediateRootObject { get; }
+         object RootObject { get; }
+    }
+    public partial interface IUriContext
+    {
+         global::System.Uri BaseUri { get; set; }
+    }
+    public partial interface IXamlTypeResolver
+    {
+        [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("XamlTypeResolver might require unreferenced code.")]
+         global::System.Type Resolve(string qualifiedTypeName);
+    }
+    public abstract partial class MarkupExtension
+    {
+        protected MarkupExtension() { }
+        public abstract object ProvideValue(global::System.IServiceProvider serviceProvider);
+    }
+    public partial class RuntimeXamlLoaderDocument
+    {
+        public RuntimeXamlLoaderDocument([global::System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("Xml")] string xaml) { this.XamlStream = new global::System.IO.MemoryStream(global::System.Text.Encoding.UTF8.GetBytes(xaml)); }
+        public RuntimeXamlLoaderDocument(global::System.IO.Stream stream) { this.XamlStream = stream; }
+        public RuntimeXamlLoaderDocument(global::System.Uri? baseUri, [global::System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("Xml")] string xaml) : this(xaml) { this.BaseUri = baseUri; }
+        public RuntimeXamlLoaderDocument(object? rootInstance, [global::System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("Xml")] string xaml) : this(xaml) { this.RootInstance = rootInstance; }
+        public RuntimeXamlLoaderDocument(global::System.Uri? baseUri, global::System.IO.Stream stream) : this(stream) { this.BaseUri = baseUri; }
+        public RuntimeXamlLoaderDocument(object? rootInstance, global::System.IO.Stream stream) : this(stream) { this.RootInstance = rootInstance; }
+        public RuntimeXamlLoaderDocument(global::System.Uri? baseUri, object? rootInstance, [global::System.Diagnostics.CodeAnalysis.StringSyntaxAttribute("Xml")] string xaml) : this(baseUri, xaml) { this.RootInstance = rootInstance; }
+        public RuntimeXamlLoaderDocument(global::System.Uri? baseUri, object? rootInstance, global::System.IO.Stream stream) : this(baseUri, stream) { this.RootInstance = rootInstance; }
+        protected internal RuntimeXamlLoaderDocument() { }
+        public global::System.Uri? BaseUri { get; set; }
+        public string? Document { get; set; }
+        public object? RootInstance { get; set; }
+        public global::System.IServiceProvider? ServiceProvider { get; set; }
+        public global::System.IO.Stream XamlStream { get; }
+    }
+    public partial class XamlLoadException : global::System.Exception
+    {
+        public XamlLoadException() { }
+        public XamlLoadException(string message) : base(message) { }
+        public XamlLoadException(string message, global::System.Exception innerException) : base(message, innerException) { }
+    }
 }
 
 namespace Avalonia.Markup.Xaml.Converters
 {
+    public partial class FontFamilyTypeConverter : global::System.ComponentModel.TypeConverter
+    {
+        public FontFamilyTypeConverter() { }
+        public override bool CanConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Type sourceType) => sourceType == typeof(string);
+        public override object ConvertFrom(global::System.ComponentModel.ITypeDescriptorContext? context, global::System.Globalization.CultureInfo? culture, object value) => value is string text ? global::Avalonia.Media.FontFamily.Parse(text) : null;
+    }
 }
 
 namespace Avalonia.Markup.Xaml.Diagnostics
@@ -20,6 +73,17 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
 {
     public sealed partial class DynamicResourceExtension : global::Avalonia.Data.BindingBase
     {
+    }
+    public partial class RelativeSourceExtension
+    {
+        public RelativeSourceExtension() { this.Mode = (global::Avalonia.Data.RelativeSourceMode)3; this.AncestorLevel = 1; }
+        public RelativeSourceExtension(global::Avalonia.Data.RelativeSourceMode mode) { this.Mode = (global::Avalonia.Data.RelativeSourceMode)3; this.AncestorLevel = 1; this.Mode = mode; }
+        public int AncestorLevel { get; set; } = 1;
+        public global::System.Type? AncestorType { get; set; }
+        [global::Avalonia.Metadata.ConstructorArgumentAttribute("mode")]
+        public global::Avalonia.Data.RelativeSourceMode Mode { get; set; } = global::Avalonia.Data.RelativeSourceMode.FindAncestor;
+        public global::Avalonia.Data.TreeType Tree { get; set; }
+        public global::Avalonia.Data.RelativeSource ProvideValue(global::System.IServiceProvider serviceProvider) { var made0 = new global::Avalonia.Data.RelativeSource(); made0.Mode = this.Mode; made0.AncestorType = this.AncestorType; made0.AncestorLevel = this.AncestorLevel; made0.Tree = this.Tree; return made0; }
     }
 }
 
@@ -45,13 +109,55 @@ namespace Avalonia.Markup.Xaml.Parsers
 
 namespace Avalonia.Markup.Xaml.Styling
 {
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("StyleInclude and ResourceInclude use AvaloniaXamlLoader.Load which dynamically loads referenced assembly with Avalonia resources. Note, StyleInclude and ResourceInclude defined in XAML are resolved compile time and are safe with trimming and AOT.")]
+    public partial class MergeResourceInclude : global::Avalonia.Markup.Xaml.Styling.ResourceInclude
+    {
+        public MergeResourceInclude(global::System.Uri? baseUri) : base(baseUri) { }
+        public MergeResourceInclude(global::System.IServiceProvider serviceProvider) : base(serviceProvider) { }
+        protected internal MergeResourceInclude() : base((global::System.Uri)default!) { }
+    }
 }
 
 namespace Avalonia.Markup.Xaml.Templates
 {
+    public partial class ControlTemplate : global::Avalonia.Controls.Templates.IControlTemplate, global::Avalonia.Controls.Templates.ITemplate<global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.Controls.Templates.TemplateResult<global::Avalonia.Controls.Control>>
+    {
+        public ControlTemplate() { }
+        [global::Avalonia.Metadata.ContentAttribute()]
+        [global::Avalonia.Metadata.TemplateContentAttribute()]
+        public object? Content { get; set; }
+        public global::System.Type? TargetType { get; set; }
+        public global::Avalonia.Controls.Templates.TemplateResult<global::Avalonia.Controls.Control>? Build(global::Avalonia.Controls.Primitives.TemplatedControl control) => global::Avalonia.Markup.Xaml.Templates.TemplateContent.Load(this.Content);
+    }
+    public partial class FocusAdornerTemplate : global::Avalonia.Markup.Xaml.Templates.Template
+    {
+        public FocusAdornerTemplate() { }
+    }
 }
 
 namespace Avalonia.Markup.Xaml.XamlIl.Runtime
 {
+    public partial class AvaloniaXamlIlXmlNamespaceInfo
+    {
+        public AvaloniaXamlIlXmlNamespaceInfo() { this.ClrNamespace = string.Empty; this.ClrAssemblyName = string.Empty; }
+        public string ClrAssemblyName { get; set; } = "";
+        public string ClrNamespace { get; set; } = "";
+    }
+    public partial interface IAvaloniaXamlIlControlTemplateProvider
+    {
+    }
+    public partial interface IAvaloniaXamlIlEagerParentStackProvider : global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlParentStackProvider
+    {
+         global::System.Collections.Generic.IReadOnlyList<object> DirectParentsStack { get; }
+         global::Avalonia.Markup.Xaml.XamlIl.Runtime.IAvaloniaXamlIlEagerParentStackProvider? ParentProvider { get; }
+    }
+    public partial interface IAvaloniaXamlIlParentStackProvider
+    {
+         global::System.Collections.Generic.IEnumerable<object> Parents { get; }
+    }
+    public partial interface IAvaloniaXamlIlXmlNamespaceInfoProvider
+    {
+         global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Markup.Xaml.XamlIl.Runtime.AvaloniaXamlIlXmlNamespaceInfo>> XmlNamespaces { get; }
+    }
 }
 

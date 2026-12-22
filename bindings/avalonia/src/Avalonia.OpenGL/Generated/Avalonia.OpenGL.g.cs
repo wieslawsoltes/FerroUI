@@ -6,6 +6,231 @@
 
 namespace Avalonia.OpenGL
 {
+    public partial class CompositionGlContextOptions
+    {
+        public CompositionGlContextOptions() { }
+        public global::System.Collections.Generic.IReadOnlyList<global::Avalonia.OpenGL.GlVersion>? GlProfiles { get; set; }
+    }
+    public readonly partial record struct CompositionGlTextureInfo : global::System.IEquatable<global::Avalonia.OpenGL.CompositionGlTextureInfo>
+    {
+        public CompositionGlTextureInfo(int TextureId, int Target, int InternalFormat, global::Avalonia.PixelSize Size) { this.TextureId = TextureId; this.Target = Target; this.InternalFormat = InternalFormat; this.Size = Size; }
+        public int TextureId { get; init; }
+        public int Target { get; init; }
+        public int InternalFormat { get; init; }
+        public global::Avalonia.PixelSize Size { get; init; }
+        public void Deconstruct(out int TextureId, out int Target, out int InternalFormat, out global::Avalonia.PixelSize Size) { TextureId = this.TextureId; Target = this.Target; InternalFormat = this.InternalFormat; Size = this.Size; }
+    }
+    public static unsafe partial class GlConsts
+    {
+        public const int GL_ACTIVE_TEXTURE = 34016;
+        public const int GL_ARRAY_BUFFER = 34962;
+        public const int GL_BACK = 1029;
+        public const int GL_BGRA = 32993;
+        public const int GL_CLAMP_TO_EDGE = 33071;
+        public const int GL_COLOR_ATTACHMENT0 = 36064;
+        public const int GL_COLOR_BUFFER_BIT = 16384;
+        public const int GL_COMPILE_STATUS = 35713;
+        public const int GL_CONTEXT_COMPATIBILITY_PROFILE_BIT = 2;
+        public const int GL_CONTEXT_CORE_PROFILE_BIT = 1;
+        public const int GL_CONTEXT_LOST = 1287;
+        public const int GL_CONTEXT_PROFILE_MASK = 37158;
+        public const int GL_CULL_FACE = 2884;
+        internal const int GL_DEDICATED_MEMORY_OBJECT_EXT = 38273;
+        public const int GL_DEPTH24_STENCIL8 = 35056;
+        public const int GL_DEPTH_ATTACHMENT = 36096;
+        public const int GL_DEPTH_BUFFER_BIT = 256;
+        public const int GL_DEPTH_COMPONENT = 6402;
+        public const int GL_DEPTH_COMPONENT16 = 33189;
+        public const int GL_DEPTH_STENCIL = 34041;
+        public const int GL_DEPTH_TEST = 2929;
+        public const int GL_DEVICE_LUID_EXT = 38297;
+        internal const int GL_DEVICE_UUID_EXT = 38295;
+        public const int GL_DRAW_FRAMEBUFFER = 36009;
+        public const int GL_ELEMENT_ARRAY_BUFFER = 34963;
+        public const int GL_EXTENSIONS = 7939;
+        public const int GL_FLOAT = 5126;
+        public const int GL_FRAGMENT_SHADER = 35632;
+        public const int GL_FRAMEBUFFER = 36160;
+        public const int GL_FRAMEBUFFER_BINDING = 36006;
+        public const int GL_FRAMEBUFFER_COMPLETE = 36053;
+        public const int GL_GREATER = 516;
+        internal const int GL_HANDLE_TYPE_OPAQUE_FD_EXT = 38278;
+        public const int GL_INFO_LOG_LENGTH = 35716;
+        public const int GL_INVALID_ENUM = 1280;
+        public const int GL_INVALID_FRAMEBUFFER_OPERATION = 1286;
+        public const int GL_INVALID_OPERATION = 1282;
+        public const int GL_INVALID_VALUE = 1281;
+        internal const int GL_LAYOUT_TRANSFER_SRC_EXT = 38290;
+        public const int GL_LESS = 513;
+        public const int GL_LINEAR = 9729;
+        public const int GL_LINK_STATUS = 35714;
+        public const int GL_MAJOR_VERSION = 33307;
+        public const int GL_MINOR_VERSION = 33308;
+        public const int GL_NEAREST = 9728;
+        public const int GL_NO_ERROR = 0;
+        internal const int GL_NUM_DEVICE_UUIDS_EXT = 38294;
+        public const int GL_NUM_EXTENSIONS = 33309;
+        public const int GL_OUT_OF_MEMORY = 1285;
+        public const int GL_READ_FRAMEBUFFER = 36008;
+        public const int GL_READ_FRAMEBUFFER_BINDING = 36010;
+        public const int GL_RENDERBUFFER = 36161;
+        public const int GL_RENDERBUFFER_BINDING = 36007;
+        public const int GL_RENDERBUFFER_HEIGHT = 36163;
+        public const int GL_RENDERBUFFER_WIDTH = 36162;
+        public const int GL_RENDERER = 7937;
+        public const int GL_RGBA = 6408;
+        public const int GL_RGBA8 = 32856;
+        public const int GL_SAMPLES = 32937;
+        public const int GL_SCISSOR_TEST = 3089;
+        public const int GL_STACK_OVERFLOW = 1283;
+        public const int GL_STACK_UNDERFLOW = 1284;
+        public const int GL_STATIC_DRAW = 35044;
+        public const int GL_STENCIL_ATTACHMENT = 36128;
+        public const int GL_STENCIL_BITS = 3415;
+        public const int GL_STENCIL_BUFFER_BIT = 1024;
+        public const int GL_STENCIL_INDEX8 = 36168;
+        public const int GL_TEXTURE0 = 33984;
+        public const int GL_TEXTURE_2D = 3553;
+        public const int GL_TEXTURE_BINDING_2D = 32873;
+        public const int GL_TEXTURE_BINDING_RECTANGLE = 34038;
+        public const int GL_TEXTURE_MAG_FILTER = 10240;
+        public const int GL_TEXTURE_MIN_FILTER = 10241;
+        public const int GL_TEXTURE_RECTANGLE = 34037;
+        public const int GL_TEXTURE_WRAP_S = 10242;
+        public const int GL_TEXTURE_WRAP_T = 10243;
+        public const int GL_TRIANGLES = 4;
+        public const int GL_TRIANGLE_FAN = 6;
+        public const int GL_UNSIGNED_BYTE = 5121;
+        public const int GL_UNSIGNED_INT_8_8_8_8_REV = 33639;
+        public const int GL_UNSIGNED_SHORT = 5123;
+        public const int GL_VENDOR = 7936;
+        public const int GL_VERSION = 7938;
+        public const int GL_VERTEX_SHADER = 35633;
+    }
+    public enum GlErrors : int
+    {
+        GL_NO_ERROR = unchecked((int)0),
+        GL_INVALID_ENUM = unchecked((int)1280),
+        GL_INVALID_VALUE = unchecked((int)1281),
+        GL_INVALID_OPERATION = unchecked((int)1282),
+        GL_INVALID_FRAMEBUFFER_OPERATION = unchecked((int)1286),
+        GL_STACK_OVERFLOW = unchecked((int)1283),
+        GL_STACK_UNDERFLOW = unchecked((int)1284),
+        GL_OUT_OF_MEMORY = unchecked((int)1285),
+        GL_CONTEXT_LOST = unchecked((int)1287),
+    }
+    public enum GlProfileType : int
+    {
+        OpenGL = unchecked((int)0),
+        OpenGLES = unchecked((int)1),
+    }
+    public partial record struct GlVersion : global::System.IEquatable<global::Avalonia.OpenGL.GlVersion>
+    {
+        public GlVersion(global::Avalonia.OpenGL.GlProfileType type, int major, int minor) : this(type, major, minor, false) { }
+        public GlVersion(global::Avalonia.OpenGL.GlProfileType type, int major, int minor, bool isCompatibilityProfile) { this.Type = type; this.Major = major; this.Minor = minor; this.IsCompatibilityProfile = isCompatibilityProfile; }
+        public global::Avalonia.OpenGL.GlProfileType Type { get; }
+        public int Major { get; }
+        public int Minor { get; }
+        public bool IsCompatibilityProfile { get; }
+    }
+    [global::Avalonia.Metadata.NotClientImplementableAttribute()]
+    public partial interface ICompositionGlContext : global::System.IAsyncDisposable
+    {
+         global::Avalonia.Rendering.Composition.Compositor Compositor { get; }
+         global::Avalonia.OpenGL.IGlContext GlContext { get; }
+         bool IsValidForInterop { get; }
+         global::Avalonia.OpenGL.ICompositionGlTexture CreateTexture(global::Avalonia.Rendering.Composition.CompositionDrawingSurface surface, global::Avalonia.PixelSize size);
+    }
+    [global::Avalonia.Metadata.NotClientImplementableAttribute()]
+    public partial interface ICompositionGlTexture : global::System.IAsyncDisposable
+    {
+         bool IsReadyForDraw { get; }
+         global::Avalonia.PixelSize Size { get; }
+         global::Avalonia.OpenGL.ICompositionGlTextureLease BeginDraw();
+    }
+    [global::Avalonia.Metadata.NotClientImplementableAttribute()]
+    public partial interface ICompositionGlTextureLease : global::System.IDisposable
+    {
+         global::Avalonia.OpenGL.CompositionGlTextureInfo TextureInfo { get; }
+         global::System.Threading.Tasks.Task PresentAsync();
+    }
+    public partial interface ICompositionImportableOpenGlSharedTexture : global::Avalonia.Rendering.Composition.ICompositionImportableSharedGpuContextImage, global::System.IDisposable
+    {
+         int InternalFormat { get; }
+         global::Avalonia.PixelSize Size { get; }
+         int TextureId { get; }
+    }
+    public partial interface IGlContext : global::Avalonia.Platform.IPlatformGraphicsContext, global::System.IDisposable, global::Avalonia.IOptionalFeatureProvider
+    {
+         bool CanCreateSharedContext { get; }
+         global::Avalonia.OpenGL.GlInterface GlInterface { get; }
+         int SampleCount { get; }
+         int StencilSize { get; }
+         global::Avalonia.OpenGL.GlVersion Version { get; }
+         global::Avalonia.OpenGL.IGlContext? CreateSharedContext(global::System.Collections.Generic.IEnumerable<global::Avalonia.OpenGL.GlVersion>? preferredVersions = null);
+         bool IsSharedWith(global::Avalonia.OpenGL.IGlContext context);
+         global::System.IDisposable MakeCurrent();
+    }
+    [global::Avalonia.Metadata.PrivateApiAttribute()]
+    public partial interface IGlContextExternalObjectsFeature
+    {
+         byte[]? DeviceLuid { get; }
+         byte[]? DeviceUuid { get; }
+         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.PlatformGraphicsDrmFormat>? SupportedDmaBufFormats { get => null; }
+         global::System.Collections.Generic.IReadOnlyList<string> SupportedExportableExternalImageTypes { get; }
+         global::System.Collections.Generic.IReadOnlyList<string> SupportedExportableExternalSemaphoreTypes { get; }
+         global::System.Collections.Generic.IReadOnlyList<string> SupportedImportableExternalImageTypes { get; }
+         global::System.Collections.Generic.IReadOnlyList<string> SupportedImportableExternalSemaphoreTypes { get; }
+         global::Avalonia.OpenGL.IGlExportableExternalImageTexture CreateImage(string type, global::Avalonia.PixelSize size, global::Avalonia.Platform.PlatformGraphicsExternalImageFormat format);
+         global::Avalonia.OpenGL.IGlExportableExternalImageTexture CreateSemaphore(string type);
+         global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.PlatformGraphicsExternalImageFormat> GetSupportedFormatsForExternalMemoryType(string type);
+         global::Avalonia.Rendering.Composition.CompositionGpuImportedImageSynchronizationCapabilities GetSynchronizationCapabilities(string imageHandleType);
+         global::Avalonia.OpenGL.IGlExternalImageTexture ImportImage(global::Avalonia.Platform.IPlatformHandle handle, global::Avalonia.Platform.PlatformGraphicsExternalImageProperties properties);
+         global::Avalonia.OpenGL.IGlExternalSemaphore ImportSemaphore(global::Avalonia.Platform.IPlatformHandle handle);
+    }
+    [global::Avalonia.Metadata.PrivateApiAttribute()]
+    public partial interface IGlExportableExternalImageTexture : global::Avalonia.OpenGL.IGlExternalImageTexture, global::System.IDisposable
+    {
+         global::Avalonia.Platform.IPlatformHandle GetHandle();
+    }
+    [global::Avalonia.Metadata.PrivateApiAttribute()]
+    public partial interface IGlExportableExternalSemaphore : global::Avalonia.OpenGL.IGlExternalSemaphore, global::System.IDisposable
+    {
+         global::Avalonia.Platform.IPlatformHandle GetHandle();
+    }
+    [global::Avalonia.Metadata.PrivateApiAttribute()]
+    public partial interface IGlExternalImageTexture : global::System.IDisposable
+    {
+         int InternalFormat { get; }
+         global::Avalonia.Platform.PlatformGraphicsExternalImageProperties Properties { get; }
+         int TextureId { get; }
+         int TextureType { get; }
+         void AcquireKeyedMutex(uint key);
+         void ReleaseKeyedMutex(uint key);
+    }
+    [global::Avalonia.Metadata.PrivateApiAttribute()]
+    public partial interface IGlExternalSemaphore : global::System.IDisposable
+    {
+         void SignalSemaphore(global::Avalonia.OpenGL.IGlExternalImageTexture texture);
+         void SignalTimelineSemaphore(global::Avalonia.OpenGL.IGlExternalImageTexture texture, ulong value);
+         void WaitSemaphore(global::Avalonia.OpenGL.IGlExternalImageTexture texture);
+         void WaitTimelineSemaphore(global::Avalonia.OpenGL.IGlExternalImageTexture texture, ulong value);
+    }
+    public partial interface IGlPlatformSurfaceRenderTargetFactory
+    {
+         bool CanRenderToSurface(global::Avalonia.OpenGL.IGlContext context, global::Avalonia.Platform.Surfaces.IPlatformRenderSurface surface);
+         global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderTarget CreateRenderTarget(global::Avalonia.OpenGL.IGlContext context, global::Avalonia.Platform.Surfaces.IPlatformRenderSurface surface);
+    }
+    public partial interface IOpenGlTextureSharingRenderInterfaceContextFeature
+    {
+         bool CanCreateSharedContext { get; }
+         global::Avalonia.OpenGL.IGlContext? CreateSharedContext(global::System.Collections.Generic.IEnumerable<global::Avalonia.OpenGL.GlVersion>? preferredVersions = null);
+         global::Avalonia.OpenGL.ICompositionImportableOpenGlSharedTexture CreateSharedTextureForComposition(global::Avalonia.OpenGL.IGlContext context, global::Avalonia.PixelSize size);
+    }
+    public partial interface IPlatformGraphicsOpenGlContextFactory
+    {
+         global::Avalonia.OpenGL.IGlContext CreateContext(global::System.Collections.Generic.IEnumerable<global::Avalonia.OpenGL.GlVersion>? versions);
+    }
     public static unsafe partial class OpenGlCompositionInterop
     {
         public static global::System.Threading.Tasks.ValueTask<global::Avalonia.OpenGL.ICompositionGlContext?> TryCreateCompatibleGlContextAsync(this global::Avalonia.Rendering.Composition.Compositor compositor, global::Avalonia.OpenGL.CompositionGlContextOptions? options = null) { return default!; }
@@ -34,6 +259,157 @@ namespace Avalonia.OpenGL.Controls
 
 namespace Avalonia.OpenGL.Egl
 {
+    public delegate global::System.Nullable<nint> EglConfigProbeCallback(global::Avalonia.OpenGL.Egl.EglInterface egl, nint display, nint[] configs);
+    public static unsafe partial class EglConsts
+    {
+        public const int EGL_ALPHA_SIZE = 12321;
+        public const int EGL_BACK_BUFFER = 12420;
+        public const int EGL_BAD_ACCESS = 12290;
+        public const int EGL_BAD_ALLOC = 12291;
+        public const int EGL_BAD_ATTRIBUTE = 12292;
+        public const int EGL_BAD_CONFIG = 12293;
+        public const int EGL_BAD_CONTEXT = 12294;
+        public const int EGL_BAD_CURRENT_SURFACE = 12295;
+        public const int EGL_BAD_DISPLAY = 12296;
+        public const int EGL_BAD_MATCH = 12297;
+        public const int EGL_BAD_NATIVE_PIXMAP = 12298;
+        public const int EGL_BAD_NATIVE_WINDOW = 12299;
+        public const int EGL_BAD_PARAMETER = 12300;
+        public const int EGL_BAD_SURFACE = 12301;
+        public const int EGL_BLUE_SIZE = 12322;
+        public const int EGL_BUFFER_AGE_EXT = 12605;
+        public const int EGL_BUFFER_DESTROYED = 12437;
+        public const int EGL_CONTEXT_LOST = 12302;
+        public const int EGL_CONTEXT_MAJOR_VERSION = 12440;
+        public const int EGL_CONTEXT_MINOR_VERSION = 12539;
+        public const int EGL_CONTEXT_OPENGL_COMPATIBILITY_PROFILE_BIT = 2;
+        public const int EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT = 1;
+        public const int EGL_CONTEXT_OPENGL_PROFILE_MASK = 12541;
+        public const int EGL_CORE_NATIVE_ENGINE = 12379;
+        public const int EGL_D3D11_DEVICE_ANGLE = 13217;
+        public const int EGL_D3D9_DEVICE_ANGLE = 13216;
+        public const int EGL_D3D_TEXTURE_2D_SHARE_HANDLE_ANGLE = 12800;
+        public const int EGL_D3D_TEXTURE_ANGLE = 13219;
+        public const int EGL_DEPTH_SIZE = 12325;
+        public const int EGL_DEVICE_EXT = 12844;
+        public const int EGL_DMA_BUF_PLANE0_FD_EXT = 12914;
+        public const int EGL_DMA_BUF_PLANE0_MODIFIER_HI_EXT = 13380;
+        public const int EGL_DMA_BUF_PLANE0_MODIFIER_LO_EXT = 13379;
+        public const int EGL_DMA_BUF_PLANE0_OFFSET_EXT = 12915;
+        public const int EGL_DMA_BUF_PLANE0_PITCH_EXT = 12916;
+        public const int EGL_DMA_BUF_PLANE1_FD_EXT = 12917;
+        public const int EGL_DMA_BUF_PLANE1_MODIFIER_HI_EXT = 13382;
+        public const int EGL_DMA_BUF_PLANE1_MODIFIER_LO_EXT = 13381;
+        public const int EGL_DMA_BUF_PLANE1_OFFSET_EXT = 12918;
+        public const int EGL_DMA_BUF_PLANE1_PITCH_EXT = 12919;
+        public const int EGL_DMA_BUF_PLANE2_FD_EXT = 12920;
+        public const int EGL_DMA_BUF_PLANE2_MODIFIER_HI_EXT = 13384;
+        public const int EGL_DMA_BUF_PLANE2_MODIFIER_LO_EXT = 13383;
+        public const int EGL_DMA_BUF_PLANE2_OFFSET_EXT = 12921;
+        public const int EGL_DMA_BUF_PLANE2_PITCH_EXT = 12922;
+        public const int EGL_DMA_BUF_PLANE3_FD_EXT = 13376;
+        public const int EGL_DMA_BUF_PLANE3_MODIFIER_HI_EXT = 13386;
+        public const int EGL_DMA_BUF_PLANE3_MODIFIER_LO_EXT = 13385;
+        public const int EGL_DMA_BUF_PLANE3_OFFSET_EXT = 13377;
+        public const int EGL_DMA_BUF_PLANE3_PITCH_EXT = 13378;
+        public const int EGL_DRAW = 12377;
+        public const int EGL_EXTENSIONS = 12373;
+        public const int EGL_FALSE = 0;
+        public const int EGL_FLEXIBLE_SURFACE_COMPATIBILITY_SUPPORTED_ANGLE = 13222;
+        public const int EGL_GREEN_SIZE = 12323;
+        public const int EGL_HEIGHT = 12374;
+        public const int EGL_IMAGE_PRESERVED = 12498;
+        public const int EGL_IMAGE_PRESERVED_KHR = 12498;
+        public const int EGL_LINUX_DMA_BUF_EXT = 12912;
+        public const int EGL_LINUX_DRM_FOURCC_EXT = 12913;
+        public const int EGL_NATIVE_VISUAL_ID = 12334;
+        public const int EGL_NONE = 12344;
+        public const int EGL_NOT_INITIALIZED = 12289;
+        public const int EGL_NO_CONTEXT = 0;
+        public const int EGL_NO_DISPLAY = 0;
+        public const int EGL_NO_IMAGE = 0;
+        public const int EGL_NO_SURFACE = 0;
+        public const int EGL_OPENGL_API = 12450;
+        public const int EGL_OPENGL_BIT = 8;
+        public const int EGL_OPENGL_ES2_BIT = 4;
+        public const int EGL_OPENGL_ES3_BIT = 64;
+        public const int EGL_OPENGL_ES_API = 12448;
+        public const int EGL_OPENGL_ES_BIT = 1;
+        public const int EGL_PBUFFER_BIT = 1;
+        public const int EGL_PLATFORM_ANGLE_ANGLE = 12802;
+        public const int EGL_PLATFORM_ANGLE_TYPE_ANGLE = 12803;
+        public const int EGL_PLATFORM_ANGLE_TYPE_D3D11_ANGLE = 12808;
+        public const int EGL_PLATFORM_ANGLE_TYPE_D3D9_ANGLE = 12807;
+        public const int EGL_PLATFORM_DEVICE_EXT = 12607;
+        public const int EGL_PLATFORM_GBM_KHR = 12759;
+        public const int EGL_PLATFORM_SURFACELESS_MESA = 12765;
+        public const int EGL_PLATFORM_X11_EXT = 12757;
+        public const int EGL_READ = 12378;
+        public const int EGL_RED_SIZE = 12324;
+        public const int EGL_RENDERABLE_TYPE = 12352;
+        public const int EGL_SAMPLES = 12337;
+        public const int EGL_STENCIL_SIZE = 12326;
+        public const int EGL_SUCCESS = 12288;
+        public const int EGL_SURFACE_TYPE = 12339;
+        public const int EGL_SWAP_BEHAVIOR = 12435;
+        public const int EGL_TEXTURE_2D = 12383;
+        public const int EGL_TEXTURE_FORMAT = 12416;
+        public const int EGL_TEXTURE_INTERNAL_FORMAT_ANGLE = 13405;
+        public const int EGL_TEXTURE_OFFSET_X_ANGLE = 13456;
+        public const int EGL_TEXTURE_OFFSET_Y_ANGLE = 13457;
+        public const int EGL_TEXTURE_RGBA = 12382;
+        public const int EGL_TEXTURE_TARGET = 12417;
+        public const int EGL_TRUE = 1;
+        public const int EGL_VENDOR = 12371;
+        public const int EGL_WIDTH = 12375;
+        public const int EGL_WINDOW_BIT = 4;
+    }
+    public partial class EglContextOptions
+    {
+        public EglContextOptions() { }
+        public global::System.Action? DisposeCallback { get; set; }
+        public global::System.Collections.Generic.Dictionary<global::System.Type, global::System.Func<global::Avalonia.OpenGL.Egl.EglContext, object>>? ExtraFeatures { get; set; }
+        public global::Avalonia.OpenGL.Egl.EglSurface? OffscreenSurface { get; set; }
+        public global::Avalonia.OpenGL.Egl.EglContext? ShareWith { get; set; }
+    }
+    public partial class EglDisplayCreationOptions : global::Avalonia.OpenGL.Egl.EglDisplayOptions
+    {
+        public EglDisplayCreationOptions() { }
+        public nint PlatformDisplay { get; set; }
+        public int[]? PlatformDisplayAttrs { get; set; }
+        public global::System.Nullable<int> PlatformType { get; set; }
+    }
+    public partial class EglDisplayOptions
+    {
+        public EglDisplayOptions() { }
+        public bool AllowPbufferOnlyConfigs { get; set; }
+        public bool ContextLossIsDisplayLoss { get; set; }
+        public global::System.Func<bool>? DeviceLostCheckCallback { get; set; }
+        public global::System.Action? DisposeCallback { get; set; }
+        public global::Avalonia.OpenGL.Egl.EglInterface? Egl { get; set; }
+        public global::System.Collections.Generic.IEnumerable<global::Avalonia.OpenGL.GlVersion>? GlVersions { get; set; }
+        public global::Avalonia.OpenGL.Egl.EglConfigProbeCallback? ProbeConfig { get; set; }
+        public bool SupportsContextSharing { get; set; }
+        public bool SupportsMultipleContexts { get; set; }
+    }
+    public enum EglErrors : int
+    {
+        EGL_SUCCESS = unchecked((int)12288),
+        EGL_NOT_INITIALIZED = unchecked((int)12289),
+        EGL_BAD_ACCESS = unchecked((int)12290),
+        EGL_BAD_ALLOC = unchecked((int)12291),
+        EGL_BAD_ATTRIBUTE = unchecked((int)12292),
+        EGL_BAD_CONTEXT = unchecked((int)12294),
+        EGL_BAD_CONFIG = unchecked((int)12293),
+        EGL_BAD_CURRENT_SURFACE = unchecked((int)12295),
+        EGL_BAD_DISPLAY = unchecked((int)12296),
+        EGL_BAD_SURFACE = unchecked((int)12301),
+        EGL_BAD_MATCH = unchecked((int)12297),
+        EGL_BAD_PARAMETER = unchecked((int)12300),
+        EGL_BAD_NATIVE_PIXMAP = unchecked((int)12298),
+        EGL_BAD_NATIVE_WINDOW = unchecked((int)12299),
+        EGL_CONTEXT_LOST = unchecked((int)12302),
+    }
 }
 
 namespace Avalonia.OpenGL.Features
@@ -42,5 +418,21 @@ namespace Avalonia.OpenGL.Features
 
 namespace Avalonia.OpenGL.Surfaces
 {
+    public partial interface IGlPlatformSurface : global::Avalonia.Platform.Surfaces.IPlatformRenderSurface
+    {
+         global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderTarget CreateGlRenderTarget(global::Avalonia.OpenGL.IGlContext context);
+    }
+    public partial interface IGlPlatformSurfaceRenderingSession : global::System.IDisposable
+    {
+         global::Avalonia.OpenGL.IGlContext Context { get; }
+         bool IsYFlipped { get; }
+         double Scaling { get; }
+         global::Avalonia.PixelSize Size { get; }
+    }
+    [global::Avalonia.Metadata.PrivateApiAttribute()]
+    public partial interface IGlPlatformSurfaceRenderingSessionWithPartialPresentation : global::Avalonia.OpenGL.Surfaces.IGlPlatformSurfaceRenderingSession, global::System.IDisposable
+    {
+         global::Avalonia.Platform.IPartialPresentationFeature? PartialPresentation { get; }
+    }
 }
 
