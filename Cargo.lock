@@ -4363,6 +4363,7 @@ dependencies = [
  "ferroui-printing",
  "ferroui-skia",
  "ferroui-themes-simple",
+ "ferroui-vulkan",
  "ferroui-x11",
  "libc",
  "wayland-backend",
