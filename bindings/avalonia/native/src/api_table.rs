@@ -36,7 +36,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 16;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 17;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -170,8 +170,6 @@ pub struct FerroAvaloniaApiTable {
     pub base_arrange: unsafe extern "C" fn(FerroHandle, f64, f64, *mut f64) -> FerroStatus,
     pub apply_template: extern "C" fn(FerroHandle) -> FerroStatus,
     pub layout_events: extern "C" fn(FerroHandle, i32, bool) -> FerroStatus,
-    pub template_create: extern "C" fn(*mut c_void) -> i64,
-    pub template_release: extern "C" fn(i64),
     pub set_template: extern "C" fn(FerroHandle, i32, i64) -> FerroStatus,
     pub items_changed: extern "C" fn(FerroHandle, i32, i32, i32, i32) -> FerroStatus,
     pub items_panel: extern "C" fn(FerroHandle) -> *mut c_void,
@@ -287,8 +285,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     base_arrange: ferro_avalonia_base_arrange,
     apply_template: ferro_avalonia_apply_template,
     layout_events: ferro_avalonia_layout_events,
-    template_create: ferro_avalonia_template_create,
-    template_release: ferro_avalonia_template_release,
     set_template: ferro_avalonia_set_template,
     items_changed: ferro_avalonia_items_changed,
     items_panel: ferro_avalonia_items_panel,

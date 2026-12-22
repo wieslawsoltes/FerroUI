@@ -9,7 +9,7 @@ namespace FerroUI.Avalonia.Interop;
 public unsafe struct FerroAvaloniaApiTableNative
 {
     /// <summary>The version of the table this assembly is written for (`FERRO_AVALONIA_API_TABLE_VERSION`).</summary>
-    internal const uint Expected = 16;
+    internal const uint Expected = 17;
     public uint Version;
     public uint StructSize;
     public delegate* unmanaged[Cdecl]<int> Init;
@@ -93,8 +93,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<ulong, double, double, double*, int> BaseArrange;
     public delegate* unmanaged[Cdecl]<ulong, int> ApplyTemplate;
     public delegate* unmanaged[Cdecl]<ulong, int, byte, int> LayoutEvents;
-    public delegate* unmanaged[Cdecl]<void*, long> TemplateCreate;
-    public delegate* unmanaged[Cdecl]<long, void> TemplateRelease;
     public delegate* unmanaged[Cdecl]<ulong, int, long, int> SetTemplate;
     public delegate* unmanaged[Cdecl]<ulong, int, int, int, int, int> ItemsChanged;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, void*> ItemsPanel;

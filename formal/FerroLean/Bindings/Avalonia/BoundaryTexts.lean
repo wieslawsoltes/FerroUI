@@ -46,7 +46,7 @@ def about : Area → String
   | .pixels => "The pixels of a bitmap or a rendered frame are in the memory of FerroUI. .NET locks them and reads or writes them there."
   | .text => "FerroUI formats, measures and draws text. .NET describes the characters and the runs, and has the number of what was made."
   | .dispatcher => "A job of .NET stays in .NET. It has a place in the queue of FerroUI, and runs when the turn of that place comes."
-  | .release => "The thread of the finalizers may not call FerroUI, which belongs to the UI thread. It puts the handles of the elements that are gone into a queue, and the UI thread gives 64 back with one call."
+  | .release => "The thread of the finalizers may not call FerroUI, which belongs to the UI thread. It puts the handles of the elements that are gone down in FerroUI and does not wait. The UI thread takes all of them back in one pass when it makes objects or runs jobs the next time, or with a job of its own."
   | .peers => "Every element of .NET has a .NET object, and a weak handle, but no finalizer: after a collection there is one look over those it may have taken, and what FerroUI has for an object is given back once its memory is gone. Both sides have a record for it, which an element names by a number: the weak handle, what is heard, and what was written."
   | .startUp => "The library gives the addresses of its functions, the sizes and offsets of what is shared, and a fingerprint. Code generated for another library does not start."
   | .signals => "A table of numbers that both sides read and write with atomic instructions, with a bit for each that changed."

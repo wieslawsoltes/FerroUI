@@ -314,55 +314,62 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, void> Made;
     public delegate* unmanaged[Cdecl]<void*, int, int> Turn;
     public delegate* unmanaged[Cdecl]<void*, int> Timer;
+    public delegate* unmanaged[Cdecl]<void*, void> LetGo;
 }
 
 public static unsafe partial class FerroElementBridge
 {
-    private static FerroManagedCallbacks Callbacks => new()
+    /// <summary>Gives FerroUI what it calls of .NET, before the first object.</summary>
+    internal static void Register()
     {
-        Measure = &OnMeasure,
-        Arrange = &OnArrange,
-        Render = &OnRender,
-        BoundsChanged = &OnBoundsChanged,
-        MeasureInvalidated = &OnMeasureInvalidated,
-        DataContext = &OnDataContext,
-        BuildTemplate = &OnBuildTemplate,
-        TemplateApplied = &OnTemplateApplied,
-        RegisterPresenter = &OnRegisterPresenter,
-        BuildPanel = &OnBuildPanel,
-        NeedsContainer = &OnNeedsContainer,
-        CreateContainer = &OnCreateContainer,
-        PrepareContainer = &OnPrepareContainer,
-        ContainerPrepared = &OnContainerPrepared,
-        ContainerIndexChanged = &OnContainerIndexChanged,
-        ClearContainer = &OnClearContainer,
-        EffectiveViewportChanged = &OnEffectiveViewportChanged,
-        LayoutUpdated = &OnLayoutUpdated,
-        ScrollChanged = &OnScrollChanged,
-        Closing = &OnClosing,
-        Closed = &OnClosed,
-        Scroll = &OnScroll,
-        ItemText = &OnItemText,
-        ItemControl = &OnItemControl,
-        BuildItem = &OnBuildItem,
-        Input = &OnInput,
-        Member = &OnMember,
-        Command = &OnCommand,
-        PopupEvent = &OnPopupEvent,
-        Tree = &OnTree,
-        ChildrenChanged = &OnChildrenChanged,
-        PropertyChanged = &OnPropertyChanged,
-        ValueChanged = &OnValueChanged,
-        Coerce = &OnCoerce,
-        SelectionChanged = &OnSelectionChanged,
-        SelectionCall = &OnSelectionCall,
-        TreeSelectionChanged = &OnTreeSelectionChanged,
-        ClassChanged = &OnClassChanged,
-        Search = &OnSearch,
-        Made = &OnMade,
-        Turn = &OnTurn,
-        Timer = &OnTimer,
-    };
+        var calls = new FerroManagedCallbacks
+        {
+            Measure = &OnMeasure,
+            Arrange = &OnArrange,
+            Render = &OnRender,
+            BoundsChanged = &OnBoundsChanged,
+            MeasureInvalidated = &OnMeasureInvalidated,
+            DataContext = &OnDataContext,
+            BuildTemplate = &OnBuildTemplate,
+            TemplateApplied = &OnTemplateApplied,
+            RegisterPresenter = &OnRegisterPresenter,
+            BuildPanel = &OnBuildPanel,
+            NeedsContainer = &OnNeedsContainer,
+            CreateContainer = &OnCreateContainer,
+            PrepareContainer = &OnPrepareContainer,
+            ContainerPrepared = &OnContainerPrepared,
+            ContainerIndexChanged = &OnContainerIndexChanged,
+            ClearContainer = &OnClearContainer,
+            EffectiveViewportChanged = &OnEffectiveViewportChanged,
+            LayoutUpdated = &OnLayoutUpdated,
+            ScrollChanged = &OnScrollChanged,
+            Closing = &OnClosing,
+            Closed = &OnClosed,
+            Scroll = &OnScroll,
+            ItemText = &OnItemText,
+            ItemControl = &OnItemControl,
+            BuildItem = &OnBuildItem,
+            Input = &OnInput,
+            Member = &OnMember,
+            Command = &OnCommand,
+            PopupEvent = &OnPopupEvent,
+            Tree = &OnTree,
+            ChildrenChanged = &OnChildrenChanged,
+            PropertyChanged = &OnPropertyChanged,
+            ValueChanged = &OnValueChanged,
+            Coerce = &OnCoerce,
+            SelectionChanged = &OnSelectionChanged,
+            SelectionCall = &OnSelectionCall,
+            TreeSelectionChanged = &OnTreeSelectionChanged,
+            ClassChanged = &OnClassChanged,
+            Search = &OnSearch,
+            Made = &OnMade,
+            Turn = &OnTurn,
+            Timer = &OnTimer,
+            LetGo = &OnLetGo,
+        };
+        FerroNative.Check(FerroNative.Api->ManagedCallbacks(&calls));
+    }
 
     public static object? ObjectOf(void* data) => data != null ? GCHandle.FromIntPtr((nint)data).Target : null;
 
@@ -528,7 +535,7 @@ public static unsafe partial class FerroElementBridge
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static long OnScroll(void* data, int member, double* values, ulong target)
     {
-        try { return Of(data)?.ElementScroll(member, new Span<double>(values, 4), OfHandle(target)) ?? 0; }
+        try { return Of(data)?.ElementScroll(member, new Span<double>(values, 4), ElementOf(target)) ?? 0; }
         catch (Exception e) { Failed(e); return 0; }
     }
 
@@ -668,8 +675,15 @@ public static unsafe partial class FerroElementBridge
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int OnTimer(void* data)
     {
-        try { FerroJobs.RunTimer(); return 0; }
+        try { FerroJobs.Timer?.Invoke(); return 0; }
         catch (Exception e) { FerroJobs.Failed(e); return -1; }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnLetGo(void* data)
+    {
+        try { FerroFreed.Take(); }
+        catch (Exception e) { Failed(e); }
     }
 
     /// <summary>Runs native <c>Layoutable::measure(Size::new(width, height))</c> on any <c>Layoutable</c>
@@ -934,7 +948,7 @@ public static unsafe partial class FerroElementBridge
     }
 
     /// <summary>Sets the template of a templated control (<c>kind</c> 0) or of the panel of an items control
-    /// (<c>kind</c> 1): the number of one, 0 for none, negative for the one its theme gives it. UI thread
+    /// (<c>kind</c> 1): the handle of one, 0 for none, -1 for the one its theme gives it. UI thread
     /// only.</summary>
     public static void SetTemplate(ulong handle, int kind, long template)
     {
@@ -1032,9 +1046,9 @@ unsafe partial class FerroNative
     public static string GetString(ulong @object, long property)
     {
         byte* room = stackalloc byte[256];
-        var text = new FerroBound.Text(room, 256);
+        var text = new FerroBound.List<byte>(room, 256);
         int status;
-        do status = FerroNative.Api->GetStr(@object, property, text.Room, text.Size, text.Length); while (text.Grow(status)); return status == 0 ? text.Take() : string.Empty;
+        do status = FerroNative.Api->GetStr(@object, property, text.Room, text.Size, text.Count); while (text.Grow(status)); return status == 0 ? text.TakeText() : string.Empty;
     }
 
     /// <summary>The property ID of the name <c>name</c> (<c>Text</c>, or <c>Grid.Row</c> for the property a
@@ -1133,25 +1147,6 @@ unsafe partial class FerroNative
         FerroNative.Check(FerroNative.Api->HeadlessTick(count));
     }
 
-    /// <summary>Returns the compile-time and runtime capability bitmask of this native library. Never fails.
-    /// Any thread.</summary>
-    public static FerroCapabilities Capabilities() { return (FerroCapabilities)FerroNative.Api->Capabilities(); }
-
-    /// <summary>The windowing backend the application runs on (<c>FERRO_WINDOWING_*</c>). Any
-    /// thread.</summary>
-    public static FerroWindowingBackend ActiveWindowing() { return (FerroWindowingBackend)FerroNative.Api->ActiveWindowing(); }
-
-    /// <summary>The rendering backend its windows are drawn with (<c>FERRO_RENDERER_*</c>). Any
-    /// thread.</summary>
-    public static FerroRenderingBackend ActiveRenderer() { return (FerroRenderingBackend)FerroNative.Api->ActiveRenderer(); }
-
-    /// <summary>The theme of FerroUI it has (<c>FERRO_THEME_*</c>). Any thread.</summary>
-    public static FerroThemeKind ActiveTheme() { return (FerroThemeKind)FerroNative.Api->ActiveTheme(); }
-
-    /// <summary>Returns the total number of registered FerroUI runtime types in the type registry. Never
-    /// fails. Any thread.</summary>
-    public static long RegisteredTypeCount() { return FerroNative.Api->RegisteredTypeCount(); }
-
     /// <summary>Initializes FerroUI with explicit windowing backend, rendering backend, and theme without
     /// entering a blocking OS event loop. Call <c>ferro_avalonia_run_loop</c> afterwards to enter the OS
     /// desktop event loop. Idempotent once initialized. UI thread only.</summary>
@@ -1160,14 +1155,6 @@ unsafe partial class FerroNative
     /// <summary>Switches the active native FerroUI theme at runtime (<c>FERRO_THEME_*</c>). UI thread
     /// only.</summary>
     public static void SetTheme(int theme) { FerroNative.Api->SetTheme(theme); }
-
-    /// <summary>Reads the current layout <c>Bounds</c> (<c>x, y, width, height</c>) of any <c>Visual</c>
-    /// handle. UI thread only.</summary>
-    public static void ElementBounds(ulong handle, Span<double> x, Span<double> y, Span<double> w, Span<double> h)
-    {
-        FerroChanges.TakeIfPending();
-        fixed (double* __x = x) fixed (double* __y = y) fixed (double* __w = w) fixed (double* __h = h) FerroNative.Api->ElementBounds(handle, __x, __y, __w, __h);
-    }
 
     /// <summary>Renders a headless window using FerroUI's active rendering backend, populates <c>out</c>
     /// with a direct pointer to the captured pixel buffer (<c>format</c>: <c>1=BGRA8888</c>,
@@ -1190,8 +1177,60 @@ unsafe partial class FerroNative
     }
 }
 
+unsafe partial class FerroBackendHost
+{
+    /// <summary>Returns the compile-time and runtime capability bitmask of this native library. Never fails.
+    /// Any thread.</summary>
+    public static FerroCapabilities Capabilities => FerroNative.IsAvailable ? (FerroCapabilities)FerroNative.Api->Capabilities() : FerroCapabilities.None;
+
+    /// <summary>The windowing backend the application runs on (<c>FERRO_WINDOWING_*</c>). Any
+    /// thread.</summary>
+    public static FerroWindowingBackend ActiveWindowing => FerroNative.IsAvailable ? (FerroWindowingBackend)FerroNative.Api->ActiveWindowing() : ConfiguredWindowing;
+
+    /// <summary>The rendering backend its windows are drawn with (<c>FERRO_RENDERER_*</c>). Any
+    /// thread.</summary>
+    public static FerroRenderingBackend ActiveRenderer => FerroNative.IsAvailable ? (FerroRenderingBackend)FerroNative.Api->ActiveRenderer() : ConfiguredRenderer;
+
+    /// <summary>The theme of FerroUI it has (<c>FERRO_THEME_*</c>). Any thread.</summary>
+    public static FerroThemeKind ActiveTheme => FerroNative.IsAvailable ? (FerroThemeKind)FerroNative.Api->ActiveTheme() : ConfiguredTheme;
+
+    /// <summary>Returns the total number of registered FerroUI runtime types in the type registry. Never
+    /// fails. Any thread.</summary>
+    public static long RegisteredTypeCount => FerroNative.IsAvailable ? FerroNative.Api->RegisteredTypeCount() : 0;
+
+    /// <summary>Reads the current layout <c>Bounds</c> (<c>x, y, width, height</c>) of any <c>Visual</c>
+    /// handle. UI thread only.</summary>
+    public static (double X, double Y, double W, double H) GetElementBounds(ulong handle)
+    {
+        FerroChanges.TakeIfPending();
+        double x = 0, y = 0, w = 0, h = 0;
+        FerroNative.Api->ElementBounds(handle, &x, &y, &w, &h); return (x, y, w, h);
+    }
+}
+
+unsafe partial class FerroJobs
+{
+    /// <summary>Whether the platform can run a loop inside its own. UI thread only.</summary>
+    public static bool HasLoops => FerroImports.HasLoops();
+
+    /// <summary>Gives a job of .NET its place among those of FerroUI: .NET hears of its turn when the jobs
+    /// of this priority queued before are done. Nothing is queued before there is a UI thread. Any
+    /// thread.</summary>
+    public static bool Place(int priority) { return FerroImports.PostJob(priority) >= 0; }
+
+    /// <summary>Has FerroUI call .NET once after <c>milliseconds</c>, instead of what it was asked for
+    /// before; negative for never. UI thread only.</summary>
+    public static void SetTimer(long milliseconds) { FerroNative.Check(FerroImports.JobTimer(milliseconds)); }
+}
+
 unsafe partial class FerroSharedSignals
 {
+    /// <summary>Takes a free slot of the kind <c>kind</c> (<c>FERRO_SIGNAL_I64</c> to
+    /// <c>FERRO_SIGNAL_TEXT</c>), with the value <c>0</c> (the empty text), and returns its index, or a
+    /// negative status (<c>FERRO_INVALID_STATE</c> when the table is full or not created). UI thread
+    /// only.</summary>
+    public long NewSlot(int kind) { long number = FerroNative.Api->SignalNew(kind); if (number < 0) FerroNative.Check((int)number); return number; }
+
     /// <summary>Frees the slot <c>slot</c>: its bindings are removed and its kind is
     /// <c>FERRO_SIGNAL_FREE</c> until <c>ferro_signal_new</c> takes it again. UI thread only.</summary>
     public void FreeSlot(long slot) { FerroNative.Check(FerroNative.Api->SignalFree(slot)); }

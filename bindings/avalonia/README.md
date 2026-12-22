@@ -78,7 +78,7 @@ What an application can use directly:
 
 1. **`FerroSharedSignals.Bind<T>(handle, property)`**: a number written from any thread with `Volatile` and `Interlocked`, without a call.
 2. **`FerroSharedFrameBuffer`**: a retained tree committed with one `ferro_frame_commit_bytes`.
-3. **The frame of a headless window**: `FerroBackendHost.TryCaptureFramebuffer` gives the address of its pixels, without a copy, until the next capture; `window.CaptureRenderedFrame()` copies them into a bitmap to keep.
+3. **The frame of a headless window**: `FerroNative.Capture` gives the address of its pixels, without a copy, until the next capture; `window.CaptureRenderedFrame()` copies them into a bitmap to keep.
 
 ## Building, Packing & Validating Locally
 

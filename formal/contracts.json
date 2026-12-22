@@ -60977,8 +60977,8 @@
     },
     {
       "id": "avalonia.object_of_an_element.finalizer",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroWeak.cs",
-      "pattern": "if \\(Weak != 0 && GCHandle\\.FromIntPtr\\(Weak\\)\\.Target is not null\\) GC\\.ReRegisterForFinalize\\(this\\);\\s*else Release\\(\\);",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroElements.cs",
+      "pattern": "else if \\(GCHandle\\.FromIntPtr\\(element\\.Weak\\)\\.Target is not \\{ \\} target\\)[\\s\\S]*?FerroHandleRegistry\\.ScheduleRelease\\(element\\.Handle, element\\.Weak\\);",
       "law": "FerroLean.Bindings.Avalonia.FinalizerOwner.an_owner_that_asks_outlives_its_object"
     },
     {
@@ -61072,9 +61072,9 @@
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.layout_crosses_for_overrides_only"
     },
     {
-      "id": "avalonia.release.by_sixty_four",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
-      "pattern": "private const int Most = 64;[\\s\\S]*?for \\(; count < Most && s_released\\.TryDequeue",
+      "id": "avalonia.release.in_one_pass",
+      "file": "bindings/avalonia/native/src/managed_released.rs",
+      "pattern": "std::mem::replace\\(&mut \\*released[\\s\\S]*?release\\(&handles, peers\\.iter\\(\\)",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.collector_work_for_elements"
     },
     {
@@ -61091,8 +61091,8 @@
     },
     {
       "id": "avalonia.object_values.list_then_handle",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
-      "pattern": "BatchRelease\\(handles, peers, count\\);[^;]*FerroFreed\\.Take\\(\\);\\s*for \\(int i = 0; i < count; i\\+\\+\\) FerroWeak\\.Release\\(peers\\[i\\]\\);",
+      "file": "bindings/avalonia/native/src/managed_released.rs",
+      "pattern": "if crate::managed_object::is_waiting\\(\\)[\\s\\S]*?\\(calls\\.let_go\\)\\(std::ptr::null_mut\\(\\)\\)[\\s\\S]*?UNUSED\\.with\\(\\|unused\\| unused\\.borrow_mut\\(\\)\\.extend\\(",
       "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.every_question_is_defined"
     },
     {
@@ -61175,8 +61175,8 @@
     },
     {
       "id": "avalonia.dispatcher.job_stays_in_net",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
-      "pattern": "Place\\(int priority\\) => FerroImports\\.PostJob\\(priority\\) == 0;",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs",
+      "pattern": "public static bool Place\\(int priority\\) \\{ return FerroImports\\.PostJob\\(priority\\) >= 0; \\}",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
@@ -61241,8 +61241,8 @@
     },
     {
       "id": "avalonia.object_values.handles_are_never_given_back",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroWeak.cs",
-      "pattern": "Forget\\(handle\\);\\s*lock \\(s_unused\\) s_unused\\.Push\\(handle\\);",
+      "file": "bindings/avalonia/native/src/managed_released.rs",
+      "pattern": "UNUSED\\.with\\(\\|unused\\| unused\\.borrow_mut\\(\\)\\.pop\\(\\)\\)\\.unwrap_or\\(std::ptr::null_mut\\(\\)\\)",
       "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.every_question_is_defined"
     },
     {
@@ -61385,8 +61385,8 @@
     },
     {
       "id": "avalonia.sets_of_changes.taken_before_a_release",
-      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
-      "pattern": "FerroSharedRing\\.FlushIfPending\\(\\);\\s*ulong\\* handles = stackalloc ulong\\[Most\\];",
+      "file": "bindings/avalonia/native/src/managed_released.rs",
+      "pattern": "crate::ring::ferro_avalonia_ring_flush\\(\\);\\s*call\\(crate::changes::take\\);",
       "law": "FerroLean.Bindings.Avalonia.ChangeTakes.the_next_take_gives_everything"
     },
     {

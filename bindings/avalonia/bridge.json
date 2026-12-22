@@ -1,5 +1,17 @@
 {
   "about": "The calls FerroUI makes into the .NET object of an element (scripts/generate_avalonia_bridge.py). A call marked custom has a hand-written receiver in FerroElementBridge.cs.",
+  "library": {
+    "name": "ferroui_avalonia",
+    "package": "FerroUI.Avalonia.Native",
+    "given": ["FERROUI_AVALONIA_LIBRARY", "FERROUI_LIBRARY"],
+    "program": "ferro_avalonia_api_table",
+    "places": [
+      "{program}", "{application}/{file}", "{application}/runtimes/{runtime}/native/{file}", "{current}/{file}", "{current}/runtimes/{runtime}/native/{file}",
+      "{application}/../Frameworks/{file}", "{name}"
+    ],
+    "builds": ["{folder}/target/release-unwind/{file}", "{folder}/target/release/{file}", "{folder}/target/dist/{file}", "{folder}/target/debug/{file}"],
+    "doc": "The library of FerroUI."
+  },
   "hooks": [
     ["Measure", "The class overrides `MeasureOverride`."],
     ["Arrange", "The class overrides `ArrangeOverride`."],
@@ -310,7 +322,7 @@
     "frame_reuse", "capabilities", "active_windowing", "active_renderer",
     "active_theme", "element_bounds", "element_desired_size", "registered_type_count", "render_scaling",
     "skia_api_table", "managed_data", "layout_info", "items_panel", "scroll_info",
-    "above", "data_at", "owner_of", "tree_state", "tree_children", "input_state", "selection_of", "selection_ranges", "variant_of", "resource_known"
+    "above", "data_at", "owner_of", "tree_state", "tree_children", "input_state", "selection_of", "selection_ranges", "variant_of", "resource_known", "unused_weak"
   ],
   "receivers": {
     "Avalonia.Animation.NativeAnimations": ["managed_animations.rs", {
@@ -342,7 +354,7 @@
     "bindings/avalonia/native/src/managed_transfer.rs": [],
     "bindings/avalonia/native/src/managed_content.rs": [],
     "bindings/avalonia/native/src/managed_reports.rs": ["ferro_avalonia_report_of", "ferro_avalonia_own_value", "ferro_avalonia_classes_set"],
-    "bindings/avalonia/native/src/managed.rs": ["ferro_avalonia_box_templated", "ferro_avalonia_scope_fill", "ferro_avalonia_selection_wants", "ferro_avalonia_layout_places", "ferro_avalonia_type", "ferro_avalonia_class", "ferro_avalonia_class_style_key", "ferro_avalonia_make", "ferro_avalonia_initialized", "ferro_avalonia_class_hooks"],
+    "bindings/avalonia/native/src/managed.rs": ["ferro_avalonia_box_templated", "ferro_avalonia_template", "ferro_avalonia_scope_fill", "ferro_avalonia_selection_wants", "ferro_avalonia_layout_places", "ferro_avalonia_type", "ferro_avalonia_class", "ferro_avalonia_class_style_key", "ferro_avalonia_make", "ferro_avalonia_initialized", "ferro_avalonia_class_hooks"],
     "src/FerroUI.Base/layout/layoutable.rs": ["LayoutPlaces"],
     "bindings/avalonia/native/src/managed_lists.rs": [],
     "bindings/avalonia/native/src/managed_hits.rs": [],
@@ -376,6 +388,9 @@
     "src/FerroUI.CApi/signals.rs": ["FerroSignalTable"],
     "bindings/avalonia/native/src/managed_popups.rs": ["ferro_avalonia_flyout_popup", "ferro_avalonia_layer"],
     "src/FerroUI.CApi/area_types.rs": ["FerroBuffer"],
+    "src/FerroUI.CApi/value_types.rs": ["FerroStr", "FerroPoint", "FerroSize", "FerroRect", "FerroThickness", "FerroBufferView", "FerroValueData", "FerroValue"],
+    "src/FerroUI.CApi.Base/memory.rs": ["FerroSlice"],
+    "bindings/avalonia/native/src/managed_released.rs": [],
     "src/FerroUI.CApi/buffers.rs": ["ferro_buffer_lock", "ferro_buffer_release"]
   },
   "guarded": {
@@ -460,7 +475,8 @@
     {"name": "search", "args": ["what i32", "text utf8(length)", "length i32", "numbers ints(count)", "count i32", "reply out u8(capacity)", "capacity i32"], "returns": "i32", "doc": "What a box that completes the text asks or tells (`managed_search`), with a text (-1 bytes for none) and numbers; a text it asks for is written as `item_text` does."},
     {"name": "made", "args": ["what i32"], "doc": "FerroUI changed the pages of a pager (1), a list it fills of elements that are no children (4) or the screens (6)."},
     {"name": "turn", "args": ["priority i32"], "returns": "status", "to": "FerroJobs.RunTurn", "failed": "FerroJobs.Failed", "doc": "The turn of a job of .NET has come (`managed_jobs`): the first of its priority."},
-    {"name": "timer", "returns": "status", "to": "FerroJobs.RunTimer", "failed": "FerroJobs.Failed", "doc": "The time .NET gave its dispatcher is over (`managed_jobs`)."}
+    {"name": "timer", "returns": "status", "to": "FerroJobs.Timer?.Invoke", "failed": "FerroJobs.Failed", "doc": "The time .NET gave its dispatcher is over (`managed_jobs`)."},
+    {"name": "let_go", "to": "FerroFreed.Take", "doc": "FerroUI let go of objects of .NET with handles it took back (`managed_released`)."}
   ],
   "enums": [
     {"name": "FerroWindowingBackend", "of": ["bindings/avalonia/native/src/backend.rs"], "prefix": "FERRO_WINDOWING_", "backend": "SetWindowing", "doc": "The platform the windows are of (`FERRO_WINDOWING_*`)."},
@@ -476,9 +492,8 @@
     {"name": "FerroStatus", "of": ["src/FerroUI.CApi/lib.rs", "bindings/avalonia/native/src/store.rs"], "prefix": "FERRO_(?:AVALONIA_)?", "type": "FerroStatus", "doc": "What a call of the C ABI answers: 0, or why it failed."}
   ],
   "entries": [
-    {"in": "FerroNative", "name": "OnFrame", "type": "FerroAnimFrameFn", "calls": "Frame"},
-    {"in": "FerroNative", "name": "OnPost", "type": "FerroPostFn", "calls": "Posted", "answer": "0", "failed": "PostedFailed"},
-    {"in": "FerroDispatcher", "name": "OnNativeEvent", "type": "FerroEventFn", "calls": "Raise", "answer": "0"},
+    {"in": "FerroNative", "name": "OnTurn", "type": "FerroAnimFrameFn", "calls": "Turn", "failed": "Report"},
+    {"in": "FerroDispatcher", "name": "OnNativeEvent", "type": "FerroEventFn", "calls": "Raise", "answer": "0", "given": "frame_dispatcher"},
     {"in": "FerroEvent", "name": "OnRaised", "type": "FerroPostDataFn", "object": "FerroEvent", "calls": "Raise"},
     {"in": "FerroEvent", "name": "OnReleased", "type": "FerroReleaseFn", "calls": "Release"}
   ],
@@ -543,18 +558,26 @@
       ["SetThemeVariant", "theme_set_variant", "ignore", "plain"],
       ["LoadMarkup", "markup_load", "plain"],
       ["Tick", "headless_tick", "reads"],
-      ["Capabilities", "capabilities", "plain", "as FerroCapabilities"],
-      ["ActiveWindowing", "active_windowing", "plain", "as FerroWindowingBackend"],
-      ["ActiveRenderer", "active_renderer", "plain", "as FerroRenderingBackend"],
-      ["ActiveTheme", "active_theme", "plain", "as FerroThemeKind"],
-      ["RegisteredTypeCount", "registered_type_count", "plain"],
       ["InitBackend", "init_backend", "plain"],
       ["SetTheme", "set_theme", "ignore", "plain"],
-      ["ElementBounds", "element_bounds", "ignore", "reads"],
       ["Capture", "window_render_capture", "value", "ignore", "reads"],
       ["BatchCreate", "batch_create", "reads"]
     ]},
+    {"in": "FerroBackendHost", "calls": [
+      ["Capabilities", "capabilities", "plain", "as FerroCapabilities", "property", "or FerroCapabilities.None"],
+      ["ActiveWindowing", "active_windowing", "plain", "as FerroWindowingBackend", "property", "or ConfiguredWindowing"],
+      ["ActiveRenderer", "active_renderer", "plain", "as FerroRenderingBackend", "property", "or ConfiguredRenderer"],
+      ["ActiveTheme", "active_theme", "plain", "as FerroThemeKind", "property", "or ConfiguredTheme"],
+      ["RegisteredTypeCount", "registered_type_count", "plain", "property", "or 0"],
+      ["GetElementBounds", "element_bounds", "values", "ignore", "reads"]
+    ]},
+    {"in": "FerroJobs", "calls": [
+      ["HasLoops", "has_loops", "plain", "property"],
+      ["Place", "post_job", "plain", "did"],
+      ["SetTimer", "job_timer", "plain"]
+    ]},
     {"in": "FerroSharedSignals", "objects": true, "calls": [
+      ["NewSlot", "signal_new", "number", "plain"],
       ["FreeSlot", "signal_free", "plain"],
       ["BindProperty", "signal_bind", "number", "plain"],
       ["Unbind", "signal_unbind", "plain"],

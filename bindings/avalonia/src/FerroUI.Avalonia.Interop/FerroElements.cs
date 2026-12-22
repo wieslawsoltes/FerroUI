@@ -102,7 +102,7 @@ public static unsafe class FerroElements
     public static void Weigh()
     {
         int others = Math.Abs(Volatile.Read(ref *s_left) - Volatile.Read(ref s_told));
-        if (others < Least || others < FerroWeak.InUse / 8) return;
+        if (others < Least || others < (s_young.Count + s_old.Count) / 8) return;
         lock (s_telling)
         {
             int more = Volatile.Read(ref *s_left) - s_told;

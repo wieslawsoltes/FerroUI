@@ -142,6 +142,11 @@ pub extern "C" fn ferro_avalonia_freed_count() -> *const AtomicU32 {
     &WAITING
 }
 
+/// Whether .NET has not read of all the objects FerroUI has let go.
+pub(crate) fn is_waiting() -> bool {
+    WAITING.load(Ordering::Relaxed) != 0
+}
+
 fn free(form: Form) {
     // At the end of the thread nobody reads the list.
     let _ = FREED.try_with(|freed| {

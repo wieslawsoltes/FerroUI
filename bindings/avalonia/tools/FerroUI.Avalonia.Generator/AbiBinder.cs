@@ -594,12 +594,6 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     private bool Handle(Writer w, Type t, string shape, string e)
     {
         bool optional = shape.Contains("option<", StringComparison.Ordinal);
-        if (t.FullName == "System.Uri" && shape.Contains("UriRef", StringComparison.Ordinal))
-        {
-            var address = w.Name(e);
-            w.Before.Add($"using var {address} = FerroBound.Address.Of({(optional ? e : $"FerroBound.NotNull({e})")});"); w.Arguments.Add(address + ".Handle");
-            return true;
-        }
         if (table.Handles.TryGetValue((Nullable(t) ?? t).FullName ?? "", out var found)) { w.Arguments.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, found, e)); return true; }
         if (Temporary(w, Nullable(t) ?? t, e, Nullable(t) != null || optional)) return true;
         if (t.FullName is "System.IFormatProvider" or "System.Globalization.CultureInfo" && shape.Contains("CultureInfo", StringComparison.Ordinal))
@@ -657,9 +651,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             if (t.FullName is not ("System.String" or "System.Uri") || w.Text) return No($"{t.Name} from text");
             c.Dequeue(); c.Dequeue();
             w.Text = true;
-            w.Before.Add("byte* __room = stackalloc byte[256]; var __text = new FerroBound.Text(__room, 256);");
-            w.Arguments.Add("__text.Room"); w.Arguments.Add("__text.Size"); w.Arguments.Add("__text.Length");
-            var text = t.FullName == "System.Uri" ? "new global::System.Uri(__text.Take(), global::System.UriKind.RelativeOrAbsolute)" : "__text.Take()";
+            w.Before.Add("byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256);");
+            w.Arguments.Add("__text.Room"); w.Arguments.Add("__text.Size"); w.Arguments.Add("__text.Count");
+            var text = t.FullName == "System.Uri" ? "new global::System.Uri(__text.TakeText(), global::System.UriKind.RelativeOrAbsolute)" : "__text.TakeText()";
             if (present != null || c.Count == 0 || c.Peek().Name != "present") return text;
             c.Dequeue(); w.Before.Add("byte __present = 1;"); w.Arguments.Add("&__present");
             return $"__present == 0 ? null! : {text}";
@@ -685,8 +679,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         else if (type == "FerroHandle")
         {
             w.Before.Add($"ulong {held};");
-            if (want.FullName == "System.Uri") value = $"FerroBound.Address.Take({held})";
-            else if (Made(want, held) is { } made) value = made;
+            if (Made(want, held) is { } made) value = made;
             else if (want.FullName == "System.Object") return No("object has no handle yet");
             else if (FormOf(want).Form is Form.Owned or Form.Interface or Form.Element) return No($"{want.Name} has no handle yet");
             else return No($"{t.Name} from a handle");
