@@ -104,19 +104,6 @@
     "Avalonia.Controls.VirtualizingPanel.RemoveInternalChild(Control)": "{ Host.RemoveLogicalChild(child); Children.Remove(child); }",
     "Avalonia.Controls.VirtualizingPanel.RemoveInternalChildRange(Int32,Int32)": "{ for (int at = index; at < count; at++) Host.RemoveLogicalChild(Children[at]); Children.RemoveRange(index, count); }",
     "Avalonia.Controls.VirtualizingPanel.Avalonia.Input.INavigableContainer.GetControl(NavigationDirection,IInputElement,Boolean)": "=> GetControl(direction, from, wrap);",
-    "Avalonia.Controls.StackPanel.Avalonia.Input.INavigableContainer.GetControl(NavigationDirection,IInputElement,Boolean)": "=> Next(direction, from, wrap);",
-    "Avalonia.Controls.WrapPanel.Avalonia.Input.INavigableContainer.GetControl(NavigationDirection,IInputElement,Boolean)": "=> Next(direction, from, wrap);",
-    "Avalonia.Controls.Canvas.Avalonia.Input.INavigableContainer.GetControl(NavigationDirection,IInputElement,Boolean)": "=> Next(direction, from, wrap);",
-    "Avalonia.Controls.VirtualizingStackPanel.ScrollIntoView(Int32)": "=> FerroObjects.Take<global::Avalonia.Controls.Control>((ulong)Own(0, index));",
-    "Avalonia.Controls.VirtualizingStackPanel.ContainerFromIndex(Int32)": "=> FerroObjects.Take<global::Avalonia.Controls.Control>((ulong)Own(1, index));",
-    "Avalonia.Controls.VirtualizingStackPanel.IndexFromContainer(Control)": "=> (int)Own(2, 0, container);",
-    "Avalonia.Controls.VirtualizingStackPanel.GetControl(NavigationDirection,IInputElement,Boolean)": "=> FerroObjects.Take<global::Avalonia.Controls.Control>((ulong)Own(3, (int)direction, from, wrap));",
-    "Avalonia.Controls.VirtualizingStackPanel.GetRealizedContainers()": "=> OwnContainers();",
-    "Avalonia.Controls.VirtualizingCarouselPanel.ScrollIntoView(Int32)": "=> FerroObjects.Take<global::Avalonia.Controls.Control>((ulong)Own(0, index));",
-    "Avalonia.Controls.VirtualizingCarouselPanel.ContainerFromIndex(Int32)": "=> FerroObjects.Take<global::Avalonia.Controls.Control>((ulong)Own(1, index));",
-    "Avalonia.Controls.VirtualizingCarouselPanel.IndexFromContainer(Control)": "=> (int)Own(2, 0, container);",
-    "Avalonia.Controls.VirtualizingCarouselPanel.GetControl(NavigationDirection,IInputElement,Boolean)": "=> FerroObjects.Take<global::Avalonia.Controls.Control>((ulong)Own(3, (int)direction, from, wrap));",
-    "Avalonia.Controls.VirtualizingCarouselPanel.GetRealizedContainers()": "=> OwnContainers();",
     "Avalonia.Controls.Primitives.ItemSelectionEventTriggers.ShouldTriggerSelection(Visual,PointerEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(null, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Triggers);",
     "Avalonia.Controls.Primitives.ItemSelectionEventTriggers.ShouldTriggerSelection(Visual,KeyEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(null, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Triggers);",
     "Avalonia.Controls.Primitives.ItemSelectionEventTriggers.HasRangeSelectionModifier(Visual,RoutedEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(null, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Range);",
@@ -445,6 +432,11 @@
     "Avalonia.Automation.ElementNotEnabledException": "message=\"Element not enabled.\"",
     "Avalonia.Input.Raw.RawDragEvent": "timestamp=0",
     "Avalonia.Input.Raw.RawMouseWheelEventArgs": "type=Wheel"
+  },
+  "trees": {
+    "Avalonia.Controls.ItemsControl.Presenter": "ItemsPresenter",
+    "Avalonia.Controls.ItemsControl.ItemsPanelRoot": "ItemsPanel",
+    "Avalonia.Controls.VirtualizingPanel.ItemsControl": "ItemsControl"
   },
   "refused": [
     "Avalonia.Input.Raw.RawInputEventArgs.new(IInputDevice,UInt64,IInputRoot)"

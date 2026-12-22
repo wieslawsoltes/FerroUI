@@ -91,7 +91,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     private readonly delegate* unmanaged[Cdecl]<ulong, ulong, byte> _pointerCapture;
     private readonly delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, void*> _pointerOver;
     private readonly delegate* unmanaged[Cdecl]<ulong, int, int> _member;
-    private readonly delegate* unmanaged[Cdecl]<ulong, byte, int> _command;
     private readonly delegate* unmanaged[Cdecl]<ulong, int> _watchClasses;
     private readonly delegate* unmanaged[Cdecl]<ulong, ulong, byte, int> _flyoutShow;
     private readonly delegate* unmanaged[Cdecl]<ulong, byte, int> _flyoutHide;
@@ -176,7 +175,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public byte PointerCapture(ulong a0, ulong a1) => FerroAbi.IsLinked ? Linked.ferro_avalonia_pointer_capture(a0, a1) : _pointerCapture(a0, a1);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public void* PointerOver(ulong a0) => FerroAbi.IsLinked ? Linked.ferro_avalonia_pointer_over(a0) : _pointerOver(a0);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int Member(ulong a0, int a1) => FerroAbi.IsLinked ? Linked.ferro_avalonia_member(a0, a1) : _member(a0, a1);
-    [MethodImpl(MethodImplOptions.AggressiveInlining)] public int Command(ulong a0, byte a1) => FerroAbi.IsLinked ? Linked.ferro_avalonia_command(a0, a1) : _command(a0, a1);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int WatchClasses(ulong a0) => FerroAbi.IsLinked ? Linked.ferro_avalonia_watch_classes(a0) : _watchClasses(a0);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int FlyoutShow(ulong a0, ulong a1, byte a2) => FerroAbi.IsLinked ? Linked.ferro_avalonia_flyout_show(a0, a1, a2) : _flyoutShow(a0, a1, a2);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int FlyoutHide(ulong a0, byte a1) => FerroAbi.IsLinked ? Linked.ferro_avalonia_flyout_hide(a0, a1) : _flyoutHide(a0, a1);
@@ -263,7 +261,6 @@ public unsafe struct FerroAvaloniaApiTableNative
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern byte ferro_avalonia_pointer_capture(ulong a0, ulong a1);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern void* ferro_avalonia_pointer_over(ulong a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_member(ulong a0, int a1);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_command(ulong a0, byte a1);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_watch_classes(ulong a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_flyout_show(ulong a0, ulong a1, byte a2);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_flyout_hide(ulong a0, byte a1);

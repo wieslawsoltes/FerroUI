@@ -154,6 +154,28 @@ public struct FerroInputEvent
     public nint Text;
     /// <summary>The bytes of the text.</summary>
     public long TextLength;
+    /// <summary>The text the key types, as UTF-8; null where there is none. The texts live as long as the arguments.</summary>
+    public nint KeyText;
+    /// <summary>The bytes of that text.</summary>
+    public long KeyTextLength;
+    /// <summary>The text the key has without the modifiers the layout takes for others; null where there is none.</summary>
+    public nint AlternateText;
+    /// <summary>The bytes of that text.</summary>
+    public long AlternateTextLength;
+    /// <summary>The modifiers the layout used for the text, −1 where the platform does not say it.</summary>
+    public int Consumed;
+    /// <summary>What the platform says of the key: 1 its name, 2 the scan code, 4 its own number of the key, 8 the modifiers; 0: nothing.</summary>
+    public int Reported;
+    /// <summary>The scan code.</summary>
+    public uint ScanCode;
+    /// <summary>The number the platform has for the key.</summary>
+    public uint VirtualKey;
+    /// <summary>The modifiers as the platform has them.</summary>
+    public ulong PlatformModifiers;
+    /// <summary>The name of the platform, as UTF-8.</summary>
+    public nint Platform;
+    /// <summary>The bytes of the name.</summary>
+    public long PlatformLength;
     /// <summary>The .NET object that had the focus; its handle where .NET raises the event.</summary>
     public nint OldFocus;
     /// <summary>The .NET object that gets the focus, or is to be seen; its handle where .NET says it.</summary>
@@ -201,7 +223,6 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, FerroInputEvent*, int> Input;
     public delegate* unmanaged[Cdecl]<void*, int, void> Member;
     public delegate* unmanaged[Cdecl]<void*, int, double*, void> MemberWith;
-    public delegate* unmanaged[Cdecl]<void*, byte, byte> Command;
     public delegate* unmanaged[Cdecl]<void*, int, byte> PopupEvent;
     public delegate* unmanaged[Cdecl]<void*, int, void*, void*, void*, void> Tree;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, int, void> ChildrenChanged;
@@ -432,15 +453,6 @@ public static unsafe partial class FerroElementBridge
         return FerroImports.MemberIs(element, member);
     }
 
-    /// <summary>Gives an element a command of .NET, or takes it away. With the command it has, the command
-    /// says that whether it can run changed. UI thread only.</summary>
-    public static void SetCommand(ulong element, bool hasCommand)
-    {
-        FerroElementBridge.Enter();
-        FerroNative.Api->Command(element, hasCommand ? (byte)1 : (byte)0);
-        FerroElementBridge.Leave();
-    }
-
     /// <summary>Captures a pointer to an element; 0: releases it. Whether another element has the pointer
     /// after it, itself or through one of its recognizers, which the platform of the pointer has to know. UI
     /// thread only.</summary>
@@ -600,25 +612,6 @@ public static unsafe partial class FerroElementBridge
     {
         FerroChanges.TakeIfPending();
         int count; var first = FerroImports.SelectionRanges((void*)@object, &count); return new(first, count);
-    }
-
-    /// <summary>What the class of FerroUI a panel is of has for a member, by its number: a handle or an
-    /// index. A member takes the container or the element it is asked with as <c>of</c>. UI thread
-    /// only.</summary>
-    public static long OwnPanel(nint panel, int member, int value, nint of, bool wrap)
-    {
-        FerroChanges.TakeIfPending();
-        return FerroImports.PanelOwn((void*)panel, member, value, (void*)of, wrap);
-    }
-
-    /// <summary>The next control of a panel in a direction from another one, or from none, whether the focus
-    /// can go there or not: its handle, or 0. UI thread only.</summary>
-    public static ulong NextControl(nint panel, int direction, nint from, bool wrap)
-    {
-        FerroElementBridge.Enter();
-        ulong result = FerroImports.NextControl((void*)panel, direction, (void*)from, wrap);
-        FerroElementBridge.Leave();
-        return result;
     }
 }
 

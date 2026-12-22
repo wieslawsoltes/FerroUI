@@ -900,6 +900,8 @@ impl ScrollContentPresenter {
                 FerroObjectExtensions::get_binding_observable(fo(&owner), ContentPresenter::content_property()),
                 BindingPriority::Template,
             ));
+            #[cfg(feature = "language-binding")]
+            subscription_disposables.extend(crate::language_binding::bind_beside(fo(self), ContentPresenter::content_property().as_property(), fo(&owner)));
         }
 
         *self.state.owner_subscriptions.borrow_mut() =

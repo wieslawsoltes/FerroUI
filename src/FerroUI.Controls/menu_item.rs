@@ -1062,7 +1062,7 @@ impl MenuItem {
     fn is_separator_header(value: &Option<BoxedValue>) -> bool {
         value.as_ref().is_some_and(|value| {
             let value: &dyn ferroui_base::AnyValue = &**value;
-            value.downcast_ref::<String>().is_some_and(|text| text == "-")
+            ferroui_base::data::core::ValueTypes::text_of(value).is_some_and(|text| text == "-")
                 || value.downcast_ref::<&'static str>().is_some_and(|text| *text == "-")
         })
     }

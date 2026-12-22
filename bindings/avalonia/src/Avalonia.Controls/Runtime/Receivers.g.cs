@@ -3,19 +3,6 @@
 #nullable enable
 using System.Runtime.InteropServices;
 
-namespace Avalonia.Controls
-{
-    unsafe partial class NavigationPage
-    {
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void DoneCalled(void* p0, void* p1, int p2, byte* p3, long p4)
-        {
-            try { Done((nint)p0, FerroReceivers.At((nint)p1) as Page, p2, Encoding.UTF8.GetString(p3, (int)p4)); }
-            catch (Exception e) { FerroElementBridge.Failed(e); }
-        }
-    }
-}
-
 namespace Avalonia.Automation.Peers
 {
     unsafe partial class AutomationPeer
