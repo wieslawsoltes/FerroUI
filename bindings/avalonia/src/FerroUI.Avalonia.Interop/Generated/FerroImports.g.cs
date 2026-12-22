@@ -1684,10 +1684,11 @@ public static unsafe partial class FerroImports
     /// <summary>Adds the value of a format to the data object <c>data</c>: a text as UTF-8, the path of a
     /// file, a picture as PNG, and bytes in the formats of the application and of the platform. UI thread
     /// only.</summary>
-    public static int TransferAdd(long data, long kind, string? name, ReadOnlySpan<byte> bytes)
+    public static int TransferAdd(long data, long kind, string? name, string? bytes)
     {
         long __nameLength = 0;
-        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) fixed (byte* __bytes = &MemoryMarshal.GetReference(bytes)) return TransferAdd(data, kind, __name, __nameLength, __bytes, bytes.Length);
+        long __length = 0;
+        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) fixed (byte* __bytes = bytes is null ? default : FerroBound.Utf8(bytes, stackalloc byte[256], out __length)) return TransferAdd(data, kind, __name, __nameLength, __bytes, __length);
     }
 
     /// <summary>Starts a drag of the data object <c>data</c> with the effects it allows, for the press
@@ -1784,10 +1785,12 @@ public static unsafe partial class FerroImports
     /// scroll bar, and <c>what</c> is 2 for an object of .NET. The <c>what</c> of the result is 8 for no
     /// value, 9 for one of those given, whose place is its <c>value</c>, and 10 for nothing to be done. What
     /// it has lies there until the next call. UI thread only.</summary>
-    public static int Convert(int converter, bool isBack, ReadOnlySpan<double> settings, ValueForm* values, int count, string? text, ValueForm* result)
+    public static int Convert(int converter, bool isBack, string? settings, string? values, string? text, ValueForm* result)
     {
+        long __settingCount = 0;
+        long __count = 0;
         long __textLength = 0;
-        fixed (double* __settings = &MemoryMarshal.GetReference(settings)) fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) return Convert(converter, isBack, __settings, settings.Length, values, count, __text, (int)__textLength, result);
+        fixed (byte* __settings = settings is null ? default : FerroBound.Utf8(settings, stackalloc byte[256], out __settingCount)) fixed (byte* __values = values is null ? default : FerroBound.Utf8(values, stackalloc byte[256], out __count)) fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) return Convert(converter, isBack, __settings, (int)__settingCount, __values, (int)__count, __text, (int)__textLength, result);
     }
 
     /// <summary>Has FerroUI tell .NET the changes of the property <c>id</c> of one element under the number
@@ -2276,12 +2279,11 @@ public static unsafe partial class FerroImports
     /// <summary>Adds a document to a group: its text, its name in diagnostics and its address, each UTF-8.
     /// <c>given</c> are the services around it, and the object it sets up, or nothing for a document that
     /// makes its own; their handles are this side's.</summary>
-    public static int MarkupDocument(ulong group, string? text, string? name, string? baseUri, ManagedItem* given)
+    public static int MarkupDocument(ulong group, string? text, string? name, Span<byte> baseUri, ManagedItem* given)
     {
         long __textLength = 0;
         long __nameLength = 0;
-        long __baseUriLength = 0;
-        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) fixed (byte* __baseUri = baseUri is null ? default : FerroBound.Utf8(baseUri, stackalloc byte[256], out __baseUriLength)) return MarkupDocument(group, __text, __textLength, __name, __nameLength, __baseUri, __baseUriLength, given);
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __nameLength)) fixed (byte* __baseUri = &MemoryMarshal.GetReference(baseUri)) return MarkupDocument(group, __text, __textLength, __name, __nameLength, __baseUri, baseUri.Length, given);
     }
 
     /// <summary>Loads the documents of a group, which is gone then: parses and resolves all, and builds the
@@ -2998,9 +3000,18 @@ public static unsafe partial class FerroImports
     public static partial int JobTimer(long milliseconds);
 
     /// <summary>Returns the static versioned function-pointer table owned by the library for the lifetime of
-    /// the process. Never fails. Any thread.</summary>
+    /// the process. Who calls over it has all the library has: every window system, renderer and theme is
+    /// offered. Never fails. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_api_table")]
     public static partial FerroAvaloniaApiTableNative* ApiTable();
+
+    /// <summary>Whether a program this library is linked into was generated for it: by the version of the
+    /// table, the fingerprint of the numbers of the types, properties and events, and the one of the
+    /// functions it calls. Such a program calls the functions themselves, and this names none of them, so
+    /// that the linker leaves out what the program does not call. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_linked")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool Linked(uint version, long numbers, ulong functions);
 
     /// <summary>The table, or NULL for code generated for another one.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bound")]

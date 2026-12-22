@@ -39,7 +39,7 @@ pub(crate) struct Theme {
     pub classes: &'static [&'static TypeInfo],
 }
 
-/// Fonts an application has with it.
+/// Fonts an application brings with it: only one that asks for them has them ([`all`] offers none).
 pub(crate) struct Fonts {
     pub used_by: fn(AppBuilder) -> AppBuilder,
 }
@@ -113,7 +113,6 @@ kinds! {
     system: Windowing in WINDOWING;
     renderer: Renderer in RENDERERS;
     theme: Theme in THEMES;
-    fonts: Fonts in FONTS;
 }
 
 offers! {
@@ -224,9 +223,47 @@ offers! {
     /// The theme of macOS.
     #[cfg(feature = "themes-macos")]
     ferro_avalonia_offer_theme_macos: theme = Theme { number: FERRO_THEME_MACOS, classes: &[ferroui_themes_macos::MacOSTheme::TYPE] };
-    /// The font Inter.
+}
+
+/// Gives the application that is made next the font Inter, which the Fluent theme writes in where it is. Never fails. Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_offer_fonts_inter() {
     #[cfg(feature = "fonts-inter")]
-    ferro_avalonia_offer_fonts_inter: fonts = Fonts { used_by: |builder| ferroui_fonts_inter::AppBuilderExtension::with_inter_font(&builder) };
+    {
+        static INTER: Fonts = Fonts { used_by: |builder| ferroui_fonts_inter::AppBuilderExtension::with_inter_font(&builder) };
+        FONTS.offer(&INTER);
+    }
+}
+
+/// Offers what an application gets that leaves the choice to FerroUI: the window system of this system, on Linux the two that are chosen from by what
+/// runs, and the renderer of [`ferro_avalonia_offer_renderer_auto`]. Never fails. Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_offer_windowing_auto() {
+    ferro_avalonia_offer_renderer_auto();
+    ferro_avalonia_offer_windowing_win32();
+    ferro_avalonia_offer_windowing_macos_native();
+    ferro_avalonia_offer_windowing_android();
+    ferro_avalonia_offer_windowing_ios();
+    ferro_avalonia_offer_windowing_browser();
+    ferro_avalonia_offer_windowing_x11();
+    ferro_avalonia_offer_windowing_wayland();
+}
+
+/// Offers the renderer an application gets that asks for none: the first this library has of Skia, the one of the system, Vello and ProGPU. Never
+/// fails. Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_offer_renderer_auto() {
+    if cfg!(feature = "skia") {
+        ferro_avalonia_offer_renderer_skia();
+    } else if cfg!(all(windows, feature = "direct2d")) {
+        ferro_avalonia_offer_renderer_direct2d();
+    } else if cfg!(all(any(target_os = "macos", target_os = "ios"), feature = "quartz")) {
+        ferro_avalonia_offer_renderer_quartz();
+    } else if cfg!(feature = "vello") {
+        ferro_avalonia_offer_renderer_vello();
+    } else {
+        ferro_avalonia_offer_renderer_progpu_rust();
+    }
 }
 
 /// The renderer with HarfBuzz for its text.

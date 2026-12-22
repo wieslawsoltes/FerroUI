@@ -14,7 +14,7 @@ namespace Avalonia
     {
         public static AppBuilder UseSkia(this AppBuilder builder)
         {
-            FerroBackendHost.ConfiguredRenderer = FerroRenderingBackend.Skia;
+            FerroBackendHost.ConfiguredRenderer = FerroRenderers.Skia;
             return builder.UseRenderingSubsystem(static () =>
             {
                 FerroBackendHost.Initialize(renderer: FerroRenderingBackend.Skia);
