@@ -37,7 +37,7 @@ impl WaylandPlatform {
     /// Panics when the backend cannot be started (the exception of the reference).
     pub fn initialize(options: WaylandPlatformOptions) {
         if let Some(error) = Self::try_initialize(options) {
-            error.throw();
+            ferroui_base::refuse!(State, (), "{error}");
         }
     }
 

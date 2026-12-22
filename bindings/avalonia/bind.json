@@ -234,7 +234,8 @@
     "Avalonia.LinuxFramebuffer.Output.DrmModeInfo",
     "Avalonia.LinuxFramebuffer.Input.EvDev.EvDevBackend",
     "Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackend",
-    "Avalonia.LinuxFramebuffer.Input.NullInput.NullInputBackend"
+    "Avalonia.LinuxFramebuffer.Input.NullInput.NullInputBackend",
+    "Avalonia.Harfbuzz.HarfBuzzTextShaper"
   ],
   "inline": [
     "Avalonia.Input.KeyGesture",
@@ -712,7 +713,7 @@
     },
     "Avalonia.Wayland": {
       "Avalonia.AvaloniaWaylandPlatformExtensions.UseWayland": "windowing Wayland",
-      "Avalonia.AvaloniaWaylandPlatformExtensions.UseWaylandWithFallback": "windowing Wayland"
+      "Avalonia.AvaloniaWaylandPlatformExtensions.UseWaylandWithFallback": "windowing Wayland FerroUI.Wayland Linux A fallback windowing backend must be configured before calling UseWaylandWithFallback, e.g. via UseX11 or UsePlatformDetect."
     },
     "Avalonia.Win32": {
       "Avalonia.Win32ApplicationExtensions.UseWin32": "windowing Win32"
