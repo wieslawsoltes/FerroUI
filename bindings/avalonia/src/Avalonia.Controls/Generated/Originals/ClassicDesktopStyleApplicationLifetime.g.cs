@@ -94,11 +94,6 @@ namespace Avalonia.Controls.ApplicationLifetimes
             AfterInit();
         }
 
-        public int Start(string[] args)
-        {
-            return StartCore(args);
-        }
-
         public int Start()
         {
             return StartCore(Args ?? Array.Empty<string>());

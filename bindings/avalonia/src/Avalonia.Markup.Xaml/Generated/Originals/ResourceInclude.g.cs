@@ -14,12 +14,6 @@ namespace Avalonia.Markup.Xaml.Styling
         private readonly Uri? _baseUri;
         private IResourceDictionary? _loaded;
         private bool _isLoading;
-        public ResourceInclude(IServiceProvider serviceProvider)
-        {
-            _serviceProvider = serviceProvider;
-            _baseUri = serviceProvider.GetContextBaseUri();
-        }
-
         public IResourceDictionary Loaded
         {
             get

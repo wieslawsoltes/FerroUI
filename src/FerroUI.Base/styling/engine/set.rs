@@ -826,7 +826,7 @@ impl Edge {
     /// Which of the changes nobody hears on an element of the class of its set, if any.
     #[cfg(feature = "language-binding")]
     pub fn quiet(&self, element: &crate::FerroObject) -> Option<Rc<crate::language_binding::Quiet>> {
-        self.quiet.on(element, element.get_type(), self.changes.iter().map(|change| (change.property, (!change.is_kept).then_some(change.is_other))))
+        self.quiet.on(element, element.get_type(), &self.changes)
     }
 
     /// The presence bits of the properties that change at `told` and after and had a value before.
