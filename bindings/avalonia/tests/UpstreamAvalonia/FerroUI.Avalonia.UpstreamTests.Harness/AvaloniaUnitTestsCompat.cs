@@ -249,7 +249,7 @@ namespace Avalonia.UnitTests
                 FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.None);
                 _host = FerroNative.Create(FerroIds.Types.Window);
                 // The window is none of a test: it has no template, whatever theme the application has.
-                FerroNative.SetHandle(_host, FerroIds.Properties.Theme, s_noTheme ??= FerroNative.Create(FerroIds.Types.ControlTheme));
+                FerroNative.SetHandle(_host, FerroIds.Properties.Theme, s_noTheme ??= EmptyTheme());
                 // In a canvas, which gives the root the size it wants. The window is larger than any root of the
                 // tests, and the root clips, so that the viewport is that of the root.
                 _canvas = FerroNative.Create(FerroIds.Types.Canvas);
@@ -270,6 +270,13 @@ namespace Avalonia.UnitTests
 
         [ThreadStatic] private static ulong s_nobody;
         [ThreadStatic] private static ulong? s_noTheme;
+
+        private static unsafe ulong EmptyTheme()
+        {
+            var theme = FerroNative.Create(FerroIds.Types.ControlTheme);
+            FerroNative.Check(FerroImports.ThemeSet(FerroImports.ObjectAddress(theme), FerroImports.Type(FerroIds.Types.Window), 0));
+            return theme;
+        }
 
         /// <summary>Puts the root into its window. It has the styles of the application where that is its styling parent, and nothing from anybody else.</summary>
         private unsafe void Attach()
