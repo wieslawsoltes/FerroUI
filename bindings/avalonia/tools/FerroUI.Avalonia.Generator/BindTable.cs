@@ -120,10 +120,13 @@ internal sealed class BindTable
     {
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
         Dictionary<string, string> Texts(JsonElement of) => of.EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.GetString()!, StringComparer.Ordinal);
-        Dictionary<string, string> Read(string name) => Texts(doc.RootElement.GetProperty(name));
-        string[] Names(string name) => doc.RootElement.GetProperty(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
+        // A table nothing reads is one a merge lost: what it says would be missing without a word.
+        var unread = doc.RootElement.EnumerateObject().Select(static p => p.Name).Where(static name => name != "about").ToHashSet(StringComparer.Ordinal);
+        JsonElement Table(string name) { unread.Remove(name); return doc.RootElement.GetProperty(name); }
+        Dictionary<string, string> Read(string name) => Texts(Table(name));
+        string[] Names(string name) => Table(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
         // One on a line: branches add to it at the same time.
-        return new()
+        var table = new BindTable
         {
             Above = Read("above"),
             Absent = Read("absent"),
@@ -154,6 +157,7 @@ internal sealed class BindTable
             Recorded = Read("recorded"),
             Refused = [.. Names("refused")],
             Says = [.. Names("says")],
+            Tables = Read("tables"),
             Temporary = Read("temporary"),
             Tests = Names("tests"),
             TextParts = Read("text_parts"),
@@ -166,5 +170,6 @@ internal sealed class BindTable
             Walks = Read("walks"),
             Windowing = doc.RootElement.GetProperty("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal),
         };
+        return unread.Count == 0 ? table : throw new InvalidDataException($"bind.json has tables nobody reads: {string.Join(", ", unread)}.");
     }
 }
