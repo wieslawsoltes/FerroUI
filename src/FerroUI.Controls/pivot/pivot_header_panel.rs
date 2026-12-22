@@ -97,6 +97,7 @@ impl LayoutableImpl for PivotHeaderPanel {
 
 impl PivotHeaderPanel {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Canvas::construct(),
@@ -109,7 +110,7 @@ impl PivotHeaderPanel {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn pivot(&self) -> Option<Ref<Pivot>> {

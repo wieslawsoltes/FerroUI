@@ -316,7 +316,7 @@ impl TemplatedControl {
     ferroui_base::ferro_construct!(TemplatedControl { base: Control::construct(), applied_template: OptionCell::new() });
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Raised when the control's template is applied.

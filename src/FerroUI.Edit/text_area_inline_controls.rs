@@ -39,7 +39,7 @@ impl LayoutableImpl for InlineControlLayer {
 
 impl InlineControlLayer {
     fn new(view: &TextArea) -> Ref<Self> {
-        let layer = instantiate(Self {
+        let layer = instantiate!(Self {
             base: Panel::construct(),
             placements: RefCell::new(Vec::new()),
             view: view.to_ref().downgrade(),

@@ -135,12 +135,13 @@ impl ListBox {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: SelectingItemsControl::construct(), scroll: RefCell::new(None) }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the scroll information for the [`ListBox`]: the element of the

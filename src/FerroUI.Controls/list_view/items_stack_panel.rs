@@ -512,6 +512,7 @@ impl ItemsStackPanel {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: VirtualizingStackPanel::construct(),
@@ -523,7 +524,7 @@ impl ItemsStackPanel {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Follows the items source of the list: a grouped view gets its headers.

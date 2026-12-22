@@ -129,13 +129,14 @@ impl AccessText {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: TextBlock::construct(), access_key: OptionCell::new(), access_keys: OptionCell::new() }
     }
 
     /// Initializes a new instance of the `AccessText` class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The access key.

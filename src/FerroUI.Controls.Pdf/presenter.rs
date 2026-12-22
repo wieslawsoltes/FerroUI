@@ -173,6 +173,7 @@ impl LayoutableImpl for PdfPagesPresenter {
 
 impl PdfPagesPresenter {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -200,7 +201,7 @@ impl PdfPagesPresenter {
 
     /// Creates an empty presenter.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The document whose pages are shown.
@@ -691,6 +692,7 @@ impl InputElementImpl for PdfPageVisual {
 
 impl PdfPageVisual {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -706,7 +708,7 @@ impl PdfPageVisual {
 
     /// Creates a visual without a page.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The index of the page it shows.
@@ -815,6 +817,7 @@ impl VisualImpl for PdfPageTile {
 
 impl PdfPageTile {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -827,7 +830,7 @@ impl PdfPageTile {
 
     /// Creates a tile without a page.
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         this.set_render_transform_origin(RelativePoint::TOP_LEFT);
         this
     }

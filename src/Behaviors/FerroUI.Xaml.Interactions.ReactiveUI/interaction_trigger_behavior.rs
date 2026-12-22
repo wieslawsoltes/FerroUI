@@ -170,13 +170,14 @@ ferroui_base::ferro_overrides! {
 
 impl InteractionTriggerBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementTriggerOfT::construct(<Visual as StaticType>::TYPE), disposable: RefCell::new(None) }
     }
 
     /// Creates the trigger.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the interaction to register the handler for. This is a property of the

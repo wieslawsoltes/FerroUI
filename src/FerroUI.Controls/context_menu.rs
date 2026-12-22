@@ -202,12 +202,14 @@ impl ContextMenu {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self::construct_with(DefaultMenuInteractionHandler::new(true))
     }
 
     /// Creates the class data of a context menu that uses
     /// `interaction_handler`.
+    #[ferroui_base::constructor]
     pub fn construct_with(interaction_handler: Rc<dyn IMenuInteractionHandler>) -> Self {
         Self {
             base: MenuBase::construct_with(interaction_handler),
@@ -223,13 +225,13 @@ impl ContextMenu {
 
     /// Initializes a new instance of the [`ContextMenu`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Initializes a new instance of the [`ContextMenu`] class that uses
     /// `interaction_handler`.
     pub fn with_interaction_handler(interaction_handler: Rc<dyn IMenuInteractionHandler>) -> Ref<Self> {
-        instantiate(Self::construct_with(interaction_handler))
+        instantiate!(Self::construct_with(interaction_handler))
     }
 
     /// `SystemBackdrop`: the system backdrop drawn as the background of the menu.

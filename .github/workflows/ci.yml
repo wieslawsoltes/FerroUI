@@ -254,6 +254,10 @@ jobs:
           python3 bindings/avalonia/tools/hears.py
           python3 scripts/avalonia_leaves.py --check
           python3 scripts/generate_lean4_bindings.py --check
+      - name: Elements are made where they stay
+        run: |
+          python3 scripts/check_constructors.py
+          python3 -m unittest scripts/test_check_constructors.py
       - name: The C# of FerroUI.DotNet that is written by hand only becomes less
         run: |
           python3 scripts/avalonia_handwritten.py --check

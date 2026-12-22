@@ -62,6 +62,7 @@ impl ProportionalStackPanelSplitter {
         Layoutable::affects_measure::<Self>(&[Self::thickness_property().as_property()]);
     }
     /// Initializes fields for this splitter or a deriving control.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Thumb::construct(),
@@ -74,7 +75,7 @@ impl ProportionalStackPanelSplitter {
     }
     /// Creates a splitter with source defaults.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets the splitter's thickness along the split axis.
     pub fn thickness(&self) -> f64 {

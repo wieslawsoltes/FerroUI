@@ -107,7 +107,7 @@ Where this started (20 December 2026, the comparison's screens with the objects 
 | The .NET object of an element is found through a pointer the element keeps, not in a dictionary | Results that are objects | In use for the trees, events and hooks; results of generated calls partly |
 | No finalizer: after a collection there is one look over the weak handles of those it may have taken (`FerroElements`) | Every element | In use |
 | A small object owns the handle and has the finalizer, not the object of the application | Every other owner of a handle | In use |
-| An object of FerroUI is made where it stays, and not copied from the stack (`instantiate_with`) | Elements | In use |
+| An object of FerroUI is made where it stays, and not copied from the stack (`constructor` and `instantiate!`; `scripts/check_constructors.py`) | Elements | In use |
 | A block of memory the UI thread frees goes to the next that needs one of its size; 8 MB wait at most (`ferroui_system::memory::ThreadMemory`, set up in `pool.rs`) | Elements and what they own | In use |
 | What a template gives a part is one list of the part, with one handler at the templated parent, and not an entry, an effective value and an expression for each property (section 3.7) | Parts of FerroUI's templates | In use |
 | What the collector took is released in one pass at a time without input; what is known by the address of an object is looked for only if something is (`records.rs`) | Elements | In use |

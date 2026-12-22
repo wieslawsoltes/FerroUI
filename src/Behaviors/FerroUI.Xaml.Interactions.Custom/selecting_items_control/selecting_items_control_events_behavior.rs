@@ -63,6 +63,7 @@ ferroui_base::ferro_overrides! {
 
 impl SelectingItemsControlEventsBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: DisposingBehavior::construct(<SelectingItemsControl as StaticType>::TYPE) }
     }

@@ -120,12 +120,13 @@ impl RadioButtonsPanel {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Panel::construct(), largest_child_size: Cell::new(Size::new(0.0, 0.0)), actual_column_count: Cell::new(1) }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the space between the columns.

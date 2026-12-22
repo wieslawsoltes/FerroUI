@@ -214,6 +214,7 @@ ferroui_base::ferro_properties! { impl BreadcrumbBar {
 
 impl BreadcrumbBar {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -230,7 +231,7 @@ impl BreadcrumbBar {
 
     /// Creates a breadcrumb bar without items.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the items of the path.

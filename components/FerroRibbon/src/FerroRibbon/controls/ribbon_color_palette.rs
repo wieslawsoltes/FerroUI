@@ -159,6 +159,7 @@ impl RibbonColorPalette {
                 .detach();
         }
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let stack = StackPanel::new();
         stack.set_spacing(4.);
@@ -184,7 +185,7 @@ impl RibbonColorPalette {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     prop!(
         selected_color,

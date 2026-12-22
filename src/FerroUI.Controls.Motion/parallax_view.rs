@@ -275,13 +275,14 @@ impl ParallaxView {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Decorator::construct(), state: RefCell::new(State::default()) }
     }
 
     /// Creates a view without a child or a source.
     pub fn new() -> Ref<Self> {
-        let view = instantiate(Self::construct());
+        let view = instantiate!(Self::construct());
         // The child reaches beyond the view by the shift.
         view.set_clip_to_bounds(true);
         view

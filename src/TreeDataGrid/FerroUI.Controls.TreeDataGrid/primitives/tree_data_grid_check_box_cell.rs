@@ -129,6 +129,7 @@ impl TreeDataGridCellImpl for TreeDataGridCheckBoxCell {
 
 impl TreeDataGridCheckBoxCell {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TreeDataGridCell::construct(),
@@ -139,7 +140,7 @@ impl TreeDataGridCheckBoxCell {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Whether the value cannot be changed.

@@ -74,6 +74,7 @@ impl RibbonStatusBar {
             .add_class_handler::<Self>(|c, _| c.sync())
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -87,7 +88,7 @@ impl RibbonStatusBar {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn items(&self) -> RibbonControlItems {
         self.items.clone()

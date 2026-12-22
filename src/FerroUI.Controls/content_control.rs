@@ -204,7 +204,7 @@ impl ContentControl {
     ferroui_base::ferro_construct!(ContentControl { base: TemplatedControl::construct(), presenter: OptionCell::new() });
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The content to display.

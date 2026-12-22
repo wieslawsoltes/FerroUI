@@ -32,12 +32,13 @@ ferroui_base::ferro_overrides! {
 
 impl NumericUpDownValidationBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: PropertyValidationBehavior::construct(<NumericUpDown as StaticType>::TYPE, TypeId::of::<Option<Decimal>>()) }
     }
 
     /// Initializes a new instance of the [`NumericUpDownValidationBehavior`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

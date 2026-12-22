@@ -1164,7 +1164,7 @@ impl TextBlock {
 
     /// Initializes a new instance of the `TextBlock` class.
     pub fn new() -> Ref<Self> {
-        ferroui_base::ferro_new!(TextBlock)
+        ferroui_base::instantiate!(Self::construct())
     }
 
     /// The `TextLayout` used to render the text.

@@ -45,13 +45,14 @@ ferroui_base::ferro_overrides! {
 
 impl SplitViewPaneOpenedTrigger {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementTriggerOfT::construct(<SplitView as StaticType>::TYPE), handler: Cell::new(None) }
     }
 
     /// Creates a trigger.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     // The handler is removed by its token (a closure has no identity to remove it by, as the

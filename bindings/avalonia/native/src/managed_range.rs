@@ -28,6 +28,6 @@ ferroui_base::ferro_impl_classes!(
 
 impl ManagedRange {
     fn new() -> Ref<Self> {
-        ferroui_base::instantiate(Self { base: RangeBase::construct() })
+        ferroui_base::instantiate!(Self { base: RangeBase::construct() })
     }
 }
