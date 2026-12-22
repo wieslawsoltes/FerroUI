@@ -8942,7 +8942,7 @@ small controls costs most where nothing can be seen: a control clips to its boun
 inside, and a caption is a draw of its own. The drawing context of the Skia backend keeps both back
 until a draw needs them. What it keeps back and why the pixels are the same is in
 `docs/avalonia-shim-architecture.md`, "What the Renderer Is Not Told"; the laws are in
-`formal/FerroLean/Src/Skia/FerroUISkia/HeldDrawing.lean`.
+`formal/FerroLean/Src/Skia/FerroUISkiaCore/HeldDrawing.lean`.
 
 ### 9.114 A clip around a few drawings is a drawing item
 
