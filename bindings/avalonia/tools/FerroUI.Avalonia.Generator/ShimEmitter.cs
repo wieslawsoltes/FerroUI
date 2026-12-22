@@ -515,14 +515,16 @@ internal sealed partial class ShimEmitter
             .OrderBy(c => c.GetParameters().Length)
             .ToList();
 
-        bool hasParameterlessCtor = ctors.Any(c => c.GetParameters().Length == 0) || _kernel.TypesWithCtorParamCounts.Contains($"{typeKey}::0");
+        // One whose parameters all have a value is one without parameters for who derives from the class: with another, that would be taken instead.
+        static bool TakesNone(ConstructorInfo c) => c.GetParameters().All(static p => p.IsOptional);
+        bool hasParameterlessCtor = ctors.Any(TakesNone) || _kernel.TypesWithCtorParamCounts.Contains($"{typeKey}::0");
         foreach (var c in ctors)
         {
             var ps = c.GetParameters();
             var sigKey = $"{typeKey}::.ctor({string.Join(",", ps.Select(p => RuntimeKernelIndex.NormalizeType(FormatType(p.ParameterType))))})";
             if (_kernel.ExplicitMembers.Contains(sigKey)) continue;
             if (ps.Length == 0 && _kernel.TypesWithCtorParamCounts.Contains($"{typeKey}::0")) continue;
-            if (!Certainly(sb, IsMissable(c) && !IsInternal(t) || _table.Internals.Contains(t.FullName ?? ""), () => Own(sb, t, Signature(c), () => EmitConstructor(sb, t, c, mIndent, isStruct, isReadOnlyStruct))) && ps.Length == 0) hasParameterlessCtor = false;
+            if (!Certainly(sb, IsMissable(c) && !IsInternal(t) || _table.Internals.Contains(t.FullName ?? ""), () => Own(sb, t, Signature(c), () => EmitConstructor(sb, t, c, mIndent, isStruct, isReadOnlyStruct))) && TakesNone(c)) hasParameterlessCtor = false;
         }
         EmitListed(sb, t, mIndent);
 

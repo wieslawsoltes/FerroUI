@@ -1334,8 +1334,12 @@ internal static partial class Program
         using (new MouseDevice(new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, true))) { }
         using (new TouchDevice()) { }
         using (new PenDevice(releasePointerOnPenUp: true)) { }
+        using (var own = new OwnMouse()) Assert(((IFerroOwned)own).FerroHandle != 0, "A device of a class of an application is one of FerroUI");
         window.Close();
     }
+
+    /// <summary>A device of an application, which gives its base class nothing.</summary>
+    private sealed class OwnMouse : MouseDevice;
 
     /// <summary>A client of an application, as a text control of its own has one.</summary>
     private sealed class OwnTextClient(Visual view) : TextInputMethodClient
