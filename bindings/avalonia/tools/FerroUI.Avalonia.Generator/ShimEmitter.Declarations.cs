@@ -177,6 +177,9 @@ internal sealed partial class ShimEmitter
         return missing;
     }
 
+    /// <summary>Whether all of an internal type is known: it is not written at all otherwise, nor what is within it.</summary>
+    private bool IsWhole(Type t) => (!IsInternal(t) || Certainly(new StringBuilder(), true, () => EmitType(new StringBuilder(), t, ""))) && (t.DeclaringType is null || IsWhole(t.DeclaringType));
+
     /// <summary>The members among <paramref name="known"/> that this writes as they are, with what it writes: they say something of the API in other words (<see cref="PlainCode"/>),
     /// are for derived classes to write, or only hold a value. Nobody has to write or to take them.</summary>
     /// <param name="known">Their names in the kernel (<see cref="RuntimeKernelIndex.Keys"/>).</param>
@@ -185,7 +188,7 @@ internal sealed partial class ShimEmitter
         const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         FindPresent(assembly.GetTypes());
         var written = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var type in known.Select(static key => key[..key.IndexOf("::", StringComparison.Ordinal)]).Distinct().Select(name => assembly.GetType(name)).OfType<Type>().Where(t => IsWritten(t) && !_kernel.LinkedTypes.Contains(GetTypeKey(t))))
+        foreach (var type in known.Select(static key => key[..key.IndexOf("::", StringComparison.Ordinal)]).Distinct().Select(name => assembly.GetType(name)).OfType<Type>().Where(t => IsWritten(t) && !_kernel.LinkedTypes.Contains(GetTypeKey(t)) && IsWhole(t)))
         {
             var (key, sb, isStruct) = (GetTypeKey(type), new StringBuilder(), type is { IsValueType: true, IsEnum: false });
             void Add(string name, MethodBase?[] members, Action write)
