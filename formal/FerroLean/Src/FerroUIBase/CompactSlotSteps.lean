@@ -158,4 +158,23 @@ theorem set_rare_is_sound (h : Sound wide s) (id value : Nat) : Sound wide (setR
     flag := by rw [show (setRare s id value).rareFlag = s.rareFlag from rfl, h.flag]; simp [setRare]
     block := h.block, form := h.form, cellLow := h.cellLow, cellOnce := h.cellOnce }
 
+/-- The mask after a value went (`rebuild_bloom_mask_with_rare`): the bits of what the style and the template of the element give
+(`given_presence`), and those of the numbers it has a value of its own for. Where it has none left, the first two are written alone. -/
+def maskAfter (style template : BitVec 64) (own : List Nat) : BitVec 64 :=
+  if own = [] then style ||| template else (style ||| template) ||| maskOf own
+
+theorem seen_or_mask (a b : BitVec 64) (id : Nat) : seen (a ||| b) id = (seen a id || seen b id) := by
+  simp only [seen_is_the_bit, BitVec.getLsbD_or]
+
+/-- A value of the style or of the template is seen whatever values of its own the element had and has: also when the last one went. -/
+theorem what_is_given_stays_seen (style template : BitVec 64) (own : List Nat) (id : Nat)
+    (given : seen style id = true ∨ seen template id = true) : seen (maskAfter style template own) id = true := by
+  have both : seen (style ||| template) id = true := by
+    rw [seen_or_mask]
+    rcases given with h | h <;> simp [h]
+  unfold maskAfter
+  split
+  · exact both
+  · rw [seen_or_mask, both]; rfl
+
 end FerroLean.Src.FerroUIBase.CompactSlotSteps

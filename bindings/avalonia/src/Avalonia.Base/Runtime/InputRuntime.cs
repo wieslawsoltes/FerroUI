@@ -253,7 +253,7 @@ namespace Avalonia.Input.TextInput
 
         internal static void Give(TextInputMethodClient? client, ref FerroObjectForm form)
         {
-            if (!Is(client, form)) form = client is null ? default : client is FerroTextClient known ? new(known.FerroHandle, 0) : Styling.NativeStyles.Keep(client);
+            if (!Is(client, form)) form = client is null ? default : client is FerroTextClient known ? new(known.FerroHandle, 0) : KeptValues.Keep(client);
         }
 
         private static bool Is(TextInputMethodClient? client, in FerroObjectForm form)

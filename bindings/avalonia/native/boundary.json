@@ -172,7 +172,8 @@
         "ferro_avalonia_bounce_ease_in_out_ease", "ferro_avalonia_bounce_ease_out_ease",
         "ferro_avalonia_calendar_blackout_dates_collection_collection_changed", "ferro_avalonia_carousel_get_transition_axis",
         "ferro_avalonia_circular_ease_in_out_ease",
-        "ferro_avalonia_clear_container", "ferro_avalonia_container_step", "ferro_avalonia_control_i_logical_scrollable_get_control_in_direction",
+        "ferro_avalonia_clear_container", "ferro_avalonia_combo_box_set_selection_box_item", "ferro_avalonia_container_step",
+        "ferro_avalonia_control_i_logical_scrollable_get_control_in_direction",
         "ferro_avalonia_cubic_ease_in_out_ease",
         "ferro_avalonia_design_set_is_design_mode", "ferro_avalonia_elastic_ease_in_out_ease", "ferro_avalonia_exponential_ease_in_ease",
         "ferro_avalonia_exponential_ease_in_out_ease", "ferro_avalonia_exponential_ease_out_ease", "ferro_avalonia_handler_attach",
@@ -426,7 +427,7 @@
       "ferro_avalonia_native_menu_needs_update", "ferro_avalonia_native_menu_opening", "ferro_avalonia_native_menu_raise_closed",
       "ferro_avalonia_native_menu_raise_needs_update", "ferro_avalonia_native_menu_raise_opening", "ferro_avalonia_top_level_try_get_platform_handle",
       "ferro_avalonia_tray_icon_clicked", "ferro_avalonia_window_begin_move_drag",
-      "ferro_avalonia_window_begin_resize_drag", "ferro_avalonia_window_show"
+      "ferro_avalonia_window_begin_resize_drag", "ferro_avalonia_window_show", "ferro_avalonia_window_show_dialog"
     ],
     "builds a document, which can name an address or a file": [
       "ferro_avalonia_markup_assembly", "ferro_avalonia_markup_build", "ferro_avalonia_markup_host"
@@ -439,7 +440,7 @@
       "ferro_avalonia_command_calls", "ferro_avalonia_composition_calls", "ferro_avalonia_content_calls", "ferro_avalonia_custom_draw_calls",
       "ferro_avalonia_element_calls", "ferro_avalonia_font_calls", "ferro_avalonia_heard", "ferro_avalonia_linked", "ferro_avalonia_managed_attach",
       "ferro_avalonia_managed_callbacks", "ferro_avalonia_managed_data", "ferro_avalonia_palette_calls", "ferro_avalonia_peer_calls",
-      "ferro_avalonia_resource_calls", "ferro_avalonia_route_calls", "ferro_avalonia_ring_flush", "ferro_avalonia_ring_init", "ferro_avalonia_style_calls",
+      "ferro_avalonia_resource_calls", "ferro_avalonia_route_calls", "ferro_avalonia_ring_flush", "ferro_avalonia_ring_init", "ferro_avalonia_kept_calls", "ferro_avalonia_style_calls",
       "ferro_avalonia_template", "ferro_avalonia_input_method_calls", "ferro_avalonia_text_client_calls", "ferro_avalonia_transitions"
     ],
     "chooses what the library starts with, which the check does itself": [
@@ -510,6 +511,26 @@
       "ferro_avalonia_i_gl_context_dispose", "ferro_avalonia_i_gl_context_ensure_current", "ferro_avalonia_i_gl_context_is_lost",
       "ferro_avalonia_i_gl_context_is_shared_with", "ferro_avalonia_i_gl_context_make_current", "ferro_avalonia_i_gl_context_sample_count",
       "ferro_avalonia_i_gl_context_stencil_size", "ferro_avalonia_i_gl_context_version"
+    ],
+    "is for a display and the contexts an application makes with EGL, and for what a context of its own imports, in a library with OpenGL": [
+      "ferro_avalonia_egl_configured", "ferro_avalonia_egl_context", "ferro_avalonia_egl_display", "ferro_avalonia_egl_make_current",
+      "ferro_avalonia_egl_restore", "ferro_avalonia_gl_calls", "ferro_avalonia_i_gl_context_external_objects_feature_device_luid",
+      "ferro_avalonia_i_gl_context_external_objects_feature_device_uuid",
+      "ferro_avalonia_i_gl_context_external_objects_feature_get_supported_formats_for_external_memory_type",
+      "ferro_avalonia_i_gl_context_external_objects_feature_get_synchronization_capabilities",
+      "ferro_avalonia_i_gl_context_external_objects_feature_import_image",
+      "ferro_avalonia_i_gl_context_external_objects_feature_import_semaphore",
+      "ferro_avalonia_i_gl_context_external_objects_feature_supported_dma_buf_formats",
+      "ferro_avalonia_i_gl_context_external_objects_feature_supported_exportable_external_image_types",
+      "ferro_avalonia_i_gl_context_external_objects_feature_supported_exportable_external_semaphore_types",
+      "ferro_avalonia_i_gl_context_external_objects_feature_supported_importable_external_image_types",
+      "ferro_avalonia_i_gl_context_external_objects_feature_supported_importable_external_semaphore_types",
+      "ferro_avalonia_i_gl_context_external_objects_feature_try_create", "ferro_avalonia_i_gl_external_image_texture_acquire_keyed_mutex",
+      "ferro_avalonia_i_gl_external_image_texture_dispose", "ferro_avalonia_i_gl_external_image_texture_internal_format",
+      "ferro_avalonia_i_gl_external_image_texture_release_keyed_mutex", "ferro_avalonia_i_gl_external_image_texture_texture_id",
+      "ferro_avalonia_i_gl_external_image_texture_texture_type", "ferro_avalonia_i_gl_external_semaphore_dispose",
+      "ferro_avalonia_i_gl_external_semaphore_signal_semaphore", "ferro_avalonia_i_gl_external_semaphore_signal_timeline_semaphore",
+      "ferro_avalonia_i_gl_external_semaphore_wait_semaphore", "ferro_avalonia_i_gl_external_semaphore_wait_timeline_semaphore"
     ],
     "starts the platform of the previewer, or says that a designer runs the program": [
       "ferro_avalonia_is_designer_mode", "ferro_avalonia_previewer", "ferro_avalonia_previewer_message", "ferro_avalonia_previewer_render_scaling",
