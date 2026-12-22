@@ -5,6 +5,7 @@ import FerroLean.Bindings.Avalonia.CommandRing
 import FerroLean.Bindings.Avalonia.DirectWrite
 import FerroLean.Bindings.Avalonia.ElementsThatLeft
 import FerroLean.Bindings.Avalonia.FinalizerOwner
+import FerroLean.Bindings.Avalonia.Followed
 import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults
 import FerroLean.Bindings.Avalonia.OneTreeLaws
@@ -99,12 +100,15 @@ def placesOf : Area → Places
       costs := [``SourceTable.full_table_is_swept_for_each_add, ``SourceTable.table_that_grows_is_swept_rarely]
       contracts := ["given_at_a_priority", "last_value_is_repeated", "number_has_uses", "swept_when_full", "grows_when_little_is_found", "refused_value_is_emptied"] }
   | .bindings => {
-      code := [native "managed_binding" "BindingCalls", native "managed_binding" "BoundValues", native "managed_paths" "ferro_avalonia_path",
+      code := [native "managed_binding" "BindingCalls", native "managed_binding" "BoundValues",
+        native "managed_binding" "ferro_avalonia_follow", native "managed_paths" "ferro_avalonia_path",
         native "managed_elements" "ferro_avalonia_element_follow", base "Binding" "NativeBindings",
         base "AvaloniaObject" "ValueSource"]
       tests := ["TestDataBinding", "TestInlinesAndMultiBindingInpc"]
-      laws := [``SourceTable.an_old_number_finds_no_other_source]
-      contracts := ["asked_for_with_a_number"] }
+      laws := [``SourceTable.an_old_number_finds_no_other_source, ``Followed.told_once_for_each_change, ``Followed.nobody_is_told_after_its_end,
+        ``Followed.event_tells_one_that_ended, ``Followed.first_followed_is_told_first, ``Followed.texts_come_as_they_were_given,
+        ``Followed.nodes_are_read_back]
+      contracts := ["asked_for_with_a_number", "over_is_asked", "shown_is_followed_first", "separator_is_refused"] }
   | .styles => {
       code := [native "managed_styles" "StyleCalls", native "managed_styles" "connect", native "managed_styles" "ferro_avalonia_style_setters",
         base "StylingEngine" "NativeStyles", base "StylingEngine" "Give",

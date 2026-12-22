@@ -30,7 +30,7 @@ namespace Avalonia.Platform
         {
             var input = new FerroInputEvent { Kind = (int)FerroInput.PointerPressed };
             var (text, root) = ((string?)null, (Visual?)null);
-            Interactivity.InputArguments.Of[typeof(PointerPressedEventArgs)].Read(e, ref input, ref text, ref root);
+            Interactivity.InputArguments.Of(typeof(PointerPressedEventArgs))!.Read(e, ref input, ref text, ref root);
             return Run((e.Source as Visual ?? root) is { } element ? FerroImports.Drag(element.FerroHandle, &input, root?.FerroHandle ?? 0, data, (int)effects) : 0);
         }
 

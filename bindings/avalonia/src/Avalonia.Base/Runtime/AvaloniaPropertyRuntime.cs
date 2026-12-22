@@ -9,7 +9,7 @@ namespace Avalonia
         private static readonly HashSet<string> s_names = new(StringComparer.Ordinal)
         {
             "Avalonia.Base", "Avalonia.Controls", "Avalonia.Controls.ColorPicker", "Avalonia.Dialogs", "Avalonia.Markup", "Avalonia.Markup.Xaml",
-            "Avalonia.Themes.Fluent", "Avalonia.Themes.Simple", "Avalonia.Desktop", "Avalonia.Headless",
+            "Avalonia.Themes.Fluent", "Avalonia.Themes.Simple", "Avalonia.Desktop", "Avalonia.Headless", "Avalonia.OpenGL",
         };
 
         private static readonly ConcurrentDictionary<System.Reflection.Assembly, bool> s_known = new();
@@ -38,9 +38,9 @@ namespace Avalonia
 
         private long FindFerroId()
         {
-            if (!OwnAssemblies.Contains(OwnerType) || !FerroIds.PropertyByName.TryGetValue($"{OwnerType.Name}.{Name}", out var known) && !FerroIds.PropertyByName.TryGetValue(Name, out known)) return _ferroId = 0;
-            FerroKind = known.Kind;
-            return _ferroId = known.Id;
+            if (!OwnAssemblies.Contains(OwnerType) || !FerroIds.TryGetProperty(OwnerType.Name, Name, out long id, out var kind) && !FerroIds.TryGetProperty([], Name, out id, out kind)) return _ferroId = 0;
+            FerroKind = kind;
+            return _ferroId = id;
         }
 
         /// <summary>FerroUI is not given this property: what it is about, only .NET knows.</summary>

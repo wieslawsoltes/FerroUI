@@ -7,9 +7,9 @@
 
 use crate::managed::managed_of;
 use crate::managed_animations::StyleAnimation;
-use crate::managed_binding::ManagedBinding;
+use crate::managed_binding::{ManagedBinding, Reference};
 use crate::managed_object::{Form, ManagedObject, ObjectData};
-use crate::managed_resources::{add_following, provider_of, ResourceReference};
+use crate::managed_resources::{add_following, provider_of};
 use crate::slots::{kind_of, take};
 use crate::store::{number_of, own_beside};
 use ferroui_base::data::core::{ValueType, ValueTypes};
@@ -40,7 +40,8 @@ pub struct StyleCalls {
 }
 
 /// A setter: `what` is 0 for a value of the type of `kind` at `value`, 1 for a binding, 2 for a template, 3 for the setter itself when
-/// .NET keeps the property, 4 for an animation, and 5 for a resource by its reference; the form of the object is there. `property` is null for the last two. For an object
+/// .NET keeps the property, 4 for an animation, and 5 for what the property follows without .NET, which
+/// [`crate::managed_binding::ferro_avalonia_follow`] made; the form of the object is there. `property` is null for 3 and 4. For an object
 /// `fourth` is 1 when `third` is the handle of what it is for FerroUI, whose property beside this one gets it too.
 #[repr(C)]
 pub struct SetterForm {
@@ -124,7 +125,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
             };
             if given.what == 5 {
                 // SAFETY: the caller's.
-                unsafe { add_following(style, property, given.value as *mut ResourceReference) };
+                unsafe { add_following(style, property, given.value as *mut Reference) };
                 continue;
             }
             if given.what == 0 && given.kind == 13 && given.fourth == 1 {

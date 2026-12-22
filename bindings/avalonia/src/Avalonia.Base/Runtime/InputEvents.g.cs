@@ -263,43 +263,22 @@ namespace Avalonia
     /// <summary>The properties whose changes FerroUI tells .NET, by the name of the class.</summary>
     internal static class ReportedProperties
     {
-        public static string[] Of(string type) => type switch
+        /// <summary>The classes, each with its properties: a text, which a program need not compile.</summary>
+        private const string Known =
+            "|ScrollViewer=Offset|ScrollContentPresenter=Offset|Page=IsInNavigationPage,CurrentPage|NotificationCard=IsClosed|CalendarDayButton=Content" +
+            "|CalendarButton=Content|ToggleButton=IsChecked|ToggleSplitButton=IsChecked|RangeBase=Value,Minimum,Maximum,SmallChange,LargeChange|TextBox=Text,CaretIndex,SelectionStart,SelectionEnd" +
+            "|SelectableTextBlock=SelectionStart,SelectionEnd|AutoCompleteBox=Text,IsDropDownOpen,FilterMode|NumericUpDown=Value,Text|ListBoxItem=IsSelected|TabItem=IsSelected" +
+            "|TreeViewItem=IsSelected,IsExpanded|MenuItem=IsSelected,IsChecked,IsSubMenuOpen|ComboBox=IsDropDownOpen,Text|Expander=IsExpanded|SplitView=IsPaneOpen,DisplayMode" +
+            "|Popup=IsOpen|ToolTip=IsOpen|Calendar=SelectedDate,DisplayDate,DisplayMode|CalendarDatePicker=SelectedDate,Text,IsDropDownOpen|DatePicker=SelectedDate" +
+            "|TimePicker=SelectedTime|PipsPager=SelectedPageIndex,NumberOfPages|DrawerPage=IsOpen,DisplayMode|CommandBar=IsOpen|CommandBarButton=IsCompact,IsInOverflow,LabelPosition" +
+            "|CommandBarToggleButton=IsCompact,IsInOverflow,LabelPosition|CommandBarSeparator=IsCompact,IsInOverflow|ScrollBar=Visibility,ViewportSize,AllowAutoHide,IsVisible" +
+            "|";
+
+        public static string[] Of(string type)
         {
-            "ScrollViewer" => ["Offset"],
-            "ScrollContentPresenter" => ["Offset"],
-            "Page" => ["IsInNavigationPage", "CurrentPage"],
-            "NotificationCard" => ["IsClosed"],
-            "CalendarDayButton" => ["Content"],
-            "CalendarButton" => ["Content"],
-            "ToggleButton" => ["IsChecked"],
-            "ToggleSplitButton" => ["IsChecked"],
-            "RangeBase" => ["Value", "Minimum", "Maximum", "SmallChange", "LargeChange"],
-            "TextBox" => ["Text", "CaretIndex", "SelectionStart", "SelectionEnd"],
-            "SelectableTextBlock" => ["SelectionStart", "SelectionEnd"],
-            "AutoCompleteBox" => ["Text", "IsDropDownOpen", "FilterMode"],
-            "NumericUpDown" => ["Value", "Text"],
-            "ListBoxItem" => ["IsSelected"],
-            "TabItem" => ["IsSelected"],
-            "TreeViewItem" => ["IsSelected", "IsExpanded"],
-            "MenuItem" => ["IsSelected", "IsChecked", "IsSubMenuOpen"],
-            "ComboBox" => ["IsDropDownOpen", "Text"],
-            "Expander" => ["IsExpanded"],
-            "SplitView" => ["IsPaneOpen", "DisplayMode"],
-            "Popup" => ["IsOpen"],
-            "ToolTip" => ["IsOpen"],
-            "Calendar" => ["SelectedDate", "DisplayDate", "DisplayMode"],
-            "CalendarDatePicker" => ["SelectedDate", "Text", "IsDropDownOpen"],
-            "DatePicker" => ["SelectedDate"],
-            "TimePicker" => ["SelectedTime"],
-            "PipsPager" => ["SelectedPageIndex", "NumberOfPages"],
-            "DrawerPage" => ["IsOpen", "DisplayMode"],
-            "CommandBar" => ["IsOpen"],
-            "CommandBarButton" => ["IsCompact", "IsInOverflow", "LabelPosition"],
-            "CommandBarToggleButton" => ["IsCompact", "IsInOverflow", "LabelPosition"],
-            "CommandBarSeparator" => ["IsCompact", "IsInOverflow"],
-            "ScrollBar" => ["Visibility", "ViewportSize", "AllowAutoHide", "IsVisible"],
-            _ => [],
-        };
+            int at = Known.IndexOf($"|{type}=", StringComparison.Ordinal) + type.Length + 2;
+            return at < type.Length + 2 ? [] : Known[at..Known.IndexOf('|', at)].Split(',');
+        }
 
         /// <summary>The value a property had before a change, and the one it has now.</summary>
         internal static (T Before, T Now) ValuesOf<T>(this AvaloniaPropertyChangedEventArgs change, AvaloniaProperty<T> _) => change.GetOldAndNewValue<T>();
