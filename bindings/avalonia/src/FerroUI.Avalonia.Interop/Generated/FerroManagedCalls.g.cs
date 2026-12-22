@@ -69,7 +69,7 @@ public enum FerroHooks : uint
     Closing = 1 << 27,
     /// <summary>No member: an update of a selecting control runs, in which what is to be selected waits. FerroUI writes it, .NET reads it.</summary>
     Updating = 1 << 28,
-    /// <summary>The class overrides <c>MeasureCore</c> or <c>ArrangeCore</c>.</summary>
+    /// <summary>The class overrides <c>MeasureCore</c>, <c>ArrangeCore</c> or, where it has no template by its class, <c>ApplyTemplate</c>.</summary>
     Core = 1 << 29,
 }
 

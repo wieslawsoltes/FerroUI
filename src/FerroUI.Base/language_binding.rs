@@ -7,6 +7,7 @@
 //! in bulk ([`apply_effects`]), before anything looks ([`set_hooks`]).
 
 use crate::data::BindingPriority;
+pub use crate::ferro_locator::set_stand_ins;
 use crate::ferro_property::Settled;
 use crate::input::{input_extensions, InputElement, KeyEventArgs};
 use crate::layout::Layoutable;
@@ -595,7 +596,7 @@ fn starts_transitions(object: &FerroObject) -> bool {
 /// hear the change, or may. What the object itself hears is not part of the answer
 /// ([`watched_by`]), and neither is whether FerroUI refuses some values ([`is_validated`]).
 pub fn effects_on<T: StyledValue>(object: &FerroObject, property: &'static StyledProperty<T>, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
-    if property.has_any_coercion() {
+    if property.as_property().coerces(|| object.get_type()) {
         return None;
     }
     effects_of(object, property.as_property(), is_own)
@@ -604,7 +605,7 @@ pub fn effects_on<T: StyledValue>(object: &FerroObject, property: &'static Style
 /// Whether a change of `property` on an object of the class of `object` may be told later than it was asked for, with the last of several values: it has
 /// effects only, as for [`effects_on`], or a handler that hears when the value changes itself.
 pub fn may_wait<T: StyledValue>(object: &FerroObject, property: &'static StyledProperty<T>, is_own: fn(&TypeInfo) -> bool) -> bool {
-    !property.has_any_coercion() && find_settled(object.get_type(), property.as_property(), is_own).is_some_and(|settled| settled.unless.is_none())
+    !property.as_property().coerces(|| object.get_type()) && find_settled(object.get_type(), property.as_property(), is_own).is_some_and(|settled| settled.unless.is_none())
 }
 
 fn effects_of(object: &FerroObject, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
@@ -653,7 +654,7 @@ pub fn boxed_value(property: &'static FerroProperty, value: &dyn std::any::Any) 
 /// binding gives the effects. `None`, with nothing done, where the object has another value, inherits one, or has one above the local ones: then
 /// [`FerroObject::set_value`] does it.
 pub fn put_over<T: StyledValue>(object: &FerroObject, property: &'static StyledProperty<T>, value: T) -> Option<(T, bool)> {
-    if property.has_any_coercion() {
+    if property.as_property().coerces(|| object.get_type()) {
         return None;
     }
     let value = value.into_storage();
@@ -767,7 +768,7 @@ pub struct MemberSlot {
 pub fn member_slot(object: &FerroObject, property: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<MemberSlot> {
     let members = property.members()?;
     let count = members.count_in_order()?;
-    if property.is_direct() || property.styled_codec().has_coercion() || property.validates_values() {
+    if property.is_direct() || property.coerces(|| object.get_type()) || property.validates_values() {
         return None;
     }
     // Only what the store keeps as a number.

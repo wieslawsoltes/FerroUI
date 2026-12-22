@@ -24,7 +24,9 @@ internal sealed class PropertyFacts
         // The values the property does not take: "NaN, Infinite, Negative, Zero, Undefined", and the greatest one it takes.
         [property: JsonPropertyName("refuses")] string? Refuses = null,
         [property: JsonPropertyName("most")] double? Most = null,
-        [property: JsonPropertyName("owner")] string? Owner = null);
+        [property: JsonPropertyName("owner")] string? Owner = null,
+        // Whether a direct property can be set, where the setter of its class says another thing.
+        [property: JsonPropertyName("writes")] bool? Writes = null);
 
     public sealed record Override(
         [property: JsonPropertyName("type")] string Type,
@@ -75,7 +77,7 @@ internal sealed class PropertyFacts
         }
     }
 
-    public static PropertyFacts Read(string directory, IEnumerable<string> assemblies)
+    public static PropertyFacts Read(string directory, IEnumerable<string> assemblies, PropertyFacts before)
     {
         var context = new Context(directory);
         var facts = new PropertyFacts();
@@ -134,7 +136,32 @@ internal sealed class PropertyFacts
 
         foreach (var type in loaded.SelectMany(TypesOf).Where(type => !type.ContainsGenericParameters && !type.IsEnum && !type.IsInterface && !type.Name.StartsWith('<') && type.Namespace?.StartsWith("CompiledAvaloniaXaml", StringComparison.Ordinal) != true && !typeof(Delegate).IsAssignableFrom(type) && Runs(type)).OrderBy(Depth).ThenBy(type => type.FullName, StringComparer.Ordinal))
             facts.AddValues(type, field => property.IsAssignableFrom(field) || routed.IsAssignableFrom(field));
+        facts.Keep(before, loaded.SelectMany(TypesOf).Select(static type => type.FullName!.Replace('+', '.')).ToHashSet(StringComparer.Ordinal));
         return facts;
+    }
+
+    /// <summary>Takes over what was known of the types that are not in the assemblies: a package that is for one platform only is not always among them.</summary>
+    private void Keep(PropertyFacts before, HashSet<string> types)
+    {
+        bool IsElsewhere(string member)
+        {
+            var name = member.Split(':')[0].Replace('+', '.');
+            for (int end = name.LastIndexOf('.'); end > 0; end = name.LastIndexOf('.', end - 1))
+                if (types.Contains(name[..end])) return false;
+            return !types.Contains(name);
+        }
+
+        foreach (var (name, fact) in before.Events) if (IsElsewhere(name)) Events.TryAdd(name, fact);
+        foreach (var (name, fact) in before.Properties) if (IsElsewhere(name)) Properties.TryAdd(name, fact);
+        foreach (var (name, value) in before.Values) if (IsElsewhere(name)) Values.TryAdd(name, value);
+        foreach (var text in before.Unknown) if (IsElsewhere(text)) Unknown.Add(text);
+        foreach (var (assembly, all) in before.Overrides)
+        {
+            var kept = all.Where(one => IsElsewhere(one.Type)).ToList();
+            if (kept.Count == 0) continue;
+            if (Overrides.TryGetValue(assembly, out var there)) there.AddRange(kept);
+            else Overrides.Add(assembly, kept);
+        }
     }
 
     private static int Depth(Type type) => type.BaseType is { } above ? Depth(above) + 1 : 0;
@@ -319,6 +346,12 @@ internal sealed class PropertyFacts
         if (value != null && !IsDefault(type, value) && (literal = Literal(value) ?? Expression(value, typeof(object))) == null) Unknown.Add($"{name}: {value.GetType().FullName}");
         var fact = new Fact(literal, mode is "Default" or "OneWay" ? null : mode, (bool)Get(property, "Inherits")!, null, Validates(property, owner));
         fact = WithLimits(fact, name, property, type);
+        if ((bool)Get(property, "IsDirect")!)
+        {
+            var accessor = owner.GetProperty((string)Get(property, "Name")!, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+            bool writes = !(bool)Get(property, "IsReadOnly")!;
+            if (accessor != null && accessor.SetMethod is { IsPrivate: false, IsAssembly: false } != writes) fact = fact with { Writes = writes };
+        }
         if ((Type)Get(property, "OwnerType")! is var registered && registered != owner && registered.IsVisible && registered != typeof(object)) fact = fact with { Owner = TypeName(registered) };
         if (fact != new Fact(null, null, false)) Properties[name] = fact;
     }

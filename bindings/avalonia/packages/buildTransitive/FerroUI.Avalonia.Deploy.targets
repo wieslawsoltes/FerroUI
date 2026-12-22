@@ -72,6 +72,23 @@
       <TrimmerRootDescriptor Include="$(MSBuildThisFileDirectory)FerroUI.Avalonia.Markup.xml" />
     </ItemGroup>
   </Target>
+  <!-- A trimmed program has the automation peers of .NET where an assembly beside these packages names one: FerroUI has those of its classes by itself, and asks .NET
+       for the one of a class of an application (`Control.HasPeers`). `FerroUIHasAutomationPeers` says it otherwise. -->
+  <Target Name="FerroUIFindAutomationPeers" BeforeTargets="_GenerateRuntimeConfigurationFilesInputCache;PrepareForILLink;ComputeIlcCompileInputs" Condition="'$(PublishTrimmed)' == 'true' or '$(PublishAot)' == 'true'">
+    <ItemGroup Condition="'$(FerroUIHasAutomationPeers)' == ''">
+      <_FerroMayHavePeers Include="@(ReferencePath)" Condition="'%(ReferencePath.FrameworkReferenceName)' == ''" />
+      <_FerroMayHavePeers Remove="@(_FerroMayHavePeers)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^(Avalonia[.](Base|Controls|Controls[.]ColorPicker)|FerroUI[.]Avalonia[.].*)$'))" />
+      <_FerroMayHavePeers Include="@(IntermediateAssembly->'%(FullPath)')" />
+      <_FerroHasPeers Include="@(_FerroMayHavePeers)" Condition="!Exists('%(FullPath)') or $([System.IO.File]::ReadAllText('%(FullPath)').Contains('AutomationPeer'))" />
+    </ItemGroup>
+    <PropertyGroup Condition="'$(FerroUIHasAutomationPeers)' == ''">
+      <FerroUIHasAutomationPeers>false</FerroUIHasAutomationPeers>
+      <FerroUIHasAutomationPeers Condition="'@(_FerroHasPeers)' != ''">true</FerroUIHasAutomationPeers>
+    </PropertyGroup>
+    <ItemGroup>
+      <RuntimeHostConfigurationOption Include="FerroUI.Avalonia.HasAutomationPeers" Value="$(FerroUIHasAutomationPeers)" Trim="true" />
+    </ItemGroup>
+  </Target>
   <Target Name="FerroUIWarnOfMarkup" BeforeTargets="PrepareForPublish" Condition="'$(PublishAot)' == 'true' and '@(_FerroDiscoveredXaml)' != ''">
     <Warning Text="@(_FerroDiscoveredXaml->Count()) documents of $(MSBuildProjectName) have no compiled form, and a program compiled ahead of time cannot load them (docs/avalonia-build-configuration.md)." />
   </Target>

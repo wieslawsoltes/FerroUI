@@ -189,7 +189,7 @@ Measured on real stripped `linux-x64` (`release-unwind`) native binaries and pac
 | `FerroUI.SkiaSharp.Native.linux-x64` | `full` (`ferroui-skia-capi` standalone) | `3.97 MB` | **`1.8 MB`** | vs ~11 MB upstream `libSkiaSharp.so` |
 | Native meta-packages (`Native`, `Desktop`, `Linux`, `Runtime`, `Vello`, `Headless`) | Dependency / `runtime.json` graph only | — | **`2.1–2.5 KB`** | Metadata only |
 
-The packages are built with `dist` now: whole-program optimization, one unit, no unwinding, themes and other cold crates for size. On macOS arm64 the flavor `standard` has 36,221,048 bytes with it ([binary-size.md](binary-size.md), section 3.8). The numbers of the table are older and for Linux; with `dist` no flavor has been measured there. `browser-wasm` keeps `browser-unwind`: the link of a module for .NET needs exceptions.
+The packages are built with `dist` now: whole-program optimization, one unit, no unwinding, themes and other cold crates for size. On macOS arm64 the flavor `standard` had 36,221,048 bytes before the optimization of the whole program worked ([binary-size.md](binary-size.md), section 3.8); its size with it is not measured yet. The numbers of the table are older and for Linux; with `dist` no flavor has been measured there. `browser-wasm` keeps `browser-unwind`: the link of a module for .NET needs exceptions.
 
 ### 7 / 7 Real Zero-Build `.NET 11` Consumer Integration Tests (Executed from `/tmp`, Outside Repo)
 

@@ -39,8 +39,8 @@ public static unsafe class FerroClasses
         if (isOwn && FerroIds.TryGetType(type.Name, out long id) && id != 0)
         {
             nint found = (nint)FerroImports.Type(id);
-            // A program that makes no object of the class does not have it: it is one there are none of.
-            return found == 0 && FerroNative.IsLinked && type.BaseType is { } above ? Derive(type, Of(above)) : found;
+            // A library without every type has no object of the class to make: it is one there are none of.
+            return found == 0 && type.BaseType is { } above ? Derive(type, Of(above)) : found;
         }
         // 0 is the class of all objects.
         if (type.BaseType is not { } parent || parent == typeof(object)) return (nint)FerroImports.Type(0);
@@ -105,8 +105,8 @@ public static unsafe class FerroClasses
                     if (first[i].Record->Data == null) first[i].Record->Data = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
                 FerroElements.Add(first, made);
             }
-            if (made != count) Array.Resize(ref _ready, made);
-            if (made == 0) throw new InvalidOperationException("FerroUI can not make the object of a class.");
+            if (made != count) Array.Resize(ref _ready, Math.Max(made, 0));
+            if (made < 0) FerroNative.Check(made);
             if (made < count) _most = made;
         }
     }

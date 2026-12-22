@@ -61,6 +61,7 @@ internal static partial class Program
         var pen = new Pen(line, 4);
         var shape = new RectangleGeometry(new Rect(0, 60, 20, 20));
         int kept = 0;
+        bool waits = false;
         ulong wrong = FerroSharedRing.GetOrInit().ErrorCount;
         var window = ShowDrawn(context =>
         {
@@ -72,6 +73,14 @@ internal static partial class Program
             var text = new FormattedText("HHHHHHHH", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default, 40, Brushes.Red);
             using (context.PushClip(new Rect(60, 0, 40, 40))) context.DrawText(text, new Point(60, -5));
             kept = all.Count;
+            using (context.PushClip(new Rect(30, 25, 20, 30)))
+            {
+                var layout = new TextLayout("HHHH", Typeface.Default, 40, Brushes.Lime);
+                layout.Draw(context, new Point(30, 15));
+                int named = all.Count;
+                layout.Dispose();
+                waits = named > 0 && all.Count == named;
+            }
             text.SetForegroundBrush(Brushes.Blue);
             using (context.PushClip(new Rect(60, 50, 40, 40))) context.DrawText(text, new Point(60, 45));
             using var bitmap = new WriteableBitmap(new PixelSize(8, 8), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Opaque);
@@ -83,6 +92,7 @@ internal static partial class Program
         Assert(kept >= 5, $"What the records name waits with them: {kept}");
         Assert(PixelAt(window, 40, 10) == Colors.Blue, $"A gradient that does not change is drawn: {PixelAt(window, 40, 10)}");
         Assert(PixelAt(window, 40, 70) == Colors.Lime, $"A bitmap that is disposed after the call was drawn before that: {PixelAt(window, 40, 70)}");
+        Assert(waits && Has(window, new PixelRect(30, 25, 20, 30), Colors.Lime), "A text that is disposed after the call is drawn with the others, and goes after that");
         Assert(Has(window, new PixelRect(60, 0, 40, 40), Colors.Red) && !Has(window, new PixelRect(60, 0, 40, 40), Colors.Blue), "A text is drawn with the brush it had");
         Assert(Has(window, new PixelRect(60, 50, 40, 40), Colors.Blue) && !Has(window, new PixelRect(60, 50, 40, 40), Colors.Red), "A text has its new brush after the change");
         // Nobody calls `InvalidateVisual`.

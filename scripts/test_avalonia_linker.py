@@ -103,6 +103,17 @@ class Exports(unittest.TestCase):
         done = subprocess.run([sys.executable, str(HERE / "avalonia_linker.py"), "-o", "build_script_build"], env=os.environ | {"FERROUI_LINKER": "true"})
         self.assertEqual(done.returncode, 0)
 
+    def test_a_library_of_single_crates_is_an_error_where_the_whole_program_is_optimized(self):
+        with tempfile.TemporaryDirectory() as folder:
+            exports = Path(folder) / "list"
+            exports.write_text("_ferro_avalonia_api_table\n", encoding="utf-8")
+            for inputs, whole, code in ((["/t/libferroui_base-0a1b.rlib"], "1", 1), (["/t/libferroui_base-0a1b.rlib"], "", 0), (["/t/libferroui_native-0a1b.rlib"], "1", 0)):
+                with self.subTest(inputs=inputs, whole=whole):
+                    done = subprocess.run(
+                        [sys.executable, str(HERE / "avalonia_linker.py"), f"-Wl,-exported_symbols_list,{exports}", *inputs, "-o", "/t/libferroui_avalonia.dylib"],
+                        env=os.environ | {"FERROUI_LINKER": "true", "FERROUI_WHOLE_PROGRAM": whole}, capture_output=True, text=True)
+                    self.assertEqual(done.returncode, code, done.stderr)
+
     def test_a_response_file_of_windows(self):
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / "linker-arguments"

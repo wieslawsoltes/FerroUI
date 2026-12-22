@@ -115,7 +115,7 @@ def today : List Boundary := [
   { area := .input, state := "Input and routed events", owners := [.rust], writers := [.rust, .net],
     form := "one event struct for a route", ways := [.callBack, .call], reason := .applicationCode, alive := .call },
   { area := .nativeEvents, state := "Handlers of events of FerroUI", owners := [.net], writers := [.net],
-    form := "a static table of delegates, the number is the token; connected with the first handler", ways := [.callBack, .call],
+    form := "a handle of the delegate for each subscription, freed with it; connected with the first handler", ways := [.callBack, .call],
     reason := .applicationCode, alive := .strongHandle },
   { area := .layoutOverrides, state := "Measure and arrange that a class overrides", owners := [.net], writers := [.net],
     form := "a slot of the virtual table; what a class overrides is told once", ways := [.callBack, .call], reason := .applicationCode, alive := .weakHandle },

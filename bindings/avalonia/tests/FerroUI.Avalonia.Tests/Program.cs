@@ -150,6 +150,8 @@ internal static partial class Program
         Run("109. A Paragraph of a Class, and a Line It Spreads", TestParagraphsOfClasses);
         Run("110. Collections of Fonts of an Application", TestCollectionsOfClasses);
         Run("111. A Class Makes and Draws the Layout of Its Text", TestLayoutsOfTexts);
+        Run("112. Handlers and Gradients of the Composition", TestHandlersOfComposition);
+        Run("113. Key Gestures and Settings of an Application", TestSettingsOfAnApplication);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -363,9 +365,19 @@ internal static partial class Program
         var btn = new Button { Content = "Dispatch Me" };
         int clicks = 0;
         btn.Click += (_, _) => clicks++;
-        // Raise Click natively from Rust -> crosses [UnmanagedCallersOnly] FerroDispatcher -> C# Click handler
+        // Raise Click natively from Rust -> crosses [UnmanagedCallersOnly] -> C# Click handler
         FerroNative.Check(FerroNative.Api->Raise(btn.FerroHandle, FerroIds.Events.Click));
         Assert(clicks == 1, $"Expected 1 click from native dispatch, got {clicks}");
+        // The same event by its number, until the subscription ends.
+        ulong sender = 0;
+        var subscription = FerroDispatcher.Subscribe(btn.FerroHandle, FerroIds.Events.Click, (from, _) => sender = from);
+        FerroNative.Check(FerroNative.Api->Raise(btn.FerroHandle, FerroIds.Events.Click));
+        Assert(sender != 0 && clicks == 2, $"The event by its number has a sender, got {sender} and {clicks} clicks");
+        sender = 0;
+        subscription.Dispose();
+        subscription.Dispose();
+        FerroNative.Check(FerroNative.Api->Raise(btn.FerroHandle, FerroIds.Events.Click));
+        Assert(sender == 0 && clicks == 3, "A subscription that ended hears nothing");
     }
 
     private static void TestPrimitivesAndBrushes()
@@ -386,6 +398,10 @@ internal static partial class Program
 
     private static void TestPropertySystem()
     {
+        // What a class registers is the object it has, with what that takes over from the property it is made of.
+        Assert(ReferenceEquals(AvaloniaPropertyRegistry.Instance.FindRegistered(typeof(TreeView), "SelectedItem"), TreeView.SelectedItemProperty), "The registry has the property of the class");
+        Assert(TreeView.SelectedItemProperty.GetMetadata(typeof(TreeView)).DefaultBindingMode == BindingMode.TwoWay, "A property of another class keeps its binding mode");
+
         var tb = new TextBlock();
         using var styleLease = tb.SetValue(TextBlock.TextProperty, "FromStyle", BindingPriority.Style);
         Assert(tb.Text == "FromStyle", "Style priority value");
@@ -724,6 +740,8 @@ internal static partial class Program
         Assert(ReferenceEquals(sp.Children[0], b3), "Panel.Children.Insert order");
         sp.Children.Clear();
         Assert(detached == 1, $"Panel.Children.Clear must detach removed child, got {detached}");
+
+        Assert(RoutedEventRegistry.Instance.GetRegistered<Control>().Contains(Control.LoadedEvent), "The registry has the event of the class");
 
         // FerroUI loads the elements from its queue: the member of a class first, then who listens to the element.
         var log = new List<string>();
