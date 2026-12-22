@@ -188,6 +188,47 @@ public enum FerroSearch
     Key = 15,
 }
 
+/// <summary>What an element has above it, and what an items control shows its items with.</summary>
+public enum FerroTree
+{
+    Parent = 0,
+    VisualParent = 1,
+    TemplatedParent = 2,
+    InheritanceParent = 3,
+    LogicalRoot = 4,
+    VisualRoot = 5,
+    InteractiveParent = 6,
+    ItemsPresenter = 7,
+    ItemsPanel = 8,
+}
+
+/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, and the pages of a navigation page and those over all.</summary>
+public enum FerroBelow
+{
+    Logical = 0,
+    Visual = 1,
+    Panel = 2,
+    Columns = 3,
+    Rows = 4,
+    Inlines = 5,
+    Primary = 6,
+    Secondary = 7,
+    Shown = 8,
+    Overflow = 9,
+    Popups = 10,
+    Pages = 11,
+    Modal = 12,
+}
+
+/// <summary>The ways through the trees.</summary>
+public enum FerroWalk
+{
+    LogicalAncestors = 0,
+    VisualAncestors = 1,
+    LogicalDescendants = 2,
+    VisualDescendants = 3,
+}
+
 /// <summary>What is read of a selection, and done to it (<c>managed_selection.rs</c>).</summary>
 public enum FerroSelect
 {

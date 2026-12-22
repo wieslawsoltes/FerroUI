@@ -23,6 +23,7 @@ pub mod changes;
 pub mod custom_draw;
 pub mod described;
 mod drawing;
+mod errors;
 pub mod graphics;
 pub mod managed;
 pub mod managed_calls;
@@ -238,6 +239,9 @@ mod tests {
         managed_automation::tests::a_member_of_a_refused_pattern_says_why();
         managed_automation::tests::a_change_of_net_is_not_told_to_it_again();
         managed_automation::tests::two_texts_cross_at_once();
+        managed_automation::tests::a_password_box_shows_its_mask();
+        managed_automation::tests::a_peer_is_of_a_control_of_its_class();
+        errors::tests::a_status_without_a_text_has_its_own();
         #[cfg(feature = "themes-simple")]
         backend::tests::a_theme_works_where_it_is();
         #[cfg(feature = "opengl")]

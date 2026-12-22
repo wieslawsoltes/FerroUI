@@ -256,7 +256,12 @@ impl AutomationPeerImpl for ControlAutomationPeer {
     }
 
     fn get_class_name_core(this: &Self) -> String {
-        this.owner().get_type().name().to_owned()
+        let owner = this.owner();
+        #[cfg(feature = "language-binding")]
+        let name = crate::language_binding::class_name(&owner);
+        #[cfg(not(feature = "language-binding"))]
+        let name = owner.get_type().name();
+        name.to_owned()
     }
 
     fn get_item_status_core(this: &Self) -> Option<String> {

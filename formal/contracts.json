@@ -61468,6 +61468,30 @@
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
+      "id": "avalonia.tree.a_way_goes_on_after_the_last",
+      "file": "bindings/avalonia/native/src/managed_trees.rs",
+      "pattern": "let Some\\(mut way\\) = after\\.map_or_else\\(\\|\\| Some\\(vec!\\[\\(from\\.to_ref\\(\\), 0\\)\\]\\), \\|after\\| way_to\\(from, after, is_visual\\)\\) else \\{ return 0 \\};",
+      "law": "FerroLean.Bindings.Avalonia.WayInBlocks.blocks_are_the_way"
+    },
+    {
+      "id": "avalonia.object_of_an_element.a_base_is_of_the_class",
+      "file": "bindings/avalonia/native/src/managed_automation.rs",
+      "pattern": "None => \\(original_table\\(this\\)\\.\\$slot\\)\\(this \\$\\(, \\$argument\\)\\*\\),",
+      "law": "FerroLean.Bindings.Avalonia.PeerTables.the_table_of_the_object_never_ends"
+    },
+    {
+      "id": "avalonia.object_of_an_element.a_change_of_net_is_marked",
+      "file": "bindings/avalonia/native/src/managed_automation.rs",
+      "pattern": "if RAISED\\.with\\(Cell::get\\) == Some\\(\\(address\\(&peer\\), number\\)\\) \\{[\\s\\S]{0,200}?RAISED\\.with\\(\\|known\\| known\\.set\\(None\\)\\);\\s*return;",
+      "law": "FerroLean.Bindings.Avalonia.PeerTables.a_change_is_heard_once"
+    },
+    {
+      "id": "avalonia.object_of_an_element.one_place_for_who_is_told",
+      "file": "bindings/avalonia/native/src/managed.rs",
+      "pattern": "SUBSCRIPTIONS\\.with\\(\\|all\\| all\\.borrow_mut\\(\\)\\.entry\\(address_of\\(object\\)\\)\\.or_default\\(\\)\\.peer = Some\\(told\\)\\);",
+      "law": "FerroLean.Bindings.Avalonia.PeerTables.an_object_is_told_once"
+    },
+    {
       "id": "avalonia.object_values.given_back_unless_it_came_from_there",
       "file": "bindings/avalonia/native/src/store.rs",
       "pattern": "back_of\\(this, own\\)\\.filter\\(\\|_\\| change\\.is_effective_value_change\\(\\) && !takes\\(this, own\\)\\)\\s*\\{\\s*give_to\\(this, net, own\\);",

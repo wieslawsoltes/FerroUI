@@ -71,13 +71,13 @@ internal static partial class Program
         var scroll = (IScrollProvider)new ScrollViewerAutomationPeer(new ScrollViewer());
         Assert(Refused<InvalidOperationException>(() => scroll.Scroll(ScrollAmount.LargeIncrement, ScrollAmount.NoAmount)), "What does not scroll refuses");
 
-        // A peer that hears the selection hears the one that takes its place too.
+        // A peer of the application hears the selection the control has.
         var ofList = new ListPeer(list);
         list.SelectedIndex = 1;
-        list.Selection = new SelectionModel<string>();
-        int before = ofList.Changes;
-        list.SelectedIndex = 0;
-        Assert(before > 0 && ofList.Changes > before, $"The selection that came later is heard: {before}, {ofList.Changes}");
+        Assert(ofList.Changes == 1, $"The selection is heard once: {ofList.Changes}");
+
+        // A class has its own name, without the namespace and the classes around it.
+        Assert(peer.GetClassName() == nameof(Meter) && above.GetClassName() == nameof(StackPanel), $"The names of classes: {peer.GetClassName()}, {above.GetClassName()}");
 
         // Who reads the elements below one may take them out, and what comes below the one read last is read next.
         var many = new StackPanel();

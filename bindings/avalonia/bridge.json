@@ -300,7 +300,7 @@
       "ColumnDefinitions": {"list": "ColumnDefinitions", "of": "ColumnDefinition", "which": "Columns", "set": true},
       "RowDefinitions": {"list": "RowDefinitions", "of": "RowDefinition", "which": "Rows", "set": true}
     },
-    "Avalonia.Controls.NavigationPage": {"NavigationStack": {"read": "", "of": "Page", "which": "Pages"}, "ModalStack": {"read": "", "of": "Page", "which": "Modals"}},
+    "Avalonia.Controls.NavigationPage": {"NavigationStack": {"read": "", "of": "Page", "which": "Pages"}, "ModalStack": {"read": "", "of": "Page", "which": "Modal"}},
     "Avalonia.Controls.Panel": {"Children": {"list": "Controls", "of": "Control", "which": "Panel", "content": true, "told": true}},
     "Avalonia.Controls.TextBlock": {"Inlines": {"list": "InlineCollection?", "of": "Inline", "which": "Inlines", "content": true, "told": true, "field": "_inlines", "host": "InlineHost"}},
     "Avalonia.Controls.TopLevel": {"OpenedPopups": {"read": "virtual ", "of": "Primitives.Popup", "which": "Popups"}}
@@ -355,6 +355,29 @@
       "DataContextChanged": ["", "Hear(DataContextProperty)"]},
     "Visual": {"AttachedToVisualTree": ["VisualTreeAttachmentEventArgs", "HearTrees()"], "DetachedFromVisualTree": ["VisualTreeAttachmentEventArgs", "HearTrees()"]},
     "Layoutable": {"EffectiveViewportChanged": ["EffectiveViewportChangedEventArgs", "FerroElementBridge.LayoutEvents(FerroHandle, 1, true)", "FerroElementBridge.LayoutEvents(FerroHandle, 1, false)"], "LayoutUpdated": ["", "FerroElementBridge.LayoutEvents(FerroHandle, 2, true)", "FerroElementBridge.LayoutEvents(FerroHandle, 2, false)"]}
+  },
+  "raised": {
+    "StyledElement": {"OnInitialized": "Initialized", "OnDataContextChanged": "DataContextChanged EventArgs"},
+    "Layoutable": {"ElementLayoutUpdated": "LayoutUpdated"},
+    "Visual": {
+      "OnAttachedToVisualTreeCore": "AttachedToVisualTree VisualTreeAttachmentEventArgs OnAttachedToVisualTree",
+      "OnDetachedFromVisualTreeCore": "DetachedFromVisualTree VisualTreeAttachmentEventArgs OnDetachedFromVisualTree"
+    }
+  },
+  "trees": {
+    "StyledElement": {
+      "0": "OnAttachedToLogicalTree LogicalTreeAttachmentEventArgs AttachedToLogicalTree",
+      "1": "OnDetachedFromLogicalTree LogicalTreeAttachmentEventArgs DetachedFromLogicalTree",
+      "4": "OnInitialized",
+      "5": "=Parent StyledElement",
+      "7": "=TemplatedParent AvaloniaObject"
+    },
+    "Visual": {
+      "2": "OnAttachedToVisualTreeCore VisualTreeAttachmentEventArgs",
+      "3": "OnDetachedFromVisualTreeCore VisualTreeAttachmentEventArgs",
+      "6": "InvalidateMirrorTransform()+OnVisualParentChanged Visual"
+    },
+    "ContentPresenter": {"8": "=Child Control"}
   },
   "class_handlers": {"Expander": ["Collapsing", "Collapsed", "Expanding", "Expanded"], "SplitView": ["PaneClosed", "PaneClosing", "PaneOpened", "PaneOpening"]},
   "reports": {
@@ -421,7 +444,7 @@
   },
   "control_receivers": {
     "Avalonia.Controls.NavigationPage": ["managed_pages.rs", {"done": "Done(nint, Page?, int, string)"}],
-    "Avalonia.Automation.Peers.AutomationPeer": ["managed_automation.rs", {"PeerAnswer": "Answered(object, int, PeerValue*)", "PeerChanged": "Changed(AutomationPeer, int, PeerValue*, PeerValue*)"}]
+    "Avalonia.Automation.Peers.AutomationPeer": ["managed_automation.rs", {"answer": "AutomationPeer.Answer(int, PeerValue*)", "changed": "AutomationPeer.Changed(int, PeerValue*, PeerValue*)"}]
   },
   "markup_receivers": {
     "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost": ["managed_markup.rs", {"resolve": "Resolve(int, int) quiet", "place": "Place(int, int*)", "invoke": "Invoke(int, ManagedItem*, int, ManagedItem*) throws Write", "release": "Release(nint)"}]
@@ -441,7 +464,7 @@
     "bindings/avalonia/native/src/managed_registry.rs": [],
     "bindings/avalonia/native/src/managed_gestures.rs": [],
     "bindings/avalonia/native/src/managed_drawn.rs": [],
-    "src/FerroUI.CApi.Base/generated.rs": ["FerroBaseRect", "FerroBasePointerPointProperties"],
+    "src/FerroUI.CApi.Base/generated.rs": ["FerroBaseRect", "FerroBasePointerPointProperties", "ferro_styled_element_apply_styling"],
     "bindings/avalonia/native/src/managed_object.rs": ["Freed", "ferro_avalonia_freed", "ferro_avalonia_freed_count"],
     "bindings/avalonia/native/src/managed_media.rs": [],
     "bindings/avalonia/native/src/custom_draw.rs": ["ferro_avalonia_canvas_render"],
@@ -497,15 +520,14 @@
     "src/FerroUI.CApi/value_types.rs": ["FerroStr", "FerroPoint", "FerroSize", "FerroRect", "FerroThickness", "FerroBufferView", "FerroValueData", "FerroValue"],
     "src/FerroUI.CApi.Base/memory.rs": ["FerroSlice"],
     "bindings/avalonia/native/src/managed_released.rs": [],
-    "src/FerroUI.CApi/buffers.rs": ["ferro_buffer_lock", "ferro_buffer_release"],
-    "src/FerroUI.CApi/error.rs": ["ferro_last_error_code"]
+    "src/FerroUI.CApi/buffers.rs": ["ferro_buffer_lock", "ferro_buffer_release"]
   },
   "guarded": {
     "animation_frame": "operation", "animation_run": "operation", "animation_set": "operation", "animation_setter": "operation",
     "application": "", "application_variant": "", "canvas_render": "", "classes_set": "", "data_templates": "", "dictionary_ask": "", "dictionary_put": "status", "element_follow": "", "follow": "",
-    "has_resources": "", "hit_test": "", "initialized": "", "list_change": "operation", "palette_set": "", "peer_base": "", "peer_listen": "", "peer_raise": "", "presenter_register": "", "provider_own": "operation", "resource_find": "",
-    "resources_notify": "", "resources_set": "operation", "resources_watch": "", "style_attach": "", "style_selector": "operation", "theme_density": "",
-    "theme_dictionary": "", "theme_palette": "", "theme_set": "operation", "transition_run": "operation", "transition_update": "operation", "tree_change": "", "tree_move": "", "tree_notify": "", "tree_parent": "", "variant_request": ""
+    "has_resources": "", "hit_test": "", "initialized": "", "list_change": "operation", "palette_set": "", "peer_base": "", "peer_new": "", "peer_raise": "", "presenter_register": "", "provider_own": "operation", "resource_find": "",
+    "resources_notify": "", "resources_set": "operation", "resources_watch": "", "style_attach": "", "styled_element_apply_styling": "", "style_selector": "operation", "theme_density": "",
+    "theme_dictionary": "", "theme_palette": "", "theme_set": "operation", "transition_run": "operation", "transition_update": "operation", "tree_change": "", "tree_move": "", "tree_notify": "", "tree_parent": "", "tree_select": "", "variant_request": ""
   },
   "answers": {
     "bindings/avalonia/native/src/managed_resources.rs": {"ResourceCalls": "Avalonia.Controls.NativeResources"},
@@ -576,6 +598,7 @@
     {"name": "build_template", "args": ["template object", "scope i64"], "returns": "handle", "doc": "Builds the control template `template` for the object, registers its names in `scope`, and returns the element of its root (0 for none). Null for `template`: what it built last is removed. A scope of 0: a part of the object that is not of its template, as an adorner."},
     {"name": "template_applied", "doc": "The template of the element is applied."},
     {"name": "register_presenter", "args": ["presenter memory"], "returns": "bool", "doc": "A content presenter is in the template of the object: whether the content of the object is shown there."},
+    {"name": "create_peer", "returns": "handle", "doc": "Makes the automation peer of a control whose class says which it has."},
     {"name": "build_panel", "returns": "handle", "to": "BuildPanel", "object": true, "doc": "Builds the panel of an items control: the object is its .NET template (0 for none)."},
     {"name": "needs_container", "args": ["index i32", "recycle_key out i64"], "returns": "bool", "doc": "Whether item `index` needs a container of its own, and the key it is recycled under (0: never)."},
     {"name": "create_container", "args": ["index i32", "recycle_key i64"], "returns": "handle", "doc": "Makes the container of item `index`."},
@@ -624,6 +647,9 @@
     {"name": "FerroSignalKind", "of": ["src/FerroUI.CApi/signals.rs"], "prefix": "FERRO_SIGNAL_", "doc": "The kind of a shared signal (`FERRO_SIGNAL_*`)."},
     {"name": "FerroValueKind", "of": ["src/FerroUI.CApi/value_types.rs"], "prefix": "FERRO_VALUE_", "doc": "The kind of a value (`FERRO_VALUE_*`)."},
     {"name": "FerroSearch", "of": ["bindings/avalonia/native/src/managed_search.rs"], "doc": "What a box that completes the text asks or tells .NET (`managed_search.rs`)."},
+    {"name": "FerroTree", "of": ["bindings/avalonia/native/src/managed_trees.rs"], "from": ["PARENT", "ITEMS_PANEL"], "doc": "What an element has above it, and what an items control shows its items with."},
+    {"name": "FerroBelow", "of": ["bindings/avalonia/native/src/managed_trees.rs"], "from": ["LOGICAL_CHILDREN", "MODAL_PAGES"], "without": "_CHILDREN|_COMMANDS|OPENED_|_PAGES", "doc": "The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, and the pages of a navigation page and those over all."},
+    {"name": "FerroWalk", "of": ["bindings/avalonia/native/src/managed_trees.rs"], "prefix": "WALK_", "doc": "The ways through the trees."},
     {"name": "FerroSelect", "of": ["bindings/avalonia/native/src/managed_selection.rs"], "prefix": "SELECTION_", "doc": "What is read of a selection, and done to it (`managed_selection.rs`)."},
     {"name": "FerroSelected", "of": ["bindings/avalonia/native/src/managed_selection.rs"], "prefix": "TOLD_", "doc": "What happens to a selection (`managed_selection.rs`)."},
     {"name": "FerroChange", "of": ["bindings/avalonia/native/src/managed_selection.rs"], "prefix": "CHANGE_", "doc": "What is said with a change of a selection (`managed_selection.rs`)."},
