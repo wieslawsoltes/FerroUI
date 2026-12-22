@@ -268,6 +268,20 @@ internal static partial class Program
         model.SelectionChanged += (_, _) => changes++;
         using (model.BatchUpdate()) { model.Select(0); model.Select(2); }
         Assert(changes == 1 && model.SelectedIndexes.SequenceEqual([0, 2]), $"A batch is one change: {changes}");
+
+        // What nobody hears of is not told. It is the same afterwards, and for who hears the next change.
+        var list = new ListBox { ItemsSource = new[] { "a", "b", "c" } };
+        var read = new List<object?>();
+        foreach (int index in new[] { 1, 2, 7 })
+        {
+            list.SelectedIndex = index;
+            read.AddRange([list.SelectedIndex, list.SelectedItem, list.SelectedValue]);
+        }
+        Assert(read.SequenceEqual([1, "b", "b", 2, "c", "c", -1, null, null]), $"A selection is read: {string.Join(" ", read)}");
+        var heard = new List<object?>();
+        list.PropertyChanged += (_, e) => { if (e.Property.Name.StartsWith("Selected")) heard.AddRange([e.Property.Name, e.OldValue, e.NewValue]); };
+        list.SelectedItem = "a";
+        Assert(heard.SequenceEqual(["SelectedIndex", -1, 0, "SelectedItem", null, "a", "SelectedValue", null, "a"]), $"The next one is told: {string.Join(" ", heard)}");
     }
 
     private static void TestEventsOfControls()

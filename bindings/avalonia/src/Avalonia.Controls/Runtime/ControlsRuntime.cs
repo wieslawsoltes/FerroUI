@@ -18,6 +18,15 @@ namespace Avalonia.Controls
 
         public bool IsLoaded => (FerroImports.InputState(FerroHandle) & 16) != 0;
 
+        /// <summary>What a template makes of an item, which lives as long as this.</summary>
+        private protected ulong BuildItem(Templates.IDataTemplate? template, object? item)
+        {
+            if (template?.Build(item) is not { } built) return 0;
+            built.DataContext = item;
+            Keep(built);
+            return built.FerroHandle;
+        }
+
         /// <summary><see cref="SizeChanged"/> follows the bounds, which FerroUI tells an object somebody asked for.</summary>
         private protected override void OnHandlerAdded(RoutedEvent routedEvent)
         {
@@ -113,11 +122,6 @@ namespace Avalonia.Controls
         /// <summary>What a template built last for FerroUI, which puts it into the tree next: until then nobody else refers to it.</summary>
         private static Control? s_built;
 
-        /// <summary>How many virtualizing panels were built, and how many when this control looked at its own last.</summary>
-        private static int s_panels;
-        private int _panels;
-        private VirtualizingPanel? _panel;
-        private ItemsPresenter? _presenter;
         /// <summary>The items that leave with the change FerroUI is being told: it names them by their places among them.</summary>
         private IList? _leaving;
         /// <summary>How many items FerroUI knows of.</summary>
@@ -135,7 +139,6 @@ namespace Avalonia.Controls
             FerroElementBridge.PanelBuilder = static template =>
             {
                 s_built = (template as ITemplate<Panel>)?.Build() ?? (template as ITemplate<Control>)?.Build();
-                if (s_built is VirtualizingPanel) s_panels++;
                 if (s_built is Panel { Children.Count: 0 } panel) panel.IsFilledByFerro = panel is not VirtualizingPanel || OwnAssemblies.Contains(panel.GetType());
                 return s_built?.FerroHandle ?? 0;
             };
@@ -143,30 +146,9 @@ namespace Avalonia.Controls
 
         public int ItemCount => _items.Count;
 
-        /// <summary>The presenter and the panel where .NET has them. Those of a template of FerroUI are its own.</summary>
-        public ItemsPresenter? Presenter
-        {
-            get => _presenter ?? (Template is null ? this.GetVisualDescendants().OfType<ItemsPresenter>().FirstOrDefault(part => ReferenceEquals(part.TemplatedParent, this)) : null);
-            internal set
-            {
-                _presenter = value;
-                _childIndexChanged?.Invoke(this, ChildIndexChangedEventArgs.ChildIndexesReset);
-            }
-        }
-
-        public Panel? ItemsPanelRoot => FerroNative.IsAvailable ? FerroElementBridge.PanelOf(FerroHandle) as Panel : null;
-
-        /// <summary>A panel that virtualizes knows its control.</summary>
-        internal void AttachPanel()
-        {
-            if (_panels == s_panels) return;
-            _panels = s_panels;
-            var panel = ItemsPanelRoot as VirtualizingPanel;
-            if (panel == _panel) return;
-            _panel?.Detach();
-            _panel = panel;
-            panel?.Attach(this);
-        }
+        public ItemsPresenter? Presenter => Above(FerroTree.ItemsPresenter) as ItemsPresenter;
+        public Panel? ItemsPanelRoot => Above(FerroTree.ItemsPanel) as Panel;
+        internal void OnPresenterChanged() => _childIndexChanged?.Invoke(this, ChildIndexChangedEventArgs.ChildIndexesReset);
 
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.Items;
 
@@ -275,15 +257,7 @@ namespace Avalonia.Controls
             return FerroElementBridge.Write(TextSearch.GetEffectiveText(item is HeaderedItemsControl { Header: { } header } headered && TextSearch.GetText(headered) is null ? header : item, evaluator), text);
         }
 
-        internal override ulong ElementBuildItem(int index) => BuildItem(GetEffectiveItemTemplate(), index);
-
-        private protected ulong BuildItem(Templates.IDataTemplate? template, int index)
-        {
-            if (template?.Build(ItemAt(index)) is not { } built) return 0;
-            built.DataContext = ItemAt(index);
-            Keep(built);
-            return built.FerroHandle;
-        }
+        internal override ulong ElementBuildItem(int index) => BuildItem(GetEffectiveItemTemplate(), ItemAt(index));
 
         internal override ulong ElementItemControl(int index) => (ItemAt(index) as Control)?.FerroHandle ?? 0;
 
@@ -313,9 +287,7 @@ namespace Avalonia.Controls
 
         internal override void ElementContainerPrepared(nint place, int index)
         {
-            if (At(place) is not Control container) return;
-            AttachPanel();
-            ItemContainerPrepared(container, ItemAt(index), index);
+            if (At(place) is Control container) ItemContainerPrepared(container, ItemAt(index), index);
         }
 
         internal override void ElementContainerIndexChanged(nint place, int oldIndex, int newIndex)
@@ -328,7 +300,7 @@ namespace Avalonia.Controls
             if (At(place) is not Control container) return;
             if (container.IsOwnContainer) ContainerClearing?.Invoke(this, new(container));
             else ClearItemContainer(container);
-            if (container.IsRecycledContainer && _panel != null) container.AdoptVisibility(false);
+            if (container.IsRecycledContainer && ItemsPanelRoot is VirtualizingPanel) container.AdoptVisibility(false);
             else LetGo(container);
             FerroElements.Weigh();
         }
@@ -415,9 +387,14 @@ namespace Avalonia.Controls
                 _ended = before;
                 throw;
             }
-            if (IsVisible) s_open.Add(this);
             FerroStart.Shown(FerroHandle);
             return result?.Task;
+        }
+
+        /// <summary>However it is shown, as by <see cref="Visual.IsVisible"/>.</summary>
+        private void OnIsVisibleChanged(bool before, bool now)
+        {
+            if (now) s_open.Add(this);
         }
 
         /// <summary>FerroUI takes the owner of a dialog that hides, as with its owner, while the window is still visible: what waits for the dialog

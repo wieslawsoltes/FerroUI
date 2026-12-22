@@ -153,6 +153,9 @@ struct SelectingState {
     is_selection_change_active: Cell<bool>,
     unverified_selected_index: Cell<i32>,
     auto_scroll_requested_index: Cell<i32>,
+    /// Whether a binding of another language makes the change that is under way, and reads what comes of it itself.
+    #[cfg(feature = "language-binding")]
+    is_untold: Cell<bool>,
 }
 
 ferro_class! {
@@ -619,6 +622,8 @@ impl SelectingItemsControl {
                 is_selection_change_active: Cell::new(false),
                 unverified_selected_index: Cell::new(-1),
                 auto_scroll_requested_index: Cell::new(-1),
+                #[cfg(feature = "language-binding")]
+                is_untold: Cell::new(false),
             }),
             selection: RefCell::new(None),
         }
@@ -924,13 +929,27 @@ impl SelectingItemsControl {
     /// Whether a binding of another language has an object for the control: it raises the events, and keeps the items.
     #[cfg(feature = "language-binding")]
     fn is_told(&self) -> bool {
-        crate::language_binding::hooks_of(ferroui_base::Upcast::upcast(self)).is_some()
+        self.state.is_untold.get() || crate::language_binding::hooks_of(ferroui_base::Upcast::upcast(self)).is_some()
     }
 
     #[cfg(not(feature = "language-binding"))]
     #[inline(always)]
     fn is_told(&self) -> bool {
         false
+    }
+
+    /// Runs a change a binding makes, which tells it what is selected then or leaves that to it.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn change_untold<R>(&self, is_untold: bool, change: impl FnOnce() -> R) -> R {
+        let before = self.state.is_untold.replace(is_untold);
+        let _reset = crate::selection::finally(|| self.state.is_untold.set(before));
+        change()
+    }
+
+    /// The same as [`tell`](Self::tell) for what a binding does not hear of while it makes the change itself.
+    #[cfg(feature = "language-binding")]
+    fn tell_change(&self, tell: impl FnOnce(&crate::selection::InternalSelectionModel, &dyn Fn(crate::language_binding::SelectionChange<'_>))) -> bool {
+        self.state.is_untold.get() || self.tell(tell)
     }
 
     /// Tells a binding what happens to the selection, where it has an object for the control. Whether it does.
@@ -1159,16 +1178,18 @@ impl SelectingItemsControl {
     /// Called when a property changes on the selection model.
     fn on_selection_model_property_changed(&self, property_name: &str) {
         #[cfg(feature = "language-binding")]
-        self.tell(|model, tell| {
-            let is_told = match property_name {
-                "SelectedIndex" | "SelectedItem" => !model.is_committing_change(),
-                "Source" => true,
-                _ => false,
-            };
-            if is_told || model.is_watched() {
-                tell(crate::language_binding::SelectionChange::Property(property_name));
-            }
-        });
+        if !self.state.is_untold.get() || property_name == "Source" {
+            self.tell(|model, tell| {
+                let is_told = match property_name {
+                    "SelectedIndex" | "SelectedItem" => !model.is_committing_change(),
+                    "Source" => true,
+                    _ => false,
+                };
+                if is_told || model.is_watched() {
+                    tell(crate::language_binding::SelectionChange::Property(property_name));
+                }
+            });
+        }
         match property_name {
             "AnchorIndex" => {
                 self.state.has_scrolled_to_selected_item.set(false);
@@ -1270,7 +1291,7 @@ impl SelectingItemsControl {
     /// model.
     fn on_selection_model_lost_selection(&self) {
         #[cfg(feature = "language-binding")]
-        self.tell(|_, tell| tell(crate::language_binding::SelectionChange::Lost));
+        self.tell_change(|_, tell| tell(crate::language_binding::SelectionChange::Lost));
 
         let before_reset = self.state.selected_items_before_reset.take();
         if let Some(before_reset) = before_reset.filter(|items| !items.is_empty()) {
@@ -1568,7 +1589,7 @@ impl SelectingItemsControl {
                 if let Some(this) = weak.upgrade() {
                     this.on_selection_model_selection_changed(e, &|is_selected, mark| e.visit_indexes(is_selected, mark));
                     #[cfg(feature = "language-binding")]
-                    if this.tell(|model, tell| e.tell(model.is_committing_change(), tell)) {
+                    if this.tell_change(|model, tell| e.tell(model.is_committing_change(), tell)) {
                         this.verify_selected_index();
                     }
                 }

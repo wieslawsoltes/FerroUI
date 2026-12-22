@@ -62,7 +62,7 @@ def stillOpen : Area → String
   | .tree => "The children of a panel are a list of .NET beside the one of FerroUI, with a reference for each: 8 bytes. Elements that are added one at a time cross once each."
   | .sources => "A source of an enumeration whose object is gone waits for the sweep of a full table."
   | .bindings => "A number goes through the expression in a box, which the collector takes."
-  | .selection => "Each change numbers all items of the list anew to find the indexes of those that changed, so selecting one costs as much as the list is long."
+  | .selection => "Selecting an item nobody in .NET hears of is one call. Where somebody does, or has asked for the list of the selected items, .NET is called back, reads what it needs and searches that list for what left it."
   | .styles => "The laws and the vectors are about the engine in Rust; that .NET gives it the same styles is tested, not proven."
   | .commandRing => "The bytes are copied before they are drawn, so that a brush that asks .NET can add new ones."
   | .drawing => "An operation with the handle of an object is a call of its own, because the object may change after it; text is always one. The records are not measured."

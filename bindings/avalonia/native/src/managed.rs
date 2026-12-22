@@ -34,7 +34,7 @@ use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, ScrollContentPresenter};
 use ferroui_controls::primitives::{AdornerLayer, CalendarItem, Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{AutoCompleteBox, ComboBox, Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
+use ferroui_controls::{AutoCompleteBox, ComboBox, Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, VirtualizingPanel, Window, WindowBaseImpl};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -317,18 +317,6 @@ fn template_child_of(this: &Layoutable) -> usize {
     visual.visual_children_snapshot().and_then(|children| children.first().map(|child| address_of(root(child)))).unwrap_or(0)
 }
 
-/// Tells .NET when an items presenter has another panel.
-fn change_panel_slot(this: &Layoutable) {
-    let before = template_child_of(this);
-    (original_table(this).apply_template)(this);
-    if before != template_child_of(this) {
-        if let Some((peer, calls)) = managed(this.upcast()) {
-            // SAFETY: as in `measure_slot`.
-            unsafe { (calls.template_applied)(peer.data) };
-        }
-    }
-}
-
 /// Tells .NET when the root its template built is gone: the control has no template any more, or one of a theme.
 fn change_template_slot(this: &Layoutable) {
     let before = template_child_of(this);
@@ -431,6 +419,16 @@ fn container_prepared_slot(this: &ItemsControl, container: &Ref<Control>, item: 
     if let Some((peer, calls)) = managed(this.upcast()) {
         // SAFETY: as in `measure_slot`.
         unsafe { (calls.container_prepared)(peer.data, place_of(container), index) };
+    }
+}
+
+/// Tells .NET whose items a panel shows that makes only the containers that are seen.
+fn panel_hosted_slot(this: &VirtualizingPanel, before: Option<&Ref<ItemsControl>>) {
+    (original_table(this).on_items_control_changed)(this, before);
+    if let Some((peer, calls)) = managed(this.upcast()) {
+        let control = this.items_control().map(|control| place_of(&control.upcast()));
+        // SAFETY: as in `measure_slot`; the presenter has the control through the call.
+        unsafe { (calls.panel_hosted)(peer.data, control.unwrap_or(std::ptr::null())) };
     }
 }
 
@@ -582,9 +580,6 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
             shape.create_defining_geometry = create_geometry_slot;
             shape.update_defining_geometry = update_geometry_slot;
         }
-        if object.is::<ItemsPresenter>() && hooks & HOOK_TEMPLATE != 0 {
-            (*(table as *mut LayoutTable)).apply_template = change_panel_slot;
-        }
         if object.is::<TemplatedControl>() && hooks & HOOK_TEMPLATE != 0 {
             (*(table as *mut LayoutTable)).apply_template = change_template_slot;
             (*(table as *mut TemplatedTable)).on_apply_template = apply_template_slot;
@@ -597,6 +592,9 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
             items.container_for_item_prepared_override = container_prepared_slot;
             items.container_index_changed_override = container_index_changed_slot;
             items.clear_container_for_item_override = clear_container_slot;
+        }
+        if object.is::<VirtualizingPanel>() && hooks & HOOK_ITEMS != 0 {
+            (*(table as *mut <VirtualizingPanel as ObjectType>::VTable)).on_items_control_changed = panel_hosted_slot;
         }
         let head: &'static PatchedHead = &*head;
         TABLES.with(|tables| tables.borrow_mut().insert(key, head));
@@ -1617,13 +1615,6 @@ pub extern "C" fn ferro_avalonia_items_scroll_into_view(handle: FerroHandle, ind
         return FERRO_TYPE_MISMATCH;
     };
     status_of(|| control.scroll_into_view(index))
-}
-
-/// The `GCHandle` of the panel of an items control, null where it has none yet. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_items_panel(handle: FerroHandle) -> *mut c_void {
-    let panel = object_of(handle).and_then(|object| object.cast::<ItemsControl>()).and_then(|control| control.items_panel_root());
-    panel.and_then(|panel| peer_of(root(&panel))).map_or(std::ptr::null_mut(), |peer| peer.data)
 }
 
 // ---- what .NET reads back -----------------------------------------------------------------------
