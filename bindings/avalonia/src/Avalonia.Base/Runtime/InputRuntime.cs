@@ -112,35 +112,45 @@ namespace Avalonia.Input
         internal static bool Route(AvaloniaObject target, ref FerroInputEvent input, FerroByEvent what = default, Visual? of = null)
         {
             var routedEvent = RoutedEvent.Of(in input);
-            if (input.Place == 0)
+            if (input.Place <= 0)
             {
+                // What is above the last event that is still routed ended without saying so.
+                Leave(-input.Place);
                 var source = ElementOf(input.Source);
                 var made = routedEvent.Arguments.Make(routedEvent, source, in input);
                 (made.RoutedEvent, made.Source) = (routedEvent, source);
                 s_routed.Add(made);
                 input.Place = s_routed.Count;
             }
-            var e = s_routed[input.Place - 1];
-            (e.Route, e.Handled, e.Sequence) = ((RoutingStrategies)input.Route, (input.Handled & 1) != 0, input.Sequence);
-            routedEvent.Arguments.Take?.Invoke(e, in input);
-            bool isEnd = input.Phase is 2 or 3;
-            if (isEnd) s_routed.RemoveRange(input.Place - 1, s_routed.Count - input.Place + 1);
-            bool answer = of != null && ((InputElement)target).ByEvent(what, of, e);
-            if (of == null) switch (input.Phase)
+            var (place, isEnd, e) = (input.Place, input.Phase is 2 or 3, s_routed[input.Place - 1]);
+            try
             {
-                case 0:
-                    routedEvent.InvokeRaised(target, e);
-                    (target as Interactive)?.InvokeHandlers(e);
-                    break;
-                case 2: if (input.Threw == 0) routedEvent.InvokeRouteFinished(e); break;
-                case 4: RunKeyBindings((KeyEventArgs)e); break;
-                default: target.CallInputMember((FerroInput)input.Kind, e); break;
+                (e.Route, e.Handled, e.Sequence) = ((RoutingStrategies)input.Route, (input.Handled & 1) != 0, input.Sequence);
+                routedEvent.Arguments.Take?.Invoke(e, in input);
+                bool answer = of != null && ((InputElement)target).ByEvent(what, of, e);
+                if (of == null) switch (input.Phase)
+                {
+                    case 0:
+                        routedEvent.InvokeRaised(target, e);
+                        (target as Interactive)?.InvokeHandlers(e);
+                        break;
+                    case 2: if (input.Threw == 0) routedEvent.InvokeRouteFinished(e); break;
+                    case 4: RunKeyBindings((KeyEventArgs)e); break;
+                    default: target.CallInputMember((FerroInput)input.Kind, e); break;
+                }
+                input.Handled = e.Handled ? 1 : 0;
+                routedEvent.Arguments.Give?.Invoke(e, ref input);
+                return answer;
             }
-            input.Handled = e.Handled ? 1 : 0;
-            routedEvent.Arguments.Give?.Invoke(e, ref input);
-            if (isEnd && e.Sequence > 0) e.Sequence = 0;
-            return answer;
+            finally
+            {
+                // It is there until the last handler is done, which may have FerroUI go on with it. One .NET raised leaves with its call (`Raise`).
+                if (isEnd) Leave(input.Sequence < 0 ? place : place - 1);
+                if (isEnd && e.Sequence > 0) e.Sequence = 0;
+            }
         }
+
+        private static void Leave(int count) { if (s_routed.Count > count) s_routed.RemoveRange(count, s_routed.Count - count); }
 
         /// <summary>Has FerroUI route an event from an element, or give it to a recognizer of gestures. False: only .NET has the event.</summary>
         internal static bool Raise(ulong handle, RoutedEventArgs e)
@@ -162,7 +172,7 @@ namespace Avalonia.Input
             }
             finally
             {
-                if (s_routed.Count > count) s_routed.RemoveRange(count, s_routed.Count - count);
+                Leave(count);
                 e.Sequence = before;
             }
         }

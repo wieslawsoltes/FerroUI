@@ -325,12 +325,15 @@ fn address_of_args(args: &dyn IRoutedEventArgs) -> usize {
     args as *const dyn IRoutedEventArgs as *const () as usize
 }
 
-/// The event `args` is, read when .NET is first told of it.
+/// The event `args` is, read when .NET is first told of it. .NET hears then where its arguments of the event below are, and puts away what is above them: what
+/// ended without an end, as one whose element was gone.
 fn active(args: &dyn IRoutedEventArgs, kind: i32) -> Rc<UnsafeCell<InputEvent>> {
     let address = address_of_args(args);
     let known = ACTIVE.with(|all| all.borrow().iter().rev().find(|active| active.is(address, kind)).map(|active| active.event.clone()));
     known.unwrap_or_else(|| {
-        activate(args, read(args, kind, next_sequence()))
+        // SAFETY: only the number is read, of an event that is in the list.
+        let below = ACTIVE.with(|all| all.borrow().iter().rev().map(|active| unsafe { (*active.event.get()).place }).find(|&place| place > 0));
+        activate(args, InputEvent { place: -below.unwrap_or(0), ..read(args, kind, next_sequence()) })
     })
 }
 
@@ -615,10 +618,15 @@ pub(crate) fn overridden(this: &InputElement, args: &dyn IRoutedEventArgs, kind:
     let (Some(data), Some(calls)) = (peer_data(this.upcast()), callbacks()) else {
         return false;
     };
+    if args.as_routed_event_args().route().is_empty() {
+        // FerroUI calls the member without a route, whose end would be told.
+        deliver(data, &calls, args, kind);
+        return true;
+    }
     if heard(kind) & FOLLOWED == 0 {
         hear(kind, 0);
     }
-    call(data, &calls, args, kind, 1);
+    call(data, &calls, args, kind, ON_ROUTE);
     true
 }
 
@@ -1636,6 +1644,56 @@ pub(crate) mod tests {
         }
         key.consumed_modifiers = None;
         assert_eq!(read(&key, events::KEY_DOWN, -1).consumed, -1);
+    }
+
+    ferroui_base::ferro_thread_local! {
+        /// How many events .NET has, and whether it was told one it had put away.
+        static KEPT: Cell<(i32, bool)> = const { Cell::new((0, false)) };
+    }
+
+    /// Does with an event what `InputElement.Route` does.
+    unsafe extern "C" fn keep(_: *mut c_void, event: *mut InputEvent) -> FerroStatus {
+        // SAFETY: the event lives through the call, and nobody else has it.
+        let event = unsafe { &mut *event };
+        if event.place <= 0 {
+            KEPT.set((1 - event.place, KEPT.get().1));
+            event.place = KEPT.get().0;
+        }
+        let is_missing = KEPT.get().1 || event.place > KEPT.get().0;
+        KEPT.set((if event.phase >= FINISHED { event.place - 1 } else { KEPT.get().0 }, is_missing));
+        FERRO_OK
+    }
+
+    /// An event leaves both lists when it ends, and at the next one when .NET is not told of its end: it has no element any more. Needs the UI thread.
+    pub(crate) fn an_event_leaves_both_lists() {
+        use crate::managed::ferro_avalonia_managed_callbacks as give_callbacks;
+        let calls = ManagedCallbacks { input: keep, ..ManagedCallbacks::none() };
+        // SAFETY: the table lives through the call.
+        assert_eq!(unsafe { give_callbacks(&calls) }, FERRO_OK);
+        let count = || (ACTIVE.with(|all| all.borrow().len()), KEPT.get().0);
+        let (data, args, next) = (std::ptr::null_mut(), KeyEventArgs::new(), KeyEventArgs::new());
+        let calls = callbacks().unwrap();
+        // Without a route it is there for the call.
+        deliver(data, &calls, &args, events::KEY_DOWN);
+        assert_eq!(count(), (0, 0));
+        args.as_routed_event_args().set_route(RoutingStrategies::BUBBLE);
+        call(data, &calls, &args, events::KEY_DOWN, ON_ROUTE);
+        assert_eq!(count(), (1, 1));
+        // What is asked of it on its route leaves it where it is, and another event is above it.
+        deliver(data, &calls, &args, events::KEY_DOWN);
+        deliver(data, &calls, &next, events::KEY_UP);
+        assert_eq!(count(), (1, 1));
+        // It has no source: nobody in .NET hears that it is over.
+        route_finished(&args, events::KEY_DOWN);
+        assert_eq!(count(), (0, 1));
+        call(data, &calls, &next, events::KEY_UP, ON_ROUTE);
+        assert_eq!(count(), (1, 1), "the arguments of the event before are gone");
+        route_finished(&next, events::KEY_UP);
+        deliver(data, &calls, &args, events::KEY_DOWN);
+        assert_eq!(count(), (0, 0));
+        assert!(!KEPT.get().1, "an event .NET hears of is there");
+        // SAFETY: as above.
+        assert_eq!(unsafe { give_callbacks(&ManagedCallbacks::none()) }, FERRO_OK);
     }
 
     /// .NET reads what it hears of an event where FerroUI has it. Needs the UI thread.
