@@ -519,13 +519,25 @@ def called_line(call: "Call", entry: str) -> str:
     return f"{before}return {f'({said} as {answer})' if answer else said}{'?.FerroHandle ?? 0' if call.returns == 'handle' else ''};"
 
 
+def built_lines(head: str, entry: str) -> list:
+    """An object has a template of .NET built (`Type.Build arguments > built`): it keeps what that gives, and FerroUI gets the root and the names. A scope of 0
+    asks for a part of the object, which the class above it builds."""
+    made, *given = entry.removesuffix(" > built").split()
+    template, method = made.rsplit(".", 1)
+    return ["        private StyledElement? _templateChild;", "        private INameScope? _templateScope;", "", head, "        {",
+            "            if (scope == 0 && template != null) return base.ElementBuildTemplate(template, scope);",
+            f"            var built = (template as {template})?.{method}({', '.join(given)});",
+            "            (_templateChild, _templateScope) = (built?.Result, built?.NameScope);",
+            "            return Primitives.TemplatedControl.Built(scope, _templateChild, _templateScope);", "        }"]
+
+
 def csharp_called(classes: dict, calls: list) -> list:
     """The members of a class FerroUI calls with a function for them (`called`), by the name of the call: a member, `X?` for something that is called where it is
     there, and what it takes: arguments of the call by their names, `Type:name` one as another type, `Type:a,b` a value made of several, `string:name` a text,
     `XException:name` an error with that text, `item:name` the item at an index, `first:name` the first of several numbers, `out:name` an object the member gives, by the number FerroUI has for it, and
     `this:X` a member of the class. For an element FerroUI names by its place,
     nothing happens when it has no object. A word that ends with `EventArgs` makes those of the others. The answer after `>` is a value, a member of the arguments,
-    `bool` or `text` for a number that says that, or the type of an element; `throw X if Y` throws a member of the arguments where another says so. A call for several things has an entry for each, by its number or its name; `null` is a call without what it is for."""
+    `bool` or `text` for a number that says that, or the type of an element; `throw X if Y` throws a member of the arguments where another says so. A call for several things has an entry for each, by its number or its name; `> built` is for a template (`built_lines`); `null` is a call without what it is for."""
     known, out = {call.name: call for call in calls}, []
     for full, members in classes.items():
         space, name = full.rsplit(".", 1)
@@ -533,6 +545,9 @@ def csharp_called(classes: dict, calls: list) -> list:
         for called, entry in members.items():
             call = known[called]
             head = f"        internal override {RETURNS[call.returns][3]} {call.member()}"
+            if isinstance(entry, str) and entry.endswith(" > built"):
+                out += [*([""] if out[-1] != "    {" else []), *built_lines(head, entry)]
+                continue
             if isinstance(entry, str):
                 out.append(f"{head} {{ {called_line(call, entry)} }}")
                 continue
@@ -2390,7 +2405,7 @@ def csharp_options(table: dict, package: str) -> str:
         if left:
             raise ValueError(f"{name}: {', '.join(sorted(left))} is only in the class or only in the table `options`")
         unused = [f"        // {field} is of no use here: {why}" for field, why in entry.get("without", {}).items()]
-        out += ["", f"namespace {space}", "{", f"    public partial {entry.get('form', 'class')} {kind} : global::Avalonia.IFerroOptions", "    {", *unused, "        void global::Avalonia.IFerroOptions.Give()", "        {",
+        out += ["", f"namespace {space}", "{", f"    public partial {entry.get('form', 'class')} {kind} : global::Avalonia.IFerroOptions", "    {", *unused, "        void global::Avalonia.IFerroOptions.Give()", "        {", *([f"            {entry['first']}"] if "first" in entry else []),
                 f"            FerroNative.Check(FerroImports.{pascal(snake(kind.replace('MacOS', 'Macos').removeprefix('Avalonia')))}({', '.join(one[2] for one in options_of(entry))}));", "            GC.KeepAlive(this);", "        }", "    }", "}"]
     return "\n".join([*out, ""])
 
@@ -2747,7 +2762,7 @@ def received(rust: str, at: int, wanted: str) -> tuple:
     if re.fullmatch(r"int|long|double|nint|ulong|.*\*", wanted):
         return None, given if imported(rust) == wanted else f"({wanted}){given}"
     if rust == "*const FerroObject":
-        return None, f"AvaloniaObject.At((nint){given})" + ("" if wanted.startswith("AvaloniaObject") else f" as {wanted.rstrip('?')}")
+        return None, f"AvaloniaObject.At((nint){given})" + ("" if wanted == "AvaloniaObject?" else "!" if wanted == "AvaloniaObject" else f" as {wanted.rstrip('?')}")
     form = imported(rust)
     held = f"default(FerroHeld).Read(in *{given}, 0)" if form == "FerroObjectForm*" else f"NativeResources.Read({given})" if form == "ValueForm*" else f"FerroReceivers.At((nint){given})"
     return (None, f"{held} as {wanted[:-1]}") if wanted.endswith("?") else (f"{held} is {wanted} o{at}", f"o{at}")

@@ -21,6 +21,7 @@ use ferroui_base::reactive::{IDisposable, IObservable, ObservableExt};
 use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectExtensions, FerroObjectImpl, FerroProperty, Point, Rect, Ref, RelativePoint, RelativeUnit, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector};
 use ferroui_capi::{ferro_property_id, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
+use ferroui_controls::chrome::IWindowDrawnDecorationsTemplate;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
 use ferroui_controls::{AssignedBinding, Control, GridLength, GridUnitType, Panel, SelectionMode};
 use std::any::{Any, TypeId};
@@ -1200,6 +1201,7 @@ pub(crate) fn kind_beside(property: &FerroProperty) -> i32 {
         || of == TypeId::of::<Option<Rc<dyn IControlTemplate>>>()
         || of == TypeId::of::<Option<Rc<dyn ITemplateOf<Option<Ref<Control>>>>>>()
         || of == TypeId::of::<Rc<dyn ITemplateOf<Option<Ref<Panel>>>>>()
+        || of == TypeId::of::<Option<Rc<dyn IWindowDrawnDecorationsTemplate>>>()
     {
         9
     } else {

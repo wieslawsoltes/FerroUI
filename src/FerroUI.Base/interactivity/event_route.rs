@@ -1,4 +1,5 @@
 use super::{IRoutedEventArgs, Interactive, RoutedEvent, RoutingStrategies};
+use crate::stored_call::Call2;
 use crate::Ref;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -13,6 +14,9 @@ pub type RouteHandler = Rc<dyn Fn(&Interactive, &dyn IRoutedEventArgs)>;
 #[derive(Clone)]
 pub(crate) enum StoredRouteHandler {
     FnPtr(fn(&Interactive, &dyn IRoutedEventArgs)),
+    /// A closure made here for a handler of its own args type.
+    Typed(Rc<dyn for<'a, 'b> Call2<&'a Interactive, &'b dyn IRoutedEventArgs, ()>>),
+    /// A closure that was given as it is.
     Shared(RouteHandler),
 }
 
@@ -21,6 +25,7 @@ impl StoredRouteHandler {
     pub(crate) fn invoke(&self, sender: &Interactive, args: &dyn IRoutedEventArgs) {
         match self {
             Self::FnPtr(f) => f(sender, args),
+            Self::Typed(rc) => rc.run(sender, args),
             Self::Shared(rc) => rc(sender, args),
         }
     }
