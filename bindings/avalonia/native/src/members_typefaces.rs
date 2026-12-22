@@ -117,6 +117,7 @@ pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_named_instances(this: Fer
 /// `out` can be written.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_glyph_typeface_code_page_coverage(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    let _leaf = crate::managed::leaf();
     shim::run(|| {
         // SAFETY: the caller's.
         unsafe { shim::out(out) }?.set(opaque::get_rc::<GlyphTypeface>(this)?.code_page_coverage().bits());

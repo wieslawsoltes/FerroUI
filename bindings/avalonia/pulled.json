@@ -204,6 +204,7 @@
     "Avalonia.Controls/taken/Screens": "The screens of a platform an application or a test implements (`IScreenImpl`), as well as those of FerroUI.",
     "Avalonia.Controls/taken/IScreenImpl": "`ScreensBase`, from which a platform in .NET derives with a type of screen of its own.",
     "Avalonia.Controls/taken/Screen": "`PlatformScreen`, from which a platform in .NET derives; FerroUI's screens are values of it.",
+    "Avalonia.Controls/Platform/PlatformManager.cs": "Asks the platform an application registered in .NET, an object of its own.",
     "Avalonia.Controls/Platform/ScreenHelper.cs": "The search in the screens of `ScreensBase`, which are objects of .NET.",
     "Avalonia.Controls/taken/IInputPane": "The base class a platform in .NET derives from; it raises an event of .NET.",
     "Avalonia.Controls/taken/IInsetsManager": "The base class a platform in .NET derives from; it raises an event of .NET.",

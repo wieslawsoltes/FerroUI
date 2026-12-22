@@ -6,7 +6,7 @@
 //!
 //! The tables below say which members cross, and with which numbers. `Peers.g.cs` is written from them.
 
-use crate::managed::{managed_of, original, original_table, status_of};
+use crate::managed::{for_call, managed_of, original, original_table, status_of};
 use crate::slots::ManagedDecimal;
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::reactive::Subscription;
@@ -476,7 +476,7 @@ impl<'a> Lent<'a, Option<&'a str>> for Option<String> {
 
 /// Asks the object of .NET that stands for one of FerroUI; none where there is no such object any more, or it failed.
 fn ask<R: Crossing>(object: &FerroObject, member: i32, put: impl FnOnce(&mut PeerValue)) -> Option<R> {
-    let ((data, _), calls) = managed_of(object).zip(CALLS.with(Cell::get))?;
+    let ((data, _), calls) = managed_of(object).zip(for_call(CALLS.with(Cell::get)))?;
     let mut value = PeerValue::NONE;
     put(&mut value);
     // SAFETY: .NET gave the function, and the data for this object; the value lives through the call.
@@ -1079,7 +1079,7 @@ pub(crate) fn tell_changes(peer: &Ref<AutomationPeer>) -> Subscription {
 }
 
 fn tell(peer: &AutomationPeer, property: i32, before: Option<&BoxedValue>, after: Option<&BoxedValue>) {
-    let Some(((data, _), calls)) = managed_of(peer.upcast()).zip(CALLS.with(Cell::get)) else { return };
+    let Some(((data, _), calls)) = managed_of(peer.upcast()).zip(for_call(CALLS.with(Cell::get))) else { return };
     let value = |value: Option<&BoxedValue>| value.map_or(PeerValue::NONE, value_of);
     let (before, after) = (value(before), value(after));
     // SAFETY: .NET gave the function, and the data for this object; the values live through the call.

@@ -2354,6 +2354,9 @@ What changed, in the order of the bytes:
   animated properties with the flag of each (`start_property_animation`), and one of those that can be read by name; a setter calls one
   function where the property has an implicit animation. Writing changes, starting an animation and finding a property by its name had
   121 kB before, the plain values included, which are written as they were.
+- **Values .NET gives at the priority of a style or an animation are an entry of the store.** Each of 23 types had a subject, an observer and
+  an entry for its values, 229 kB, all for one exported function. An entry of untyped values now has no source and is given each value; the
+  box of the value before comes back and is used for the next one, so nothing is allocated for a number that changes.
 - **A class is registered by one function.** The initialisation of 365 classes had 180 kB; in the classes of `ferroui-base` the entry in
   the table of handle types was written out each time, about 280 bytes.
 

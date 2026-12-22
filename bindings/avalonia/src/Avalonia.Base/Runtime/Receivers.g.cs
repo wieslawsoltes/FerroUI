@@ -312,11 +312,66 @@ namespace Avalonia.Media.Fonts
 {
     unsafe partial class FontCollectionBase
     {
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static ulong FindCalled(void* p0, int p1, int* p2, byte* p3, long p4, byte* p5, long p6)
+        static FontCollectionBase()
         {
-            try { return FerroReceivers.At((nint)p0) is FontCollectionBase o0 ? Find(o0, p1, (FontCollectionKey*)p2, p3 == null ? null : Encoding.UTF8.GetString(p3, (int)p4), p5 == null ? null : Encoding.UTF8.GetString(p5, (int)p6)) : default; }
+            var calls = new FontCalls { Count = &CountCalled, Family = &FamilyCalled, Glyphs = &TryGetGlyphTypefaceCalled, Nearest = &TryGetNearestMatchCalled, Synthetic = &TryCreateSyntheticGlyphTypefaceCalled, Faces = &FacesCalled, Matches = &TryMatchCharacterCalled, FromPlatform = &TryMatchCharacterFromPlatformCalled, Dispose = &DisposeCalled };
+            FerroImports.FontCalls(&calls);
+            Started();
+        }
+        static partial void Started();
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static int CountCalled(void* p0)
+        {
+            try { return FerroReceivers.At((nint)p0) is IFontCollection o0 ? o0.Count : default; }
             catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static ulong FamilyCalled(void* p0, int p1)
+        {
+            try { return FerroReceivers.At((nint)p0) is IFontCollection o0 ? Family(o0, p1)?.FerroHandle ?? 0 : default; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static ulong TryGetGlyphTypefaceCalled(void* p0, byte* p1, long p2, int p3, int p4, int p5)
+        {
+            try { return FerroReceivers.At((nint)p0) is IFontCollection o0 && o0.TryGetGlyphTypeface(Encoding.UTF8.GetString(p1, (int)p2), (FontStyle)p3, (FontWeight)p4, (FontStretch)p5, out var found) ? found.FerroHandle : 0; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static ulong TryGetNearestMatchCalled(void* p0, byte* p1, long p2, int p3, int p4, int p5)
+        {
+            try { return FerroReceivers.At((nint)p0) is IFontCollection o0 && o0.TryGetNearestMatch(Encoding.UTF8.GetString(p1, (int)p2), (FontStyle)p3, (FontWeight)p4, (FontStretch)p5, out var found) ? found.FerroHandle : 0; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static ulong TryCreateSyntheticGlyphTypefaceCalled(void* p0, ulong p1, int p2, int p3, int p4)
+        {
+            try { return FerroReceivers.At((nint)p0) is IFontCollection o0 && o0.TryCreateSyntheticGlyphTypeface(new GlyphTypeface(p1), (FontStyle)p2, (FontWeight)p3, (FontStretch)p4, out var found) ? found.FerroHandle : 0; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void FacesCalled(void* p0, byte* p1, long p2, void* p3)
+        {
+            try { if (FerroReceivers.At((nint)p0) is IFontCollection o0) Faces(o0, Encoding.UTF8.GetString(p1, (int)p2), p3); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte TryMatchCharacterCalled(void* p0, int p1, int p2, int p3, int p4, byte* p5, long p6, byte* p7, long p8, FerroTypeface* p9)
+        {
+            try { if (!(FerroReceivers.At((nint)p0) is IFontCollection o0 && o0.TryMatchCharacter(p1, (FontStyle)p2, (FontWeight)p3, (FontStretch)p4, p5 == null ? null : Encoding.UTF8.GetString(p5, (int)p6), p7 == null ? null : new System.Globalization.CultureInfo(Encoding.UTF8.GetString(p7, (int)p8)), out var found))) return 0; *(FerroTypeface*)p9 = found.Sent; return 1; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static ulong TryMatchCharacterFromPlatformCalled(void* p0, int p1, int* p2, byte* p3, long p4, byte* p5, long p6)
+        {
+            try { return FerroReceivers.At((nint)p0) is FontCollectionBase o0 && o0.TryMatchCharacterFromPlatform(p1, *(FontCollectionKey*)p2, p3 == null ? null : Encoding.UTF8.GetString(p3, (int)p4), p5 == null ? null : new System.Globalization.CultureInfo(Encoding.UTF8.GetString(p5, (int)p6)), out var found) ? found.FerroHandle : 0; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void DisposeCalled(void* p0)
+        {
+            try { if (FerroReceivers.At((nint)p0) is IDisposable o0) o0.Dispose(); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
         }
     }
 }

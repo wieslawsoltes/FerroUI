@@ -2,7 +2,7 @@
 
 use super::found::ALONE;
 use crate::controls::{ResourceDictionary, ResourceKey};
-use crate::data::{BindingBase, BindingExpressionBase, ResourceFound};
+use crate::data::{BindingBase, BindingExpressionBase, BindingPriority, ResourceFound};
 use crate::language_binding::{set_hooks, Hears, Hooks, Marks};
 use crate::layout::Layoutable;
 use crate::reactive::Subscription;
@@ -79,6 +79,10 @@ fn elements_with_the_same_resources_have_the_same_state() {
     }
     // One look for all of them, and none for the rule that is off.
     assert_eq!(asked.replace(0), 1);
+    // The setter is what gives the value, as an expression would be, while its rule is on.
+    let giver = |property| crate::language_binding::expression_priority(&all[0], property);
+    let [width, opacity, double, _] = properties();
+    assert_eq!([width, opacity, double].map(giver), [Some(BindingPriority::Style), None, None]);
     let told = Rc::new(Cell::new(0));
     let hearers: Vec<Subscription> = all
         .iter()
@@ -89,6 +93,7 @@ fn elements_with_the_same_resources_have_the_same_state() {
         .collect();
     all.iter().for_each(|element| element.classes().add("hot"));
     assert_eq!((asked.replace(0), told.get()), (1, 0));
+    assert_eq!([width, opacity, double].map(giver), [Some(BindingPriority::Style), Some(BindingPriority::StyleTrigger), None]);
     // Another value is told once at each element, and those that have the rule have the other resource still.
     assert!(resources.remove(&"wide".into()));
     assert_eq!((told.replace(0), all[0].min_width()), (8, 0.0));

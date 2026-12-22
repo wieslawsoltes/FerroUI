@@ -70,7 +70,7 @@ def debts : List ((Area × Rule) × Step) := [
 
 /-- The shared forms of the plan that have no law yet: they are proven before or with their code. -/
 def toProve : List Area :=
-  [.classes, .markup, .selection, .layoutResults, .pixels, .startUp, .signals]
+  [.classes, .markup, .layoutResults, .pixels, .startUp, .signals]
 
 /-- Every breach of today is a debt that is named, and every named debt is still there. -/
 theorem breaches_are_the_named_debts : breaches today = debts.map (·.1) := by decide

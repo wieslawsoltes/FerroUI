@@ -6,8 +6,12 @@ namespace Avalonia.Controls.Templates
     internal static unsafe partial class NativeContent
     {
         /// <summary>FerroUI can show objects of .NET from now on. It writes these, whether somebody in .NET has done so or not.</summary>
-        internal static void Start() => _ = (StyledElement.DataContextProperty.Slot, StyledElement.ThemeProperty.Slot, ContentControl.ContentProperty.Slot, ContentControl.ContentTemplateProperty.Slot,
-            HeaderedContentControl.HeaderProperty.Slot, HeaderedContentControl.HeaderTemplateProperty.Slot, ItemsControl.ItemTemplateProperty.Slot, ItemsControl.ItemContainerThemeProperty.Slot, Visual.IsVisibleProperty.Slot);
+        internal static void Start()
+        {
+            _ = (StyledElement.DataContextProperty.Slot, StyledElement.ThemeProperty.Slot, ContentControl.ContentProperty.Slot, ContentControl.ContentTemplateProperty.Slot, Visual.IsVisibleProperty.Slot);
+            if (FerroNative.IsLinked) FerroClassMap.Place();
+            else _ = (HeaderedContentControl.HeaderProperty.Slot, HeaderedContentControl.HeaderTemplateProperty.Slot, ItemsControl.ItemTemplateProperty.Slot, ItemsControl.ItemContainerThemeProperty.Slot);
+        }
 
         private static int Show(object? template, ShownForm* form)
         {
