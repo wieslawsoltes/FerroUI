@@ -41,6 +41,9 @@ pub use ferroui_skia_core::{
     TEXT_OVERRIDE_KEYS, register_pipeline_record, set_text_rendering_override,
     startup_text_rendering_override, text_rendering_override,
 };
+// What a `CanvasSource` that records is made with.
+#[doc(hidden)]
+pub use ferroui_skia_core::RecordedLeases;
 #[cfg(feature = "dawn-interop")]
 pub use ferroui_skia_core::ENV_SKIA_BACKEND;
 #[cfg(feature = "outline-text")]
