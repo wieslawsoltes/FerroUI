@@ -1147,7 +1147,7 @@ pub unsafe extern "C" fn ferro_avalonia_theme_dictionary(owner: *const FerroObje
             let palettes = theme.palettes();
             palettes.remove(&variant);
             if let Some(palette) = given.and_then(|given| given.cast()) {
-                palettes.try_add(variant, palette).unwrap_or_else(|refusal| panic!("{refusal}"));
+                palettes.try_add(variant, palette).unwrap_or_else(|refusal| ferroui_base::refuse!(Argument, (), "{refusal}"));
             }
         });
     }

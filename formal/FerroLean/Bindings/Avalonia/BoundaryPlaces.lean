@@ -12,6 +12,7 @@ import FerroLean.Bindings.Avalonia.OneTreeLaws
 import FerroLean.Bindings.Avalonia.PathTexts
 import FerroLean.Bindings.Avalonia.RecordNumbers
 import FerroLean.Bindings.Avalonia.RecordOwner
+import FerroLean.Bindings.Avalonia.Refusals
 import FerroLean.Bindings.Avalonia.Givers
 import FerroLean.Bindings.Avalonia.SeenValues
 import FerroLean.Bindings.Avalonia.SlotReading
@@ -162,8 +163,11 @@ def placesOf : Area → Places
   | .layoutOverrides => {
       code := [native "managed" "measure_slot", native "managed" "arrange_slot", native "managed" "ferro_avalonia_class_hooks",
         interop "FerroClasses" "SetHooks", base "Objects" "OverriddenMembers"]
-      tests := ["TestForeignControl"], costs := [``OperationLaws.layout_crosses_for_overrides_only]
-      contracts := ["call_back", "told_for_the_next_object"] }
+      tests := ["TestForeignControl", "TestExceptionsBelowCalls"]
+      laws := [``Refusals.a_call_leaves_the_older_ones, ``Refusals.a_call_hears_its_first, ``Refusals.the_newest_is_kept, ``Refusals.a_call_throws_its_own,
+        ``Refusals.a_mark_is_heard_by_the_wrong_call, ``Refusals.one_place_is_thrown_too_late]
+      costs := [``OperationLaws.layout_crosses_for_overrides_only]
+      contracts := ["call_back", "told_for_the_next_object", "refused_in_its_own_call", "thrown_by_its_own_call"] }
   | .layoutResults => {
       code := [native "managed" "ferro_avalonia_layout_places", ⟨"src/FerroUI.Base/layout/layoutable.rs", "LayoutPlaces"⟩, base "Layout" "DesiredSize"]
       tests := ["TestControlsAndLayout"], costs := [``OperationLaws.bounds_cost_no_call], contracts := ["read_in_place"] }

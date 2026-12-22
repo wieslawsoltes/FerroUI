@@ -108,6 +108,7 @@ internal static partial class Program
         Run("71. What Properties of an Application Affect", TestWhatPropertiesAffect);
         Run("72. Automation Peers of an Application, and Trees That Change While They Are Read", TestPeersAndWalks);
         Run("73. The Color Picker: Palettes, Overrides, Events, Converters & XAML", TestColorPicker);
+        Run("74. An Exception Below a Call, and What FerroUI Refuses", TestExceptionsBelowCalls);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

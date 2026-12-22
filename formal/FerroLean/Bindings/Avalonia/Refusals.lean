@@ -215,9 +215,9 @@ theorem a_work_keeps_the_others : ∀ (w : Work) (s : Calls) (old : List Nat), B
           have : ¬ s.depth + 1 ≤ top := by omega
           simp [this]
     have ⟨same, after⟩ := a_work_keeps_the_others next (leave (runs body { s with depth := s.depth + 1 })) old (by rw [left.1]; exact below) (by rw [left.1, left.2]; exact has)
-    simp only [runs, failsHere]
-    refine ⟨by rw [same, left.1], ?_⟩
-    rw [after]; simp only [left.1, left.2]
+    refine ⟨by simp only [runs]; rw [same, left.1], ?_⟩
+    change (runs next (leave (runs body { s with depth := s.depth + 1 }))).thrown = if failsHere next = true ∨ s.thrown = s.depth :: old then s.depth :: old else old
+    rw [after, left.1, left.2]
 
 /-- A call throws exactly where code of .NET threw in its own work, and what is kept for the calls around it stays. -/
 theorem a_call_throws_its_own (body : Work) (s : Calls) (below : Below (s.depth + 1) s.thrown) :
