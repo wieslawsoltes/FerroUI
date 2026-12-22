@@ -10,7 +10,6 @@ use crate::Vector;
 use crate::rendering::composition::CompositionBitmapInterpolationMode;
 use crate::rendering::composition::CompositionStretch;
 use crate::rendering::composition::ICompositionObject;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::AsServerRenderResource;
@@ -19,8 +18,9 @@ use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerObject;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
 use crate::rendering::composition::server::read_server_object;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -30,7 +30,6 @@ use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
 use std::rc::Rc;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::CompositionBrushHooks;
 use super::CompositionBrushProps;
@@ -878,17 +877,7 @@ impl ServerCompositionSurfaceBrushProps {
 
     /// The composition property of `Surface`.
     pub fn id_of_surface_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSurfaceBrushProps, Option<Rc<dyn IServerObject>>>(
-                "Surface",
-                "ServerCompositionSurfaceBrush",
-                |obj| props_of::<ServerCompositionSurfaceBrushProps>(obj).surface.get(),
-                |obj, v| props_of::<ServerCompositionSurfaceBrushProps>(obj).surface.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionSurfaceBrushProps.surface: OptionCell<Rc<dyn IServerObject>>, "Surface" of "ServerCompositionSurfaceBrush")
     }
 
     /// `Surface`.
@@ -919,17 +908,7 @@ impl ServerCompositionSurfaceBrushProps {
 
     /// The composition property of `Stretch`.
     pub fn id_of_stretch_property() -> &'static CompositionPropertyOf<CompositionStretch> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<CompositionStretch>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSurfaceBrushProps, CompositionStretch>(
-                "Stretch",
-                "ServerCompositionSurfaceBrush",
-                |obj| props_of::<ServerCompositionSurfaceBrushProps>(obj).stretch.get(),
-                |obj, v| props_of::<ServerCompositionSurfaceBrushProps>(obj).stretch.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionSurfaceBrushProps.stretch: Cell<CompositionStretch>, "Stretch" of "ServerCompositionSurfaceBrush")
     }
 
     /// `Stretch`.
@@ -960,17 +939,7 @@ impl ServerCompositionSurfaceBrushProps {
 
     /// The composition property of `HorizontalAlignmentRatio`.
     pub fn id_of_horizontal_alignment_ratio_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSurfaceBrushProps, f32>(
-                "HorizontalAlignmentRatio",
-                "ServerCompositionSurfaceBrush",
-                |obj| props_of::<ServerCompositionSurfaceBrushProps>(obj).horizontal_alignment_ratio.get(),
-                |obj, v| props_of::<ServerCompositionSurfaceBrushProps>(obj).horizontal_alignment_ratio.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSurfaceBrushProps>(obj).horizontal_alignment_ratio.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionSurfaceBrushProps>(obj).horizontal_alignment_ratio.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionSurfaceBrushProps.horizontal_alignment_ratio: Cell<f32>, "HorizontalAlignmentRatio" of "ServerCompositionSurfaceBrush", readable, animated)
     }
 
     /// `HorizontalAlignmentRatio` (animated).
@@ -985,17 +954,7 @@ impl ServerCompositionSurfaceBrushProps {
 
     /// The composition property of `VerticalAlignmentRatio`.
     pub fn id_of_vertical_alignment_ratio_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSurfaceBrushProps, f32>(
-                "VerticalAlignmentRatio",
-                "ServerCompositionSurfaceBrush",
-                |obj| props_of::<ServerCompositionSurfaceBrushProps>(obj).vertical_alignment_ratio.get(),
-                |obj, v| props_of::<ServerCompositionSurfaceBrushProps>(obj).vertical_alignment_ratio.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSurfaceBrushProps>(obj).vertical_alignment_ratio.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionSurfaceBrushProps>(obj).vertical_alignment_ratio.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionSurfaceBrushProps.vertical_alignment_ratio: Cell<f32>, "VerticalAlignmentRatio" of "ServerCompositionSurfaceBrush", readable, animated)
     }
 
     /// `VerticalAlignmentRatio` (animated).
@@ -1010,17 +969,7 @@ impl ServerCompositionSurfaceBrushProps {
 
     /// The composition property of `BitmapInterpolationMode`.
     pub fn id_of_bitmap_interpolation_mode_property() -> &'static CompositionPropertyOf<CompositionBitmapInterpolationMode> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<CompositionBitmapInterpolationMode>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSurfaceBrushProps, CompositionBitmapInterpolationMode>(
-                "BitmapInterpolationMode",
-                "ServerCompositionSurfaceBrush",
-                |obj| props_of::<ServerCompositionSurfaceBrushProps>(obj).bitmap_interpolation_mode.get(),
-                |obj, v| props_of::<ServerCompositionSurfaceBrushProps>(obj).bitmap_interpolation_mode.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionSurfaceBrushProps.bitmap_interpolation_mode: Cell<CompositionBitmapInterpolationMode>, "BitmapInterpolationMode" of "ServerCompositionSurfaceBrush")
     }
 
     /// `BitmapInterpolationMode`.
@@ -1051,17 +1000,7 @@ impl ServerCompositionSurfaceBrushProps {
 
     /// The composition property of `AnchorPoint`.
     pub fn id_of_anchor_point_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSurfaceBrushProps, Vector>(
-                "AnchorPoint",
-                "ServerCompositionSurfaceBrush",
-                |obj| props_of::<ServerCompositionSurfaceBrushProps>(obj).anchor_point.get(),
-                |obj, v| props_of::<ServerCompositionSurfaceBrushProps>(obj).anchor_point.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSurfaceBrushProps>(obj).anchor_point.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionSurfaceBrushProps>(obj).anchor_point.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerCompositionSurfaceBrushProps.anchor_point: Cell<Vector>, "AnchorPoint" of "ServerCompositionSurfaceBrush", readable, animated)
     }
 
     /// `AnchorPoint` (animated).
@@ -1076,17 +1015,7 @@ impl ServerCompositionSurfaceBrushProps {
 
     /// The composition property of `CenterPoint`.
     pub fn id_of_center_point_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSurfaceBrushProps, Vector>(
-                "CenterPoint",
-                "ServerCompositionSurfaceBrush",
-                |obj| props_of::<ServerCompositionSurfaceBrushProps>(obj).center_point.get(),
-                |obj, v| props_of::<ServerCompositionSurfaceBrushProps>(obj).center_point.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSurfaceBrushProps>(obj).center_point.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionSurfaceBrushProps>(obj).center_point.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerCompositionSurfaceBrushProps.center_point: Cell<Vector>, "CenterPoint" of "ServerCompositionSurfaceBrush", readable, animated)
     }
 
     /// `CenterPoint` (animated).
@@ -1101,17 +1030,7 @@ impl ServerCompositionSurfaceBrushProps {
 
     /// The composition property of `Offset`.
     pub fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSurfaceBrushProps, Vector>(
-                "Offset",
-                "ServerCompositionSurfaceBrush",
-                |obj| props_of::<ServerCompositionSurfaceBrushProps>(obj).offset.get(),
-                |obj, v| props_of::<ServerCompositionSurfaceBrushProps>(obj).offset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSurfaceBrushProps>(obj).offset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionSurfaceBrushProps>(obj).offset.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerCompositionSurfaceBrushProps.offset: Cell<Vector>, "Offset" of "ServerCompositionSurfaceBrush", readable, animated)
     }
 
     /// `Offset` (animated).
@@ -1126,17 +1045,7 @@ impl ServerCompositionSurfaceBrushProps {
 
     /// The composition property of `RotationAngle`.
     pub fn id_of_rotation_angle_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSurfaceBrushProps, f32>(
-                "RotationAngle",
-                "ServerCompositionSurfaceBrush",
-                |obj| props_of::<ServerCompositionSurfaceBrushProps>(obj).rotation_angle.get(),
-                |obj, v| props_of::<ServerCompositionSurfaceBrushProps>(obj).rotation_angle.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSurfaceBrushProps>(obj).rotation_angle.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionSurfaceBrushProps>(obj).rotation_angle.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionSurfaceBrushProps.rotation_angle: Cell<f32>, "RotationAngle" of "ServerCompositionSurfaceBrush", readable, animated)
     }
 
     /// `RotationAngle` (animated).
@@ -1151,17 +1060,7 @@ impl ServerCompositionSurfaceBrushProps {
 
     /// The composition property of `Scale`.
     pub fn id_of_scale_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSurfaceBrushProps, Vector>(
-                "Scale",
-                "ServerCompositionSurfaceBrush",
-                |obj| props_of::<ServerCompositionSurfaceBrushProps>(obj).scale.get(),
-                |obj, v| props_of::<ServerCompositionSurfaceBrushProps>(obj).scale.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSurfaceBrushProps>(obj).scale.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionSurfaceBrushProps>(obj).scale.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerCompositionSurfaceBrushProps.scale: Cell<Vector>, "Scale" of "ServerCompositionSurfaceBrush", readable, animated)
     }
 
     /// `Scale` (animated).
@@ -1176,17 +1075,7 @@ impl ServerCompositionSurfaceBrushProps {
 
     /// The composition property of `TransformMatrix`.
     pub fn id_of_transform_matrix_property() -> &'static CompositionPropertyOf<Matrix> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Matrix>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSurfaceBrushProps, Matrix>(
-                "TransformMatrix",
-                "ServerCompositionSurfaceBrush",
-                |obj| props_of::<ServerCompositionSurfaceBrushProps>(obj).transform_matrix.get(),
-                |obj, v| props_of::<ServerCompositionSurfaceBrushProps>(obj).transform_matrix.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSurfaceBrushProps>(obj).transform_matrix.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionSurfaceBrushProps>(obj).transform_matrix.set(v.cast_or_default::<Matrix>())),
-            )
-        })
+        server_property!(ServerCompositionSurfaceBrushProps.transform_matrix: Cell<Matrix>, "TransformMatrix" of "ServerCompositionSurfaceBrush", readable, animated)
     }
 
     /// `TransformMatrix` (animated).
@@ -1201,17 +1090,7 @@ impl ServerCompositionSurfaceBrushProps {
 
     /// The composition property of `SnapToPixels`.
     pub fn id_of_snap_to_pixels_property() -> &'static CompositionPropertyOf<bool> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<bool>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSurfaceBrushProps, bool>(
-                "SnapToPixels",
-                "ServerCompositionSurfaceBrush",
-                |obj| props_of::<ServerCompositionSurfaceBrushProps>(obj).snap_to_pixels.get(),
-                |obj, v| props_of::<ServerCompositionSurfaceBrushProps>(obj).snap_to_pixels.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSurfaceBrushProps>(obj).snap_to_pixels.get())),
-                None,
-            )
-        })
+        server_property!(ServerCompositionSurfaceBrushProps.snap_to_pixels: Cell<bool>, "SnapToPixels" of "ServerCompositionSurfaceBrush", readable)
     }
 
     /// `SnapToPixels`.
@@ -1265,30 +1144,16 @@ impl ServerCompositionSurfaceBrushProps {
             self.set_horizontal_alignment_ratio(host, value);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::HORIZONTAL_ALIGNMENT_RATIO_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `HorizontalAlignmentRatio` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_horizontal_alignment_ratio_property().base(),
-                ExpressionVariant::create(self.horizontal_alignment_ratio.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_horizontal_alignment_ratio_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.horizontal_alignment_ratio.get()), committed_at);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::VERTICAL_ALIGNMENT_RATIO) {
             let value = reader.read::<f32>();
             self.set_vertical_alignment_ratio(host, value);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::VERTICAL_ALIGNMENT_RATIO_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `VerticalAlignmentRatio` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_vertical_alignment_ratio_property().base(),
-                ExpressionVariant::create(self.vertical_alignment_ratio.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_vertical_alignment_ratio_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.vertical_alignment_ratio.get()), committed_at);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::BITMAP_INTERPOLATION_MODE) {
             let value = reader.read::<CompositionBitmapInterpolationMode>();
@@ -1299,90 +1164,48 @@ impl ServerCompositionSurfaceBrushProps {
             self.set_anchor_point(host, value);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::ANCHOR_POINT_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `AnchorPoint` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_anchor_point_property().base(),
-                ExpressionVariant::create(self.anchor_point.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_anchor_point_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.anchor_point.get()), committed_at);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::CENTER_POINT) {
             let value = reader.read::<Vector>();
             self.set_center_point(host, value);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::CENTER_POINT_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `CenterPoint` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_center_point_property().base(),
-                ExpressionVariant::create(self.center_point.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_center_point_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.center_point.get()), committed_at);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::OFFSET) {
             let value = reader.read::<Vector>();
             self.set_offset(host, value);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::OFFSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Offset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_offset_property().base(),
-                ExpressionVariant::create(self.offset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_offset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.offset.get()), committed_at);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::ROTATION_ANGLE) {
             let value = reader.read::<f32>();
             self.set_rotation_angle(host, value);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::ROTATION_ANGLE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `RotationAngle` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_rotation_angle_property().base(),
-                ExpressionVariant::create(self.rotation_angle.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_rotation_angle_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.rotation_angle.get()), committed_at);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::SCALE) {
             let value = reader.read::<Vector>();
             self.set_scale(host, value);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::SCALE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Scale` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_scale_property().base(),
-                ExpressionVariant::create(self.scale.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_scale_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.scale.get()), committed_at);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::TRANSFORM_MATRIX) {
             let value = reader.read::<Matrix>();
             self.set_transform_matrix(host, value);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::TRANSFORM_MATRIX_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `TransformMatrix` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_transform_matrix_property().base(),
-                ExpressionVariant::create(self.transform_matrix.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_transform_matrix_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.transform_matrix.get()), committed_at);
         }
         if changed.contains(CompositionSurfaceBrushChangedFields::SNAP_TO_PIXELS) {
             let value = reader.read::<bool>();

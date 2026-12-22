@@ -209,7 +209,7 @@ def placesOf : Area → Places
       tests := ["TestInlinesAndMultiBindingInpc"], contracts := ["pinned_for_the_call"] }
   | .dispatcher => {
       code := [interop "FerroJobs" "FerroJobs", interop "FerroJobs" "Place", interop "FerroJobs" "GoesOn", ⟨"src/FerroUI.Base/threading/dispatcher_priority_queue.rs", "close_turns"⟩,
-        base "Threading" "DispatcherPriorityQueue"]
+        base "Threading" "FerroJobQueue"]
       tests := ["TestThreading", "TestOneQueue"]
       laws := [``JoinedTurns.the_same_jobs_run, ``JoinedTurns.one_less_is_the_next_turn, ``JoinedTurns.joined_across_a_job_it_is_too_early]
       costs := [``JoinedTurns.one_call_for_a_row]

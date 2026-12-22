@@ -85,6 +85,8 @@ internal sealed class BindTable
     public Dictionary<string, string> Numbered { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Lists nobody changes by their interfaces of .NET, with the words of the error.</summary>
     public Dictionary<string, string> Unchanging { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Interfaces of plain values the runtime makes objects of, with the name of the record that has them.</summary>
+    public Dictionary<string, string> Valued { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Structs that are a scope of their owner, with the two members they call of it.</summary>
     public Dictionary<string, string> Scopes { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The names of the numbers of each enumeration of FerroUI (<c>FerroShared.g.cs</c>).</summary>
@@ -118,6 +120,8 @@ internal sealed class BindTable
     /// <summary>What a property takes: the least and the greatest number, with bars between, and what the refusal of another one says. Without that the
     /// constructor takes the nearest.</summary>
     public Dictionary<string, string> Ranges { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>What a property says as long as it has nothing but the default of its type.</summary>
+    public Dictionary<string, string> Unset { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Properties of which an object can have one, with spaces between.</summary>
     public Dictionary<string, string> Either { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>What a text is that a class cannot read, where that is not an error of its format: <c>Argument</c>, or <c>Data</c> of a file.</summary>
@@ -146,8 +150,6 @@ internal sealed class BindTable
     public Dictionary<string, string> Above { get; private init; } = [];
     /// <summary>Properties that are what FerroUI has above an element in one of its trees, by its number (<c>FerroTree</c>).</summary>
     public Dictionary<string, string> Trees { get; private init; } = new(StringComparer.Ordinal);
-    /// <summary>The events a class has a method of its own called for, <c>On</c> with the name, with spaces between.</summary>
-    public Dictionary<string, string> Handled { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The interface of the platform a window may have in .NET, by the class of the window: FerroUI's window hears what it says.</summary>
     public Dictionary<string, string> Heard { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Attached properties the platform of a window is told each value of, which may be one of .NET, by the class that has them: the name, the interface
@@ -200,7 +202,6 @@ internal sealed class BindTable
             Extends = Read("extends"),
             Features = Read("features"),
             Formats = [.. Names("formats")],
-            Handled = Read("handled"),
             Handles = Read("handles"),
             Heard = Read("heard"),
             Idle = [.. Names("idle")],
@@ -242,6 +243,8 @@ internal sealed class BindTable
             Trees = Read("trees"),
             Twins = Read("twins"),
             Unchanging = Read("unchanging"),
+            Unset = Read("unset"),
+            Valued = Read("valued"),
             Views = Read("views"),
             Walks = Read("walks"),
             Fed = Read("fed"),

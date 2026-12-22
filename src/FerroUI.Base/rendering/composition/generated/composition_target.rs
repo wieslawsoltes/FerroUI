@@ -11,7 +11,6 @@ use crate::rendering::RendererDebugOverlays;
 use crate::rendering::composition::CompositionTransparencyLevel;
 use crate::rendering::composition::ICompositionObject;
 use crate::rendering::composition::ICompositionObjectHost;
-use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::AsServerRenderResource;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
@@ -19,8 +18,8 @@ use crate::rendering::composition::server::IServerAnimatedPropertyHost;
 use crate::rendering::composition::server::IServerObject;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
 use crate::rendering::composition::server::read_server_object;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -31,7 +30,6 @@ use std::any::TypeId;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 bitflags! {
@@ -456,17 +454,7 @@ impl ServerCompositionTargetProps {
 
     /// The composition property of `Root`.
     pub fn id_of_root_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionTargetProps, Option<Rc<dyn IServerObject>>>(
-                "Root",
-                "ServerCompositionTarget",
-                |obj| props_of::<ServerCompositionTargetProps>(obj).root.get(),
-                |obj, v| props_of::<ServerCompositionTargetProps>(obj).root.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionTargetProps.root: OptionCell<Rc<dyn IServerObject>>, "Root" of "ServerCompositionTarget")
     }
 
     /// `Root`.
@@ -497,17 +485,7 @@ impl ServerCompositionTargetProps {
 
     /// The composition property of `IsEnabled`.
     pub fn id_of_is_enabled_property() -> &'static CompositionPropertyOf<bool> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<bool>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionTargetProps, bool>(
-                "IsEnabled",
-                "ServerCompositionTarget",
-                |obj| props_of::<ServerCompositionTargetProps>(obj).is_enabled.get(),
-                |obj, v| props_of::<ServerCompositionTargetProps>(obj).is_enabled.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionTargetProps>(obj).is_enabled.get())),
-                None,
-            )
-        })
+        server_property!(ServerCompositionTargetProps.is_enabled: Cell<bool>, "IsEnabled" of "ServerCompositionTarget", readable)
     }
 
     /// `IsEnabled`.
@@ -538,17 +516,7 @@ impl ServerCompositionTargetProps {
 
     /// The composition property of `DebugOverlays`.
     pub fn id_of_debug_overlays_property() -> &'static CompositionPropertyOf<RendererDebugOverlays> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<RendererDebugOverlays>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionTargetProps, RendererDebugOverlays>(
-                "DebugOverlays",
-                "ServerCompositionTarget",
-                |obj| props_of::<ServerCompositionTargetProps>(obj).debug_overlays.get(),
-                |obj, v| props_of::<ServerCompositionTargetProps>(obj).debug_overlays.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionTargetProps.debug_overlays: Cell<RendererDebugOverlays>, "DebugOverlays" of "ServerCompositionTarget")
     }
 
     /// `DebugOverlays`.
@@ -579,17 +547,7 @@ impl ServerCompositionTargetProps {
 
     /// The composition property of `LastLayoutPassTiming`.
     pub fn id_of_last_layout_pass_timing_property() -> &'static CompositionPropertyOf<LayoutPassTiming> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<LayoutPassTiming>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionTargetProps, LayoutPassTiming>(
-                "LastLayoutPassTiming",
-                "ServerCompositionTarget",
-                |obj| props_of::<ServerCompositionTargetProps>(obj).last_layout_pass_timing.get(),
-                |obj, v| props_of::<ServerCompositionTargetProps>(obj).last_layout_pass_timing.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionTargetProps.last_layout_pass_timing: Cell<LayoutPassTiming>, "LastLayoutPassTiming" of "ServerCompositionTarget")
     }
 
     /// `LastLayoutPassTiming`.
@@ -620,17 +578,7 @@ impl ServerCompositionTargetProps {
 
     /// The composition property of `Scaling`.
     pub fn id_of_scaling_property() -> &'static CompositionPropertyOf<f64> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f64>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionTargetProps, f64>(
-                "Scaling",
-                "ServerCompositionTarget",
-                |obj| props_of::<ServerCompositionTargetProps>(obj).scaling.get(),
-                |obj, v| props_of::<ServerCompositionTargetProps>(obj).scaling.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionTargetProps>(obj).scaling.get())),
-                None,
-            )
-        })
+        server_property!(ServerCompositionTargetProps.scaling: Cell<f64>, "Scaling" of "ServerCompositionTarget", readable)
     }
 
     /// `Scaling`.
@@ -661,17 +609,7 @@ impl ServerCompositionTargetProps {
 
     /// The composition property of `Size`.
     pub fn id_of_size_property() -> &'static CompositionPropertyOf<Size> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Size>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionTargetProps, Size>(
-                "Size",
-                "ServerCompositionTarget",
-                |obj| props_of::<ServerCompositionTargetProps>(obj).size.get(),
-                |obj, v| props_of::<ServerCompositionTargetProps>(obj).size.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionTargetProps.size: Cell<Size>, "Size" of "ServerCompositionTarget")
     }
 
     /// `Size`.
@@ -702,17 +640,7 @@ impl ServerCompositionTargetProps {
 
     /// The composition property of `TransparencyLevel`.
     pub fn id_of_transparency_level_property() -> &'static CompositionPropertyOf<CompositionTransparencyLevel> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<CompositionTransparencyLevel>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionTargetProps, CompositionTransparencyLevel>(
-                "TransparencyLevel",
-                "ServerCompositionTarget",
-                |obj| props_of::<ServerCompositionTargetProps>(obj).transparency_level.get(),
-                |obj, v| props_of::<ServerCompositionTargetProps>(obj).transparency_level.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionTargetProps.transparency_level: Cell<CompositionTransparencyLevel>, "TransparencyLevel" of "ServerCompositionTarget")
     }
 
     /// `TransparencyLevel`.
@@ -743,17 +671,7 @@ impl ServerCompositionTargetProps {
 
     /// The composition property of `PlatformSpecificSceneInfo`.
     pub fn id_of_platform_specific_scene_info_property() -> &'static CompositionPropertyOf<Option<Arc<dyn Any + Send + Sync>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Arc<dyn Any + Send + Sync>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionTargetProps, Option<Arc<dyn Any + Send + Sync>>>(
-                "PlatformSpecificSceneInfo",
-                "ServerCompositionTarget",
-                |obj| props_of::<ServerCompositionTargetProps>(obj).platform_specific_scene_info.get(),
-                |obj, v| props_of::<ServerCompositionTargetProps>(obj).platform_specific_scene_info.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionTargetProps.platform_specific_scene_info: OptionCell<Arc<dyn Any + Send + Sync>>, "PlatformSpecificSceneInfo" of "ServerCompositionTarget")
     }
 
     /// `PlatformSpecificSceneInfo`.

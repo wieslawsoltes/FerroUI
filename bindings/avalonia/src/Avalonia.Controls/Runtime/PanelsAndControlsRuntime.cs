@@ -18,12 +18,11 @@ namespace Avalonia.Controls.Primitives
     {
         public AvaloniaList<int> Pips { get; } = new();
 
-        /// <summary>The list has the numbers of the pages, which are one after the other.</summary>
-        internal override unsafe void ElementMade(int what)
+        /// <summary>The list has the numbers of the pages, which are one after the other up to <paramref name="what"/>.</summary>
+        internal override void ElementMade(int what)
         {
-            int count = FerroImports.Pips((void*)NativeAddress);
-            if (Pips.Count > count) Pips.RemoveRange(count, Pips.Count - count);
-            else Pips.AddRange(Enumerable.Range(Pips.Count + 1, count - Pips.Count));
+            if (Pips.Count > what) Pips.RemoveRange(what, Pips.Count - what);
+            else Pips.AddRange(Enumerable.Range(Pips.Count + 1, what - Pips.Count));
         }
     }
 }

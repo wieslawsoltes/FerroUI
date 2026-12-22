@@ -10,14 +10,14 @@ use bitflags::bitflags;
 use crate::Matrix;
 use crate::Vector;
 use crate::rendering::composition::ICompositionObjectHost;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerAnimatedPropertyHost;
 use crate::rendering::composition::server::ServerPropertyValue;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -25,7 +25,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 bitflags! {
@@ -485,17 +484,7 @@ impl ServerCompositionShapeProps {
 
     /// The composition property of `CenterPoint`.
     pub fn id_of_center_point_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionShapeProps, Vector>(
-                "CenterPoint",
-                "ServerCompositionShape",
-                |obj| props_of::<ServerCompositionShapeProps>(obj).center_point.get(),
-                |obj, v| props_of::<ServerCompositionShapeProps>(obj).center_point.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionShapeProps>(obj).center_point.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionShapeProps>(obj).center_point.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerCompositionShapeProps.center_point: Cell<Vector>, "CenterPoint" of "ServerCompositionShape", readable, animated)
     }
 
     /// `CenterPoint` (animated).
@@ -510,17 +499,7 @@ impl ServerCompositionShapeProps {
 
     /// The composition property of `Offset`.
     pub fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionShapeProps, Vector>(
-                "Offset",
-                "ServerCompositionShape",
-                |obj| props_of::<ServerCompositionShapeProps>(obj).offset.get(),
-                |obj, v| props_of::<ServerCompositionShapeProps>(obj).offset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionShapeProps>(obj).offset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionShapeProps>(obj).offset.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerCompositionShapeProps.offset: Cell<Vector>, "Offset" of "ServerCompositionShape", readable, animated)
     }
 
     /// `Offset` (animated).
@@ -535,17 +514,7 @@ impl ServerCompositionShapeProps {
 
     /// The composition property of `RotationAngle`.
     pub fn id_of_rotation_angle_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionShapeProps, f32>(
-                "RotationAngle",
-                "ServerCompositionShape",
-                |obj| props_of::<ServerCompositionShapeProps>(obj).rotation_angle.get(),
-                |obj, v| props_of::<ServerCompositionShapeProps>(obj).rotation_angle.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionShapeProps>(obj).rotation_angle.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionShapeProps>(obj).rotation_angle.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionShapeProps.rotation_angle: Cell<f32>, "RotationAngle" of "ServerCompositionShape", readable, animated)
     }
 
     /// `RotationAngle` (animated).
@@ -560,17 +529,7 @@ impl ServerCompositionShapeProps {
 
     /// The composition property of `Scale`.
     pub fn id_of_scale_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionShapeProps, Vector>(
-                "Scale",
-                "ServerCompositionShape",
-                |obj| props_of::<ServerCompositionShapeProps>(obj).scale.get(),
-                |obj, v| props_of::<ServerCompositionShapeProps>(obj).scale.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionShapeProps>(obj).scale.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionShapeProps>(obj).scale.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerCompositionShapeProps.scale: Cell<Vector>, "Scale" of "ServerCompositionShape", readable, animated)
     }
 
     /// `Scale` (animated).
@@ -585,17 +544,7 @@ impl ServerCompositionShapeProps {
 
     /// The composition property of `TransformMatrix`.
     pub fn id_of_transform_matrix_property() -> &'static CompositionPropertyOf<Matrix> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Matrix>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionShapeProps, Matrix>(
-                "TransformMatrix",
-                "ServerCompositionShape",
-                |obj| props_of::<ServerCompositionShapeProps>(obj).transform_matrix.get(),
-                |obj, v| props_of::<ServerCompositionShapeProps>(obj).transform_matrix.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionShapeProps>(obj).transform_matrix.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionShapeProps>(obj).transform_matrix.set(v.cast_or_default::<Matrix>())),
-            )
-        })
+        server_property!(ServerCompositionShapeProps.transform_matrix: Cell<Matrix>, "TransformMatrix" of "ServerCompositionShape", readable, animated)
     }
 
     /// `TransformMatrix` (animated).
@@ -623,75 +572,40 @@ impl ServerCompositionShapeProps {
             self.set_center_point(host, value);
         }
         if changed.contains(CompositionShapeChangedFields::CENTER_POINT_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `CenterPoint` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_center_point_property().base(),
-                ExpressionVariant::create(self.center_point.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_center_point_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.center_point.get()), committed_at);
         }
         if changed.contains(CompositionShapeChangedFields::OFFSET) {
             let value = reader.read::<Vector>();
             self.set_offset(host, value);
         }
         if changed.contains(CompositionShapeChangedFields::OFFSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Offset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_offset_property().base(),
-                ExpressionVariant::create(self.offset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_offset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.offset.get()), committed_at);
         }
         if changed.contains(CompositionShapeChangedFields::ROTATION_ANGLE) {
             let value = reader.read::<f32>();
             self.set_rotation_angle(host, value);
         }
         if changed.contains(CompositionShapeChangedFields::ROTATION_ANGLE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `RotationAngle` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_rotation_angle_property().base(),
-                ExpressionVariant::create(self.rotation_angle.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_rotation_angle_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.rotation_angle.get()), committed_at);
         }
         if changed.contains(CompositionShapeChangedFields::SCALE) {
             let value = reader.read::<Vector>();
             self.set_scale(host, value);
         }
         if changed.contains(CompositionShapeChangedFields::SCALE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Scale` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_scale_property().base(),
-                ExpressionVariant::create(self.scale.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_scale_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.scale.get()), committed_at);
         }
         if changed.contains(CompositionShapeChangedFields::TRANSFORM_MATRIX) {
             let value = reader.read::<Matrix>();
             self.set_transform_matrix(host, value);
         }
         if changed.contains(CompositionShapeChangedFields::TRANSFORM_MATRIX_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `TransformMatrix` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_transform_matrix_property().base(),
-                ExpressionVariant::create(self.transform_matrix.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_transform_matrix_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.transform_matrix.get()), committed_at);
         }
         ServerCompositionShapeHooks::on_fields_deserialized(host, changed);
     }

@@ -126,6 +126,7 @@ macro_rules! offers {
             $($function();)*
             ferro_avalonia_offer_controls_color_picker();
             crate::class_parts::all();
+            crate::slots::all_kinds();
         }
     };
 }

@@ -13,7 +13,7 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
     {
         static MarkupHost()
         {
-            var calls = new MarkupCalls { Resolve = &ResolveCalled, Place = &PlaceCalled, Invoke = &InvokeCalled, Release = &ReleaseCalled };
+            var calls = new MarkupCalls { Resolve = &ResolveCalled, Place = &PlaceCalled, Invoke = &InvokeCalled, Release = &FreeCalled };
             FerroImports.MarkupHost(&calls);
             Started();
         }
@@ -39,9 +39,9 @@ namespace Avalonia.Markup.Xaml.XamlIl.Runtime
             catch (Exception e) { Write(e, p3); return -1; }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void ReleaseCalled(void* p0)
+        private static void FreeCalled(void* p0)
         {
-            try { Release((nint)p0); }
+            try { GCHandle.FromIntPtr((nint)p0).Free(); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
     }

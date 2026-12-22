@@ -170,6 +170,9 @@ public enum FerroByEvent
     Range = 2,
     /// <summary>Whether an event adds to what is selected.</summary>
     Toggle = 3,
+    /// <summary>Runs one of <c>members</c> that takes the event (<c>routed</c> in <c>bridge.json</c>): this,
+    /// and the number of the member.</summary>
+    Member = 16,
 }
 
 /// <summary>What an element has above it, what an items control shows its items with, and whose items a panel shows.</summary>
@@ -341,6 +344,43 @@ public enum FerroScrollMember
     /// <summary>FerroUI listens to <c>ScrollInvalidated</c> from now on: .NET calls
     /// <c>ferro_avalonia_scroll_invalidated</c>.</summary>
     Listen = 13,
+}
+
+/// <summary>What FerroUI asks of who has the jobs of a dispatcher (<c>FERRO_ASK_*</c>).</summary>
+public enum FerroAsk
+{
+    /// <summary>The turn of a job has come: the first with the priority <c>value</c>. The answer is 1 where
+    /// the others wait until who runs the jobs is back: the job failed, or was the last one it runs. A tick
+    /// has the same answers.</summary>
+    Turn = 0,
+    /// <summary>The timer at the address <c>value</c> is due. It is gone.</summary>
+    Tick = 1,
+    /// <summary>The platform is to call for the jobs. Any thread.</summary>
+    Signal = 2,
+    /// <summary>The platform is to call when its clock shows <c>value</c>, the lowest number for
+    /// never.</summary>
+    Timer = 3,
+    /// <summary>What the clock of the platform shows, in milliseconds.</summary>
+    Now = 4,
+    /// <summary>Whether input waits, 1 or 0, or -1 where the platform does not know.</summary>
+    Input = 5,
+    /// <summary>The platform is to call when there is time for the jobs below input.</summary>
+    Ready = 6,
+}
+
+/// <summary>What runs the jobs of a dispatcher (<c>FERRO_RUN_*</c>).</summary>
+public enum FerroRun
+{
+    /// <summary>The jobs down to a priority.</summary>
+    Jobs = 0,
+    /// <summary>A loop of the platform of FerroUI.</summary>
+    Loop = 1,
+    /// <summary>What the platform of .NET was asked for with <c>FERRO_ASK_SIGNAL</c>.</summary>
+    Signaled = 2,
+    /// <summary>What the platform of .NET was asked for with <c>FERRO_ASK_TIMER</c>.</summary>
+    Timer = 3,
+    /// <summary>What the platform of .NET was asked for with <c>FERRO_ASK_READY</c>.</summary>
+    Ready = 4,
 }
 
 /// <summary>What the platform says of itself (<c>FERRO_PLATFORM_*</c>).</summary>
@@ -747,6 +787,20 @@ unsafe partial class FerroCulture
     }
 }
 
+unsafe partial class FerroJobs
+{
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static long OnAsk(void* jobs, int what, long value)
+    {
+        try { return (GCHandle.FromIntPtr((nint)jobs).Target as FerroJobs)?.Answer((FerroAsk)what, value) ?? 0; }
+        catch (Exception e) { FerroElementBridge.Failed(e); }
+        return 1;
+    }
+
+    /// <summary>The address of <see cref="OnAsk"/>.</summary>
+    public static void* Asked => (delegate* unmanaged[Cdecl]<void*, int, long, long>)&OnAsk;
+}
+
 unsafe partial class FerroNative
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -771,7 +825,7 @@ unsafe partial class FerroDispatcher
     internal static void Install() => FerroNative.Check(FerroNative.Api->FrameDispatcher((void*)(delegate* unmanaged[Cdecl]<long, ulong, long, long>)&OnNativeEvent));
 }
 
-sealed unsafe partial class FerroEvent
+unsafe partial class FerroEvent
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnRaised(void* userData)
@@ -781,7 +835,7 @@ sealed unsafe partial class FerroEvent
     }
 }
 
-sealed unsafe partial class FerroEvent
+unsafe partial class FerroEvent
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnNamed(void* userData, byte* name, long length)
@@ -791,7 +845,7 @@ sealed unsafe partial class FerroEvent
     }
 }
 
-sealed unsafe partial class FerroEvent
+unsafe partial class FerroEvent
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnRun(void* userData)

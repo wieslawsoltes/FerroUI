@@ -856,12 +856,13 @@ pub fn optional_get_rc_dyn<T: ?Sized + 'static>(handle: FerroHandle) -> Outcome<
     }
 }
 
-/// Clones the `Arc<dyn Trait>` behind `handle`.
+/// Clones the `Arc<dyn Trait>` behind `handle`, also where the value is another trait and has this one as its base-trait view.
 #[inline]
 pub fn get_arc_dyn<T: ?Sized + 'static>(handle: FerroHandle) -> Outcome<Arc<T>> {
-    let raw = lookup(handle)?;
+    let (raw, view) = lookup_pair(handle)?;
     let cell = raw
         .downcast_ref::<RefCell<Option<DynStored<T>>>>()
+        .or_else(|| view.as_ref()?.downcast_ref())
         .ok_or_else(type_mismatch)?;
     let guard = cell.try_borrow().map_err(|_| borrow_conflict())?;
     match guard.as_ref() {

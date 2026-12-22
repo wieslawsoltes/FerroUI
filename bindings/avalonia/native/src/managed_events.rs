@@ -3,17 +3,18 @@
 
 use crate::managed::{original, original_table, InputTable};
 use crate::managed_input::{asked_member, overridden, overridden_member};
-use ferroui_base::input::{FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, KeyEventArgs, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, TappedEventArgs, TextInputEventArgs, InputElement};
-use ferroui_base::interactivity::{IRoutedEventArgs, RoutedEvent, RoutedEventArgs};
+use ferroui_base::input::{FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, KeyEventArgs, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, TappedEventArgs, TextInputEventArgs, VectorEventArgs, InputElement};
+use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, RoutedEvent, RoutedEventArgs};
 use ferroui_capi_base::FerroBasePointerPointProperties;
 use ferroui_base::reactive::Subscription;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::Visual;
 use ferroui_base::input::DragDrop;
-use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, Control, Expander, MenuBase, MultiPage, NativeControlHost, NumericUpDown, Page, SelectingMultiPage, SplitButton, SplitView, TopLevel, WindowBase, SizeChangedEventArgs};
+use ferroui_controls::{AutoCompleteBox, Button, ButtonSpinner, CalendarDatePicker, Canvas, Control, Expander, GridSplitter, MenuBase, MenuItem, MultiPage, NativeControlHost, NumericUpDown, Page, SelectingMultiPage, Slider, Spinner, SplitButton, SplitView, StackPanel, TextBox, ToggleSplitButton, TopLevel, TreeViewItem, WindowBase, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinEventArgs, TextChangedEventArgs};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, TextPresenter};
-use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, ToggleButton, Track};
+use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton, Track};
+use ferroui_controls::shapes::Shape;
 #[cfg(feature = "color-picker")]
 use ferroui_controls_color_picker::ColorView;
 #[cfg(feature = "color-picker")]
@@ -569,6 +570,50 @@ pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_VALUE: i32 = 58;
 pub const MEMBER_SELECTING_MULTI_PAGE_APPLY_SELECTED_INDEX: i32 = 59;
 pub const MEMBER_NATIVE_CONTROL_HOST_CREATE_NATIVE_CONTROL_CORE: i32 = 60;
 pub const MEMBER_NATIVE_CONTROL_HOST_DESTROY_NATIVE_CONTROL_CORE: i32 = 61;
+pub const MEMBER_CONTROL_GET_TEMPLATE_FOCUS_TARGET: i32 = 62;
+pub const MEMBER_THUMB_ON_DRAG_STARTED: i32 = 63;
+pub const MEMBER_THUMB_ON_DRAG_DELTA: i32 = 64;
+pub const MEMBER_THUMB_ON_DRAG_COMPLETED: i32 = 65;
+pub const MEMBER_SLIDER_ON_THUMB_DRAG_STARTED: i32 = 66;
+pub const MEMBER_SLIDER_ON_THUMB_DRAG_COMPLETED: i32 = 67;
+pub const MEMBER_GRID_SPLITTER_GET_PARENT_GRID: i32 = 68;
+pub const MEMBER_GRID_SPLITTER_GET_PROPERTIES_VALUE_SOURCE: i32 = 69;
+pub const MEMBER_SPINNER_ON_SPIN: i32 = 70;
+pub const MEMBER_SPINNER_ON_VALID_SPIN_DIRECTION_CHANGED: i32 = 71;
+pub const MEMBER_BUTTON_SPINNER_ON_ALLOW_SPIN_CHANGED: i32 = 72;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_SPIN: i32 = 73;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_FORMAT_STRING_CHANGED: i32 = 74;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_INCREMENT_CHANGED: i32 = 75;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_IS_READ_ONLY_CHANGED: i32 = 76;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_MAXIMUM_CHANGED: i32 = 77;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_MINIMUM_CHANGED: i32 = 78;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_TEXT_CHANGED: i32 = 79;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_VALUE_CHANGED: i32 = 80;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_NUMBER_FORMAT_CHANGED: i32 = 81;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_TEXT_CONVERTER_CHANGED: i32 = 82;
+pub const MEMBER_MENU_BASE_ON_SUBMENU_OPENED: i32 = 83;
+pub const MEMBER_MENU_ITEM_ON_CLICK: i32 = 84;
+pub const MEMBER_MENU_ITEM_ON_SUBMENU_OPENED: i32 = 85;
+pub const MEMBER_TOGGLE_SPLIT_BUTTON_ON_IS_CHECKED_CHANGED: i32 = 86;
+pub const MEMBER_TREE_VIEW_ITEM_ON_HEADER_DOUBLE_TAPPED: i32 = 87;
+pub const MEMBER_TREE_VIEW_ITEM_ON_REQUEST_BRING_INTO_VIEW: i32 = 88;
+pub const MEMBER_EXPANDER_ON_COLLAPSED: i32 = 89;
+pub const MEMBER_EXPANDER_ON_COLLAPSING: i32 = 90;
+pub const MEMBER_EXPANDER_ON_EXPANDED: i32 = 91;
+pub const MEMBER_EXPANDER_ON_EXPANDING: i32 = 92;
+pub const MEMBER_SPLIT_VIEW_ON_PANE_CLOSED: i32 = 93;
+pub const MEMBER_SPLIT_VIEW_ON_PANE_CLOSING: i32 = 94;
+pub const MEMBER_SPLIT_VIEW_ON_PANE_OPENED: i32 = 95;
+pub const MEMBER_SPLIT_VIEW_ON_PANE_OPENING: i32 = 96;
+pub const MEMBER_AUTO_COMPLETE_BOX_ON_TEXT_CHANGED: i32 = 97;
+pub const MEMBER_TEXT_BOX_COERCE_TEXT: i32 = 98;
+pub const MEMBER_CANVAS_ARRANGE_CHILD: i32 = 99;
+pub const MEMBER_STACK_PANEL_GET_CONTROL_IN_DIRECTION: i32 = 100;
+pub const MEMBER_SHAPE_ON_GEOMETRY_CHANGED: i32 = 101;
+pub const MEMBER_WINDOW_BASE_IS_VISIBLE_CHANGED: i32 = 102;
+pub const MEMBER_BUTTON_CAN_EXECUTE_CHANGED: i32 = 103;
+pub const MEMBER_MENU_ITEM_CAN_EXECUTE_CHANGED: i32 = 104;
+pub const MEMBER_SPLIT_BUTTON_CAN_EXECUTE_CHANGED: i32 = 105;
 
 fn button_on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -770,6 +815,238 @@ fn native_control_host_destroy_native_control_core_slot(this: &NativeControlHost
         .unwrap_or_else(|| (original_table(this).destroy_native_control_core)(this, control))
 }
 
+fn control_get_template_focus_target_slot(this: &Control) -> Option<ferroui_base::Ref<ferroui_controls::Control>> {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_CONTROL_GET_TEMPLATE_FOCUS_TARGET, ())
+        .unwrap_or_else(|| (original_table(this).get_template_focus_target)(this))
+}
+
+fn thumb_on_drag_started_slot(this: &Thumb, e: &VectorEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_THUMB_ON_DRAG_STARTED, e) {
+        (original_table(this).on_drag_started)(this, e);
+    }
+}
+
+fn thumb_on_drag_delta_slot(this: &Thumb, e: &VectorEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_THUMB_ON_DRAG_DELTA, e) {
+        (original_table(this).on_drag_delta)(this, e);
+    }
+}
+
+fn thumb_on_drag_completed_slot(this: &Thumb, e: &VectorEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_THUMB_ON_DRAG_COMPLETED, e) {
+        (original_table(this).on_drag_completed)(this, e);
+    }
+}
+
+fn slider_on_thumb_drag_started_slot(this: &Slider, e: &VectorEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_SLIDER_ON_THUMB_DRAG_STARTED, e) {
+        (original_table(this).on_thumb_drag_started)(this, e);
+    }
+}
+
+fn slider_on_thumb_drag_completed_slot(this: &Slider, e: &VectorEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_SLIDER_ON_THUMB_DRAG_COMPLETED, e) {
+        (original_table(this).on_thumb_drag_completed)(this, e);
+    }
+}
+
+fn grid_splitter_get_parent_grid_slot(this: &GridSplitter) -> Option<ferroui_base::Ref<ferroui_controls::Grid>> {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_GRID_SPLITTER_GET_PARENT_GRID, ())
+        .unwrap_or_else(|| (original_table(this).get_parent_grid)(this))
+}
+
+fn grid_splitter_get_properties_value_source_slot(this: &GridSplitter) -> ferroui_base::Ref<ferroui_base::StyledElement> {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_GRID_SPLITTER_GET_PROPERTIES_VALUE_SOURCE, ())
+        .unwrap_or_else(|| (original_table(this).get_properties_value_source)(this))
+}
+
+fn spinner_on_spin_slot(this: &Spinner, e: &SpinEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_SPINNER_ON_SPIN, e) {
+        (original_table(this).on_spin)(this, e);
+    }
+}
+
+fn spinner_on_valid_spin_direction_changed_slot(this: &Spinner, old_value: ferroui_controls::ValidSpinDirections, new_value: ferroui_controls::ValidSpinDirections) {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_SPINNER_ON_VALID_SPIN_DIRECTION_CHANGED, (old_value, new_value,))
+        .unwrap_or_else(|| (original_table(this).on_valid_spin_direction_changed)(this, old_value, new_value))
+}
+
+fn button_spinner_on_allow_spin_changed_slot(this: &ButtonSpinner, old_value: bool, new_value: bool) {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_BUTTON_SPINNER_ON_ALLOW_SPIN_CHANGED, (old_value, new_value,))
+        .unwrap_or_else(|| (original_table(this).on_allow_spin_changed)(this, old_value, new_value))
+}
+
+fn numeric_up_down_on_spin_slot(this: &NumericUpDown, e: &SpinEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_NUMERIC_UP_DOWN_ON_SPIN, e) {
+        (original_table(this).on_spin)(this, e);
+    }
+}
+
+fn numeric_up_down_on_format_string_changed_slot(this: &NumericUpDown, old_value: &str, new_value: &str) {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NUMERIC_UP_DOWN_ON_FORMAT_STRING_CHANGED, (old_value.to_owned(), new_value.to_owned(),))
+        .unwrap_or_else(|| (original_table(this).on_format_string_changed)(this, old_value, new_value))
+}
+
+fn numeric_up_down_on_increment_changed_slot(this: &NumericUpDown, old_value: ferroui_base::utilities::Decimal, new_value: ferroui_base::utilities::Decimal) {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NUMERIC_UP_DOWN_ON_INCREMENT_CHANGED, (old_value, new_value,))
+        .unwrap_or_else(|| (original_table(this).on_increment_changed)(this, old_value, new_value))
+}
+
+fn numeric_up_down_on_is_read_only_changed_slot(this: &NumericUpDown, old_value: bool, new_value: bool) {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NUMERIC_UP_DOWN_ON_IS_READ_ONLY_CHANGED, (old_value, new_value,))
+        .unwrap_or_else(|| (original_table(this).on_is_read_only_changed)(this, old_value, new_value))
+}
+
+fn numeric_up_down_on_maximum_changed_slot(this: &NumericUpDown, old_value: ferroui_base::utilities::Decimal, new_value: ferroui_base::utilities::Decimal) {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NUMERIC_UP_DOWN_ON_MAXIMUM_CHANGED, (old_value, new_value,))
+        .unwrap_or_else(|| (original_table(this).on_maximum_changed)(this, old_value, new_value))
+}
+
+fn numeric_up_down_on_minimum_changed_slot(this: &NumericUpDown, old_value: ferroui_base::utilities::Decimal, new_value: ferroui_base::utilities::Decimal) {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NUMERIC_UP_DOWN_ON_MINIMUM_CHANGED, (old_value, new_value,))
+        .unwrap_or_else(|| (original_table(this).on_minimum_changed)(this, old_value, new_value))
+}
+
+fn numeric_up_down_on_text_changed_slot(this: &NumericUpDown, old_value: Option<&str>, new_value: Option<&str>) {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NUMERIC_UP_DOWN_ON_TEXT_CHANGED, (old_value.map(str::to_owned), new_value.map(str::to_owned),))
+        .unwrap_or_else(|| (original_table(this).on_text_changed)(this, old_value, new_value))
+}
+
+fn numeric_up_down_on_value_changed_slot(this: &NumericUpDown, old_value: Option<ferroui_base::utilities::Decimal>, new_value: Option<ferroui_base::utilities::Decimal>) {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NUMERIC_UP_DOWN_ON_VALUE_CHANGED, (old_value, new_value,))
+        .unwrap_or_else(|| (original_table(this).on_value_changed)(this, old_value, new_value))
+}
+
+fn numeric_up_down_on_number_format_changed_slot(this: &NumericUpDown, before: Option<std::rc::Rc<ferroui_base::utilities::NumberFormatInfo>>, now: Option<std::rc::Rc<ferroui_base::utilities::NumberFormatInfo>>) {
+    if crate::managed::peer_data(this.upcast()).is_none() {
+        (original_table(this).on_number_format_changed)(this, before, now);
+    }
+}
+
+fn numeric_up_down_on_text_converter_changed_slot(this: &NumericUpDown, before: Option<std::rc::Rc<dyn ferroui_base::data::converters::IValueConverter>>, now: Option<std::rc::Rc<dyn ferroui_base::data::converters::IValueConverter>>) {
+    if crate::managed::peer_data(this.upcast()).is_none() {
+        (original_table(this).on_text_converter_changed)(this, before, now);
+    }
+}
+
+fn menu_base_on_submenu_opened_slot(this: &MenuBase, e: &RoutedEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_MENU_BASE_ON_SUBMENU_OPENED, e) {
+        (original_table(this).on_submenu_opened)(this, e);
+    }
+}
+
+fn menu_item_on_click_slot(this: &MenuItem, e: &RoutedEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_MENU_ITEM_ON_CLICK, e) {
+        (original_table(this).on_click)(this, e);
+    }
+}
+
+fn menu_item_on_submenu_opened_slot(this: &MenuItem, e: &RoutedEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_MENU_ITEM_ON_SUBMENU_OPENED, e) {
+        (original_table(this).on_submenu_opened)(this, e);
+    }
+}
+
+fn toggle_split_button_on_is_checked_changed_slot(this: &ToggleSplitButton) {
+    if !overridden_member(this.upcast(), MEMBER_TOGGLE_SPLIT_BUTTON_ON_IS_CHECKED_CHANGED) {
+        (original_table(this).on_is_checked_changed)(this);
+    }
+}
+
+fn tree_view_item_on_header_double_tapped_slot(this: &TreeViewItem, e: &TappedEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_TREE_VIEW_ITEM_ON_HEADER_DOUBLE_TAPPED, e) {
+        (original_table(this).on_header_double_tapped)(this, e);
+    }
+}
+
+fn tree_view_item_on_request_bring_into_view_slot(this: &TreeViewItem, e: &RequestBringIntoViewEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_TREE_VIEW_ITEM_ON_REQUEST_BRING_INTO_VIEW, e) {
+        (original_table(this).on_request_bring_into_view)(this, e);
+    }
+}
+
+fn expander_on_collapsed_slot(this: &Expander, e: &RoutedEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_EXPANDER_ON_COLLAPSED, e) {
+        (original_table(this).on_collapsed)(this, e);
+    }
+}
+
+fn expander_on_collapsing_slot(this: &Expander, e: &CancelRoutedEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_EXPANDER_ON_COLLAPSING, e) {
+        (original_table(this).on_collapsing)(this, e);
+    }
+}
+
+fn expander_on_expanded_slot(this: &Expander, e: &RoutedEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_EXPANDER_ON_EXPANDED, e) {
+        (original_table(this).on_expanded)(this, e);
+    }
+}
+
+fn expander_on_expanding_slot(this: &Expander, e: &CancelRoutedEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_EXPANDER_ON_EXPANDING, e) {
+        (original_table(this).on_expanding)(this, e);
+    }
+}
+
+fn split_view_on_pane_closed_slot(this: &SplitView, e: &RoutedEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_SPLIT_VIEW_ON_PANE_CLOSED, e) {
+        (original_table(this).on_pane_closed)(this, e);
+    }
+}
+
+fn split_view_on_pane_closing_slot(this: &SplitView, e: &CancelRoutedEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_SPLIT_VIEW_ON_PANE_CLOSING, e) {
+        (original_table(this).on_pane_closing)(this, e);
+    }
+}
+
+fn split_view_on_pane_opened_slot(this: &SplitView, e: &RoutedEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_SPLIT_VIEW_ON_PANE_OPENED, e) {
+        (original_table(this).on_pane_opened)(this, e);
+    }
+}
+
+fn split_view_on_pane_opening_slot(this: &SplitView, e: &CancelRoutedEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_SPLIT_VIEW_ON_PANE_OPENING, e) {
+        (original_table(this).on_pane_opening)(this, e);
+    }
+}
+
+fn auto_complete_box_on_text_changed_slot(this: &AutoCompleteBox, e: &TextChangedEventArgs) {
+    if !crate::by_event::told(this.upcast(), MEMBER_AUTO_COMPLETE_BOX_ON_TEXT_CHANGED, e) {
+        (original_table(this).on_text_changed)(this, e);
+    }
+}
+
+fn text_box_coerce_text_slot(this: &TextBox, value: Option<String>) -> Option<String> {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_TEXT_BOX_COERCE_TEXT, (value.clone(),))
+        .unwrap_or_else(|| (original_table(this).coerce_text)(this, value))
+}
+
+fn canvas_arrange_child_slot(this: &Canvas, child: &ferroui_base::Ref<ferroui_controls::Control>, final_size: ferroui_base::Size) {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_CANVAS_ARRANGE_CHILD, (child.clone(), final_size,))
+        .unwrap_or_else(|| (original_table(this).arrange_child)(this, child, final_size))
+}
+
+fn stack_panel_get_control_in_direction_slot(this: &StackPanel, direction: ferroui_base::input::NavigationDirection, from: Option<&ferroui_base::Ref<ferroui_controls::Control>>) -> Option<ferroui_base::Ref<ferroui_base::input::InputElement>> {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_STACK_PANEL_GET_CONTROL_IN_DIRECTION, (direction, from.cloned(),))
+        .unwrap_or_else(|| (original_table(this).get_control_in_direction)(this, direction, from))
+}
+
+fn shape_on_geometry_changed_slot(this: &Shape) {
+    if !overridden_member(this.upcast(), MEMBER_SHAPE_ON_GEOMETRY_CHANGED) {
+        (original_table(this).on_geometry_changed)(this);
+    }
+}
+
+fn window_base_is_visible_changed_slot(this: &WindowBase, e: &ferroui_base::FerroPropertyChangedEventArgs<'_>) {
+    let _within = crate::managed_input::Told::of(e);
+    if !crate::managed_input::overridden_with(this.upcast(), MEMBER_WINDOW_BASE_IS_VISIBLE_CHANGED, &mut [i64::from(e.get_new_value::<bool>())]) {
+        (original_table(this).is_visible_changed)(this, e);
+    }
+}
+
 /// Replaces the members of a table a class of .NET overrides.
 ///
 /// # Safety
@@ -818,6 +1095,7 @@ pub(crate) unsafe fn patch_members(table: *mut u8, object: &FerroObject) {
         let table = unsafe { &mut *(table as *mut <MenuBase as ObjectType>::VTable) };
         table.open = menu_base_open_slot;
         table.close = menu_base_close_slot;
+        table.on_submenu_opened = menu_base_on_submenu_opened_slot;
     }
     if object.is::<Page>() {
         // SAFETY: a table starts with the one of its base class.
@@ -841,11 +1119,19 @@ pub(crate) unsafe fn patch_members(table: *mut u8, object: &FerroObject) {
         // SAFETY: a table starts with the one of its base class.
         let table = unsafe { &mut *(table as *mut <Expander as ObjectType>::VTable) };
         table.on_coerce_is_expanded = expander_on_coerce_is_expanded_slot;
+        table.on_collapsed = expander_on_collapsed_slot;
+        table.on_collapsing = expander_on_collapsing_slot;
+        table.on_expanded = expander_on_expanded_slot;
+        table.on_expanding = expander_on_expanding_slot;
     }
     if object.is::<SplitView>() {
         // SAFETY: a table starts with the one of its base class.
         let table = unsafe { &mut *(table as *mut <SplitView as ObjectType>::VTable) };
         table.on_coerce_is_pane_open = split_view_on_coerce_is_pane_open_slot;
+        table.on_pane_closed = split_view_on_pane_closed_slot;
+        table.on_pane_closing = split_view_on_pane_closing_slot;
+        table.on_pane_opened = split_view_on_pane_opened_slot;
+        table.on_pane_opening = split_view_on_pane_opening_slot;
     }
     if object.is::<NumericUpDown>() {
         // SAFETY: a table starts with the one of its base class.
@@ -854,6 +1140,16 @@ pub(crate) unsafe fn patch_members(table: *mut u8, object: &FerroObject) {
         table.on_coerce_maximum = numeric_up_down_on_coerce_maximum_slot;
         table.on_coerce_minimum = numeric_up_down_on_coerce_minimum_slot;
         table.on_coerce_value = numeric_up_down_on_coerce_value_slot;
+        table.on_spin = numeric_up_down_on_spin_slot;
+        table.on_format_string_changed = numeric_up_down_on_format_string_changed_slot;
+        table.on_increment_changed = numeric_up_down_on_increment_changed_slot;
+        table.on_is_read_only_changed = numeric_up_down_on_is_read_only_changed_slot;
+        table.on_maximum_changed = numeric_up_down_on_maximum_changed_slot;
+        table.on_minimum_changed = numeric_up_down_on_minimum_changed_slot;
+        table.on_text_changed = numeric_up_down_on_text_changed_slot;
+        table.on_value_changed = numeric_up_down_on_value_changed_slot;
+        table.on_number_format_changed = numeric_up_down_on_number_format_changed_slot;
+        table.on_text_converter_changed = numeric_up_down_on_text_converter_changed_slot;
     }
     if object.is::<SelectingMultiPage>() {
         // SAFETY: a table starts with the one of its base class.
@@ -865,6 +1161,88 @@ pub(crate) unsafe fn patch_members(table: *mut u8, object: &FerroObject) {
         let table = unsafe { &mut *(table as *mut <NativeControlHost as ObjectType>::VTable) };
         table.create_native_control_core = native_control_host_create_native_control_core_slot;
         table.destroy_native_control_core = native_control_host_destroy_native_control_core_slot;
+    }
+    if object.is::<Control>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <Control as ObjectType>::VTable) };
+        table.get_template_focus_target = control_get_template_focus_target_slot;
+    }
+    if object.is::<Thumb>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <Thumb as ObjectType>::VTable) };
+        table.on_drag_started = thumb_on_drag_started_slot;
+        table.on_drag_delta = thumb_on_drag_delta_slot;
+        table.on_drag_completed = thumb_on_drag_completed_slot;
+    }
+    if object.is::<Slider>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <Slider as ObjectType>::VTable) };
+        table.on_thumb_drag_started = slider_on_thumb_drag_started_slot;
+        table.on_thumb_drag_completed = slider_on_thumb_drag_completed_slot;
+    }
+    if object.is::<GridSplitter>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <GridSplitter as ObjectType>::VTable) };
+        table.get_parent_grid = grid_splitter_get_parent_grid_slot;
+        table.get_properties_value_source = grid_splitter_get_properties_value_source_slot;
+    }
+    if object.is::<Spinner>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <Spinner as ObjectType>::VTable) };
+        table.on_spin = spinner_on_spin_slot;
+        table.on_valid_spin_direction_changed = spinner_on_valid_spin_direction_changed_slot;
+    }
+    if object.is::<ButtonSpinner>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <ButtonSpinner as ObjectType>::VTable) };
+        table.on_allow_spin_changed = button_spinner_on_allow_spin_changed_slot;
+    }
+    if object.is::<MenuItem>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <MenuItem as ObjectType>::VTable) };
+        table.on_click = menu_item_on_click_slot;
+        table.on_submenu_opened = menu_item_on_submenu_opened_slot;
+    }
+    if object.is::<ToggleSplitButton>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <ToggleSplitButton as ObjectType>::VTable) };
+        table.on_is_checked_changed = toggle_split_button_on_is_checked_changed_slot;
+    }
+    if object.is::<TreeViewItem>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <TreeViewItem as ObjectType>::VTable) };
+        table.on_header_double_tapped = tree_view_item_on_header_double_tapped_slot;
+        table.on_request_bring_into_view = tree_view_item_on_request_bring_into_view_slot;
+    }
+    if object.is::<AutoCompleteBox>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <AutoCompleteBox as ObjectType>::VTable) };
+        table.on_text_changed = auto_complete_box_on_text_changed_slot;
+    }
+    if object.is::<TextBox>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <TextBox as ObjectType>::VTable) };
+        table.coerce_text = text_box_coerce_text_slot;
+    }
+    if object.is::<Canvas>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <Canvas as ObjectType>::VTable) };
+        table.arrange_child = canvas_arrange_child_slot;
+    }
+    if object.is::<StackPanel>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <StackPanel as ObjectType>::VTable) };
+        table.get_control_in_direction = stack_panel_get_control_in_direction_slot;
+    }
+    if object.is::<Shape>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <Shape as ObjectType>::VTable) };
+        table.on_geometry_changed = shape_on_geometry_changed_slot;
+    }
+    if object.is::<WindowBase>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <WindowBase as ObjectType>::VTable) };
+        table.is_visible_changed = window_base_is_visible_changed_slot;
     }
 }
 
@@ -924,6 +1302,42 @@ pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {
         MEMBER_MENU_BASE_CLOSE => object.downcast_ref::<MenuBase>().map(|this| (original(this).close)(this)).is_some(),
         MEMBER_PAGE_UPDATE_ACTIVE_PAGE => object.downcast_ref::<Page>().map(|this| (original(this).update_active_page)(this)).is_some(),
         MEMBER_PAGE_UPDATE_CONTENT_SAFE_AREA_PADDING => object.downcast_ref::<Page>().map(|this| (original(this).update_content_safe_area_padding)(this)).is_some(),
+        MEMBER_NUMERIC_UP_DOWN_ON_NUMBER_FORMAT_CHANGED => object.downcast_ref::<NumericUpDown>().map(|this| (original(this).on_number_format_changed)(this, None, None)).is_some(),
+        MEMBER_NUMERIC_UP_DOWN_ON_TEXT_CONVERTER_CHANGED => object.downcast_ref::<NumericUpDown>().map(|this| (original(this).on_text_converter_changed)(this, None, None)).is_some(),
+        MEMBER_TOGGLE_SPLIT_BUTTON_ON_IS_CHECKED_CHANGED => object.downcast_ref::<ToggleSplitButton>().map(|this| (original(this).on_is_checked_changed)(this)).is_some(),
+        MEMBER_SHAPE_ON_GEOMETRY_CHANGED => object.downcast_ref::<Shape>().map(|this| (original(this).on_geometry_changed)(this)).is_some(),
+        MEMBER_WINDOW_BASE_IS_VISIBLE_CHANGED => object.downcast_ref::<WindowBase>().map(|this| crate::managed_input::again(|e| (original(this).is_visible_changed)(this, e))).is_some(),
+        MEMBER_BUTTON_CAN_EXECUTE_CHANGED => object.downcast_ref::<Button>().map(|this| ferroui_controls::as_command_source(this.upcast()).iter().for_each(|source| source.can_execute_changed())).is_some(),
+        MEMBER_MENU_ITEM_CAN_EXECUTE_CHANGED => object.downcast_ref::<MenuItem>().map(|this| ferroui_controls::as_command_source(this.upcast()).iter().for_each(|source| source.can_execute_changed())).is_some(),
+        MEMBER_SPLIT_BUTTON_CAN_EXECUTE_CHANGED => object.downcast_ref::<SplitButton>().map(|this| ferroui_controls::as_command_source(this.upcast()).iter().for_each(|source| source.can_execute_changed())).is_some(),
+        _ => false,
+    }
+}
+
+/// Runs a member that takes an event (`routed` in `members`), as [`call_member`].
+pub(crate) fn call_member_by(object: &FerroObject, member: i32, args: &dyn IRoutedEventArgs) -> bool {
+    match member {
+        MEMBER_THUMB_ON_DRAG_STARTED => object.downcast_ref::<Thumb>().zip(args.downcast_ref::<VectorEventArgs>()).map(|(this, e)| (original(this).on_drag_started)(this, e)).is_some(),
+        MEMBER_THUMB_ON_DRAG_DELTA => object.downcast_ref::<Thumb>().zip(args.downcast_ref::<VectorEventArgs>()).map(|(this, e)| (original(this).on_drag_delta)(this, e)).is_some(),
+        MEMBER_THUMB_ON_DRAG_COMPLETED => object.downcast_ref::<Thumb>().zip(args.downcast_ref::<VectorEventArgs>()).map(|(this, e)| (original(this).on_drag_completed)(this, e)).is_some(),
+        MEMBER_SLIDER_ON_THUMB_DRAG_STARTED => object.downcast_ref::<Slider>().zip(args.downcast_ref::<VectorEventArgs>()).map(|(this, e)| (original(this).on_thumb_drag_started)(this, e)).is_some(),
+        MEMBER_SLIDER_ON_THUMB_DRAG_COMPLETED => object.downcast_ref::<Slider>().zip(args.downcast_ref::<VectorEventArgs>()).map(|(this, e)| (original(this).on_thumb_drag_completed)(this, e)).is_some(),
+        MEMBER_SPINNER_ON_SPIN => object.downcast_ref::<Spinner>().zip(args.downcast_ref::<SpinEventArgs>()).map(|(this, e)| (original(this).on_spin)(this, e)).is_some(),
+        MEMBER_NUMERIC_UP_DOWN_ON_SPIN => object.downcast_ref::<NumericUpDown>().zip(args.downcast_ref::<SpinEventArgs>()).map(|(this, e)| (original(this).on_spin)(this, e)).is_some(),
+        MEMBER_MENU_BASE_ON_SUBMENU_OPENED => object.downcast_ref::<MenuBase>().zip(Some(args.as_routed_event_args())).map(|(this, e)| (original(this).on_submenu_opened)(this, e)).is_some(),
+        MEMBER_MENU_ITEM_ON_CLICK => object.downcast_ref::<MenuItem>().zip(Some(args.as_routed_event_args())).map(|(this, e)| (original(this).on_click)(this, e)).is_some(),
+        MEMBER_MENU_ITEM_ON_SUBMENU_OPENED => object.downcast_ref::<MenuItem>().zip(Some(args.as_routed_event_args())).map(|(this, e)| (original(this).on_submenu_opened)(this, e)).is_some(),
+        MEMBER_TREE_VIEW_ITEM_ON_HEADER_DOUBLE_TAPPED => object.downcast_ref::<TreeViewItem>().zip(args.downcast_ref::<TappedEventArgs>()).map(|(this, e)| (original(this).on_header_double_tapped)(this, e)).is_some(),
+        MEMBER_TREE_VIEW_ITEM_ON_REQUEST_BRING_INTO_VIEW => object.downcast_ref::<TreeViewItem>().zip(args.downcast_ref::<RequestBringIntoViewEventArgs>()).map(|(this, e)| (original(this).on_request_bring_into_view)(this, e)).is_some(),
+        MEMBER_EXPANDER_ON_COLLAPSED => object.downcast_ref::<Expander>().zip(Some(args.as_routed_event_args())).map(|(this, e)| (original(this).on_collapsed)(this, e)).is_some(),
+        MEMBER_EXPANDER_ON_COLLAPSING => object.downcast_ref::<Expander>().zip(args.downcast_ref::<CancelRoutedEventArgs>()).map(|(this, e)| (original(this).on_collapsing)(this, e)).is_some(),
+        MEMBER_EXPANDER_ON_EXPANDED => object.downcast_ref::<Expander>().zip(Some(args.as_routed_event_args())).map(|(this, e)| (original(this).on_expanded)(this, e)).is_some(),
+        MEMBER_EXPANDER_ON_EXPANDING => object.downcast_ref::<Expander>().zip(args.downcast_ref::<CancelRoutedEventArgs>()).map(|(this, e)| (original(this).on_expanding)(this, e)).is_some(),
+        MEMBER_SPLIT_VIEW_ON_PANE_CLOSED => object.downcast_ref::<SplitView>().zip(Some(args.as_routed_event_args())).map(|(this, e)| (original(this).on_pane_closed)(this, e)).is_some(),
+        MEMBER_SPLIT_VIEW_ON_PANE_CLOSING => object.downcast_ref::<SplitView>().zip(args.downcast_ref::<CancelRoutedEventArgs>()).map(|(this, e)| (original(this).on_pane_closing)(this, e)).is_some(),
+        MEMBER_SPLIT_VIEW_ON_PANE_OPENED => object.downcast_ref::<SplitView>().zip(Some(args.as_routed_event_args())).map(|(this, e)| (original(this).on_pane_opened)(this, e)).is_some(),
+        MEMBER_SPLIT_VIEW_ON_PANE_OPENING => object.downcast_ref::<SplitView>().zip(args.downcast_ref::<CancelRoutedEventArgs>()).map(|(this, e)| (original(this).on_pane_opening)(this, e)).is_some(),
+        MEMBER_AUTO_COMPLETE_BOX_ON_TEXT_CHANGED => object.downcast_ref::<AutoCompleteBox>().zip(args.downcast_ref::<TextChangedEventArgs>()).map(|(this, e)| (original(this).on_text_changed)(this, e)).is_some(),
         _ => false,
     }
 }
@@ -931,7 +1345,7 @@ pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {
 /// Runs a member that changes a value in its place, as [`call_member`].
 ///
 /// # Safety
-/// `_value` is a value of the type the member takes, or the room of four numbers what it takes and answers lies in.
+/// `_value` is a value of the type the member takes, or the room of the call ([`crate::managed_input::ROOM`]) what it takes and answers lies in.
 pub(crate) unsafe fn call_member_with(_object: &FerroObject, member: i32, _value: *mut c_void) -> bool {
     match member {
         #[cfg(feature = "color-picker")]
@@ -997,6 +1411,66 @@ pub(crate) unsafe fn call_member_with(_object: &FerroObject, member: i32, _value
         // SAFETY: the caller's: .NET has the room for all of them.
         MEMBER_NATIVE_CONTROL_HOST_DESTROY_NATIVE_CONTROL_CORE => _object.downcast_ref::<NativeControlHost>().map(|this| unsafe {
             crate::managed_input::answer_with(_value, |(control,): (std::rc::Rc<dyn ferroui_base::platform::IPlatformHandle>,)| (original(this).destroy_native_control_core)(this, control))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_CONTROL_GET_TEMPLATE_FOCUS_TARGET => _object.downcast_ref::<Control>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(): ()| (original(this).get_template_focus_target)(this))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_GRID_SPLITTER_GET_PARENT_GRID => _object.downcast_ref::<GridSplitter>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(): ()| (original(this).get_parent_grid)(this))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_GRID_SPLITTER_GET_PROPERTIES_VALUE_SOURCE => _object.downcast_ref::<GridSplitter>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(): ()| (original(this).get_properties_value_source)(this))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_SPINNER_ON_VALID_SPIN_DIRECTION_CHANGED => _object.downcast_ref::<Spinner>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(old_value, new_value,): (ferroui_controls::ValidSpinDirections, ferroui_controls::ValidSpinDirections,)| (original(this).on_valid_spin_direction_changed)(this, old_value, new_value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_BUTTON_SPINNER_ON_ALLOW_SPIN_CHANGED => _object.downcast_ref::<ButtonSpinner>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(old_value, new_value,): (bool, bool,)| (original(this).on_allow_spin_changed)(this, old_value, new_value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NUMERIC_UP_DOWN_ON_FORMAT_STRING_CHANGED => _object.downcast_ref::<NumericUpDown>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(old_value, new_value,): (String, String,)| (original(this).on_format_string_changed)(this, &old_value, &new_value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NUMERIC_UP_DOWN_ON_INCREMENT_CHANGED => _object.downcast_ref::<NumericUpDown>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(old_value, new_value,): (ferroui_base::utilities::Decimal, ferroui_base::utilities::Decimal,)| (original(this).on_increment_changed)(this, old_value, new_value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NUMERIC_UP_DOWN_ON_IS_READ_ONLY_CHANGED => _object.downcast_ref::<NumericUpDown>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(old_value, new_value,): (bool, bool,)| (original(this).on_is_read_only_changed)(this, old_value, new_value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NUMERIC_UP_DOWN_ON_MAXIMUM_CHANGED => _object.downcast_ref::<NumericUpDown>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(old_value, new_value,): (ferroui_base::utilities::Decimal, ferroui_base::utilities::Decimal,)| (original(this).on_maximum_changed)(this, old_value, new_value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NUMERIC_UP_DOWN_ON_MINIMUM_CHANGED => _object.downcast_ref::<NumericUpDown>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(old_value, new_value,): (ferroui_base::utilities::Decimal, ferroui_base::utilities::Decimal,)| (original(this).on_minimum_changed)(this, old_value, new_value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NUMERIC_UP_DOWN_ON_TEXT_CHANGED => _object.downcast_ref::<NumericUpDown>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(old_value, new_value,): (Option<String>, Option<String>,)| (original(this).on_text_changed)(this, old_value.as_deref(), new_value.as_deref()))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NUMERIC_UP_DOWN_ON_VALUE_CHANGED => _object.downcast_ref::<NumericUpDown>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(old_value, new_value,): (Option<ferroui_base::utilities::Decimal>, Option<ferroui_base::utilities::Decimal>,)| (original(this).on_value_changed)(this, old_value, new_value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_TEXT_BOX_COERCE_TEXT => _object.downcast_ref::<TextBox>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(value,): (Option<String>,)| (original(this).coerce_text)(this, value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_CANVAS_ARRANGE_CHILD => _object.downcast_ref::<Canvas>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(child, final_size,): (ferroui_base::Ref<ferroui_controls::Control>, ferroui_base::Size,)| (original(this).arrange_child)(this, &child, final_size))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_STACK_PANEL_GET_CONTROL_IN_DIRECTION => _object.downcast_ref::<StackPanel>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(direction, from,): (ferroui_base::input::NavigationDirection, Option<ferroui_base::Ref<ferroui_controls::Control>>,)| (original(this).get_control_in_direction)(this, direction, from.as_ref()))
         }).is_some(),
         _ => false,
     }

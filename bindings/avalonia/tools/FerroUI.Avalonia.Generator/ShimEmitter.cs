@@ -306,7 +306,7 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{inner}private ref readonly {of} Measures {{ get {{ if (!_isMeasured) Measure(); return ref _measures; }} }}");
             sb.AppendLine($"{inner}private void Measure() {Binder!.Measure(t, of)}");
         }
-        foreach (var p in all.SelectMany(static of => of.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)).Where(p => p.GetMethod is { IsAbstract: true } get && (get.IsPublic || _table.Internals.Contains($"{t.FullName}.{get.Name}")) && !_kernel.ExplicitMembers.Contains($"{key}::P:{p.Name}")))
+        foreach (var p in all.SelectMany(static of => of.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)).Where(p => p.GetMethod is { IsAbstract: true } get && (get.IsPublic || _table.Internals.Contains($"{t.FullName}.{get.Name}")) && !_kernel.ExplicitMembers.Contains($"{key}::P:{p.Name}") && !all.SelectMany(Answered).Any(one => one.Of == p)))
             if (measures?.GetProperties().FirstOrDefault(m => m.PropertyType == p.PropertyType && (m.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase) || m.Name == "Text" + p.Name)) is { } measured)
                 sb.AppendLine($"{inner}{overrides} {FormatType(p.PropertyType)} {Esc(p.Name)} => Measures.{measured.Name};");
             else if (Bound(of => Binder.Getter(of, p)) is { } reads)
@@ -324,6 +324,17 @@ internal sealed partial class ShimEmitter
             if (Bound(of => Binder.Method(of, m)) is { } does && does.Contains("FerroAbi.", StringComparison.Ordinal)) sb.AppendLine($"{inner}{overrides} {FormatType(m.ReturnType)} {Esc(m.Name)}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {does}");
         sb.AppendLine($"{indent}}}");
     }
+
+    /// <summary>What an interface answers itself for one it extends, so that a class of it need not.</summary>
+    private IEnumerable<(PropertyInfo Property, PropertyInfo Of, string Body)> Answered(Type t)
+        => from p in t.IsInterface ? t.GetProperties(BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly) : []
+           where p.GetMethod is { IsAbstract: false }
+           from extended in t.GetInterfaces()
+           where p.Name.StartsWith(extended.FullName + ".", StringComparison.Ordinal)
+           let of = extended.GetProperty(p.Name[(p.Name.LastIndexOf('.') + 1)..])
+           let body = of is null ? null : _plain.Body(p.GetMethod!)
+           where body != null
+           select (p, of, body);
 
     private void EmitType(StringBuilder sb, Type t, string indent)
     {
@@ -504,14 +515,16 @@ internal sealed partial class ShimEmitter
             .OrderBy(c => c.GetParameters().Length)
             .ToList();
 
-        bool hasParameterlessCtor = ctors.Any(c => c.GetParameters().Length == 0) || _kernel.TypesWithCtorParamCounts.Contains($"{typeKey}::0");
+        // One whose parameters all have a value is one without parameters for who derives from the class: with another, that would be taken instead.
+        static bool TakesNone(ConstructorInfo c) => c.GetParameters().All(static p => p.IsOptional);
+        bool hasParameterlessCtor = ctors.Any(c => TakesNone(c) || Lists(t, c) != null) || _kernel.TypesWithCtorParamCounts.Contains($"{typeKey}::0");
         foreach (var c in ctors)
         {
             var ps = c.GetParameters();
             var sigKey = $"{typeKey}::.ctor({string.Join(",", ps.Select(p => RuntimeKernelIndex.NormalizeType(FormatType(p.ParameterType))))})";
             if (_kernel.ExplicitMembers.Contains(sigKey)) continue;
             if (ps.Length == 0 && _kernel.TypesWithCtorParamCounts.Contains($"{typeKey}::0")) continue;
-            if (!Certainly(sb, IsMissable(c) && !IsInternal(t) || _table.Internals.Contains(t.FullName ?? ""), () => Own(sb, t, Signature(c), () => EmitConstructor(sb, t, c, mIndent, isStruct, isReadOnlyStruct))) && ps.Length == 0) hasParameterlessCtor = false;
+            if (!Certainly(sb, IsMissable(c) && !IsInternal(t) || _table.Internals.Contains(t.FullName ?? ""), () => Own(sb, t, Signature(c), () => EmitConstructor(sb, t, c, mIndent, isStruct, isReadOnlyStruct))) && TakesNone(c)) hasParameterlessCtor = false;
         }
         EmitListed(sb, t, mIndent);
 
@@ -614,6 +627,8 @@ internal sealed partial class ShimEmitter
             Certainly(sb, IsMissable(m) && !IsInternal(t), () => Own(sb, t, Signature(m), () => EmitMethod(sb, t, m, mIndent, isInterface, isStruct, isReadOnlyStruct, avaloniaPropFields)));
         }
 
+        foreach (var (property, of, body) in Answered(t)) sb.AppendLine($"{mIndent}{FormatType(property.PropertyType)} {FormatType(of.DeclaringType!)}.{Esc(of.Name)} {body}");
+
         // 7. Explicit interface implementations for directly implemented interfaces (including on abstract classes)
         if (!isInterface && !isStatic)
         {
@@ -624,6 +639,7 @@ internal sealed partial class ShimEmitter
         }
 
         sb.AppendLine($"{indent}}}");
+        if (Valued(t) is { } valued) sb.AppendLine(indent + valued);
     }
 
     private void EmitField(StringBuilder sb, Type owner, FieldInfo f, string indent, bool isReadOnlyStruct)
@@ -668,15 +684,14 @@ internal sealed partial class ShimEmitter
         sb.AppendLine($"{indent}{string.Join(" ", mods)} {fType} {Esc(f.Name)}{init};");
     }
 
-    /// <summary>What the classes of this assembly do before their first object, as in the original: they give properties of others another default, and hear
-    /// events (<c>handled</c> of <c>bind.json</c>).</summary>
+    /// <summary>What the classes of this assembly do before their first object, as in the original: they give properties of others another default.</summary>
     public string? EmitStarts(Assembly assembly)
     {
         var defaults = _facts.Overrides.Values.SelectMany(static all => all).ToLookup(static one => one.Type);
-        var starts = defaults.Select(static of => of.Key).Union(_table.Handled.Keys).Where(type => !_kernel.LinkedTypes.Contains(type) && assembly.GetType(type) != null)
+        var starts = defaults.Select(static of => of.Key).Where(type => !_kernel.LinkedTypes.Contains(type) && assembly.GetType(type) != null)
             .Order(StringComparer.Ordinal).Select(Start).ToArray();
         return starts.Length == 0 ? null : $$"""
-            // <auto-generated>FerroUI.Avalonia.Generator, from bindings/avalonia/model/avalonia-properties.json and bindings/avalonia/bind.json</auto-generated>
+            // <auto-generated>FerroUI.Avalonia.Generator, from bindings/avalonia/model/avalonia-properties.json</auto-generated>
             #nullable enable
 
             {{string.Join("\n\n", starts)}}
@@ -688,8 +703,7 @@ internal sealed partial class ShimEmitter
             var name = type[(type.LastIndexOf('.') + 1)..];
             // A property the class declares for itself too has the default there; that comes before the first object with the static constructor.
             var says = defaults[type].Where(one => _facts.Properties.GetValueOrDefault($"{type}{one.Property[one.Property.LastIndexOf('.')..]}Property")?.From != one.Property + "Property")
-                .Select(one => $"global::{one.Property}Property.OverrideDefaultValue(typeof({name}), {one.Default});")
-                .Concat(_table.Handled.GetValueOrDefault(type, "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(one => $"{one}Event.AddClassHandler<{name}>(static (x, e) => x.On{one}(e));"));
+                .Select(one => $"global::{one.Property}Property.OverrideDefaultValue(typeof({name}), {one.Default});");
             return $$"""
                 namespace {{type[..^(name.Length + 1)]}}
                 {
@@ -819,9 +833,9 @@ internal sealed partial class ShimEmitter
         var vis = GetMethodVisibility(c);
         var pars = FormatParameters(c.GetParameters());
         var name = Esc(StripArity(owner.Name));
-        if (Scope(owner, c, vis) is { } scope)
+        if (Shaped(owner, c) is { } shaped)
         {
-            sb.AppendLine(indent + scope);
+            sb.AppendLine($"{indent}{vis} {name}({pars}) {shaped}");
             return;
         }
         if (Listed(owner, c) is { } listed)
@@ -838,6 +852,11 @@ internal sealed partial class ShimEmitter
         {
             // The class above it owns the same object, which this one makes.
             sb.AppendLine($"{indent}{vis} {name}({pars}){(called[0] == '{' && owner.BaseType is { } above && Binder.IsOwned(above) ? " : base(0ul)" : "")} {called}");
+            return;
+        }
+        if (!isStruct && Binder?.Net(owner, c, "new") is { } own)
+        {
+            sb.AppendLine($"{indent}{vis} {name}({pars}){FormatCarryingBaseCall(owner.BaseType!, c)} {own}");
             return;
         }
         if (IsBound(owner) && !isStruct) Missing(owner, Signature(c), "");
@@ -1330,7 +1349,7 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}{header} {{ get {ofFerro} }}");
             return;
         }
-        if ((!isIndexer || _table.Views.ContainsKey(owner.FullName ?? "")) && !IsPlain(owner, p) && IsAsked(owner) && Binder is { } peers && (gVis ? peers.Getter(owner, p) : "") is { } peerReads && (sVis ? peers.Setter(owner, p) : "") is { } peerWrites)
+        if ((_table.Views.ContainsKey(owner.FullName ?? "") ? !sVis || !IsPlain(owner, p) : !isIndexer && !IsPlain(owner, p)) && IsAsked(owner) && Binder is { } peers && (gVis ? peers.Getter(owner, p) : "") is { } peerReads && (sVis ? peers.Setter(owner, p) : "") is { } peerWrites)
         {
             sb.AppendLine($"{indent}{header} {{ {(gVis ? $"{AccessorPrefix(getter!, propVis)}get {peerReads} " : "")}{(sVis ? $"{AccessorPrefix(setter!, propVis)}set {peerWrites} " : "")}}}");
             return;
@@ -1513,7 +1532,7 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if ((Scope(owner, m) ?? Drawn(owner, m) ?? Numbered(owner, m) ?? Binder?.Net(owner, m) ?? OfTable(owner, m) ?? AtPlace(m) ?? TableMethod(owner, m) ?? Binder?.Fed(owner, m)) is { } net)
+        if ((Shaped(owner, m) ?? Drawn(owner, m) ?? Numbered(owner, m) ?? Binder?.Net(owner, m) ?? OfTable(owner, m) ?? AtPlace(m) ?? TableMethod(owner, m) ?? Binder?.Fed(owner, m)) is { } net)
         {
             sb.AppendLine($"{indent}{sig} {net}");
             return;
@@ -2205,7 +2224,7 @@ internal sealed partial class ShimEmitter
     }
 
     /// <summary>What applications see, and the internal members linked source needs (<c>internals</c> of the table).</summary>
-    private bool IsMemberVisible(MethodBase m) => m.IsPublic && IsUsed(m) || m.IsFamily || m.IsFamilyOrAssembly || m is ConstructorInfo { IsPrivate: true } made && (IsNumber(made) || PropertyFacts.IsMaker(made)) || IsInternal(m) && Named.Contains(NameOf(m)) && IsAnswered(m) || m.IsAssembly && $"{m.DeclaringType!.FullName}." is var of && (_table.Internals.Contains(of + m.Name) || m is ConstructorInfo && _table.Internals.Contains(of + Signature(m)));
+    private bool IsMemberVisible(MethodBase m) => m.IsPublic && IsUsed(m) || m.IsFamily || m.IsFamilyOrAssembly || m is ConstructorInfo && IsAwaited(m.DeclaringType!) || m is ConstructorInfo { IsPrivate: true } made && (IsNumber(made) || PropertyFacts.IsMaker(made)) || IsInternal(m) && Named.Contains(NameOf(m)) && IsAnswered(m) || m.IsAssembly && $"{m.DeclaringType!.FullName}." is var of && (_table.Internals.Contains(of + m.Name) || m is ConstructorInfo && _table.Internals.Contains(of + Signature(m)));
     private bool IsMemberVisible(FieldInfo f) => f.IsPublic && (!f.IsStatic || !IsInternal(f.DeclaringType!) || f.DeclaringType!.IsEnum || Named.Contains(f.Name)) || f.IsFamily || f.IsFamilyOrAssembly || f.IsAssembly && Named.Contains(f.Name);
 
     /// <summary>Whether a public member of an internal type is there: somebody names it, or a class above it or an interface asks for it.</summary>

@@ -391,8 +391,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     /// <summary>The fields of the struct of FerroUI with the name of a class, in their order.</summary>
     public string[] FieldsOf(Type t) => model.TypesByName.GetValueOrDefault(t.Name)?.FirstOrDefault(static type => type.Fields.Length > 0)?.Fields ?? [];
 
-    /// <summary>What <c>net</c> says of a method.</summary>
-    public string? Net(Type owner, MethodInfo m, string? name = null) => table.Net.GetValueOrDefault(KeyOf(owner, name ?? m.Name, m.GetParameters()));
+    /// <summary>What <c>net</c> says of a method or, as <c>new</c>, of a constructor.</summary>
+    public string? Net(Type owner, MethodBase m, string? name = null) => table.Net.GetValueOrDefault(KeyOf(owner, name ?? m.Name, m.GetParameters()));
 
     /// <summary>A static method for an object or a member of an enumeration, as one of its type: a static class may have those of several types.</summary>
     public string? Extension(MethodInfo m)
@@ -863,6 +863,11 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         switch (form)
         {
             case Form.Owned when !IsOwned(Nullable(t) ?? t): return Fail($"{t.Name} has no handle yet");
+            case Form.Interface when table.Backed.ContainsKey(t.FullName!):
+                // One FerroUI has the objects of, which their class owns.
+                w.Arguments.Add(optional ? $"({e} is null ? 0 : FerroBound.HandleOf({e}))" : $"FerroBound.HandleOf({e})");
+                w.After.Insert(0, $"global::System.GC.KeepAlive({e});");
+                return true;
             case Form.Interface: return Fail($"{t.Name} has no handle yet");
             case Form.Owned:
                 w.Arguments.Add(Nullable(t) != null ? $"({e}?.FerroHandle ?? 0)" : !t.IsValueType ? optional ? $"({e}?.FerroHandle ?? 0)" : $"FerroBound.NotNull({e}).FerroHandle" : $"{e}.FerroHandle");
@@ -959,6 +964,15 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             if (present != null || c.Count == 0 || c.Peek().Name != "present") return text;
             c.Dequeue(); w.Before.Add("byte __present = 1;"); w.Arguments.Add("&__present");
             return $"__present == 0 ? null! : {text}";
+        }
+        if (p.Type == "FerroSlice*" && w.IsOwn)
+        {
+            // Bytes that .NET gets in one call, as what it has for them.
+            var bytes = w.Name(p.Name);
+            if ((t.FullName == "System.IO.Stream" ? $"new global::System.IO.MemoryStream({bytes}.Take<byte>(), false)" : ListOf(t) is { Item.FullName: "System.Byte" } ? $"{bytes}.Take<byte>()" : null) is not { } read) return No($"{t.Name} from bytes");
+            w.Before.Add($"global::FerroUI.Avalonia.Interop.FerroSlice {bytes};");
+            w.Arguments.Add("&" + bytes);
+            return present == null ? read : $"__present != 0 ? {read} : default";
         }
         bool optional = present == null && c.Count > 0 && c.Peek().Name == "present";
         var inner = Nullable(t);

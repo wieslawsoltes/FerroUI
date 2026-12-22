@@ -141,7 +141,7 @@ internal sealed partial class ShimEmitter
 
     /// <summary>Whether all that sets a property which applications only read is written: the constructors.</summary>
     private bool IsFilled(Type owner, PropertyInfo p)
-        => p.SetMethod is null && (IsCarried(owner, p) || owner.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Any(c => _plain.Constructor(c)?.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal) == true));
+        => p.SetMethod is null && (IsCarried(owner, p) || owner.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Any(c => Lists(owner, c)?.Any(one => one.Property == p) == true || _plain.Constructor(c)?.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal) == true));
 
     private bool IsPresent(Type t) => t.IsVisible || IsVisible(t) || t.Namespace?.StartsWith("Avalonia", StringComparison.Ordinal) != true || s_present.Contains(GetTypeKey(t.IsConstructedGenericType ? t.GetGenericTypeDefinition() : t));
 
@@ -354,10 +354,11 @@ internal sealed partial class ShimEmitter
         => SafeCustomAttributes(f).FirstOrDefault(static a => a.AttributeType.Name == "FixedBufferAttribute") is { } row
             ? $"{visibility} unsafe fixed {FormatType((Type)row.ConstructorArguments[0].Value!)} {Esc(f.Name)}[{row.ConstructorArguments[1].Value}];" : null;
 
-    /// <summary>Whether a type is written as a record: the compiler makes its members then. Those that are written by hand decide it for the rest.</summary>
+    /// <summary>Whether a type is written as a record: the compiler makes its members then. Those that are written by hand decide it for the rest. A class is one
+    /// also where the original has fields of its own for its properties: here these have what the class holds.</summary>
     private bool IsRecordHere(Type t)
         => _kernel.Records.Contains(GetTypeKey(t)) || IsRecord(t) && Scope(t) != null || IsRecord(t) && !_kernel.DeclaredTypes.Contains(GetTypeKey(t))
-            && t.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(static f => f.IsPublic || f.Name.StartsWith('<'));
+            && (t.IsClass && !IsBound(t) || t.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(static f => f.IsPublic || f.Name.StartsWith('<')));
 
     /// <summary>A function of a library.</summary>
     private bool EmitImport(StringBuilder sb, MethodInfo m, string indent)
