@@ -214,8 +214,12 @@ internal sealed class PropertyFacts
     private static string? Expression(object? value, Type kind)
     {
         if (value is null || value.GetType() is var type && IsDefault(type, value)) return null;
-        // What is said of this machine and of this program is no value of the class.
-        if (value is string text && text.Length != 0 && (text == CultureInfo.InstalledUICulture.Name || text == Assembly.GetEntryAssembly()?.GetName().Name)) return null;
+        // What is said of this machine is no value of the class, and the name of this program is that of the one that runs.
+        if (value is string text && text.Length != 0)
+        {
+            if (text == CultureInfo.InstalledUICulture.Name) return null;
+            if (text == Assembly.GetEntryAssembly()?.GetName().Name) return "global::System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name";
+        }
         if (Literal(value) is { } literal && !literal.StartsWith(TypeName(type) + ".", StringComparison.Ordinal)) return literal;
         if (value is Array { Length: 0 }) return "[]";
         if (value is Version version) return $"new {TypeName(type)}({version.ToString().Replace(".", ", ")})";
