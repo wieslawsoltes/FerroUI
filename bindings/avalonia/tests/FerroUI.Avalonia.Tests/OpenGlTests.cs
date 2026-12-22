@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.OpenGL;
 using Avalonia.OpenGL.Controls;
 using Avalonia.OpenGL.Egl;
+using Avalonia.Skia;
 using FerroUI.Avalonia.Interop;
 
 namespace FerroUI.Avalonia.Tests;
@@ -80,6 +83,12 @@ internal static unsafe partial class Program
         control.RequestNextFrameRendering();
         Assert(control.Bounds.Width == 100 && control.Version == default, $"It has its place, and no version without a context: {control.Bounds}, {control.Version}");
         window.Close();
+
+        var renderer = FerroBackendHost.ConfiguredRenderer;
+        var builder = AppBuilder.Configure<Application>().UseSkia();
+        SkiaPlatform.Initialize(new SkiaOptions { MaxGpuResourceSizeBytes = null, UseStencilBuffers = false });
+        FerroBackendHost.ConfiguredRenderer = renderer;
+        Assert(builder.RenderingSubsystemName == "Skia" && AppDomain.CurrentDomain.GetAssemblies().All(static a => a.GetName().Name != "SkiaSharp"), "Skia is chosen and has its options, and SkiaSharp is not loaded before it is used");
 
         static bool Throws<T>(Action what) where T : Exception
         {

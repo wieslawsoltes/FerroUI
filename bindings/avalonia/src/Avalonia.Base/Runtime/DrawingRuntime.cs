@@ -1,4 +1,5 @@
 #nullable enable
+using System.Diagnostics.CodeAnalysis;
 using Avalonia.Rendering.SceneGraph;
 
 namespace Avalonia.Media
@@ -40,10 +41,15 @@ namespace Avalonia.Media
     /// <summary>What a backend lends an operation of an application while it draws.</summary>
     internal abstract class CanvasFeature
     {
-        /// <summary>Makes the one of an interface; null for an interface the backend does not know.</summary>
-        internal static Func<Type, CanvasFeature?> Of { get; set; } = static _ => null;
         internal abstract void Begin(nint canvas, double opacity);
         internal abstract void End();
+    }
+
+    /// <summary>Names the class that lends what an interface says, on that interface: only a program that asks for it has the class.</summary>
+    [AttributeUsage(AttributeTargets.Interface)]
+    internal sealed class LentByAttribute([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] Type by) : Attribute
+    {
+        internal CanvasFeature Make() => (CanvasFeature)Activator.CreateInstance(by)!;
     }
 
     public sealed unsafe partial class ImmediateDrawingContext
@@ -55,9 +61,15 @@ namespace Avalonia.Media
 
         public object? TryGetFeature(Type type)
         {
-            if (_canvas == 0 || (_feature ??= CanvasFeature.Of(type)) is not { } feature || !type.IsInstanceOfType(feature)) return null;
-            feature.Begin(_canvas, _opacity);
-            return feature;
+            if (_canvas == 0) return null;
+            if (!type.IsInstanceOfType(_feature))
+            {
+                if (Attribute.GetCustomAttribute(type, typeof(LentByAttribute)) is not LentByAttribute lent) return null;
+                _feature?.End();
+                _feature = lent.Make();
+            }
+            _feature!.Begin(_canvas, _opacity);
+            return _feature;
         }
 
         /// <summary>Adds an operation to a drawing, which FerroUI has until it drops it (`custom_draw.rs`).</summary>

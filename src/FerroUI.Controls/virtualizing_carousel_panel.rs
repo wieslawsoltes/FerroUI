@@ -475,7 +475,7 @@ impl Drop for ClearSourceOnExit {
 
 ferroui_base::ferro_properties! { impl VirtualizingCarouselPanel {
     ferro_property!(
-        fn recycle_key_property() -> AttachedProperty<Option<RecycleKey>> {
+        pub(crate) fn recycle_key_property() -> AttachedProperty<Option<RecycleKey>> {
             FerroProperty::register_attached::<VirtualizingCarouselPanel, Control, _>("RecycleKey", None)
         }
     );

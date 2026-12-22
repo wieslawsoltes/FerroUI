@@ -35,7 +35,7 @@ namespace Avalonia.Headless
     public sealed partial class AvaloniaTestApplicationAttribute : global::System.Attribute
     {
         public AvaloniaTestApplicationAttribute([global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembersAttribute((global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes)25)] global::System.Type appBuilderEntryPointType) : base() { this.AppBuilderEntryPointType = appBuilderEntryPointType; }
-        protected internal AvaloniaTestApplicationAttribute() { }
+        internal AvaloniaTestApplicationAttribute() { }
         [global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembersAttribute((global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes)25)]
         public global::System.Type AppBuilderEntryPointType { get; }
     }
@@ -43,7 +43,7 @@ namespace Avalonia.Headless
     public sealed partial class AvaloniaTestIsolationAttribute : global::System.Attribute
     {
         public AvaloniaTestIsolationAttribute(global::Avalonia.Headless.AvaloniaTestIsolationLevel isolationLevel) : base() { this.IsolationLevel = isolationLevel; }
-        protected internal AvaloniaTestIsolationAttribute() { }
+        internal AvaloniaTestIsolationAttribute() { }
         public global::Avalonia.Headless.AvaloniaTestIsolationLevel IsolationLevel { get; }
     }
     public enum AvaloniaTestIsolationLevel : int

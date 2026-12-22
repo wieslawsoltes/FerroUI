@@ -173,7 +173,7 @@ public enum FerroByEvent
     Toggle = 3,
 }
 
-/// <summary>What an element has above it, and what an items control shows its items with.</summary>
+/// <summary>What an element has above it, what an items control shows its items with, and whose items a panel shows.</summary>
 public enum FerroTree
 {
     Parent = 0,
@@ -185,6 +185,7 @@ public enum FerroTree
     InteractiveParent = 6,
     ItemsPresenter = 7,
     ItemsPanel = 8,
+    ItemsControl = 9,
 }
 
 /// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, and the columns of a table.</summary>
@@ -731,6 +732,16 @@ sealed unsafe partial class FerroEvent
     private static void OnRaised(void* userData)
     {
         try { (GCHandle.FromIntPtr((nint)userData).Target as FerroEvent)?.Raise(); }
+        catch (Exception e) { FerroElementBridge.Failed(e); }
+    }
+}
+
+sealed unsafe partial class FerroEvent
+{
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnNamed(void* userData, byte* name, long length)
+    {
+        try { (GCHandle.FromIntPtr((nint)userData).Target as FerroEvent)?.Raise(new ReadOnlySpan<byte>(name, (int)length)); }
         catch (Exception e) { FerroElementBridge.Failed(e); }
     }
 }

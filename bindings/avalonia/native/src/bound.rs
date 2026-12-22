@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1062] = [
+static TABLE: [Bound; 1079] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
@@ -118,6 +118,7 @@ static TABLE: [Bound; 1062] = [
     Bound(absent::ferro_avalonia_ferro_headless_platform_options_use_shared_mouse_device as *const ()),
     #[cfg(feature = "headless")]
     Bound(crate::members_headless::ferro_avalonia_ferro_headless_platform_options_use_shared_mouse_device as *const ()),
+    Bound(crate::members_input::ferro_avalonia_focus_manager_focus as *const ()),
     Bound(crate::members::ferro_avalonia_font_collection_base_add_font_family as *const ()),
     Bound(crate::members::ferro_avalonia_font_collection_base_try_add_glyph_typeface as *const ()),
     Bound(crate::members::ferro_avalonia_font_feature_parse as *const ()),
@@ -125,6 +126,11 @@ static TABLE: [Bound; 1062] = [
     Bound(crate::members::ferro_avalonia_geometry_clone as *const ()),
     Bound(crate::members::ferro_avalonia_geometry_stroke_contains as *const ()),
     Bound(crate::members::ferro_avalonia_geometry_try_get_point_and_tangent_at_distance as *const ()),
+    Bound(crate::members_input::ferro_avalonia_gesture_recognizer_capture as *const ()),
+    Bound(crate::members_input::ferro_avalonia_gesture_recognizer_pointer_capture_lost as *const ()),
+    Bound(crate::members_input::ferro_avalonia_gesture_recognizer_pointer_moved as *const ()),
+    Bound(crate::members_input::ferro_avalonia_gesture_recognizer_pointer_pressed as *const ()),
+    Bound(crate::members_input::ferro_avalonia_gesture_recognizer_pointer_released as *const ()),
     Bound(crate::members::ferro_avalonia_glyph_typeface_try_get_glyph_metrics as *const ()),
     #[cfg(not(feature = "headless"))]
     Bound(absent::ferro_avalonia_i_headless_touch_pointer_dispose as *const ()),
@@ -193,7 +199,12 @@ static TABLE: [Bound; 1062] = [
     Bound(crate::members::ferro_avalonia_page_slide_get_visual_parent as *const ()),
     Bound(crate::members::ferro_avalonia_path_markup_parser_parse as *const ()),
     Bound(crate::members::ferro_avalonia_path_segment_to_string as *const ()),
+    Bound(crate::members_input::ferro_avalonia_pointer_captured as *const ()),
+    Bound(crate::members_input::ferro_avalonia_pointer_id as *const ()),
+    Bound(crate::members_input::ferro_avalonia_pointer_is_primary as *const ()),
+    Bound(crate::members_input::ferro_avalonia_pointer_new as *const ()),
     Bound(crate::members::ferro_avalonia_pointer_point_properties_based_on as *const ()),
+    Bound(crate::members_input::ferro_avalonia_pointer_type as *const ()),
     Bound(crate::members::ferro_avalonia_quadratic_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_quartic_ease_in_out_ease as *const ()),
     Bound(crate::members::ferro_avalonia_quintic_ease_in_out_ease as *const ()),
@@ -1184,10 +1195,16 @@ static TABLE: [Bound; 1062] = [
     Bound(ferroui_capi_base::ferro_platform_render_target_state_ready as *const ()),
     Bound(ferroui_capi_base::ferro_point_parse as *const ()),
     Bound(ferroui_capi_base::ferro_point_to_string as *const ()),
+    Bound(ferroui_capi_base::ferro_pointer_capture_source as *const ()),
+    Bound(ferroui_capi_base::ferro_pointer_captured_gesture_recognizer as *const ()),
+    Bound(ferroui_capi_base::ferro_pointer_dispose as *const ()),
+    Bound(ferroui_capi_base::ferro_pointer_get_next_free_id as *const ()),
+    Bound(ferroui_capi_base::ferro_pointer_is_gesture_recognition_skipped as *const ()),
     Bound(ferroui_capi_base::ferro_pointer_point_properties_new as *const ()),
     Bound(ferroui_capi_base::ferro_pointer_point_properties_none as *const ()),
     Bound(ferroui_capi_base::ferro_pointer_point_properties_with_pen_state as *const ()),
     Bound(ferroui_capi_base::ferro_pointer_point_properties_with_pen_state_and_contact_rect as *const ()),
+    Bound(ferroui_capi_base::ferro_pointer_set_is_gesture_recognition_skipped as *const ()),
     Bound(ferroui_capi_base::ferro_pointer_update_kind_get_mouse_button as *const ()),
     Bound(ferroui_capi_base::ferro_polyline_geometry_fill_rule as *const ()),
     Bound(ferroui_capi_base::ferro_polyline_geometry_set_fill_rule as *const ()),
@@ -1820,7 +1837,7 @@ mod absent {
 }
 
 /// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 2247933467053150469;
+pub const FINGERPRINT: u64 = 337274633946533249;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
