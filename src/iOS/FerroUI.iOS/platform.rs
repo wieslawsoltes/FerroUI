@@ -439,8 +439,8 @@ mod uikit {
                     let graphics: Arc<dyn IPlatformGraphics> = metal_graphics;
                     (graphics, None, rendering_mode)
                 }),
+                IosRenderingMode::Dawn if !ferroui_base::platform::render_interface_supports_dawn() => None,
                 IosRenderingMode::Dawn => {
-                    // Rebase hookup: ferroui_base::platform::render_interface_supports_dawn()
                     #[cfg(feature = "dawn")]
                     {
                         crate::dawn::IosDawnSupport::try_initialize(None, None, None).map(|dawn_graphics| {

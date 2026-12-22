@@ -1736,6 +1736,7 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-harfbuzz",
  "ferroui-mcp",
  "ferroui-opengl",
@@ -3156,6 +3157,7 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-harfbuzz",
  "ferroui-opengl",
  "ferroui-skia",
@@ -4377,6 +4379,7 @@ dependencies = [
  "bitflags 2.13.2",
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-dialogs",
  "ferroui-freedesktop",
  "ferroui-harfbuzz",
@@ -4457,6 +4460,7 @@ dependencies = [
  "bitflags 2.13.2",
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-dawn",
  "ferroui-dialogs",
  "ferroui-freedesktop",
  "ferroui-harfbuzz",

@@ -187,18 +187,23 @@ impl WaylandGlobals {
         connection.roundtrip(state)?;
 
         // GPU backend selection following `WaylandPlatformOptions::rendering_mode` in priority
-        // order (Vulkan, EGL WSI / DMA-BUF, Software wl_shm).
+        // order (Vulkan, Dawn, EGL WSI / DMA-BUF, Software wl_shm).
         let rendering_modes = state.options.rendering_mode.clone();
         let supports_open_gl = state.options.render_interface_supports_open_gl;
         let supports_vulkan = state.options.render_interface_supports_vulkan;
+        let supports_dawn = state.options.render_interface_supports_dawn;
         let use_dmabuf = state.options.use_dmabuf_swapchain.unwrap_or(false);
         let use_dmabuf_opt = state.options.use_dmabuf_swapchain;
         let has_linux_dmabuf = state.globals.as_ref().is_some_and(|globals| globals.linux_dmabuf.is_some());
         let gl_profiles = state.options.gl_profiles.clone();
         let vulkan_options = state.options.vulkan_options.clone();
 
-        let gpu: Option<Rc<dyn IWaylandGraphics>> =
-            resolve_rendering_mode(&rendering_modes, supports_open_gl, supports_vulkan, |mode| match mode {
+        let gpu: Option<Rc<dyn IWaylandGraphics>> = crate::wayland_platform_options::resolve_rendering_mode_with_dawn(
+            &rendering_modes,
+            supports_open_gl,
+            supports_vulkan,
+            supports_dawn,
+            |mode| match mode {
                 WaylandRenderingMode::Vulkan => WaylandVulkanPlatformGraphics::try_create(
                     connection,
                     state.globals.as_ref(),
@@ -226,8 +231,23 @@ impl WaylandGlobals {
                             .map(|graphics| graphics as Rc<dyn IWaylandGraphics>)
                     }
                 }
+                WaylandRenderingMode::Dawn => {
+                    #[cfg(feature = "dawn")]
+                    {
+                        super::rendering::wayland_dawn::WaylandDawnPlatformGraphics::try_create_for_connection(
+                            connection,
+                            None,
+                        )
+                        .map(|dawn| dawn as Rc<dyn IWaylandGraphics>)
+                    }
+                    #[cfg(not(feature = "dawn"))]
+                    {
+                        None
+                    }
+                }
                 WaylandRenderingMode::Software => None,
-            })?;
+            },
+        )?;
         state.worker.platform_graphics().initialize(gpu);
 
         // TODO: sanity checks

@@ -343,7 +343,9 @@ impl FerroNativePlatform {
                     break;
                 }
                 FerroNativeRenderingMode::Dawn => {
-                    // Rebase hookup: ferroui_base::platform::render_interface_supports_dawn()
+                    if !ferroui_base::platform::render_interface_supports_dawn() {
+                        continue;
+                    }
                     #[cfg(feature = "dawn")]
                     {
                         if let Some(dawn) = crate::dawn::MacOSDawnSupport::try_initialize(None, None, None) {

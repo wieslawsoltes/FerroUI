@@ -81,6 +81,8 @@ pub struct FerroX11Platform {
     glx_graphics: OnceCell<Arc<GlxPlatformGraphics>>,
     egl_graphics: OnceCell<Arc<X11EglPlatformGraphics>>,
     vulkan_graphics: OnceCell<Arc<VulkanPlatformGraphics>>,
+    #[cfg(feature = "dawn")]
+    dawn_graphics: OnceCell<Arc<crate::dawn::X11DawnPlatformGraphics>>,
     cursor_factory: OnceCell<Rc<X11CursorFactory>>,
 }
 
@@ -113,6 +115,8 @@ impl FerroX11Platform {
             glx_graphics: OnceCell::new(),
             egl_graphics: OnceCell::new(),
             vulkan_graphics: OnceCell::new(),
+            #[cfg(feature = "dawn")]
+            dawn_graphics: OnceCell::new(),
             cursor_factory: OnceCell::new(),
         })
     }
@@ -236,6 +240,13 @@ impl FerroX11Platform {
     /// registered.
     pub fn vulkan_graphics(&self) -> Option<Arc<VulkanPlatformGraphics>> {
         self.vulkan_graphics.get().cloned()
+    }
+
+    /// The platform graphics of Dawn, when they are the ones the platform
+    /// registered (`X11RenderingMode::Dawn`, #2420).
+    #[cfg(feature = "dawn")]
+    pub fn dawn_graphics(&self) -> Option<Arc<crate::dawn::X11DawnPlatformGraphics>> {
+        self.dawn_graphics.get().cloned()
     }
 
     /// Opens the connections and registers the services of the platform.
@@ -415,6 +426,21 @@ impl FerroX11Platform {
                     let vulkan = VulkanSupport::try_initialize(&info, vulkan_options)?;
                     let _ = self.vulkan_graphics.set(vulkan.clone());
                     Some(vulkan as Arc<dyn IPlatformGraphics>)
+                }
+                X11RenderingMode::Dawn => {
+                    if !supports_dawn {
+                        return None;
+                    }
+                    #[cfg(feature = "dawn")]
+                    {
+                        let dawn = crate::dawn::X11DawnSupport::try_initialize(&info, None, None, None)?;
+                        let _ = self.dawn_graphics.set(dawn.clone());
+                        Some(dawn as Arc<dyn IPlatformGraphics>)
+                    }
+                    #[cfg(not(feature = "dawn"))]
+                    {
+                        None
+                    }
                 }
                 X11RenderingMode::Software => None,
             })
@@ -664,6 +690,36 @@ pub enum X11RenderingMode {
 
     /// Enables Vulkan rendering
     Vulkan = 4,
+
+    /// Enables Dawn (WebGPU over Vulkan / OpenGLES / DesktopGL) rendering (#2420).
+    /// Requires the opt-in `dawn` feature; otherwise skipped during mode resolution.
+    Dawn = 5,
+}
+
+impl X11RenderingMode {
+    /// Parses a rendering mode name (case-insensitive).
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "software" => Some(Self::Software),
+            "glx" => Some(Self::Glx),
+            "egl" => Some(Self::Egl),
+            "vulkan" => Some(Self::Vulkan),
+            "dawn" | "webgpu" => Some(Self::Dawn),
+            _ => None,
+        }
+    }
+}
+
+impl std::fmt::Display for X11RenderingMode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Software => "Software",
+            Self::Glx => "Glx",
+            Self::Egl => "Egl",
+            Self::Vulkan => "Vulkan",
+            Self::Dawn => "Dawn",
+        })
+    }
 }
 
 /// Platform-specific options which apply to Linux.
@@ -1031,5 +1087,23 @@ mod tests {
         let (has_graphics, tried) = walk(&options, &[X11RenderingMode::Vulkan]);
         assert!(has_graphics);
         assert_eq!(tried, vec![X11RenderingMode::Glx, X11RenderingMode::Egl, X11RenderingMode::Vulkan]);
+    }
+
+    #[test]
+    fn dawn_rendering_mode_parsing_and_fallback_order() {
+        assert_eq!(X11RenderingMode::Dawn as i32, 5);
+        assert_eq!(X11RenderingMode::parse("dawn"), Some(X11RenderingMode::Dawn));
+        assert_eq!(X11RenderingMode::parse("WebGPU"), Some(X11RenderingMode::Dawn));
+        assert_eq!(X11RenderingMode::parse("glx"), Some(X11RenderingMode::Glx));
+        assert_eq!(X11RenderingMode::Dawn.to_string(), "Dawn");
+
+        let mut options = X11PlatformOptions::new();
+        options.rendering_mode = vec![X11RenderingMode::Dawn, X11RenderingMode::Glx, X11RenderingMode::Software];
+        assert_eq!(walk(&options, &[X11RenderingMode::Dawn]), (true, vec![X11RenderingMode::Dawn]));
+        assert_eq!(
+            walk(&options, &[X11RenderingMode::Glx]),
+            (true, vec![X11RenderingMode::Dawn, X11RenderingMode::Glx])
+        );
+        assert_eq!(walk(&options, &[]), (false, vec![X11RenderingMode::Dawn, X11RenderingMode::Glx]));
     }
 }

@@ -27,6 +27,8 @@ ferroui-printing = { workspace = true, optional = true }
 ferroui-opengl.workspace = true
 ferroui-system.workspace = true
 ferroui-vulkan.workspace = true
+# Opt-in Dawn (WebGPU) platform contracts (feature `dawn`, #2420).
+ferroui-dawn = { workspace = true, optional = true }
 bitflags.workspace = true
 # The file URLs of the `text/uri-list` format (C5 of #423).
 url.workspace = true
@@ -62,6 +64,9 @@ example = ["dep:ferroui-harfbuzz", "dep:ferroui-skia", "dep:ferroui-themes-simpl
 printing = ["dep:ferroui-printing", "ferroui-freedesktop/printing"]
 # Skia Graphite on Vulkan for the `Vulkan` rendering mode (#2404).
 graphite-vulkan = ["dep:ferroui-skia", "ferroui-skia/graphite-vulkan"]
+# Opt-in Dawn (WebGPU over Vulkan / OpenGLES / DesktopGL) X11 surface integration (#2420).
+# Off by default so standard X11 builds carry zero Dawn dependency or startup overhead.
+dawn = ["dep:ferroui-dawn"]
 
 [[example]]
 name = "x11_window"

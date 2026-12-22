@@ -20,6 +20,34 @@ pub enum WaylandRenderingMode {
 
     /// Enables native Wayland Vulkan rendering (`VK_KHR_wayland_surface`).
     Vulkan = 3,
+
+    /// Enables Dawn (WebGPU over Vulkan / OpenGLES / DesktopGL) on `wl_surface` (#2420).
+    /// Requires the opt-in `dawn` feature; otherwise skipped during mode resolution.
+    Dawn = 4,
+}
+
+impl WaylandRenderingMode {
+    /// Parses a rendering mode name (case-insensitive).
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "software" | "shm" => Some(Self::Software),
+            "egl" | "opengl" | "gl" => Some(Self::Egl),
+            "vulkan" | "vk" => Some(Self::Vulkan),
+            "dawn" | "webgpu" => Some(Self::Dawn),
+            _ => None,
+        }
+    }
+}
+
+impl std::fmt::Display for WaylandRenderingMode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Software => "Software",
+            Self::Egl => "Egl",
+            Self::Vulkan => "Vulkan",
+            Self::Dawn => "Dawn",
+        })
+    }
 }
 
 /// Platform-specific options for the Wayland windowing backend, registered
@@ -144,6 +172,7 @@ impl WaylandPlatformOptions {
             app_id: self.app_id.clone(),
             render_interface_supports_open_gl: true,
             render_interface_supports_vulkan: true,
+            render_interface_supports_dawn: true,
             vulkan_options: None,
         }
     }
@@ -174,6 +203,9 @@ pub struct WaylandWorkerOptions {
     /// Snapshot of whether the render interface supports Vulkan, taken on the UI thread before
     /// spawning the worker.
     pub render_interface_supports_vulkan: bool,
+    /// Snapshot of whether the render interface supports Dawn, taken on the UI thread before
+    /// spawning the worker.
+    pub render_interface_supports_dawn: bool,
     /// Snapshot of registered [`VulkanOptions`] taken on the UI thread before spawning the worker.
     pub vulkan_options: Option<VulkanOptions>,
 }
@@ -192,6 +224,7 @@ impl fmt::Debug for WaylandWorkerOptions {
             .field("app_id", &self.app_id)
             .field("render_interface_supports_open_gl", &self.render_interface_supports_open_gl)
             .field("render_interface_supports_vulkan", &self.render_interface_supports_vulkan)
+            .field("render_interface_supports_dawn", &self.render_interface_supports_dawn)
             .field("has_vulkan_options", &self.vulkan_options.is_some())
             .finish()
     }
@@ -215,6 +248,21 @@ pub fn resolve_rendering_mode<G, F>(
     modes: &[WaylandRenderingMode],
     supports_open_gl: bool,
     supports_vulkan: bool,
+    try_create: F,
+) -> Result<Option<G>, FerroWaylandError>
+where
+    F: FnMut(WaylandRenderingMode) -> Option<G>,
+{
+    resolve_rendering_mode_with_dawn(modes, supports_open_gl, supports_vulkan, true, try_create)
+}
+
+/// Walks the configured Wayland rendering modes in priority order, gating OpenGL, Vulkan, and
+/// Dawn independently against the active render interface's capabilities.
+pub fn resolve_rendering_mode_with_dawn<G, F>(
+    modes: &[WaylandRenderingMode],
+    supports_open_gl: bool,
+    supports_vulkan: bool,
+    supports_dawn: bool,
     mut try_create: F,
 ) -> Result<Option<G>, FerroWaylandError>
 where
@@ -240,6 +288,14 @@ where
                     continue;
                 }
                 if let Some(graphics) = try_create(WaylandRenderingMode::Egl) {
+                    return Ok(Some(graphics));
+                }
+            }
+            WaylandRenderingMode::Dawn => {
+                if !supports_dawn {
+                    continue;
+                }
+                if let Some(graphics) = try_create(WaylandRenderingMode::Dawn) {
                     return Ok(Some(graphics));
                 }
             }
@@ -269,6 +325,13 @@ mod tests {
         assert_eq!(options.gl_profiles.len(), 6);
         assert_eq!(options.gl_profiles[0], GlVersion::new(GlProfileType::OpenGL, 4, 0));
         assert_eq!(options.gl_profiles[5], GlVersion::new(GlProfileType::OpenGLES, 2, 0));
+        assert_eq!(options.rendering_mode, vec![WaylandRenderingMode::Egl, WaylandRenderingMode::Software]);
+        assert_eq!(WaylandRenderingMode::Software as i32, 1);
+        assert_eq!(WaylandRenderingMode::Egl as i32, 2);
+        assert_eq!(WaylandRenderingMode::Dawn as i32, 4);
+        assert_eq!(WaylandRenderingMode::parse("dawn"), Some(WaylandRenderingMode::Dawn));
+        assert_eq!(WaylandRenderingMode::parse("webgpu"), Some(WaylandRenderingMode::Dawn));
+        assert_eq!(WaylandRenderingMode::Dawn.to_string(), "Dawn");
         assert_eq!(options.use_dmabuf_swapchain, None);
         assert!(!options.use_g_lib_main_loop);
         assert!(options.external_g_lib_main_loop_exception_logger.is_none());

@@ -205,8 +205,9 @@ impl Win32GlManager {
 
     #[cfg(feature = "dawn")]
     fn try_create_dawn(opts: &Win32PlatformOptions) -> Option<Arc<crate::dawn::Win32DawnPlatformGraphics>> {
-        // Rebase hookup: guard with `ferroui_base::platform::render_interface_supports_dawn()`
-        // once Stack A/C adds it to `FerroUI.Base`.
+        if !ferroui_base::platform::render_interface_supports_dawn() {
+            return None;
+        }
         crate::dawn::Win32DawnSupport::try_initialize(opts, None, None)
     }
 
