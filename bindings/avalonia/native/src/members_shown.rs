@@ -1,9 +1,9 @@
-//! The members that show and hide flyouts, context menus and windows, which the C ABI has under other names, by the rules of [`crate::members`].
+//! The members that show and hide flyouts and context menus, which the C ABI has under other names, by the rules of [`crate::members`].
 
 use ferroui_capi::shim;
 use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_controls::primitives::{FlyoutBase, PopupFlyoutBase};
-use ferroui_controls::{ContextMenu, Control, WindowBase};
+use ferroui_controls::{ContextMenu, Control};
 
 /// Shows a flyout at a control, or at the pointer: whether that showed it. UI thread only.
 ///
@@ -53,24 +53,6 @@ pub extern "C" fn ferro_avalonia_flyout_base_set_target(object: FerroHandle, val
 pub extern "C" fn ferro_avalonia_context_menu_open(object: FerroHandle, control: FerroHandle) -> FerroStatus {
     shim::run(|| {
         shim::object::<ContextMenu>(object)?.open_at(shim::optional_object::<Control>(control)?.as_ref());
-        Ok(())
-    })
-}
-
-/// Shows a window, as its class does it. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_window_base_show(object: FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        shim::object::<WindowBase>(object)?.show();
-        Ok(())
-    })
-}
-
-/// Hides a window, as its class does it. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_window_base_hide(object: FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        shim::object::<WindowBase>(object)?.hide();
         Ok(())
     })
 }
