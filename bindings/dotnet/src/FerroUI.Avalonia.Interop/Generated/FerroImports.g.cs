@@ -266,6 +266,17 @@ public unsafe partial struct RouteCalls
     public delegate* unmanaged[Cdecl]<void*, void> Release;
 }
 
+/// <summary>What .NET does with an event of the log. Any thread.</summary>
+public unsafe partial struct LogCalls
+{
+    /// <summary>Whether the sink takes an event: its level and its area.</summary>
+    public delegate* unmanaged[Cdecl]<int, byte*, nuint, byte> Takes;
+    /// <summary>An event the sink takes: its level and its area, the object it is from, null for one .NET
+    /// has no object for, its template, and the texts of its values one after the other with a 0 between
+    /// two, null for an event without values.</summary>
+    public delegate* unmanaged[Cdecl]<int, byte*, nuint, void*, byte*, nuint, byte*, nuint, void> Log;
+}
+
 /// <summary>What .NET does with the objects of an application the composition has, each by its handle. Those
 /// of a handler are called on the thread that draws.</summary>
 public unsafe partial struct CompositionCalls
@@ -2640,6 +2651,16 @@ public static unsafe partial class FerroImports
     /// one.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_route_calls")]
     public static partial void RouteCalls(RouteCalls* calls);
+
+    /// <summary>Sets what .NET does with an event of the log. Once, before
+    /// <c>ferro_avalonia_log_follow</c>.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_log_calls")]
+    public static partial void LogCalls(LogCalls* calls);
+
+    /// <summary>Gives the events of the log to .NET from now on, which has a sink that takes none below the
+    /// level <c>least</c>; or no more, with -1. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_log_follow")]
+    public static partial void LogFollow(int least);
 
     /// <summary>Sets what .NET does with the objects of an application the composition has. Once, before it
     /// makes a compositor.</summary>

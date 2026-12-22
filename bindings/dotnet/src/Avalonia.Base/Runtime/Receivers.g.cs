@@ -154,6 +154,34 @@ namespace Avalonia.Data
     }
 }
 
+namespace Avalonia.Logging
+{
+    unsafe partial class NativeLog
+    {
+        static NativeLog()
+        {
+            var calls = new LogCalls { Takes = &TakesCalled, Log = &LogCalled };
+            FerroImports.LogCalls(&calls);
+            Started();
+        }
+        static partial void Started();
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte TakesCalled(int p0, byte* p1, nuint p2)
+        {
+            try { return Takes((LogEventLevel)p0, Encoding.UTF8.GetString(p1, (int)p2)) ? (byte)1 : (byte)0; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void LogCalled(int p0, byte* p1, nuint p2, void* p3, byte* p4, nuint p5, byte* p6, nuint p7)
+        {
+            try { Log((LogEventLevel)p0, Encoding.UTF8.GetString(p1, (int)p2), AvaloniaObject.At((nint)p3), Encoding.UTF8.GetString(p4, (int)p5), p6 == null ? null : Encoding.UTF8.GetString(p6, (int)p7)); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}
+
 namespace Avalonia.Rendering.Composition
 {
     unsafe partial class Compositor
