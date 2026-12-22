@@ -36,6 +36,8 @@ internal sealed class BindTable
     public HashSet<string> Inline { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Abstract classes FerroUI has the objects of, with the name of the class that asks them.</summary>
     public Dictionary<string, string> Backed { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Another interface such a class has, by the one it is behind: what both say in the same words is one member, and <c>net</c> says the rest.</summary>
+    public Dictionary<string, string> Also { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes whose calls are records in shared memory, with the name of the class that writes them, which is their own where they are not abstract.</summary>
     public Dictionary<string, string> Recorded { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The class of the property system FerroUI has for a value that is none, as an immutable brush, by the interface of the value: an object
@@ -225,6 +227,7 @@ internal sealed class BindTable
         {
             Above = Read("above"),
             Absent = Read("absent"),
+            Also = Read("also"),
             Asked = [.. Names("asked")],
             AtOnce = [.. Names("at_once")],
             Backed = Read("backed"),

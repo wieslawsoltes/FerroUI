@@ -174,6 +174,8 @@ internal static partial class Program
         Run("133. The Events of a Drop-Down, a Menu and a Tree", TestEventsOfDropDowns);
         Run("134. What a Theme Gives Is Told Once, and Made When It Is Read", TestThemesAreHeard);
         Run("135. The View Models of the File Dialog", TestDialogModels);
+        Run("136. An Image of an Application Draws Itself", TestImagesOfAnApplication);
+        Run("137. A Timer of an Application Runs a Render Loop", TestLoopsOfTimers);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

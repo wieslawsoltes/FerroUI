@@ -1118,7 +1118,11 @@ def csharp_handlers(table: dict) -> list:
             out.append(f"        protected internal virtual void {member}(object? sender, {args} e) {{ InputElement.ByEvent(FerroHandle, sender as Visual, e, FerroByEvent.Member + {numbers[member]}, {event}); System.GC.KeepAlive(_ferro); }}")
         out += [f"        protected internal virtual void {member}({taken}) {{ FerroCalls.HandlerBase(FerroHandle, {numbers[member]}, {value}); System.GC.KeepAlive(_ferro); }}" for member, (taken, _, value) in handler["members"].items()]
         out += [f"        internal void On{member}({taken}) => {member}({given});" for member, (taken, given) in handler["given"].items()]
-        out += [f"        public void {member}({handler['of'].split('.')[0]} menu) {{ FerroCalls.Handler{member}(FerroHandle, menu.FerroHandle); System.GC.KeepAlive(_ferro); }}" for member in handler["calls"]]
+        # What a member hears of .NET (`heard`), from the first of the calls to the last.
+        out += [f"        private System.IDisposable? _{member[0].lower()}{member[1:]};" for member in handler["heard"]]
+        hears = {handler["calls"][0]: [f"_{member[0].lower()}{member[1:]} = {source} is {{ }} heard ? Avalonia.Reactive.Observable.Subscribe(heard, {member}) : null;" for member, source in handler["heard"].items()],
+                 handler["calls"][-1]: [f"_{member[0].lower()}{member[1:]}?.Dispose();" for member in handler["heard"]]}
+        out += [f"        public void {member}({handler['of'].split('.')[0]} menu) {{ {' '.join([f'FerroCalls.Handler{member}(FerroHandle, menu.FerroHandle); System.GC.KeepAlive(_ferro);', *hears.get(member, [])])} }}" for member in handler["calls"]]
         out += ["", "        /// <summary>A member FerroUI calls by an event, which the class overrides.</summary>",
                 "        internal bool ByEvent(FerroByEvent what, Visual sender, RoutedEventArgs e)", "        {", "            switch (what - FerroByEvent.Member)", "            {",
                 *(f"                case {numbers[member]}: {member}(sender, {'' if entry.startswith('RoutedEventArgs ') else f'({entry.split()[0]})'}e); return true;" for member, entry in handler["events"].items()),

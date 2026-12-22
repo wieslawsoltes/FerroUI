@@ -290,7 +290,8 @@ internal sealed partial class ShimEmitter
         string overrides = t.IsInterface ? "public" : "public override";
         string inner = indent + "    ", key = t.Namespace + "." + name;
         bool isOwned = Binder!.IsOwned(t);
-        sb.AppendLine($"{indent}internal sealed unsafe partial class {name} : {FormatType(t)}{(isOwned ? "" : ", global::FerroUI.Avalonia.Interop.IFerroOwned")}").AppendLine($"{indent}{{");
+        var also = _table.Also.TryGetValue(t.FullName ?? "", out var other) ? t.Assembly.GetType(other) ?? throw new InvalidDataException($"also: there is no {other}") : null;
+        sb.AppendLine($"{indent}internal sealed unsafe partial class {name} : {FormatType(t)}{(also is null ? "" : ", " + FormatType(also))}{(isOwned ? "" : ", global::FerroUI.Avalonia.Interop.IFerroOwned")}").AppendLine($"{indent}{{");
         // The abstract class may own the object itself.
         if (isOwned) sb.AppendLine($"{inner}internal {name}(ulong ferro) : base(ferro) {{ }}");
         else
@@ -338,6 +339,9 @@ internal sealed partial class ShimEmitter
         // What the abstract class does itself, FerroUI does for its own object where it has the member.
         foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(m => !t.IsInterface && m is { IsVirtual: true, IsAbstract: false, IsFinal: false, IsSpecialName: false } && !_kernel.ExplicitMembers.Any(known => known.StartsWith($"{key}::M:{m.Name}`", StringComparison.Ordinal))))
             if (Bound(of => Binder.Method(of, m)) is { } does && does.Contains("FerroAbi.", StringComparison.Ordinal)) sb.AppendLine($"{inner}{overrides} {FormatType(m.ReturnType)} {Esc(m.Name)}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {does}");
+        foreach (var m in also?.GetMethods().Where(m => m is { IsAbstract: true, IsSpecialName: false } && !all.SelectMany(static of => of.GetMethods()).Any(own => own.Name == m.Name && own.ReturnType == m.ReturnType && own.GetParameters().Select(static p => p.ParameterType).SequenceEqual(m.GetParameters().Select(static p => p.ParameterType)))) ?? [])
+            if (Binder.Net(also!, m) is { } says) sb.AppendLine($"{inner}{FormatType(m.ReturnType)} {FormatType(also!)}.{Esc(m.Name)}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {says}");
+            else Binder.Unbound.Add($"{also!.FullName}.{m.Name}: no body in net");
         sb.AppendLine($"{indent}}}");
     }
 

@@ -1813,8 +1813,9 @@ namespace Avalonia.Controls.Platform
         protected internal virtual void WindowDeactivated(object? sender, System.EventArgs e) { FerroCalls.HandlerBase(FerroHandle, 16395, 0); System.GC.KeepAlive(_ferro); }
         protected internal virtual void RawInput(Avalonia.Input.Raw.RawInputEventArgs e) { FerroCalls.HandlerBase(FerroHandle, 16396, (int?)(e as Avalonia.Input.Raw.RawPointerEventArgs)?.Type ?? -1); System.GC.KeepAlive(_ferro); }
         internal void OnDelayRun(ulong action, long ticks) => DelayRun(new FerroOwned(action).Run, System.TimeSpan.FromTicks(ticks));
-        public void Attach(MenuBase menu) { FerroCalls.HandlerAttach(FerroHandle, menu.FerroHandle); System.GC.KeepAlive(_ferro); }
-        public void Detach(MenuBase menu) { FerroCalls.HandlerDetach(FerroHandle, menu.FerroHandle); System.GC.KeepAlive(_ferro); }
+        private System.IDisposable? _rawInput;
+        public void Attach(MenuBase menu) { FerroCalls.HandlerAttach(FerroHandle, menu.FerroHandle); System.GC.KeepAlive(_ferro); _rawInput = InputManager?.Process is { } heard ? Avalonia.Reactive.Observable.Subscribe(heard, RawInput) : null; }
+        public void Detach(MenuBase menu) { FerroCalls.HandlerDetach(FerroHandle, menu.FerroHandle); System.GC.KeepAlive(_ferro); _rawInput?.Dispose(); }
 
         /// <summary>A member FerroUI calls by an event, which the class overrides.</summary>
         internal bool ByEvent(FerroByEvent what, Visual sender, RoutedEventArgs e)

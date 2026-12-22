@@ -11,6 +11,8 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Avalonia.Platform;
+using Avalonia.Rendering;
 using Avalonia.Rendering.Composition;
 using Avalonia.Rendering.Composition.Animations;
 using Avalonia.Threading;
@@ -63,10 +65,49 @@ internal static partial class Program
         Assert(Refuses<InvalidOperationException>(() => Frames(compositor.CreateCompositionVisualSnapshot(solid.Compositor.CreateContainerVisual(), 1))), "A visual that is nowhere has no picture");
         Frames(compositor.RequestCompositionBatchCommitAsync().Rendered.ContinueWith(static ended => ended.IsCompletedSuccessfully));
         Assert(Frames(compositor.TryGetCompositionGpuInterop().AsTask()) is null, "What draws in the memory of the process imports no picture of a graphics card");
-        Assert(compositor.TryGetRenderInterfaceFeature(typeof(ICompositionGpuInterop)) is { IsCompletedSuccessfully: true, Result: null }, "The renderer of FerroUI has no features that are objects of .NET");
+        Assert(compositor.TryGetRenderInterfaceFeature(typeof(ICompositionGpuInterop)) is { IsCompletedSuccessfully: true, Result: null }, "What is no public feature of a renderer is none");
+        Assert(Frames(compositor.TryGetRenderInterfaceFeature(typeof(IExternalObjectsRenderInterfaceContextFeature)).AsTask()) is null, "and what a renderer cannot do is no feature of it");
         ElementComposition.SetElementChildVisual(host, null);
         Assert(ElementComposition.GetElementChildVisual(host) is null, "The visual is taken away again");
         window.Close();
+    }
+
+    /// <summary>A timer an application ticks by hand; an eager one ticks as soon as it is started.</summary>
+    private sealed class HandTimer(bool isBackground, bool isEager) : IRenderTimer
+    {
+        private Action<TimeSpan>? _tick;
+        public int Started, Stopped;
+        public bool RunsInBackground => isBackground;
+
+        public Action<TimeSpan>? Tick
+        {
+            get => _tick;
+            set
+            {
+                _tick = value;
+                if (value is null) Interlocked.Increment(ref Stopped);
+                else if (Interlocked.Increment(ref Started) > 0 && isEager) value(TimeSpan.Zero);
+            }
+        }
+    }
+
+    private static void TestLoopsOfTimers()
+    {
+        foreach (var (isBackground, isEager) in new[] { (false, false), (true, false), (false, true), (true, true) })
+        {
+            var timer = new HandTimer(isBackground, isEager);
+            string which = $"in the background {isBackground}, eager {isEager}";
+            using var scope = AvaloniaLocator.EnterScope();
+            AvaloniaLocator.CurrentMutable.Bind<IRenderLoop>().ToConstant(RenderLoop.FromTimer(timer));
+            Assert(timer.Started == 0, $"A loop without work does not start its timer, {which}");
+            var compositor = new Compositor(null);
+            var rendered = compositor.RequestCompositionBatchCommitAsync().Rendered;
+            Dispatcher.UIThread.RunJobs();
+            Assert(timer.Started > 0 && (isEager || !rendered.IsCompleted), $"A batch waits for the timer, {which}: {timer.Started}, {rendered.IsCompleted}");
+            Assert(SpinWait.SpinUntil(() => { timer.Tick?.Invoke(TimeSpan.FromMilliseconds(16)); Dispatcher.UIThread.RunJobs(); return rendered.IsCompleted; }, TimeSpan.FromSeconds(10)), $"A tick renders it, {which}");
+            GC.KeepAlive(compositor);
+        }
+        Assert(Refuses<ArgumentNullException>(() => RenderLoop.FromTimer(null!)), "A loop has a timer");
     }
 
     private static void TestListsOfComposition()
