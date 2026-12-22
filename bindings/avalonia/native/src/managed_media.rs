@@ -419,8 +419,11 @@ pub(crate) unsafe fn brush_of(paint: *const FerroPaint) -> Option<Rc<dyn IBrush>
     // SAFETY: as the caller says.
     let paint = unsafe { paint.as_ref() }?;
     if opaque::is_opaque(paint.object) {
-        // One that does not change (`ferro_avalonia_shared_paint`).
-        Some(Rc::new(opaque::clone_value::<SharedBrush>(paint.object).ok()?))
+        // One that does not change (`ferro_avalonia_shared_paint`), or one of the composition.
+        match opaque::clone_value::<SharedBrush>(paint.object) {
+            Ok(brush) => Some(Rc::new(brush)),
+            Err(_) => crate::members_composition::brush_of(paint.object),
+        }
     } else if paint.object != 0 {
         object_of(paint.object)?.cast::<ferroui_base::media::Brush>().map(Into::into).or_else(|| value_of(paint.object))
     } else {
