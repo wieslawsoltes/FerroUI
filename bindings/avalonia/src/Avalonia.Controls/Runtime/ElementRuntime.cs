@@ -1,4 +1,6 @@
 #nullable enable
+using FerroAbi = FerroUI.Abi.Avalonia_Controls.FerroAbi;
+
 namespace Avalonia.Controls
 {
     public partial class Control
@@ -6,8 +8,21 @@ namespace Avalonia.Controls
         private Templates.DataTemplates? _dataTemplates { get => _extra?.DataTemplates as Templates.DataTemplates; set => Extra.DataTemplates = Templates.NativeContent.Tie(this, value!); }
 
         internal Avalonia.Automation.Peers.AutomationPeer? GetAutomationPeer() => _extra?.AutomationPeer as Avalonia.Automation.Peers.AutomationPeer;
-        internal Avalonia.Automation.Peers.AutomationPeer GetOrCreateAutomationPeer() => GetAutomationPeer() ?? Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(this);
-        internal Avalonia.Automation.Peers.AutomationPeer MakeAutomationPeer() => (Avalonia.Automation.Peers.AutomationPeer)(Extra.AutomationPeer = OnCreateAutomationPeer());
+
+        /// <summary>The one peer of the control, which FerroUI has or makes.</summary>
+        internal unsafe Avalonia.Automation.Peers.AutomationPeer GetOrCreateAutomationPeer()
+        {
+            ulong peer;
+            FerroAbi.Check(FerroAbi.ferro_control_automation_peer_create_peer_for_element(FerroHandle, &peer));
+            return Avalonia.Automation.Peers.AutomationPeer.Take(peer)!;
+        }
+
+        internal Avalonia.Automation.Peers.AutomationPeer MakeAutomationPeer() => HasPeers ? (Avalonia.Automation.Peers.AutomationPeer)(Extra.AutomationPeer = OnCreateAutomationPeer()) : null!;
+
+        /// <summary>Whether a class of the application may say which peer it has. A trimmed program in which no assembly names one has the switch off: FerroUI has the peers
+        /// of its classes by itself (<c>FerroUIHasAutomationPeers</c>).</summary>
+        [System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition("FerroUI.Avalonia.HasAutomationPeers")]
+        private static bool HasPeers => !AppContext.TryGetSwitch("FerroUI.Avalonia.HasAutomationPeers", out bool has) || has;
 
         static Control() => Templates.NativeContent.Start();
 
