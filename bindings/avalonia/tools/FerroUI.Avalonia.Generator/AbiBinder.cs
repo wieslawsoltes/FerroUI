@@ -143,7 +143,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     private const int Set = 7;
 
     private string? SetterOf(Type owner, PropertyInfo p)
-        => Field(owner, AbiModel.Snake(p.Name)) is { } field && !p.SetMethod!.IsStatic ? $"=> {field.Name} = {(field.Type == format(p.PropertyType) ? "" : $"({field.Type})")}value;" : Bind(owner, ["set_" + (table.Members.GetValueOrDefault(KeyOf(owner, p.Name, [])) ?? AbiModel.Snake(p.Name)), "set_" + AbiModel.Snake(p.Name)], p.SetMethod!.IsStatic, [("value", p.PropertyType, false)], null, []);
+        => table.Net.GetValueOrDefault(KeyOf(owner, "set_" + p.Name, [])) ?? (Field(owner, AbiModel.Snake(p.Name)) is { } field && !p.SetMethod!.IsStatic ? $"=> {field.Name} = {(field.Type == format(p.PropertyType) ? "" : $"({field.Type})")}value;" : Bind(owner, ["set_" + (table.Members.GetValueOrDefault(KeyOf(owner, p.Name, [])) ?? AbiModel.Snake(p.Name)), "set_" + AbiModel.Snake(p.Name)], p.SetMethod!.IsStatic, [("value", p.PropertyType, false)], null, []));
 
     /// <summary>The fields of a struct with the C layout, in its order, with the types they have in C#.</summary>
     public IEnumerable<(string Name, string Type, string Snake)> Fields(Type owner)
@@ -204,7 +204,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     }
 
     /// <summary>Functions that read a field of an opaque value and call nobody.</summary>
-    private readonly HashSet<string> _leaves = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _leaves = new(table.Leaves, StringComparer.Ordinal);
 
     private static int Index(IReadOnlyList<string> table, string name)
     {
@@ -511,7 +511,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         else sb.Append($"FerroAbi.{check}({call});");
         foreach (var s in w.After) sb.Append(' ').Append(s);
         if (last != null) sb.Append(' ').Append(last);
-        return sb.Append(" }").ToString();
+        var body = sb.Append(" }").ToString();
+        // What goes by the elements there are sees all that .NET has set, and may run its handlers.
+        return owner.Namespace == "Avalonia.Input" && IsOwned(owner) ? ElementBinder.Entered(body) : body;
     }
 
     private static string Escape(string name) => name is "object" or "string" or "event" or "delegate" or "base" or "this" or "params" or "in" or "out" or "ref" or "new" or "default" or "operator" or "fixed" or "is" or "as" or "checked" or "lock" ? "@" + name : name;

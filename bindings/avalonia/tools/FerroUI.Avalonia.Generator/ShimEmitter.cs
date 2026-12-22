@@ -358,7 +358,7 @@ internal sealed partial class ShimEmitter
         if (_table.Parts.TryGetValue(t.FullName ?? "", out var collection))
         {
             var type = t.GetProperty(collection)!.PropertyType;
-            sb.AppendLine($"{mIndent}private protected override void OnTaken() {{ base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, {collection}Property, new {PartsType(type)}()); using (Adopting({collection}Property)) {collection} = parts; }}");
+            sb.AppendLine($"{mIndent}private protected override void OnTaken() {{ base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, {collection}Property, new {PartsType(type)}()); Adopt({collection}Property, parts, isLocal: true); }}");
         }
 
         // Index AvaloniaProperty fields and RoutedEvent fields declared on this type for smart property/event wiring
@@ -652,7 +652,7 @@ internal sealed partial class ShimEmitter
     /// generated reads the property, which keeps the value.</summary>
     private string DirectAccess(Type owner, string name)
     {
-        if (!_kernel.ExplicitMembers.Contains($"{GetTypeKey(owner)}::P:{name}"))
+        if (!_kernel.ExplicitMembers.Contains($"{GetTypeKey(owner)}::P:{name}") && _table.Parts.GetValueOrDefault(owner.FullName ?? "") != name)
             return $"static _ => {(_facts.Values.GetValueOrDefault($"{owner.FullName}.{name}") is { } value && !IsMade(value) ? value : "default!")}, null";
         var property = owner.GetProperty(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly);
         if (property?.GetMethod is null) return "static _ => default!, null";

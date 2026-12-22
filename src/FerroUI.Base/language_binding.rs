@@ -207,6 +207,11 @@ pub(crate) fn find_effects(class: &'static TypeInfo, plain: &'static FerroProper
     Some(effects)
 }
 
+/// A value of the type of a property as an untyped one; `None`: it is not of that type.
+pub fn boxed_value(property: &'static FerroProperty, value: &dyn std::any::Any) -> Option<crate::BoxedValue> {
+    property.routes().route_box_value(value)
+}
+
 /// Gives an object a local value of a property over the one a style gives, or over the default: the value before, and whether the new one is
 /// another. It is for a property [`effects_on`] has an answer for, on an object that does not hear it ([`watched_by`]): nobody is told, and the
 /// binding gives the effects. `None`, with nothing done, where the object has another value, inherits one, or has one above the local ones: then

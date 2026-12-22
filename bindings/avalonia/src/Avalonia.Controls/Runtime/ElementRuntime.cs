@@ -35,7 +35,7 @@ namespace Avalonia.Controls
         internal override ulong ElementBuildTemplate(object? template, long scope)
         {
             if ((template as ITemplate<Control>)?.Build() is not { } part) return 0;
-            DataContextProperty.ReportOf(part);
+            DataContextProperty.Report(part);
             var parts = MakeOfControl().Parts ??= new();
             if (parts.Count == 8) parts.Dequeue();
             parts.Enqueue(part);

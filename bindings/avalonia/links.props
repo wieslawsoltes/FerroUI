@@ -398,7 +398,6 @@
     <Linked Include="Avalonia.Base/Threading/DispatcherOptions.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherPriority.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherPriorityAwaitable.cs" />
-    <Linked Include="Avalonia.Base/Threading/DispatcherPriorityQueue.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherTimer.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherUnhandledExceptionEventArgs.cs" />
     <Linked Include="Avalonia.Base/Threading/DispatcherUnhandledExceptionFilterEventArgs.cs" />

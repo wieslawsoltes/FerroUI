@@ -149,8 +149,6 @@ namespace Avalonia
             return place is not null;
         }
 
-        internal void SetDirectStoreValue<T>(DirectPropertyBase<T> property, T value) => Kept<T>(property) = value;
-
         // ---- Who hears the changes ---------------------------------------------------------------------------------------
 
         /// <summary>Somebody asks for the changes of the bounds, or of what is above the element: FerroUI tells them only then.</summary>
@@ -164,6 +162,7 @@ namespace Avalonia
         {
             if (HearsAll) return;
             Hear(ulong.MaxValue, uint.MaxValue);
+            foreach (var property in AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(GetType())) _ = property.IsThere;
             OnBoundsRequested();
             OnPlacesRequested();
         }
@@ -191,8 +190,8 @@ namespace Avalonia
             if (property is null) return;
             if (property == StyledElement.ParentProperty || property == StyledElement.TemplatedParentProperty || property == Visual.VisualParentProperty || property is { IsDirect: true, Name: "Child" }) OnPlacesRequested();
             if (property.Name == "Bounds") OnBoundsRequested();
-            // Who sets a direct property tells its change itself.
-            if (!property.IsDirect) Hear(property);
+            // Who sets a direct property tells its change itself, unless FerroUI has the value.
+            if (!property.IsDirect || property.IsThere) Hear(property);
             (_rare ??= new()).Hearers.At(property.Id) += handler;
         }
 
@@ -300,7 +299,7 @@ namespace Avalonia
             var record = (FerroRecord*)_record;
             // The color of a brush that is one for good waits beside it for the property of FerroUI until FerroUI looks at what changed (`Place` in `managed_object.rs`),
             // unless somebody there hears that at once. A record has room for one property.
-            ulong color = (answer & 1L << 37) != 0 && property.ReportedBy is null && value is ISolidColorBrush brush and not AvaloniaObject && !record->IsWatched(property.OwnId)
+            ulong color = (answer & 1L << 37) != 0 && value is ISolidColorBrush brush and not AvaloniaObject && !record->IsWatched(property.OwnId)
                 && (record->Dirty >> 16 is var other && (other == 0 || other == property.OwnId)) ? 1UL << 32 | Media.NativeMedia.Paint(brush).Argb : 0;
             if (!_held.Replace(place, value, WeakHandle, color)) return false;
             FerroSlots.Changed(_address, record, (uint)answer & 0xff | (color != 0 ? property.OwnId << 16 : 0));
@@ -395,18 +394,17 @@ namespace Avalonia
         // ---- The property of FerroUI beside one of .NET ------------------------------------------------------------------
 
         /// <summary>Whether FerroUI takes a value for the property beside one of .NET now, and does not change it itself meanwhile.</summary>
-        private bool TakesSync(AvaloniaProperty property) => property.ReportedBy is null || !property.IsReportedBy(this);
+        private bool TakesSync(AvaloniaProperty property) => !property.IsReportedBy(this);
 
         /// <summary>Gives the property of FerroUI beside one of .NET its value.</summary>
         internal void SyncPropertyToFerro<T>(AvaloniaProperty property, T old, T value)
         {
             if (property.FerroPropertyId <= 0 || _ferroHandle == 0 || IsAdopted(property)) return;
-            if (TakesSync(property)) { Give(property, old, value); return; }
             // One FerroUI changes too gets the value at once, after what waits: the answer is about the value .NET has then.
-            FerroSharedRing.FlushIfPending();
-            if (typeof(T) != typeof(double) && typeof(T) != typeof(int)) Give(property, old, value);
-            else using (Writing(property)) Give(property, old, value);
-            FerroSharedRing.FlushIfPending();
+            bool isAtOnce = !TakesSync(property);
+            if (isAtOnce) FerroSharedRing.FlushIfPending();
+            Give(property, old, value);
+            if (isAtOnce) FerroSharedRing.FlushIfPending();
         }
 
         private void Give<T>(AvaloniaProperty property, T old, T value)

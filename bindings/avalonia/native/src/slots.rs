@@ -32,6 +32,8 @@ use std::sync::atomic::AtomicU64;
 
 /// An enumeration: its number, in 64 bits.
 const ENUMERATION: u32 = 1;
+/// The kind of an element, as the child of a decorator.
+pub(crate) const ELEMENT: u32 = 16;
 
 // .NET declares the same structs.
 const _: () = {
@@ -811,19 +813,20 @@ pub extern "C" fn ferro_avalonia_object_address(handle: FerroHandle) -> *const F
     object_of(handle).map_or(std::ptr::null(), |object| &*object as *const FerroObject)
 }
 
-/// The property `name` of the class `owner`, with the kind 0 when .NET can not read its values in memory. UI thread only.
+/// The property `name` of the class `owner`, a direct one with `is_direct` and else one with values in a store, with the kind 0 when .NET can
+/// not read its values in memory. UI thread only.
 ///
 /// # Safety
 /// The texts have their lengths, and `out` is writable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_slot_property(owner: *const c_char, owner_length: i32, name: *const c_char, name_length: i32, out: *mut SlotProperty) -> bool {
+pub unsafe extern "C" fn ferro_avalonia_slot_property(owner: *const c_char, owner_length: i32, name: *const c_char, name_length: i32, is_direct: bool, out: *mut SlotProperty) -> bool {
     // SAFETY: the caller's.
     let text = |at: *const c_char, length: i32| std::str::from_utf8(unsafe { std::slice::from_raw_parts(at.cast(), length as usize) }).unwrap_or_default();
     let Some(property) = property_named(text(owner, owner_length), text(name, name_length)) else {
         return false;
     };
     // An ID of a slot has 16 bits. One whose values have no form both sides know has the kind 0: .NET gives it what an object is in FerroUI.
-    if property.is_direct() || property.id() >= u32::from(u16::MAX) {
+    if property.is_direct() != is_direct || property.id() >= u32::from(u16::MAX) {
         return false;
     }
     let kind = kind_of(property);

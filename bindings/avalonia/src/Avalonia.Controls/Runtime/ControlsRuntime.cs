@@ -250,7 +250,6 @@ namespace Avalonia.Controls
     public partial class TopLevel : Avalonia.Layout.ILayoutRoot
     {
         private Avalonia.Layout.ILayoutManager? _layoutManager;
-        private Avalonia.Input.IFocusManager? _focusManager;
         private FerroScreens? _ownScreens;
 
         /// <summary>One in FerroUI is a root by its class.</summary>
@@ -267,7 +266,6 @@ namespace Avalonia.Controls
         Avalonia.Layout.ILayoutManager Avalonia.Layout.ILayoutRoot.LayoutManager => LayoutManager;
         Avalonia.Layout.Layoutable? Avalonia.Layout.ILayoutRoot.RootVisual => this;
 
-        public Avalonia.Input.IFocusManager FocusManager => _focusManager ??= new Avalonia.Input.FocusManager(this);
         internal Avalonia.Layout.ILayoutManager LayoutManager => _layoutManager ??= new Avalonia.Layout.FerroLayoutManager(this);
         public Screens Screens => _screens ??= new Screens(Feature<Avalonia.Platform.IScreenImpl>() ?? (_ownScreens = new FerroScreens(this)));
         public double RenderScaling => PlatformImpl is { RenderScaling: > 0 and var scaling } ? scaling : FerroNative.GetRenderScaling(FerroHandle);
@@ -405,8 +403,8 @@ namespace Avalonia.Controls.Primitives
                 places.Add(place);
                 // A control of FerroUI writes to its parts.
                 if (!name.StartsWith("PART_", StringComparison.Ordinal)) continue;
-                if (element is TextBlock text) TextBlock.TextProperty.ReportOf(text);
-                else if (element is ContentControl content) ContentControl.ContentProperty.ReportOf(content);
+                if (element is TextBlock text) TextBlock.TextProperty.Report(text);
+                else if (element is ContentControl content) ContentControl.ContentProperty.Report(content);
             }
             fixed (byte* first = names.WrittenSpan)
             fixed (int* counts = CollectionsMarshal.AsSpan(lengths))

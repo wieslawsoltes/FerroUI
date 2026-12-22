@@ -59,6 +59,9 @@ namespace Avalonia
 
         /// <summary>FerroUI has another property of this name, which gets each value too.</summary>
         internal bool NeedsSync { get; private set; }
+
+        /// <summary>Whether FerroUI has a property beside this one, with a slot in its store.</summary>
+        private bool IsInStore => Slot.Address != null && NeedsSync;
         /// <summary>The property of FerroUI beside this one, and what it takes of an object in one write with it (<c>ferro_avalonia_counterpart_kind</c>).</summary>
         internal void* Own { get; private set; }
         internal int OwnKind { get; private set; }
@@ -68,6 +71,10 @@ namespace Avalonia
         /// <summary>The value is an element FerroUI has as the value of its property, too: there is no other one to keep in step.</summary>
         internal bool IsElement { get; private set; }
 
+        private protected bool _isThere;
+        /// <summary>Whether FerroUI has the value of this direct property, and tells its changes.</summary>
+        internal bool IsThere => _isThere && (_slot.Address != null || FindDirect());
+
         internal static AvaloniaProperty OfNumber(int number) => s_byNumber[number]!;
 
         private void TakeNumber()
@@ -76,12 +83,29 @@ namespace Avalonia
             s_byNumber[Id] ??= this;
         }
 
+        private bool FindDirect()
+        {
+            TakeNumber();
+            // One added to another class is the same property, for which FerroUI may have one of its own there.
+            var first = OfNumber(Id);
+            bool isAdded = first != this && first.IsThere;
+            FerroSlotProperty slot = default;
+            FerroImports.SlotProperty(OwnerType.Name, Name, true, &slot);
+            _slot = slot;
+            if (isAdded && _slot.Address != null) _slot.Answers = first._slot.Answers;
+            else if (isAdded) _slot = first._slot;
+            if (_slot.Address == null) return _isThere = false;
+            FerroImports.StoreName(_slot.Address, Id, _slot.Answers);
+            if (_isHeard) FerroImports.Heard(_slot.Answers);
+            return true;
+        }
+
         private void FindSlot()
         {
             if (IsDirect) throw new InvalidOperationException($"{OwnerType.Name}.{Name} is a direct property: its object has the value.");
             FerroNative.EnsureLoaded();
             FerroSlotProperty slot = default;
-            if (FerroPropertyId > 0) FerroImports.SlotProperty(OwnerType.Name, Name, &slot);
+            if (FerroPropertyId > 0) FerroImports.SlotProperty(OwnerType.Name, Name, false, &slot);
             if (slot.Kind == 0 || !IsSlotKind(slot.Kind))
             {
                 var (own, id) = ((nint)slot.Address, slot.Id);
@@ -137,7 +161,7 @@ namespace Avalonia
         {
             get
             {
-                if (!IsDirect) return Slot.Address;
+                if (!IsDirect || IsThere) return Slot.Address;
                 int none = 0;
                 FerroSlotProperty watched;
                 TakeNumber();
@@ -225,7 +249,8 @@ namespace Avalonia
             if (_isHeard) return;
             _isHeard = true;
             Interlocked.MemoryBarrier();
-            if (_answers != null) FerroImports.Heard(_answers);
+            var answers = _answers != null ? _answers : _slot.Answers;
+            if (answers != null) FerroImports.Heard(answers);
         }
 
         /// <summary>What a change has an effect on, where .NET may write the value itself; negative where FerroUI has to hear it at once.</summary>
@@ -240,11 +265,11 @@ namespace Avalonia
         {
             if (_answers == null)
             {
-                _answers = IsDirect ? FerroImports.Answers() : Slot.Answers;
+                _answers = IsDirect && !IsThere ? FerroImports.Answers() : Slot.Answers;
                 Interlocked.MemoryBarrier();
                 if (_isHeard) FerroImports.Heard(_answers);
             }
-            return FerroImports.Quiet((void*)target.NativeAddress, _slot.Address, _answers, _slot.Kind, About | (NeedsSync && !_isPaired || IsHeardBy(target) ? 1u : 0));
+            return FerroImports.Quiet((void*)target.NativeAddress, IsDirect ? null : _slot.Address, _answers, _slot.Kind, About | (NeedsSync && !_isPaired || IsHeardBy(target) ? 1u : 0));
         }
 
         /// <summary>Whether the class of an object reacts to a change itself: one of an application does when it overrides the member for that.</summary>

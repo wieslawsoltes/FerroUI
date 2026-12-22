@@ -1009,13 +1009,12 @@ public static unsafe partial class FerroElementBridge
         finally { FerroElementBridge.Leave(); }
     }
 
-    /// <summary>An element the focus can be on, as its .NET object: 0, the one that has it; 1 and 2, the
-    /// first and the last in <c>element</c>; 3 and more, the one the direction <c>what - 3</c> leads to from
-    /// it; and with -1 the one the pointer is over where <c>element</c> is. UI thread only.</summary>
-    public static IFerroElement? FindFocus(ulong element, int what)
+    /// <summary>The .NET object of the element the pointer is over in the window of <c>element</c>, null for
+    /// none. UI thread only.</summary>
+    public static IFerroElement? PointerOver(ulong element)
     {
         FerroChanges.TakeIfPending();
-        return FerroElementBridge.Of(FerroNative.Api->FocusFind(element, what));
+        return FerroElementBridge.Of(FerroNative.Api->PointerOver(element));
     }
 
     /// <summary>Reads a boolean from <c>property</c> of <c>object</c>, as <c>ferro_get_bool</c> does, and
@@ -1033,9 +1032,8 @@ public static unsafe partial class FerroElementBridge
     public static void Release(ulong @object) { FerroNative.Api->Release(@object); }
 
     /// <summary>Has FerroUI tell .NET the changes of the property <c>id</c> of the elements of the class of
-    /// <c>element</c>, or of every class with <c>any_class</c>, under the number <c>number</c>. UI thread
-    /// only.</summary>
-    public static void Report(ulong element, long id, int number, bool anyClass) { FerroNative.Api->Report(element, id, number, anyClass ? (byte)1 : (byte)0); }
+    /// <c>element</c> under the number <c>number</c>. UI thread only.</summary>
+    public static void Report(ulong element, long id, int number) { FerroNative.Api->Report(element, id, number); }
 
     /// <summary>Has FerroUI tell .NET an event: with <c>how</c> 1 at the elements that say they hear it
     /// (<c>ferro_avalonia_hears</c>), with 2 at every element of .NET, with 4 when its route is finished. UI
