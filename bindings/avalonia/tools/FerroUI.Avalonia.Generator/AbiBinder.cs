@@ -382,8 +382,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     /// <summary>The fields of the struct of FerroUI with the name of a class, in their order.</summary>
     public string[] FieldsOf(Type t) => model.TypesByName.GetValueOrDefault(t.Name)?.FirstOrDefault(static type => type.Fields.Length > 0)?.Fields ?? [];
 
-    /// <summary>What <c>net</c> says of a method.</summary>
-    public string? Net(Type owner, MethodInfo m, string? name = null) => table.Net.GetValueOrDefault(KeyOf(owner, name ?? m.Name, m.GetParameters()));
+    /// <summary>What <c>net</c> says of a method or, as <c>new</c>, of a constructor.</summary>
+    public string? Net(Type owner, MethodBase m, string? name = null) => table.Net.GetValueOrDefault(KeyOf(owner, name ?? m.Name, m.GetParameters()));
 
     /// <summary>A static method for an object or a member of an enumeration, as one of its type: a static class may have those of several types.</summary>
     public string? Extension(MethodInfo m)

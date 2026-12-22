@@ -128,6 +128,10 @@ internal static partial class Program
         Run("87. What an Operation of an Application Draws", TestOperations);
         Run("88. Members With Values That an Application Overrides", TestMembersWithValues);
         Run("89. Handles of Native Controls That an Application Makes", TestHandlesOfNativeControls);
+        Run("90. Cursors by Their Names, Numbers and Pictures", TestCursors);
+        Run("91. Values Whose Object Is FerroUI's", TestValuesFerroOwns);
+        Run("92. What Classes Say as Long as Nothing Is Set, and Classes That Are Bound", TestAnswersOfClasses);
+        Run("93. A Cache of Shaped Runs, and Glyphs That Are Released", TestCacheOfRuns);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

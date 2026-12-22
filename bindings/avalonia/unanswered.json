@@ -1,5 +1,13 @@
 {
   "right": {
-    "Avalonia.RelativePoint.TopLeft": "The default of the structure is the point 0, 0 in relative units."
+    "Avalonia.RelativePoint.TopLeft": "The default of the structure is the point 0, 0 in relative units.",
+    "Avalonia.Controls.ResourceProvider.OnAddOwner(owner)": "FerroUI tells the owner of its new resources itself, after the call that adds it.",
+    "Avalonia.Controls.ResourceProvider.OnRemoveOwner(owner)": "FerroUI tells the owner that the resources are gone itself, after the call that takes it away.",
+    "Avalonia.Media.Brush.OnUnreferencedFromCompositor(c)": "The compositor of FerroUI has no brush of .NET to release: a picture names the brushes it is drawn with, and they go with it.",
+    "Avalonia.Media.DrawingContext.DrawGeometryCore(brush, pen, geometry)": "The class has no constructor an application can call. The one that draws has all its members.",
+    "Avalonia.Media.DrawingContext.DrawText(text, origin)": "The class has no constructor an application can call. The one that draws has all its members.",
+    "Avalonia.Media.Fonts.FontCollectionBase.new()": "The collection of FerroUI is made by the first member that needs it.",
+    "Avalonia.Media.UnicodeRange.Default": "The default of the structure is the range of all characters.",
+    "Avalonia.Platform.PlatformColorValues.new()": "The first accent begins with that of FerroUI where the property is."
   }
 }

@@ -118,6 +118,8 @@ internal sealed class BindTable
     /// <summary>What a property takes: the least and the greatest number, with bars between, and what the refusal of another one says. Without that the
     /// constructor takes the nearest.</summary>
     public Dictionary<string, string> Ranges { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>What a property says as long as it has nothing but the default of its type.</summary>
+    public Dictionary<string, string> Unset { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Properties of which an object can have one, with spaces between.</summary>
     public Dictionary<string, string> Either { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>What a text is that a class cannot read, where that is not an error of its format: <c>Argument</c>, or <c>Data</c> of a file.</summary>
@@ -242,6 +244,7 @@ internal sealed class BindTable
             Trees = Read("trees"),
             Twins = Read("twins"),
             Unchanging = Read("unchanging"),
+            Unset = Read("unset"),
             Views = Read("views"),
             Walks = Read("walks"),
             Fed = Read("fed"),
