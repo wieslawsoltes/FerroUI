@@ -2,8 +2,8 @@
 //!
 //! The platform reads the options where the application changes them: they belong to no thread, and there is one copy.
 
+use crate::members_bitmaps::issue_writeable;
 use ferroui_base::media::imaging::WriteableBitmap;
-use ferroui_capi::images::issue_writeable;
 use ferroui_capi::shim::{self, Outcome};
 use ferroui_capi::{FerroHandle, FerroStatus, FERRO_NOT_SUPPORTED};
 use ferroui_capi_base::{opaque, FerroBasePixelFormat};
