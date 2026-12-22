@@ -46,7 +46,10 @@ impl ControlImpl for TabItem {
     }
 }
 
-impl FerroObjectImpl for TabItem {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for TabItem {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "Foreground" | "Icon" | "IsSelected").into();
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
         if change.property() == TemplatedControl::foreground_property().as_property()
@@ -57,7 +60,7 @@ impl FerroObjectImpl for TabItem {
             this.update_selection_indicator();
         }
     }
-}
+} }
 
 impl InputElementImpl for TabItem {
     fn on_access_key(this: &Self, e: &dyn IRoutedEventArgs) {

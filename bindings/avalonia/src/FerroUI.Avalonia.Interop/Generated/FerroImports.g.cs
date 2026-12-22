@@ -2845,13 +2845,8 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_direct_changed")]
     public static partial int DirectChanged(void* @object, int number);
 
-    /// <summary>Gives a property a value at a priority other than the local one: the number of what holds it
-    /// until <c>ferro_avalonia_store_end</c>, 0 for a failure. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_set")]
-    public static partial long StoreSet(void* @object, void* property, uint kind, void* value, int priority);
-
-    /// <summary>Opens a source of values of a property: an observable or a binding of .NET. Its number, 0
-    /// for a failure. UI thread only.</summary>
+    /// <summary>Opens a source of values of a property at a priority: an observable, a binding or one value
+    /// of .NET. Its number until <c>ferro_avalonia_store_end</c>, 0 for a failure. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_open")]
     public static partial long StoreOpen(void* @object, void* property, uint kind, int priority);
 

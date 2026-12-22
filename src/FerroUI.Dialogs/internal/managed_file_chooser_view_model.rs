@@ -1,3 +1,4 @@
+use ferroui_base::utilities::SharedSort;
 use super::{
     BclMountedVolumeInfoProvider, FerroDialogsInternalViewModelBase, ManagedFileChooserFilterViewModel,
     ManagedFileChooserItemType, ManagedFileChooserItemViewModel, ManagedFileChooserSources,
@@ -626,7 +627,7 @@ impl ManagedFileChooserViewModel {
                 })
                 .collect();
             // Folders first, then by name; the sort is stable.
-            items.sort_by(|a, b| {
+            items.sort_shared_by(|a, b| {
                 let a_folder = a.item_type() == ManagedFileChooserItemType::Folder;
                 let b_folder = b.item_type() == ManagedFileChooserItemType::Folder;
                 b_folder.cmp(&a_folder).then_with(|| {

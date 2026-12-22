@@ -30,7 +30,7 @@ pub struct RsxSourceInfo {
     resolve: fn(Self) -> RsxSourceLocation,
 }
 
-crate::styled_value!(RsxSourceInfo);
+crate::styled_value!(shared RsxSourceInfo);
 
 impl PartialEq for RsxSourceInfo {
     fn eq(&self, other: &Self) -> bool {

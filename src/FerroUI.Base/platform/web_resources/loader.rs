@@ -2,6 +2,7 @@
 //! in-flight coalescing, priority-bounded concurrency, automatic `Compositor` memory-trim wiring,
 //! and the static [`WebResourceLoader`] facade.
 
+use ferroui_system::collections::SharedSort;
 use super::cache::{CacheKey, WebResourceCache};
 use super::contract::{IWebResourceLoader, IWebResourceProvider, WebResourceFuture};
 use super::lease::WebResourceLease;
@@ -288,7 +289,7 @@ impl StandardWebResourceLoader {
             Rc::new(EmbeddedAssetResourceProvider::new(policy.max_size)),
             Rc::new(LocalFileResourceProvider::new(policy.max_size)),
         ];
-        providers.sort_by_key(|p| p.order());
+        providers.sort_shared_by_key(|p| p.order());
 
         let limiter = ConcurrencyLimiter::new(policy.max_concurrent_loads);
         let cache = WebResourceCache::new(&policy);
@@ -516,7 +517,7 @@ impl IWebResourceLoader for StandardWebResourceLoader {
     fn register_provider(&self, provider: Rc<dyn IWebResourceProvider>) {
         let mut providers = self.inner.providers.borrow_mut();
         providers.push(provider);
-        providers.sort_by_key(|p| p.order());
+        providers.sort_shared_by_key(|p| p.order());
     }
 
     fn policy(&self) -> WebResourcePolicy {
