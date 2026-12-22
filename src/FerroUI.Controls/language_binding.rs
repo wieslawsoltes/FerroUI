@@ -11,8 +11,9 @@
 pub mod content;
 
 use crate::primitives::SelectingItemsControl;
-use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel};
+use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};
 use crate::{ItemsSource, TreeView};
+use ferroui_base::data::model::INotifyPropertyChanged;
 use ferroui_base::{BoxedValue, FerroObject};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -135,9 +136,9 @@ pub enum Selected {
     Many(Rc<Vec<IndexRange>>),
 }
 
-/// What is selected in the model of a control: the ranges are those the model has, until it changes.
-pub fn selected(model: &InternalSelectionModel) -> Selected {
-    if model.single_select() {
+/// What is selected in a model: the ranges are those the model has, until it changes.
+pub fn selected(model: &SelectionModel<BoxedValue>) -> Selected {
+    if model.single_select() || !model.node().ranges_enabled() {
         Selected::One(model.selected_index())
     } else {
         Selected::Many(model.node().ranges())
@@ -145,17 +146,22 @@ pub fn selected(model: &InternalSelectionModel) -> Selected {
 }
 
 /// The items a model selects as soon as it has a source: they are among those of the source.
-pub fn select_with_source(model: &InternalSelectionModel, items: ItemsSource) {
+pub fn select_with_source(model: &SelectionModel<BoxedValue>, items: ItemsSource) {
     model.set_init_selected_items(items);
 }
 
-/// Holds back what a model selects from here on, or commits it: for a source and a selection that come together.
-pub fn hold(model: &InternalSelectionModel, is_held: bool) {
-    if is_held {
-        model.base_on_source_collection_change_started();
-    } else {
-        model.base_on_source_collection_change_finished();
-    }
+/// Has a binding be told what happens to a model that belongs to no control, as long as that lives: every property, and what the control would tell of
+/// it.
+pub fn follow(model: &SelectionModel<BoxedValue>, tell: Rc<dyn Fn(SelectionChange<'_>)>) {
+    let to = tell.clone();
+    model.property_changed().add(Rc::new(move |name: &str| to(SelectionChange::Property(name))));
+    let to = tell.clone();
+    model.selection_changed(move |e| e.tell(false, |change| to(change))).detach();
+    let to = tell.clone();
+    model.lost_selection(move || to(SelectionChange::Lost)).detach();
+    let to = tell.clone();
+    model.source_reset(move || to(SelectionChange::Reset)).detach();
+    model.indexes_changed(move |e| tell(SelectionChange::Indexes { start: e.start_index(), delta: e.delta() })).detach();
 }
 
 /// Has the binding be told every property of a model, and the indexes that are others.

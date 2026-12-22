@@ -1523,9 +1523,14 @@ pub unsafe extern "C" fn ferro_avalonia_selection_wants(places: *const i32, coun
     WANTED.with(|wanted| wanted.replace(places));
 }
 
+/// Those places, once.
+pub(crate) fn wanted_places() -> Vec<i32> {
+    WANTED.with(RefCell::take)
+}
+
 /// Those items, once.
 pub(crate) fn wanted_items(owner: usize) -> Option<Vec<ManagedItem>> {
-    let places = WANTED.with(RefCell::take);
+    let places = wanted_places();
     let items = items_of(owner).filter(|_| !places.is_empty())?;
     let items = items.snapshot();
     Some(places.iter().map(|place| usize::try_from(*place).ok().and_then(|place| items.get(place).cloned()).unwrap_or(ManagedItem { id: -1, owner })).collect())

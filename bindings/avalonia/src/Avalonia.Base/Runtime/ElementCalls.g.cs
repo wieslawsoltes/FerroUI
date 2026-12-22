@@ -144,11 +144,11 @@ namespace Avalonia
         internal virtual bool ElementCoerce(int property, nint value) => AvaloniaProperty.OfNumber(property).Coerce(this, value);
         bool IFerroElement.ElementCoerce(int property, nint value) => ElementCoerce(property, value);
 
-        /// <summary>Something happened to the selection of an items control (<c>managed_selection</c>): the first and the last index of each range that joined it, and the same of those that left.</summary>
+        /// <summary>Something happened to a selection (<c>managed_selection</c>): the first and the last index of each range that joined it, and the same of those that left.</summary>
         internal virtual void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags) { }
         void IFerroElement.ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags) => ElementSelectionChanged(what, joined, joinedRanges, left, leftRanges, flags);
 
-        /// <summary>Asks the model an application gave a control something, or changes it, by the numbers of <c>managed_selection</c>.</summary>
+        /// <summary>Asks a model of .NET something, or changes it, by the numbers of <c>managed_selection</c>.</summary>
         internal virtual int ElementSelectionCall(int what, int first, int last) { return default; }
         int IFerroElement.ElementSelectionCall(int what, int first, int last) => ElementSelectionCall(what, first, last);
 

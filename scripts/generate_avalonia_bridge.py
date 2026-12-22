@@ -814,7 +814,9 @@ def csharp_imports(table: dict) -> str:
             if not re.search(r"#\[repr\(C\b", found[0]) or names and found[2] not in names:
                 continue
             structs += documentation(found[1], "") + [f"public unsafe partial struct {imported(found[2])}", "{"]
-            for doc, field, rust in re.findall(r"((?:^ *///[^\n]*\n)*)^ *pub (\w+): (.+),$", found[3], re.M):
+            # A struct of FerroUI that is named here is all of its fields, also those FerroUI reads by functions.
+            public = "(?:pub )?" if names else "pub "
+            for doc, field, rust in re.findall(rf"((?:^ *///[^\n]*\n)*)^ *{public}(\w+): (.+),$", found[3], re.M):
                 structs += [*(documentation(doc, "    ") if doc else []), f"    public {imported(rust)} {pascal(field)};"]
             structs += ["}", ""]
         for found in re.finditer(item + r'pub (?:unsafe )?extern "C" fn (ferro_(?:avalonia_)?(\w+))\(((?:(?!^\}).)*?)\)(?: -> ([^{\n)]+))? \{', source, re.M | re.S):

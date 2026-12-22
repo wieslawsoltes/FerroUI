@@ -311,7 +311,8 @@ internal sealed partial class ShimEmitter
         bool bound = IsBound(t);
         if (NeedsUnsafe(t) || bound || t is { IsAbstract: true, IsSealed: true } || IsAsked(t)) mods.Insert(mods.Contains("ref") ? mods.IndexOf("ref") : mods.Count, "unsafe");
         mods.Add("partial");
-        var kindKw = isInterface ? "interface" : isStruct ? "struct" : "class";
+        bool isRecord = _kernel.Records.Contains(typeKey);
+        var kindKw = isInterface ? "interface" : (isRecord ? "record " : "") + (isStruct ? "struct" : "class");
         var (genParams, genConstraints) = FormatOwnGenericParams(t, allowVariance: isInterface);
 
         // Always emit full upstream base type, direct interfaces, and generic constraints on the
@@ -464,7 +465,7 @@ internal sealed partial class ShimEmitter
         var methods = t.GetMethods(declaredFlags)
             .Where(m => IsMemberVisible(m))
             .Where(m => !m.Name.StartsWith("<", StringComparison.Ordinal))
-            .Where(m => !IsCompilerGenerated(m) || m.Name is "Equals" or "GetHashCode" or "ToString" or "Deconstruct" or "op_Equality" or "op_Inequality")
+            .Where(m => !IsCompilerGenerated(m) || !isRecord && m.Name is "Equals" or "GetHashCode" or "ToString" or "Deconstruct" or "op_Equality" or "op_Inequality")
             .Where(m => !(m.IsSpecialName && (m.Name.StartsWith("get_", StringComparison.Ordinal) || m.Name.StartsWith("set_", StringComparison.Ordinal) || m.Name.StartsWith("add_", StringComparison.Ordinal) || m.Name.StartsWith("remove_", StringComparison.Ordinal))))
             .OrderBy(m => m.Name, StringComparer.Ordinal)
             .ThenBy(m => m.GetParameters().Length)
@@ -997,6 +998,12 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        if (!isIndexer && IsNumbered(owner, p, gVis ? getter : null, sVis ? setter : null, out var asks, out var does))
+        {
+            sb.AppendLine($"{indent}{header} {{ {(gVis ? $"{AccessorPrefix(getter!, propVis)}get {asks} " : "")}{(sVis ? $"{AccessorPrefix(setter!, propVis)}set {does} " : "")}}}");
+            return;
+        }
+
         if (IsBound(owner)) Missing(owner, isIndexer ? "this[]" : p.Name, "");
         if (isStatic && !sVis && known is null && IsCalled(owner) && Binder!.Getter(owner, p) is { } asked)
         {
@@ -1189,7 +1196,7 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if (Binder?.Net(owner, m) is { } net)
+        if ((Numbered(owner, m) ?? Binder?.Net(owner, m)) is { } net)
         {
             sb.AppendLine($"{indent}{sig} {net}");
             return;

@@ -241,6 +241,10 @@
     "Avalonia.VisualExtensions": "Avalonia.Visual",
     "Avalonia.VisualTree.VisualExtensions": "Avalonia.Visual"
   },
+  "numbered": {
+    "Avalonia.Controls.Selection.SelectionModel`1": "FerroSelect",
+    "Avalonia.Controls.Selection.SelectionNodeBase`1": "FerroSelect"
+  },
   "internals": [
     "Avalonia.Media.Color.ToHsv",
     "Avalonia.Controls.Primitives.AccessText.RemoveAccessKeyMarker",

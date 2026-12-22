@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace FerroUI.Avalonia.Generator;
 
@@ -55,6 +57,10 @@ internal sealed class BindTable
 
     /// <summary>Members of the classes of elements that are no calls, though FerroUI has the function.</summary>
     public HashSet<string> Idle { get; private init; } = [];
+    /// <summary>Classes whose members are the numbers of an enumeration of FerroUI, by the class (<see cref="ShimEmitter.Numbered"/>).</summary>
+    public Dictionary<string, string> Numbered { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The names of the numbers of each enumeration of FerroUI (<c>FerroShared.g.cs</c>).</summary>
+    public Dictionary<string, HashSet<string>> Numbers { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Internal members that linked source needs.</summary>
     public HashSet<string> Internals { get; private init; } = [];
 
@@ -80,6 +86,8 @@ internal sealed class BindTable
         Dictionary<string, string> Texts(JsonElement of) => of.EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.GetString()!, StringComparer.Ordinal);
         Dictionary<string, string> Read(string name) => Texts(doc.RootElement.GetProperty(name));
         string[] Names(string name) => doc.RootElement.GetProperty(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
-        return new() { Members = Read("members"), Net = Read("net"), Idle = [.. Names("idle")], Internals = [.. Names("internals")], Through = Read("through"), Extends = Read("extends"), Views = Read("views"), Handles = Read("handles"), Made = Read("made"), Backed = Read("backed"), Measured = Read("measured"), Parts = Read("parts"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Recorded = Read("recorded"), Twins = Read("twins"), TextParts = Read("text_parts"), Kernel = Names("kernel"), Windowing = doc.RootElement.GetProperty("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal), Tests = Names("tests") };
+        var shared = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(Path.GetDirectoryName(path)!, "src", "FerroUI.Avalonia.Interop", "Generated", "FerroShared.g.cs")));
+        var numbers = shared.GetCompilationUnitRoot().DescendantNodes().OfType<EnumDeclarationSyntax>().ToDictionary(static e => e.Identifier.Text, static e => e.Members.Select(static m => m.Identifier.Text).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
+        return new() { Members = Read("members"), Numbered = Read("numbered"), Numbers = numbers, Net = Read("net"), Idle = [.. Names("idle")], Internals = [.. Names("internals")], Through = Read("through"), Extends = Read("extends"), Views = Read("views"), Handles = Read("handles"), Made = Read("made"), Backed = Read("backed"), Measured = Read("measured"), Parts = Read("parts"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Recorded = Read("recorded"), Twins = Read("twins"), TextParts = Read("text_parts"), Kernel = Names("kernel"), Windowing = doc.RootElement.GetProperty("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal), Tests = Names("tests") };
     }
 }

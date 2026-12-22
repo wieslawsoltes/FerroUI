@@ -19,6 +19,8 @@ internal sealed class RuntimeKernelIndex
     /// <summary>The types of linked upstream files: they are whole, and nothing is generated for them.</summary>
     public HashSet<string> LinkedTypes { get; } = new(StringComparer.Ordinal);
     public HashSet<string> ExplicitMembers { get; } = new(StringComparer.Ordinal);
+    /// <summary>The types declared as records: the compiler compares them and says what they are.</summary>
+    public HashSet<string> Records { get; } = new(StringComparer.Ordinal);
     public HashSet<string> TypesWithCtorParamCounts { get; } = new(StringComparer.Ordinal);
 
     public static RuntimeKernelIndex ScanDirectory(string runtimeDir, params string[] preprocessorSymbols)
@@ -67,6 +69,7 @@ internal sealed class RuntimeKernelIndex
         var name = arity > 0 ? $"{tds.Identifier.Text}`{arity}" : tds.Identifier.Text;
         var full = string.IsNullOrEmpty(prefix) ? name : (tds.Parent is TypeDeclarationSyntax ? $"{prefix}+{name}" : $"{prefix}.{name}");
         idx.DeclaredTypes.Add(full);
+        if (tds is RecordDeclarationSyntax) idx.Records.Add(full);
 
         foreach (var member in tds.Members)
         {

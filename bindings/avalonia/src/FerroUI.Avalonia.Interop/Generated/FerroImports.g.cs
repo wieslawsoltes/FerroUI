@@ -247,6 +247,26 @@ public unsafe partial struct FerroHit
     public int How;
 }
 
+/// <summary>The selection of a model an application makes, or of a class of its own that derives from that
+/// or from a node of it. .NET has the items, and is asked for what its class overrides.</summary>
+public unsafe partial struct ManagedSelection
+{
+}
+
+/// <summary>A change of the items of a selection of its own, as the arguments of the event of the collection
+/// have it.</summary>
+public unsafe partial struct SelectionItems
+{
+    /// <summary><c>NotifyCollectionChangedAction</c> of .NET.</summary>
+    public int Action;
+    public int NewIndex;
+    public int NewCount;
+    public int OldIndex;
+    public int OldCount;
+    /// <summary>How many items there are now.</summary>
+    public int Count;
+}
+
 /// <summary>An item .NET selects, and what comes of it.</summary>
 public unsafe partial struct Selecting
 {
@@ -261,6 +281,14 @@ public unsafe partial struct Selecting
     /// where the property needs a write: it has none, or one that something else gave it or has a copy of.
     /// It is good until FerroUI is called again.</summary>
     public FerroObjectForm* Place;
+}
+
+/// <summary>An inclusive range of indexes. The arithmetic wraps on overflow, as the managed implementation's
+/// does: "select all" without a source selects the range <c>0..=i32::MAX</c>.</summary>
+public unsafe partial struct IndexRange
+{
+    public int Begin;
+    public int End;
 }
 
 /// <summary>A child for .NET: its object as <c>ferro_avalonia_data_at</c> gives it, and where it
@@ -1432,22 +1460,46 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hit_test")]
     public static partial FerroHit* HitTest(ulong visual, double x, double y, ulong geometry, [MarshalAs(UnmanagedType.U1)] bool first, void* state, delegate* unmanaged[Cdecl]<void*, void*, int> filter, int* count);
 
-    /// <summary>What the selection of a control is, by the numbers above up to <c>SELECTION_IS_SELECTED</c>.
-    /// It calls nothing. UI thread only.</summary>
+    /// <summary>What a selection is, by the numbers above. The two that commit a range to the node, and the
+    /// one that moves its indexes for <c>last</c> items that came at <c>first</c>, change nothing else. It
+    /// calls nothing. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selection_of")]
     [SuppressGCTransition]
-    public static partial int SelectionOf(void* control, int what, int index);
+    public static partial int SelectionOf(void* @object, int what, int first, int last);
 
-    /// <summary>The ranges of what is selected in a control, two numbers each: they are there until the
-    /// selection changes, and <c>count</c> gets how many there are. It calls nothing. UI thread
-    /// only.</summary>
+    /// <summary>The ranges of what is selected: they are there until the selection changes, and <c>count</c>
+    /// gets how many there are. It calls nothing. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selection_ranges")]
     [SuppressGCTransition]
-    public static partial int* SelectionRanges(void* control, int* count);
+    public static partial IndexRange* SelectionRanges(void* @object, int* count);
 
-    /// <summary>Changes the selection of a control, by the numbers above. UI thread only.</summary>
+    /// <summary>Changes a selection, by the numbers above. An object of its own has <c>count</c> items now.
+    /// UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selection_do")]
-    public static partial int SelectionDo(ulong control, int what, int first, int last);
+    public static partial int SelectionDo(ulong @object, int what, int first, int last, int count);
+
+    /// <summary>Gives a control the model of an application: one of FerroUI (the object <c>model</c>), or
+    /// one of .NET (<c>model</c> is the control itself). Null is a new one of its own. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selection_give")]
+    public static partial int SelectionGive(ulong control, void* model);
+
+    /// <summary>Has the own model of a control select other items in one change, as the list .NET has of
+    /// them is another one: the first <c>left</c> indexes leave the selection, or all do with <c>is_all</c>,
+    /// and then the <c>joined</c> behind them join it. An index of -1 is none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selection_take")]
+    public static partial int SelectionTake(ulong control, int* indexes, int left, int joined, [MarshalAs(UnmanagedType.U1)] bool isAll);
+
+    /// <summary>Makes the selection of a model that belongs to no control: its handle. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selection_new")]
+    public static partial ulong SelectionNew();
+
+    /// <summary>The items of a selection of its own changed: those that are selected get their new indexes,
+    /// and those that left are no longer selected. .NET says before that a change starts and afterwards that
+    /// it is finished (<c>SELECTION_ON_SOURCE_COLLECTION_CHANGE_*</c>). UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selection_items")]
+    public static partial int SelectionItems(ulong @object, SelectionItems* change);
 
     /// <summary>Selects one item of a control, or none. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_select")]

@@ -1955,6 +1955,13 @@ namespace Avalonia.Controls
         protected override void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); }
         protected override void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); }
     }
+    public partial class PageSelectionChangedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
+    {
+        public PageSelectionChangedEventArgs(global::Avalonia.Interactivity.RoutedEvent routedEvent, global::Avalonia.Controls.Page previousPage, global::Avalonia.Controls.Page currentPage) : base(routedEvent) { this.PreviousPage = previousPage; this.CurrentPage = currentPage; }
+        protected internal PageSelectionChangedEventArgs() { }
+        public global::Avalonia.Controls.Page CurrentPage { get; }
+        public global::Avalonia.Controls.Page PreviousPage { get; }
+    }
     public partial class Panel : global::Avalonia.Controls.Control, global::Avalonia.LogicalTree.IChildIndexProvider
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.Panel;
@@ -2398,6 +2405,13 @@ namespace Avalonia.Controls
         unsafe protected void CommitSelection(int newIndex, global::Avalonia.Controls.Page newPage, global::Avalonia.Controls.NavigationType navigationType = (global::Avalonia.Controls.NavigationType)5) { ulong __object0 = FerroHandle; ulong __object2 = newPage?.FerroHandle ?? 0; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_selecting_multi_page_commit_selection(__object0, newIndex, __object2, (int)navigationType)); global::System.GC.KeepAlive(newPage); }
         unsafe protected global::Avalonia.Controls.Page ResolvePageAtIndex(int index) { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_selecting_multi_page_resolve_page_at_index(__object0, index, &__result)); return FerroObjects.Take<global::Avalonia.Controls.Page>(__result)!; }
         unsafe protected void StoreSelectedIndex(int index) { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_selecting_multi_page_store_selected_index(__object0, index)); }
+    }
+    public partial class SelectionChangedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
+    {
+        public SelectionChangedEventArgs(global::Avalonia.Interactivity.RoutedEvent routedEvent, global::System.Collections.IList removedItems, global::System.Collections.IList addedItems) : base(routedEvent) { this.RemovedItems = removedItems; this.AddedItems = addedItems; }
+        protected internal SelectionChangedEventArgs() { }
+        public global::System.Collections.IList AddedItems { get; }
+        public global::System.Collections.IList RemovedItems { get; }
     }
     [global::System.Flags]
     public enum SelectionMode : int
@@ -4573,6 +4587,14 @@ namespace Avalonia.Controls.Primitives
         protected override void OnDataContextEndUpdate() { base.OnDataContextEndUpdate(); }
         protected override void OnInitialized() { base.OnInitialized(); }
     }
+    public partial class RangeBaseValueChangedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
+    {
+        public RangeBaseValueChangedEventArgs(double oldValue, double newValue, global::Avalonia.Interactivity.RoutedEvent routedEvent) : base(routedEvent) { this.OldValue = oldValue; this.NewValue = newValue; }
+        public RangeBaseValueChangedEventArgs(double oldValue, double newValue, global::Avalonia.Interactivity.RoutedEvent routedEvent, object source) : base(routedEvent, source) { this.OldValue = oldValue; this.NewValue = newValue; }
+        protected internal RangeBaseValueChangedEventArgs() { }
+        public double NewValue { get; init; }
+        public double OldValue { get; init; }
+    }
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_LineDownButton", typeof(global::Avalonia.Controls.Button))]
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_LineUpButton", typeof(global::Avalonia.Controls.Button))]
     [global::Avalonia.Controls.Metadata.TemplatePartAttribute("PART_PageDownButton", typeof(global::Avalonia.Controls.Button))]
@@ -4719,6 +4741,12 @@ namespace Avalonia.Controls.Primitives
         public object Icon { get => GetValue(IconProperty); set => SetValue(IconProperty, value); }
         public global::Avalonia.Controls.Templates.IDataTemplate IconTemplate { get => GetValue(IconTemplateProperty); set => SetValue(IconTemplateProperty, value); }
         protected override void OnGotFocus(global::Avalonia.Input.FocusChangedEventArgs e) { base.OnGotFocus(e); }
+    }
+    public partial class TemplateAppliedEventArgs : global::Avalonia.Interactivity.RoutedEventArgs
+    {
+        public TemplateAppliedEventArgs(global::Avalonia.Controls.INameScope nameScope) : base(global::Avalonia.Controls.Primitives.TemplatedControl.TemplateAppliedEvent) { this.NameScope = nameScope; }
+        protected internal TemplateAppliedEventArgs() { }
+        public global::Avalonia.Controls.INameScope NameScope { get; }
     }
     public partial class TemplatedControl : global::Avalonia.Controls.Control
     {
@@ -5013,6 +5041,108 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
 
 namespace Avalonia.Controls.Selection
 {
+    public partial interface ISelectionModel : global::System.ComponentModel.INotifyPropertyChanged
+    {
+         int AnchorIndex { get; set; }
+         int Count { get; }
+         int SelectedIndex { get; set; }
+         global::System.Collections.Generic.IReadOnlyList<int> SelectedIndexes { get; }
+         object SelectedItem { get; set; }
+         global::System.Collections.Generic.IReadOnlyList<object> SelectedItems { get; }
+         bool SingleSelect { get; set; }
+         global::System.Collections.IEnumerable Source { get; set; }
+         event global::System.EventHandler<global::Avalonia.Controls.Selection.SelectionModelIndexesChangedEventArgs> IndexesChanged;
+         event global::System.EventHandler LostSelection;
+         event global::System.EventHandler<global::Avalonia.Controls.Selection.SelectionModelSelectionChangedEventArgs> SelectionChanged;
+         event global::System.EventHandler SourceReset;
+         void BeginBatchUpdate();
+         void Clear();
+         void Deselect(int index);
+         void DeselectRange(int start, int end);
+         void EndBatchUpdate();
+         bool IsSelected(int index);
+         void Select(int index);
+         void SelectAll();
+         void SelectRange(int start, int end);
+    }
+    public static unsafe partial class SelectionModelExtensions
+    {
+        public partial record struct BatchUpdateOperation : global::System.IDisposable, global::System.IEquatable<global::Avalonia.Controls.Selection.SelectionModelExtensions.BatchUpdateOperation>
+        {
+        }
+        public static global::System.IDisposable BatchUpdate(this global::Avalonia.Controls.Selection.ISelectionModel model) => new global::Avalonia.Controls.Selection.SelectionModelExtensions.BatchUpdateOperation(model);
+    }
+    public partial class SelectionModelIndexesChangedEventArgs : global::System.EventArgs
+    {
+        public SelectionModelIndexesChangedEventArgs(int startIndex, int delta) : base() { this.StartIndex = startIndex; this.Delta = delta; }
+        protected internal SelectionModelIndexesChangedEventArgs() { }
+        public int Delta { get; }
+        public int StartIndex { get; }
+    }
+    public abstract partial class SelectionModelSelectionChangedEventArgs : global::System.EventArgs
+    {
+        protected SelectionModelSelectionChangedEventArgs() { }
+        public abstract global::System.Collections.Generic.IReadOnlyList<int> DeselectedIndexes { get; }
+        public global::System.Collections.Generic.IReadOnlyList<object> DeselectedItems { get => this.GetUntypedDeselectedItems(); }
+        public abstract global::System.Collections.Generic.IReadOnlyList<int> SelectedIndexes { get; }
+        public global::System.Collections.Generic.IReadOnlyList<object> SelectedItems { get => this.GetUntypedSelectedItems(); }
+        protected abstract global::System.Collections.Generic.IReadOnlyList<object> GetUntypedDeselectedItems();
+        protected abstract global::System.Collections.Generic.IReadOnlyList<object> GetUntypedSelectedItems();
+    }
+    public partial class SelectionModelSelectionChangedEventArgs<T> : global::Avalonia.Controls.Selection.SelectionModelSelectionChangedEventArgs
+    {
+        public override global::System.Collections.Generic.IReadOnlyList<int> DeselectedIndexes { get; }
+        public global::System.Collections.Generic.IReadOnlyList<T> DeselectedItems { get; }
+        public override global::System.Collections.Generic.IReadOnlyList<int> SelectedIndexes { get; }
+        public global::System.Collections.Generic.IReadOnlyList<T> SelectedItems { get; }
+    }
+    public partial class SelectionModel<T> : global::Avalonia.Controls.Selection.SelectionNodeBase<T>, global::Avalonia.Controls.Selection.ISelectionModel, global::System.ComponentModel.INotifyPropertyChanged
+    {
+        public partial record struct BatchUpdateOperation : global::System.IDisposable, global::System.IEquatable<global::Avalonia.Controls.Selection.SelectionModel<T>.BatchUpdateOperation>
+        {
+        }
+        public SelectionModel() { }
+        public SelectionModel(global::System.Collections.Generic.IEnumerable<T> source) { Source = source; }
+        public int AnchorIndex { get => Ask(global::FerroUI.Avalonia.Interop.FerroSelect.AnchorIndex); set => Do(global::FerroUI.Avalonia.Interop.FerroSelect.SetAnchorIndex, value); }
+        public int Count { get => Ask(global::FerroUI.Avalonia.Interop.FerroSelect.Count); }
+        public bool SingleSelect { get => Ask(global::FerroUI.Avalonia.Interop.FerroSelect.SingleSelect) != 0; set => Do(global::FerroUI.Avalonia.Interop.FerroSelect.SetSingleSelect, value ? 1 : 0); }
+        public event global::System.EventHandler LostSelection;
+        public event global::System.EventHandler<global::Avalonia.Controls.Selection.SelectionModelSelectionChangedEventArgs<T>> SelectionChanged;
+        public event global::System.EventHandler SourceReset;
+        public void BeginBatchUpdate() => Do(global::FerroUI.Avalonia.Interop.FerroSelect.BeginBatchUpdate);
+        public void Clear() => Do(global::FerroUI.Avalonia.Interop.FerroSelect.Clear);
+        public void Deselect(int index) => Do(global::FerroUI.Avalonia.Interop.FerroSelect.Deselect, index);
+        public void DeselectRange(int start, int end) => Do(global::FerroUI.Avalonia.Interop.FerroSelect.DeselectRange, start, end);
+        public void EndBatchUpdate() => Do(global::FerroUI.Avalonia.Interop.FerroSelect.EndBatchUpdate);
+        public bool IsSelected(int index) => Ask(global::FerroUI.Avalonia.Interop.FerroSelect.IsSelected, index) != 0;
+        protected override global::Avalonia.Controls.Selection.SelectionNodeBase<T>.CollectionChangeState OnItemsAdded(int index, global::System.Collections.IList items) { return base.OnItemsAdded(index, items); }
+        protected override void OnSourceCollectionChangeFinished() => Do(global::FerroUI.Avalonia.Interop.FerroSelect.OnSourceCollectionChangeFinished);
+        protected override void OnSourceCollectionChangeStarted() => Do(global::FerroUI.Avalonia.Interop.FerroSelect.OnSourceCollectionChangeStarted);
+        protected override void OnSourceCollectionChanged(global::System.Collections.Specialized.NotifyCollectionChangedEventArgs e) { base.OnSourceCollectionChanged(e); }
+        protected override void OnSourceReset() => Do(global::FerroUI.Avalonia.Interop.FerroSelect.OnSourceReset);
+        public void Select(int index) => Do(global::FerroUI.Avalonia.Interop.FerroSelect.Select, index);
+        public void SelectAll() => Do(global::FerroUI.Avalonia.Interop.FerroSelect.SelectAll);
+        public void SelectRange(int start, int end) => Do(global::FerroUI.Avalonia.Interop.FerroSelect.SelectRange, start, end);
+    }
+    public abstract partial class SelectionNodeBase<T>
+    {
+        protected partial class CollectionChangeState
+        {
+            public CollectionChangeState() { }
+            public global::System.Collections.Generic.List<T> RemovedItems { get; set; }
+            public int ShiftDelta { get; set; }
+            public int ShiftIndex { get; set; }
+        }
+        protected internal global::Avalonia.Controls.ItemsSourceView<T> ItemsView { get; set; }
+        protected bool RangesEnabled { get => Ask(global::FerroUI.Avalonia.Interop.FerroSelect.RangesEnabled) != 0; set => Do(global::FerroUI.Avalonia.Interop.FerroSelect.SetRangesEnabled, value ? 1 : 0); }
+        protected int CommitDeselect(int begin, int end) => Ask(global::FerroUI.Avalonia.Interop.FerroSelect.CommitDeselect, begin, end);
+        protected int CommitSelect(int begin, int end) => Ask(global::FerroUI.Avalonia.Interop.FerroSelect.CommitSelect, begin, end);
+        protected virtual void OnIndexesChanged(int shiftIndex, int shiftDelta) { }
+        protected virtual void OnSelectionRemoved(int index, int count, global::System.Collections.Generic.IReadOnlyList<T> deselectedItems) { }
+        protected virtual void OnSourceCollectionChangeFinished() => Do(global::FerroUI.Avalonia.Interop.FerroSelect.OnSourceCollectionChangeFinished);
+        protected virtual void OnSourceCollectionChangeStarted() => Do(global::FerroUI.Avalonia.Interop.FerroSelect.OnSourceCollectionChangeStarted);
+        protected abstract void OnSourceReset();
+    }
 }
 
 namespace Avalonia.Controls.Shapes
@@ -5160,6 +5290,15 @@ namespace Avalonia.Controls.Templates
 
 namespace Avalonia.Controls.Utils
 {
+    public partial interface ISelectionAdapter
+    {
+         global::System.Collections.IEnumerable ItemsSource { get; set; }
+         object SelectedItem { get; set; }
+         event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Cancel;
+         event global::System.EventHandler<global::Avalonia.Interactivity.RoutedEventArgs> Commit;
+         event global::System.EventHandler<global::Avalonia.Controls.SelectionChangedEventArgs> SelectionChanged;
+         void HandleKeyDown(global::Avalonia.Input.KeyEventArgs e);
+    }
 }
 
 namespace Avalonia.Platform

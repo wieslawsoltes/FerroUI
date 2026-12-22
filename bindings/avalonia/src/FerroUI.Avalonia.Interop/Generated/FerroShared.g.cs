@@ -211,22 +211,22 @@ public enum FerroSearch
 public enum FerroSelect
 {
     /// <summary>The selected index, or -1.</summary>
-    Index = 0,
+    SelectedIndex = 0,
     /// <summary>The index a range starts from.</summary>
-    Anchor = 1,
+    AnchorIndex = 1,
     /// <summary>How many are selected.</summary>
     Count = 2,
     /// <summary>Whether only one can be.</summary>
-    IsSingle = 3,
+    SingleSelect = 3,
     /// <summary>Whether the one at an index is.</summary>
     IsSelected = 4,
     /// <summary>The index of the n-th that is.</summary>
     SelectedAt = 5,
-    SetIndex = 6,
-    SetAnchor = 7,
-    SetSingle = 8,
-    Begin = 9,
-    End = 10,
+    SetSelectedIndex = 6,
+    SetAnchorIndex = 7,
+    SetSingleSelect = 8,
+    BeginBatchUpdate = 9,
+    EndBatchUpdate = 10,
     Select = 11,
     Deselect = 12,
     SelectRange = 13,
@@ -235,17 +235,34 @@ public enum FerroSelect
     Clear = 16,
     /// <summary>Its items are those the control has now.</summary>
     TakeSource = 17,
-    /// <summary>Holds back what changes (1) or commits it (0).</summary>
-    Hold = 18,
-    /// <summary>.NET hears every property, or no longer.</summary>
-    Watch = 19,
     /// <summary>An update of the control begins, or all end.</summary>
-    BeginUpdate = 20,
-    EndUpdate = 21,
+    BeginUpdate = 18,
+    EndUpdate = 19,
     /// <summary>Selects the first item where one is always selected.</summary>
-    SelectFirst = 22,
-    /// <summary>The control has the model of an application (1), or a new one of FerroUI (0).</summary>
-    Give = 23,
+    SelectFirst = 20,
+    /// <summary>Holds back what changes while the items do, and commits it.</summary>
+    OnSourceCollectionChangeStarted = 21,
+    OnSourceCollectionChangeFinished = 22,
+    /// <summary>.NET hears every property and the indexes that are others, or no longer.</summary>
+    Watch = 23,
+    /// <summary>It has a source, or none any more.</summary>
+    SetSource = 24,
+    /// <summary>The class of .NET overrides the members with these marks (<c>OVERRIDES_*</c>).</summary>
+    Overrides = 25,
+    /// <summary>Whether it keeps ranges, which a model of one item does not.</summary>
+    RangesEnabled = 26,
+    SetRangesEnabled = 27,
+    /// <summary>Adds a range to those of the node, or takes it away: how many indexes are others.</summary>
+    CommitSelect = 28,
+    CommitDeselect = 29,
+    /// <summary>What FerroUI does itself where the member of .NET is overridden and calls the one of its
+    /// base class: for items that came, how far the indexes behind them move.</summary>
+    OnItemsAdded = 30,
+    OnSourceReset = 31,
+    OnSelectionRemoved = 32,
+    /// <summary>The first index that moved, after <c>SELECTION_ON_ITEMS_ADDED</c> was asked of
+    /// .NET.</summary>
+    ShiftIndex = 33,
 }
 
 /// <summary>What happens to a selection (<c>managed_selection.rs</c>).</summary>
@@ -254,9 +271,17 @@ public enum FerroSelected
     Changed = 0,
     Reset = 1,
     Lost = 2,
+    /// <summary>The indexes from the first number on are others by the second.</summary>
     Indexes = 3,
+    /// <summary>The items are others, for a class that overrides what FerroUI does then.</summary>
+    SourceReset = 4,
+    /// <summary>As many items as the second number says left at the first one, for a class that overrides
+    /// what FerroUI does then, with those of them that were selected.</summary>
+    Removed = 5,
     /// <summary>With the number of the property in <c>PROPERTIES</c> added.</summary>
     Property = 8,
+    /// <summary>The items are those of another source.</summary>
+    Source = 14,
 }
 
 /// <summary>What is said with a change of a selection (<c>managed_selection.rs</c>).</summary>

@@ -126,11 +126,10 @@ pub struct ManagedCallbacks {
     pub value_changed: unsafe extern "C" fn(*mut c_void, property: i32, priority: i32, flags: i32, values: *const c_void),
     /// What .NET coerces a value of a property to: whether it replaced the value.
     pub coerce: unsafe extern "C" fn(*mut c_void, property: i32, value: *const c_void) -> bool,
-    /// Something happened to the selection of an items control (`managed_selection`): the first and the last
-    /// index of each range that joined it, and the same of those that left.
+    /// Something happened to a selection (`managed_selection`): the first and the last index of each range
+    /// that joined it, and the same of those that left.
     pub selection_changed: unsafe extern "C" fn(*mut c_void, what: i32, joined: *const i32, joined_ranges: i32, left: *const i32, left_ranges: i32, flags: i32),
-    /// Asks the model an application gave a control something, or changes it, by the numbers of
-    /// `managed_selection`.
+    /// Asks a model of .NET something, or changes it, by the numbers of `managed_selection`.
     pub selection_call: unsafe extern "C" fn(*mut c_void, what: i32, first: i32, last: i32) -> i32,
     /// The same for a tree: the .NET objects of the controls that have the items, and two numbers for each
     /// item, that of its control and its index.
