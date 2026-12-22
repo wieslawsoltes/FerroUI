@@ -381,11 +381,18 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (HasOwnEquality(owner) && OwnedComparison(owner, m) is { } compared) return compared;
         if (m.Name == "Equals" && ps is [var one]) return one.ParameterType == owner ? $"=> {(owner.IsValueType ? "" : $"{Escape(one.Name!)} is not null && ")}{string.Join(" && ", Fields(owner).Select(f => $"{f.Name} == {Escape(one.Name!)}.{f.Name}"))};"
             : one.ParameterType.FullName == "System.Object" ? $"=> {Escape(one.Name!)} is {format(owner)} other && Equals(other);" : null;
-        if (m.Name != "GetHashCode" || ps.Length > 0) return null;
         var fields = Fields(owner).Select(static f => f.Name).ToArray();
+        // A struct of one number has the order and the hash of the number.
+        if (m.Name == "CompareTo" && ps is [var with] && with.ParameterType == owner && IsNumber(owner)) return $"=> {fields[0]}.CompareTo({Escape(with.Name!)}.{fields[0]});";
+        if (m.Name != "GetHashCode" || ps.Length > 0) return null;
+        if (IsNumber(owner)) return $"=> {fields[0]}.GetHashCode();";
         return fields.Length <= 8 ? $"=> global::System.HashCode.Combine({string.Join(", ", fields)});"
             : $"=> global::System.HashCode.Combine({string.Join(", ", fields.Take(7))}, global::System.HashCode.Combine({string.Join(", ", fields.Skip(7).Take(8))}));";
     }
+
+    /// <summary>Whether a struct with the C layout is one number.</summary>
+    public bool IsNumber(Type owner)
+        => owner.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance) is [{ FieldType: { IsPrimitive: true } type }] && Numbers.ContainsKey(type.FullName!) && Fields(owner).Count() == 1;
 
     public static string FieldName(string snake) => "_" + snake;
 

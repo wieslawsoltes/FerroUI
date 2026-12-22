@@ -127,7 +127,7 @@ namespace Avalonia.Vulkan
     }
     public partial class VulkanOptions
     {
-        public VulkanOptions() { }
+        public VulkanOptions() { this.VulkanInstanceCreationOptions = new global::Avalonia.Vulkan.VulkanInstanceCreationOptions(); this.VulkanDeviceCreationOptions = new global::Avalonia.Vulkan.VulkanDeviceCreationOptions(); }
         public global::Avalonia.Vulkan.IVulkanDevice? CustomSharedDevice { get; set; }
         public global::Avalonia.Vulkan.VulkanDeviceCreationOptions VulkanDeviceCreationOptions { get; set; } = new();
         public global::Avalonia.Vulkan.VulkanInstanceCreationOptions VulkanInstanceCreationOptions { get; set; } = new();
@@ -640,10 +640,6 @@ namespace Avalonia.Vulkan.UnmanagedInterop
         VK_ERROR_INVALID_OPAQUE_CAPTURE_ADDRESS_KHR = unchecked((int)-1000257000),
         VK_ERROR_PIPELINE_COMPILE_REQUIRED_EXT = unchecked((int)1000297000),
         VK_RESULT_MAX_ENUM = unchecked((int)2147483647),
-    }
-    internal partial struct VkSemaphore
-    {
-        public ulong Handle;
     }
     internal enum VkSharingMode : int
     {

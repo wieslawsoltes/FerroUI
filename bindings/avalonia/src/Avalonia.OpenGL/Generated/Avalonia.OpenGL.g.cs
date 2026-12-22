@@ -13,7 +13,7 @@ namespace Avalonia.OpenGL
     }
     public readonly partial record struct CompositionGlTextureInfo : global::System.IEquatable<global::Avalonia.OpenGL.CompositionGlTextureInfo>
     {
-        public CompositionGlTextureInfo(int TextureId, int Target, int InternalFormat, global::Avalonia.PixelSize Size) { this = default; this.TextureId = TextureId; this.Target = Target; this.InternalFormat = InternalFormat; this.Size = Size; }
+        public CompositionGlTextureInfo(int TextureId, int Target, int InternalFormat, global::Avalonia.PixelSize Size) { this.TextureId = TextureId; this.Target = Target; this.InternalFormat = InternalFormat; this.Size = Size; }
         public int TextureId { get; init; }
         public int Target { get; init; }
         public int InternalFormat { get; init; }
@@ -377,8 +377,8 @@ namespace Avalonia.OpenGL
     }
     public partial record struct GlVersion : global::System.IEquatable<global::Avalonia.OpenGL.GlVersion>
     {
-        public GlVersion(global::Avalonia.OpenGL.GlProfileType type, int major, int minor) { this = default; Type = type; Major = major; Minor = minor; }
-        public GlVersion(global::Avalonia.OpenGL.GlProfileType type, int major, int minor, bool isCompatibilityProfile) { this = default; Type = type; Major = major; Minor = minor; IsCompatibilityProfile = isCompatibilityProfile; }
+        public GlVersion(global::Avalonia.OpenGL.GlProfileType type, int major, int minor) : this(type, major, minor, false) { }
+        public GlVersion(global::Avalonia.OpenGL.GlProfileType type, int major, int minor, bool isCompatibilityProfile) { this.Type = type; this.Major = major; this.Minor = minor; this.IsCompatibilityProfile = isCompatibilityProfile; }
         public global::Avalonia.OpenGL.GlProfileType Type { get; }
         public int Major { get; }
         public int Minor { get; }
