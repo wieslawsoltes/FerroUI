@@ -40,8 +40,8 @@ namespace Avalonia.Media
     /// <summary>What a backend lends an operation of an application while it draws.</summary>
     internal abstract class CanvasFeature
     {
-        internal static readonly Dictionary<Type, Func<CanvasFeature>> All = new();
-        internal static CanvasFeature? Of(Type type) => FerroNative.IsLinked ? FerroClassMap.Named(type.FullName) as CanvasFeature : All.GetValueOrDefault(type)?.Invoke();
+        /// <summary>Makes the one of an interface; null for an interface the backend does not know.</summary>
+        internal static Func<Type, CanvasFeature?> Of { get; set; } = static _ => null;
         internal abstract void Begin(nint canvas, double opacity);
         internal abstract void End();
     }

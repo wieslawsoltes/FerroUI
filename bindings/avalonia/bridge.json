@@ -3587,6 +3587,11 @@
       "member"
     ],
     [
+      "HearSignal",
+      "hear_signal",
+      "plain"
+    ],
+    [
       "AskMember",
       "member_is",
       "reads"

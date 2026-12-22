@@ -435,6 +435,10 @@ public static unsafe partial class FerroElementBridge
         FerroNative.Check(status);
     }
 
+    /// <summary>Somebody in .NET hears an event of an object from now on, by its number in <c>members</c>.
+    /// UI thread only.</summary>
+    public static void HearSignal(ulong @object, int member) { FerroNative.Check(FerroImports.HearSignal(@object, member)); }
+
     /// <summary>What the FerroUI class of an element answers for one of <c>members</c> that answers:
     /// <c>base.</c> of an override, or the member itself where nothing overrides it. False for an element
     /// without the member. UI thread only.</summary>
