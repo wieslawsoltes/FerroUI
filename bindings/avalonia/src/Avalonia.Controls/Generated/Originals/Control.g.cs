@@ -19,7 +19,7 @@ using Avalonia.VisualTree;
 
 namespace Avalonia.Controls
 {
-    public partial class Control
+    public partial class Control : ISetterValue
     {
         void ISetterValue.Initialize(SetterBase setter)
         {

@@ -297,8 +297,6 @@ namespace Avalonia.Markup.Xaml.XamlIl
     }
 }
 
-// What the linked source names of the markup compiler and of the bindings of .NET, which FerroUI has in Rust.
+// What the linked source names of the markup compiler, which FerroUI has in Rust.
 namespace XamlX { internal static class TrimmingMessages { public const string Sre = "XAML loaded at run time names types that may be trimmed."; } }
 namespace Avalonia.Markup.Xaml.XamlIl.CompilerExtensions { internal static class InRust; }
-namespace Avalonia.Data.Core.ExpressionNodes { internal static class InRust; }
-namespace Avalonia.Data.Core.Parsers { internal static class InRust; }

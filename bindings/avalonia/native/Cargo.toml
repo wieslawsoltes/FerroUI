@@ -83,6 +83,7 @@ ferroui-capi-base = { path = "../../../src/FerroUI.CApi.Base" }
 ferroui-capi-controls = { path = "../../../src/FerroUI.CApi.Controls" }
 ferroui-base = { workspace = true, features = ["full-reflection", "language-binding"] }
 ferroui-controls = { workspace = true, features = ["language-binding"] }
+ferroui-markup = { workspace = true }
 ferroui-markup-xaml = { workspace = true }
 ferroui-markup-xaml-loader = { workspace = true, features = ["runtime", "foreign"] }
 xamlx = { workspace = true }

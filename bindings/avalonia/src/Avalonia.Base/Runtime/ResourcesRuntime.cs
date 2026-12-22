@@ -251,12 +251,12 @@ namespace Avalonia.Controls
 
         /// <summary>What a setter has for a resource (<see cref="SetterForm"/>) without a target, else the number of what has a property of that follow the
         /// resource (<see cref="FerroImports.StoreEnd"/>).</summary>
-        internal static long Follow(AvaloniaObject? target, AvaloniaProperty property, (object Key, object? Place, ThemeVariant? Variant) resource, BindingPriority priority = default)
+        internal static long Follow(AvaloniaObject? target, AvaloniaProperty property, (object Key, object? Place, ThemeVariant? Variant) resource, BindingPriority priority = default, FerroObjectForm* expression = null)
         {
             var (place, variant, of) = (PlaceOf(resource.Place), resource.Variant?.Number ?? 0, (nint)property.Slot.Address);
             return target is null
                 ? (long)FerroImports.ResourceReference((void*)of, KeyOf(resource.Key), variant, place)
-                : FerroCalls.ResourceFollow((void*)target.NativeAddress, (void*)of, KeyOf(resource.Key), variant, place, (int)priority);
+                : FerroCalls.ResourceFollow((void*)target.NativeAddress, (void*)of, KeyOf(resource.Key), variant, place, (int)priority, expression);
         }
 
         internal static ThemeVariant VariantOf(int number)
@@ -327,16 +327,6 @@ namespace Avalonia.Controls
             if (themes.Count == themes.Capacity) themes.RemoveAll(static known => !FerroImports.IsUsed((void*)known.NativeAddress));
             themes.Add(theme);
         }
-    }
-
-    /// <summary>A property that follows a resource: FerroUI finds it and hears when it is another one.</summary>
-    internal sealed class ResourceExpression((object Key, object?, ThemeVariant?) resource, BindingPriority priority) : Data.Core.UntypedBindingExpressionBase(priority)
-    {
-        private long _number;
-
-        public override string Description => $"DynamicResource {resource.Key}";
-        protected override void StartCore() => _number = TryGetTarget(out var target) ? NativeResources.Follow(target, TargetProperty!, resource, Priority) : 0;
-        protected override void StopCore() { if (System.Threading.Interlocked.Exchange(ref _number, 0) is not 0 and var number) FerroNative.Check(FerroImports.StoreEnd(number)); }
     }
 
     public abstract partial class ResourceProvider

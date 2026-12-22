@@ -4309,7 +4309,7 @@ namespace Avalonia.Controls.Embedding.Offscreen
     [global::Avalonia.Metadata.UnstableAttribute()]
     public abstract partial class OffscreenTopLevelImplBase : global::Avalonia.Platform.ITopLevelImpl, global::Avalonia.IOptionalFeatureProvider, global::System.IDisposable
     {
-        public OffscreenTopLevelImplBase() { }
+        public OffscreenTopLevelImplBase() { this.DesktopScaling = 1d; this.AcrylicCompensationLevels = new global::Avalonia.Controls.AcrylicPlatformCompensationLevels(1d, 1d, 1d); this.Compositor = new global::Avalonia.Rendering.Composition.Compositor(null, false); }
         public global::Avalonia.Controls.AcrylicPlatformCompensationLevels AcrylicCompensationLevels { get; }
         public global::Avalonia.Size ClientSize { get; set; }
         public global::System.Action? Closed { get; set; }
@@ -5725,6 +5725,9 @@ namespace Avalonia.Controls.Templates
     public partial class DataTemplates : global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.Templates.IDataTemplate>
     {
         public DataTemplates() { ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove; }
+    }
+    public static unsafe partial class FuncTemplateNameScopeExtensions
+    {
     }
     [global::Avalonia.Metadata.ControlTemplateScopeAttribute()]
     public partial interface IControlTemplate : global::Avalonia.Controls.Templates.ITemplate<global::Avalonia.Controls.Primitives.TemplatedControl, global::Avalonia.Controls.Templates.TemplateResult<global::Avalonia.Controls.Control>>

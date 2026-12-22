@@ -6,9 +6,12 @@
 
 namespace Avalonia.Data
 {
-}
-
-namespace Avalonia.Markup.Data
-{
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute("BindingExpression and ReflectionBinding heavily use reflection. Consider using CompiledBindings instead.")]
+    [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCodeAttribute("BindingExpression and ReflectionBinding require dynamic code. Consider using CompiledBindings instead.")]
+    public partial class Binding : global::Avalonia.Data.ReflectionBinding
+    {
+        public Binding() { }
+        public Binding(string path) : base(path) { }
+    }
 }
 

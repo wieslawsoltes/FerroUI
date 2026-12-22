@@ -61,7 +61,7 @@ internal sealed class BindTable
     public HashSet<string> Leaves { get; private init; } = [];
     /// <summary>Members that give one object as long as the element lives, and where it keeps it.</summary>
     public Dictionary<string, string> Kept { get; private init; } = [];
-    /// <summary>Internal members that linked source needs.</summary>
+    /// <summary>Internal members and declarations (an interface, an enum, a class that keeps what it is given) that linked source needs.</summary>
     public HashSet<string> Internals { get; private init; } = [];
 
     /// <summary>Members of the classes of elements of which the official code says it all, as `Type.Member`.</summary>

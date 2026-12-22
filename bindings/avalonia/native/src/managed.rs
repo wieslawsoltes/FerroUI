@@ -625,7 +625,7 @@ fn give_table(object: &FerroObject, hooks: u32, class: *const ManagedClass) -> b
 /// A class of .NET that derives from one of FerroUI, or from another of .NET. It is a type of FerroUI: selectors, themes,
 /// properties and their defaults know it.
 pub struct ManagedClass {
-    type_info: &'static TypeInfo,
+    pub(crate) type_info: &'static TypeInfo,
     /// The class of FerroUI its objects are made as.
     made_as: &'static TypeInfo,
     /// The class whose theme its objects have.

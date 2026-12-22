@@ -12,6 +12,13 @@ namespace Avalonia.Media
             FerroSlice numbers;
             return FerroImports.Describe(target.FerroHandle, property.FerroPropertyId, &numbers) == 0 && new DescribedReader(numbers.Take<double>()).Value() is T typed ? typed : default!;
         }
+
+        /// <summary>The effect a text names.</summary>
+        public static IEffect Effect(string text)
+        {
+            FerroSlice numbers;
+            return FerroImports.EffectParse(text, &numbers) == 0 && new DescribedReader(numbers.Take<double>()).Value() is IEffect effect ? effect : throw new ArgumentException("Unable to parse effect: " + text);
+        }
     }
 
     /// <summary>Brushes, effects and transforms as numbers (<c>described.rs</c>).</summary>

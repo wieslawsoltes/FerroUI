@@ -46,7 +46,7 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
         {
             if (ResourceKey is null)
                 throw new InvalidOperationException("DynamicResource must have a ResourceKey.");
-            return new DynamicResourceExpression(ResourceKey, _anchor, _themeVariant, _priority);
+            return new UntypedObservableBindingExpression(ValuesFor(target, targetProperty), _priority);
         }
     }
 }

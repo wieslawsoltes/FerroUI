@@ -81,10 +81,12 @@ internal sealed class OriginalSource
         public override SyntaxNode? VisitRecordDeclaration(RecordDeclarationSyntax node) => Type(node, (TypeDeclarationSyntax)base.VisitRecordDeclaration(node)!);
         public override SyntaxNode? VisitInterfaceDeclaration(InterfaceDeclarationSyntax node) => Type(node, (TypeDeclarationSyntax)base.VisitInterfaceDeclaration(node)!);
 
-        /// <summary>Enumerations and delegates that applications see are the generator's.</summary>
-        public override SyntaxNode? VisitEnumDeclaration(EnumDeclarationSyntax node) => IsDeclared(node, node.Modifiers) || Says(entry.Without, node.Identifier.Text) ? null : base.VisitEnumDeclaration(node);
-        public override SyntaxNode? VisitDelegateDeclaration(DelegateDeclarationSyntax node) => IsDeclared(node, node.Modifiers) ? null : base.VisitDelegateDeclaration(node);
-        private static bool IsDeclared(SyntaxNode node, SyntaxTokenList modifiers) => node.Parent is not TypeDeclarationSyntax && modifiers.Any(SyntaxKind.PublicKeyword);
+        // An enum or a delegate applications see is the generator's.
+        public override SyntaxNode? VisitEnumDeclaration(EnumDeclarationSyntax node) => IsGenerated(node, node.Identifier.Text) ? null : base.VisitEnumDeclaration(node);
+        public override SyntaxNode? VisitDelegateDeclaration(DelegateDeclarationSyntax node) => IsGenerated(node, node.Identifier.Text) ? null : base.VisitDelegateDeclaration(node);
+
+        private bool IsGenerated(MemberDeclarationSyntax node, string name)
+            => node.Parent is not TypeDeclarationSyntax && (Says(entry.Without, name) || node.Modifiers.Any(SyntaxKind.PublicKeyword));
 
         public override SyntaxNode? VisitMethodDeclaration(MethodDeclarationSyntax node)
         {
@@ -157,7 +159,15 @@ internal sealed class OriginalSource
             type = type.WithMembers(SyntaxFactory.List(members)).WithAttributeLists(isWhole ? type.AttributeLists : default);
             if (!isWhole && _only != null)
             {
-                type = type.WithBaseList(null);
+                // The interfaces stay whose members are among them.
+                var said = members.Select(static member => member switch
+                {
+                    MethodDeclarationSyntax method => Of(method.ExplicitInterfaceSpecifier),
+                    BasePropertyDeclarationSyntax property => Of(property.ExplicitInterfaceSpecifier),
+                    _ => "",
+                }).ToHashSet();
+                var kept = type.BaseList?.Types.Where(one => said.Contains($"{one.Type.ToString().Replace(" ", "")}.")).ToArray() ?? [];
+                type = type.WithBaseList(kept.Length == 0 ? null : SyntaxFactory.BaseList(SyntaxFactory.SeparatedList(kept)).NormalizeWhitespace());
                 if (type is RecordDeclarationSyntax record)
                     type = (TypeDeclarationSyntax)SyntaxFactory.ParseMemberDeclaration($"{record.Modifiers} {(record.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword) ? "struct" : "class")} {record.Identifier}{record.TypeParameterList} {{ }}")!.NormalizeWhitespace() is var plain ? ((TypeDeclarationSyntax)plain).WithMembers(record.Members) : type;
             }

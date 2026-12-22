@@ -33,6 +33,7 @@
     "Avalonia.Input.KeyboardNavigation.SetTabIndex(IInputElement,Int32)": "=> ((global::Avalonia.AvaloniaObject)element).SetValue(TabIndexProperty, value);",
     "Avalonia.Media.CacheMode.Parse(String)": "=> s == \"BitmapCache\" ? new global::Avalonia.Media.BitmapCache() : throw new global::System.ArgumentException(\"Unknown CacheMode: \" + s);",
     "Avalonia.Media.BackdropEffectCache.Parse(String)": "=> s switch { \"Default\" => null, \"Retained\" => new global::Avalonia.Media.RetainedBackdropEffectCache(), \"Volatile\" => new global::Avalonia.Media.VolatileBackdropEffectCache(), _ => throw new global::System.ArgumentException(\"Unknown BackdropEffectCache: \" + s) };",
+    "Avalonia.Media.Effect.Parse(String)": "=> global::Avalonia.Media.ValueInFerro.Effect(s);",
     "Avalonia.Media.Drawing.Draw(DrawingContext)": "{ var bounds = GetBounds(); context.DrawImage(new global::Avalonia.Media.DrawingImage(this), new global::Avalonia.Rect(bounds.Size), bounds); }",
     "Avalonia.Media.Imaging.RenderTargetBitmap.Dispose()": "=> base.Dispose();",
     "Avalonia.Controls.Converters.EnumToBoolConverter.Convert(Object,Type,Object,CultureInfo)": "=> Equals(value, parameter);",
@@ -316,7 +317,13 @@
     "Avalonia.Input.ScrollGestureInertiaStartingEventArgs.new(Int32,Vector)",
     "Avalonia.Media.Color.ToHsv",
     "Avalonia.Controls.Primitives.AccessText.RemoveAccessKeyMarker",
-    "Avalonia.Controls.TreeViewItem.get_TreeViewOwner", "Avalonia.Controls.Window.CloseCore", "Avalonia.Controls.Primitives.VisualLayerManager.get_EnablePopupOverlayLayer", "Avalonia.Controls.Primitives.VisualLayerManager.set_EnablePopupOverlayLayer"
+    "Avalonia.Controls.TreeViewItem.get_TreeViewOwner", "Avalonia.Controls.Window.CloseCore", "Avalonia.Controls.Primitives.VisualLayerManager.get_EnablePopupOverlayLayer", "Avalonia.Controls.Primitives.VisualLayerManager.set_EnablePopupOverlayLayer",
+    "Avalonia.Data.BindingBase.CreateInstance",
+    "Avalonia.Data.CompiledBinding.get_DefaultAnchor", "Avalonia.Data.CompiledBinding.set_DefaultAnchor", "Avalonia.Data.CompiledBinding.get_NameScope", "Avalonia.Data.CompiledBinding.set_NameScope",
+    "Avalonia.Data.ReflectionBinding.get_DefaultAnchor", "Avalonia.Data.ReflectionBinding.set_DefaultAnchor", "Avalonia.Data.ReflectionBinding.get_NameScope", "Avalonia.Data.ReflectionBinding.set_NameScope",
+    "Avalonia.Data.ICompiledBindingPathElement", "Avalonia.Data.IControlSourceBindingPathElement", "Avalonia.Data.IStronglyTypedStreamElement", "Avalonia.Data.ITypeCastElement", "Avalonia.Data.VisualAncestorPathElement", "Avalonia.Data.AncestorPathElement", "Avalonia.Data.ElementNameElement", "Avalonia.Data.ArrayElementPathElement", "Avalonia.Data.MethodAsCommandElement", "Avalonia.Data.MethodAsDelegateElement",
+    "Avalonia.Data.Core.BindingError", "Avalonia.Data.Core.IBindingExpressionSink", "Avalonia.Data.Core.ExpressionNodes.IPropertyAccessorNode", "Avalonia.Data.Core.ExpressionNodes.ISettableNode",
+    "Avalonia.Data.Core.Plugins.IDataValidationPlugin", "Avalonia.Data.Core.Plugins.IPropertyAccessorPlugin", "Avalonia.Data.Core.Plugins.IStreamPlugin"
   ],
   "idle": [
     "Avalonia.Controls.TextBox.CopyGesture",

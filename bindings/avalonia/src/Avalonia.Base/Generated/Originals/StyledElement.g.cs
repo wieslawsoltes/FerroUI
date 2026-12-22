@@ -21,7 +21,7 @@ using Avalonia.Utilities;
 
 namespace Avalonia
 {
-    public partial class StyledElement
+    public partial class StyledElement : IStyleHost, ISetInheritanceParent
     {
         private string? _name;
         private Classes? _classes;
