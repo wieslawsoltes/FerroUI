@@ -160,6 +160,14 @@ public unsafe partial struct FerroTextHit
     public double Height;
 }
 
+/// <summary>A part of a text with the number of its look, <c>0</c> for that of the text.</summary>
+public unsafe partial struct FerroTextPart
+{
+    public int Start;
+    public int Length;
+    public int Look;
+}
+
 /// <summary>A screen, with all in pixels.</summary>
 public unsafe partial struct FerroScreenRow
 {
@@ -1006,6 +1014,12 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
+    /// <summary>The whole of a text in parts of one look each, for the looks an application gives ranges of
+    /// it. They begin and end between characters as they are read. The list is the caller's
+    /// (<c>ferro_slice_release</c>). UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_parts")]
+    public static partial int TextParts(char* text, long textCount, FerroTextPart* looks, long looksCount, FerroSlice* @out);
+
     /// <summary>The runs of a line as <c>FerroTextRun</c>s: the <c>number</c> of one .NET draws, else
     /// <c>-1</c>. The list is the caller's (<c>ferro_slice_release</c>). UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_runs")]
@@ -1050,20 +1064,6 @@ public static unsafe partial class FerroImports
     /// where it must break).</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_breaks")]
     public static partial int TextBreaks(char* text, long length, int kind, FerroSlice* @out);
-
-    /// <summary>The first and the last code point of each range a font has glyphs for, by the handle of its
-    /// map. The list is the caller's (<c>ferro_slice_release</c>).</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_glyph_ranges")]
-    public static partial int GlyphRanges(ulong map, FerroSlice* @out);
-
-    /// <summary>The first and the last code point of each range a font has glyphs for, by the handle of its
-    /// map. The list is the caller's (<c>ferro_slice_release</c>).</summary>
-    public static T[] GlyphRanges<T>(ulong map) where T : unmanaged
-    {
-        FerroSlice items;
-        FerroNative.Check(GlyphRanges(map, &items));
-        return items.Take<T>();
-    }
 
     /// <summary>What a font says of itself, a line for each item: with 0 for <c>what</c> the languages it is
     /// designed for, with 1 those it supports; with 2 its axes (the tag, the name, the least, the usual and
@@ -1604,6 +1604,27 @@ public static unsafe partial class FerroImports
     /// gets the progress of one that follows a drag. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transitions")]
     public static partial void Transitions(delegate* unmanaged[Cdecl]<void*, void*, void*, int, long, int> start, delegate* unmanaged[Cdecl]<long, void> cancel, delegate* unmanaged[Cdecl]<void*, FerroPageProgress*, void> update);
+
+    /// <summary>Runs a transition of FerroUI between two elements for a caller of its own, who knows it by a
+    /// number as a run of an animation (<c>ferro_avalonia_animation_run</c>): the end is told and it is
+    /// cancelled in the same way. <c>text</c> has the lines of <c>ferro_avalonia_set_transition</c>. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transition_run")]
+    public static partial int TransitionRun(byte* text, long length, ulong from, ulong to, [MarshalAs(UnmanagedType.U1)] bool forward, long number);
+
+    /// <summary>Runs a transition of FerroUI between two elements for a caller of its own, who knows it by a
+    /// number as a run of an animation (<c>ferro_avalonia_animation_run</c>): the end is told and it is
+    /// cancelled in the same way. <c>text</c> has the lines of <c>ferro_avalonia_set_transition</c>. UI
+    /// thread only.</summary>
+    public static int TransitionRun(ReadOnlySpan<byte> text, ulong from, ulong to, bool forward, long number)
+    {
+        fixed (byte* __text = &MemoryMarshal.GetReference(text)) return TransitionRun(__text, text.Length, from, to, forward, number);
+    }
+
+    /// <summary>Puts elements where a transition of FerroUI has them at a progress, or gives one back as it
+    /// was. The elements of <c>progress</c> are handles here. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transition_update")]
+    public static partial int TransitionUpdate(byte* text, long length, FerroPageProgress* progress);
 
     /// <summary>Tells .NET what happens to a page: <c>event</c> gets <c>data</c> and answers 1 for a page
     /// that stays, and 2 for one that answers later. UI thread only.</summary>

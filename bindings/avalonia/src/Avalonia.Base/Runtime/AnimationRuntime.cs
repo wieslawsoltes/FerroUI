@@ -43,10 +43,8 @@ namespace Avalonia.Animation
         public Task RunAsync(Animatable control, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(control);
-            return cancellationToken.IsCancellationRequested ? Task.CompletedTask : NativeAnimations.Run(NativeAnimations.Prepare(this, control), control, cancellationToken);
+            return NativeAnimations.Run(number => FerroImports.AnimationRun(NativeAnimations.Prepare(this, control), control.FerroHandle, number), cancellationToken);
         }
-
-        internal Task RunAsync(Animatable control, IClock? clock, CancellationToken cancellationToken) => RunAsync(control, cancellationToken);
 
         /// <summary>The animator of an application for a setter, or one of numbers.</summary>
         internal static ICustomAnimator? AnimatorOf(IAnimationSetter setter, AvaloniaProperty property)
@@ -88,7 +86,7 @@ namespace Avalonia.Animation
                 var spline = frame.KeySpline;
                 frames.Add(new AnimationFrame
                 {
-                    Cue = frame.Cue.CueValue, Ticks = frame.KeyTime.Ticks, IsTime = frame.TimingMode == KeyFrameTimingMode.TimeSpan ? 1 : 0, HasSpline = spline is null ? 0 : 1,
+                    Cue = frame.Cue.CueValue, Ticks = frame.KeyTime.Ticks, IsTime = frame._chosen == 1 ? 1 : 0, HasSpline = spline is null ? 0 : 1,
                     X1 = spline?.ControlPointX1 ?? 0, Y1 = spline?.ControlPointY1 ?? 0, X2 = spline?.ControlPointX2 ?? 0, Y2 = spline?.ControlPointY2 ?? 0, Count = frame.Setters.Count,
                 });
                 foreach (var setter in frame.Setters) setters.Add(Write(animation, setter, target, texts));
@@ -150,11 +148,14 @@ namespace Avalonia.Animation
             return value.HasValue() ? value.GetValue() : null;
         }
 
-        internal static Task Run(ulong animation, AvaloniaObject target, CancellationToken token)
+        /// <summary>Runs what FerroUI tells the end of by a number.</summary>
+        internal static Task Run(Func<long, int> start, CancellationToken token)
         {
+            if (token.IsCancellationRequested) return Task.CompletedTask;
+            FerroSharedRing.FlushIfPending();
             var (run, number) = (new TaskCompletionSource(), ++s_number);
             s_runs[number] = run;
-            try { NativeStyles.Check(FerroImports.AnimationRun(animation, target.FerroHandle, number)); }
+            try { NativeStyles.Check(start(number)); }
             catch { s_runs.Remove(number); throw; }
             if (token.CanBeCanceled && !run.Task.IsCompleted)
             {
@@ -189,14 +190,34 @@ namespace Avalonia.Animation
     {
         internal static byte[] Of(IPageTransition? transition) => transition is null ? [] : Encoding.UTF8.GetBytes(TextOf(transition));
 
-        internal static string TextOf(IPageTransition transition) => transition switch
+        internal static string TextOf(IPageTransition transition)
+            => OwnAssemblies.Contains(transition.GetType()) ? KindOf(transition) : $"{(transition is IProgressPageTransition ? "progress" : "own")} {OwnTransitions.NumberOf(transition)}\n";
+
+        /// <summary>What a transition is without what a class of an application adds to it, which calls it.</summary>
+        private static string KindOf(IPageTransition transition) => transition switch
         {
-            _ when !OwnAssemblies.Contains(transition.GetType()) => $"{(transition is IProgressPageTransition ? "progress" : "own")} {OwnTransitions.NumberOf(transition)}\n",
             CompositePageTransition all => string.Concat(all.PageTransitions.Select(TextOf)),
             PageSlide slide => FormattableString.Invariant($"{(slide is Rotate3DTransition ? "rotate" : "slide")} {slide.Duration.TotalMilliseconds} {(int)slide.Orientation} {slide.SlideInEasing.FerroName} {slide.SlideOutEasing.FerroName} {(int)slide.FillMode} {(slide as Rotate3DTransition)?.Depth}\n"),
             CrossFade fade => FormattableString.Invariant($"fade {fade.Duration.TotalMilliseconds} 0 {fade.FadeInEasing.FerroName} {fade.FadeOutEasing.FerroName} {(int)fade.FillMode}\n"),
             _ => "",
         };
+
+        // The members of the transitions of these packages: a call each, for who calls them without a control that has the transition.
+        internal static Task Start(IPageTransition transition, Visual? from, Visual? to, CancellationToken cancellationToken, bool forward = true)
+            => NativeAnimations.Run(number => FerroImports.TransitionRun(Encoding.UTF8.GetBytes(KindOf(transition)), from?.FerroHandle ?? 0, to?.FerroHandle ?? 0, forward, number), cancellationToken);
+
+        internal static void Reset(IPageTransition transition, Visual visual) => Update(transition, 0, visual, null, false, 0, null);
+
+        internal static unsafe void Update(IPageTransition transition, double progress, Visual? from, Visual? to, bool forward, double pageLength, IReadOnlyList<PageTransitionItem>? visibleItems)
+        {
+            var items = visibleItems?.Select(static item => new FerroPageItem { Page = (void*)item.Visual.FerroHandle, Offset = item.ViewportCenterOffset, Index = item.Index }).ToArray();
+            fixed (FerroPageItem* first = items)
+            {
+                var step = new FerroPageProgress { Progress = progress, PageLength = pageLength, From = (void*)(from?.FerroHandle ?? 0), To = (void*)(to?.FerroHandle ?? 0), Forward = forward ? 1 : 0, Count = items?.Length ?? -1, Items = first };
+                FerroSharedRing.FlushIfPending();
+                NativeStyles.Check(FerroImports.TransitionUpdate(Encoding.UTF8.GetBytes(KindOf(transition)), &step));
+            }
+        }
     }
 
     /// <summary>The transitions applications write. FerroUI says when one starts, and waits for its end.</summary>
@@ -269,10 +290,4 @@ namespace Avalonia.Animation.Easings
             _ => GetType().Name,
         };
     }
-}
-
-/// <summary>The animators are those of FerroUI, which are there from the start. Linked source names them.</summary>
-namespace Avalonia.Animation.Animators
-{
-    internal static class EffectAnimator { internal static void EnsureRegistered() { } }
 }

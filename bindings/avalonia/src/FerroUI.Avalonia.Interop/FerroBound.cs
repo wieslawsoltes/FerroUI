@@ -15,11 +15,12 @@ public static unsafe class FerroBound
         return table != null ? table : throw new InvalidOperationException("The library of FerroUI is not the one FerroUI.Avalonia was generated for.");
     }
 
-    public static void Throw(int status) => FerroNative.Check(status);
+    public static void Throw(int status) { if (status == (int)FerroStatus.InvalidArgument) ThrowArgument(status); if (status == (int)FerroStatus.InvalidState) ThrowOperation(status); FerroNative.Check(status); }
 
-    /// <summary>A text that cannot be read is an error of its format.</summary>
-    public static void ThrowFormat(int status) { if (FerroNative.Failure(status) is { } failure) throw new FormatException(failure.Message); }
+    /// <summary>A text that cannot be read is an error of its format; one that says what cannot be is one of the argument.</summary>
+    public static void ThrowFormat(int status) { if (status == (int)FerroStatus.InvalidArgument) ThrowArgument(status); if (FerroNative.Failure(status) is { } failure) throw new FormatException(failure.Message); }
     public static void ThrowArgument(int status) { if (FerroNative.Failure(status) is { } failure) throw new ArgumentException(failure.Message); }
+    public static void ThrowData(int status) { if (FerroNative.Failure(status) is { } failure) throw new System.IO.InvalidDataException(failure.Message); }
     /// <summary>What an object refuses to do in the state it is in.</summary>
     public static void ThrowOperation(int status) { if (FerroNative.Failure(status) is { } failure) throw new InvalidOperationException(failure.Message); }
 

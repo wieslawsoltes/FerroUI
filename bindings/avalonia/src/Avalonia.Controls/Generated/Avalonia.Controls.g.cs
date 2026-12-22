@@ -5025,12 +5025,13 @@ namespace Avalonia.Controls.Shapes
         public Arc() { }
         public double StartAngle { get => GetValue(StartAngleProperty); set => SetValue(StartAngleProperty, value); }
         public double SweepAngle { get => GetValue(SweepAngleProperty); set => SetValue(SweepAngleProperty, value); }
-        protected override global::Avalonia.Media.Geometry CreateDefiningGeometry() { return default!; }
+        protected override global::Avalonia.Media.Geometry CreateDefiningGeometry() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_shape_create_defining_geometry(__object0, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>(__result)!; }
     }
     public partial class Ellipse : global::Avalonia.Controls.Shapes.Shape
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.Ellipse;
         public Ellipse() { }
+        protected override global::Avalonia.Media.Geometry CreateDefiningGeometry() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_shape_create_defining_geometry(__object0, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>(__result)!; }
         protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) { return base.MeasureOverride(availableSize); }
     }
     public partial class Line : global::Avalonia.Controls.Shapes.Shape
@@ -5041,6 +5042,7 @@ namespace Avalonia.Controls.Shapes
         public Line() { }
         public global::Avalonia.Point EndPoint { get => GetValue(EndPointProperty); set => SetValue(EndPointProperty, value); }
         public global::Avalonia.Point StartPoint { get => GetValue(StartPointProperty); set => SetValue(StartPointProperty, value); }
+        protected override global::Avalonia.Media.Geometry CreateDefiningGeometry() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_shape_create_defining_geometry(__object0, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>(__result)!; }
     }
     public partial class Path : global::Avalonia.Controls.Shapes.Shape
     {
@@ -5048,6 +5050,7 @@ namespace Avalonia.Controls.Shapes
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Geometry> DataProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Shapes.Path, global::Avalonia.Media.Geometry>("Data");
         public Path() { }
         public global::Avalonia.Media.Geometry Data { get => GetValue(DataProperty); set => SetValue(DataProperty, value); }
+        protected override global::Avalonia.Media.Geometry CreateDefiningGeometry() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_shape_create_defining_geometry(__object0, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>(__result)!; }
     }
     public partial class Polygon : global::Avalonia.Controls.Shapes.Shape
     {
@@ -5056,6 +5059,7 @@ namespace Avalonia.Controls.Shapes
         public static readonly global::Avalonia.StyledProperty<global::System.Collections.Generic.IList<global::Avalonia.Point>> PointsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Shapes.Polygon, global::System.Collections.Generic.IList<global::Avalonia.Point>>("Points");
         public global::Avalonia.Media.FillRule FillRule { get => GetValue(FillRuleProperty); set => SetValue(FillRuleProperty, value); }
         public global::System.Collections.Generic.IList<global::Avalonia.Point> Points { get => GetValue(PointsProperty); set => SetValue(PointsProperty, value); }
+        protected override global::Avalonia.Media.Geometry CreateDefiningGeometry() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_shape_create_defining_geometry(__object0, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>(__result)!; }
     }
     public partial class Polyline : global::Avalonia.Controls.Shapes.Shape
     {
@@ -5064,6 +5068,7 @@ namespace Avalonia.Controls.Shapes
         public static readonly global::Avalonia.StyledProperty<global::System.Collections.Generic.IList<global::Avalonia.Point>> PointsProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Shapes.Polyline, global::System.Collections.Generic.IList<global::Avalonia.Point>>("Points");
         public global::Avalonia.Media.FillRule FillRule { get => GetValue(FillRuleProperty); set => SetValue(FillRuleProperty, value); }
         public global::System.Collections.Generic.IList<global::Avalonia.Point> Points { get => GetValue(PointsProperty); set => SetValue(PointsProperty, value); }
+        protected override global::Avalonia.Media.Geometry CreateDefiningGeometry() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_shape_create_defining_geometry(__object0, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>(__result)!; }
     }
     public partial class Rectangle : global::Avalonia.Controls.Shapes.Shape
     {
@@ -5073,6 +5078,7 @@ namespace Avalonia.Controls.Shapes
         public Rectangle() { }
         public double RadiusX { get => GetValue(RadiusXProperty); set => SetValue(RadiusXProperty, value); }
         public double RadiusY { get => GetValue(RadiusYProperty); set => SetValue(RadiusYProperty, value); }
+        protected override global::Avalonia.Media.Geometry CreateDefiningGeometry() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_shape_create_defining_geometry(__object0, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>(__result)!; }
         protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) { return base.MeasureOverride(availableSize); }
     }
     public partial class Sector : global::Avalonia.Controls.Shapes.Shape
@@ -5083,9 +5089,9 @@ namespace Avalonia.Controls.Shapes
         public Sector() { }
         public double StartAngle { get => GetValue(StartAngleProperty); set => SetValue(StartAngleProperty, value); }
         public double SweepAngle { get => GetValue(SweepAngleProperty); set => SetValue(SweepAngleProperty, value); }
-        protected override global::Avalonia.Media.Geometry CreateDefiningGeometry() { return default!; }
+        protected override global::Avalonia.Media.Geometry CreateDefiningGeometry() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_shape_create_defining_geometry(__object0, &__result)); return global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>(__result)!; }
     }
-    public abstract partial class Shape : global::Avalonia.Controls.Control
+    public abstract unsafe partial class Shape : global::Avalonia.Controls.Control
     {
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.IBrush> FillProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Shapes.Shape, global::Avalonia.Media.IBrush>("Fill");
         public static readonly global::Avalonia.StyledProperty<global::Avalonia.Media.Stretch> StretchProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Controls.Shapes.Shape, global::Avalonia.Media.Stretch>("Stretch");
@@ -5108,6 +5114,7 @@ namespace Avalonia.Controls.Shapes
         public global::Avalonia.Media.PenLineCap StrokeLineCap { get => GetValue(StrokeLineCapProperty); set => SetValue(StrokeLineCapProperty, value); }
         public double StrokeMiterLimit { get => GetValue(StrokeMiterLimitProperty); set => SetValue(StrokeMiterLimitProperty, value); }
         public double StrokeThickness { get => GetValue(StrokeThicknessProperty); set => SetValue(StrokeThicknessProperty, value); }
+        protected static void AffectsGeometry<TShape>(params global::Avalonia.AvaloniaProperty[] properties) where TShape : global::Avalonia.Controls.Shapes.Shape { var observer = new global::Avalonia.Reactive.AnonymousObserver<global::Avalonia.AvaloniaPropertyChangedEventArgs>(static e => { if (e.Sender is TShape known && !(e.Property == BoundsProperty && ((global::Avalonia.Rect)e.OldValue!).Size == ((global::Avalonia.Rect)e.NewValue!).Size)) known.InvalidateGeometry(); }); foreach (var property in properties) property.Changed.Subscribe(observer); }
         protected override global::Avalonia.Size ArrangeOverride(global::Avalonia.Size finalSize) { return base.ArrangeOverride(finalSize); }
         protected abstract global::Avalonia.Media.Geometry CreateDefiningGeometry();
         unsafe protected void InvalidateGeometry() { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_shape_invalidate_geometry(__object0)); }

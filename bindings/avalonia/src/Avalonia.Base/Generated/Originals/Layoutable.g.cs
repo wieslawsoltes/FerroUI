@@ -33,26 +33,6 @@ namespace Avalonia.Layout
         {
         }
 
-        protected static void AffectsMeasure<T>(params AvaloniaProperty[] properties)
-            where T : Layoutable
-        {
-            var invalidateObserver = new AnonymousObserver<AvaloniaPropertyChangedEventArgs>(static e => (e.Sender as T)?.InvalidateMeasure());
-            foreach (var property in properties)
-            {
-                property.Changed.Subscribe(invalidateObserver);
-            }
-        }
-
-        protected static void AffectsArrange<T>(params AvaloniaProperty[] properties)
-            where T : Layoutable
-        {
-            var invalidate = new AnonymousObserver<AvaloniaPropertyChangedEventArgs>(static e => (e.Sender as T)?.InvalidateArrange());
-            foreach (var property in properties)
-            {
-                property.Changed.Subscribe(invalidate);
-            }
-        }
-
         protected virtual void OnMeasureInvalidated()
         {
         }

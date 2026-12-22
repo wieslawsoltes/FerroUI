@@ -309,9 +309,9 @@ internal sealed partial class ShimEmitter
             else if (t.IsSealed) mods.Add("sealed");
         }
         bool bound = IsBound(t);
-        if (NeedsUnsafe(t) || bound || t is { IsAbstract: true, IsSealed: true } || IsAsked(t)) mods.Insert(mods.Contains("ref") ? mods.IndexOf("ref") : mods.Count, "unsafe");
+        if (NeedsUnsafe(t) || bound || t is { IsAbstract: true, IsSealed: true } || IsAsked(t) || !isInterface && Binder!.HasOwn(t)) mods.Insert(mods.Contains("ref") ? mods.IndexOf("ref") : mods.Count, "unsafe");
         mods.Add("partial");
-        var kindKw = isInterface ? "interface" : isStruct ? "struct" : "class";
+        var kindKw = isInterface ? "interface" : isStruct ? "struct" : IsWholeRecord(t) ? "record" : "class";
         var (genParams, genConstraints) = FormatOwnGenericParams(t, allowVariance: isInterface);
 
         // Always emit full upstream base type, direct interfaces, and generic constraints on the
@@ -340,6 +340,8 @@ internal sealed partial class ShimEmitter
         else if (bound)
             foreach (var field in Binder!.Fields(t))
                 sb.AppendLine($"{mIndent}{(AbiBinder.PublicField(t, field.Snake) != null ? "public" : "private")} {(isReadOnlyStruct ? "readonly " : "")}{field.Type} {field.Name};");
+
+        EmitKept(sb, t, mIndent);
 
         // FerroUI Type ID wiring for AvaloniaObject & subclasses
         bool derivesAvaloniaObject = DerivesFrom(t, "Avalonia.AvaloniaObject");
@@ -434,7 +436,7 @@ internal sealed partial class ShimEmitter
             var s = p.GetSetMethod(true);
             bool gVis = g != null && IsMemberVisible(g);
             bool sVis = s != null && IsMemberVisible(s);
-            if (!gVis && !sVis) continue;
+            if (!gVis && !sVis || p.Name == "EqualityContract" && IsWholeRecord(t)) continue;
             var idx = p.GetIndexParameters();
             if (idx.Length == 0)
             {
@@ -464,6 +466,7 @@ internal sealed partial class ShimEmitter
         var methods = t.GetMethods(declaredFlags)
             .Where(m => IsMemberVisible(m))
             .Where(m => !m.Name.StartsWith("<", StringComparison.Ordinal))
+            .Where(m => !IsCompilerGenerated(m) || m.Name == "Deconstruct" || !IsWholeRecord(t))
             .Where(m => !IsCompilerGenerated(m) || m.Name is "Equals" or "GetHashCode" or "ToString" or "Deconstruct" or "op_Equality" or "op_Inequality")
             .Where(m => !(m.IsSpecialName && (m.Name.StartsWith("get_", StringComparison.Ordinal) || m.Name.StartsWith("set_", StringComparison.Ordinal) || m.Name.StartsWith("add_", StringComparison.Ordinal) || m.Name.StartsWith("remove_", StringComparison.Ordinal))))
             .OrderBy(m => m.Name, StringComparer.Ordinal)
@@ -689,6 +692,11 @@ internal sealed partial class ShimEmitter
             return;
         }
         if (IsBound(owner) && !isStruct) Missing(owner, Signature(c), "");
+        if (KeptConstructor(owner, c) is { } keeps)
+        {
+            sb.AppendLine($"{indent}{vis} {name}({pars}){FormatCarryingBaseCall(owner.BaseType!, c)} {keeps}");
+            return;
+        }
         var plain = _plain.Constructor(c);
         if (plain is null || IsAvaloniaObject(owner) && !IsAsked(owner)) Guess(owner, Signature(c));
         else if (!isStruct && c.GetParameters().Length > 0 && owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(p => !IsByHand(owner, p) || p.GetSetMethod() != null || !plain.Value.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal)))
@@ -703,9 +711,11 @@ internal sealed partial class ShimEmitter
                 && (p.DeclaringType != owner || IsMade(pair.Value) && p.GetSetMethod() != null && !IsByHand(owner, p) && owner.GetField(pair.Name + "Property", BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly) != null))
             .Select(pair => $" {Esc(pair.Name)} = {pair.Value};"));
         var carried = set + string.Concat(Carried(owner, c).Select(pair => pair.Property.GetSetMethod() is null && !IsPlain(owner, pair.Property) && IsAsked(owner) && Binder?.Given(owner, pair.Property, pair.Value) is { } given ? " " + given
-            : $" {(pair.Property.Name == pair.Value ? "this." : "")}{Esc(pair.Property.Name)} = {pair.Value};"));
+            : Given(owner, pair.Property, pair.Value)));
         if (isStruct)
         {
+            // The public fields of a value have what the parameters of their names are given.
+            carried += string.Concat(c.GetParameters().Select(p => (Of: p, Field: owner.GetFields(BindingFlags.Public | BindingFlags.Instance).FirstOrDefault(f => f.FieldType == p.ParameterType && string.Equals(f.Name, p.Name, StringComparison.OrdinalIgnoreCase)))).Where(static pair => pair.Field != null).Select(pair => $" this.{Esc(pair.Field!.Name)} = {Esc(pair.Of.Name!)};"));
             sb.AppendLine($"{indent}{vis} {name}({pars}) {Missing(owner, $"new({string.Join(",", c.GetParameters().Select(static p => p.ParameterType.Name))})", $"{{ this = default;{(IsBound(owner) ? "" : carried)} }}")}");
         }
         else
@@ -729,6 +739,19 @@ internal sealed partial class ShimEmitter
     /// the type of an only parameter, or those that a `source` has too.</summary>
     private IEnumerable<(PropertyInfo Property, string Value)> Carried(Type owner, ConstructorInfo c)
     {
+        var known = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (property, value, parameter) in CarriedByName(owner, c))
+        {
+            known.Add(property.Name);
+            known.Add(parameter.Name!);
+            yield return (property, Defaulted(owner, parameter.ParameterType, value));
+        }
+        var own = owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(p => p.GetIndexParameters().Length == 0 && p.CanRead && !p.GetGetMethod()!.IsAbstract && !IsByHand(owner, p) && (p.GetSetMethod() != null || IsPlain(owner, p) || _plain.Body(p.GetGetMethod()!) == null)).ToArray();
+        foreach (var pair in CarriedOtherwise(owner, c, own, known)) yield return pair;
+    }
+
+    private IEnumerable<(PropertyInfo Property, string Value, ParameterInfo Parameter)> CarriedByName(Type owner, ConstructorInfo c)
+    {
         var own = owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(p => p.GetIndexParameters().Length == 0 && p.CanRead).ToArray();
         var parameters = c.GetParameters();
         foreach (var parameter in parameters)
@@ -738,19 +761,19 @@ internal sealed partial class ShimEmitter
             var property = own.FirstOrDefault(p => string.Equals(p.Name, parameter.Name, StringComparison.OrdinalIgnoreCase) && p.PropertyType.IsAssignableFrom(parameter.ParameterType));
             if (property is null && own.FirstOrDefault(p => string.Equals(p.Name, parameter.Name, StringComparison.OrdinalIgnoreCase) && IsListOf(p.PropertyType, parameter.ParameterType)) is { } list && !IsByHand(owner, list))
             {
-                yield return (list, $"global::System.Linq.Enumerable.ToArray({Esc(parameter.Name!)} ?? [])");
+                yield return (list, $"global::System.Linq.Enumerable.ToArray({Esc(parameter.Name!)} ?? [])", parameter);
                 continue;
             }
             // Points a list has are in the class of points.
             if (property is null && own.FirstOrDefault(p => string.Equals(p.Name, parameter.Name, StringComparison.OrdinalIgnoreCase) && p.Name == _table.Parts.GetValueOrDefault(owner.FullName ?? "") && p.PropertyType.IsInterface) is { } points)
             {
-                yield return (points, $"new {PartsType(points.PropertyType)}({Esc(parameter.Name!)})");
+                yield return (points, $"new {PartsType(points.PropertyType)}({Esc(parameter.Name!)})", parameter);
                 continue;
             }
             if (property is null && own.FirstOrDefault(p => string.Equals(p.Name, parameter.Name, StringComparison.OrdinalIgnoreCase) && p.GetSetMethod() != null && !p.PropertyType.IsAbstract
                 && p.PropertyType.GetConstructor([parameter.ParameterType]) != null) is { } made)
             {
-                yield return (made, $"new {FormatType(made.PropertyType)}({Esc(parameter.Name!)})");
+                yield return (made, $"new {FormatType(made.PropertyType)}({Esc(parameter.Name!)})", parameter);
                 continue;
             }
             // A parameter with the end of the name of a property: `combineMode` for `GeometryCombineMode`. The classes above count too.
@@ -758,14 +781,17 @@ internal sealed partial class ShimEmitter
                 && p.Name.EndsWith(parameter.Name!, StringComparison.OrdinalIgnoreCase)).ToArray() is [var named]) property = named;
             if (property is null && parameters.Length == 1 && own.Where(p => p.PropertyType == parameter.ParameterType).ToArray() is [var only]) property = only;
             if (property is null || IsByHand(owner, property) && property.GetSetMethod() is null) continue;
-            if (property.GetGetMethod()!.IsAbstract || HasAttr(property.PropertyType, "System.Runtime.CompilerServices.IsByRefLikeAttribute")) continue;
-            yield return (property, Esc(parameter.Name!));
+            if (property.GetGetMethod()!.IsAbstract || HasAttr(property.PropertyType, "System.Runtime.CompilerServices.IsByRefLikeAttribute") && !HasAttr(owner, "System.Runtime.CompilerServices.IsByRefLikeAttribute")) continue;
+            yield return (property, Esc(parameter.Name!), parameter);
         }
-        if (parameters is not [{ Name: "source", ParameterType.IsByRef: false } source]) yield break;
+        if (parameters is not [{ ParameterType.IsByRef: false } source] || source.Name != "source" && !(IsImmutable(owner) && source.ParameterType.IsInterface && source.ParameterType.IsAssignableFrom(owner))) yield break;
         var types = source.ParameterType.IsInterface ? source.ParameterType.GetInterfaces().Prepend(source.ParameterType) : [source.ParameterType];
         foreach (var property in own.Where(p => !IsByHand(owner, p) && !p.GetGetMethod()!.IsAbstract))
-            if (types.SelectMany(type => type.GetProperties(BindingFlags.Public | BindingFlags.Instance)).Any(p => p.Name == property.Name && p.CanRead && property.PropertyType.IsAssignableFrom(p.PropertyType)))
-                yield return (property, $"source.{Esc(property.Name)}");
+            if (types.SelectMany(type => type.GetProperties(BindingFlags.Public | BindingFlags.Instance)).FirstOrDefault(p => p.Name == property.Name && p.CanRead && property.PropertyType.IsAssignableFrom(p.PropertyType)) is { } theirs)
+            {
+                var value = $"{Esc(source.Name!)}.{Esc(property.Name)}";
+                yield return (property, (IsImmutable(owner) ? Immutably(theirs.PropertyType, value, property.Name) : null) ?? value, source);
+            }
     }
 
     /// <summary>Whether a property has a list of what a parameter lists.</summary>
@@ -784,9 +810,15 @@ internal sealed partial class ShimEmitter
     private static bool IsRecord(Type owner)
         => owner.GetMethod("PrintMembers", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly) != null;
 
+    /// <summary>Whether a class is written as a record, so that <c>with</c> copies it: its values are its own, and C# compares and prints them.</summary>
+    private bool IsWholeRecord(Type owner)
+        => owner.IsClass && IsRecord(owner) && !IsBound(owner) && !_kernel.DeclaredTypes.Contains(GetTypeKey(owner))
+           && owner.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(f => owner.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Any(p => f.Name == $"<{p.Name}>k__BackingField"));
+
     /// <summary>The values two objects of a class are compared by: what its constructors take, or all that a record holds.</summary>
     private List<PropertyInfo> ComparedBy(Type owner)
     {
+        if (_table.Compared.TryGetValue(owner.FullName ?? "", out var names)) return [.. names.Split(' ').Select(name => owner.GetProperty(name) ?? throw new InvalidOperationException($"{owner.FullName} has no {name}"))];
         var all = owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
         var known = all.Where(p => IsCarried(owner, p) || IsRecord(owner) && p.GetGetMethod() != null && IsPlain(owner, p)).ToList();
         // A value somebody wrote by hand is one as well: without it different objects would be equal.
@@ -806,6 +838,7 @@ internal sealed partial class ShimEmitter
     /// <summary>The body of a method that compares by value, or null.</summary>
     private string? FormatComparison(Type owner, MethodInfo m)
     {
+        if (FormatLikeness(owner, m) is { } alike) return alike;
         var ps = m.GetParameters();
         string self = FormatType(owner);
         if (IsEqualsOf(owner, m) && ComparedBy(owner) is { Count: > 0 } values)
@@ -821,7 +854,8 @@ internal sealed partial class ShimEmitter
                 : $"=> global::System.HashCode.Combine({string.Join(", ", hashed.Take(7).Select(v => Esc(v.Name)))}, global::System.HashCode.Combine({string.Join(", ", hashed.Skip(7).Take(8).Select(v => Esc(v.Name)))}));";
         if (m.Name == "ToString" && ps.Length == 0 && IsRecord(owner))
         {
-            var printed = owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(p => p.GetIndexParameters().Length == 0 && p.GetGetMethod() != null);
+            var printed = owner.GetFields(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Cast<MemberInfo>()
+                .Concat(owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(p => p.GetIndexParameters().Length == 0 && p.GetGetMethod() != null));
             return $"=> $\"{StripArity(owner.Name)} {{{{ {string.Join(", ", printed.Select(p => $"{p.Name} = {{{Esc(p.Name)}}}"))} }}}}\";";
         }
         if (m.Name == "Deconstruct" && ps.Length > 0 && ps.All(p => p.IsOut && owner.GetProperty(p.Name!) is { } held && held.PropertyType == p.ParameterType.GetElementType()))
@@ -1000,6 +1034,13 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        if (!isIndexer && !IsBound(owner) && KeptProperty(owner, p, Initial()) is { } more)
+        {
+            if (more.Field.Length > 0) sb.AppendLine(indent + more.Field);
+            sb.AppendLine($"{indent}{header} {more.Accessors}");
+            return;
+        }
+
         if (IsBound(owner) && (gVis ? Binder!.Getter(owner, p) : "") is { } read && (sVis ? Binder!.Setter(owner, p) : "") is { } write)
         {
             foreach (var kept in Binder!.KeptMembers(owner, p, ref read)) sb.AppendLine(indent + kept);
@@ -1034,7 +1075,7 @@ internal sealed partial class ShimEmitter
         {
             bool cannotAutoProp = (isReadOnlyStruct && !isStatic && !(sVis ? isInitOnly && IsPlain(owner, p) : IsPlain(owner, p) || IsCarried(owner, p)))
                 || (isStruct && !isStatic && p.PropertyType == owner)
-                || HasAttr(p.PropertyType, "System.Runtime.CompilerServices.IsByRefLikeAttribute");
+                || HasAttr(p.PropertyType, "System.Runtime.CompilerServices.IsByRefLikeAttribute") && !HasAttr(owner, "System.Runtime.CompilerServices.IsByRefLikeAttribute");
             if (cannotAutoProp)
             {
                 var gPart = gVis ? $"{AccessorPrefix(getter!, propVis)}get => default!; " : "";
@@ -1205,6 +1246,12 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        if (Kept(owner, m) is { } held)
+        {
+            sb.AppendLine($"{indent}{sig} {held}");
+            return;
+        }
+
         if (IsBound(owner) && (Walk(owner, m) ?? Binder!.Comparison(owner, m) ?? Binder.Method(owner, m)) is { } called)
         {
             sb.AppendLine($"{indent}{sig} {called}");
@@ -1266,6 +1313,12 @@ internal sealed partial class ShimEmitter
         if (FormatComparison(owner, m) is null && Plain(owner, m) is { } plain)
         {
             sb.AppendLine($"{indent}{sig} {plain}");
+            return;
+        }
+
+        if (Served(owner, m) is { } served)
+        {
+            sb.AppendLine($"{indent}{sig} {served}");
             return;
         }
 
@@ -1355,7 +1408,8 @@ internal sealed partial class ShimEmitter
                 var pKey = $"{p.Name}`{p.GetIndexParameters().Length}:{FormatType(p.PropertyType)}";
                 bool needGet = p.GetGetMethod() != null;
                 bool needSet = p.GetSetMethod() != null;
-                if (allPublicProps.TryGetValue(pKey, out var cov) && (!needGet || cov.HasGet) && (!needSet || cov.HasSet))
+                var own = needSet || p.GetIndexParameters().Length > 0 ? null : Binder?.Explicit(t, p);
+                if (own == null && allPublicProps.TryGetValue(pKey, out var cov) && (!needGet || cov.HasGet) && (!needSet || cov.HasSet))
                     continue;
                 var idx = p.GetIndexParameters();
                 if (idx.Length == 0 && _kernel.ExplicitMembers.Contains($"{typeKey}::EXPLICIT:P:{normIface}.{p.Name}"))
@@ -1366,7 +1420,7 @@ internal sealed partial class ShimEmitter
                 if (!emittedExplicit.Add(expKey)) continue;
                 var pt = FormatType(p.PropertyType);
                 var answer = idx.Length == 0 ? Answering(t, p) : null;
-                var g = needGet ? $"get => {(answer is null ? "default!" : Esc(p.Name))}; " : "";
+                var g = own != null ? $"get {own} " : needGet ? $"get => {(answer is null ? "default!" : Esc(p.Name))}; " : "";
                 var s = needSet ? answer?.GetSetMethod() != null && answer.PropertyType == p.PropertyType ? $"set => {Esc(p.Name)} = value; " : "set { } " : "";
                 if (idx.Length == 0)
                     sb.AppendLine($"{indent}{pt} {ifaceName}.{Esc(p.Name)} {{ {g}{s}}}");
@@ -1394,13 +1448,15 @@ internal sealed partial class ShimEmitter
                 var expKey = $"{ifaceName}.M.{mk}";
                 if (!emittedExplicit.Add(expKey)) continue;
                 var (gp, _) = FormatMethodGenericParams(m);
-                sb.AppendLine($"{indent}{FormatType(m.ReturnType)} {ifaceName}.{Esc(m.Name)}{gp}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {Binder?.Net(t, m, $"{m.DeclaringType!.FullName}.{m.Name}") ?? Forward(t, m)}");
+                sb.AppendLine($"{indent}{FormatType(m.ReturnType)} {ifaceName}.{Esc(m.Name)}{gp}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {Binder?.Net(t, m, $"{m.DeclaringType!.FullName}.{m.Name}") ?? Shown(t, m) ?? Forward(t, m)}");
             }
         }
     }
 
     private string Forward(Type owner, MethodInfo asked)
-        => Answering(owner, asked) is null ? (IsAsked(owner) ? Binder?.Method(owner, asked) : null) ?? (IsEnumerated(owner, asked) ? "=> GetEnumerator();" : FormatDefaultBody(asked))
+        => asked is { Name: "Dispose", DeclaringType.FullName: "System.IDisposable" } && Answering(owner, asked) is null && owner.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Any(static m => m.Name == "Dispose" && m.GetParameters() is [{ ParameterType.FullName: "System.Boolean" }]) ? "=> Dispose(true);"
+            : Answering(owner, asked) is null && Served(owner, asked) is { } served ? served
+            : Answering(owner, asked) is null ? (IsAsked(owner) ? Binder?.Method(owner, asked) : null) ?? (IsEnumerated(owner, asked) ? "=> GetEnumerator();" : FormatDefaultBody(asked))
             : $"=> {Esc(asked.Name)}({string.Join(", ", asked.GetParameters().Select(p => (p.IsOut ? "out " : p.ParameterType.IsByRef ? "ref " : "") + Esc(p.Name!)))});";
 
     /// <summary>Whether what an interface asks for is the enumerator a type has in a form of its own.</summary>
@@ -1811,9 +1867,9 @@ internal sealed partial class ShimEmitter
     private static bool IsDelegate(Type t) =>
         t.BaseType?.FullName is "System.MulticastDelegate" or "System.Delegate";
 
-    private static bool IsVisible(Type t)
+    private bool IsVisible(Type t)
     {
-        if (t.IsPublic) return true;
+        if (t.IsPublic || _table.Internals.Contains(t.FullName ?? "")) return true;
         if (t.IsNestedPublic || t.IsNestedFamily || t.IsNestedFamORAssem)
             return t.DeclaringType != null && IsVisible(t.DeclaringType);
         return false;

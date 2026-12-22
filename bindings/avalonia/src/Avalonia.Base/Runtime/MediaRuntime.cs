@@ -113,8 +113,6 @@ namespace Avalonia.Media
         }
     }
 
-    public partial class DrawingImage { void IImage.Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.DrawImage(this, sourceRect, destRect); }
-
     public partial class StreamGeometry
     {
         public StreamGeometryContext Open() => new(this is PathGeometry path ? new Visuals.Platform.PathGeometryContext(path) : new Platform.FigureNumbers(this) as Platform.IGeometryContext);
@@ -154,6 +152,5 @@ namespace Avalonia.Media.Imaging
     public partial class CroppedBitmap
     {
         public virtual void Dispose() => (Source as IDisposable)?.Dispose();
-        public void Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.DrawImage(this, sourceRect, destRect);
     }
 }

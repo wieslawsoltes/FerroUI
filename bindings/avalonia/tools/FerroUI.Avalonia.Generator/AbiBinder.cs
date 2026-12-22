@@ -189,6 +189,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         sb.AppendLine($"        private static readonly nint* s_table = FerroBound.Table({fingerprint}UL);");
         sb.AppendLine("        internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }");
         sb.AppendLine("        internal static void CheckFormat(int status) { if (status != 0) FerroBound.ThrowFormat(status); }");
+        sb.AppendLine("        internal static void CheckData(int status) { if (status != 0) FerroBound.ThrowData(status); }");
         sb.AppendLine("        internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }");
         sb.AppendLine("        internal static void CheckOperation(int status) { if (status != 0) FerroBound.ThrowOperation(status); }");
         foreach (var name in used)
@@ -425,6 +426,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
                 else if (form == Form.Inline) { w.Fixed.Add($"fixed ({LayoutOf(owner)}* __self = &_held)"); w.Arguments.Add("__self"); }
                 else { w.Fixed.Add($"fixed ({format(owner)}* __self = &this)"); w.Arguments.Add("__self"); }
             }
+            else if (self.Type == "FerroHandle" && instance == null && _view == null && table.Temporary.ContainsKey(owner.FullName ?? "")) Temporary(w, owner, "this", false);
             else if (self.Type == "FerroHandle")
             {
                 var handle = instance != null ? $"FerroBound.NotNull({instance}).FerroHandle" : _view?.Handle ?? "FerroHandle";
@@ -489,7 +491,22 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             }
             if (first != null) last += $"return {first};";
         }
+        else if (returns == null && IsOwn(item) && c.Count == 1 && c.Peek() is { Name: "drawn", Type: "FerroSlice*" })
+        {
+            w.Before.Add("global::FerroUI.Avalonia.Interop.FerroSlice __drawn = default;");
+            w.Arguments.Add("&__drawn");
+            return Drawn(owner, w, $"FerroAbi.{item.Function}({string.Join(", ", w.Arguments)})");
+        }
         else if (returns == null) { if (c.Count > 0) return No("returns " + c.Peek().Type); }
+        else if (IsOwn(item) && c.Count == 1 && c.Peek() is { Name: "pairs", Type: "FerroSlice*" } && Paired(w, returns) is { } pairs) { c.Dequeue(); last = pairs; }
+        else if (IsOwn(item) && c.Count == 1 && c.Peek() is { Name: "items", Type: "FerroSlice*" } && returns.GetProperty("Current")?.PropertyType is { IsValueType: true } one)
+        {
+            c.Dequeue();
+            w.Before.Add("global::FerroUI.Avalonia.Interop.FerroSlice __items;");
+            w.Arguments.Add("&__items");
+            last = $"return new(__items.Take<{format(one)}>());";
+        }
+        else if (IsOwn(item) && Together(w, c, returns) is { } together) last = $"return {together};";
         else
         {
             if (Out(w, c, returns, null) is not { } value) return null;
@@ -507,6 +524,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         foreach (var s in w.Fixed) sb.Append(s).Append(' ');
         var call = $"FerroAbi.{item.Function}({string.Join(", ", w.Arguments)})";
         var check = item.Output.Contains("AutomationError", StringComparison.Ordinal) ? "CheckOperation" : item.Name.StartsWith("parse", StringComparison.Ordinal) || item.Output.Contains("FormatError", StringComparison.Ordinal) ? "CheckFormat" : "Check";
+        if (check == "CheckFormat" && table.Refusals.GetValueOrDefault(owner.FullName!) is { } refusal) check = "Check" + refusal;
         if (w.Text) sb.Append($"do __status = {call}; while (__text.Grow(__status)); FerroAbi.{check}(__status);");
         else sb.Append($"FerroAbi.{check}({call});");
         foreach (var s in w.After) sb.Append(' ').Append(s);
@@ -616,7 +634,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             return true;
         }
         if (Temporary(w, Nullable(t) ?? t, e, Nullable(t) != null || optional)) return true;
-        if (t.FullName is "System.IFormatProvider" or "System.Globalization.CultureInfo" && shape.Contains("CultureInfo", StringComparison.Ordinal))
+        if (t.FullName is "System.IFormatProvider" or "System.Globalization.CultureInfo" && (shape == AbiModel.AnyObject || shape.Contains("CultureInfo", StringComparison.Ordinal)))
         {
             w.Arguments.Add($"FerroBound.Culture({e})");
             return true;
@@ -641,7 +659,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
                 w.After.Insert(0, t.IsValueType ? $"global::System.GC.KeepAlive({e}{(Nullable(t) != null ? "?" : "")}._ferro);" : $"global::System.GC.KeepAlive({e});");
                 return true;
             case Form.Element:
-                w.Arguments.Add(Sent(w, Nullable(t) != null || optional && !t.IsValueType ? $"{e}?.FerroHandle ?? 0" : $"{e}.FerroHandle"));
+                w.Arguments.Add(Sent(w, Nullable(t) != null || (optional || shape == AbiModel.AnyObject) && !t.IsValueType ? $"{e}?.FerroHandle ?? 0" : $"{e}.FerroHandle"));
                 w.After.Insert(0, $"global::System.GC.KeepAlive({e});");
                 return true;
             default: return Fail($"{Short(shape)} from {t.Name}");

@@ -278,20 +278,26 @@ pub extern "C" fn ferro_avalonia_animation_run(animation: FerroHandle, target: F
         return FERRO_TYPE_MISMATCH;
     };
     call(|| {
-        let token = CancellationToken::new();
-        RUNS.with(|runs| runs.borrow_mut().insert(number, token.clone()));
-        let task: AnimationTask = animation.run_async(&target, token);
+        let task: AnimationTask = animation.run_async(&target, started(number));
         let known = task.clone();
-        task.on_completed(move || {
-            let token = RUNS.with(|runs| runs.borrow_mut().remove(&number));
-            drop(token);
-            let error = known.result().and_then(Result::err).map(|error| error.0).unwrap_or_default();
-            if let Some(calls) = CALLS.with(Cell::get) {
-                // SAFETY: .NET gave the function; the text lives through the call.
-                unsafe { (calls.ended)(number, error.as_ptr(), error.len() as i64) };
-            }
-        });
+        task.on_completed(move || ended(number, &known.result().and_then(Result::err).map(|error| error.0).unwrap_or_default()));
     })
+}
+
+/// The token of a run .NET knows by a number, which [`ferro_avalonia_animation_cancel`] cancels.
+pub(crate) fn started(number: i64) -> CancellationToken {
+    let token = CancellationToken::new();
+    RUNS.with(|runs| runs.borrow_mut().insert(number, token.clone()));
+    token
+}
+
+/// Tells .NET the end of a run, with the text of an error or an empty one.
+pub(crate) fn ended(number: i64, error: &str) {
+    drop(RUNS.with(|runs| runs.borrow_mut().remove(&number)));
+    if let Some(calls) = CALLS.with(Cell::get) {
+        // SAFETY: .NET gave the function; the text lives through the call.
+        unsafe { (calls.ended)(number, error.as_ptr(), error.len() as i64) };
+    }
 }
 
 /// Ends a run before its time. UI thread only.

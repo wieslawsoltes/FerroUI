@@ -65,6 +65,23 @@ internal sealed class BindTable
     /// with bars between. A handle that is a call is one for the time of a call.</summary>
     public Dictionary<string, string> Views { get; private init; } = new(StringComparer.Ordinal);
 
+    /// <summary>Classes that pass their members on to one object they are given or make, with the type of it.</summary>
+    public Dictionary<string, string> Keeps { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>What a property takes: the least and the greatest number, with bars between, and what the refusal of another one says. Without that the
+    /// constructor takes the nearest.</summary>
+    public Dictionary<string, string> Ranges { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Properties of which an object can have one, with spaces between.</summary>
+    public Dictionary<string, string> Either { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>What a text is that a class cannot read, where that is not an error of its format: <c>Argument</c>, or <c>Data</c> of a file.</summary>
+    public Dictionary<string, string> Refusals { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The values objects of a type are compared by where its constructors do not say it, with spaces between.</summary>
+    public Dictionary<string, string> Compared { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The methods without parameters that give a property, or its text.</summary>
+    public Dictionary<string, string> Says { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The class of the runtime that does the work of an interface for the classes of these packages: its methods take the object, and then
+    /// what the member takes, by the names of the parameters.</summary>
+    public Dictionary<string, string> Served { get; private init; } = new(StringComparer.Ordinal);
+
     /// <summary>Static classes whose methods for an object are those of its class in FerroUI.</summary>
     public Dictionary<string, string> Extends { get; private init; } = new(StringComparer.Ordinal);
 
@@ -80,6 +97,6 @@ internal sealed class BindTable
         Dictionary<string, string> Texts(JsonElement of) => of.EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.GetString()!, StringComparer.Ordinal);
         Dictionary<string, string> Read(string name) => Texts(doc.RootElement.GetProperty(name));
         string[] Names(string name) => doc.RootElement.GetProperty(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
-        return new() { Members = Read("members"), Net = Read("net"), Idle = [.. Names("idle")], Internals = [.. Names("internals")], Through = Read("through"), Extends = Read("extends"), Views = Read("views"), Handles = Read("handles"), Made = Read("made"), Backed = Read("backed"), Measured = Read("measured"), Parts = Read("parts"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Recorded = Read("recorded"), Twins = Read("twins"), TextParts = Read("text_parts"), Kernel = Names("kernel"), Windowing = doc.RootElement.GetProperty("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal), Tests = Names("tests") };
+        return new() { Members = Read("members"), Net = Read("net"), Idle = [.. Names("idle")], Internals = [.. Names("internals")], Through = Read("through"), Extends = Read("extends"), Keeps = Read("keeps"), Ranges = Read("ranges"), Either = Read("either"), Refusals = Read("refusals"), Compared = Read("compared"), Says = Read("says"), Served = Read("served"), Views = Read("views"), Handles = Read("handles"), Made = Read("made"), Backed = Read("backed"), Measured = Read("measured"), Parts = Read("parts"), Temporary = Read("temporary"), Texts = Read("texts"), Converters = Read("converters"), Calls = doc.RootElement.GetProperty("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal), Owned = [.. Names("owned")], Inline = [.. Names("inline")], Asked = [.. Names("asked")], Recorded = Read("recorded"), Twins = Read("twins"), TextParts = Read("text_parts"), Kernel = Names("kernel"), Windowing = doc.RootElement.GetProperty("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal), Tests = Names("tests") };
     }
 }

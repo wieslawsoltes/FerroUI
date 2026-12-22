@@ -203,9 +203,17 @@ internal sealed partial class AbiBinder
     /// <summary>Takes a list FerroUI writes into the room of the caller.</summary>
     private string? OutList(Writer w, AbiParameter p, Queue<AbiParameter> c, Type t)
     {
+        var bare = p.Type[..^1];
+        if (bare == "int32_t" && !w.Text && ListOf(t) is null && OfMembers(t) is { } members)
+        {
+            c.Dequeue(); c.Dequeue();
+            w.Text = true;
+            w.Before.Add("int* __room = stackalloc int[16]; var __text = new FerroBound.List<int>(__room, 16);");
+            w.Arguments.Add("__text.Room"); w.Arguments.Add("__text.Size"); w.Arguments.Add("__text.Count");
+            return $"new {format(t)}(__text.Take(static number => {members.Made.Replace("= member", $"= ({format(members.Members)})number", StringComparison.Ordinal)}))";
+        }
         if (ListOf(t) is not { } list || w.Text) return No($"{t.Name} from a list");
         c.Dequeue(); c.Dequeue();
-        var bare = p.Type[..^1];
         var same = SameLayout(list.Item, bare);
         if (same == null && (bare != "FerroHandle" || Made(list.Item, "handle") == null)) return No($"list of {list.Item.Name}");
         var of = same ?? "ulong";

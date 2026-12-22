@@ -87,6 +87,20 @@ namespace Avalonia.Media.TextFormatting
         }
     }
 
+    /// <summary>A text and the looks of its parts: FerroUI says where each of them counts.</summary>
+    internal sealed class FormattedTextSource(string text, TextRunProperties look, IReadOnlyList<ValueSpan<TextRunProperties>>? looks) : ITextSource
+    {
+        private readonly FerroTextPart[] _parts = looks is not { Count: > 0 } ? []
+            : FerroImports.TextParts<FerroTextPart>(text, looks.Select((part, i) => new FerroTextPart { Start = part.Start, Length = part.Length, Look = part.Value == look ? 0 : i + 1 }).ToArray());
+
+        public TextRun? GetTextRun(int index)
+        {
+            if (index >= text.Length) return null;
+            var part = Array.Find(_parts, part => index < part.Start + part.Length);
+            return new TextCharacters(text.AsMemory(index, (part.Length == 0 ? text.Length : part.Start + part.Length) - index), part.Look == 0 ? look : looks![part.Look - 1].Value);
+        }
+    }
+
     internal sealed class TextFormatterImpl : TextFormatter
     {
         public override TextLine? FormatLine(ITextSource textSource, int firstTextSourceIndex, double paragraphWidth, TextParagraphProperties paragraphProperties, TextLineBreak? previousLineBreak = null)

@@ -14,6 +14,7 @@ internal sealed partial class ShimEmitter
 
     private bool EmitWalker(StringBuilder sb, System.Type t, string indent)
     {
+        if (IsReader(t)) return EmitReader(sb, t, indent);
         if (!IsWalker(t)) return false;
         var (name, list, item) = (Esc(StripArity(t.Name)), FormatType(t.DeclaringType!), FormatType(t.GetProperty("Current")!.PropertyType));
         sb.AppendLine($"{indent}{GetTypeVisibility(t)} partial struct {name}");
@@ -24,6 +25,26 @@ internal sealed partial class ShimEmitter
         sb.AppendLine($"{indent}    public bool MoveNext() => ++_at < _count;");
         sb.AppendLine($"{indent}}}");
         EmittedMembers += 3;
+        return true;
+    }
+
+    /// <summary>Whether a struct goes once through values that a method gives, and nobody else can make one.</summary>
+    private static bool IsReader(System.Type t)
+        => t.IsValueType && HasAttr(t, "System.Runtime.CompilerServices.IsByRefLikeAttribute") && t.GetConstructors().Length == 0 && t.GetProperty("Current")?.PropertyType is { IsValueType: true, IsByRef: false } && t.GetMethod("MoveNext", []) != null
+            && t.GetMembers(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).All(static m => m.Name is "Current" or "get_Current" or "MoveNext");
+
+    /// <summary>Such a struct over the values one call of FerroUI gives.</summary>
+    private bool EmitReader(StringBuilder sb, System.Type t, string indent)
+    {
+        var (name, item) = (Esc(t.Name), FormatType(t.GetProperty("Current")!.PropertyType));
+        sb.AppendLine($"{indent}{GetTypeVisibility(t)} ref partial struct {name}");
+        sb.AppendLine($"{indent}{{");
+        sb.AppendLine($"{indent}    private readonly {item}[] _items; private int _next;");
+        sb.AppendLine($"{indent}    internal {name}({item}[] items) => _items = items;");
+        sb.AppendLine($"{indent}    public {item} Current => _items[_next - 1];");
+        sb.AppendLine($"{indent}    public bool MoveNext() => _next < _items.Length && ++_next > 0;");
+        sb.AppendLine($"{indent}}}");
+        EmittedMembers += 2;
         return true;
     }
 
