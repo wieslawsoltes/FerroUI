@@ -125,7 +125,8 @@ width give the same breaks, apart from rounding of advances and line metrics. Th
 
 ## Running
 
-Measure in an optimised build, alone, from this directory:
+Measure in a release build, alone, from this directory. The manifest is a workspace of its own whose `release` profile has the settings of the framework's
+`dist`, the build that ships (fat LTO, one code generation unit, no symbols):
 
 ```sh
 cargo run --release

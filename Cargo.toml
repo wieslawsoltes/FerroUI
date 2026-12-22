@@ -714,7 +714,7 @@ panic = "unwind"
 # the optimisation level of release, without link-time optimisation across crates. The last step
 # of an executable then links the optimised crates instead of optimising the whole program again,
 # which took most of a release build of a large application. Not for measurements or shipping:
-# the benchmarks are measured with release, and what is shipped is built with dist. It unwinds:
+# what is shipped is built with dist, and the benchmarks are measured with it. It unwinds:
 # the Designer and the previewer, run this way, isolate the code of the previewed application.
 [profile.fast-release]
 inherits = "release"

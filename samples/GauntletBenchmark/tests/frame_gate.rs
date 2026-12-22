@@ -7,7 +7,7 @@
 //! optimised build, alone:
 //!
 //! ```sh
-//! cargo test -p gauntlet-benchmark --release --test frame_gate -- --ignored --nocapture --test-threads=1
+//! cargo test -p gauntlet-benchmark --profile dist --test frame_gate -- --ignored --nocapture --test-threads=1
 //! ```
 //!
 //! `GATE_FRAMES` (240) and `GATE_WARMUP` (60) set the frames measured and the frames before them;

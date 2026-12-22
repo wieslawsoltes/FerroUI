@@ -8,9 +8,9 @@ It is a measurement harness, not a renderer dependency of applications.
 ## Build and run
 
 ```sh
-cargo build --locked --release -p ferroui-rendering-benchmarks --features vello
+cargo build --locked --profile dist -p ferroui-rendering-benchmarks --features vello
 
-target/release/rendering-benchmarks --list
+target/dist/rendering-benchmarks --list
 python3 scripts/rendering-perf/compare.py --backends skia,quartz \
   --trials 6 --samples 120 --warmup 20 --other-work-paused \
   --out target/rendering-perf/macos

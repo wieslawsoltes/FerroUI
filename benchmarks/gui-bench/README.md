@@ -30,7 +30,8 @@ Cross-platform, all-backend implementation of the [`huacnlee/gui-bench`](https:/
 
 ### 1. Automated Cross-Backend Benchmark Mode
 
-Build with the desired backend features (or `all-macos` / `all-linux` / `all-windows`):
+Build with the desired backend features (or `all-macos` / `all-linux` / `all-windows`). The manifest is a workspace of its own whose `release` profile has the settings of the framework's
+`dist`, the build that ships (fat LTO, one code generation unit, no symbols):
 
 ```bash
 cargo build --release --manifest-path benchmarks/gui-bench/Cargo.toml --features all-macos

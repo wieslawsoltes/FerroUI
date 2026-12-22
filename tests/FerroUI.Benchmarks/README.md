@@ -46,10 +46,11 @@ follow that. `harness.rs` documents how each attribute of the upstream library m
 
 ## Running
 
-Measure in an optimised build, alone, on one test thread:
+Measure the build that is shipped, the profile `dist` (whole-program optimisation; it takes longer
+to build than `--release`, and the two do not inline the same calls), alone, on one test thread:
 
 ```sh
-cargo test -p ferroui-benchmarks --release --lib run_benchmarks -- --ignored --nocapture --test-threads=1
+cargo test -p ferroui-benchmarks --profile dist --lib run_benchmarks -- --ignored --nocapture --test-threads=1
 ```
 
 Every benchmark with its defaults takes a long time (several hundred benchmarks and parameter sets
@@ -57,11 +58,11 @@ of some seconds each), so select:
 
 ```sh
 # The names, without running anything.
-FERROUI_BENCH_LIST=1 cargo test -p ferroui-benchmarks --release --lib run_benchmarks -- --ignored --nocapture
+FERROUI_BENCH_LIST=1 cargo test -p ferroui-benchmarks --profile dist --lib run_benchmarks -- --ignored --nocapture
 
 # The benchmarks whose full name (category::Class.name[parameters]) contains one of the parts.
 FERROUI_BENCH_FILTER=styling::,ControlsBenchmark.create_button \
-    cargo test -p ferroui-benchmarks --release --lib run_benchmarks -- --ignored --nocapture --test-threads=1
+    cargo test -p ferroui-benchmarks --profile dist --lib run_benchmarks -- --ignored --nocapture --test-threads=1
 ```
 
 | Variable | Default | Meaning |
@@ -73,9 +74,6 @@ FERROUI_BENCH_FILTER=styling::,ControlsBenchmark.create_button \
 | `FERROUI_BENCH_WARMUP` | 3 | The iterations before them |
 | `FERROUI_BENCH_MIN_ITERATION_MS` | per class | The least time of an iteration, in place of what the class states |
 
-The build that is shipped is `--profile dist` in place of `--release` (whole-program optimisation;
-it takes longer to build).
-
 ### Allocations
 
 With the feature `count-allocations` the global allocator of the crate counts what each thread
@@ -83,7 +81,7 @@ allocates, and the table has the bytes and the blocks an operation allocated (wh
 diagnoser of the upstream library reports):
 
 ```sh
-cargo test -p ferroui-benchmarks --release --features count-allocations --lib run_benchmarks -- --ignored --nocapture --test-threads=1
+cargo test -p ferroui-benchmarks --profile dist --features count-allocations --lib run_benchmarks -- --ignored --nocapture --test-threads=1
 ```
 
 Take the times from a run without the feature: counting costs time.
@@ -106,7 +104,7 @@ harness (five hundred to warm up, then eighteen seconds), with the Skia render b
 HarfBuzz shaper, for a sampling profiler to attach to:
 
 ```sh
-cargo test -p ferroui-benchmarks --release --lib profile_text_layout -- --ignored --nocapture --test-threads=1
+CARGO_PROFILE_DIST_STRIP=none cargo test -p ferroui-benchmarks --profile dist --lib profile_text_layout -- --ignored --nocapture --test-threads=1
 ```
 
 ## Smoke tests

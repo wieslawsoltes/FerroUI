@@ -2,10 +2,10 @@
 //! Cranpose benchmark runs it.
 //!
 //! ```text
-//! PERF_TIER=16 PERF_FONTS=path/to/fonts cargo run --release -p gauntlet-benchmark
-//! PERF_SCENARIO=wall PERF_TIER=20 PERF_FONTS=path/to/fonts cargo run --release -p gauntlet-benchmark
+//! PERF_TIER=16 PERF_FONTS=path/to/fonts cargo run --profile dist -p gauntlet-benchmark
+//! PERF_SCENARIO=wall PERF_TIER=20 PERF_FONTS=path/to/fonts cargo run --profile dist -p gauntlet-benchmark
 //! PERF_SCENARIO=patchwork PERF_TIER=17 PERF_FONTS=path/to/fonts PERF_CHAT=path/to/chat-assets \
-//!     cargo run --release -p gauntlet-benchmark
+//!     cargo run --profile dist -p gauntlet-benchmark
 //! ```
 //!
 //! `PERF_TIER` (default 5), `PERF_FREEZE` (default 0: never) and `PERF_SCENARIO` (`wall` for the

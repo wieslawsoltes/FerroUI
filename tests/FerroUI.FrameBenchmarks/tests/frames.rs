@@ -4,7 +4,7 @@
 //! optimised build, alone:
 //!
 //! ```sh
-//! cargo test -p ferroui-frame-benchmarks --release --test frames -- --ignored --nocapture --test-threads=1
+//! cargo test -p ferroui-frame-benchmarks --profile dist --test frames -- --ignored --nocapture --test-threads=1
 //! ```
 //!
 //! `GATE_FRAMES` (240) and `GATE_WARMUP` (60) set the frames measured and the frames before them;

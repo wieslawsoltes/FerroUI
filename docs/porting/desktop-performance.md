@@ -487,7 +487,7 @@ profile is therefore set up for build time, and the profile of section 6 is kept
 | Profile | Settings | Use |
 |---|---|---|
 | `release` | `lto = "thin"`, sixteen code generation units (the default) | Day-to-day release builds: `cargo build --release` |
-| `dist` | `lto = "fat"`, `codegen-units = 1` | The executables that are shipped, and size measurements: `cargo build --profile dist`, `python3 scripts/perf-report.py --profile dist` |
+| `dist` | `lto = "fat"`, `codegen-units = 1` | The executables that are shipped, and every measurement of time, memory and size: `cargo build --profile dist`, `python3 scripts/perf-report.py --profile dist`, `python3 scripts/perf/gate.py` (its default) |
 
 The `browser` profile sets its own `lto` and `codegen-units` and is not affected.
 
@@ -524,7 +524,7 @@ prints beside it the batches the compositor committed (`PERF batches`), which ar
 
 ```sh
 PERF_SCENARIO=gauntlet PERF_TIER=16 PERF_REPORT=1 PERF_FONTS=<folder of Roboto-*.ttf> \
-  cargo run --release -p gauntlet-benchmark
+  cargo run --profile dist -p gauntlet-benchmark
 ```
 
 Apple M3 Pro, `release`, Skia, own counter, median of the last 8 of 12 seconds, two alternating
@@ -574,9 +574,9 @@ together:
 | 0 | docs, scripts, CI, a change whose runtime code is byte-equal (a build-time decision that only removes unreached code: compare the generated files or the executables) | no gate; the size run | 0 |
 | 1 | a narrow change, a part of a stack | `--quick` (2 rounds, a third only for a metric within the spread of its rounds; 120 frames a scene) with `--frames-filter` (scene names or prefixes ending in `*`; a filter that names no scene stops the gate) and a `--framework-filter` of the classes it can move | 15 to 20 minutes |
 | 2 | the stacks that are ready, merged into one temporary branch; a change of a hot path everywhere (the property store, layout, rendering) | `--batch`: every scene in 3 timed rounds, every class in 1 round | about 25 minutes |
-| 3 | a release | every scene and class in 3 timed rounds (`--profile dist --rounds 3 --max-rounds 4`) with `window` and `tdg`, on every platform (section 8.3) | hours |
+| 3 | a release | every scene and class in 3 timed rounds (`--rounds 3 --max-rounds 4`) with `window` and `tdg`, on every platform (section 8.3) | hours |
 
-Tiers 1 and 2 build with `release`, for short builds and symbols to sample. Tier 3 measures `dist`, the build that ships: fat LTO in one code generation unit can inline differently, so a line can move there that did not move in `release`. Its first run in a target folder builds native Skia there, and a device build keeps `release`.
+Every tier measures `dist`, the build that ships, which is the default of `--profile`: fat LTO in one code generation unit inlines differently, so a line can move there that does not move in `release`, and the other way round. Its first run in a target folder builds native Skia there. `--profile release` builds faster, for a first look while working on a change; the verdict of a tier is one of `dist`. To sample a benchmark, keep its symbols with `CARGO_PROFILE_DIST_STRIP=none`, which does not change the code. A device build keeps `release`. The times of the table are those of `release` builds. In empty target folders on an Apple M3 Pro the build of both sides takes 32 minutes instead of 18 (the gauntlet, the frame scenes, the window and the TreeDataGrid benchmarks), because each of these programs is optimised as a whole; count 15 minutes more for a tier.
 
 A regression that a tier 1 gate did not look for is found by the tier 2 gate of its batch before
 the stacks are merged. When a batch fails, the failing lines are measured on each stack alone
@@ -588,7 +588,7 @@ the next does not stop the gate; if it still takes more it fails. A time that mo
 instructions is reported as `time alone (does not block)`. Instructions do not see the memory
 caches, a contended lock or the GPU, so the frame scenes stay timed and can fail the gate on time,
 and the tier 3 gate before a release decides on the time of every line. The first round of the
-base's micro-benchmarks is kept under `<scratch>/base-cache`, by commit and compiler, and the next
+base's micro-benchmarks is kept under `<scratch>/base-cache`, by commit, compiler and profile, and the next
 batch on the same base does not measure it again (`--no-base-cache` measures it; a base that runs
 the candidate's copy of the benchmarks never reuses it).
 
@@ -661,7 +661,7 @@ What it measures:
   wall/UI/render timings when pinpointing the exact frame index of a spike. Alone:
 
   ```sh
-  cargo test -p gauntlet-benchmark --release --test frame_gate -- --ignored --nocapture --test-threads=1
+  cargo test -p gauntlet-benchmark --profile dist --test frame_gate -- --ignored --nocapture --test-threads=1
   ```
 
   When the base has no frame gate (a commit before it), the candidate's `samples/GauntletBenchmark`
@@ -690,7 +690,7 @@ What it measures:
   layout, recording and commit) and their sum (`startup_ms`). Alone:
 
   ```sh
-  cargo test -p ferroui-frame-benchmarks --release --test frames -- --ignored --nocapture --test-threads=1
+  cargo test -p ferroui-frame-benchmarks --profile dist --test frames -- --ignored --nocapture --test-threads=1
   ```
 
   The scenes of the start (`startup/tiles`: 58,696 tiles of six elements on a canvas, 352,187
@@ -1127,7 +1127,7 @@ each round, so each round is a first start, and starts the same copy again for t
 beside it:
 
 ```sh
-python3 scripts/perf/first_start.py target/release/gauntlet-benchmark --env PERF_SCENARIO=patchwork --env PERF_TIER=17
+python3 scripts/perf/first_start.py target/dist/gauntlet-benchmark --env PERF_SCENARIO=patchwork --env PERF_TIER=17
 python3 scripts/perf/first_start.py <program> --rounds 5 --seconds 6 --within 2000
 ```
 

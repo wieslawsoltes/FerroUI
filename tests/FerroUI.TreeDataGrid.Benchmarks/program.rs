@@ -7,11 +7,11 @@
 //! ignored tests of their own:
 //!
 //! ```sh
-//! cargo test -p ferroui-treedatagrid-benchmarks --release --lib run_benchmarks -- --ignored --nocapture --test-threads=1
+//! cargo test -p ferroui-treedatagrid-benchmarks --profile dist --lib run_benchmarks -- --ignored --nocapture --test-threads=1
 //! FERROUI_BENCH_FILTER=VirtualizationBenchmarks.vertical_row_scrolls \
-//!     cargo test -p ferroui-treedatagrid-benchmarks --release --lib run_benchmarks -- --ignored --nocapture --test-threads=1
-//! cargo test -p ferroui-treedatagrid-benchmarks --release --lib paired_vertical_scroll -- --ignored --nocapture --test-threads=1
-//! cargo test -p ferroui-treedatagrid-benchmarks --release --lib compare_scroll_revisions -- --ignored --nocapture --test-threads=1
+//!     cargo test -p ferroui-treedatagrid-benchmarks --profile dist --lib run_benchmarks -- --ignored --nocapture --test-threads=1
+//! cargo test -p ferroui-treedatagrid-benchmarks --profile dist --lib paired_vertical_scroll -- --ignored --nocapture --test-threads=1
+//! cargo test -p ferroui-treedatagrid-benchmarks --profile dist --lib compare_scroll_revisions -- --ignored --nocapture --test-threads=1
 //! ```
 
 use ferroui_benchmarks::harness;

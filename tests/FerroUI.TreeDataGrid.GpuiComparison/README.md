@@ -29,7 +29,8 @@ Nothing of Zed's `ui` crate is used.
 
 ## Running
 
-Measure in an optimised build, alone, on one test thread, from this directory:
+Measure in a release build, alone, on one test thread, from this directory. The manifest is a workspace of its own whose `release` profile has the settings of the framework's
+`dist`, the build that ships (fat LTO, one code generation unit, no symbols):
 
 ```sh
 cargo test --release --lib run_comparison -- --ignored --nocapture --test-threads=1

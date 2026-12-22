@@ -340,7 +340,7 @@ fn stats(samples: &[f64]) -> Value {
 }
 
 #[test]
-#[ignore = "Real Windows GPU TDG measurements; run alone with --release --test-threads=1"]
+#[ignore = "Real Windows GPU TDG measurements; run alone with --profile dist --test-threads=1"]
 fn run_renderer_benchmarks() {
     assert!(
         !cfg!(feature = "count-allocations"),

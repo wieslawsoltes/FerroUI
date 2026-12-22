@@ -80,7 +80,7 @@ The reference's suite (`benchmarks/run-benchmarks.sh`: BenchmarkDotNet, 5 warm-u
 # The reference, in a clone outside this repository.
 dotnet benchmarks/Avalonia.Controls.TreeDataGrid.Benchmarks/bin/Release/net8.0/Avalonia.Controls.TreeDataGrid.Benchmarks.dll --filter '*' --exporters json
 # The port.
-cargo test --release -p ferroui-treedatagrid-benchmarks --lib run_benchmarks -- --ignored --nocapture --test-threads=1
+cargo test --profile dist -p ferroui-treedatagrid-benchmarks --lib run_benchmarks -- --ignored --nocapture --test-threads=1
 ```
 
 The first run of the port was faster in 37 of the 71 benchmarks, with a geometric mean of the ratio of 0.91: scrolling was 1.5 to 1.9 times slower, reusing an element 2.5 times, finding a column 1.8 times. The profiles showed the costs in the framework and in the port's own code rather than in the algorithms, which follow the reference: the scroll presenter translating every anchor candidate to itself walked both visuals up to the root (`transform_to_visual`, now one walk for an ancestor) and read the render transform of every visual it passed through the value store (now only for the visuals that have one); maps keyed by identities hashed with SipHash (the layout queues, the scroll anchors, the pools of the element factory, the collection change listeners: now the Fx hasher); the recycle keys were type names built on every lookup (now interned); the text of a cell went through the composite formatter for the default format `{0}`; a column lookup called an outlined geometry check. The deviations this needed are in `DEVIATIONS.md` (sections Visual tree and TreeDataGrid).

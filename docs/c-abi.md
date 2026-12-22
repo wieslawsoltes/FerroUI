@@ -647,10 +647,10 @@ python3 scripts/perf/gate.py --only capi --quick --capi-filter frames/,signals/
 python3 scripts/perf/gate.py --only capi --markdown target/capi-gate.md
 ```
 
-The group `capi` builds both sides without Skia: the benchmark of the crate
-(`cargo bench -p ferroui-capi --no-default-features --bench call_overhead`, the `bench` profile)
-and its C twin (`make -C samples/CApi bench-build`, the library in release with the tables of
-types, in a target folder of its own beside the side's). It then runs them alternately, base and
+The group `capi` builds both sides without Skia, with the profile of the gate (`dist`, the build
+that ships): the benchmark of the crate (`cargo bench --profile dist -p ferroui-capi
+--no-default-features --bench call_overhead`) and its C twin (`make -C samples/CApi bench-build`,
+the library with the tables of types, in a target folder of its own beside the side's). It then runs them alternately, base and
 candidate, with `CALL_OVERHEAD_GATE=1`, which makes every case print a line for the gate
 (`CAPI {...}`). The statistics and the thresholds are those of the framework micro-benchmarks of
 the gate:
