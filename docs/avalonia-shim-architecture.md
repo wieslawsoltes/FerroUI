@@ -760,7 +760,7 @@ The packages with managed assemblies, and the native one of one platform. `pytho
 | `FerroUI.Avalonia.Themes.Fluent` | `Avalonia.Themes.Fluent` | `ferroui-themes-fluent` |
 | `FerroUI.Avalonia.Themes.Simple` | `Avalonia.Themes.Simple` | `ferroui-themes-simple` |
 | `FerroUI.Avalonia.Themes.Extras` | `FerroUI.Avalonia.Themes.Extras` (`WinUITheme`, `MaterialTheme`, `MacOSTheme` + `AppBuilder` extensions) | `ferroui-themes-winui`, `ferroui-themes-material`, `ferroui-themes-macos` |
-| `FerroUI.Avalonia.Fonts.Inter` | `Avalonia.Fonts.Inter` | `ferroui-fonts-inter`, `ferroui-fonts-web`, `ferroui-fonts-web-core` |
+| `FerroUI.Avalonia.Fonts.Inter` | `Avalonia.Fonts.Inter`, with the six font files as its assets | `ferroui-fonts-web`, `ferroui-fonts-web-core` |
 | `FerroUI.Avalonia.Controls.ColorPicker` | `Avalonia.Controls.ColorPicker` | `ferroui-controls-color-picker` |
 | `FerroUI.Avalonia.Headless` | `Avalonia.Headless` (shared-memory framebuffer capture + input simulation) | `ferroui-headless`, `ferroui-headless-vnc` |
 | `FerroUI.Avalonia.Backends` | `Avalonia.LinuxFramebuffer`, `Avalonia.Browser`, `FerroUI.Avalonia.Backends` (`UseFerroUI` with its options, or one of `UseFerroSkia`, `UseFerroVelloGpu`, `UseFerroProGPU`, `UseFerroQuartz`, `UseFerroDirect2D`, `UseFerroWayland` and the others) | `ferroui-vello`, `ferroui-progpu`, `ferroui-progpu-rust`, `ferroui-quartz`, `ferroui-direct2d`, `ferroui-linuxframebuffer`, `ferroui-browser`, `ferroui-android`, `ferroui-ios`, `ferroui-winui` |

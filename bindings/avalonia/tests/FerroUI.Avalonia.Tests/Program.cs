@@ -122,8 +122,10 @@ internal static partial class Program
         Run("81. Items That Are Marked as Selected", TestMarkedItems);
         Run("82. Events Are Told from Their First Handler On", TestEventsFromTheirFirstHandler);
         Run("83. A Measure That Holds Is None", TestAMeasureThatHolds);
-        Run("84. Members With Values That an Application Overrides", TestMembersWithValues);
-        Run("85. Handles of Native Controls That an Application Makes", TestHandlesOfNativeControls);
+        Run("84. Text That Is Shaped Has Its Glyphs", TestShapedText);
+        Run("85. A Line Is Cut as the Application Says", TestShortenedLines);
+        Run("86. Members With Values That an Application Overrides", TestMembersWithValues);
+        Run("87. Handles of Native Controls That an Application Makes", TestHandlesOfNativeControls);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

@@ -4,7 +4,6 @@
 use crate::managed_media::{guarded, slice};
 use ferroui_base::media::fonts::{FontCollectionBase, FontCollectionBaseImpl, FontCollectionKey, IFontCollection, IFontCollectionBase};
 use ferroui_base::media::{FontFamily, FontManager, FontStretch, FontStyle, FontVariationSettings, FontWeight, GlyphTypeface, Typeface};
-use ferroui_base::platform::AssetLoader;
 use ferroui_base::utilities::{Locale, UriRef};
 use ferroui_capi::{shim, FerroHandle, FerroStatus};
 use ferroui_capi_base::{enums, opaque, FerroBaseFontCollectionKey};
@@ -39,12 +38,8 @@ pub unsafe extern "C" fn ferro_avalonia_asset_give(into: *mut c_void, bytes: *co
     unsafe { *into.cast::<Option<Vec<u8>>>() = Some(slice(bytes, length).to_vec()) };
 }
 
-/// An asset of .NET, or the addresses of those in a folder. The files of the package with the Inter font are in FerroUI.
+/// An asset of .NET, or the addresses of those in a folder.
 pub(crate) fn asset(uri: &url::Url, is_folder: bool) -> Option<Vec<u8>> {
-    if is_folder && uri.host_str().is_some_and(|host| host.eq_ignore_ascii_case("avalonia.fonts.inter")) {
-        let assets = AssetLoader::get_assets(&UriRef::parse_absolute("ferres://FerroUI.Fonts.Inter/Assets").ok()?.into(), None);
-        return Some(assets.iter().map(url::Url::as_str).collect::<Vec<_>>().join("\n").into_bytes());
-    }
     let read = READ.with(Cell::get)?;
     let mut found: Option<Vec<u8>> = None;
     // SAFETY: .NET gave the function; the address and the place for the answer live through the call.
