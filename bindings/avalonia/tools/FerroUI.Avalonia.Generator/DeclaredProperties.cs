@@ -122,7 +122,7 @@ internal sealed partial class DeclaredProperties(string kinds, Func<string, Type
     {
         if (!values.IsValueType) return 13;
         bool isMaybe = values.IsGenericType && values.GetGenericTypeDefinition().FullName == "System.Nullable`1";
-        var name = format(isMaybe ? values.GetGenericArguments()[0] : values).Replace("global::Avalonia.", "") + (isMaybe ? "?" : "");
+        var name = format(isMaybe ? values.GetGenericArguments()[0] : values).Replace("global::Avalonia.", "").Replace("global::System.", "") + (isMaybe ? "?" : "");
         return _kinds.TryGetValue(name, out uint kind) ? kind : name == "Controls.GridLength" ? 18u : values.IsEnum || name == "long" ? 12u : 13u;
     }
 

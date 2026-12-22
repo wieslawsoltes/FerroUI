@@ -4070,8 +4070,9 @@ public static unsafe partial class FerroImports
     public static partial bool JobsHasLoops(void* jobs);
 
     /// <summary>Runs what <c>how</c> says, one of <c>FERRO_RUN_*</c>: the jobs of both sides down to the
-    /// priority <c>least</c>, a loop, or what the platform was asked for. All of it ends with a job that
-    /// fails or is the last one, and a loop with nothing else. The thread of the dispatcher only.</summary>
+    /// priority <c>least</c>, a loop, or what the platform was asked for, which is the jobs of FerroUI on
+    /// this thread too. All of it ends with a job that fails or is the last one, and a loop with nothing
+    /// else. The thread of the dispatcher only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_run")]
     public static partial int JobsRun(void* jobs, int how, int least);
 
@@ -5003,8 +5004,9 @@ public static unsafe class FerroCalls
     }
 
     /// <summary>Runs what <c>how</c> says, one of <c>FERRO_RUN_*</c>: the jobs of both sides down to the
-    /// priority <c>least</c>, a loop, or what the platform was asked for. All of it ends with a job that
-    /// fails or is the last one, and a loop with nothing else. The thread of the dispatcher only.</summary>
+    /// priority <c>least</c>, a loop, or what the platform was asked for, which is the jobs of FerroUI on
+    /// this thread too. All of it ends with a job that fails or is the last one, and a loop with nothing
+    /// else. The thread of the dispatcher only.</summary>
     public static void JobsRun(void* jobs, int how, int least)
     {
         FerroElementBridge.Enter();

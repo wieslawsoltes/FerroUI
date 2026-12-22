@@ -116,6 +116,38 @@ internal static partial class Program
         }
     }
 
+    /// <summary>A platform that has what only Windows has.</summary>
+    internal interface IWindowsWindow : IWindowImpl, IWin32OptionsTopLevelImpl;
+
+    /// <summary>What an application adds for the styles and the messages of a window is one callback of the platform, and none when all are gone.</summary>
+    private static void TestCallbacksOfWindows()
+    {
+        var platform = DispatchProxy.Create<IWindowsWindow, OwnWindowPlatform>();
+        var window = new Window(platform);
+        var asked = new List<string>();
+        Win32Properties.CustomWindowStylesCallback first = (style, more) => { asked.Add("first"); return (style | 1, more); }, second = (style, more) => { asked.Add("second"); return (style, more | 2); };
+        Win32Properties.AddWindowStylesCallback(window, first);
+        Win32Properties.AddWindowStylesCallback(window, second);
+        Assert(platform.WindowStylesCallback!(8, 8) == (8u, 10u) && asked is ["first", "second"], $"Both are asked, and the last one answers: {string.Join(' ', asked)}");
+        Win32Properties.RemoveWindowStylesCallback(window, second);
+        Assert(platform.WindowStylesCallback!(8, 8) == (9u, 8u), "One is left");
+        Win32Properties.RemoveWindowStylesCallback(window, first);
+        Assert(platform.WindowStylesCallback is null, "None is left");
+        Win32Properties.CustomWndProcHookCallback hook = (nint _, uint message, nint _, nint _, ref bool isHandled) => { isHandled = message == 5; return 7; };
+        Win32Properties.AddWndProcHookCallback(window, hook);
+        bool handled = false;
+        Assert(platform.WndProcHookCallback!(0, 5, 0, 0, ref handled) == 7 && handled, "The platform shows a message to the application");
+        Win32Properties.RemoveWndProcHookCallback(window, hook);
+        Assert(platform.WndProcHookCallback is null, "and does not when nobody asks for it");
+
+        // A window of FerroUI has its platform there: on another system nobody calls, and nothing is refused.
+        var own = new Window();
+        Win32Properties.AddWindowStylesCallback(own, first);
+        Win32Properties.AddWndProcHookCallback(own, hook);
+        Win32Properties.RemoveWindowStylesCallback(own, first);
+        Win32Properties.RemoveWndProcHookCallback(own, hook);
+    }
+
     private sealed class OwnDecorations : IWindowDrawnDecorationsTemplate
     {
         public readonly List<Button> Built = new();

@@ -145,6 +145,10 @@
     [
       "Core",
       "The class overrides `MeasureCore`, `ArrangeCore` or, where it has no template by its class, `ApplyTemplate`."
+    ],
+    [
+      "Interfaces",
+      "The class implements `IFocusScope`, `ICustomKeyboardNavigation` or `ICustomHitTest`."
     ]
   ],
   "properties_of_net": [
@@ -1432,6 +1436,37 @@
       "answers": "i32"
     },
     {
+      "class": "Visual",
+      "slot": "implemented",
+      "name": "Implemented",
+      "told": "(this is Input.IFocusScope ? 1 : 0) | (this is Input.ICustomKeyboardNavigation ? 2 : 0) | (this is Rendering.ICustomHitTest ? 4 : 0)",
+      "answers": "i32"
+    },
+    {
+      "class": "Visual",
+      "slot": "point_hit",
+      "name": "PointHit",
+      "told": "((Rendering.ICustomHitTest)this).HitTest(point)",
+      "given": "point: Point",
+      "answers": "bool"
+    },
+    {
+      "class": "Visual",
+      "slot": "geometry_hit",
+      "name": "GeometryHit",
+      "told": "(int)((Rendering.ICustomHitTest)this).HitTest(geometry)",
+      "given": "geometry: Geometry",
+      "answers": "i32"
+    },
+    {
+      "class": "InputElement",
+      "slot": "next_element",
+      "name": "NextElement",
+      "told": "((ICustomKeyboardNavigation)this).GetNext(element, direction)",
+      "given": "element: IInputElement, direction: NavigationDirection",
+      "answers": "(bool, IInputElement?)"
+    },
+    {
       "class": "TopLevel",
       "slot": "platform_point_to_screen",
       "name": "PlatformPointToScreen",
@@ -2520,7 +2555,8 @@
       "Render": "Render(DrawingContext)",
       "Bounds": "HearsInApplication",
       "Trees": "OnAttachedToVisualTree(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs) OnAttachedToVisualTreeCore(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTreeCore(VisualTreeAttachmentEventArgs)",
-      "Places": "OnVisualParentChanged(Visual,Visual) InvalidateMirrorTransform()"
+      "Places": "OnVisualParentChanged(Visual,Visual) InvalidateMirrorTransform()",
+      "Interfaces": "this is Input.IFocusScope or Input.ICustomKeyboardNavigation or Rendering.ICustomHitTest && !OwnAssemblies.Contains(GetType())"
     },
     "Layoutable": {
       "Measure": "MeasureOverride(Size):Size",
@@ -3053,6 +3089,15 @@
         "act": "TextInputMethodClient.ExecuteContextMenuAction(ContextMenuAction)",
         "hear": "TextInputMethodClient.TextViewVisualChanged|CursorRectangleChanged|SurroundingTextChanged|SelectionChanged|ResetRequested|InputPaneActivationRequested += TextClientChanged"
       }
+    ],
+    "Avalonia.Input.TextInput.NativeInputMethod": [
+      "managed_text_input.rs",
+      {
+        "talk_to": "ITextInputMethodImpl.SetClient(TextInputMethodClient?)",
+        "cursor_at": "ITextInputMethodImpl.SetCursorRect(Rect)",
+        "options": "ITextInputMethodImpl.SetOptions(new TextInputOptions { ContentType: TextInputContentType, ReturnKeyType: TextInputReturnKeyType, ShowSuggestions: bool?, LocaleHints: string[]? })",
+        "reset": "ITextInputMethodImpl.Reset()"
+      }
     ]
   },
   "control_receivers": {
@@ -3286,6 +3331,9 @@
     }
   },
   "imports": {
+    "bindings/avalonia/native/src/members_controls.rs": [
+      "ferro_avalonia_ancestor_follow"
+    ],
     "bindings/avalonia/native/src/given_options.rs": [],
     "bindings/avalonia/native/src/cells.rs": [],
     "bindings/avalonia/native/src/graphics.rs": [],

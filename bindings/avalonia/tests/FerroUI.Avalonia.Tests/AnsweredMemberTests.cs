@@ -79,6 +79,54 @@ internal static partial class Program
         window.Close();
     }
 
+    /// <summary>A row of an application with a value the grid is measured for.</summary>
+    private sealed class FoldingRow : RowDefinition
+    {
+        public static readonly StyledProperty<bool> IsFoldedProperty = AvaloniaProperty.Register<FoldingRow, bool>("IsFolded");
+        static FoldingRow() => AffectsParentMeasure(IsFoldedProperty);
+        public bool IsFolded { set => SetValue(IsFoldedProperty, value); }
+    }
+
+    private sealed class MeasuredGrid : Grid
+    {
+        public int Count { get; private set; }
+        protected override Size MeasureOverride(Size constraint)
+        {
+            Count++;
+            return base.MeasureOverride(constraint);
+        }
+    }
+
+    /// <summary>What a row has an effect on, and which element above one is the nearest of a class.</summary>
+    private static void TestAncestors()
+    {
+        var row = new FoldingRow();
+        var grid = new MeasuredGrid { RowDefinitions = { row } };
+        var window = new Window { Width = 100, Height = 100, Content = grid };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        int before = grid.Count;
+        row.IsFolded = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert(grid.Count > before, "The grid is measured again for a value of its row");
+        window.Close();
+
+        var (child, parent, first, second) = (new Control(), new Decorator(), new Border { Name = "first" }, new Border { Name = "second" });
+        var found = new List<string?>();
+        var follows = global::Avalonia.Controls.Utils.AncestorFinder.Create<Border>(child).Subscribe(new global::Avalonia.Reactive.AnonymousObserver<Border?>(border => found.Add(border?.Name)));
+        parent.Child = child;
+        first.Child = parent;
+        first.Child = null;
+        second.Child = parent;
+        Assert(found is [null, .., "second"] && found.Contains("first"), $"The nearest one is told each time, got {string.Join(' ', found)}");
+        int count = found.Count;
+        follows.Dispose();
+        second.Child = null;
+        Assert(found.Count == count, "and no more after that");
+
+        Assert(new TrayIcon().NativeMenuExporter is null, "Nothing shows the menu of an icon without a platform");
+    }
+
     /// <summary>What a property refuses, and what it does with a value it takes.</summary>
     private static void TestValuesOfProperties()
     {
