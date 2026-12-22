@@ -49,7 +49,10 @@ ferroui_base::ferro_class_info!(Track { new: Track::new });
 
 ferro_impl_classes!(Track: StyledElementImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
-impl FerroObjectImpl for Track {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for Track {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "Orientation" | "DeferThumbDrag").into();
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         this.update_pseudo_classes(this.orientation());
@@ -66,7 +69,7 @@ impl FerroObjectImpl for Track {
             this.apply_deferred_thumb_drag();
         }
     }
-}
+} }
 
 impl LayoutableImpl for Track {
     fn measure_override(this: &Self, available_size: Size) -> Size {

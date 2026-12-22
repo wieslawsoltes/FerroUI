@@ -30,7 +30,7 @@ pub struct AdornerLayer {
 ferro_class!(AdornerLayer: Canvas);
 ferro_impl_classes!(AdornerLayer: StyledElementImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl, PanelImpl, CanvasImpl);
 
-impl FerroObjectImpl for AdornerLayer {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for AdornerLayer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -53,7 +53,7 @@ impl FerroObjectImpl for AdornerLayer {
             })
             .detach();
     }
-}
+} }
 
 impl LayoutableImpl for AdornerLayer {
     fn measure_override(this: &Self, available_size: Size) -> Size {

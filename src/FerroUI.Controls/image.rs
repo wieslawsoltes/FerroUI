@@ -109,7 +109,10 @@ impl ControlImpl for Image {
     }
 }
 
-impl FerroObjectImpl for Image {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for Image {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "Source" | "ActualThemeVariant").into();
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
@@ -128,7 +131,7 @@ impl FerroObjectImpl for Image {
             this.refresh_variant();
         }
     }
-}
+} }
 
 impl VisualImpl for Image {
     /// Renders the control.

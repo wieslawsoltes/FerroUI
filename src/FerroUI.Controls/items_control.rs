@@ -146,7 +146,17 @@ impl ControlImpl for ItemsControl {
     }
 }
 
-impl FerroObjectImpl for ItemsControl {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ItemsControl {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "ItemContainerTheme" | "ItemsSource" | "ItemTemplate" | "ItemTemplateSelector"
+                | "DisplayMemberBinding"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -186,7 +196,7 @@ impl FerroObjectImpl for ItemsControl {
             this.refresh_containers();
         }
     }
-}
+} }
 
 impl StyledElementImpl for ItemsControl {
     fn child_index_provider(this: &Self) -> Option<Rc<dyn IChildIndexProvider>> {

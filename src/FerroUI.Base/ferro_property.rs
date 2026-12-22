@@ -451,9 +451,27 @@ pub struct PropertyChangedObservable {
     /// The handlers by their tokens, the class each is for and what it does, 0 where that is not known.
     #[cfg(feature = "language-binding")]
     effects: RefCell<Vec<(u64, Option<&'static TypeIdentity>, u8)>>,
-    /// What a change has an effect on for the objects of a class, `None` where somebody hears it: kept as the routes are.
+    /// What a change does to the objects of a class, `None` where somebody hears it: kept as the routes are.
     #[cfg(feature = "language-binding")]
-    settled: RefCell<smallvec::SmallVec<[(&'static crate::TypeInfo, Option<u8>); 4]>>,
+    settled: RefCell<smallvec::SmallVec<[(&'static crate::TypeInfo, Option<Settled>); 4]>>,
+}
+
+/// All that a change of a property does to an object of a class that does not hear it.
+#[cfg(feature = "language-binding")]
+#[derive(Clone, Copy)]
+pub(crate) struct Settled {
+    /// What it has an effect on (`language_binding::MEASURE` and its neighbours).
+    pub effects: u8,
+    /// Where a class reacts to it for some of its objects: whether it does for one.
+    pub unless: Option<Question>,
+}
+
+#[cfg(feature = "language-binding")]
+impl Settled {
+    /// The effects, where neither the object nor the value has to be asked for them.
+    pub fn plain_effects(self) -> Option<u8> {
+        (self.unless.is_none() && self.effects & (crate::language_binding::FOLLOWED | crate::language_binding::PLACED) == 0).then_some(self.effects)
+    }
 }
 
 /// Whether a change of an inherited property that reaches an object from an ancestor is heard
@@ -881,7 +899,7 @@ impl PropertyChangedObservable {
 
     /// As [`add_class_handler`](Self::add_class_handler), for a handler that does nothing but make something of the
     /// object invalid: `effect` (`language_binding::MEASURE` and its neighbours) says what: 1 the measure, 2 the arrangement, 4 the drawing, 8 what
-    /// the compositor reads. With `FOLLOWED` (0x80) where it also looks at the value.
+    /// the compositor reads. With `FOLLOWED` (0x80) where it also looks at the value, and `PLACED` (16) where it takes note of new bounds.
     pub(crate) fn add_class_effect<TTarget: ObjectType>(
         &'static self,
         effect: u8,
@@ -940,27 +958,27 @@ impl PropertyChangedObservable {
     #[cfg(feature = "language-binding")]
     #[inline]
     pub(crate) fn effects_on_class(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<u8> {
-        self.all_effects_on_class(class, property, is_own).filter(|effects| effects & crate::language_binding::FOLLOWED == 0)
+        self.settled_on_class(class, property, is_own).and_then(Settled::plain_effects)
     }
 
-    /// As [`effects_on_class`](Self::effects_on_class), with `language_binding::FOLLOWED` where a handler looks at the value too.
+    /// As [`effects_on_class`](Self::effects_on_class), also where a handler looks at the value, or a class at the object.
     #[cfg(feature = "language-binding")]
     #[inline]
-    pub(crate) fn all_effects_on_class(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<u8> {
-        let known = self.settled.borrow().iter().find(|(of, _)| std::ptr::eq(*of, class)).map(|(_, effects)| *effects);
-        known.unwrap_or_else(|| self.find_effects_on(class, property, is_own))
+    pub(crate) fn settled_on_class(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<Settled> {
+        let known = self.settled.borrow().iter().find(|(of, _)| std::ptr::eq(*of, class)).map(|(_, settled)| *settled);
+        known.unwrap_or_else(|| self.find_settled_on(class, property, is_own))
     }
 
     #[cfg(feature = "language-binding")]
     #[cold]
-    fn find_effects_on(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<u8> {
-        let effects = crate::language_binding::find_all_effects(class, property, is_own);
+    fn find_settled_on(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<Settled> {
+        let found = crate::language_binding::find_settled(class, property, is_own);
         let mut settled = self.settled.borrow_mut();
         if settled.len() >= 32 {
             settled.clear();
         }
-        settled.push((class, effects));
-        effects
+        settled.push((class, found));
+        found
     }
 
     /// Subscribes a handler that is only invoked for the objects of class `TTarget` (or of

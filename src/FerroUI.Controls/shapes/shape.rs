@@ -88,7 +88,8 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Shape {
                 | "Fill"
         )
         .into()
-    });
+    })
+    .for_every_property();
 
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
