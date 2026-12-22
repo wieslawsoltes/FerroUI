@@ -61648,6 +61648,12 @@
       "law": "FerroLean.Bindings.Avalonia.ValuesByPlace.the_parameter_comes_back_as_well"
     },
     {
+      "id": "avalonia.dialogs.who_waits_comes_after_who_is_there",
+      "file": "src/FerroUI.Controls/window.rs",
+      "pattern": "let Some\\(dialog\\) = dialog else \\{ return ended\\(\\) \\};[\\s\\S]{0,160}?from_disposables\\(\\[dialog, Disposable::create\\(ended\\)\\]\\)",
+      "law": "FerroLean.Bindings.Avalonia.DialogEnds.the_end_calls_everybody_once"
+    },
+    {
       "id": "avalonia.classes_beside.a_number_for_one_class",
       "file": "bindings/avalonia/native/src/beside.rs",
       "pattern": "\\.is_ok_and\\(is_known\\);[\\s\\S]{0,60}?if known \\{ unsafe \\{ ferro_type_id\\(name, length\\) \\} \\} else \\{ 0 \\}",
