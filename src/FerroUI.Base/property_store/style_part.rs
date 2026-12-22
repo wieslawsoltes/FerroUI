@@ -1796,6 +1796,28 @@ impl ValueStore {
         None
     }
 
+    /// The priority of the setter that gives the property a resource, where one does: the element keeps what was found, and has no expression for it.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn resource_priority(&self, property: &'static FerroProperty) -> Option<BindingPriority> {
+        let state = self.rare.state()?;
+        for (rank, giver) in self.givers(Some(property), false).into_iter().rev() {
+            if rank.to_binding_priority() > BindingPriority::LocalValue && self.has_local_value_binding(property) {
+                return None;
+            }
+            match giver {
+                Giver::Frame(frame) if frame.try_get_entry_if_active(property).0.is_none() => {}
+                Giver::Frame(_) => return None,
+                Giver::Rule(rule, place) => {
+                    let rule = &state.set().rules[rule as usize];
+                    let EntryKind::Own(setter) = &rule.entries[place as usize].kind else { return None };
+                    let is_resource = matches!(setter.value(), Some(SetterValue::BindingBase(binding)) if binding.is_resource_reference());
+                    return is_resource.then_some(rule.priority);
+                }
+            }
+        }
+        None
+    }
+
     /// `reevaluate_effective_value` for an element with a state.
     pub(super) fn reevaluate_one_with_style(
         &self,

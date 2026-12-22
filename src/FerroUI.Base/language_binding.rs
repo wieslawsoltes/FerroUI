@@ -389,6 +389,11 @@ pub fn ends_with_binding(object: &FerroObject, property: &'static FerroProperty)
         && !starts_transitions(object)
 }
 
+/// The priority of the expression that gives a property its value, or of the setter of a style that gives it a resource, which has no expression.
+pub fn expression_priority(object: &FerroObject, property: &'static FerroProperty) -> Option<BindingPriority> {
+    object.get_expression(property).map(|expression| expression.priority()).or_else(|| object.values().resource_priority(property))
+}
+
 /// What the answers for all objects of a class go by ([`InheritedHearing::of`]).
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) struct InheritedHearing {
