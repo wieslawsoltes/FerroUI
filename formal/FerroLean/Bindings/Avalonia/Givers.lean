@@ -49,4 +49,30 @@ theorem an_equal_value_is_no_giver :
     ∃ (net ferro : Nat → Option Nat), shown ferro [1, 0] = shown net [1, 0] ∧ shown ferro [1] ≠ shown net [1] :=
   ⟨fun _ => some 7, fun n => if n = 0 then some 7 else none, by decide⟩
 
+/-- What .NET reads (`is_beside`): the nearest element with a value on either side counts, and the object of .NET where it has both. -/
+def read (net : Nat → Option V) (ferro : Nat → Option W) (path : List Nat) : Option (V ⊕ W) :=
+  path.findSome? fun n => (net n).map Sum.inl <|> (ferro n).map Sum.inr
+
+/-- FerroUI may have values of its own, of a theme or a class, as long as it follows each one of .NET: what is read is what FerroUI shows. -/
+theorem what_is_read_is_what_is_shown (form : V → W) (net : Nat → Option V) (ferro : Nat → Option W)
+    (follows : ∀ n v, net n = some v → ferro n = some (form v)) (path : List Nat) :
+    (read net ferro path).map (Sum.elim form id) = shown ferro path := by
+  induction path with
+  | nil => rfl
+  | cons n rest ih =>
+    unfold read shown at *
+    simp only [List.findSome?]
+    cases here : net n with
+    | some value => simp [follows n value here]
+    | none =>
+      cases there : ferro n with
+      | some value => simp
+      | none => simpa using ih
+
+/-- To look at the side of .NET first, and at the other one only where that shows nothing, is an error: below a window with a value of
+.NET an element has one of its theme. -/
+theorem the_nearer_one_counts :
+    ∃ (net ferro : Nat → Option Nat), (∀ n v, net n = some v → ferro n = some v) ∧ shown net [1, 0] ≠ shown ferro [1, 0] :=
+  ⟨fun n => if n = 0 then some 7 else none, fun n => if n = 0 then some 7 else some 8, by simp, by decide⟩
+
 end FerroLean.Bindings.Avalonia.Givers

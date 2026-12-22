@@ -1813,3 +1813,7 @@ fn value_marker<T: 'static>(value: &T) -> Option<ValueMarker> {
         None
     }
 }
+
+#[cfg(test)]
+#[path = "property_changed_listeners_tests.rs"]
+mod property_changed_listeners_tests;

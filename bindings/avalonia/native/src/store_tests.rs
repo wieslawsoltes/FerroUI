@@ -9,6 +9,7 @@ use crate::slots::{
     ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_read, ferro_avalonia_slot_write, ferro_avalonia_slot_write_both, Counterpart, PropertyForm, PropertyPlace, SlotProperty,
 };
 use ferroui_base::TypeInfo;
+use ferroui_controls::documents::TextElement;
 use ferroui_controls::Border;
 use std::collections::HashSet;
 use std::sync::atomic::Ordering;
@@ -298,4 +299,63 @@ pub(crate) fn a_member_of_an_enumeration_is_its_number() {
             assert_eq!(read(), then);
         }
     }
+}
+
+/// What a theme of FerroUI gives a property of its own is the value .NET reads of the one beside it, where that has none: of an inherited one the nearest
+/// element with either counts. Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
+pub(crate) fn what_a_theme_gives_is_read_where_net_gives_nothing() {
+    assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
+    let place_of = |owner: &str, name: &str, flags: u32, number: i32| {
+        let none = [0u64; 4];
+        let form = PropertyForm { class: std::ptr::null(), default: none.as_ptr().cast(), first: std::ptr::null(), kind: OBJECT, flags, number };
+        let mut place = std::mem::MaybeUninit::<PropertyPlace>::uninit();
+        // SAFETY: the names have their lengths, the default is no object, and there is room for the answer.
+        unsafe {
+            assert!(ferro_avalonia_property(owner.as_ptr().cast(), owner.len() as i32, name.as_ptr().cast(), name.len() as i32, &form, place.as_mut_ptr()));
+            let place = place.assume_init();
+            assert_eq!(place.paired, 1);
+            place.slot
+        }
+    };
+    let whose = |object: &FerroObject, of: &SlotProperty| {
+        let mut room = [0u64; 4];
+        // SAFETY: there is room for a value of every kind.
+        unsafe { ferro_avalonia_slot_read(object, of.address, of.kind, room.as_mut_ptr().cast()) }
+    };
+    // SAFETY: the addresses are those of an object and a property.
+    let state = |object: &FerroObject, of: &SlotProperty| unsafe { ferro_avalonia_store_state(object, of.address) };
+    // SAFETY: as above; the value is that there is no object.
+    let give_none = |object: &FerroObject, of: &SlotProperty| unsafe {
+        assert_eq!(ferro_avalonia_slot_write(object, of.address, of.kind, [0u64; 4].as_ptr().cast(), 0, std::ptr::null_mut()), FERRO_OK);
+    };
+    // SAFETY: as above.
+    let clear = |object: &FerroObject, of: &SlotProperty| unsafe { assert_eq!(ferro_avalonia_slot_clear(object, of.address, std::ptr::null_mut()), FERRO_OK) };
+    let brush = || Some(cached_solid_brush(0xff00_ff00));
+
+    let line = place_of("Avalonia.Controls.Border", "BorderBrush", 8 | 32, 91);
+    let border = Border::new();
+    assert_eq!((whose(&border, &line), state(&border, &line)), (0, 255));
+    let _theme = border.set_value_with_priority(Border::border_brush_property(), brush(), BindingPriority::Style);
+    assert_eq!((whose(&border, &line), state(&border, &line)), (2, 512 | (BindingPriority::Style as i32 + 1)));
+    give_none(&border, &line);
+    assert_eq!(whose(&border, &line), 0, "none is a value of .NET too");
+    clear(&border, &line);
+    assert_eq!(whose(&border, &line), 2);
+
+    let text = place_of("Avalonia.Controls.Documents.TextElement", "Foreground", 1 | 8 | 32, 92);
+    let own = TextElement::foreground_property();
+    let all: [Ref<Border>; 3] = std::array::from_fn(|_| Border::new());
+    for (above, below) in all.iter().zip(&all[1..]) {
+        below.set_inheritance_parent(above.clone().upcast::<FerroObject>());
+    }
+    let read = || all.each_ref().map(|one| whose(one, &text));
+    assert_eq!(read(), [1; 3], "the default of an inherited property");
+    let _theme = all[1].set_value_with_priority(own, brush(), BindingPriority::Style);
+    assert_eq!(read(), [1, 2, 2]);
+    give_none(&all[0], &text);
+    assert_eq!(read(), [0, 2, 2], "the nearer one counts");
+    give_none(&all[1], &text);
+    assert_eq!(read(), [0; 3], "where an element has both, that of .NET counts");
+    clear(&all[1], &text);
+    assert_eq!(read(), [0, 2, 2]);
 }

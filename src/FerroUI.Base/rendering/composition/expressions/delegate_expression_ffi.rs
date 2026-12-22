@@ -6,9 +6,10 @@ use std::sync::Arc;
 
 use super::expression_evaluation_context::IExpressionForeignFunctionInterface;
 use super::expression_variant::{ExpressionVariant, ExpressionVariantValue, VariantType};
+use crate::stored_call::Call1;
 
 /// A registered function taking its arguments as variants.
-type FfiDelegate = Arc<dyn Fn(&[ExpressionVariant]) -> ExpressionVariant + Send + Sync>;
+type FfiDelegate = Arc<dyn for<'a> Call1<&'a [ExpressionVariant], ExpressionVariant> + Send + Sync>;
 
 struct FfiRecord {
     types: Vec<VariantType>,
@@ -59,7 +60,7 @@ macro_rules! add_overload {
         {
             self.add(
                 name,
-                Arc::new(move |args: &[ExpressionVariant]| {
+                Arc::new(move |args: &[ExpressionVariant]| -> ExpressionVariant {
                     cb($(args[$index].cast_or_default::<$t>()),+).into()
                 }),
                 vec![$(type_of::<$t>()),+],
@@ -117,7 +118,7 @@ impl DelegateExpressionFfi {
             }
 
             if matches {
-                return Some((record.delegate)(arguments));
+                return Some(record.delegate.run(arguments));
             }
         }
 
@@ -143,7 +144,7 @@ impl DelegateExpressionFfi {
         R: Into<ExpressionVariant>,
         F: Fn() -> R + Send + Sync + 'static,
     {
-        self.add(name, Arc::new(move |_: &[ExpressionVariant]| cb().into()), Vec::new());
+        self.add(name, Arc::new(move |_: &[ExpressionVariant]| -> ExpressionVariant { cb().into() }), Vec::new());
     }
 
     add_overload!(
@@ -204,7 +205,7 @@ impl IExpressionForeignFunctionInterface for DelegateExpressionFfi {
             }
 
             if matches {
-                return Some((record.delegate)(arguments));
+                return Some(record.delegate.run(arguments));
             }
         }
 

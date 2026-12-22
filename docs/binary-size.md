@@ -2409,6 +2409,32 @@ What changed, in the order of the bytes:
   (`StyledValue::Storage`), not for the type of the property. Enumerations share `EnumValue`, references `StoredRef` and `StoredWeakRef`, and
   the types few properties have `StoredShared`; a type with a form of its own keeps it, so a read is what it was.
 - **Untyped values are compared by one body.** `any_value_eq` had the type check and the downcast in each copy; a copy is the comparison only.
+- **An untyped value is its own `Any`.** `AnyValue` had a function for each type that gave the value as `dyn Any`, and with it a second table of
+  methods for the type. The value is upcast instead, which needs neither; only what stands for another value (a member of the table of an
+  enumeration, a resource of .NET) says which. `is` and `downcast_ref` are one function for all types. It asks the type of the value first, so a value
+  of the type is found with one call through its table instead of two. In the library of FerroUI.Avalonia before (standard, 22 December, without
+  link-time optimization): 2,976 functions with 35,840 bytes and 2,503 tables with 80,096 bytes, none of them equal to another, and 3,325
+  places with 54 bytes on average. Expected: 0.12 to 0.15 MB less; not built and not measured yet.
+- **A stored closure has no second copy of its code.** The table of a `dyn Fn` has a slot for `FnOnce::call_once`, which consumes the closure and
+  which nothing can call through an `Rc`. The compiler fills it with a copy of the closure's code, and no linker finds that it is dead. In the
+  same library 3,329 functions with 382,124 bytes were named by such a slot alone. Where one crate keeps closures of many types, they are trait
+  objects of one method now (`stored_call.rs`), and the cast to an interface, which held a function and nothing else, is that function with an
+  adapter:
+
+  | Closures | Tables | Copies, bytes | The same after folding equal functions |
+  |---|---:|---:|---:|
+  | Handlers of routed events | 212 | 38,272 | 38,272 |
+  | Casts to interfaces | 117 | 24,188 | 24,188 |
+  | Functions of composition expressions | 163 | 21,116 | 772 |
+  | Class handlers of properties | 179 | 11,736 | 288 |
+  | Casts of boxed values | 42 | 6,012 | 400 |
+  | Orders of values | 20 | 4,572 | 4,572 |
+  | Conversions with a state | 14 | 1,776 | 1,776 |
+  | Together | 747 | 107,672 | 70,268 |
+
+  The slots and the tables of the casts to interfaces are 15,696 bytes more. A closure without a state has the same code in both slots, which a
+  linker that folds equal functions would keep once; the one in use does not. Not built and not measured yet. What is left are the closures
+  whose type is part of the API (`Rc<dyn Fn(..)>`), in about 900 places.
 - **Sorts of few items share one body** (`shared_sort.rs`). The sort of the standard library is about 4 kB for each type of item and each order.
   The shared one sorts the numbers of the items and moves the items once. Sorts that run in a frame or over many items keep the other one.
 - **A run of an animation is compiled once.** `AnimationRun` has the time, the iterations, the delay and the state; the part for a type is
