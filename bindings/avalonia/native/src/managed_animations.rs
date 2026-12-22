@@ -68,7 +68,9 @@ impl InterpolatingAnimator for DecimalSteps {
     type Value = Decimal;
 
     fn interpolate(&self, progress: f64, old_value: &Decimal, new_value: &Decimal) -> Decimal {
-        (*new_value - *old_value) * Decimal::from_f64(progress) + *old_value
+        // Two numbers at the ends of the range are further apart than a number can say.
+        let step = || new_value.checked_sub(*old_value)?.checked_mul(Decimal::from_f64(progress))?.checked_add(*old_value);
+        step().unwrap_or(*new_value)
     }
 }
 
