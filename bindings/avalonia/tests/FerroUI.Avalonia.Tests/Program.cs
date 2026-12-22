@@ -143,6 +143,7 @@ internal static partial class Program
         Run("103. Documents Without a Compiled Form", TestDocuments);
         Run("104. A Class Measures and Places Itself", TestLayoutCores);
         Run("105. A Class Steers the Focus", TestTabStops);
+        Run("106. A Paragraph of a Class, and a Line It Spreads", TestParagraphsOfClasses);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

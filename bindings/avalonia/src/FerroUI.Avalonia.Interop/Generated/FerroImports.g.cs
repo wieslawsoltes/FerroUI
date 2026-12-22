@@ -204,6 +204,8 @@ public unsafe partial struct FerroTextParagraph
     public int AlwaysCollapsible;
     public double LineHeight;
     public double Indent;
+    public double ParagraphIndent;
+    public double DefaultIncrementalTab;
     public double LetterSpacing;
     public double LineSpacing;
 }
@@ -1801,9 +1803,10 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_line_end")]
     public static partial int TextLineEnd(ulong text);
 
-    /// <summary>Widens the spaces of a line to a width. UI thread only.</summary>
+    /// <summary>Measures a line again whose glyphs a class of .NET has spread
+    /// (<c>JustificationProperties</c>). UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_justify")]
-    public static partial int TextJustify(ulong text, double width);
+    public static partial int TextJustify(ulong text);
 
     /// <summary>Draws a line, a layout or a run at a point, and gives the runs in it .NET has to draw
     /// itself: the number of each, and its place. The list is the caller's (<c>ferro_slice_release</c>). UI
