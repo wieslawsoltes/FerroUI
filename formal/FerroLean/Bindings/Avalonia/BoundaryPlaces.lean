@@ -184,7 +184,7 @@ def placesOf : Area → Places
       code := [native "managed_media" "ferro_avalonia_set_parts", base "Media" "NativeMedia"]
       tests := ["TestPrimitivesAndBrushes", "TestMediaTransformsAndBitmaps"], contracts := ["parts_by_handle"] }
   | .pixels => {
-      code := [native "managed_media" "ferro_avalonia_bitmap_copy", base "Bitmap" "WriteableBitmap"]
+      code := [native "members_bitmaps" "ferro_avalonia_bitmap_copy_pixels", native "members_bitmaps" "ferro_avalonia_writeable_bitmap_lock"]
       tests := ["TestHeadlessCaptureAndInput", "TestMediaTransformsAndBitmaps"], contracts := ["locked_in_place"] }
   | .text => {
       code := [native "managed_text" "ferro_avalonia_text_create", base "Text" "TextLayout"]

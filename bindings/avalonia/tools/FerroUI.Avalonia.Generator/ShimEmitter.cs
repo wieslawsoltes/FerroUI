@@ -384,7 +384,7 @@ internal sealed partial class ShimEmitter
             else if (t.IsSealed) mods.Add("sealed");
         }
         bool bound = IsBound(t);
-        if (NeedsUnsafe(t) || bound || EntryPoints(t).Length > 0 || FedFields(t).Length > 0 || t.GetMethods(BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly).Any(m => Effect(t, m) != null) || t is { IsAbstract: true, IsSealed: true } || IsAsked(t) || IsConverter(t) || !isInterface && Binder!.HasOwn(t)) mods.Insert(mods.Contains("ref") ? mods.IndexOf("ref") : mods.Count, "unsafe");
+        if (NeedsUnsafe(t) || bound || _table.Recorded.GetValueOrDefault(t.FullName ?? "") == t.Name || EntryPoints(t).Length > 0 || FedFields(t).Length > 0 || t.GetMethods(BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly).Any(m => Effect(t, m) != null) || t is { IsAbstract: true, IsSealed: true } || IsAsked(t) || IsConverter(t) || !isInterface && Binder!.HasOwn(t)) mods.Insert(mods.Contains("ref") ? mods.IndexOf("ref") : mods.Count, "unsafe");
         mods.Add("partial");
         bool isRecord = IsRecordHere(t);
         var kindKw = (isRecord ? "record " : "") + (isInterface ? "interface" : isStruct ? "struct" : "class");
@@ -1504,7 +1504,7 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if ((Scope(owner, m) ?? Numbered(owner, m) ?? Binder?.Net(owner, m) ?? OfTable(owner, m) ?? AtPlace(m) ?? TableMethod(owner, m) ?? Binder?.Fed(owner, m)) is { } net)
+        if ((Scope(owner, m) ?? Drawn(owner, m) ?? Numbered(owner, m) ?? Binder?.Net(owner, m) ?? OfTable(owner, m) ?? AtPlace(m) ?? TableMethod(owner, m) ?? Binder?.Fed(owner, m)) is { } net)
         {
             sb.AppendLine($"{indent}{sig} {net}");
             return;

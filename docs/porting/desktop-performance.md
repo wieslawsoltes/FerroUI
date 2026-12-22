@@ -3382,8 +3382,8 @@ it until it leaves the tree, when one of these holds (`Visual::needs_own_composi
 
 - it is the root of its presentation source;
 - its recording is not empty (`RenderDataDrawingContext::recorded_nothing`);
-- it sets something the compositor applies: an opacity other than one, a clip (to its bounds or a
-  geometry), an opacity mask, an effect, a cache mode, a render transform, a mirror or manipulation transform,
+- it sets something the compositor applies: an opacity other than one, a clip (to its bounds, unless
+  it is around a few drawings, section 9.114, or a geometry), an opacity mask, an effect, a cache mode, a render transform, a mirror or manipulation transform,
   render or text options other than the defaults, or it is not visible;
 - it has composition extras (a layer, unloading visuals, facades, a translation, implicit
   animations) or a child composition visual, or it casts a theme shadow (the shadow asks
@@ -3504,11 +3504,9 @@ the size of the element when it clips to its bounds. `Visual::has_composition_it
 that an element is shown this way.
 
 - **Which elements.** The rule of section 9.41 without its second line. An element that
-  clips to its bounds is an item while nothing is under it: the clip of an item is the
-  rectangle of its size, and an element that clips its children keeps its composition
-  visual, which clips them. A class whose drawing needs its composition visual says so
-  with `requires_composition_visual`: a `Border` that clips to its bounds (the clip follows
-  its corner radius) and the selection indicator (its content draws it) do.
+  clips to its bounds is an item while nothing is under it, or a few drawings (section
+  9.114). A class whose drawing needs its composition visual says so with
+  `requires_composition_visual`: the selection indicator (its content draws it) does.
 - **Which holders.** A draw-list visual, with or without an extension that says it shows
   items (`ICompositionDrawListVisualExtension::holds_drawing_items`, `false` by default;
   the border's says `true`). A visual that draws acrylic, or one with another extension,
@@ -8939,3 +8937,54 @@ bottlenecks (the same class of issue documented in Avalonia #23004):
 `scripts/perf/gate.py`), alongside `styling_subsystem::ThemeSwitch` in `tests/FerroUI.Benchmarks`
 and `theme_switch_benchmark` + `theme_switch_updates_rendered_pixels_on_catalog_pages` in
 `samples/ControlCatalog`.
+
+### 9.113 The drawing context tells Skia less: clips that cut nothing, text drawn together
+
+The render thread walks the visuals, and the threads of the bands play what it recorded. A page of
+small controls costs most where nothing can be seen: a control clips to its bounds and draws only
+inside, and a caption is a draw of its own. The drawing context of the Skia backend keeps both back
+until a draw needs them. What it keeps back and why the pixels are the same is in
+`docs/avalonia-shim-architecture.md`, "What the Renderer Is Not Told"; the laws are in
+`formal/FerroLean/Src/Skia/FerroUISkia/HeldDrawing.lean`.
+
+### 9.114 A clip around a few drawings is a drawing item
+
+An element that clips to its bounds and has something under it had a composition visual, and a
+`Border` that clips had one always, for its corners. That is the most common reason for a
+composition visual that is left: 225 of the 683 of the gauntlet, and every tile of a wall whose
+tiles clip, 28,000 of them in the wall of the comparison as .NET builds it. Each is two objects
+and a draw list (1.7 KB), a step of the walk of the render thread, and a clip that is pushed and
+popped whether its drawings need it or not.
+
+The items of a composition visual are in the order of the visual tree, each element before what is
+under it. So what an element clips follows it in the list, with nothing else between, and one
+number says all of it: how many items after its own its clip cuts.
+
+- **Which elements.** One that clips to its bounds and needs a composition visual for nothing else,
+  with 1 to 32 elements under it that are all items. More of them are better left out as one, by
+  a composition visual that is outside the changed area. When a composition visual comes to be
+  under it (an opacity, a caller that asks for one), it gets one as well, and so does every
+  element above that clips, up to the nearest composition visual: an item cuts items only.
+- **The item.** `ItemClip`: the size, and the corners a `Border` or a `ContentPresenter` clips with
+  (`clip_to_bounds_radius`). An element that clips and draws nothing has an item without a
+  drawing, made when the holder lists what is below it, and gone when it clips nothing.
+- **The scope.** `place_scopes` goes over the list once and gives each item the nearest one whose
+  clip cuts it. The UI thread asks for it in a hit test, which tests the rectangles of the clips
+  around a drawing that was hit, up to the element the test began at. Corners are painted and not
+  hit, as before. The law is `ItemScopes.lean`: for every tree the walk finds the nearest element
+  above that clips.
+- **The render thread.** A clip keeps what the clips around it leave of it, so the bounds of an item
+  need no walk, and an item that a clip leaves nothing of is not drawn. A frame pushes a clip
+  before the first item that is drawn in it and pops it before the first one outside; a clip
+  nothing is drawn in is never pushed. Primitive batches end where a clip begins or ends.
+- **What is drawn again.** A clip has a number that is another one when its size, its place, its
+  corners or a clip around it changed. An item placed in a clip with another number than before
+  is drawn again; what the clip does not cut is not.
+- **Size.** An item is 64 bytes on the UI thread, as before, and 112 on the render thread (120
+  before): its clip is in a box of its own. A clip is 56 and 96 bytes.
+
+What is observable is what section 9.42 says for an element that draws: the composition tree has no
+visual for it until it is asked for. The scenes `wall`, `moves`, `recolor` and `grow` of the frame
+benchmarks and the start `tiles` have tiles that clip.
+
+Not measured yet.

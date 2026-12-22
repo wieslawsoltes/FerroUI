@@ -1788,7 +1788,6 @@ dependencies = [
  "ferroui-designer-support",
  "ferroui-dialogs",
  "ferroui-direct2d",
- "ferroui-fonts-inter",
  "ferroui-harfbuzz",
  "ferroui-headless",
  "ferroui-ios",

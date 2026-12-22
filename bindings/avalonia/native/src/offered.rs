@@ -1,4 +1,4 @@
-//! What an application is given by its name: the window systems, the renderers, the themes and the fonts of the library.
+//! What an application is given by its name: the window systems, the renderers and the themes of the library.
 //!
 //! FerroUI starts with those that were offered before ([`crate::backend::ferro_avalonia_init_backend`]), and nothing else names one. The shared
 //! library offers all it has when .NET asks for its table of functions ([`all`]). A program the library is linked into has no table: it calls the
@@ -76,11 +76,6 @@ macro_rules! whole {
     };
 }
 
-/// Fonts an application brings with it: only one that asks for them has them ([`all`] offers none).
-pub(crate) struct Fonts {
-    pub used_by: fn(AppBuilder) -> AppBuilder,
-}
-
 /// Those of one kind that were offered, in that order. Nothing is taken away, and reading takes no lock: the values of properties ask here.
 pub(crate) struct Offered<T: 'static>([AtomicPtr<T>; 8]);
 
@@ -109,7 +104,6 @@ impl<T> Offered<T> {
 pub(crate) static WINDOWING: Offered<Windowing> = Offered::new();
 pub(crate) static RENDERERS: Offered<Renderer> = Offered::new();
 pub(crate) static THEMES: Offered<Theme> = Offered::new();
-pub(crate) static FONTS: Offered<Fonts> = Offered::new();
 pub(crate) static CONTROLS: Offered<Controls> = Offered::new();
 
 /// The functions that offer one each, and [`all`], which calls them.
@@ -268,16 +262,6 @@ offers! {
     /// The theme of macOS.
     #[cfg(feature = "themes-macos")]
     ferro_avalonia_offer_theme_macos: theme = whole!(FERRO_THEME_MACOS, ferroui_themes_macos::MacOSTheme);
-}
-
-/// Gives the application that is made next the font Inter, which the Fluent theme writes in where it is. Never fails. Any thread.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_offer_fonts_inter() {
-    #[cfg(feature = "fonts-inter")]
-    {
-        static INTER: Fonts = Fonts { used_by: |builder| ferroui_fonts_inter::AppBuilderExtension::with_inter_font(&builder) };
-        FONTS.offer(&INTER);
-    }
 }
 
 /// Offers the color picker: the assembly that has its classes in .NET does so when it is loaded, before one is made. Offers nothing where this

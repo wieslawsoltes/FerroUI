@@ -17,7 +17,7 @@ use ferroui_base::controls::{
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::{BindingBase, BindingPriority};
 use ferroui_base::language_binding::ClassesChange;
-use ferroui_base::media::IBrush;
+use ferroui_base::media::{IBrush, ITransform};
 use ferroui_base::metadata::{from_markup_value, IServiceProvider};
 use ferroui_base::reactive::{IDisposable, Subscription, Disposable};
 use ferroui_base::styling::{ControlTheme, Setter, SetterValue, StyleBase, StyleHostRef, Styles, ThemeVariant};
@@ -506,6 +506,17 @@ pub(crate) fn write_kept(value: ResourceValue, out: &mut ValueForm) -> bool {
     let before = LAST.with(|last| last.replace(value));
     drop(before);
     is_written
+}
+
+/// Writes a transform for .NET: its object, or for one that has none the text of its matrix, which .NET reads one from.
+pub(crate) fn write_transform(transform: Option<&dyn ITransform>, out: &mut ValueForm) -> bool {
+    let Some(transform) = transform else { return true };
+    if let Some(handle) = transform.as_object().and_then(|object| handle_of(object.to_ref())) {
+        (out.what, out.value) = (4, handle);
+        return true;
+    }
+    let m = transform.value();
+    write_kept(Some(Rc::new(format!("matrix({},{},{},{},{},{})", m.m11, m.m12, m.m21, m.m22, m.m31, m.m32))), out)
 }
 
 /// Writes a resource for .NET: whether it has a form there.
