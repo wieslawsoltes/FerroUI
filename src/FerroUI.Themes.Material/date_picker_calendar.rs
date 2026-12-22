@@ -5,6 +5,7 @@
 //! Reference: DatePicker.kt and DateRangePicker.kt at AndroidX
 //! e4d933c98df7baa7ea2b83eea6e086915961e0ff.
 
+use ferroui_base::utilities::SharedSort;
 use crate::date_picker::MaterialDatePicker;
 use crate::date_picker_state::{MaterialDateSelectionMode, month_leading_days};
 use ferroui_base::input::{InputElementImpl, InputElementImplExt, KeyEventArgs};
@@ -499,7 +500,7 @@ impl MaterialDateMonthsPanel {
             self.children().add(view.clone().upcast::<Control>());
             retained.push(MonthItem { index, title, view });
         }
-        retained.sort_by_key(|v| v.index);
+        retained.sort_shared_by_key(|v| v.index);
         *self.items.borrow_mut() = retained;
         self.invalidate_measure();
     }

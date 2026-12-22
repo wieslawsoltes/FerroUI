@@ -1580,7 +1580,7 @@ impl FerroProperty {
 
 // Ownership is descriptor data, and the value type has its form. Only the metadata, the validation
 // and the coercion of the storage type specialize this installation path; every property whose
-// values are kept in that form shares it (docs/binary-size.md, section 4.36).
+// values are kept in that form shares it (docs/binary-size.md, section 4.39).
 #[inline(never)]
 fn register_stored<S: StyledValue>(
     owner_type: &'static TypeInfo,

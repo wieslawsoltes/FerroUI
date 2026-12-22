@@ -18,6 +18,7 @@
 //!
 //! Behind the feature `lifetimes` and the optional group `lifetimes` of a manifest.
 
+use ferroui_base::utilities::SharedSort;
 use crate::error::{guard, status, status_or_value, Error, Result};
 use crate::handles;
 use crate::thread::{self, UiCell};
@@ -343,7 +344,7 @@ pub unsafe extern "C" fn ferro_handle_counts(capacity: i64, types: *mut i64, cou
                 None => by_class.push((id, 1)),
             }
         }
-        by_class.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        by_class.sort_shared_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
         for (index, (id, count)) in by_class.iter().take(capacity).enumerate() {
             // SAFETY: the caller passes arrays of `capacity` elements.
             unsafe {

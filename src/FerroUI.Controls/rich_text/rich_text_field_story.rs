@@ -1,6 +1,7 @@
 //! Immutable instruction-inclusive text projection. The visual document keeps
 //! its existing UTF-16 offsets; only this separately typed projection includes
 //! link instruction strings and the final paragraph mark.
+use ferroui_base::utilities::SharedSort;
 use std::collections::HashSet;
 use std::fmt;
 use std::ops::Range;
@@ -354,7 +355,7 @@ impl FieldStory {
         mut fields: Vec<LinkField>,
         next_id: u64,
     ) -> Result<Self, FieldStoryError> {
-        fields.sort_by_key(|field| field.result.start);
+        fields.sort_shared_by_key(|field| field.result.start);
         let mut ids = HashSet::new();
         let mut previous_end = 0;
         let mut hidden = 0usize;
