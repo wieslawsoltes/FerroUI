@@ -366,12 +366,12 @@ each type: 1,091 forms of `nullable_operation` have 464,300 bytes, 2,376 of `__p
 What keeps code in this library, and what decides it:
 
 - **Exports.** The library exports the functions the C# imports, 276 with those of the tests, and none of the C ABI for other languages
-  (`scripts/avalonia_linker.py` reads the names from the C#). A function that is not exported and
-  not called is dropped. The libraries of the table have 3,390 exports, as the script did not find the list of exports of macOS: rustc gives
-  it as two arguments, `-Wl,-exported_symbols_list` and `-Wl,<file>`. It finds both forms now, and a link of the library without a list is an
-  error. No library has been built with the shorter list yet. In the library of 22 December 1,889 of the exported functions, 1,093,288 bytes
-  of code, are named neither by the C# nor by the binding; what only they reach comes on top. On
-  Windows the module definition is narrowed in the same way, which has not been built there yet.
+  (`scripts/avalonia_linker.py` reads the names from the C#). A function that is not exported and not called is dropped. No library of the
+  table is narrowed in this way: the two of 22 December have 3,390 exports. `fast-release` was linked without the script, and for
+  `dist-unwind` the script did not find the list of exports, which rustc gives as two arguments on macOS, `-Wl,-exported_symbols_list` and
+  `-Wl,<file>`. It finds both forms now, and a link of the library without a list is an error; the effect is not measured yet. 1,889 of the
+  exported functions, 1,093,288 bytes of code, are named neither by the C# nor by the binding; what only they reach comes on top. On Windows
+  the module definition is narrowed in the same way, which has not been built there yet.
 - **Every class.** The feature `all-types` keeps the constructors, properties and markup support of all classes and all units of the
   themes. The libraries .NET loads have it. The sets `linked-<system>` are without it: a class is there when the program calls its entry
   (section 3.7, "by use"; docs/c-abi.md, section 16).
