@@ -22,6 +22,11 @@
 
 #if defined(__linux__) && !defined(__ANDROID__)
 
+/* The members of `ferroui_wayland::WaylandRenderingMode`. */
+#define FERRO_WAYLAND_WAYLAND_RENDERING_MODE_SOFTWARE 1
+#define FERRO_WAYLAND_WAYLAND_RENDERING_MODE_EGL 2
+#define FERRO_WAYLAND_WAYLAND_RENDERING_MODE_VULKAN 3
+
 /* The members of `ferroui_wayland::screens::WaylandOutputSubpixel`. */
 #define FERRO_WAYLAND_WAYLAND_OUTPUT_SUBPIXEL_UNKNOWN 0
 #define FERRO_WAYLAND_WAYLAND_OUTPUT_SUBPIXEL_NONE 1
@@ -210,6 +215,32 @@ FerroStatus ferro_wayland_xdg_popup_reposition_since(uint32_t* out);
 // Calls `ferroui_wayland::server::transient::i_wayland_text_input_v3_events::IWaylandTextInputV3Events::on_ime_update`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_wayland_text_input_v3_events_on_ime_update(FerroHandle this, int32_t session_token, int32_t delete_before_chars, int32_t delete_after_chars, bool has_commit_text, const char* commit_text, int64_t commit_text_length, bool has_preedit_text, const char* preedit_text, int64_t preedit_text_length, int32_t preedit_cursor_begin_char, int32_t preedit_cursor_end_char);
+
+// The Vulkan instance extension for Wayland surfaces. Any thread.
+//
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vk_khr_wayland_surface_extension_name(char* buffer, int64_t capacity, int64_t* length);
+
+// `VK_STRUCTURE_TYPE_WAYLAND_SURFACE_CREATE_INFO_KHR`. Any thread.
+//
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::VK_STRUCTURE_TYPE_WAYLAND_SURFACE_CREATE_INFO_KHR`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vk_structure_type_wayland_surface_create_info_khr(uint32_t* out);
+
+// The shared library name opened dynamically for the system Vulkan loader on Linux. Any thread.
+//
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::VULKAN_LIBRARY`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vulkan_library(char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::prepare_wayland_vulkan_options`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_wayland_prepare_wayland_vulkan_options(FerroHandle base, bool has_use_dmabuf_swapchain, bool use_dmabuf_swapchain, bool has_linux_dmabuf, FerroHandle* out);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::compute_vulkan_surface_pixel_size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_wayland_compute_vulkan_surface_pixel_size(FerroBaseSize logical_size, double scaling, FerroBasePixelSize* out);
 
 // Calls `ferroui_wayland::server::transient::wayland_input_dispatcher::map_button`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -506,6 +537,42 @@ FerroStatus ferro_feedback_listener_tranche_done(FerroHandle this);
 // Calls `ferroui_wayland::server::transient::rendering::wayland_dmabuf_feedback::FeedbackListener::done`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_feedback_listener_done(FerroHandle this);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanInterface::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vulkan_interface_new(FerroHandle instance, FerroHandle* out);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vulkan_surface_metrics_new(FerroHandle* out);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::set_logical_size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vulkan_surface_metrics_set_logical_size(FerroHandle this, FerroBaseSize logical_size);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::set_scaling`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vulkan_surface_metrics_set_scaling(FerroHandle this, double scaling);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::set_transparency_level`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vulkan_surface_metrics_set_transparency_level(FerroHandle this, int32_t level);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::logical_size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vulkan_surface_metrics_logical_size(FerroHandle this, FerroBaseSize* out);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::scaling`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vulkan_surface_metrics_scaling(FerroHandle this, double* out);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::pixel_size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vulkan_surface_metrics_pixel_size(FerroHandle this, FerroBasePixelSize* out);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::scene_info`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vulkan_surface_metrics_scene_info(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_wayland::server::transient::wayland_input_dispatcher::AxisFrame::axis`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -64,6 +64,23 @@ impl FerroVulkanVulkanImageInfo {
     }
 }
 
+/// Calls `ferroui_vulkan::create_khr_render_target` (generated; see `include/ferroui_vulkan.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vulkan_create_khr_render_target(surface: FerroHandle, context: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let surface = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_vulkan::IVulkanKhrSurfacePlatformSurface>(surface)?;
+        let context = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_vulkan::IVulkanPlatformGraphicsContext>(context)?;
+        let result = match ::ferroui_vulkan::create_khr_render_target(surface, context) {
+            Ok(result) => result,
+            Err(error) => return Err(shim::failed_display(&error)),
+        };
+        out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_vulkan::IVulkanRenderTarget>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_vulkan::IVulkanContextExternalObjectsFeature::import_image` (generated; see `include/ferroui_vulkan.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_vulkan_context_external_objects_feature_import_image(this: FerroHandle, handle: FerroHandle, properties: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -444,6 +461,45 @@ pub extern "C" fn ferro_i_vulkan_khr_surface_platform_surface_dispose(this: Ferr
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_vulkan::IVulkanKhrSurfacePlatformSurface, _>(this, |receiver| {
             ::ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::dispose(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_before_present` (generated; see `include/ferroui_vulkan.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_vulkan_khr_surface_platform_surface_on_before_present(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_vulkan::IVulkanKhrSurfacePlatformSurface, _>(this, |receiver| {
+            ::ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_before_present(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_after_present` (generated; see `include/ferroui_vulkan.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_vulkan_khr_surface_platform_surface_on_after_present(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_vulkan::IVulkanKhrSurfacePlatformSurface, _>(this, |receiver| {
+            ::ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_after_present(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_present_aborted` (generated; see `include/ferroui_vulkan.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_vulkan_khr_surface_platform_surface_on_present_aborted(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_vulkan::IVulkanKhrSurfacePlatformSurface, _>(this, |receiver| {
+            ::ferroui_vulkan::IVulkanKhrSurfacePlatformSurface::on_present_aborted(receiver);
             Ok(())
         })?;
         Ok(())
