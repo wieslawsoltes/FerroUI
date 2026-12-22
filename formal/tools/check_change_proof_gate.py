@@ -246,8 +246,11 @@ def infer_unit_for_file(
             return f"src/{parts[1]}"
     if len(parts) >= 4 and parts[0] == "components" and parts[2] == "src":
         return f"components/{parts[1]}/src/{parts[3]}"
-    if len(parts) >= 4 and parts[0] == "external" and parts[2] == "src":
-        return f"external/{parts[1]}/src/{parts[3]}"
+    if len(parts) >= 5 and parts[0] == "external" and parts[2] == "src":
+        root = repo_root or DEFAULT_REPO_ROOT
+        candidate = root / "external" / parts[1] / "src" / parts[3]
+        if candidate.is_dir() and _is_publishable_crate(candidate):
+            return f"external/{parts[1]}/src/{parts[3]}"
     if len(parts) >= 2 and parts[0] == "native":
         return f"native/{parts[1]}"
     return None

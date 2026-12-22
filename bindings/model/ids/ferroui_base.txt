@@ -11548,3 +11548,7 @@
 11547	method ferroui_base::Visual::set_backdrop_effect_bounds_source
 11548	method ferroui_base::Visual::backdrop_effect_cache
 11549	method ferroui_base::Visual::set_backdrop_effect_cache
+11550	function ferroui_base::platform::render_interface_supports_vulkan
+11551	function ferroui_base::platform::render_interface_supports_dawn
+11552	trait_method ferroui_base::platform::IPlatformRenderInterface::supports_vulkan
+11553	trait_method ferroui_base::platform::IPlatformRenderInterface::supports_dawn

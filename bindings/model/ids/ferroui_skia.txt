@@ -152,3 +152,9 @@
 151	trait_method ferroui_skia::gpu::ISkiaGpuRenderTarget::properties
 152	trait_method ferroui_skia::gpu::ISkiaGpuRenderTarget::supports_partial_presentation
 153	trait_method ferroui_skia::gpu::ISkiaGpuRenderTarget::required_rotation_for_orientation
+154	enum ferroui_skia::SkiaGpuBackendPreference
+155	method ferroui_skia::SkiaOptions::gpu_backend
+156	method ferroui_skia::SkiaOptions::with_gpu_backend
+157	method ferroui_skia::SkiaOptions::effective_gpu_backend
+158	static_method ferroui_skia::SkiaPlatform::is_graphite_available
+159	static_method ferroui_skia::SkiaPlatform::is_ganesh_available

@@ -64,8 +64,8 @@ pub use i_platform_gpu::{
     PlatformGraphicsContextLostError,
 };
 pub use i_platform_render_interface::{
-    render_interface_supports_open_gl, IPlatformRenderInterface, IPlatformRenderInterfaceContext,
-    MemoryTrimLevel,
+    render_interface_supports_dawn, render_interface_supports_open_gl, render_interface_supports_vulkan,
+    IPlatformRenderInterface, IPlatformRenderInterfaceContext, MemoryTrimLevel,
 };
 pub use i_platform_render_interface_region::IPlatformRenderInterfaceRegion;
 pub use i_platform_threading_interface::{IPlatformThreadingInterface, PlatformTimerHandle};

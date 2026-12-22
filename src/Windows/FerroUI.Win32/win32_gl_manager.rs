@@ -64,9 +64,16 @@ impl Win32GlManager {
     /// composition modes once ANGLE is chosen.
     pub fn initialize(opts: &Win32PlatformOptions) -> Option<Arc<dyn IPlatformGraphics>> {
         // Render backends that manage their own GPU device over the native HWND (such as ProGPU)
-        // do not use ANGLE/WGL OpenGL graphics; skipping ANGLE avoids attaching an unused
-        // WinUI/DirectComposition visual tree to the HWND.
-        if !ferroui_base::platform::render_interface_supports_open_gl()
+        // support none of the platform's OpenGL/Vulkan/Dawn graphics providers; skipping them
+        // avoids attaching an unused WinUI/DirectComposition visual tree to the HWND.
+        // Each rendering mode is gated on its own capability so pure Graphite-Vulkan or Dawn
+        // builds initialize without OpenGL (#2403).
+        let supports_open_gl = ferroui_base::platform::render_interface_supports_open_gl();
+        let supports_vulkan = ferroui_base::platform::render_interface_supports_vulkan();
+        let supports_dawn = ferroui_base::platform::render_interface_supports_dawn();
+        if !supports_open_gl
+            && !supports_vulkan
+            && !supports_dawn
             && !opts.rendering_mode.contains(&Win32RenderingMode::Direct3D11)
         {
             KIND.with(|kind| kind.set(None));
@@ -78,9 +85,24 @@ impl Win32GlManager {
 
         let gl = Self::initialize_core(
             opts,
-            &mut || AngleWin32PlatformGraphicsFactory::try_create(Some(&angle_options), selection_callback.clone()),
-            &mut Self::try_create_wgl,
-            &mut Self::try_create_vulkan,
+            &mut || {
+                if !supports_open_gl {
+                    return None;
+                }
+                AngleWin32PlatformGraphicsFactory::try_create(Some(&angle_options), selection_callback.clone())
+            },
+            &mut || {
+                if !supports_open_gl {
+                    return None;
+                }
+                Self::try_create_wgl()
+            },
+            &mut || {
+                if !supports_vulkan {
+                    return None;
+                }
+                Self::try_create_vulkan()
+            },
             &mut Self::try_create_and_register_composition,
         )?;
 
@@ -589,5 +611,45 @@ mod tests {
         );
 
         assert!(gl.is_none());
+    }
+
+    #[test]
+    fn pure_vulkan_initializes_without_open_gl_capability() {
+        let supports_open_gl = false;
+        let supports_vulkan = true;
+        let order = std::cell::RefCell::new(Vec::new());
+        let gl = Win32GlManager::initialize_core(
+            &options(vec![
+                Win32RenderingMode::AngleEgl,
+                Win32RenderingMode::Wgl,
+                Win32RenderingMode::Vulkan,
+                Win32RenderingMode::Software,
+            ]),
+            &mut || {
+                if !supports_open_gl {
+                    return None;
+                }
+                order.borrow_mut().push("angle");
+                d3d11()
+            },
+            &mut || {
+                if !supports_open_gl {
+                    return None;
+                }
+                order.borrow_mut().push("wgl");
+                wgl()
+            },
+            &mut || {
+                if !supports_vulkan {
+                    return None;
+                }
+                order.borrow_mut().push("vulkan");
+                vulkan()
+            },
+            &mut |_| panic!("no composition without ANGLE"),
+        );
+
+        assert!(matches!(gl, Some(Win32PlatformGraphics::Vulkan(_))));
+        assert_eq!(vec!["vulkan"], *order.borrow());
     }
 }

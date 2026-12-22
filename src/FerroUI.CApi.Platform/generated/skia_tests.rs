@@ -106,6 +106,9 @@ fn generated_functions_1() {
     assert!(status <= 0, "ferro_sk_text_blob_builder_cache_clear");
     assert!(unsafe { ferro_skia_context_new(0, std::ptr::null_mut()) } < 0, "ferro_skia_context_new");
     assert!(unsafe { ferro_skia_options_new(std::ptr::null_mut()) } < 0, "ferro_skia_options_new");
+    assert!(unsafe { ferro_skia_options_gpu_backend(0, std::ptr::null_mut()) } < 0, "ferro_skia_options_gpu_backend");
+    assert!(unsafe { ferro_skia_options_with_gpu_backend(0, 0, std::ptr::null_mut()) } < 0, "ferro_skia_options_with_gpu_backend");
+    assert!(unsafe { ferro_skia_options_effective_gpu_backend(0, std::ptr::null_mut()) } < 0, "ferro_skia_options_effective_gpu_backend");
     assert!(unsafe { ferro_skia_options_effective_frame_pipelining_bands(0, std::ptr::null_mut()) } < 0, "ferro_skia_options_effective_frame_pipelining_bands");
     assert!(unsafe { ferro_skia_options_should_avoid_stencil_buffers(false, false, std::ptr::null_mut()) } < 0, "ferro_skia_options_should_avoid_stencil_buffers");
     let status: FerroStatus = ferro_skia_platform_initialize();
@@ -113,6 +116,8 @@ fn generated_functions_1() {
     assert!(ferro_skia_platform_initialize_with_options(0) < 0, "ferro_skia_platform_initialize_with_options");
     assert!(unsafe { ferro_skia_platform_options(std::ptr::null_mut()) } < 0, "ferro_skia_platform_options");
     assert!(unsafe { ferro_skia_platform_default_dpi(std::ptr::null_mut()) } < 0, "ferro_skia_platform_default_dpi");
+    assert!(unsafe { ferro_skia_platform_is_graphite_available(std::ptr::null_mut()) } < 0, "ferro_skia_platform_is_graphite_available");
+    assert!(unsafe { ferro_skia_platform_is_ganesh_available(std::ptr::null_mut()) } < 0, "ferro_skia_platform_is_ganesh_available");
     assert!(unsafe { ferro_skia_region_impl_new(std::ptr::null_mut()) } < 0, "ferro_skia_region_impl_new");
     assert!(unsafe { ferro_stream_geometry_builder_new(0, std::ptr::null_mut()) } < 0, "ferro_stream_geometry_builder_new");
     assert!(unsafe { ferro_surface_render_target_new(0, std::ptr::null_mut()) } < 0, "ferro_surface_render_target_new");

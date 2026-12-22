@@ -21,6 +21,11 @@
 #define FERRO_SKIA_SKIA_FRAME_PIPELINING_ADAPTIVE 1
 #define FERRO_SKIA_SKIA_FRAME_PIPELINING_ON 2
 
+/* The members of `ferroui_skia::SkiaGpuBackendPreference`. */
+#define FERRO_SKIA_SKIA_GPU_BACKEND_PREFERENCE_AUTO 0
+#define FERRO_SKIA_SKIA_GPU_BACKEND_PREFERENCE_GRAPHITE 1
+#define FERRO_SKIA_SKIA_GPU_BACKEND_PREFERENCE_GANESH 2
+
 /* The members of `ferroui_skia::gpu::SkiaGpuBackend`. */
 #define FERRO_SKIA_SKIA_GPU_BACKEND_GRAPHITE 0
 #define FERRO_SKIA_SKIA_GPU_BACKEND_GANESH 1
@@ -372,6 +377,18 @@ FerroStatus ferro_skia_context_new(FerroHandle gpu, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_skia_options_new(FerroHandle* out);
 
+// Calls `ferroui_skia::SkiaOptions::gpu_backend`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_options_gpu_backend(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_skia::SkiaOptions::with_gpu_backend`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_options_with_gpu_backend(FerroHandle this, int32_t gpu_backend, FerroHandle* out);
+
+// Calls `ferroui_skia::SkiaOptions::effective_gpu_backend`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_options_effective_gpu_backend(FerroHandle this, int32_t* out);
+
 // Calls `ferroui_skia::SkiaOptions::effective_frame_pipelining_bands`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_skia_options_effective_frame_pipelining_bands(FerroHandle this, int64_t* out);
@@ -395,6 +412,14 @@ FerroStatus ferro_skia_platform_options(FerroHandle* out);
 // Calls `ferroui_skia::SkiaPlatform::default_dpi`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_skia_platform_default_dpi(FerroBaseVector* out);
+
+// Calls `ferroui_skia::SkiaPlatform::is_graphite_available`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_platform_is_graphite_available(bool* out);
+
+// Calls `ferroui_skia::SkiaPlatform::is_ganesh_available`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_platform_is_ganesh_available(bool* out);
 
 // Calls `ferroui_skia::SkiaRegionImpl::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -19310,6 +19310,30 @@ pub unsafe extern "C" fn ferro_base_render_interface_supports_open_gl(out: *mut 
     })
 }
 
+/// Calls `ferroui_base::platform::render_interface_supports_vulkan` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_render_interface_supports_vulkan(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_base::platform::render_interface_supports_vulkan();
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::render_interface_supports_dawn` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_render_interface_supports_dawn(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_base::platform::render_interface_supports_dawn();
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::IPlatformRenderInterface::create_ellipse_geometry` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_platform_render_interface_create_ellipse_geometry(this: FerroHandle, rect: crate::FerroBaseRect, out: *mut FerroHandle) -> FerroStatus {
@@ -19513,6 +19537,36 @@ pub unsafe extern "C" fn ferro_i_platform_render_interface_supports_open_gl(this
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformRenderInterface, _>(this, |receiver| {
             let result = ::ferroui_base::platform::IPlatformRenderInterface::supports_open_gl(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformRenderInterface::supports_vulkan` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_render_interface_supports_vulkan(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformRenderInterface, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformRenderInterface::supports_vulkan(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::IPlatformRenderInterface::supports_dawn` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_platform_render_interface_supports_dawn(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IPlatformRenderInterface, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IPlatformRenderInterface::supports_dawn(receiver);
             out.set(result);
             Ok(())
         })?;

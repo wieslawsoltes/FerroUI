@@ -68,6 +68,8 @@ ferroui-win32 = { workspace = true }
 [features]
 default = ["skia"]
 skia = ["ferroui-desktop/skia", "dep:ferroui-skia"]
+vulkan = ["skia", "ferroui-desktop/vulkan", "ferroui-skia?/vulkan", "ferroui-win32/vulkan"]
+graphite-vulkan = ["vulkan", "ferroui-desktop/graphite-vulkan", "ferroui-skia?/graphite-vulkan", "ferroui-win32/graphite-vulkan"]
 quartz = ["ferroui-desktop/quartz", "dep:ferroui-native"]
 quartz-metal = ["quartz", "ferroui-desktop/quartz-metal"]
 # The framework's work counters: `--features counters` prints them per frame.
