@@ -145,6 +145,7 @@ internal static partial class Program
         Run("105. A Class Steers the Focus", TestTabStops);
         Run("106. Visuals of the Composition Are FerroUI's", TestVisualsOfComposition);
         Run("107. Lists and Animations of the Composition", TestListsOfComposition);
+        Run("108. A Paragraph of a Class, and a Line It Spreads", TestParagraphsOfClasses);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
