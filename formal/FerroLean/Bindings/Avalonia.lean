@@ -38,6 +38,7 @@ import FerroLean.Bindings.Avalonia.SharedOptions
 import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
 import FerroLean.Bindings.Avalonia.TakenObjects
+import FerroLean.Bindings.Avalonia.ValuesByPlace
 import FerroLean.Bindings.Avalonia.ValuesGivenBack
 import FerroLean.Bindings.Avalonia.PeerTables
 import FerroLean.Bindings.Avalonia.WayInBlocks
