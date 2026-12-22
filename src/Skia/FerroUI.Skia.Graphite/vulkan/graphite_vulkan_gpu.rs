@@ -46,11 +46,7 @@ pub fn selects_graphite_preference(preference: SkiaGpuBackendPreference) -> bool
 /// measured with both.
 #[cfg(test)]
 pub(crate) fn selects_graphite(asked: Option<&str>) -> bool {
-    selects_graphite_preference(SkiaGpuBackendPreference::resolve(
-        SkiaGpuBackendPreference::Auto,
-        None,
-        asked,
-    ))
+    selects_graphite_preference(ferroui_skia_core::SkiaOptions::default().resolve_gpu_backend(asked))
 }
 
 /// The usage Graphite needs of the images it draws on besides the default ones: input attachment
