@@ -208,6 +208,16 @@ public unsafe struct FerroSlice : IDisposable
     public long Count;
     private long _itemSize, _token;
     public readonly T* As<T>() where T : unmanaged => (T*)_data;
+
+    /// <summary>Copies the items, and gives the sequence back.</summary>
+    public readonly T[] Take<T>() where T : unmanaged
+    {
+        var items = new ReadOnlySpan<T>(_data, (int)Count).ToArray();
+        Dispose();
+        return items;
+    }
+
+    public readonly string TakeText() => Encoding.UTF8.GetString(Take<byte>());
     public readonly void Dispose() => FerroAbi.Check(FerroAbi.ferro_slice_release(_token));
 }
 
@@ -229,6 +239,19 @@ public sealed class FerroOwned(ulong handle)
         return value;
     }
 
-    // Both take a handle from any thread, and release it on the one it belongs to.
-    ~FerroOwned() => _ = Handle >> Opaque != 0 ? FerroAbi.ferro_opaque_release(Handle) : FerroAbi.ferro_release_any(Handle);
+    /// <summary>Releases the handle now. It is not used after this.</summary>
+    public void Release()
+    {
+        GC.SuppressFinalize(this);
+        Free();
+    }
+
+    ~FerroOwned() => Free();
+
+    // Both take a handle from any thread, and release it on the one it belongs to: an object after the records that still name it.
+    private void Free()
+    {
+        if (Handle >> Opaque != 0) FerroAbi.ferro_opaque_release(Handle);
+        else FerroHandleRegistry.ScheduleRelease(Handle);
+    }
 }

@@ -424,8 +424,8 @@ namespace Avalonia
         {
             switch (what)
             {
-                case 2: OnAttachedToVisualTreeCore(new(At(other) as Visual ?? this, At(one) as Visual ?? this)); break;
-                case 3: OnDetachedFromVisualTreeCore(new(At(other) as Visual ?? this, At(one) as Visual ?? this)); break;
+                case 2: OnAttachedToVisualTreeCore(new(At(other) as Visual, SourceOf(At(one) as Visual ?? this))); break;
+                case 3: OnDetachedFromVisualTreeCore(new(At(other) as Visual, SourceOf(At(one) as Visual ?? this))); break;
                 case 6: OnVisualParentChanged((At(one) as Visual)!, (At(other) as Visual)!); break;
                 default: base.ElementTree(what, one, other, source); break;
             }

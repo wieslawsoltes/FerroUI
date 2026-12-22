@@ -7,6 +7,29 @@ namespace Avalonia.Media.Fonts
 {
     public readonly partial struct FontCollectionKey
     {
+        public int CompareTo(FontCollectionKey other)
+        {
+            var cmp = ((int)Style).CompareTo((int)other.Style);
+            if (cmp != 0)
+            {
+                return cmp;
+            }
+
+            cmp = ((int)Weight).CompareTo((int)other.Weight);
+            if (cmp != 0)
+            {
+                return cmp;
+            }
+
+            cmp = ((int)Stretch).CompareTo((int)other.Stretch);
+            if (cmp != 0)
+            {
+                return cmp;
+            }
+
+            return 0;
+        }
+
         public int CompareTo(object? obj)
         {
             if (obj is null)

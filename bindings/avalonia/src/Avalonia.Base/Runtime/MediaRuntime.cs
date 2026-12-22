@@ -4,7 +4,7 @@ using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 namespace Avalonia.Media
 {
     /// <summary>What FerroUI draws with: the object it has for a brush, a pen, an image or an effect of .NET.</summary>
-    internal static class NativeMedia
+    internal static partial class NativeMedia
     {
         private static readonly ConditionalWeakTable<object, AvaloniaObject> s_twins = new();
 
@@ -23,49 +23,9 @@ namespace Avalonia.Media
         private static AvaloniaObject? TwinOf(object value)
         {
             if (s_twins.TryGetValue(value, out var known)) return known;
-            var made = Make(value);
+            var made = value is ITransform transform ? new MatrixTransform(transform.Value) : Make(value);
             if (made != null) s_twins.AddOrUpdate(value, made);
             return made;
-        }
-
-        private static AvaloniaObject? Make(object value)
-        {
-            switch (value)
-            {
-                case ISolidColorBrush solid: return With(new SolidColorBrush(solid.Color), solid);
-                case ILinearGradientBrush linear:
-                    return Stops(new LinearGradientBrush { StartPoint = linear.StartPoint, EndPoint = linear.EndPoint }, linear);
-                case IRadialGradientBrush radial:
-                    return Stops(new RadialGradientBrush { Center = radial.Center, GradientOrigin = radial.GradientOrigin, RadiusX = radial.RadiusX, RadiusY = radial.RadiusY }, radial);
-                case IConicGradientBrush conic: return Stops(new ConicGradientBrush { Angle = conic.Angle, Center = conic.Center }, conic);
-                case IImageBrush image:
-                    return With(new ImageBrush
-                    {
-                        Source = image.Source, AlignmentX = image.AlignmentX, AlignmentY = image.AlignmentY, DestinationRect = image.DestinationRect,
-                        SourceRect = image.SourceRect, Stretch = image.Stretch, TileMode = image.TileMode,
-                    }, image);
-                case IPen pen: return new Pen(pen.Brush, pen.Thickness, pen.DashStyle, pen.LineCap, pen.LineJoin, pen.MiterLimit);
-                case IDashStyle dash: return new DashStyle { Dashes = new(dash.Dashes ?? Array.Empty<double>()), Offset = dash.Offset };
-                case IBlurEffect blur: return new BlurEffect { Radius = blur.Radius };
-                case IDropShadowEffect shadow:
-                    return new DropShadowEffect { OffsetX = shadow.OffsetX, OffsetY = shadow.OffsetY, BlurRadius = shadow.BlurRadius, Color = shadow.Color, Opacity = shadow.Opacity };
-                case ITransform transform: return new MatrixTransform(transform.Value);
-                default: return null;
-            }
-        }
-
-        private static Brush With(Brush brush, IBrush source)
-        {
-            brush.Opacity = source.Opacity;
-            if (source.Transform != null) (brush.Transform, brush.TransformOrigin) = (source.Transform, source.TransformOrigin);
-            return brush;
-        }
-
-        private static Brush Stops(GradientBrush brush, IGradientBrush source)
-        {
-            brush.SpreadMethod = source.SpreadMethod;
-            foreach (var stop in source.GradientStops) brush.GradientStops.Add(new GradientStop(stop.Color, stop.Offset));
-            return With(brush, source);
         }
 
         /// <summary>A brush for a drawing call: its color where that is all of it.</summary>
@@ -90,7 +50,7 @@ namespace Avalonia.Media
 
     /// <summary>A collection that is the value of a property: the stops of a gradient, the parts of a group, dashes or points. FerroUI has the
     /// same one, and gets every change of it.</summary>
-    internal sealed unsafe class MediaParts(AvaloniaObject owner, AvaloniaProperty property)
+    internal sealed class MediaParts(AvaloniaObject owner, AvaloniaProperty property)
     {
         private static readonly ConditionalWeakTable<AvaloniaObject, List<MediaParts>> s_all = new();
         private readonly WeakReference<AvaloniaObject> _owner = new(owner);
@@ -121,10 +81,9 @@ namespace Avalonia.Media
         /// <summary>Fills the collection of an object made for one FerroUI has with the parts that has. From then on FerroUI gets its changes.</summary>
         internal static T Take<T>(AvaloniaObject owner, AvaloniaProperty property, T into) where T : class, IList, INotifyCollectionChanged
         {
-            var handle = owner.FerroHandle;
-            var bytes = NativeBytes.Of((write, state) => FerroImports.Parts(handle, write, state)).ToArray();
-            if (into is ICollection<Point> points) foreach (var point in MemoryMarshal.Cast<byte, Point>(bytes)) points.Add(point);
-            else foreach (var part in MemoryMarshal.Cast<byte, ulong>(bytes)) into.Add(FerroObjects.Take<AvaloniaObject>(part));
+            var items = FerroImports.Parts<ulong>(owner.FerroHandle);
+            if (into is ICollection<Point> points) foreach (var point in MemoryMarshal.Cast<ulong, Point>(items)) points.Add(point);
+            else foreach (var part in items) into.Add(FerroObjects.Take<AvaloniaObject>(part));
             var own = new MediaParts(owner, property);
             s_all.GetOrCreateValue(owner).Add(own);
             into.CollectionChanged += own.OnChanged;
@@ -148,17 +107,11 @@ namespace Avalonia.Media
             if (parts is IEnumerable<double> or IEnumerable<Point>)
             {
                 var numbers = parts is IEnumerable<Point> points ? MemoryMarshal.Cast<Point, double>(points.ToArray()) : ((IEnumerable<double>)parts).ToArray();
-                fixed (double* first = numbers) FerroImports.SetNumbers(owner.FerroHandle, Property.FerroPropertyId, first, numbers.Length, isChange);
+                FerroImports.SetNumbers(owner.FerroHandle, Property.FerroPropertyId, numbers, isChange);
                 return;
             }
-            var handles = parts?.Cast<object>().Select(NativeMedia.HandleOf).ToArray() ?? [];
-            fixed (ulong* first = handles) FerroImports.SetParts(owner.FerroHandle, index, removed, first, handles.Length);
+            FerroImports.SetParts(owner.FerroHandle, index, removed, parts?.Cast<object>().Select(NativeMedia.HandleOf).ToArray() ?? []);
         }
-    }
-
-    public abstract partial class Brush
-    {
-        public static IBrush Parse(string s) => new ImmutableSolidColorBrush(Color.Parse(s));
     }
 
     public abstract partial class GradientBrush
@@ -166,67 +119,35 @@ namespace Avalonia.Media
         internal GradientBrush() { if (!FerroObjects.IsTaking) GradientStops = new GradientStops(); }
     }
 
-    public partial class DashStyle
-    {
-
-        public static IDashStyle Dash { get; } = new ImmutableDashStyle([2, 2], 1);
-        public static IDashStyle Dot { get; } = new ImmutableDashStyle([0, 2], 0);
-        public static IDashStyle DashDot { get; } = new ImmutableDashStyle([2, 2, 0, 2], 1);
-        public static IDashStyle DashDotDot { get; } = new ImmutableDashStyle([2, 2, 0, 2, 0, 2], 1);
-    }
-
-    public partial class Pen { }
-    public partial class ImageBrush { }
-
     public sealed partial class TransformGroup
     {
         public override Matrix Value => Children?.Aggregate(Matrix.Identity, static (value, child) => value * child.Value) ?? Matrix.Identity;
     }
 
-    // ---- drawings
-
     public abstract unsafe partial class Drawing
     {
         /// <summary>The bounds of what is drawn, as FerroUI measures them.</summary>
-        private protected Rect NativeBounds()
+        private protected Rect Measured()
         {
-            double* bounds = stackalloc double[4];
-            return FerroImports.DrawingBounds(FerroHandle, bounds) == 0 ? new Rect(bounds[0], bounds[1], bounds[2], bounds[3]) : default;
+            Rect bounds;
+            return FerroImports.DrawingBounds(FerroHandle, (double*)&bounds) == 0 ? bounds : default;
         }
     }
 
-    public partial class GeometryDrawing { public override Rect GetBounds() => NativeBounds(); }
-    public partial class ImageDrawing { public override Rect GetBounds() => NativeBounds(); }
-    public partial class GlyphRunDrawing { public override Rect GetBounds() => NativeBounds(); }
+    public partial class GeometryDrawing { public override Rect GetBounds() => Measured(); }
+    public partial class ImageDrawing { public override Rect GetBounds() => Measured(); }
+    public partial class GlyphRunDrawing { public override Rect GetBounds() => Measured(); }
+    public partial class DrawingImage { void IImage.Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.DrawImage(this, sourceRect, destRect); }
     public partial class DrawingGroup
     {
-        public override Rect GetBounds() => NativeBounds();
+        public override Rect GetBounds() => Measured();
         public DrawingContext Open() => new FerroDrawingContext(FerroImports.GroupDraw(FerroHandle), isOwn: true);
     }
 
-    public partial class DrawingImage
-    {
-        void IImage.Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.DrawNativeImage(FerroHandle, sourceRect, destRect);
-    }
-
-    // ---- geometries
-
     public abstract unsafe partial class Geometry
     {
-        protected static void AffectsGeometry(params AvaloniaProperty[] properties) { }
-
         /// <summary>The geometry of FerroUI with the values .NET has now.</summary>
-        internal ulong Current
-        {
-            get
-            {
-                FerroSharedRing.FlushIfPending();
-                return FerroHandle;
-            }
-        }
-
-        /// <summary>The outline as the text of a path, for a canvas of .NET.</summary>
-        internal string PathText => Encoding.UTF8.GetString(Imaging.NativeBytes.Of((write, state) => FerroImports.GeometryPath(Current, write, state)).ToArray());
+        private ulong Current { get { FerroSharedRing.FlushIfPending(); return FerroHandle; } }
 
         private protected Geometry CloneInFerro() => FerroObjects.Take<Geometry>(FerroImports.GeometryClone(Current))!;
 
@@ -238,70 +159,63 @@ namespace Avalonia.Media
 
         public bool TryGetPointAndTangentAtDistance(double distance, out Point point, out Point tangent)
         {
-            double* values = stackalloc double[4];
-            bool found = FerroImports.GeometryPoint(Current, distance, values);
-            (point, tangent) = found ? (new Point(values[0], values[1]), new Point(values[2], values[3])) : default;
-            return found;
+            Point* found = stackalloc Point[2];
+            bool has = FerroImports.GeometryPoint(Current, distance, (double*)found);
+            (point, tangent) = has ? (found[0], found[1]) : default;
+            return has;
         }
     }
 
     public partial class StreamGeometry
     {
-
-        public StreamGeometryContext Open() => new(this is PathGeometry path ? new Visuals.Platform.PathGeometryContext(path) : new FigureNumbers(this) as Platform.IGeometryContext);
-
-    }
-
-    /// <summary>Takes the figures of a geometry as numbers and gives them to FerroUI at the end: each is its command and the numbers of it.</summary>
-    internal sealed class FigureNumbers(StreamGeometry owner) : Platform.IStreamGeometryContextImpl
-    {
-        [ThreadStatic] private static double[]? s_kept;
-        private double[]? _values = System.Threading.Interlocked.Exchange(ref s_kept, null) ?? new double[256];
-        private int _count;
-
-        private void Add(int command, params ReadOnlySpan<double> numbers)
-        {
-            if (_values is not { } values) throw new ObjectDisposedException(nameof(StreamGeometryContext));
-            if (_count + numbers.Length + 1 > values.Length) Array.Resize(ref _values, Math.Max(values.Length * 2, _count + numbers.Length + 1));
-            _values![_count] = command;
-            numbers.CopyTo(_values.AsSpan(_count + 1));
-            _count += numbers.Length + 1;
-        }
-
-        private static double Flag(bool value) => value ? 1 : 0;
-
-        public void BeginFigure(Point startPoint, bool isFilled) => Add(0, startPoint.X, startPoint.Y, Flag(isFilled));
-        public void LineTo(Point point, bool isStroked) => Add(1, point.X, point.Y, Flag(isStroked));
-        public void CubicBezierTo(Point first, Point second, Point end, bool isStroked) => Add(2, first.X, first.Y, second.X, second.Y, end.X, end.Y, Flag(isStroked));
-        public void QuadraticBezierTo(Point control, Point end, bool isStroked) => Add(3, control.X, control.Y, end.X, end.Y, Flag(isStroked));
-        public void ArcTo(Point point, Size size, double rotationAngle, bool isLargeArc, SweepDirection sweepDirection, bool isStroked)
-            => Add(4, point.X, point.Y, size.Width, size.Height, rotationAngle, Flag(isLargeArc), Flag(sweepDirection == SweepDirection.Clockwise), Flag(isStroked));
-        public void EndFigure(bool isClosed) => Add(6, Flag(isClosed));
-        public void SetFillRule(FillRule fillRule) => Add(7, (int)fillRule);
-
-        public unsafe void Dispose()
-        {
-            if (_values is not { } values) return;
-            _values = null;
-            fixed (double* first = values) FerroImports.GeometrySetFigures(owner.FerroHandle, first, _count);
-            if (values.Length <= 4096) s_kept = values;
-        }
+        public StreamGeometryContext Open() => new(this is PathGeometry path ? new Visuals.Platform.PathGeometryContext(path) : new Platform.FigureNumbers(this) as Platform.IGeometryContext);
     }
 
     public partial class PolylineGeometry
     {
         public PolylineGeometry() { if (!FerroObjects.IsTaking) Points = new Points(); }
         public PolylineGeometry(IEnumerable<Point> points, bool isFilled) : this(points, isFilled, FillRule.EvenOdd) { }
-        public PolylineGeometry(IEnumerable<Point> points, bool isFilled, FillRule fillRule) 
+        public PolylineGeometry(IEnumerable<Point> points, bool isFilled, FillRule fillRule)
         {
             (IsFilled, Points) = (isFilled, new Points(points));
             FerroAbi.Check(FerroAbi.ferro_polyline_geometry_set_fill_rule(FerroHandle, (int)fillRule));
         }
-
     }
+}
 
-    public sealed partial class LineSegment { }
-    public sealed partial class BezierSegment { }
-    public sealed partial class QuadraticBezierSegment { }
+namespace Avalonia.Platform
+{
+    /// <summary>Takes the figures of a geometry as numbers and gives them to FerroUI at the end: each is its command and the numbers of it.</summary>
+    internal sealed partial class FigureNumbers(StreamGeometry owner)
+    {
+        [ThreadStatic] private static double[]? s_kept;
+        private double[]? _values = Interlocked.Exchange(ref s_kept, null) ?? new double[256];
+        private int _count;
 
+        private void Add(FerroFigure command, params ReadOnlySpan<double> numbers)
+        {
+            ObjectDisposedException.ThrowIf(_values is null, typeof(StreamGeometryContext));
+            if (_count + numbers.Length + 1 > _values.Length) Array.Resize(ref _values, _values.Length * 2);
+            _values[_count] = (int)command;
+            numbers.CopyTo(_values.AsSpan(_count + 1));
+            _count += numbers.Length + 1;
+        }
+
+        public void Dispose()
+        {
+            if (_values is not { } values) return;
+            _values = null;
+            FerroImports.GeometrySetFigures(owner.FerroHandle, values.AsSpan(0, _count));
+            if (values.Length <= 4096) s_kept = values;
+        }
+    }
+}
+
+namespace Avalonia.Media.Imaging
+{
+    public partial class CroppedBitmap
+    {
+        public virtual void Dispose() => (Source as IDisposable)?.Dispose();
+        public void Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.DrawImage(this, sourceRect, destRect);
+    }
 }

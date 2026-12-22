@@ -8,11 +8,12 @@
 //! color and its opacity; a transform 20 and nine numbers; a relative point 21, two numbers and its unit. A point is written as a relative
 //! one, a relative length as a number and its unit.
 
+use crate::managed_media::give;
 use ferroui_base::media::{Color, IBrush, IEffect, ITransform};
 use ferroui_base::{Matrix, RelativePoint, RelativeUnit};
-use ferroui_capi::{object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED, FERRO_OK};
+use ferroui_capi::{object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED};
+use ferroui_capi_base::FerroSlice;
 use std::any::TypeId;
-use std::ffi::c_void;
 use std::rc::Rc;
 
 fn number(color: Color) -> f64 {
@@ -78,14 +79,12 @@ fn describe_effect(effect: &dyn IEffect) -> Option<Vec<f64>> {
     Some(vec![11.0, shadow.offset_x(), shadow.offset_y(), shadow.blur_radius(), number(shadow.color()), shadow.opacity()])
 }
 
-/// Writes the value a property of FerroUI has now as numbers: what an animation gives it, which no handle of .NET stands for. UI thread only.
+/// Gives the value a property of FerroUI has now as numbers: what an animation gives it, which no handle of .NET stands for. UI thread only.
 ///
 /// # Safety
-/// `write` takes the bytes it is given with `state`.
+/// `out` is writable; `ferro_slice_release` gives the numbers back.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_describe(
-    object: FerroHandle, property: i64, write: unsafe extern "C" fn(*mut c_void, *const u8, i64), state: *mut c_void,
-) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_describe(object: FerroHandle, property: i64, out: *mut FerroSlice) -> FerroStatus {
     let Some(object) = object_of(object) else {
         return FERRO_BAD_HANDLE;
     };
@@ -116,7 +115,6 @@ pub unsafe extern "C" fn ferro_avalonia_describe(
     let Some(numbers) = numbers else {
         return FERRO_NOT_SUPPORTED;
     };
-    // SAFETY: the caller's; the numbers live through the call.
-    unsafe { write(state, numbers.as_ptr().cast(), std::mem::size_of_val(numbers.as_slice()) as i64) };
-    FERRO_OK
+    // SAFETY: the caller's.
+    unsafe { give(numbers, out) }
 }

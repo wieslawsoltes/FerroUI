@@ -4,36 +4,22 @@ namespace Avalonia
     public sealed partial class UnsetValueType { internal static readonly UnsetValueType Instance = new(); }
 }
 
-namespace Avalonia.Media
+namespace Avalonia.Input
 {
-    public partial class FontFamily
+    public partial class Cursor : IFerroOwned
     {
-        private string? _nativeName;
-        private FontFamily? _native;
+        private readonly StandardCursorType _type;
+        private readonly Func<ulong>? _picture;
+        private FerroOwned? _made;
 
-        /// <summary>The family by the name FerroUI finds it by.</summary>
-        internal FontFamily Native => Key is null || _native is null && NativeName is var name && name == Name ? this : _native ??= new FontFamily(NativeName);
+        public Cursor(StandardCursorType cursorType) => _type = cursorType;
+        public Cursor(Media.Imaging.Bitmap cursor, PixelPoint hotSpot) => _picture = () => FerroImports.CursorOf(cursor.FerroHandle, hotSpot.X, hotSpot.Y);
 
-        /// <summary>The families as the native font manager finds them: a family of a registered collection keeps
-        /// its collection (<c>fonts:App#Roboto</c>), and one of the assets of an application gets one, without which the
-        /// name would be looked up in the system fonts.</summary>
-        internal string NativeName
-        {
-            get
-            {
-                if (_nativeName != null) return _nativeName;
-                bool isFinal = true;
-                var (source, names) = (Key is { } key ? Uri.UnescapeDataString(key.Source.OriginalString) : null, FamilyNames.ToString());
-                if (source != null)
-                    names = !source.StartsWith(FontManager.CompositeFontScheme, StringComparison.Ordinal) ? Fonts.FontsOfFerro.KeyOf(source, Key!.BaseUri, ref isFinal) is { } collection ? collection + "#" + names : names
-                        : string.Join(", ", source[(FontManager.CompositeFontScheme.Length + 1)..].Split(',', StringSplitOptions.TrimEntries).Select(name =>
-                        {
-                            int at = name.IndexOf('#');
-                            return at > 0 && Fonts.FontsOfFerro.KeyOf(name[..at], Key!.BaseUri, ref isFinal) is { } part ? part + name[at..] : name[(at + 1)..];
-                        }));
-                if (isFinal) _nativeName = names;
-                return names;
-            }
-        }
+        /// <summary>The cursor of FerroUI for a picture; a standard one goes by its name.</summary>
+        ulong IFerroOwned.FerroHandle => _picture is null ? 0 : (_made ??= new(_picture())).Handle;
+
+        public void Dispose() { }
+        public static Cursor Parse(string s) => Enum.TryParse<StandardCursorType>(s, true, out var type) ? new Cursor(type) : throw new ArgumentException($"Unrecognized cursor type '{s}'.");
+        public override string ToString() => _picture != null ? "BitmapCursor" : _type.ToString();
     }
 }

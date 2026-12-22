@@ -1,5 +1,5 @@
 {
-  "about": "What the binder of FerroUI.Avalonia cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. owned: types of which each instance owns a handle of FerroUI. inline: classes whose instances have a small struct of FerroUI in them. backed: abstract classes FerroUI has the objects of, and the name of the class that asks them. measured: the struct that has the measures of an object, which cross once. asked: classes of the property system whose methods and computed members are calls. handles: how the handle of an object is found that may be one of .NET. made: how the object of a handle is made. temporary: the call that makes the object a value stands for, for one call. texts: types that cross as their text. converters: what a converter from text makes where its name does not say it. calls: functions the handwritten code of an assembly calls. internals: internal members that linked source needs. kernel: functions the runtime itself calls.",
+  "about": "What the binder of FerroUI.Avalonia cannot see by itself. members: a member of the public API and the member of FerroUI it is. net: members that exist for types of .NET only, with their body. owned: types of which each instance owns a handle of FerroUI. inline: classes whose instances have a small struct of FerroUI in them. backed: abstract classes FerroUI has the objects of, and the name of the class that asks them. recorded: abstract classes and interfaces whose calls are records or numbers in memory, and the name of the class that writes them. twins: the class of the property system FerroUI has for a value that is none, by its interface. text_parts: enumerators of the parts of a text, and the number of the parts. measured: the struct that has the measures of an object, which cross once. asked: classes of the property system whose methods and computed members are calls. handles: how the handle of an object is found that may be one of .NET. made: how the object of a handle is made. temporary: the call that makes the object a value stands for, for one call. texts: types that cross as their text. converters: what a converter from text makes where its name does not say it. calls: functions the handwritten code of an assembly calls. internals: internal members that linked source needs. kernel: functions the runtime itself calls.",
   "members": {
     "Avalonia.Media.TextFormatting.Unicode.Codepoint.BiDiClass()": "bi_di_class",
     "Avalonia.Media.Color.ToHsl(Byte,Byte,Byte,Byte)": "rgb_to_hsl",
@@ -52,7 +52,6 @@
     "Avalonia.Data.BindingValue`1.op_Implicit(Optional`1)": "=> optional.HasValue ? new(optional.Value) : Unset;",
     "Avalonia.Styling.ThemeVariant.op_Explicit(PlatformThemeVariant)": "=> themeVariant == global::Avalonia.Platform.PlatformThemeVariant.Dark ? Dark : Light;",
     "Avalonia.Styling.ThemeVariant.op_Explicit(ThemeVariant)": "{ for (; themeVariant is not null; themeVariant = themeVariant.InheritVariant) if (themeVariant == Dark || themeVariant == Light) return themeVariant == Dark ? global::Avalonia.Platform.PlatformThemeVariant.Dark : global::Avalonia.Platform.PlatformThemeVariant.Light; return null; }",
-    "Avalonia.Media.FontFamily.FamilyTypefaces()": "=> [];",
     "Avalonia.Input.PointerPointProperties.new()": ": this(default, default) { }",
     "Avalonia.Styling.Selectors.Is(Selector)": "=> previous.Is(typeof(T));",
     "Avalonia.Styling.Selectors.OfType(Selector)": "=> previous.OfType(typeof(T));",
@@ -85,6 +84,28 @@
   ],
   "backed": {
     "Avalonia.Media.TextFormatting.TextLine": "NativeTextLine"
+  },
+  "recorded": {
+    "Avalonia.Media.DrawingContext": "FerroDrawingContext",
+    "Avalonia.Platform.IGeometryContext": "FigureNumbers"
+  },
+  "twins": {
+    "Avalonia.Media.ISolidColorBrush": "Avalonia.Media.SolidColorBrush",
+    "Avalonia.Media.ILinearGradientBrush": "Avalonia.Media.LinearGradientBrush",
+    "Avalonia.Media.IRadialGradientBrush": "Avalonia.Media.RadialGradientBrush",
+    "Avalonia.Media.IConicGradientBrush": "Avalonia.Media.ConicGradientBrush",
+    "Avalonia.Media.IGradientStop": "Avalonia.Media.GradientStop",
+    "Avalonia.Media.IImageBrush": "Avalonia.Media.ImageBrush",
+    "Avalonia.Media.IPen": "Avalonia.Media.Pen",
+    "Avalonia.Media.IDashStyle": "Avalonia.Media.DashStyle",
+    "Avalonia.Media.IBlurEffect": "Avalonia.Media.BlurEffect",
+    "Avalonia.Media.IDropShadowEffect": "Avalonia.Media.DropShadowEffect"
+  },
+  "text_parts": {
+    "Avalonia.Media.TextFormatting.Unicode.GraphemeEnumerator": "0",
+    "Avalonia.Media.TextFormatting.Unicode.WordBreakEnumerator": "1",
+    "Avalonia.Media.TextFormatting.Unicode.SentenceBreakEnumerator": "2",
+    "Avalonia.Media.TextFormatting.Unicode.LineBreakEnumerator": "3"
   },
   "measured": {
     "Avalonia.Media.TextFormatting.TextLine": "Avalonia.Media.TextFormatting.TextLineMetrics"
@@ -192,20 +213,13 @@
       "ferro_geometry_transform",
       "ferro_matrix_transform_matrix",
       "ferro_polyline_geometry_set_fill_rule",
-      "ferro_path_command_numbers_view",
       "ferro_selector_to_string_with_owner",
       "ferro_styled_element_apply_styling",
       "ferro_styled_element_set_name",
       "ferro_styled_element_styles",
       "ferro_font_manager_current",
-      "ferro_font_manager_try_get_glyph_typeface",
       "ferro_font_manager_add_font_collection",
       "ferro_font_manager_system_fonts",
-      "ferro_typeface_font_family",
-      "ferro_typeface_style",
-      "ferro_typeface_weight",
-      "ferro_typeface_stretch",
-      "ferro_typeface_with_style",
       "ferro_text_layout_text_lines",
       "ferro_text_layout_size"
     ],
@@ -249,7 +263,6 @@
     "ferro_dispatcher_supports_run_loops",
     "ferro_dispatcher_ui_thread",
     "ferro_opaque_release",
-    "ferro_release_any",
     "ferro_slice_release",
     "ferro_uri_ref_parse",
     "ferro_uri_ref_to_string"

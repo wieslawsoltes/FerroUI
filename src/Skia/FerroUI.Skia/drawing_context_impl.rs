@@ -422,9 +422,7 @@ pub struct RecordedLeases {
 
 impl RecordedLeases {
     /// The leases of a recording with the given bounds.
-    // Only the surface of a pipelined frame layer makes these (Graphite on Metal).
-    #[cfg_attr(not(all(target_vendor = "apple", not(ferro_skia_apple_ganesh))), allow(dead_code))]
-    pub(crate) fn new(bounds: sk::Rect) -> Self {
+    pub fn new(bounds: sk::Rect) -> Self {
         Self { bounds, pending: RefCell::new(Vec::new()), has_pending: Cell::new(false), used: Cell::new(false) }
     }
 

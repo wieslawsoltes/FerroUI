@@ -7,7 +7,7 @@ namespace FerroUI.Avalonia.Generated
         [global::System.Runtime.CompilerServices.ModuleInitializer]
         internal static void Add()
         {
-            global::Avalonia.OwnAssemblies.Linked([typeof(global::Avalonia.Animation.KeyFrame)]);
+            global::Avalonia.OwnAssemblies.Linked([typeof(global::Avalonia.Animation.KeyFrame), typeof(global::Avalonia.Animation.KeySpline)]);
             global::Avalonia.FerroObjects.Filling += Fill;
         }
 
@@ -15,7 +15,6 @@ namespace FerroUI.Avalonia.Generated
         {
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Animatable] = static () => new global::Avalonia.Animation.Animatable();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.Animation] = static () => new global::Avalonia.Animation.Animation();
-            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.KeySpline] = static () => new global::Avalonia.Animation.KeySpline();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ResourceDictionary] = static () => new global::Avalonia.Controls.ResourceDictionary();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.ScrollGestureRecognizer] = static () => new global::Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer();
             classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.SwipeGestureRecognizer] = static () => new global::Avalonia.Input.GestureRecognizers.SwipeGestureRecognizer();

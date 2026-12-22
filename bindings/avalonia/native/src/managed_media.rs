@@ -17,16 +17,16 @@ use ferroui_base::media::{
     GradientBrush, IBrush, IPen, MediaCollection, PathFigure, PathFigures, PathGeometry, PathSegments,
     Points, PolyBezierSegment, PolyLineSegment, PolylineGeometry, RenderOptions, StreamGeometry, SweepDirection, TextHintingMode, TextOptions, TextRenderingMode, TransformGroup,
 };
-use ferroui_base::platform::{AlphaFormat, IGeometryContext, PixelFormat, PixelFormats};
+use ferroui_base::platform::{AlphaFormat, IGeometryContext, ILockedFramebuffer, PixelFormat, PixelFormats};
 use ferroui_base::{BoxedValue, FerroObject, ObjectType, PixelRect, PixelSize, Point, PropertyValue, Rect, Ref, RoundedRect, Size, Upcast, Vector, Visual};
-use ferroui_capi::images::{bitmap_of_handle as bitmap_of, invalidate_bitmap, issue_bitmap, issue_writeable};
+use ferroui_capi::images::{bitmap_of_handle as bitmap_of, invalidate_bitmap, issue_bitmap, issue_target, issue_writeable, target_of_handle as target_of};
+use ferroui_capi_base::{memory, FerroSlice};
 use ferroui_capi::{
-    handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
+    shim, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 use ferroui_controls::{Window, WindowEdge};
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::ffi::c_void;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::Rc;
 
@@ -42,6 +42,15 @@ pub(crate) fn guarded<T>(failed: T, body: impl FnOnce() -> T) -> T {
 pub(crate) unsafe fn slice<'a, T>(values: *const T, count: i64) -> &'a [T] {
     // SAFETY: as the caller says.
     if values.is_null() || count <= 0 { &[] } else { unsafe { std::slice::from_raw_parts(values, count as usize) } }
+}
+
+/// Gives a caller a list, which it has until `ferro_slice_release`.
+///
+/// # Safety
+/// `out` can be written, or is null.
+pub(crate) unsafe fn give<T: 'static>(items: Vec<T>, out: *mut FerroSlice) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { shim::out(out) }.and_then(|out| memory::view(items, out)).map_or(FERRO_BAD_HANDLE, |()| FERRO_OK)
 }
 
 /// An object as a value of another kind: a brush object as a brush, a bitmap as an image.
@@ -269,30 +278,23 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_info(bitmap: FerroHandle, info: *
     FERRO_OK
 }
 
-/// Encodes a bitmap: as JPEG with a quality, as PNG with a negative one, and gives the bytes to `write`.
+/// Encodes a bitmap: as JPEG with a quality, as PNG with a negative one. The bytes are the caller's (`ferro_slice_release`).
 ///
 /// # Safety
-/// `write` takes `state`.
+/// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_bitmap_save(
-    bitmap: FerroHandle,
-    quality: i32,
-    write: unsafe extern "C" fn(*mut c_void, *const u8, i64),
-    state: *mut c_void,
-) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_bitmap_save(bitmap: FerroHandle, quality: i32, out: *mut FerroSlice) -> FerroStatus {
     let Some(bitmap) = bitmap_of(bitmap) else {
         return FERRO_BAD_HANDLE;
     };
     let options: BitmapEncoderOptions =
         if quality < 0 { PngBitmapEncoderOptions::DEFAULT.into() } else { JpegBitmapEncoderOptions { quality }.into() };
     let mut bytes = Vec::new();
-    let saved = guarded(false, || bitmap.save(&mut bytes, &options).is_ok());
-    if !saved {
+    if !guarded(false, || bitmap.save(&mut bytes, &options).is_ok()) {
         return FERRO_INVALID_VALUE;
     }
-    // SAFETY: as the caller says; the bytes live through the call.
-    unsafe { write(state, bytes.as_ptr(), bytes.len() as i64) };
-    FERRO_OK
+    // SAFETY: as the caller says.
+    unsafe { give(bytes, out) }
 }
 
 /// Copies the pixels of a part of a bitmap into rows `stride` bytes apart.
@@ -321,32 +323,83 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_copy(
     })
 }
 
-ferroui_base::ferro_thread_local! {
-    /// The bitmaps that are drawn into, by their handles, until .NET lets them go.
-    static TARGETS: RefCell<HashMap<FerroHandle, Rc<RenderTargetBitmap>>> = RefCell::new(HashMap::new());
+/// Memory of .NET that pixels are copied into.
+struct Memory {
+    data: *mut u8,
+    size: PixelSize,
+    stride: i32,
+    format: PixelFormat,
+    alpha: AlphaFormat,
 }
 
-fn target_of(bitmap: FerroHandle) -> Option<Rc<RenderTargetBitmap>> {
-    TARGETS.with(|targets| targets.borrow().get(&bitmap).cloned())
+impl ILockedFramebuffer for Memory {
+    fn address(&self) -> *mut u8 {
+        self.data
+    }
+
+    fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
+        // SAFETY: .NET says that the memory has these rows, and nobody else uses it through the call.
+        access(unsafe { std::slice::from_raw_parts_mut(self.data, self.stride as usize * self.size.height as usize) });
+    }
+
+    fn size(&self) -> PixelSize {
+        self.size
+    }
+
+    fn row_bytes(&self) -> i32 {
+        self.stride
+    }
+
+    fn dpi(&self) -> Vector {
+        Vector::new(96.0, 96.0)
+    }
+
+    fn format(&self) -> PixelFormat {
+        self.format
+    }
+
+    fn alpha_format(&self) -> AlphaFormat {
+        self.alpha
+    }
+
+    fn dispose(&self) {}
+}
+
+/// Copies the pixels of a bitmap into memory of another format, which has room for all of them.
+///
+/// # Safety
+/// `buffer` has `height` rows of `stride` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_bitmap_copy_into(
+    bitmap: FerroHandle,
+    buffer: *mut u8,
+    width: i32,
+    height: i32,
+    stride: i32,
+    format: i32,
+    alpha: i32,
+) -> FerroStatus {
+    let Some(bitmap) = bitmap_of(bitmap) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let (size, Some(format)) = (bitmap.pixel_size(), format_of(format)) else {
+        return FERRO_INVALID_ARGUMENT;
+    };
+    let row = (i64::from(size.width) * i64::from(format.bits_per_pixel()) + 7) / 8;
+    if buffer.is_null() || width < size.width || height < size.height || i64::from(stride) < row {
+        return FERRO_INVALID_ARGUMENT;
+    }
+    let memory = Memory { data: buffer, size: PixelSize::new(width, height), stride, format, alpha: alpha_of(alpha) };
+    guarded(FERRO_INVALID_ARGUMENT, || {
+        bitmap.copy_pixels_to_framebuffer(&memory);
+        FERRO_OK
+    })
 }
 
 /// A bitmap to draw into. The handle, or `0`.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_target_create(width: i32, height: i32, dpi_x: f64, dpi_y: f64) -> FerroHandle {
-    guarded(0, || {
-        let target = Rc::new(RenderTargetBitmap::with_dpi(PixelSize::new(width, height), Vector::new(dpi_x, dpi_y)));
-        let handle = issue_bitmap(Bitmap::from_ref(Bitmap::platform_impl(&target)));
-        if handle != 0 {
-            TARGETS.with(|targets| targets.borrow_mut().insert(handle, target));
-        }
-        handle
-    })
-}
-
-/// Forgets a bitmap to draw into.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_target_release(bitmap: FerroHandle) {
-    drop(TARGETS.with(|targets| targets.borrow_mut().remove(&bitmap)));
+    guarded(0, || issue_target(RenderTargetBitmap::with_dpi(PixelSize::new(width, height), Vector::new(dpi_x, dpi_y))))
 }
 
 /// Draws a visual into a bitmap.
@@ -385,21 +438,8 @@ ferroui_base::ferro_thread_local! {
     static EASINGS: RefCell<HashMap<String, Easing>> = RefCell::new(HashMap::new());
 }
 
-/// The value of a curve at a progress from `0` to `1`: one by its name, by the four numbers of a spline or by those of a
-/// spring (`spring:mass,stiffness,damping,velocity`). The progress itself for a curve that is not known.
-///
-/// # Safety
-/// `name` has `length` bytes.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ease(name: *const u8, length: i64, progress: f64) -> f64 {
-    // SAFETY: as the caller says.
-    let Ok(name) = std::str::from_utf8(unsafe { slice(name, length) }) else {
-        return progress;
-    };
-    easing_of(name).map_or(progress, |easing| easing.ease(progress))
-}
-
-/// A curve by its name, as [`ferro_avalonia_ease`] has it, or `own:` and the weak handle of one an application writes.
+/// A curve: one by its name, by the four numbers of a spline or by those of a spring (`spring:mass,stiffness,damping,velocity`), or one an
+/// application writes by `own:` and its weak handle.
 pub(crate) fn easing_of(name: &str) -> Option<Easing> {
     if let Some(handle) = name.strip_prefix("own:") {
         return crate::managed_animations::own_easing(handle);
@@ -497,10 +537,19 @@ pub(crate) fn geometry_of(handle: FerroHandle) -> Option<Ref<Geometry>> {
     object_of(handle)?.cast::<Geometry>()
 }
 
-/// Gives a geometry of a stream its figures as numbers: a command and what it takes, with flags as `0` and `1`.
-/// `0` begins a figure (`x, y, filled`), `1` is a line (`x, y, stroked`), `2` a cubic curve (three points, stroked),
-/// `3` a quadratic one (two points, stroked), `4` an arc (`x, y, width, height, angle, large, clockwise, stroked`), `5`
-/// the same one drawn precisely, `6` ends a figure (`closed`) and `7` sets the fill rule.
+/// What makes a figure, as .NET numbers it: the bridge generates the names of .NET from these. Each takes the numbers of its parameters
+/// in their order, a point as two and a flag as `0` or `1`.
+pub mod figure {
+    pub const BEGIN_FIGURE: u8 = 0;
+    pub const LINE_TO: u8 = 1;
+    pub const CUBIC_BEZIER_TO: u8 = 2;
+    pub const QUADRATIC_BEZIER_TO: u8 = 3;
+    pub const ARC_TO: u8 = 4;
+    pub const END_FIGURE: u8 = 5;
+    pub const SET_FILL_RULE: u8 = 6;
+}
+
+/// Gives a geometry of a stream its figures as numbers: a [`figure`] and what it takes.
 ///
 /// # Safety
 /// `values` has `count` values.
@@ -514,20 +563,19 @@ pub unsafe extern "C" fn ferro_avalonia_geometry_set_figures(geometry: FerroHand
     guarded(FERRO_INVALID_VALUE, || {
         let mut context = geometry.open();
         while let Some((command, rest)) = values.split_first() {
-            let Some(taken) = [3, 3, 7, 5, 8, 8, 1, 1].get(*command as usize).copied().filter(|taken| *taken <= rest.len()) else {
+            let Some(taken) = [3, 3, 7, 5, 8, 1, 1].get(*command as usize).copied().filter(|taken| *taken <= rest.len()) else {
                 return FERRO_INVALID_ARGUMENT;
             };
             let (v, next) = rest.split_at(taken);
             let point = |at: usize| Point::new(v[at], v[at + 1]);
             let direction = || if v[6] != 0.0 { SweepDirection::Clockwise } else { SweepDirection::CounterClockwise };
             match *command as u8 {
-                0 => context.begin_figure(point(0), v[2] != 0.0),
-                1 => context.line_to(point(0), v[2] != 0.0),
-                2 => context.cubic_bezier_to(point(0), point(2), point(4), v[6] != 0.0),
-                3 => context.quadratic_bezier_to(point(0), point(2), v[4] != 0.0),
-                4 => context.arc_to(point(0), Size::new(v[2], v[3]), v[4], v[5] != 0.0, direction(), v[7] != 0.0),
-                5 => context.precise_arc_to(point(0), Size::new(v[2], v[3]), v[4], v[5] != 0.0, direction()),
-                6 => context.end_figure(v[0] != 0.0),
+                figure::BEGIN_FIGURE => context.begin_figure(point(0), v[2] != 0.0),
+                figure::LINE_TO => context.line_to(point(0), v[2] != 0.0),
+                figure::CUBIC_BEZIER_TO => context.cubic_bezier_to(point(0), point(2), point(4), v[6] != 0.0),
+                figure::QUADRATIC_BEZIER_TO => context.quadratic_bezier_to(point(0), point(2), v[4] != 0.0),
+                figure::ARC_TO => context.arc_to(point(0), Size::new(v[2], v[3]), v[4], v[5] != 0.0, direction(), v[7] != 0.0),
+                figure::END_FIGURE => context.end_figure(v[0] != 0.0),
                 _ => context.set_fill_rule(if v[0] != 0.0 { FillRule::NonZero } else { FillRule::EvenOdd }),
             }
             values = next;
@@ -537,45 +585,13 @@ pub unsafe extern "C" fn ferro_avalonia_geometry_set_figures(geometry: FerroHand
     })
 }
 
-/// Gives the outline of a geometry as the text of a path to `write`, for a canvas of .NET.
+/// The parts of an object that has some (`ferro_avalonia_set_parts`), as handles that are the caller's, or its points. The list is the
+/// caller's too (`ferro_slice_release`). UI thread only.
 ///
 /// # Safety
-/// `write` takes `state`.
+/// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_geometry_path(
-    geometry: FerroHandle,
-    write: unsafe extern "C" fn(*mut c_void, *const u8, i64),
-    state: *mut c_void,
-) -> FerroStatus {
-    let Some(geometry) = geometry_of(geometry) else {
-        return FERRO_BAD_HANDLE;
-    };
-    #[cfg(feature = "skia")]
-    let text = guarded(None, || {
-        use ferroui_skia::try_get_geometry_impl;
-        let geometry = geometry.platform_impl()?;
-        let geometry = try_get_geometry_impl(&*geometry)?;
-        geometry.fill_path().or_else(|| geometry.stroke_path()).map(|path| skia_safe::utils::parse_path::to_svg(&path))
-    });
-    #[cfg(not(feature = "skia"))]
-    let text: Option<String> = {
-        let _ = geometry;
-        None
-    };
-    let Some(text) = text else {
-        return FERRO_INVALID_VALUE;
-    };
-    // SAFETY: as the caller says; the bytes live through the call.
-    unsafe { write(state, text.as_ptr(), text.len() as i64) };
-    FERRO_OK
-}
-
-/// Writes the parts of an object that has some (`ferro_avalonia_set_parts`), as handles that are the caller's, or its points. UI thread only.
-///
-/// # Safety
-/// `write` takes the bytes it is given with `state`.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_parts(owner: FerroHandle, write: unsafe extern "C" fn(*mut c_void, *const u8, i64), state: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_parts(owner: FerroHandle, out: *mut FerroSlice) -> FerroStatus {
     let Some(owner) = object_of(owner) else {
         return FERRO_BAD_HANDLE;
     };
@@ -607,9 +623,8 @@ pub unsafe extern "C" fn ferro_avalonia_parts(owner: FerroHandle, write: unsafe 
     let Some(parts) = parts else {
         return FERRO_TYPE_MISMATCH;
     };
-    // SAFETY: as the caller says; the parts live through the call.
-    unsafe { write(state, parts.as_ptr().cast(), (parts.len() * 8) as i64) };
-    FERRO_OK
+    // SAFETY: as the caller says.
+    unsafe { give(parts, out) }
 }
 
 /// A copy of a geometry. The handle, or `0`.

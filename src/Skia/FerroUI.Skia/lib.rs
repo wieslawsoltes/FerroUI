@@ -65,7 +65,7 @@ mod two_level_cache;
 mod writeable_bitmap_impl;
 
 pub use combined_geometry_impl::CombinedGeometryImpl;
-pub use drawing_context_impl::{CanvasSource, CreateInfo, DrawingContextImpl};
+pub use drawing_context_impl::{CanvasSource, CreateInfo, DrawingContextImpl, RecordedLeases};
 pub use ellipse_geometry_impl::EllipseGeometryImpl;
 pub use font_manager_impl::FontManagerImpl;
 pub use framebuffer_render_target::FramebufferRenderTarget;

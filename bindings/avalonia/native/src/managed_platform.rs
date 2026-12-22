@@ -1,6 +1,6 @@
 //! What the platform says of itself, for .NET.
 
-use crate::managed_media::guarded;
+use crate::managed_media::{give, guarded};
 use ferroui_base::input::PointerType;
 use ferroui_base::platform::IPlatformSettings;
 use ferroui_base::reactive::IDisposable;
@@ -8,6 +8,7 @@ use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, Upcast, Visual};
 use ferroui_controls::{TopLevel, Window};
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_NOT_SUPPORTED, FERRO_OK};
+use ferroui_capi_base::FerroSlice;
 use std::cell::RefCell;
 use std::ffi::c_void;
 use std::fmt::Write;
@@ -42,16 +43,15 @@ ferroui_base::ferro_thread_local! {
     static WATCH: RefCell<Option<Rc<dyn IDisposable>>> = const { RefCell::new(None) };
 }
 
-/// Writes the settings of the platform, and gives its language and its key gestures to `write`: a line `name=gesture,gesture`
+/// Writes the settings of the platform, and gives its language and its key gestures as text: a line `name=gesture,gesture`
 /// for each, the language first. UI thread only.
 ///
 /// # Safety
-/// `settings` is writable; `write` takes `state`.
+/// `settings` and `out` are writable; `ferro_slice_release` gives the text back.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_platform_settings(
     settings: *mut FerroPlatformSettings,
-    write: unsafe extern "C" fn(*mut c_void, *const u8, i64),
-    state: *mut c_void,
+    out: *mut FerroSlice,
 ) -> FerroStatus {
     let Some(platform) = FerroLocator::current().get_service::<dyn IPlatformSettings>().filter(|_| !settings.is_null()) else {
         return FERRO_NOT_SUPPORTED;
@@ -108,12 +108,11 @@ pub unsafe extern "C" fn ferro_avalonia_platform_settings(
     let Some((values, text)) = read else {
         return FERRO_INVALID_VALUE;
     };
-    // SAFETY: as the caller says; the text lives through the call.
+    // SAFETY: as the caller says.
     unsafe {
         settings.write(values);
-        write(state, text.as_ptr(), text.len() as i64);
+        give(text.into_bytes(), out)
     }
-    FERRO_OK
 }
 
 /// Calls `changed` when the platform has other colors. UI thread only.

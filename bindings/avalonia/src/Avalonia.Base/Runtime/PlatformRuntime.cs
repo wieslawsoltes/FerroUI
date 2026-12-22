@@ -25,18 +25,13 @@ namespace Avalonia.Platform
             {
                 if (s_values is { } known) return known;
                 if (!FerroNative.IsAvailable || !FerroNative.IsUiThread) return s_defaults;
-                var values = new FerroPlatformSettings[1];
-                fixed (FerroPlatformSettings* into = values)
-                {
-                    nint at = (nint)into;
-                    int status = 0;
-                    var text = NativeBytes.Of((write, state) => { status = FerroImports.PlatformSettings((FerroPlatformSettings*)at, write, state); return 0; });
-                    if (status < 0) return s_defaults;
-                    s_lines = Encoding.UTF8.GetString(text.ToArray()).Split('\n');
-                }
+                FerroPlatformSettings values;
+                FerroSlice text;
+                if (FerroImports.PlatformSettings(&values, &text) < 0) return s_defaults;
+                s_lines = text.TakeText().Split('\n');
                 FerroImports.PlatformWatch(&OnChanged);
-                s_values = values[0];
-                return values[0];
+                s_values = values;
+                return values;
             }
         }
 

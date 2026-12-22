@@ -1,13 +1,89 @@
-//! Collections of fonts of .NET: each is one of FerroUI, which matches the families and reads the files.
+//! Fonts of .NET: its assets, which FerroUI reads the fonts of a family from, and its collections. Each collection is one of FerroUI, which
+//! matches the families and reads the files.
 
 use crate::managed_media::{guarded, slice};
 use ferroui_base::media::fonts::{FontCollectionBase, FontCollectionBaseImpl, FontCollectionKey, IFontCollection, IFontCollectionBase};
-use ferroui_base::media::{FontFamily, GlyphTypeface};
+use ferroui_base::media::{FontFamily, FontManager, FontWeight, GlyphTypeface, Typeface};
+use ferroui_base::platform::AssetLoader;
 use ferroui_base::utilities::{Locale, UriRef};
 use ferroui_capi::{FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_OK};
-use ferroui_capi_base::{opaque, FerroBaseFontCollectionKey};
+use ferroui_capi_base::{enums, opaque, FerroBaseFontCollectionKey};
+use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
+
+// ---- assets -------------------------------------------------------------------------------------
+
+/// Reads an asset of .NET by its address, or with 1 lists those of a folder: .NET gives the bytes to `into`
+/// ([`ferro_avalonia_asset_give`]) before it returns.
+type Read = unsafe extern "C" fn(address: *const u8, length: i64, is_folder: u8, into: *mut c_void);
+
+ferroui_base::ferro_thread_local! {
+    static READ: Cell<Option<Read>> = const { Cell::new(None) };
+}
+
+/// Sets the function that reads the assets of .NET, which FerroUI asks for the fonts of a family. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_assets(read: unsafe extern "C" fn(*const u8, i64, u8, *mut c_void)) {
+    READ.with(|slot| slot.set(Some(read)));
+    crate::changes::listen();
+}
+
+/// Gives FerroUI the bytes of an asset it asked for.
+///
+/// # Safety
+/// `into` is what the question came with, which is not answered yet, and `bytes` has `length` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_asset_give(into: *mut c_void, bytes: *const u8, length: i64) {
+    // SAFETY: as the caller says.
+    unsafe { *into.cast::<Option<Vec<u8>>>() = Some(slice(bytes, length).to_vec()) };
+}
+
+/// An asset of .NET, or the addresses of those in a folder. The files of the package with the Inter font are in FerroUI.
+pub(crate) fn asset(uri: &url::Url, is_folder: bool) -> Option<Vec<u8>> {
+    if is_folder && uri.host_str().is_some_and(|host| host.eq_ignore_ascii_case("avalonia.fonts.inter")) {
+        let assets = AssetLoader::get_assets(&UriRef::parse_absolute("ferres://FerroUI.Fonts.Inter/Assets").ok()?.into(), None);
+        return Some(assets.iter().map(url::Url::as_str).collect::<Vec<_>>().join("\n").into_bytes());
+    }
+    let read = READ.with(Cell::get)?;
+    let mut found: Option<Vec<u8>> = None;
+    // SAFETY: .NET gave the function; the address and the place for the answer live through the call.
+    unsafe { read(uri.as_str().as_ptr(), uri.as_str().len() as i64, u8::from(is_folder), (&raw mut found).cast()) };
+    found
+}
+
+// ---- typefaces ----------------------------------------------------------------------------------
+
+/// The glyphs of a family in a style, a weight and a stretch, as the font manager finds them. The handle, or `0`. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_typeface_glyphs(family: FerroHandle, style: i32, weight: i32, stretch: i32) -> FerroHandle {
+    let (Ok(family), Ok(style), Ok(stretch)) = (opaque::clone_value::<FontFamily>(family), enums::font_style_from(style), enums::font_stretch_from(stretch)) else {
+        return 0;
+    };
+    guarded(0, || {
+        let typeface = Typeface::with_style(family, style, FontWeight(weight), stretch);
+        opaque::optional_insert_rc::<GlyphTypeface>(FontManager::current().try_get_glyph_typeface(&typeface))
+    })
+}
+
+/// Takes a typeface apart, which is released: the handle of its family, and in `look` its style, its weight and its stretch.
+///
+/// # Safety
+/// `look` has room for three numbers.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_typeface_take(typeface: FerroHandle, look: *mut i32) -> FerroHandle {
+    let known = opaque::with::<Typeface, _>(typeface, |known| {
+        Ok((known.font_family().clone(), [enums::font_style_to(known.style()), known.weight().0, enums::font_stretch_to(known.stretch())]))
+    });
+    opaque::ferro_opaque_release(typeface);
+    known.map_or(0, |(family, numbers)| {
+        // SAFETY: as the caller says.
+        unsafe { look.cast::<[i32; 3]>().write(numbers) };
+        opaque::insert_value::<FontFamily>(family)
+    })
+}
+
+// ---- collections --------------------------------------------------------------------------------
 
 /// Finds the typeface for a character in a collection of an application, by its weak handle: the code point, the style, the weight and the
 /// stretch, the name of the family and the culture, both null for none. The handle of the typeface, 0 for none.
@@ -81,6 +157,19 @@ pub unsafe extern "C" fn ferro_avalonia_font_add(collection: FerroHandle, bytes:
     })
 }
 
+/// Names a family among those of a collection. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_font_family_add(collection: FerroHandle, family: FerroHandle) -> FerroStatus {
+    let Ok(family) = opaque::clone_value::<FontFamily>(family) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let added = opaque::with_dyn::<dyn IFontCollectionBase, _>(collection, |collection| {
+        collection.base().add_font_family(family);
+        Ok(())
+    });
+    added.map_or(FERRO_BAD_HANDLE, |()| FERRO_OK)
+}
+
 /// Finds the typeface that is nearest to a key among some, each with the key it is known by (three numbers: its style, its weight and its
 /// stretch) and its handle, 0 for none: its place, -1 for none. UI thread only.
 ///
@@ -95,17 +184,4 @@ pub unsafe extern "C" fn ferro_avalonia_font_nearest(keys: *const i32, typefaces
     let known = keys.iter().zip(&typefaces).filter_map(|(key, typeface)| Some((key.into_rust().ok()?, typeface.clone()))).collect();
     let found = guarded(None, || FontCollectionBase::try_get_nearest_match_in(&known, wanted));
     found.and_then(|found| typefaces.iter().position(|typeface| typeface.as_ref().is_some_and(|typeface| Rc::ptr_eq(typeface, &found)))).map_or(-1, |at| at as i64)
-}
-
-/// Names a family among those of a collection. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_font_family_add(collection: FerroHandle, family: FerroHandle) -> FerroStatus {
-    let Ok(family) = opaque::clone_value::<FontFamily>(family) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let added = opaque::with_dyn::<dyn IFontCollectionBase, _>(collection, |collection| {
-        collection.base().add_font_family(family);
-        Ok(())
-    });
-    if added.is_ok() { FERRO_OK } else { FERRO_BAD_HANDLE }
 }

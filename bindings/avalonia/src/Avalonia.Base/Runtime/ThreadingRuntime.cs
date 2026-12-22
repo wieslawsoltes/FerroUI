@@ -213,6 +213,7 @@ namespace Avalonia.Threading
         private static void UseFerro()
         {
             if (!FerroNative.IsUiThread) return;
+            Media.Fonts.FontAssets.Start();
             // Another thread that asked first after a reset of the tests gives the place back.
             lock (s_globalLock)
                 if (s_uiThread is { } other && !other.CheckAccess()) s_uiThread = CurrentDispatcher;
