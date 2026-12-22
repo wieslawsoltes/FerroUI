@@ -1144,6 +1144,43 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_skia_options")]
     public static partial int SkiaOptions(long maxGpuResourceSizeBytes, [MarshalAs(UnmanagedType.U1)] bool useOpacitySaveLayer, int useStencilBuffers);
 
+    /// <summary>Gives FerroUI the <c>AvaloniaNativePlatformOptions</c> of an application, which are read
+    /// when the part they are for starts; a library without it has no use for them. A negative number is a
+    /// truth value that is null, the smallest number and no number are null, too. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_native_platform_options")]
+    public static partial int NativePlatformOptions(int* renderingMode, int renderingModeCount, [MarshalAs(UnmanagedType.U1)] bool overlayPopups, [MarshalAs(UnmanagedType.U1)] bool appSandboxEnabled);
+
+    /// <summary>Gives FerroUI the <c>AvaloniaNativePlatformOptions</c> of an application, which are read
+    /// when the part they are for starts; a library without it has no use for them. A negative number is a
+    /// truth value that is null, the smallest number and no number are null, too. UI thread only.</summary>
+    public static int NativePlatformOptions(ReadOnlySpan<int> renderingMode, bool overlayPopups, bool appSandboxEnabled)
+    {
+        fixed (int* __renderingMode = &MemoryMarshal.GetReference(renderingMode)) return NativePlatformOptions(__renderingMode, renderingMode.Length, overlayPopups, appSandboxEnabled);
+    }
+
+    /// <summary>Gives FerroUI the <c>MacOSPlatformOptions</c> of an application, which are read when the
+    /// part they are for starts; a library without it has no use for them. A negative number is a truth
+    /// value that is null, the smallest number and no number are null, too. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_macos_platform_options")]
+    public static partial int MacosPlatformOptions([MarshalAs(UnmanagedType.U1)] bool showInDock, [MarshalAs(UnmanagedType.U1)] bool disableDefaultApplicationMenuItems, [MarshalAs(UnmanagedType.U1)] bool disableNativeMenus, [MarshalAs(UnmanagedType.U1)] bool disableSetProcessName, [MarshalAs(UnmanagedType.U1)] bool disableFerroAppDelegate);
+
+    /// <summary>Gives FerroUI the <c>X11PlatformOptions</c> of an application, which are read when the part
+    /// they are for starts; a library without it has no use for them. A negative number is a truth value
+    /// that is null, the smallest number and no number are null, too. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_x11_platform_options")]
+    public static partial int X11PlatformOptions(int* renderingMode, int renderingModeCount, [MarshalAs(UnmanagedType.U1)] bool overlayPopups, [MarshalAs(UnmanagedType.U1)] bool useDBusMenu, [MarshalAs(UnmanagedType.U1)] bool useDBusFilePicker, int enableIme, [MarshalAs(UnmanagedType.U1)] bool enableInputFocusProxy, [MarshalAs(UnmanagedType.U1)] bool enableSessionManagement, [MarshalAs(UnmanagedType.U1)] bool shouldRenderOnUiThread, int* glProfiles, int glProfilesCount, byte* glxRendererBlacklist, long glxRendererBlacklistLength, byte* wmClass, long wmClassLength, int enableMultiTouch, int useRetainedFramebuffer, int useXShmFramebuffer, int usePartialPresentation, [MarshalAs(UnmanagedType.U1)] bool useGLibMainLoop, int enableDrawnDecorations, [MarshalAs(UnmanagedType.U1)] bool forceDrawnDecorations);
+
+    /// <summary>Gives FerroUI the <c>X11PlatformOptions</c> of an application, which are read when the part
+    /// they are for starts; a library without it has no use for them. A negative number is a truth value
+    /// that is null, the smallest number and no number are null, too. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int X11PlatformOptions(ReadOnlySpan<int> renderingMode, bool overlayPopups, bool useDBusMenu, bool useDBusFilePicker, int enableIme, bool enableInputFocusProxy, bool enableSessionManagement, bool shouldRenderOnUiThread, ReadOnlySpan<int> glProfiles, string? glxRendererBlacklist, string? wmClass, int enableMultiTouch, int useRetainedFramebuffer, int useXShmFramebuffer, int usePartialPresentation, bool useGLibMainLoop, int enableDrawnDecorations, bool forceDrawnDecorations)
+    {
+        long __glxRendererBlacklistLength = 0;
+        long __wmClassLength = 0;
+        fixed (int* __renderingMode = &MemoryMarshal.GetReference(renderingMode)) fixed (int* __glProfiles = &MemoryMarshal.GetReference(glProfiles)) fixed (byte* __glxRendererBlacklist = glxRendererBlacklist is null ? default : FerroBound.Utf8(glxRendererBlacklist, stackalloc byte[256], out __glxRendererBlacklistLength)) fixed (byte* __wmClass = wmClass is null ? default : FerroBound.Utf8(wmClass, stackalloc byte[256], out __wmClassLength)) return X11PlatformOptions(__renderingMode, renderingMode.Length, overlayPopups, useDBusMenu, useDBusFilePicker, enableIme, enableInputFocusProxy, enableSessionManagement, shouldRenderOnUiThread, __glProfiles, glProfiles.Length, __glxRendererBlacklist, __glxRendererBlacklistLength, __wmClass, __wmClassLength, enableMultiTouch, useRetainedFramebuffer, useXShmFramebuffer, usePartialPresentation, useGLibMainLoop, enableDrawnDecorations, forceDrawnDecorations);
+    }
+
     /// <summary>Gives FerroUI the <c>WaylandPlatformOptions</c> of an application, which are read when the
     /// part they are for starts; a library without it has no use for them. A negative number is a truth
     /// value that is null, the smallest number and no number are null, too. UI thread only.</summary>
@@ -1290,6 +1327,19 @@ public static unsafe partial class FerroImports
         fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) FerroNative.Check(Points(__text, __length, &items));
         return items.Take<T>();
     }
+
+    /// <summary>The weak handle of the object of .NET for what a handle is of, 0 where there was none, and
+    /// the number of its class, 0 for a handle of something else. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_known_peer")]
+    [SuppressGCTransition]
+    public static partial nint KnownPeer(ulong handle, int* @class);
+
+    /// <summary>Records the weak handle of a new object of .NET. With 0 it gives the one that is there for
+    /// it, which .NET lets know the new object: that of the object before, or of one nobody has any more; 0
+    /// when there is none. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_known_as")]
+    [SuppressGCTransition]
+    public static partial nint KnownAs(ulong handle, nint weak);
 
     /// <summary>Has a device process a raw event of .NET, and tells whether it is handled; or with
     /// <c>asks</c> only finds the pointer the device has for it, whose number is <c>pointer</c> then, −1 for

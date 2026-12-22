@@ -2957,6 +2957,32 @@
         }
       }
     },
+    "Avalonia.Native": {
+      "Avalonia.AvaloniaNativePlatformOptions": {
+        "is": "ferroui_native::FerroNativePlatformOptions", "where": "all(target_os = \"macos\", feature = \"macos-native\")",
+        "fields": { "RenderingMode": "all ferroui_native::FerroNativeRenderingMode OpenGl Software Metal", "OverlayPopups": "bool", "AppSandboxEnabled": "bool" },
+        "without": { "AvaloniaNativeLibraryPath": "The part for macOS is in the library of FerroUI." }
+      },
+      "Avalonia.MacOSPlatformOptions": {
+        "is": "ferroui_native::MacOSPlatformOptions", "where": "all(target_os = \"macos\", feature = \"macos-native\")",
+        "fields": {
+          "ShowInDock": "bool", "DisableDefaultApplicationMenuItems": "bool", "DisableNativeMenus": "bool", "DisableSetProcessName": "bool",
+          "DisableAvaloniaAppDelegate": "bool as disable_ferro_app_delegate"
+        }
+      }
+    },
+    "Avalonia.X11": {
+      "Avalonia.X11PlatformOptions": {
+        "is": "ferroui_x11::X11PlatformOptions", "where": "all(target_os = \"linux\", feature = \"x11\")",
+        "fields": {
+          "RenderingMode": "all ferroui_x11::X11RenderingMode Software Glx Egl Vulkan", "OverlayPopups": "bool", "UseDBusMenu": "bool", "UseDBusFilePicker": "bool",
+          "EnableIme": "bool?", "EnableInputFocusProxy": "bool", "EnableSessionManagement": "bool unless true", "ShouldRenderOnUIThread": "bool as should_render_on_ui_thread",
+          "GlProfiles": "versions", "GlxRendererBlacklist": "texts", "WmClass": "text?", "EnableMultiTouch": "bool?", "UseRetainedFramebuffer": "bool?",
+          "UseXShmFramebuffer": "bool?", "UsePartialPresentation": "bool?", "UseGLibMainLoop": "bool", "EnableDrawnDecorations": "bool?", "ForceDrawnDecorations": "bool"
+        },
+        "without": { "ExternalGLibMainLoopExceptionLogger": "What a handler of .NET throws goes to the dispatcher, whichever loop runs." }
+      }
+    },
     "Avalonia.Wayland": {
       "Avalonia.WaylandPlatformOptions": {
         "is": "ferroui_wayland::WaylandPlatformOptions",

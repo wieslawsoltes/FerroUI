@@ -2181,7 +2181,7 @@ def csharp_backends(table: dict) -> str:
 # How an option crosses, by its kind: the parameters of the function, what it sets and what .NET passes. `{x}` and `{X}` are its names in Rust and in C#,
 # `{p}` the place of the first, `{t}` its type there, `{v}` what makes one of a number, and `{own}` leaves the first value of the class of .NET as FerroUI's own.
 OPTIONS = {
-    "bool": ("{x}: bool", "own.{p} = {x};", "{X}"),
+    "bool": ("{x}: bool", "own.{p} {and}= {x};", "{X}"),
     "bool?": ("{x}: i32", "own.{p} = options::chosen({x});", "{X} is {{ }} {c} ? {c} ? 1 : 0 : -1"),
     "int": ("{x}: i32", "own.{p} = {x};", "{X}"),
     "int?": ("{x}: i64", "own.{p} = ({x} != i64::MIN).then_some({x} as i32);", "{X} ?? long.MinValue"),
@@ -2217,11 +2217,13 @@ def options_of(entry: dict) -> list:
         kind, *known = kind.split()
         # An option of an object an option is.
         *path, last = [snake(part) for part in name.split(".")]
-        words = {"x": field or last, "p": ".".join([*path, field or last]), "X": name, "c": camel(last), "t": "".join(known), "own": "", "end": "", "v": ""}
+        words = {"x": field or last, "p": ".".join([*path, field or last]), "X": name, "c": camel(last), "t": "".join(known), "own": "", "end": "", "v": "", "and": ""}
         if known:
             numbers = ", ".join(f"{known[0]}::{one}" for one in known[1:])
             words["v"] = f"|number| [{numbers}].into_iter().find(|one| *one as i32 == number)"
-        if first:
+        if kind == "bool" and first:
+            words["and"] = {"true": "&", "false": "|"}[first]
+        elif first:
             words["own"] = f".filter(|all| *all != [{', '.join(first.split())}])" if known else f"if {words['x']} != {first} {{ "
             words["end"] = " }"
         given.append([part.format(**words) for part in OPTIONS[kind]])
