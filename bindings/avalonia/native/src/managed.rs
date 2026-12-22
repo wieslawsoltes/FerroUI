@@ -15,7 +15,7 @@ pub use crate::managed_calls::*;
 use crate::custom_draw::run_managed_render;
 use crate::managed_gestures::{GestureTable, ManagedRecognizer};
 use crate::managed_range::ManagedRange;
-use crate::records::{give_record, numbered, record_of, take_record, Record};
+use crate::records::{give_record, hold, numbered, record_of, take_from, Record};
 use ferroui_base::collections::FerroList;
 use ferroui_base::controls::{NameScope, NameScopeRef};
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
@@ -64,7 +64,7 @@ impl Peer {
     fn of(record: &Record) -> Self {
         Self {
             data: record.data.get(),
-            hooks: record.hooks.get(),
+            hooks: record.hooks(),
             interest: record.interest.get(),
             template_child: record.template_child.get(),
             is_known: record.is_known.get(),
@@ -748,7 +748,7 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
                 crate::managed_styles::connect(object);
             }
             if let Some(hooks) = managed.and_then(|class| class.hooks.get()).filter(|_| maker.is_some() || class_of(object).is_some()) {
-                record.hooks.set(hooks);
+                record.set_hooks(hooks);
                 record.is_known.set(true);
                 if hooks & HOOK_ITEMS != 0 {
                     crate::managed_selection::listen(object);
@@ -780,14 +780,18 @@ pub unsafe extern "C" fn ferro_avalonia_initialized(object: *const FerroObject) 
     status_of(|| element.initialize_if_needed())
 }
 
-/// Forgets the .NET object of an element, whose weak `GCHandle` is `data`: called when .NET releases the handle of it. An element
-/// that was shown on after its object was gone may have another one by now, which stays.
-pub(crate) fn forget(object: &FerroObject, data: *mut c_void) {
-    if data.is_null() || record_of(object).is_none_or(|record| record.data.get() != data) {
-        return;
+/// Forgets the .NET object of an element, whose weak `GCHandle` is `data`: called when .NET releases `handle`, which it holds still. An
+/// element that was shown on after its object was gone may have another one by now, which stays.
+pub(crate) fn forget(handle: FerroHandle, data: *mut c_void) {
+    // The lower half of a handle is the number of the record.
+    if let Some(address) = take_from(handle as u32, data) {
+        forget_held(address);
     }
-    let address = address_of(object);
-    take_record(object);
+}
+
+/// Forgets what is in a table by the address of an object ([`hold`]).
+#[cold]
+fn forget_held(address: usize) {
     OWNERS.with(|owners| owners.borrow_mut().remove(&address));
     crate::managed_scroll::forget(address);
     crate::managed_resources::forget(address);
@@ -829,8 +833,10 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
     }
     let record = give_record(&object);
     record.data.set(data);
-    record.hooks.set(hooks);
+    record.set_hooks(hooks);
     record.is_known.set(true);
+    // Something may be known of an element from before it had an object of .NET.
+    hold(&object);
     crate::managed_scroll::attach(&object, data, hooks);
     if hooks & HOOK_ROOT != 0 && before.is_none_or(|peer| peer.hooks & HOOK_ROOT == 0) {
         crate::managed_trees::make_root(&object);
@@ -1038,6 +1044,7 @@ pub extern "C" fn ferro_avalonia_layout_events(handle: FerroHandle, event: i32, 
         })),
         _ => return FERRO_INVALID_ARGUMENT,
     };
+    hold(&object);
     let before = SUBSCRIPTIONS.with(|all| {
         let mut all = all.borrow_mut();
         let entry = all.entry(address_of(&object)).or_default();
@@ -1358,6 +1365,7 @@ ferroui_base::ferro_thread_local! {
 /// The key of the items of a control or of a selection model: its address.
 pub(crate) fn owner_of(object: &FerroObject) -> usize {
     let address = address_of(object);
+    hold(object);
     OWNERS.with(|owners| owners.borrow_mut().insert(address, object.record_number()));
     address
 }
@@ -1594,6 +1602,74 @@ pub(crate) fn alive() -> (usize, usize, usize) {
 pub(crate) mod tests {
     use super::*;
     use ferroui_capi::{ferro_create, ferro_init, ferro_retain, ferro_type_id};
+
+    /// An object of a class of .NET, as `ferro_avalonia_make` gives it.
+    pub(crate) struct Element {
+        pub(crate) object: Ref<FerroObject>,
+        pub(crate) data: usize,
+        handle: FerroHandle,
+    }
+
+    impl Element {
+        pub(crate) fn at(&self) -> *const FerroObject {
+            &*self.object
+        }
+
+        /// .NET lets go of it. The object lives on as long as this has it.
+        pub(crate) fn release(&self) {
+            // SAFETY: one handle and its object.
+            assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&self.handle, &(self.data as *mut c_void), 1) }, 1);
+        }
+    }
+
+    impl Made {
+        pub(crate) fn handle(&self) -> FerroHandle {
+            self.handle
+        }
+
+        /// What .NET does with one: its object is known by `data` from then on.
+        pub(crate) fn take(&self, data: *mut c_void) {
+            // SAFETY: a record lives as long as the process.
+            unsafe { (*self.record).data.set(data) };
+        }
+    }
+
+    /// The type of the class of FerroUI with a name.
+    pub(crate) fn type_named(name: &str) -> *const TypeInfo {
+        // SAFETY: the name has its length.
+        ferro_avalonia_type(unsafe { ferro_type_id(name.as_ptr().cast(), name.len() as i64) })
+    }
+
+    /// A class of .NET that derives from the one of FerroUI named `base`, and whose objects override the members of `hooks`.
+    pub(crate) fn class(base: &str, hooks: u32) -> *const TypeInfo {
+        let name = format!("Net{base}{hooks}");
+        // SAFETY: the name has its length, and the types are those this module gave.
+        unsafe {
+            let class = ferro_avalonia_class(name.as_ptr(), name.len() as i32, type_named(base));
+            ferro_avalonia_class_hooks(class, hooks);
+            class
+        }
+    }
+
+    /// An object of a class of .NET. No two have the same number for the object of .NET.
+    pub(crate) fn make(class: *const TypeInfo) -> Element {
+        ferroui_base::ferro_thread_local! { static NEXT: Cell<usize> = const { Cell::new(1 << 20) }; }
+        let mut made = std::mem::MaybeUninit::<Made>::uninit();
+        let data = NEXT.with(|next| next.replace(next.get() + 8));
+        // SAFETY: there is room for one, which is written, and its handle keeps the object.
+        unsafe {
+            assert_eq!(ferro_avalonia_make(class, 1, made.as_mut_ptr()), 1);
+            let made = made.assume_init();
+            (*made.record).data.set(data as *mut c_void);
+            Element { object: (*made.object).to_ref(), data, handle: made.handle }
+        }
+    }
+
+    /// An object FerroUI made, and .NET does not know.
+    pub(crate) fn of_ferro(name: &str) -> Ref<FerroObject> {
+        // SAFETY: a type this module gave.
+        unsafe { &*type_named(name) }.create_instance().unwrap()
+    }
 
     /// Called by the test of what needs the UI thread.
     pub(crate) fn the_second_object_of_an_element_stays_when_the_first_is_released() {

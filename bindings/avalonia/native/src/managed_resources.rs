@@ -599,9 +599,9 @@ pub unsafe extern "C" fn ferro_avalonia_provider_owner(provider: *const FerroObj
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_provider_own(provider: *const FerroObject, host: *const FerroObject, owner: *const OwnerForm) -> FerroStatus {
     // SAFETY: the caller's.
-    let (provider, host, owner) = unsafe { (&*provider, host.as_ref(), &*owner) };
-    let address = std::ptr::from_ref(provider) as usize;
-    let Some(provider) = provider_of(provider) else { return FERRO_BAD_HANDLE };
+    let (object, host, owner) = unsafe { (&*provider, host.as_ref(), &*owner) };
+    let address = std::ptr::from_ref(object) as usize;
+    let Some(provider) = provider_of(object) else { return FERRO_BAD_HANDLE };
     call(|| {
         let now = provider.owner();
         if owner.is_there == 0 {
@@ -624,6 +624,7 @@ pub unsafe extern "C" fn ferro_avalonia_provider_own(provider: *const FerroObjec
                 let made = Rc::new(ManagedOwner { object: ManagedObject::new(owner.object), changed: HandlerList::new() });
                 // FerroUI knows an owner weakly: what it owns keeps it, once there is no other.
                 if now.is_none() {
+                    crate::records::hold(object);
                     OWNERS.with(|owners| owners.borrow_mut().insert(address, made.clone()));
                 }
                 ResourceHostRef::Other(made)
@@ -1116,6 +1117,7 @@ pub unsafe extern "C" fn ferro_avalonia_resources_watch(object: *const FerroObje
         } else {
             return;
         };
+        crate::records::hold(object);
         WATCHED.with(|watched| watched.borrow_mut().entry(std::ptr::from_ref(object) as usize).or_default().push(subscription));
     })
 }

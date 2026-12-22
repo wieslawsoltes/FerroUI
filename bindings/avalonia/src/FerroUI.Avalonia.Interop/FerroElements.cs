@@ -70,11 +70,8 @@ public static unsafe class FerroElements
             if (element.Record != null && Volatile.Read(ref element.Record->Class) == 0) seen.First[kept++] = element;
             else if (GCHandle.FromIntPtr(element.Weak).Target is not { } target)
             {
-                if (element.Record != null && element.Record->HasLeft)
-                {
-                    element.Record->HasLeft = false;
-                    left++;
-                }
+                // FerroUI may put the element into a tree meanwhile, or let go of it: who takes the mark away counts it.
+                if (element.Record != null && element.Record->HasLeft && Interlocked.Exchange(ref element.Record->HasLeft, false)) left++;
                 FerroHandleRegistry.ScheduleRelease(element.Handle, element.Weak);
             }
             else if (areYoung && GC.GetGeneration(target) >= GC.MaxGeneration) grown.Add(element);

@@ -34,7 +34,7 @@ def about : Area → String
   | .styles => "The styles and themes that .NET loads are objects of FerroUI, which matches them and shares their values between the elements. A style gives its setters once, when it first matches an element, and again after they changed. FerroUI asks .NET for what only it knows: an object a template builds, a resource, whether two objects are equal, and to run an animation."
   | .classes => "Each side has the list of the classes of an element. A change goes to the other side as a text."
   | .markup => "FerroUI reads markup and builds its tree of nodes. It asks .NET for the types, and has .NET make the objects and set what is no property of FerroUI."
-  | .tree => "FerroUI has the tree that is laid out and drawn. .NET has two lists of children for each parent as well, and tells each change."
+  | .tree => "FerroUI has the tree. .NET asks it who is above and below an element. A parent whose children somebody asked for has a list of .NET as well, which follows that of FerroUI and gives its own changes to it."
   | .items => "The items belong to the application. FerroUI decides which are shown, and asks .NET for a container when one comes into view and when one leaves."
   | .selection => "FerroUI has the selection of a control and of a model. .NET asks it, and is told the indexes of what came and what went."
   | .input => "FerroUI routes an event once, and tells the .NET objects on the route that have a handler or an override. All of them see one struct."

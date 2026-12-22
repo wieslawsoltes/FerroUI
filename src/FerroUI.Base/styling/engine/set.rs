@@ -574,6 +574,9 @@ pub(crate) struct Change {
     pub place: Place,
     /// The rule that turned and whose look tells it, after a change of classes.
     pub by: u32,
+    /// The first rule with several properties that turned and that the look at this property alone comes to where no setter
+    /// before it has a value.
+    pub meets: Option<Place>,
 }
 
 impl Change {
@@ -618,7 +621,7 @@ fn change(
     is_kept: bool,
 ) -> Change {
     let default = (!is_kept && (old.is_none() || new.is_none())).then(|| property.routes().route_get_default_value(class));
-    let mut change = Change { property, old, new, is_other: true, default, is_kept, place: Place::Here, by: 0 };
+    let mut change = Change { property, old, new, is_other: true, default, is_kept, place: Place::Here, by: 0, meets: None };
     if !is_kept {
         change.is_other = !change.old_value().value_eq(change.new_value());
     }
@@ -720,8 +723,8 @@ impl Edge {
                     let id = entry.property.id();
                     let mut found = held(id);
                     let mut is_given = false;
-                    // Whether the look met a rule with several properties that turns: then every property is looked at.
-                    let mut is_full = false;
+                    // The rule with several properties that turns and that the look met: then every property is looked at.
+                    let mut meets = None;
                     for (_, rule, _) in set.of_property(id).iter().rev() {
                         let rule = *rule as usize;
                         let priority = set.rules[rule].priority;
@@ -729,7 +732,7 @@ impl Edge {
                             break;
                         }
                         if turns(rule) && set.rules[rule].entries.len() > 1 {
-                            is_full = true;
+                            meets = Some(Place::of(to, rule as u32, 0));
                             break;
                         }
                         if is_on(&to.on, rule) && found.is_none_or(|found| priority < found) {
@@ -738,13 +741,13 @@ impl Edge {
                         }
                     }
                     // The look gave the value before it met the other rule.
-                    if !is_full || is_given {
+                    if meets.is_none() || is_given {
                         if !changes.iter().any(|change| change.property.id() == id) {
                             let change = Self::of(entry.property, Some(from), Some(to), set.class);
-                            changes.extend(change.map(|change| Change { by: index as u32, ..change }));
+                            changes.extend(change.map(|change| Change { by: index as u32, meets, ..change }));
                         }
                     }
-                    if !is_full {
+                    if meets.is_none() {
                         continue;
                     }
                 }

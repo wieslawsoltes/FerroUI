@@ -41,6 +41,9 @@ struct FerroListData<T> {
     property_changed: Event<str>,
     validator: RefCell<Option<ListValidator<T>>>,
     reset_behavior: Cell<ResetBehavior>,
+    /// How many changes were raised (`changes`).
+    #[cfg(feature = "language-binding")]
+    changes: Cell<u32>,
 }
 
 /// The validator of a list: one set through
@@ -140,6 +143,8 @@ impl<T: Clone> FerroList<T> {
             property_changed: Event::new(),
             validator: RefCell::new(None),
             reset_behavior: Cell::new(ResetBehavior::Reset),
+            #[cfg(feature = "language-binding")]
+            changes: Cell::new(0),
         }))
     }
 
@@ -159,6 +164,16 @@ impl<T: Clone> FerroList<T> {
     /// Unsubscribes a handler.
     pub fn remove_collection_changed(&self, token: u64) -> bool {
         self.0.collection_changed.remove(token)
+    }
+
+    /// How many changes the list raised so far, with the one that is being told. A handler that changes the list has its change told
+    /// before the first one reaches the handlers after it: a follower that finds two more than at the last time it was told has to read
+    /// the list instead.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    #[inline]
+    pub fn changes(&self) -> u32 {
+        self.0.changes.get()
     }
 
     /// Whether anything is subscribed to changes, typed or untyped.
@@ -603,6 +618,8 @@ impl<T: Clone> FerroList<T> {
 
     #[inline(never)]
     fn notify(&self, e: NotifyCollectionChangedEventArgs<'_, T>) {
+        #[cfg(feature = "language-binding")]
+        self.0.changes.set(self.0.changes.get().wrapping_add(1));
         raise_collection_changed(&self.0.collection_changed, &self.0.untyped_collection_changed, &e);
     }
 

@@ -18,7 +18,7 @@ use ferroui_base::media::{
 use ferroui_base::reactive::Subscription;
 use ferroui_base::utilities::{MathUtilities, OptionCell, ReadOnlyMemory, ValueSpan};
 use ferroui_base::{
-    ferro_class, ferro_property, instantiate, AttachedProperty, DirectProperty, FerroObject, FerroObjectImpl, FerroObjectImplExt,
+    ferro_class, ferro_property, instantiate_with, AttachedProperty, DirectProperty, FerroObject, FerroObjectImpl, FerroObjectImplExt,
     FerroProperty, FerroPropertyChangedEventArgs, Point, Rect, Ref, Size, StyledElementImpl, StyledProperty,
     StyledPropertyMetadata, StyledPropertyOptions, Thickness, Upcast, Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs, WeakRef,
 };
@@ -1156,7 +1156,7 @@ impl TextBlock {
 
     /// Initializes a new instance of the `TextBlock` class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate_with(Self::construct)
     }
 
     /// The `TextLayout` used to render the text.

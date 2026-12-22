@@ -828,41 +828,42 @@ impl ValueStore {
         let set = state.as_ref().filter(|_| !turned).map(|state| state.set()).filter(|set| !set.is_met.replace(true));
         let _met = set.map(|set| SharedAreMet(set));
         self.rebuild_bloom_mask();
-        // Changes that wait for their place: the setter that would give the value has none (a binding without one).
+        // Changes that wait for a later place: the setter that would give the value has none (a binding without one). Each
+        // setter is asked when the look comes to it and not before: asking one begins its binding, and a source tells
+        // those that listen in the order in which they began.
         let mut waiting: SmallVec<[(Place, usize); 4]> = SmallVec::new();
-        for (index, change) in edge.changes.iter().enumerate() {
-            while let Some(next) = waiting.iter().position(|(place, _)| *place < change.place) {
-                let (place, next) = waiting.remove(next);
-                going.at.set(place);
-                self.tell(owner, &edge.changes[next]);
-                if self.was_diverted(owner, &going, edge.changes[next].property, place) {
-                    return;
+        let mut next = 0;
+        loop {
+            let waits = waiting.first().filter(|(place, _)| edge.changes.get(next).is_none_or(|change| *place < change.place));
+            let (place, index) = match waits {
+                Some(first) => {
+                    let first = *first;
+                    waiting.remove(0);
+                    first
                 }
-            }
-            going.told.set(index + 1);
-            going.at.set(change.place);
-            match self.place_without_value(owner, change) {
-                Some(place) => {
+                None => {
+                    let Some(change) = edge.changes.get(next) else { return };
+                    next += 1;
+                    (change.place, next - 1)
+                }
+            };
+            let change = &edge.changes[index];
+            going.told.set(next);
+            going.at.set(place);
+            match self.later_place(owner, change, place) {
+                Some(later) => {
                     if self.get_rare_effective_value(change.property).is_none() {
                         change.old.iter().for_each(|old| { self.keep_winner(owner, old); });
                     }
-                    let at = waiting.partition_point(|(known, _)| *known < place);
-                    waiting.insert(at, (place, index));
+                    let at = waiting.partition_point(|(known, _)| *known < later);
+                    waiting.insert(at, (later, index));
                 }
                 None => {
                     self.tell(owner, change);
-                    let place = if index < edge.all_from { Place::Here } else { change.place };
                     if self.was_diverted(owner, &going, change.property, place) {
                         return;
                     }
                 }
-            }
-        }
-        for (place, index) in waiting {
-            going.at.set(place);
-            self.tell(owner, &edge.changes[index]);
-            if self.was_diverted(owner, &going, edge.changes[index].property, place) {
-                return;
             }
         }
     }
@@ -973,8 +974,10 @@ impl ValueStore {
         let met = Met::all(state);
         self.keep_style_winners(owner);
         let (told, edge) = (going.told.get(), going.edge());
-        if told > edge.all_from || edge.all_from == 0 {
-            let place = going.at.get();
+        let place = going.at.get();
+        // Told by the look at every property, not by the look at one before it.
+        let is_of_all = told > edge.all_from || edge.all_from == 0 || place != Place::Here;
+        if is_of_all {
             self.wait_for_look(owner, state, place);
             if !going.turned {
                 for rule in 0..state.set().rules.len() {
@@ -991,7 +994,7 @@ impl ValueStore {
             let later = state.set().in_told_order().skip_while(|rule| *rule != by).skip(1);
             for rule in later.filter(|rule| is_on(&before.on, *rule) != is_on(&state.on, *rule)) {
                 set_on(&mut met.told.borrow_mut(), rule, is_on(&before.on, rule));
-                if told <= edge.all_from {
+                if !is_of_all {
                     set_on(&mut met.seen.borrow_mut(), rule, is_on(&before.on, rule));
                 }
             }
@@ -1057,10 +1060,38 @@ impl ValueStore {
                 // One that the look came to and that has no value did not give it.
                 *at > place || self.rule_entry(owner, state, *rule, *entry).is_some_and(|entry| entry.has_value())
             });
-            if at.map_or(Place::Lost(u32::MAX - id), |(_, _, at)| at) > place {
-                value.begin_reevaluation(false, false);
+            if at.map_or(Place::Lost(u32::MAX - id), |(_, _, at)| at) <= place {
+                continue;
+            }
+            let given = self.given_by_frames(state, place, value.property());
+            if given.iter().any(|(_, priority)| *priority > BindingPriority::Animation) {
+                continue;
+            }
+            value.begin_reevaluation(false, false);
+            // An animation has given its value, and what is under it waits.
+            given.first().iter().for_each(|(entry, priority)| value.set_and_raise(owner, entry, *priority));
+        }
+    }
+
+    /// What the frames of the element that a look at all came to before `place` give a property, the strongest first.
+    fn given_by_frames(&self, state: &StateRef, place: Place, property: &FerroProperty) -> SmallVec<[(Rc<dyn IValueEntry>, BindingPriority); 2]> {
+        let mut given = SmallVec::new();
+        let rules = &state.set().rules;
+        let rule = match place {
+            Place::Here => return given,
+            Place::Of(from_strongest, _) => Some(&rules[rules.len() - 1 - from_strongest as usize]),
+            Place::Lost(_) => None,
+        };
+        if let Some(rare) = self.rare.get().filter(|_| self.has_frames()) {
+            for frame in rare.frames.borrow().iter().rev().filter(|frame| frame.is_active()) {
+                let at = frame.base().frame_priority();
+                if rule.is_none_or(|rule| at < rule.rank || at == rule.rank && frame.base().is_after_styles()) {
+                    given.extend(frame.base().entry_place(property).map(|(_, entry)| (entry, frame.base().priority())));
+                }
             }
         }
+        given.retain(|(entry, _)| entry.has_value());
+        given
     }
 
     /// The rules that were met and turned since they were told last react, the strongest first: with a look at their
@@ -1093,21 +1124,32 @@ impl ValueStore {
         }
     }
 
-    /// Where a change is told when the setter that would give the value has none now: with the next setter of the
-    /// property that has one, or with the properties that lose theirs. `None` where it has one.
-    fn place_without_value(&self, owner: &FerroObject, change: &engine::Change) -> Option<Place> {
+    /// Where the look goes on with a change that it came to at `at`: `None` where the change is told there, as the setter at
+    /// that place has a value. One that has none (a binding without a value) leaves it to the next setter of the property,
+    /// and the last one to the properties that lose theirs.
+    fn later_place(&self, owner: &FerroObject, change: &engine::Change, at: Place) -> Option<Place> {
         let id = change.property.id();
         // Under a value that stays the setter is not asked, and a binding does not begin.
-        if !change.is_kept || !matches!(change.place, Place::Of(..)) || self.held(id).is_some() {
+        if !change.is_kept || matches!(at, Place::Lost(_)) || self.held(id).is_some() {
             return None;
         }
         let state = self.rare.state()?;
-        for (index, (rule, place)) in state.on_for(id).enumerate() {
-            if self.rule_entry(owner, &state, rule, place).is_some_and(|entry| entry.has_value()) {
-                return (index > 0).then(|| Place::of(&state, rule, place));
-            }
+        let has_value = |rule, place| self.rule_entry(owner, &state, rule, place).is_some_and(|entry| entry.has_value());
+        // A frame before that place has given the value, and the setter is not asked: an animation alone leaves the value under it.
+        let by_frame = |at| self.given_by_frames(&state, at, change.property).iter().any(|(_, priority)| *priority > BindingPriority::Animation);
+        let mut givers = state.on_for(id).map(|(rule, place)| (rule, place, Place::of(&state, rule, place)));
+        if at == Place::Here {
+            // A look at this property alone. It goes past setters without a value, and a rule with several that turned has
+            // it begin anew with every property.
+            let meets = change.meets?;
+            let is_given = by_frame(meets) || givers.by_ref().take_while(|(_, _, place)| *place < meets).any(|(rule, place, _)| has_value(rule, place));
+            return if is_given { None } else { state.on_for(id).next().map(|(rule, place)| Place::of(&state, rule, place)) };
         }
-        Some(Place::Lost(u32::MAX - id))
+        let (rule, place, _) = givers.find(|(_, _, place)| *place == at)?;
+        if by_frame(at) || has_value(rule, place) {
+            return None;
+        }
+        Some(givers.next().map_or(Place::Lost(u32::MAX - id), |(_, _, place)| place))
     }
 
     /// `going` is told until the result is dropped.

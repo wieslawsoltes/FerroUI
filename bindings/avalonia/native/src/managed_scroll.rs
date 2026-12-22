@@ -142,6 +142,7 @@ pub(crate) fn attach(object: &FerroObject, data: *mut c_void, hooks: u32) {
         return;
     }
     register_logical_scrollable_cast(Control::TYPE, managed_scrollable);
+    crate::records::hold(object);
     SCROLLABLES.with(|all| {
         all.borrow_mut().entry(managed::address_of(object)).or_insert_with(|| {
             // Kept for the life of the process: a scroll viewer may hold the reference it was given while the

@@ -169,6 +169,7 @@ pub extern "C" fn ferro_avalonia_search_function(control: FerroHandle, function:
             AutoCompleteAsyncPopulator::new(move |search, token| {
                 let finished = CancellationToken::new();
                 if let Some(control) = weak.upgrade() {
+                    crate::records::hold(&control);
                     WAITING.with(|waiting| waiting.borrow_mut().insert(address_of(&control), finished.clone()));
                     let (weak, ended) = (weak.clone(), finished.clone());
                     token
@@ -363,6 +364,7 @@ pub extern "C" fn ferro_avalonia_search_list(control: FerroHandle, has: bool) ->
         });
         // The one from before ends first, while its handlers are still found.
         control.set_selection_adapter(None);
+        crate::records::hold(&object);
         ADAPTERS.with(|all| match &adapter {
             Some(adapter) => drop(all.borrow_mut().insert(address_of(&object), Rc::downgrade(adapter))),
             None => drop(all.borrow_mut().remove(&address_of(&object))),

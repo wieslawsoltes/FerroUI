@@ -60977,9 +60977,33 @@
     },
     {
       "id": "avalonia.tree.second_list",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs",
-      "pattern": "object\\? _visual;",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TreesRuntime.cs",
+      "pattern": "private readonly AvaloniaList<T> _list;",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+    },
+    {
+      "id": "avalonia.tree.told_by_place_if_next",
+      "file": "bindings/avalonia/native/src/managed_trees.rs",
+      "pattern": "let is_next = list\\.changes\\(\\) == seen\\.get\\(\\)\\.wrapping_add\\(1\\);\\s*seen\\.set\\(list\\.changes\\(\\)\\);[\\s\\S]{0,500}?_ => \\(-1, 0, 0\\),",
+      "law": "FerroLean.Bindings.Avalonia.OneTreeLaws.one_tree"
+    },
+    {
+      "id": "avalonia.tree.read_after_more_than_given",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TreesRuntime.cs",
+      "pattern": "if \\(told != _told\\) Read\\(\\);[\\s\\S]*?if \\(!wasGiving && _told - told > own\\) Read\\(\\);",
+      "law": "FerroLean.Bindings.Avalonia.OneTreeLaws.one_tree"
+    },
+    {
+      "id": "avalonia.tree.owner_is_asked_for",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TreesRuntime.cs",
+      "pattern": "part\\.LeavesFor\\(owner\\)[\\s\\S]{0,700}?if \\(ReferenceEquals\\(around, owner\\)\\) return false;\\s*around\\.Keep\\(this\\);",
+      "law": "FerroLean.Bindings.Avalonia.TakenObjects.kept_as_long_as_its_owner"
+    },
+    {
+      "id": "avalonia.tree.mark_is_taken_once",
+      "file": "bindings/avalonia/native/src/records.rs",
+      "pattern": "self\\.has_left\\.swap\\(false, Ordering::Relaxed\\) \\{\\s*LEFT\\.fetch_sub\\(1, Ordering::Relaxed\\);",
+      "law": "FerroLean.Bindings.Avalonia.ElementsThatLeft.the_count_is_the_number_of_marks"
     },
     {
       "id": "avalonia.events_of_ferroui.static_table",
@@ -61138,9 +61162,9 @@
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
-      "id": "avalonia.popups.told_when_attached",
+      "id": "avalonia.popups.told_of_their_events",
       "file": "bindings/avalonia/native/src/managed_popups.rs",
-      "pattern": "\\(calls\\.attached\\)\\(data, root\\.unwrap_or_default\\(\\), attached\\)",
+      "pattern": "\\(calls\\.popup_event\\)\\(data, event\\)",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
@@ -61235,8 +61259,8 @@
     },
     {
       "id": "avalonia.object_of_an_element.release_asks_for_its_record",
-      "file": "bindings/avalonia/native/src/managed.rs",
-      "pattern": "if data\\.is_null\\(\\) \\|\\| record_of\\(object\\)\\.is_none_or\\(\\|record\\| record\\.data\\.get\\(\\) != data\\) \\{\\s*return;\\s*\\}\\s*let address = address_of\\(object\\);\\s*take_record\\(object\\);",
+      "file": "bindings/avalonia/native/src/records.rs",
+      "pattern": "numbered\\(number\\)\\.filter\\(\\|record\\| !data\\.is_null\\(\\) && record\\.data\\.get\\(\\) == data\\)\\?;[\\s\\S]{0,400}?take_record\\(unsafe \\{ &\\*object \\}\\);",
       "law": "FerroLean.Bindings.Avalonia.RecordOwner.the_last_object_keeps_its_record"
     },
     {
@@ -63169,6 +63193,12 @@
       "file": "src/FerroUI.Base/property_store/style_part.rs",
       "pattern": "if\\ change\\.place\\ !=\\ Place::Here\\ \\&\\&\\ Place::of\\(\\&state,\\ rule,\\ place\\)\\ !=\\ change\\.place\\ \\{",
       "law": "FerroLean.Src.FerroUIBase.StyleTurns.a_look_takes_the_strongest_giver"
+    },
+    {
+      "id": "src.ferro_ui_base.style_turns_asks_in_order",
+      "file": "src/FerroUI.Base/property_store/style_part.rs",
+      "pattern": "Some\\(givers\\.next\\(\\)\\.map_or\\(Place::Lost\\(u32::MAX - id\\)",
+      "law": "FerroLean.Src.FerroUIBase.StyleAsking.setters_are_asked_in_the_order_of_a_look"
     },
     {
       "id": "src.ferro_ui_base.style_turns_lost_value",

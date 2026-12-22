@@ -510,3 +510,13 @@ fn both_engines_give_and_tell_the_same() {
     let wrong: Vec<String> = seeds.unwrap_or(1..400).filter_map(|seed| compare(seed, 40).err()).collect();
     assert!(wrong.is_empty(), "{} seeds differ:\n{}", wrong.len(), wrong.iter().take(4).cloned().collect::<Vec<_>>().join("\n\n"));
 }
+
+/// Histories in which the engines once differed: setters that are bindings of one source without a value yet, which begin in
+/// the order of a look (489, 969); one of them alone in the stronger of two styles that turn together (2379); a handler that
+/// writes under an animation while the styles are applied again (2611).
+#[test]
+fn histories_that_once_differed_do_not() {
+    for seed in [489, 969, 2379, 2611] {
+        compare(seed, 40).unwrap_or_else(|wrong| panic!("{wrong}"));
+    }
+}

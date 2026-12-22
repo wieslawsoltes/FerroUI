@@ -242,10 +242,11 @@ impl Animatable {
         this.transitions_enabled.get() && this.has_transition_states()
     }
 
-    /// Whether a change of any property may start a transition (`language_binding`).
+    /// Whether a change of any property may start a transition (`language_binding`): not once the last one was taken away.
     #[cfg(feature = "language-binding")]
     pub(crate) fn starts_transitions(&self) -> bool {
-        self.transitions_enabled.get() && self.has_transition_states()
+        let has_one = |data: &TransitionData| data.transition_state.borrow().as_ref().is_some_and(|states| !states.is_empty());
+        self.transitions_enabled.get() && self.transition_data().is_some_and(has_one)
     }
 
     /// Whether the object has the states of its transitions, which it has from the first transitions

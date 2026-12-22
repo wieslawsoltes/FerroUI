@@ -122,11 +122,13 @@ namespace Avalonia
         /// <summary>FerroUI has made a change, or is making one of the list.</summary>
         internal void Told(int at, int removed, int added)
         {
-            _told++;
+            int told = ++_told;
             if (_isGiving) return;
             if (at < 0 || _list.Count - removed + added != _owner.CountBelow(_which)) { Read(); return; }
             if (removed > 0) Take(() => _list.RemoveRange(at, removed));
-            if (added > 0) Take(() => _list.InsertRange(at, _owner.Below(_which, at, added).OfType<T>()));
+            // A handler that heard of it changed the list again.
+            if (told != _told) Read();
+            else if (added > 0) Take(() => _list.InsertRange(at, _owner.Below(_which, at, added).OfType<T>()));
         }
 
         private void Take(Action change)
@@ -136,8 +138,15 @@ namespace Avalonia
             finally { _isTaking = false; }
         }
 
-        /// <summary>Makes the list the one FerroUI has. What is no element is in the list only.</summary>
+        /// <summary>Makes the list the one FerroUI has, again where a handler that hears of it changes the list.</summary>
         private void Read()
+        {
+            int told;
+            do { told = _told; ReadOnce(); } while (told != _told);
+        }
+
+        /// <summary>What is no element is in the list only.</summary>
+        private void ReadOnce()
         {
             var now = _owner.Below(_which).OfType<T>().ToList();
             if (_list.Count == 0)
@@ -164,6 +173,7 @@ namespace Avalonia
                 return;
             }
             var (wasGiving, told) = (_isGiving, _told);
+            int own = (e.OldItems is { Count: > 0 } ? 1 : 0) + (e.NewItems is { Count: > 0 } && e.Action != NotifyCollectionChangedAction.Move ? 1 : 0);
             _isGiving = true;
             try
             {
@@ -172,7 +182,7 @@ namespace Avalonia
             }
             finally { _isGiving = wasGiving; }
             // A handler that heard of the change made others.
-            if (!wasGiving && _told - told > 2) Read();
+            if (!wasGiving && _told - told > own) Read();
         }
 
         /// <summary>The place in FerroUI: what is no element is not there.</summary>
@@ -230,10 +240,20 @@ namespace Avalonia
         private unsafe void KeepTaken()
         {
             if (FerroElementBridge.ElementOfData(FerroImports.OwnerOf((void*)NativeAddress)) is not StyledElement owner) return;
-            // Those in no tree any more are of a template that is gone.
             if (owner._kept is List<object> { Count: >= 16 and var count } many && System.Numerics.BitOperations.IsPow2(count))
-                many.RemoveAll(static one => one is StyledElement { _isMadeInFerro: true, TreeState: var state } && (state & 3) == 0);
+                many.RemoveAll(one => one is StyledElement { _isMadeInFerro: true } part && part.LeavesFor(owner));
             owner.Keep(this);
+        }
+
+        /// <summary>Whether another element of .NET is around this one by now, which keeps it from then on, or none: its template is gone. That it is in no tree does not
+        /// say so, as its owner may be in none either.</summary>
+        private unsafe bool LeavesFor(StyledElement owner)
+        {
+            var around = FerroElementBridge.ElementOfData(FerroImports.OwnerOf((void*)NativeAddress)) as StyledElement;
+            if (around is null) return (TreeState & 3) == 0;
+            if (ReferenceEquals(around, owner)) return false;
+            around.Keep(this);
+            return true;
         }
 
         /// <summary>The object of an element FerroUI holds lives as long as this one.</summary>

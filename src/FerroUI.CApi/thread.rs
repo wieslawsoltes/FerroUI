@@ -64,9 +64,10 @@ pub(crate) fn thread_token() -> usize {
     }
 }
 
-/// Whether the calling thread is the UI thread: one comparison.
+/// Whether the calling thread is the UI thread: one comparison, for a Rust host of the ABI also where nothing may be called.
+#[doc(hidden)]
 #[inline(always)]
-pub(crate) fn on_ui_thread() -> bool {
+pub fn on_ui_thread() -> bool {
     let token = UI_TOKEN.load(Ordering::Relaxed);
     token != 0 && token == thread_token()
 }
