@@ -2912,9 +2912,9 @@
       "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost": [
         "managed_markup.rs",
         {
-          "resolve": "Resolve(int, int) quiet",
-          "place": "Place(int, int*)",
-          "invoke": "Invoke(int, ManagedItem*, int, ManagedItem*) throws Write",
+          "resolve": "Resolve(nint, int) quiet",
+          "place": "Place(nint, int*)",
+          "invoke": "Invoke(nint, ValueForm*, int, ValueForm*) throws Write",
           "release": "GCHandle.Free()"
         }
       ]
