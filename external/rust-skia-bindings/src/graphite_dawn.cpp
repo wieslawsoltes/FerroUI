@@ -5,6 +5,8 @@
 #include <atomic>
 #include <memory>
 #include <mutex>
+#include <unordered_set>
+#include <vector>
 
 #include "include/core/SkImage.h"
 #include "include/core/SkRect.h"
@@ -63,6 +65,105 @@ struct AsyncReadState {
     int width = 0;
     int height = 0;
 };
+
+#if !defined(__EMSCRIPTEN__)
+std::mutex g_lost_devices_mutex;
+std::unordered_set<void*> g_lost_devices;
+
+void mark_device_lost(void* rawDevice) {
+    if (!rawDevice) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(g_lost_devices_mutex);
+    g_lost_devices.insert(rawDevice);
+}
+
+void clear_device_lost(void* rawDevice) {
+    if (!rawDevice) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(g_lost_devices_mutex);
+    g_lost_devices.erase(rawDevice);
+}
+
+bool is_device_marked_lost(void* rawDevice) {
+    if (!rawDevice) {
+        return true;
+    }
+    std::lock_guard<std::mutex> lock(g_lost_devices_mutex);
+    return g_lost_devices.find(rawDevice) != g_lost_devices.end();
+}
+
+void add_skia_preferred_features(
+    const wgpu::Adapter& adapter,
+    std::vector<wgpu::FeatureName>& features) {
+    auto addFeature = [&](wgpu::FeatureName feature) {
+        if (adapter.HasFeature(feature)) {
+            features.push_back(feature);
+        }
+    };
+
+    addFeature(wgpu::FeatureName::BufferMapExtendedUsages);
+    addFeature(wgpu::FeatureName::DawnAllowUndefinedLoadStoreOp);
+    addFeature(wgpu::FeatureName::DawnLoadResolveTexture);
+    addFeature(wgpu::FeatureName::DawnPartialLoadResolveTexture);
+    addFeature(wgpu::FeatureName::DawnTexelCopyBufferRowAlignment);
+    addFeature(wgpu::FeatureName::DualSourceBlending);
+    addFeature(wgpu::FeatureName::FramebufferFetch);
+    addFeature(wgpu::FeatureName::ImplicitDeviceSynchronization);
+    addFeature(wgpu::FeatureName::MSAARenderToSingleSampled);
+    addFeature(wgpu::FeatureName::ShaderF16);
+    addFeature(wgpu::FeatureName::TextureCompressionBC);
+    addFeature(wgpu::FeatureName::TextureCompressionETC2);
+    addFeature(wgpu::FeatureName::TextureFormatsTier1);
+    addFeature(wgpu::FeatureName::TimestampQuery);
+    addFeature(wgpu::FeatureName::TransientAttachments);
+    addFeature(wgpu::FeatureName::Unorm16TextureFormats);
+    addFeature(wgpu::FeatureName::RenderPassRenderArea);
+}
+
+std::vector<wgpu::BackendType> resolve_backend_candidates(uint32_t backendType) {
+    if (backendType != static_cast<uint32_t>(wgpu::BackendType::Undefined)) {
+        return {static_cast<wgpu::BackendType>(backendType)};
+    }
+#if defined(_WIN32)
+    return {
+        wgpu::BackendType::D3D12,
+        wgpu::BackendType::D3D11,
+        wgpu::BackendType::Vulkan,
+    };
+#elif defined(__APPLE__)
+    return {wgpu::BackendType::Metal};
+#elif defined(__ANDROID__)
+    return {
+        wgpu::BackendType::Vulkan,
+        wgpu::BackendType::OpenGLES,
+    };
+#else
+    return {
+        wgpu::BackendType::Vulkan,
+        wgpu::BackendType::OpenGLES,
+        wgpu::BackendType::OpenGL,
+    };
+#endif
+}
+
+int adapter_preference_rank(wgpu::AdapterType adapterType, wgpu::PowerPreference powerPref) {
+    if (adapterType == wgpu::AdapterType::CPU) {
+        return 0;
+    }
+    if (powerPref == wgpu::PowerPreference::LowPower) {
+        return adapterType == wgpu::AdapterType::IntegratedGPU ? 3
+            : (adapterType == wgpu::AdapterType::DiscreteGPU ? 2 : 1);
+    }
+    if (powerPref == wgpu::PowerPreference::HighPerformance) {
+        return adapterType == wgpu::AdapterType::DiscreteGPU ? 3
+            : (adapterType == wgpu::AdapterType::IntegratedGPU ? 2 : 1);
+    }
+    return adapterType == wgpu::AdapterType::DiscreteGPU ? 3
+        : (adapterType == wgpu::AdapterType::IntegratedGPU ? 2 : 1);
+}
+#endif  // !defined(__EMSCRIPTEN__)
 
 void async_read_trampoline(
     SkImage::ReadPixelsContext context,
@@ -317,6 +418,9 @@ extern "C" void C_Dawn_ReleaseObject(uint32_t kind, void* object) {
             break;
         case C_DAWN_OBJECT_DEVICE:
             wgpuDeviceRelease(static_cast<WGPUDevice>(object));
+#if !defined(__EMSCRIPTEN__)
+            clear_device_lost(object);
+#endif
             break;
         case C_DAWN_OBJECT_QUEUE:
             wgpuQueueRelease(static_cast<WGPUQueue>(object));
@@ -336,6 +440,425 @@ extern "C" void C_Dawn_ReleaseObject(uint32_t kind, void* object) {
         default:
             break;
     }
+}
+
+extern "C" bool C_Dawn_NativeCreateDevice(
+    uint32_t backendType,
+    uint32_t powerPreference,
+    bool enableValidation,
+    bool allowUnsafeApis,
+    void** outInstance,
+    void** outAdapter,
+    void** outDevice,
+    void** outQueue,
+    uint32_t* outBackendType,
+    uint32_t* outVendorId,
+    uint32_t* outDeviceId,
+    uint32_t* outMaxTextureDim2D) {
+#if !defined(__EMSCRIPTEN__)
+    if (!outInstance || !outDevice || !outQueue) {
+        return false;
+    }
+
+    C_Dawn_SetNativeProcs();
+
+    wgpu::InstanceDescriptor instanceDesc{};
+    static const wgpu::InstanceFeatureName kTimedWaitAny = wgpu::InstanceFeatureName::TimedWaitAny;
+    instanceDesc.requiredFeatureCount = 1;
+    instanceDesc.requiredFeatures = &kTimedWaitAny;
+
+    static constexpr const char* kUnsafeToggles[] = {"allow_unsafe_apis"};
+    wgpu::DawnTogglesDescriptor instanceToggles{};
+    if (allowUnsafeApis) {
+        instanceToggles.enabledToggleCount = 1;
+        instanceToggles.enabledToggles = kUnsafeToggles;
+        instanceDesc.nextInChain = &instanceToggles;
+    }
+
+    dawn::native::Instance nativeInstance(&instanceDesc);
+    if (!nativeInstance.Get()) {
+        return false;
+    }
+
+    static constexpr const char* kDebugToggles[] = {
+        "use_user_defined_labels_in_backend",
+        "disable_lazy_clear_for_mapped_at_creation_buffer",
+        "disable_robustness",
+    };
+    static constexpr const char* kReleaseToggles[] = {
+        "skip_validation",
+        "disable_lazy_clear_for_mapped_at_creation_buffer",
+        "disable_robustness",
+    };
+
+    wgpu::DawnTogglesDescriptor adapterToggles{};
+    if (enableValidation) {
+        adapterToggles.enabledToggleCount = sizeof(kDebugToggles) / sizeof(kDebugToggles[0]);
+        adapterToggles.enabledToggles = kDebugToggles;
+    } else {
+        adapterToggles.enabledToggleCount = sizeof(kReleaseToggles) / sizeof(kReleaseToggles[0]);
+        adapterToggles.enabledToggles = kReleaseToggles;
+    }
+
+    const auto powerPref = static_cast<wgpu::PowerPreference>(powerPreference);
+    const auto candidates = resolve_backend_candidates(backendType);
+
+    dawn::native::Adapter matchedAdapter;
+    wgpu::BackendType matchedBackend = wgpu::BackendType::Undefined;
+    uint32_t matchedVendorId = 0;
+    uint32_t matchedDeviceId = 0;
+
+    for (wgpu::BackendType candidate : candidates) {
+        wgpu::RequestAdapterOptions options{};
+        options.backendType = candidate;
+        options.powerPreference = powerPref;
+        options.featureLevel =
+            (candidate == wgpu::BackendType::OpenGL || candidate == wgpu::BackendType::OpenGLES)
+                ? wgpu::FeatureLevel::Compatibility
+                : wgpu::FeatureLevel::Core;
+        options.nextInChain = &adapterToggles;
+
+        std::vector<dawn::native::Adapter> adapters = nativeInstance.EnumerateAdapters(&options);
+        int bestRank = -1;
+        for (const auto& entry : adapters) {
+            wgpu::Adapter wgpuAdapter(entry.Get());
+            wgpu::AdapterInfo info{};
+            wgpuAdapter.GetInfo(&info);
+            if (info.backendType != candidate) {
+                continue;
+            }
+            const int rank = adapter_preference_rank(info.adapterType, powerPref);
+            if (rank > bestRank) {
+                bestRank = rank;
+                matchedAdapter = entry;
+                matchedBackend = info.backendType;
+                matchedVendorId = info.vendorID;
+                matchedDeviceId = info.deviceID;
+            }
+        }
+        if (matchedAdapter) {
+            break;
+        }
+    }
+
+    if (!matchedAdapter) {
+        return false;
+    }
+
+    wgpu::Adapter wgpuAdapter(matchedAdapter.Get());
+    std::vector<wgpu::FeatureName> features;
+    add_skia_preferred_features(wgpuAdapter, features);
+
+    wgpu::Limits limits{};
+    wgpuAdapter.GetLimits(&limits);
+
+    wgpu::DeviceDescriptor deviceDesc{};
+    deviceDesc.requiredFeatureCount = features.size();
+    deviceDesc.requiredFeatures = features.data();
+    deviceDesc.requiredLimits = &limits;
+    deviceDesc.nextInChain = &adapterToggles;
+    deviceDesc.SetDeviceLostCallback(
+        wgpu::CallbackMode::AllowSpontaneous,
+        [](const wgpu::Device& dev, wgpu::DeviceLostReason reason, wgpu::StringView) {
+            if (reason != wgpu::DeviceLostReason::Destroyed && dev.Get()) {
+                mark_device_lost(static_cast<void*>(dev.Get()));
+            }
+        });
+    deviceDesc.SetUncapturedErrorCallback(
+        [](const wgpu::Device&, wgpu::ErrorType, wgpu::StringView) {});
+
+    WGPUDevice rawDevice = matchedAdapter.CreateDevice(&deviceDesc);
+    if (!rawDevice) {
+        return false;
+    }
+    clear_device_lost(static_cast<void*>(rawDevice));
+
+    WGPUQueue rawQueue = wgpuDeviceGetQueue(rawDevice);
+    if (!rawQueue) {
+        wgpuDeviceRelease(rawDevice);
+        return false;
+    }
+
+    WGPUInstance rawInstance = nativeInstance.Get();
+    wgpuInstanceAddRef(rawInstance);
+
+    WGPUAdapter rawAdapter = matchedAdapter.Get();
+    if (outAdapter) {
+        wgpuAdapterAddRef(rawAdapter);
+        *outAdapter = static_cast<void*>(rawAdapter);
+    }
+
+    *outInstance = static_cast<void*>(rawInstance);
+    *outDevice = static_cast<void*>(rawDevice);
+    *outQueue = static_cast<void*>(rawQueue);
+    if (outBackendType) {
+        *outBackendType = static_cast<uint32_t>(matchedBackend);
+    }
+    if (outVendorId) {
+        *outVendorId = matchedVendorId;
+    }
+    if (outDeviceId) {
+        *outDeviceId = matchedDeviceId;
+    }
+    if (outMaxTextureDim2D) {
+        *outMaxTextureDim2D = limits.maxTextureDimension2D;
+    }
+    return true;
+#else
+    (void)backendType;
+    (void)powerPreference;
+    (void)enableValidation;
+    (void)allowUnsafeApis;
+    (void)outInstance;
+    (void)outAdapter;
+    (void)outDevice;
+    (void)outQueue;
+    (void)outBackendType;
+    (void)outVendorId;
+    (void)outDeviceId;
+    (void)outMaxTextureDim2D;
+    return false;
+#endif
+}
+
+extern "C" bool C_Dawn_NativeDeviceIsLost(void* wgpuDevice) {
+#if !defined(__EMSCRIPTEN__)
+    return is_device_marked_lost(wgpuDevice);
+#else
+    return wgpuDevice == nullptr;
+#endif
+}
+
+extern "C" void* C_Dawn_NativeCreateOffscreenTexture(
+    void* wgpuDevice,
+    uint32_t width,
+    uint32_t height,
+    uint32_t wgpuFormat,
+    uint64_t wgpuUsage) {
+#if !defined(__EMSCRIPTEN__)
+    if (!wgpuDevice || width == 0 || height == 0 || wgpuFormat == 0) {
+        return nullptr;
+    }
+    wgpu::TextureDescriptor desc{};
+    desc.dimension = wgpu::TextureDimension::e2D;
+    desc.size = {width, height, 1};
+    desc.format = static_cast<wgpu::TextureFormat>(wgpuFormat);
+    desc.usage = static_cast<wgpu::TextureUsage>(wgpuUsage);
+    desc.mipLevelCount = 1;
+    desc.sampleCount = 1;
+
+    wgpu::Device device(static_cast<WGPUDevice>(wgpuDevice));
+    wgpu::Texture texture = device.CreateTexture(&desc);
+    return static_cast<void*>(texture.MoveToCHandle());
+#else
+    (void)wgpuDevice;
+    (void)width;
+    (void)height;
+    (void)wgpuFormat;
+    (void)wgpuUsage;
+    return nullptr;
+#endif
+}
+
+extern "C" void* C_Dawn_NativeCreateSurfaceMetalLayer(void* wgpuInstance, void* caMetalLayer) {
+#if !defined(__EMSCRIPTEN__)
+    if (!wgpuInstance || !caMetalLayer) {
+        return nullptr;
+    }
+    wgpu::SurfaceSourceMetalLayer source;
+    source.layer = caMetalLayer;
+    wgpu::SurfaceDescriptor desc{};
+    desc.nextInChain = &source;
+    wgpu::Instance instance(static_cast<WGPUInstance>(wgpuInstance));
+    wgpu::Surface surface = instance.CreateSurface(&desc);
+    return static_cast<void*>(surface.MoveToCHandle());
+#else
+    (void)wgpuInstance;
+    (void)caMetalLayer;
+    return nullptr;
+#endif
+}
+
+extern "C" void* C_Dawn_NativeCreateSurfaceWin32Hwnd(
+    void* wgpuInstance,
+    void* hinstance,
+    void* hwnd) {
+#if !defined(__EMSCRIPTEN__)
+    if (!wgpuInstance || !hwnd) {
+        return nullptr;
+    }
+    wgpu::SurfaceSourceWindowsHWND source;
+    source.hinstance = hinstance;
+    source.hwnd = hwnd;
+    wgpu::SurfaceDescriptor desc{};
+    desc.nextInChain = &source;
+    wgpu::Instance instance(static_cast<WGPUInstance>(wgpuInstance));
+    wgpu::Surface surface = instance.CreateSurface(&desc);
+    return static_cast<void*>(surface.MoveToCHandle());
+#else
+    (void)wgpuInstance;
+    (void)hinstance;
+    (void)hwnd;
+    return nullptr;
+#endif
+}
+
+extern "C" void* C_Dawn_NativeCreateSurfaceXlib(
+    void* wgpuInstance,
+    void* display,
+    uint64_t window) {
+#if !defined(__EMSCRIPTEN__)
+    if (!wgpuInstance || !display || window == 0) {
+        return nullptr;
+    }
+    wgpu::SurfaceSourceXlibWindow source;
+    source.display = display;
+    source.window = window;
+    wgpu::SurfaceDescriptor desc{};
+    desc.nextInChain = &source;
+    wgpu::Instance instance(static_cast<WGPUInstance>(wgpuInstance));
+    wgpu::Surface surface = instance.CreateSurface(&desc);
+    return static_cast<void*>(surface.MoveToCHandle());
+#else
+    (void)wgpuInstance;
+    (void)display;
+    (void)window;
+    return nullptr;
+#endif
+}
+
+extern "C" void* C_Dawn_NativeCreateSurfaceWayland(
+    void* wgpuInstance,
+    void* wlDisplay,
+    void* wlSurface) {
+#if !defined(__EMSCRIPTEN__)
+    if (!wgpuInstance || !wlDisplay || !wlSurface) {
+        return nullptr;
+    }
+    wgpu::SurfaceSourceWaylandSurface source;
+    source.display = wlDisplay;
+    source.surface = wlSurface;
+    wgpu::SurfaceDescriptor desc{};
+    desc.nextInChain = &source;
+    wgpu::Instance instance(static_cast<WGPUInstance>(wgpuInstance));
+    wgpu::Surface surface = instance.CreateSurface(&desc);
+    return static_cast<void*>(surface.MoveToCHandle());
+#else
+    (void)wgpuInstance;
+    (void)wlDisplay;
+    (void)wlSurface;
+    return nullptr;
+#endif
+}
+
+extern "C" void* C_Dawn_NativeCreateSurfaceAndroid(void* wgpuInstance, void* aNativeWindow) {
+#if !defined(__EMSCRIPTEN__)
+    if (!wgpuInstance || !aNativeWindow) {
+        return nullptr;
+    }
+    wgpu::SurfaceSourceAndroidNativeWindow source;
+    source.window = aNativeWindow;
+    wgpu::SurfaceDescriptor desc{};
+    desc.nextInChain = &source;
+    wgpu::Instance instance(static_cast<WGPUInstance>(wgpuInstance));
+    wgpu::Surface surface = instance.CreateSurface(&desc);
+    return static_cast<void*>(surface.MoveToCHandle());
+#else
+    (void)wgpuInstance;
+    (void)aNativeWindow;
+    return nullptr;
+#endif
+}
+
+extern "C" bool C_Dawn_NativeSurfaceConfigure(
+    void* wgpuSurface,
+    void* wgpuDevice,
+    uint32_t width,
+    uint32_t height,
+    uint32_t wgpuFormat,
+    uint64_t wgpuUsage,
+    uint32_t presentMode,
+    uint32_t alphaMode) {
+#if !defined(__EMSCRIPTEN__)
+    if (!wgpuSurface || !wgpuDevice || width == 0 || height == 0 || wgpuFormat == 0) {
+        return false;
+    }
+    wgpu::SurfaceConfiguration config{};
+    config.device = wgpu::Device(static_cast<WGPUDevice>(wgpuDevice));
+    config.format = static_cast<wgpu::TextureFormat>(wgpuFormat);
+    config.usage = static_cast<wgpu::TextureUsage>(wgpuUsage);
+    config.width = width;
+    config.height = height;
+    config.presentMode = static_cast<wgpu::PresentMode>(presentMode);
+    config.alphaMode = static_cast<wgpu::CompositeAlphaMode>(alphaMode);
+
+    wgpu::Surface surface(static_cast<WGPUSurface>(wgpuSurface));
+    surface.Configure(&config);
+    return true;
+#else
+    (void)wgpuSurface;
+    (void)wgpuDevice;
+    (void)width;
+    (void)height;
+    (void)wgpuFormat;
+    (void)wgpuUsage;
+    (void)presentMode;
+    (void)alphaMode;
+    return false;
+#endif
+}
+
+extern "C" void* C_Dawn_NativeSurfaceGetCurrentTexture(void* wgpuSurface, uint32_t* outStatus) {
+#if !defined(__EMSCRIPTEN__)
+    if (!wgpuSurface) {
+        if (outStatus) {
+            *outStatus = static_cast<uint32_t>(wgpu::SurfaceGetCurrentTextureStatus::Error);
+        }
+        return nullptr;
+    }
+    wgpu::Surface surface(static_cast<WGPUSurface>(wgpuSurface));
+    wgpu::SurfaceTexture surfaceTexture{};
+    surface.GetCurrentTexture(&surfaceTexture);
+    if (outStatus) {
+        *outStatus = static_cast<uint32_t>(surfaceTexture.status);
+    }
+    if (surfaceTexture.status == wgpu::SurfaceGetCurrentTextureStatus::SuccessOptimal ||
+        surfaceTexture.status == wgpu::SurfaceGetCurrentTextureStatus::SuccessSuboptimal) {
+        return static_cast<void*>(surfaceTexture.texture.MoveToCHandle());
+    }
+    return nullptr;
+#else
+    (void)wgpuSurface;
+    if (outStatus) {
+        *outStatus = 6;  // WGPUSurfaceGetCurrentTextureStatus_Error
+    }
+    return nullptr;
+#endif
+}
+
+extern "C" bool C_Dawn_NativeSurfacePresent(void* wgpuSurface) {
+#if !defined(__EMSCRIPTEN__)
+    if (!wgpuSurface) {
+        return false;
+    }
+    wgpu::Surface surface(static_cast<WGPUSurface>(wgpuSurface));
+    return surface.Present() == wgpu::Status::Success;
+#else
+    (void)wgpuSurface;
+    return false;
+#endif
+}
+
+extern "C" void C_Dawn_NativeSurfaceUnconfigure(void* wgpuSurface) {
+#if !defined(__EMSCRIPTEN__)
+    if (!wgpuSurface) {
+        return;
+    }
+    wgpu::Surface surface(static_cast<WGPUSurface>(wgpuSurface));
+    surface.Unconfigure();
+#else
+    (void)wgpuSurface;
+#endif
 }
 
 #endif  // SK_DAWN

@@ -39,62 +39,85 @@ diff --git a/generator/templates/dawn_proc.cpp b/generator/templates/dawn_proc.c
 diff --git a/generator/templates/api.h b/generator/templates/api.h
 --- a/generator/templates/api.h
 +++ b/generator/templates/api.h
-@@ -363,6 +363,51 @@ extern "C" {
+@@ -363,21 +363,69 @@ extern "C" {
  #endif  // !defined({{API}}_SKIP_PROCS)
  
  #if !defined({{API}}_SKIP_DECLARATIONS)
 +{% if 'dawn' in enabled_tags %}
-+{% for function in by_category["function"] %}
-+    {{API}}_EXPORT {{as_nullability_annotated_cType(function.returns)}} skdawn_{{as_cMethod(None, function.name)}}(
-+    {{- render_c_function_args(function.arguments) -}}
-+    ) {{API}}_FUNCTION_ATTRIBUTE;
-+{% endfor %}
-+
-+{% for (type, methods) in c_methods_sorted_by_parent %}
-+    // Methods of {{type.name.CamelCase()}}
-+    {% for method in methods %}
-+        {{API}}_EXPORT {{as_nullability_annotated_cType(method.returns)}} skdawn_{{as_cMethod(type.name, method.name)}}(
-+        {{- render_c_method_args(type, method.arguments) -}}
++    {% for function in by_category["function"] %}
++        {{API}}_EXPORT {{as_nullability_annotated_cType(function.returns)}} skdawn_{{as_cMethod(None, function.name)}}(
++        {{- render_c_function_args(function.arguments) -}}
 +        ) {{API}}_FUNCTION_ATTRIBUTE;
 +    {% endfor %}
 +
-+{% endfor %}
-+#if !defined(DAWN_PROC_IMPLEMENTATION)
-+{% for function in by_category["function"] %}
-+    static inline {{as_nullability_annotated_cType(function.returns)}} {{as_cMethod(None, function.name)}}(
-+    {{- render_c_function_args(function.arguments) -}}
-+    ) {
-+        {% if function.returns %}return {% endif %}skdawn_{{as_cMethod(None, function.name)}}(
-+            {%- for arg in function.arguments -%}
-+                {% if not loop.first %}, {% endif %}{{as_varName(arg.name)}}
-+            {%- endfor -%}
-+        );
-+    }
-+{% endfor %}
++    {% for (type, methods) in c_methods_sorted_by_parent %}
++        // Methods of {{type.name.CamelCase()}}
++        {% for method in methods %}
++            {{API}}_EXPORT {{as_nullability_annotated_cType(method.returns)}} skdawn_{{as_cMethod(type.name, method.name)}}(
++            {{- render_c_method_args(type, method.arguments) -}}
++            ) {{API}}_FUNCTION_ATTRIBUTE;
++        {% endfor %}
 +
-+{% for (type, methods) in c_methods_sorted_by_parent %}
-+    {% for method in methods %}
-+        static inline {{as_nullability_annotated_cType(method.returns)}} {{as_cMethod(type.name, method.name)}}(
-+        {{- render_c_method_args(type, method.arguments) -}}
++    {% endfor %}
++    #if !defined(DAWN_PROC_IMPLEMENTATION)
++    {% for function in by_category["function"] %}
++        static inline {{as_nullability_annotated_cType(function.returns)}} {{as_cMethod(None, function.name)}}(
++        {{- render_c_function_args(function.arguments) -}}
 +        ) {
-+            {% if method.returns %}return {% endif %}skdawn_{{as_cMethod(type.name, method.name)}}({{as_varName(type.name)}}
-+                {%- for arg in method.arguments -%}
-+                    , {{as_varName(arg.name)}}
++            {% if function.returns %}return {% endif %}
++            skdawn_{{as_cMethod(None, function.name)}}(
++                {%- for arg in function.arguments -%}
++                    {% if not loop.first %}, {% endif %}{{as_varName(arg.name)}}
 +                {%- endfor -%}
 +            );
 +        }
 +    {% endfor %}
 +
-+{% endfor %}
-+#endif  // !defined(DAWN_PROC_IMPLEMENTATION)
++    {% for (type, methods) in c_methods_sorted_by_parent %}
++        {% for method in methods %}
++            static inline {{as_nullability_annotated_cType(method.returns)}} {{as_cMethod(type.name, method.name)}}(
++            {{- render_c_method_args(type, method.arguments) -}}
++            ) {
++                {% if method.returns %}return {% endif %}
++                skdawn_{{as_cMethod(type.name, method.name)}}({{as_varName(type.name)}}
++                    {%- for arg in method.arguments -%}
++                        , {{as_varName(arg.name)}}
++                    {%- endfor -%}
++                );
++            }
++        {% endfor %}
++
++    {% endfor %}
++    #endif  // !defined(DAWN_PROC_IMPLEMENTATION)
 +{% else %}
- {% for function in by_category["function"] %}
-     {{API}}_EXPORT {{as_nullability_annotated_cType(function.returns)}} {{as_cMethod(None, function.name)}}(
-     {{- render_c_function_args(function.arguments) -}}
-@@ -378,6 +422,7 @@ extern "C" {
-     {% endfor %}
+-{% for function in by_category["function"] %}
+-    {{API}}_EXPORT {{as_nullability_annotated_cType(function.returns)}} {{as_cMethod(None, function.name)}}(
+-    {{- render_c_function_args(function.arguments) -}}
+-    ) {{API}}_FUNCTION_ATTRIBUTE;
+-{% endfor %}
++    {% for function in by_category["function"] %}
++        {{API}}_EXPORT {{as_nullability_annotated_cType(function.returns)}} {{as_cMethod(None, function.name)}}(
++        {{- render_c_function_args(function.arguments) -}}
++        ) {{API}}_FUNCTION_ATTRIBUTE;
++    {% endfor %}
  
- {% endfor %}
+-{% for (type, methods) in c_methods_sorted_by_parent %}
+-    // Methods of {{type.name.CamelCase()}}
+-    {% for method in methods %}
+-        {{API}}_EXPORT {{as_nullability_annotated_cType(method.returns)}} {{as_cMethod(type.name, method.name)}}(
+-        {{- render_c_method_args(type, method.arguments) -}}
+-        ) {{API}}_FUNCTION_ATTRIBUTE;
+-    {% endfor %}
++    {% for (type, methods) in c_methods_sorted_by_parent %}
++        // Methods of {{type.name.CamelCase()}}
++        {% for method in methods %}
++            {{API}}_EXPORT {{as_nullability_annotated_cType(method.returns)}} {{as_cMethod(type.name, method.name)}}(
++            {{- render_c_method_args(type, method.arguments) -}}
++            ) {{API}}_FUNCTION_ATTRIBUTE;
++        {% endfor %}
+ 
+-{% endfor %}
++    {% endfor %}
 +{% endif %}
  #endif  // !defined({{API}}_SKIP_DECLARATIONS)
  

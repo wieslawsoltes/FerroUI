@@ -100,7 +100,10 @@ leaving default builds (without `dawn`) completely unchanged (#2414):
   `C_Graphite_MakeDawnContext`, `C_Graphite_MakeDawnContextWithTick`, `C_BackendTextures_MakeDawn`,
   `C_BackendTextures_MakeDawnWithInfo`, `C_BackendTextures_MakeDawnTextureView`,
   `C_TextureInfos_MakeDawn`, `C_Context_asyncReadPixels`, `C_Dawn_DeviceTick`,
-  `C_Dawn_InstanceProcessEvents`, `C_Dawn_InstanceWaitAny`, and `C_Dawn_ReleaseObject`).
+  `C_Dawn_InstanceProcessEvents`, `C_Dawn_InstanceWaitAny`, `C_Dawn_ReleaseObject`, plus the
+  shared native Dawn runtime bridge: `C_Dawn_NativeCreateDevice`, `C_Dawn_NativeDeviceIsLost`,
+  `C_Dawn_NativeCreateOffscreenTexture`, `C_Dawn_NativeCreateSurface{MetalLayer,Win32Hwnd,Xlib,Wayland,Android}`,
+  `C_Dawn_NativeSurface{Configure,GetCurrentTexture,Present,Unconfigure}`).
 - **Pinned Skia & Dawn patches** under `patches/` are applied idempotently by
   `build_support/graphite_dawn.rs` only when `skia_use_dawn=true`:
   - `patches/dawn-windows-md.patch`: Windows `/MD` CRT consistency (`dawn_msvc_crt_static`),

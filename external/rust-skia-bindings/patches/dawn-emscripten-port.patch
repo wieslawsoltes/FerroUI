@@ -25,11 +25,12 @@ diff --git a/third_party/dawn/BUILD.gn b/third_party/dawn/BUILD.gn
  config("dawn_api_config") {
    if (!is_canvaskit) {
      include_dirs = [
-@@ -352,3 +353,13 @@ group("dawn") {
+@@ -352,3 +353,14 @@ group("dawn") {
  
    all_dependent_configs = [ ":dawn_defines" ]
  }
 +} else {
++  not_needed([ "_dawn_lib_name" ])
 +  config("dawn_emscripten_config") {
 +    cflags = [ "--use-port=${dawn_emscripten_port}" ]
 +    ldflags = [ "--use-port=${dawn_emscripten_port}" ]
@@ -194,7 +195,7 @@ diff --git a/src/gpu/graphite/dawn/DawnErrorChecker.cpp b/src/gpu/graphite/dawn/
 +        auto logOnly = [](wgpu::PopErrorScopeStatus status,
 +                          wgpu::ErrorType type,
 +                          wgpu::StringView msg,
-+                          const char* scopeName) {
++                          char* scopeName) {
 +            if (status == wgpu::PopErrorScopeStatus::Success && type != wgpu::ErrorType::NoError) {
 +                SKIA_LOG_E("Failed in error scope (%s): %.*s",
 +                           scopeName,
@@ -203,11 +204,11 @@ diff --git a/src/gpu/graphite/dawn/DawnErrorChecker.cpp b/src/gpu/graphite/dawn/
 +            }
 +        };
 +        fSharedContext->device().PopErrorScope(
-+                wgpu::CallbackMode::AllowSpontaneous, logOnly, kErrorScopeNames[2]);
++                wgpu::CallbackMode::AllowSpontaneous, logOnly, const_cast<char*>(kErrorScopeNames[2]));
 +        fSharedContext->device().PopErrorScope(
-+                wgpu::CallbackMode::AllowSpontaneous, logOnly, kErrorScopeNames[1]);
++                wgpu::CallbackMode::AllowSpontaneous, logOnly, const_cast<char*>(kErrorScopeNames[1]));
 +        fSharedContext->device().PopErrorScope(
-+                wgpu::CallbackMode::AllowSpontaneous, logOnly, kErrorScopeNames[0]);
++                wgpu::CallbackMode::AllowSpontaneous, logOnly, const_cast<char*>(kErrorScopeNames[0]));
 +        fArmed = false;
 +        return DawnErrorType::kNoError;
 +    }

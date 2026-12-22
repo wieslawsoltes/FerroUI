@@ -151,6 +151,89 @@ uint32_t C_Dawn_InstanceWaitAny(
 // Releases a raw Dawn / WebGPU object handle through Skia's isolated proc table.
 void C_Dawn_ReleaseObject(uint32_t kind, void* object);
 
+// -----------------------------------------------------------------------------
+// Native Dawn runtime bridge (used on desktop and mobile targets; returns
+// `false` / `nullptr` on Emscripten where the browser supplies `GPUDevice`).
+// -----------------------------------------------------------------------------
+
+// Creates a native Dawn instance, selects an adapter matching `backendType` and
+// `powerPreference`, creates a `WGPUDevice` configured with Skia Graphite's
+// preferred features and toggles, and returns retained opaque handles.
+//
+// - `backendType`: raw `WGPUBackendType` (`0` = Undefined/Auto, using OS priority:
+//   D3D12 -> D3D11 -> Vulkan on Windows; Metal on macOS/iOS; Vulkan -> OpenGLES
+//   -> OpenGL on Linux; Vulkan -> OpenGLES on Android).
+// - `powerPreference`: raw `WGPUPowerPreference` (`0` = Undefined, `1` = LowPower,
+//   `2` = HighPerformance).
+// - Ownership: on `true`, `*outInstance`, `*outAdapter`, `*outDevice`, and
+//   `*outQueue` each hold one caller-owned reference released via
+//   `C_Dawn_ReleaseObject`.
+bool C_Dawn_NativeCreateDevice(
+    uint32_t backendType,
+    uint32_t powerPreference,
+    bool enableValidation,
+    bool allowUnsafeApis,
+    void** outInstance,
+    void** outAdapter,
+    void** outDevice,
+    void** outQueue,
+    uint32_t* outBackendType,
+    uint32_t* outVendorId,
+    uint32_t* outDeviceId,
+    uint32_t* outMaxTextureDim2D);
+
+// Returns `true` if Dawn's device-lost callback fired for `wgpuDevice` (or if
+// `wgpuDevice` is null).
+bool C_Dawn_NativeDeviceIsLost(void* wgpuDevice);
+
+// Allocates a single-sampled, single-mip 2D `WGPUTexture` on `wgpuDevice` for
+// offscreen rendering or pipelined band layers. Caller releases via
+// `C_Dawn_ReleaseObject(C_DAWN_OBJECT_TEXTURE, ...)`.
+void* C_Dawn_NativeCreateOffscreenTexture(
+    void* wgpuDevice,
+    uint32_t width,
+    uint32_t height,
+    uint32_t wgpuFormat,
+    uint64_t wgpuUsage);
+
+// Creates a native `WGPUSurface` from a `CAMetalLayer*` (macOS / iOS).
+void* C_Dawn_NativeCreateSurfaceMetalLayer(void* wgpuInstance, void* caMetalLayer);
+
+// Creates a native `WGPUSurface` from a Win32 `(HINSTANCE, HWND)` pair.
+void* C_Dawn_NativeCreateSurfaceWin32Hwnd(void* wgpuInstance, void* hinstance, void* hwnd);
+
+// Creates a native `WGPUSurface` from an X11 `(Display*, Window)` pair.
+void* C_Dawn_NativeCreateSurfaceXlib(void* wgpuInstance, void* display, uint64_t window);
+
+// Creates a native `WGPUSurface` from a Wayland `(wl_display*, wl_surface*)` pair.
+void* C_Dawn_NativeCreateSurfaceWayland(void* wgpuInstance, void* wlDisplay, void* wlSurface);
+
+// Creates a native `WGPUSurface` from an Android `ANativeWindow*`.
+void* C_Dawn_NativeCreateSurfaceAndroid(void* wgpuInstance, void* aNativeWindow);
+
+// Configures a native `WGPUSurface` for rendering with `wgpuDevice`.
+bool C_Dawn_NativeSurfaceConfigure(
+    void* wgpuSurface,
+    void* wgpuDevice,
+    uint32_t width,
+    uint32_t height,
+    uint32_t wgpuFormat,
+    uint64_t wgpuUsage,
+    uint32_t presentMode,
+    uint32_t alphaMode);
+
+// Acquires the current `WGPUTexture` from `wgpuSurface`. Writes the raw
+// `WGPUSurfaceGetCurrentTextureStatus` to `outStatus` (when non-null) and returns
+// a caller-owned `WGPUTexture` on `SuccessOptimal` or `SuccessSuboptimal`, or
+// `nullptr` otherwise.
+void* C_Dawn_NativeSurfaceGetCurrentTexture(void* wgpuSurface, uint32_t* outStatus);
+
+// Presents the current texture acquired from `wgpuSurface`. Returns `true` on success.
+bool C_Dawn_NativeSurfacePresent(void* wgpuSurface);
+
+// Unconfigures `wgpuSurface`, releasing its swapchain buffers.
+void C_Dawn_NativeSurfaceUnconfigure(void* wgpuSurface);
+
 }  // extern "C"
 
 #endif  // SKIA_BINDINGS_GRAPHITE_DAWN_H
