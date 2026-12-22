@@ -22,10 +22,6 @@ public sealed partial class DataTransfer
 
     public IReadOnlyList<DataTransferItem> Items => _items;
 
-    IReadOnlyList<IDataTransferItem> IDataTransfer.Items => Items;
-
-    IReadOnlyList<IAsyncDataTransferItem> IAsyncDataTransfer.Items => Items;
-
     public void Add(DataTransferItem item)
     {
         ThrowHelper.ThrowIfNull(item);

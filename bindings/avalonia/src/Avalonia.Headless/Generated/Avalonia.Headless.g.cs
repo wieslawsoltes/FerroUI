@@ -43,7 +43,7 @@ namespace Avalonia.Headless
     [global::System.AttributeUsageAttribute((global::System.AttributeTargets)1)]
     public sealed partial class AvaloniaTestIsolationAttribute : global::System.Attribute
     {
-        public AvaloniaTestIsolationAttribute(global::Avalonia.Headless.AvaloniaTestIsolationLevel isolationLevel) { IsolationLevel = isolationLevel; }
+        public AvaloniaTestIsolationAttribute(global::Avalonia.Headless.AvaloniaTestIsolationLevel isolationLevel) : base() { this.IsolationLevel = isolationLevel; }
         internal AvaloniaTestIsolationAttribute() { }
         public global::Avalonia.Headless.AvaloniaTestIsolationLevel IsolationLevel { get; }
     }
