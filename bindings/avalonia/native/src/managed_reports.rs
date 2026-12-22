@@ -4,7 +4,7 @@
 //! one it has, which is the same where the change began there.
 
 use crate::managed::Addresses;
-use crate::managed::callbacks;
+use crate::managed::{callbacks, not_supported};
 use crate::managed_input::data_of;
 use crate::managed_resources::key_at;
 use ferroui_base::controls::{IPseudoClasses, ResourceKey};
@@ -99,7 +99,7 @@ pub unsafe extern "C" fn ferro_avalonia_own_value(element: FerroHandle, id: i64,
             known.downcast_ref::<i32>().into_iter().for_each(|known| unsafe { value.write(number(i64::from(*known))) });
             FERRO_OK
         }
-        Some(_) => FERRO_NOT_SUPPORTED,
+        Some(_) => not_supported("the value is no number and no text"),
         // SAFETY: the caller's.
         None => unsafe { read_value(element, id, value) },
     }
@@ -213,7 +213,7 @@ unsafe fn read_transform(handle: FerroHandle, id: i64, value: *mut FerroValue) -
         None => (FERRO_VALUE_NULL, 0),
         Some(transform) => match transform.as_object().and_then(|object| handle_of(object.to_ref())) {
             Some(handle) => (FERRO_VALUE_HANDLE, handle),
-            None => return Some(FERRO_NOT_SUPPORTED),
+            None => return Some(not_supported("the transform is no object with a handle")),
         },
     };
     // SAFETY: the caller's.
