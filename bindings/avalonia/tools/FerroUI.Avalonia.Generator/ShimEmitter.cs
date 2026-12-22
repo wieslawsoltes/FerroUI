@@ -915,6 +915,8 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}{vis} {name}({pars}){plain.Value.Chained} {(plain.Value.Chained.StartsWith(" : this", StringComparison.Ordinal) ? plain.Value.Body : WithParts(owner, plain.Value.Body))}");
             return;
         }
+        // What gives a value to a property that is taken from the original is taken with it.
+        if (plain != null && Parts.Contains(GetTypeKey(owner)) && owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Any(p => IsByHand(owner, p) && plain.Value.Body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal))) Guess(owner, Signature(c));
         if (plain is null && !owner.IsAbstract && Absent(owner, c) is { } refused)
         {
             sb.AppendLine($"{indent}{vis} {name}({pars}){FormatCarryingBaseCall(owner.BaseType!, c)} {{ {refused}; }}");
