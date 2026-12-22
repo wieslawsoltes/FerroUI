@@ -21,6 +21,11 @@
       ]
     },
     "Avalonia.Base/AvaloniaLocator.cs": {
+      "without": [
+        "ResolverDisposable",
+        "AvaloniaLocator.EnterScope",
+        "LocatorExtensions.GetRequiredService"
+      ],
       "replace": {
         "_locator = locator;": "_locator = locator;\n                Platform.DefaultPlatformSettings.Bound(typeof(TService));",
         "return _registry.TryGetValue(t, out var rv) ? rv() : _parentScope?.GetService(t);": "if (_registry.TryGetValue(t, out var rv))\n                return rv();\n            if (t == typeof(Platform.IAssetLoader))\n            {\n                if (_hasAssets)\n                    return ToLoader();\n            }\n\n            return _parentScope?.GetService(t);"
@@ -295,6 +300,9 @@
       }
     },
     "Avalonia.Base/Interactivity/RoutedEvent.cs": {
+      "without": [
+        "RoutedEvent.AddClassHandler"
+      ],
       "replace": {
         "private readonly LightweightSubject<(object, RoutedEventArgs)> _raised = new();": "private event Action<(object, RoutedEventArgs)>? _raised;",
         "private readonly LightweightSubject<RoutedEventArgs> _routeFinished = new();": "private event Action<RoutedEventArgs>? _routeFinished;",
@@ -738,7 +746,15 @@
     "Avalonia.Base/Animation/Transitions.cs": {},
     "Avalonia.Base/AvaloniaObjectExtensions.cs": {},
     "Avalonia.Base/Platform/PathGeometryContext.cs": {},
-    "Avalonia.Base/Reactive/AnonymousObserver.cs": {},
+    "Avalonia.Base/Reactive/AnonymousObserver.cs": {
+      "only": {
+        "AnonymousObserver": "_onNext _onError _onCompleted"
+      },
+      "replace": {
+        "Action<Exception> _onError;": "Action<Exception>? _onError;",
+        "Action _onCompleted;": "Action? _onCompleted;"
+      }
+    },
     "Avalonia.Base/Data/Core/Plugins/PropertyError.cs": {},
     "Avalonia.Base/Data/Core/Plugins/PropertyInfoAccessorPlugin.cs": {},
     "Avalonia.Base/Data/Core/ExpressionNodes/StreamNode.cs": {
