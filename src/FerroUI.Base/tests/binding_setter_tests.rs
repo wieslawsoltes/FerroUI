@@ -715,17 +715,17 @@ impl crate::data::BindingBase for Reference {
 #[test]
 fn setter_of_a_resource_has_an_expression_while_it_gives_the_value() {
     let binding = CountingBinding::new(ReflectionBinding::new("Bar"));
-    let property = Border::background_property().as_property();
+    let property = Class1::foo_property().as_property();
     let root = TestRoot::new();
     let setter = Setter::new_binding_base(property, Rc::new(Reference(binding.clone())));
-    root.styles().add(Style::with_setters(Selectors::of_type::<Border>().class("foo"), [setter]));
-    let control = Border::new();
+    root.styles().add(Style::with_setters(Selectors::of_type::<Class1>().class("foo"), [setter]));
+    let control = Class1::new();
     set_child(&root, &control);
     let expression = || crate::data::BindingOperations::get_binding_expression_base(&control, property);
     assert!(expression().is_none());
 
     control.classes().add("foo");
-    assert!(control.background().is_none());
+    assert_eq!(control.foo(), "foodefault");
     assert_eq!(binding.created.get(), 0);
     let given = expression().expect("expression");
     assert_eq!(given.priority(), BindingPriority::StyleTrigger);
