@@ -2385,6 +2385,9 @@
       "ferro_avalonia_slot_clear"
     ],
     "bindings/avalonia/native/src/managed_jobs.rs": [],
+    "bindings/avalonia/native/src/offered.rs": [
+      "ferro_avalonia_offer_fonts_inter", "ferro_avalonia_classes_entered"
+    ],
     "bindings/avalonia/native/src/api_table.rs": [
       "ferro_avalonia_api_table", "ferro_avalonia_linked"
     ],
@@ -2633,7 +2636,8 @@
     "Avalonia.Themes.Fluent/Runtime/Themes.g.cs": {
       "Avalonia.Themes.Fluent.FluentTheme": [
         true,
-        "The Fluent theme of FerroUI, with its palettes and its density."
+        "The Fluent theme of FerroUI, with its palettes and its density.",
+        "ColorPaletteResources"
       ]
     },
     "FerroUI.Avalonia.Themes.Extras/Themes.g.cs": {
@@ -3143,6 +3147,7 @@
       ],
       "prefix": "FERRO_WINDOWING_",
       "backend": "SetWindowing",
+      "offers": { "in": "FerroWindowings", "kind": "windowing", "as": { "HeadlessVnc": "headless", "WinUI": "headless" }, "without": [] },
       "doc": "The platform the windows are of (`FERRO_WINDOWING_*`)."
     },
     {
@@ -3152,6 +3157,7 @@
       ],
       "prefix": "FERRO_RENDERER_",
       "backend": "SetRenderer",
+      "offers": { "in": "FerroRenderers", "kind": "renderer", "as": { "VelloCpu": "vello", "VelloHybrid": "vello", "VelloGpu": "vello", "Vulkan": "auto", "Metal": "auto", "OpenGL": "auto" }, "without": ["HeadlessStub"] },
       "doc": "What draws (`FERRO_RENDERER_*`)."
     },
     {
@@ -3160,6 +3166,7 @@
         "bindings/avalonia/native/src/backend.rs"
       ],
       "prefix": "FERRO_THEME_",
+      "offers": { "in": "FerroThemes", "kind": "theme", "without": ["None"] },
       "doc": "A theme of FerroUI (`FERRO_THEME_*`)."
     },
     {

@@ -5,6 +5,7 @@
 using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using FerroAbi = FerroUI.Abi.FerroUI_Avalonia_Interop.FerroAbi;
 
 namespace FerroUI.Avalonia.Interop;
 
@@ -188,32 +189,6 @@ public enum FerroSearch
     Key = 15,
 }
 
-/// <summary>What a panel has done with a container (<c>managed_content.rs</c>).</summary>
-public enum FerroContainer
-{
-    /// <summary>It gets what it shows, its theme and its data.</summary>
-    Prepare = 0,
-    /// <summary>It is in the panel.</summary>
-    Prepared = 1,
-    /// <summary>It shows the same item at another index.</summary>
-    Moved = 2,
-    /// <summary>It is let go of.</summary>
-    Clear = 3,
-}
-
-/// <summary>What is decided by an event (<c>by_event.rs</c>).</summary>
-public enum FerroByEvent
-{
-    /// <summary>Selects a container if the event is one that does.</summary>
-    Selects = 0,
-    /// <summary>Whether an event is one that selects.</summary>
-    Triggers = 1,
-    /// <summary>Whether an event selects a range.</summary>
-    Range = 2,
-    /// <summary>Whether an event adds to what is selected.</summary>
-    Toggle = 3,
-}
-
 /// <summary>What an element has above it, and what an items control shows its items with.</summary>
 public enum FerroTree
 {
@@ -228,7 +203,7 @@ public enum FerroTree
     ItemsPanel = 8,
 }
 
-/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, and the columns of a table.</summary>
+/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, and the pages of a navigation page and those over all.</summary>
 public enum FerroBelow
 {
     Logical = 0,
@@ -244,7 +219,6 @@ public enum FerroBelow
     Popups = 10,
     Pages = 11,
     Modal = 12,
-    TableColumns = 13,
 }
 
 /// <summary>The ways through the trees.</summary>
@@ -260,22 +234,22 @@ public enum FerroWalk
 public enum FerroSelect
 {
     /// <summary>The selected index, or -1.</summary>
-    SelectedIndex = 0,
+    Index = 0,
     /// <summary>The index a range starts from.</summary>
-    AnchorIndex = 1,
+    Anchor = 1,
     /// <summary>How many are selected.</summary>
     Count = 2,
     /// <summary>Whether only one can be.</summary>
-    SingleSelect = 3,
+    IsSingle = 3,
     /// <summary>Whether the one at an index is.</summary>
     IsSelected = 4,
     /// <summary>The index of the n-th that is.</summary>
     SelectedAt = 5,
-    SetSelectedIndex = 6,
-    SetAnchorIndex = 7,
-    SetSingleSelect = 8,
-    BeginBatchUpdate = 9,
-    EndBatchUpdate = 10,
+    SetIndex = 6,
+    SetAnchor = 7,
+    SetSingle = 8,
+    Begin = 9,
+    End = 10,
     Select = 11,
     Deselect = 12,
     SelectRange = 13,
@@ -284,34 +258,17 @@ public enum FerroSelect
     Clear = 16,
     /// <summary>Its items are those the control has now.</summary>
     TakeSource = 17,
+    /// <summary>Holds back what changes (1) or commits it (0).</summary>
+    Hold = 18,
+    /// <summary>.NET hears every property, or no longer.</summary>
+    Watch = 19,
     /// <summary>An update of the control begins, or all end.</summary>
-    BeginUpdate = 18,
-    EndUpdate = 19,
+    BeginUpdate = 20,
+    EndUpdate = 21,
     /// <summary>Selects the first item where one is always selected.</summary>
-    SelectFirst = 20,
-    /// <summary>Holds back what changes while the items do, and commits it.</summary>
-    OnSourceCollectionChangeStarted = 21,
-    OnSourceCollectionChangeFinished = 22,
-    /// <summary>.NET hears every property and the indexes that are others, or no longer.</summary>
-    Watch = 23,
-    /// <summary>It has a source, or none any more.</summary>
-    SetSource = 24,
-    /// <summary>The class of .NET overrides the members with these marks (<c>OVERRIDES_*</c>).</summary>
-    Overrides = 25,
-    /// <summary>Whether it keeps ranges, which a model of one item does not.</summary>
-    RangesEnabled = 26,
-    SetRangesEnabled = 27,
-    /// <summary>Adds a range to those of the node, or takes it away: how many indexes are others.</summary>
-    CommitSelect = 28,
-    CommitDeselect = 29,
-    /// <summary>What FerroUI does itself where the member of .NET is overridden and calls the one of its
-    /// base class: for items that came, how far the indexes behind them move.</summary>
-    OnItemsAdded = 30,
-    OnSourceReset = 31,
-    OnSelectionRemoved = 32,
-    /// <summary>The first index that moved, after <c>SELECTION_ON_ITEMS_ADDED</c> was asked of
-    /// .NET.</summary>
-    ShiftIndex = 33,
+    SelectFirst = 22,
+    /// <summary>The control has the model of an application (1), or a new one of FerroUI (0).</summary>
+    Give = 23,
 }
 
 /// <summary>What happens to a selection (<c>managed_selection.rs</c>).</summary>
@@ -320,21 +277,9 @@ public enum FerroSelected
     Changed = 0,
     Reset = 1,
     Lost = 2,
-    /// <summary>The indexes from the first number on are others by the second.</summary>
     Indexes = 3,
-    /// <summary>The items are others, for a class that overrides what FerroUI does then.</summary>
-    SourceReset = 4,
-    /// <summary>As many items as the second number says left at the first one, for a class that overrides
-    /// what FerroUI does then, with those of them that were selected.</summary>
-    Removed = 5,
-    SelectedIndex = 6,
-    SelectedItem = 7,
-    AnchorIndex = 8,
-    SelectedIndexes = 9,
-    SelectedItems = 10,
-    SingleSelect = 11,
-    /// <summary>The items are those of another source.</summary>
-    Source = 12,
+    /// <summary>With the number of the property in <c>PROPERTIES</c> added.</summary>
+    Property = 8,
 }
 
 /// <summary>What is said with a change of a selection (<c>managed_selection.rs</c>).</summary>
@@ -346,8 +291,6 @@ public enum FerroChange
     Unknown = 2,
     /// <summary>The selected index and the selected item may be others.</summary>
     WithProperties = 4,
-    /// <summary>The list of the selected items follows it: that did not make the change.</summary>
-    Listed = 8,
 }
 
 /// <summary>The members of <c>ILogicalScrollable</c> FerroUI asks a control of .NET for (<c>managed_scroll.rs</c>).</summary>
@@ -726,4 +669,93 @@ unsafe partial class FerroEvent
 
     /// <summary>The address of <see cref="OnReleased"/>.</summary>
     public static void* Released => (delegate* unmanaged[Cdecl]<void*, void>)&OnReleased;
+}
+
+/// <summary>The platform the windows are of (<c>FERRO_WINDOWING_*</c>). An application says here which it uses: a program the library is linked into has those alone, and any other has all.</summary>
+public static class FerroWindowings
+{
+    public static FerroWindowingBackend Auto { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_auto(); return FerroWindowingBackend.Auto; } }
+    public static FerroWindowingBackend Headless { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_headless(); return FerroWindowingBackend.Headless; } }
+    public static FerroWindowingBackend X11 { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_x11(); return FerroWindowingBackend.X11; } }
+    public static FerroWindowingBackend Wayland { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_wayland(); return FerroWindowingBackend.Wayland; } }
+    public static FerroWindowingBackend Win32 { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_win32(); return FerroWindowingBackend.Win32; } }
+    public static FerroWindowingBackend MacOSNative { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_macos_native(); return FerroWindowingBackend.MacOSNative; } }
+    public static FerroWindowingBackend Android { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_android(); return FerroWindowingBackend.Android; } }
+    public static FerroWindowingBackend IOS { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_ios(); return FerroWindowingBackend.IOS; } }
+    public static FerroWindowingBackend Browser { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_browser(); return FerroWindowingBackend.Browser; } }
+    public static FerroWindowingBackend LinuxFramebuffer { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_linux_fb(); return FerroWindowingBackend.LinuxFramebuffer; } }
+    public static FerroWindowingBackend HeadlessVnc { get { return FerroWindowingBackend.HeadlessVnc; } }
+    public static FerroWindowingBackend WinUI { get { return FerroWindowingBackend.WinUI; } }
+
+    /// <summary>One that is not known before the program runs: it has all of them.</summary>
+    public static FerroWindowingBackend Of(FerroWindowingBackend one) => !FerroAbi.IsLinked ? one : one switch { FerroWindowingBackend.Auto => Auto, FerroWindowingBackend.Headless => Headless, FerroWindowingBackend.X11 => X11, FerroWindowingBackend.Wayland => Wayland, FerroWindowingBackend.Win32 => Win32, FerroWindowingBackend.MacOSNative => MacOSNative, FerroWindowingBackend.Android => Android, FerroWindowingBackend.IOS => IOS, FerroWindowingBackend.Browser => Browser, FerroWindowingBackend.LinuxFramebuffer => LinuxFramebuffer, FerroWindowingBackend.HeadlessVnc => HeadlessVnc, FerroWindowingBackend.WinUI => WinUI, _ => one };
+
+    private static class Linked
+    {
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_auto();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_headless();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_x11();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_wayland();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_win32();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_macos_native();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_android();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_ios();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_browser();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_linux_fb();
+    }
+}
+
+/// <summary>What draws (<c>FERRO_RENDERER_*</c>). An application says here which it uses: a program the library is linked into has those alone, and any other has all.</summary>
+public static class FerroRenderers
+{
+    public static FerroRenderingBackend Auto { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_auto(); return FerroRenderingBackend.Auto; } }
+    public static FerroRenderingBackend Skia { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_skia(); return FerroRenderingBackend.Skia; } }
+    public static FerroRenderingBackend VelloCpu { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_vello(); return FerroRenderingBackend.VelloCpu; } }
+    public static FerroRenderingBackend VelloHybrid { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_vello(); return FerroRenderingBackend.VelloHybrid; } }
+    public static FerroRenderingBackend VelloGpu { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_vello(); return FerroRenderingBackend.VelloGpu; } }
+    public static FerroRenderingBackend ProGPU { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_progpu(); return FerroRenderingBackend.ProGPU; } }
+    public static FerroRenderingBackend ProGPURust { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_progpu_rust(); return FerroRenderingBackend.ProGPURust; } }
+    public static FerroRenderingBackend Quartz { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_quartz(); return FerroRenderingBackend.Quartz; } }
+    public static FerroRenderingBackend Direct2D { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_direct2d(); return FerroRenderingBackend.Direct2D; } }
+    public static FerroRenderingBackend Vulkan { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_auto(); return FerroRenderingBackend.Vulkan; } }
+    public static FerroRenderingBackend Metal { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_auto(); return FerroRenderingBackend.Metal; } }
+    public static FerroRenderingBackend OpenGL { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_renderer_auto(); return FerroRenderingBackend.OpenGL; } }
+    public static FerroRenderingBackend HeadlessStub { get { return FerroRenderingBackend.HeadlessStub; } }
+
+    /// <summary>One that is not known before the program runs: it has all of them.</summary>
+    public static FerroRenderingBackend Of(FerroRenderingBackend one) => !FerroAbi.IsLinked ? one : one switch { FerroRenderingBackend.Auto => Auto, FerroRenderingBackend.Skia => Skia, FerroRenderingBackend.VelloCpu => VelloCpu, FerroRenderingBackend.VelloHybrid => VelloHybrid, FerroRenderingBackend.VelloGpu => VelloGpu, FerroRenderingBackend.ProGPU => ProGPU, FerroRenderingBackend.ProGPURust => ProGPURust, FerroRenderingBackend.Quartz => Quartz, FerroRenderingBackend.Direct2D => Direct2D, FerroRenderingBackend.Vulkan => Vulkan, FerroRenderingBackend.Metal => Metal, FerroRenderingBackend.OpenGL => OpenGL, FerroRenderingBackend.HeadlessStub => HeadlessStub, _ => one };
+
+    private static class Linked
+    {
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_renderer_auto();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_renderer_skia();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_renderer_vello();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_renderer_progpu();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_renderer_progpu_rust();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_renderer_quartz();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_renderer_direct2d();
+    }
+}
+
+/// <summary>A theme of FerroUI (<c>FERRO_THEME_*</c>). An application says here which it uses: a program the library is linked into has those alone, and any other has all.</summary>
+public static class FerroThemes
+{
+    public static FerroThemeKind None { get { return FerroThemeKind.None; } }
+    public static FerroThemeKind Fluent { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_theme_fluent(); return FerroThemeKind.Fluent; } }
+    public static FerroThemeKind Simple { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_theme_simple(); return FerroThemeKind.Simple; } }
+    public static FerroThemeKind WinUI { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_theme_winui(); return FerroThemeKind.WinUI; } }
+    public static FerroThemeKind Material { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_theme_material(); return FerroThemeKind.Material; } }
+    public static FerroThemeKind MacOS { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_theme_macos(); return FerroThemeKind.MacOS; } }
+
+    /// <summary>One that is not known before the program runs: it has all of them.</summary>
+    public static FerroThemeKind Of(FerroThemeKind one) => !FerroAbi.IsLinked ? one : one switch { FerroThemeKind.None => None, FerroThemeKind.Fluent => Fluent, FerroThemeKind.Simple => Simple, FerroThemeKind.WinUI => WinUI, FerroThemeKind.Material => Material, FerroThemeKind.MacOS => MacOS, _ => one };
+
+    private static class Linked
+    {
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_theme_fluent();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_theme_simple();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_theme_winui();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_theme_material();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_theme_macos();
+    }
 }
