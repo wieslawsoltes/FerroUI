@@ -18,7 +18,7 @@ namespace Avalonia.Media
     }
 
     /// <summary>Brushes, effects and transforms as numbers (<c>described.rs</c>).</summary>
-    internal ref struct DescribedReader(ReadOnlySpan<double> numbers)
+    internal ref partial struct DescribedReader(ReadOnlySpan<double> numbers)
     {
         private ReadOnlySpan<double> _rest = numbers;
 
@@ -42,35 +42,7 @@ namespace Avalonia.Media
             return stops;
         }
 
-        private (ImmutableTransform?, RelativePoint?) Transform() => Next() == 0 ? default : (new(Matrix()), Point());
-
-        public object? Value()
-        {
-            int kind = (int)Next();
-            switch (kind)
-            {
-                case 10: return new ImmutableBlurEffect(Next());
-                case 11: return new ImmutableDropShadowEffect(Next(), Next(), Next(), Color(), Next());
-                case 20: return new ImmutableTransform(Matrix());
-                case 21: return Point();
-                case < 1 or > 4: return null;
-            }
-            var opacity = Next();
-            if (kind == 1)
-            {
-                var color = Color();
-                return new ImmutableSolidColorBrush(color, opacity, Transform().Item1);
-            }
-            var (spread, first) = ((GradientSpreadMethod)(int)Next(), Point());
-            if (kind == 4)
-            {
-                var (angle, around, (turned, origin)) = (Next(), Stops(), Transform());
-                return new ImmutableConicGradientBrush(around, opacity, turned, origin, spread, first, angle);
-            }
-            var second = Point();
-            var (x, y) = kind == 3 ? (Scalar(), Scalar()) : default;
-            var (stops, (transform, of)) = (Stops(), Transform());
-            return kind == 3 ? new ImmutableRadialGradientBrush(stops, opacity, transform, of, spread, first, second, x, y) : new ImmutableLinearGradientBrush(stops, opacity, transform, of, spread, first, second);
-        }
+        private GradientSpreadMethod Spread() => (GradientSpreadMethod)(int)Next();
+        private (ImmutableTransform? By, RelativePoint? Origin) Transform() => Next() == 0 ? default : (new(Matrix()), Point());
     }
 }

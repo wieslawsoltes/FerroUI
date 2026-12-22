@@ -193,6 +193,8 @@ mod tests {
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         records::tests::a_record_goes_with_the_last_handle();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
+        managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
+        managed_reports::tests::an_element_has_the_classes_of_dotnet();
         // The rest shows a window and draws.
         #[cfg(all(feature = "headless", feature = "skia"))]
         {

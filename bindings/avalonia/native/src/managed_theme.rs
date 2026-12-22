@@ -1,9 +1,10 @@
 //! The colors of the Fluent theme: the palettes an application gives it, and what the theme answers for one of its keys.
 
-use ferroui_base::controls::ResourceKey;
+use crate::managed_resources::key_at;
+use ferroui_base::controls::{ResourceKey, ResourceProvider, ResourceProviderImpl, ResourceValue};
 use ferroui_base::media::Color;
 use ferroui_base::styling::ThemeVariant;
-use ferroui_base::Ref;
+use ferroui_base::{FerroObjectImpl, Ref};
 use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_OK};
 use ferroui_themes_fluent::{ColorPaletteResources, FluentTheme};
 use std::cell::RefCell;
@@ -15,14 +16,6 @@ ferroui_base::ferro_thread_local! {
 /// The theme the application has now.
 pub(crate) fn set_theme(theme: Option<Ref<FluentTheme>>) {
     THEME.with(|slot| *slot.borrow_mut() = theme);
-}
-
-/// # Safety
-/// `text` has `length` bytes.
-unsafe fn name_of<'a>(text: *const u8, length: i64) -> &'a str {
-    // SAFETY: the caller's.
-    let bytes = unsafe { std::slice::from_raw_parts(text, usize::try_from(length).unwrap_or_default()) };
-    std::str::from_utf8(bytes).unwrap_or_default()
 }
 
 fn variant(is_dark: bool) -> ThemeVariant {
@@ -39,18 +32,14 @@ pub extern "C" fn ferro_avalonia_palette_new() -> FerroHandle {
     handle_of(ColorPaletteResources::new().upcast()).unwrap_or_default()
 }
 
-/// Gives a palette the color with a name, as `AltHigh`. UI thread only.
-///
-/// # Safety
-/// `name` has `length` bytes.
+/// Gives a palette the color with the number of a name, as `AltHigh`. UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_palette_set(palette: FerroHandle, name: *const u8, length: i64, argb: u32) -> FerroStatus {
-    let Some(palette) = palette_of(palette) else { return FERRO_BAD_HANDLE };
+pub extern "C" fn ferro_avalonia_palette_set(palette: FerroHandle, name: i32, argb: u32) -> FerroStatus {
+    let (Some(palette), Some(ResourceKey::String(name))) = (palette_of(palette), key_at(name)) else { return FERRO_BAD_HANDLE };
     let color = Color::from_uint32(argb);
     macro_rules! colors {
         ($($name:literal $set:ident),*) => {
-            // SAFETY: the caller's.
-            match unsafe { name_of(name, length) } {
+            match &*name {
                 $($name => palette.$set(color),)*
                 _ => return FERRO_INVALID_ARGUMENT,
             }
@@ -69,26 +58,39 @@ pub unsafe extern "C" fn ferro_avalonia_palette_set(palette: FerroHandle, name: 
     FERRO_OK
 }
 
-/// Finds a color by its key: of a palette, or of the theme of the application for 0. UI thread only.
-///
-/// # Safety
-/// `key` has `length` bytes, and `argb` takes the color.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_theme_color(palette: FerroHandle, key: *const u8, length: i64, is_dark: bool, argb: *mut u32) -> bool {
-    // SAFETY: the caller's.
-    let key = ResourceKey::from(unsafe { name_of(key, length) });
-    let found = match palette {
-        0 => THEME.with(|theme| theme.borrow().clone()).and_then(|theme| theme.try_get_resource(&key, Some(&variant(is_dark)))),
-        palette => palette_of(palette).and_then(|palette| palette.try_get_resource(&key, Some(&variant(is_dark)))),
-    };
-    match found.flatten().and_then(|value| value.downcast_ref::<Color>().copied()) {
-        Some(color) => {
-            // SAFETY: the caller's.
-            unsafe { *argb = color.to_uint32() };
-            true
-        }
-        None => false,
+/// The colors of the theme of the application, as resources: of its palettes, or else its own.
+#[repr(C)]
+pub struct ThemeColors {
+    base: ResourceProvider,
+}
+
+ferroui_base::ferro_class!(ThemeColors: ResourceProvider);
+ferroui_base::ferro_class_info!(ThemeColors { new: ThemeColors::new });
+
+impl FerroObjectImpl for ThemeColors {}
+
+impl ThemeColors {
+    fn new() -> Ref<Self> {
+        ferroui_base::instantiate(Self { base: ResourceProvider::construct() })
     }
+}
+
+impl ResourceProviderImpl for ThemeColors {
+    fn has_resources(_: &Self) -> bool {
+        true
+    }
+
+    fn try_get_resource(_: &Self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
+        let known = THEME.with(|theme| theme.borrow().clone())?;
+        let of = variant(theme == Some(&ThemeVariant::dark()));
+        known.try_get_resource(key, Some(&of)).filter(|found| found.as_ref().is_some_and(|value| value.is::<Color>()))
+    }
+}
+
+/// Makes the provider of the colors of the theme of the application: its handle. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_theme_colors() -> FerroHandle {
+    handle_of(ThemeColors::new().upcast()).unwrap_or_default()
 }
 
 /// Gives the theme of the application the palette of its light or dark variant, or takes it away for 0. UI thread only.

@@ -887,7 +887,7 @@ namespace Avalonia
                 }
         }
 
-        private unsafe void AskFor(Styling.ThemeVariant variant) => FerroElementBridge.Call(() => FerroImports.VariantRequest((void*)_address, variant.Number));
+        private unsafe void AskFor(Styling.ThemeVariant variant) => FerroCalls.VariantRequest((void*)_address, variant.Number);
 
         private unsafe void GiveMatrix(long id, Matrix matrix)
         {
@@ -931,8 +931,8 @@ namespace Avalonia
             var expression = !property.IsDirect && binding is IResourceBinding { Resource: { } resource } following ? new ResourceExpression(resource, following.Priority) : binding.CreateInstance(this, property, anchor);
             if (expression.DefaultPriority != BindingPriority.LocalValue && !property.IsDirect)
             {
-                if (expression is ResourceExpression) expression.Attach(this, null, this, property, expression.DefaultPriority);
-                else property.Follow(this, expression, expression.DefaultPriority, 0);
+                if (expression is not ResourceExpression) property.Follow(this, expression, expression.DefaultPriority, 0);
+                else { expression.Attach(this, null, this, property, expression.DefaultPriority); expression.Start(produceValue: true); }
                 return expression;
             }
             Attach(property, expression);

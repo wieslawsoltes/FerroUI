@@ -9,6 +9,10 @@ using Avalonia.Platform;
 namespace Avalonia.Styling;
 public sealed partial class ThemeVariant
 {
+    public static ThemeVariant Default { get; } = new(nameof(Default));
+    public static ThemeVariant Light { get; } = new(nameof(Light));
+    public static ThemeVariant Dark { get; } = new(nameof(Dark));
+
     public ThemeVariant(object key, ThemeVariant? inheritVariant)
     {
         Key = key ?? throw new ArgumentNullException(nameof(key));
@@ -17,6 +21,11 @@ public sealed partial class ThemeVariant
         {
             throw new ArgumentException("Inheriting default theme variant is not supported.", nameof(inheritVariant));
         }
+    }
+
+    private ThemeVariant(object key)
+    {
+        Key = key;
     }
 
     public object Key { get; }

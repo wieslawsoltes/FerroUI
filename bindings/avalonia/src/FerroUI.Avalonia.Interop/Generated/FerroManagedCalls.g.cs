@@ -1068,32 +1068,6 @@ public static unsafe partial class FerroNative
     /// inherited or default value again. UI thread only.</summary>
     public static void Clear(ulong @object, long property) { FerroNative.Api->Clear(@object, property); }
 
-    /// <summary>Adds the style class <c>name</c> (UTF-8, <c>length</c> bytes, negative for NUL-terminated)
-    /// to <c>element</c>: styles with the selector <c>.name</c> apply to it. A name that starts with
-    /// <c>:</c> is a pseudo-class, which <c>ferro_pseudo_class_set</c> sets. UI thread only.</summary>
-    public static void AddStyleClass(ulong element, string? name)
-    {
-        long __length = 0;
-        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) FerroNative.Api->StyleClassAdd(element, __name, __length);
-    }
-
-    /// <summary>Removes the style class <c>name</c> from <c>element</c>; <c>FERRO_NOT_FOUND</c> when it does
-    /// not have it. UI thread only.</summary>
-    public static void RemoveStyleClass(ulong element, string? name)
-    {
-        long __length = 0;
-        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) FerroNative.Api->StyleClassRemove(element, __name, __length);
-    }
-
-    /// <summary>Sets (<c>value</c> true) or clears the pseudo-class <c>name</c> (with its <c>:</c>, such as
-    /// <c>:recording</c>) of <c>element</c>: what a control written in C sets for its states, which styles
-    /// select with <c>:recording</c>. UI thread only.</summary>
-    public static void SetPseudoClass(ulong element, string? name, bool value)
-    {
-        long __length = 0;
-        fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) FerroNative.Api->PseudoClassSet(element, __name, __length, value ? (byte)1 : (byte)0);
-    }
-
     /// <summary>Direct fast invalidation (<c>kind</c>: 0=Visual, 1=Measure, 2=Arrange) without flushing the
     /// command ring. UI thread only.</summary>
     public static void Invalidate(ulong handle, int kind) { FerroNative.Api->Invalidate(handle, kind); }

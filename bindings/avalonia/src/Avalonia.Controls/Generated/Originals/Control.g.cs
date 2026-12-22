@@ -24,5 +24,15 @@ namespace Avalonia.Controls
         public DataTemplates DataTemplates => _dataTemplates ??= new DataTemplates();
 
         bool IDataTemplateHost.IsDataTemplatesInitialized => _dataTemplates != null;
+
+        void ISetterValue.Initialize(SetterBase setter)
+        {
+            if (setter is Setter s && s.Property == ContextFlyoutProperty)
+            {
+                return;
+            }
+
+            throw new InvalidOperationException("Cannot use a control as a Setter value. Wrap the control in a <Template>.");
+        }
     }
 }

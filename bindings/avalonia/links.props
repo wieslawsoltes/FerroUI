@@ -38,7 +38,6 @@
     <Linked Include="Avalonia.Base/Controls/NameScopeExtensions.cs" />
     <Linked Include="Avalonia.Base/Controls/NameScopeLocator.cs" />
     <Linked Include="Avalonia.Base/Controls/PseudoClassesExtensions.cs" />
-    <Linked Include="Avalonia.Base/Controls/ResourceNodeExtensions.cs" />
     <Linked Include="Avalonia.Base/Controls/ResourcesChangedEventArgs.cs" />
     <Linked Include="Avalonia.Base/Controls/Templates/TemplateResult.cs" />
     <Linked Include="Avalonia.Base/CornerRadius.cs" />

@@ -155,7 +155,7 @@ namespace Avalonia.Controls
             bool has = list is { Count: > 0 };
             control.SetValue(ErrorsProperty, has ? list! : null!);
             control.SetValue(HasErrorsProperty, has);
-            control.Classes.Set(":error", has);
+            ((IPseudoClasses)control.Classes).Set(":error", has);
         }
 
         public static void SetError(Control control, Exception? error) => SetErrors(control, error switch

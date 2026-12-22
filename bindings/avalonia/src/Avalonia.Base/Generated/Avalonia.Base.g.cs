@@ -609,11 +609,6 @@ namespace Avalonia.Controls
 {
     public partial class Classes : global::Avalonia.Collections.AvaloniaList<string>, global::Avalonia.Controls.IPseudoClasses
     {
-        public override void Insert(int index, string name) { base.Insert(index, name); }
-        public override void InsertRange(int index, global::System.Collections.Generic.IEnumerable<string> names) { base.InsertRange(index, names); }
-        public override void RemoveAll(global::System.Collections.Generic.IEnumerable<string> names) { base.RemoveAll(names); }
-        public override void RemoveAt(int index) { base.RemoveAt(index); }
-        public override void RemoveRange(int index, int count) { base.RemoveRange(index, count); }
     }
     public partial interface IDeferredContent
     {
@@ -675,6 +670,9 @@ namespace Avalonia.Controls
     public partial class ResourceDictionary : global::Avalonia.Controls.ResourceProvider, global::Avalonia.Controls.IResourceDictionary, global::System.Collections.Generic.IDictionary<object, object>, global::System.Collections.Generic.ICollection<global::System.Collections.Generic.KeyValuePair<object, object>>, global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<object, object>>, global::System.Collections.IEnumerable, global::Avalonia.Controls.IThemeVariantProvider
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.ResourceDictionary;
+    }
+    public static unsafe partial class ResourceNodeExtensions
+    {
     }
     public abstract partial class ResourceProvider : global::Avalonia.AvaloniaObject, global::Avalonia.Controls.IResourceProvider, global::Avalonia.Controls.IResourceNode
     {

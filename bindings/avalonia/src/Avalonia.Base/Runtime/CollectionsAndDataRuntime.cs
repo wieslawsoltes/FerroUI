@@ -8,55 +8,6 @@ namespace Avalonia.Controls
     {
         internal StyledElement? Owner { get; set; }
 
-        public override void Add(string name)
-        {
-            if (string.IsNullOrEmpty(name) || Contains(name)) return;
-            base.Add(name);
-            SyncNative(name, add: true);
-        }
-
-        public override void AddRange(IEnumerable<string> names)
-        {
-            foreach (var n in names) Add(n);
-        }
-
-        public override bool Remove(string name)
-        {
-            var removed = base.Remove(name);
-            if (removed) SyncNative(name, add: false);
-            return removed;
-        }
-
-        public override void Clear()
-        {
-            var existing = this.ToList();
-            base.Clear();
-            foreach (var name in existing) SyncNative(name, add: false);
-        }
-
-        public static Classes Parse(string s)
-        {
-            if (string.IsNullOrWhiteSpace(s)) return new Classes();
-            return new Classes(s.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
-        }
-
-        public void Replace(IList<string> source)
-        {
-            if (source is null) throw new ArgumentNullException(nameof(source));
-            var toRemove = new List<string>();
-            for (int i = 0; i < Count; i++)
-            {
-                var c = this[i];
-                if (!c.StartsWith(':') && !source.Contains(c))
-                    toRemove.Add(c);
-            }
-            foreach (var r in toRemove) Remove(r);
-            foreach (var a in source) Add(a);
-        }
-
-        void IPseudoClasses.Add(string name) => Add(name);
-        bool IPseudoClasses.Remove(string name) => Remove(name);
-
         /// <summary>FerroUI has given the element a pseudo class, or taken one away.</summary>
         internal void Adopt(string name, bool has)
         {
@@ -65,13 +16,18 @@ namespace Avalonia.Controls
             else base.Remove(name);
         }
 
-        private void SyncNative(string name, bool add)
+        /// <summary>FerroUI has the classes its styles look for: it takes those that are others now.</summary>
+        private unsafe void NotifyChanged()
         {
-            var h = Owner?.FerroHandle ?? 0;
-            if (h == 0 || !FerroNative.IsAvailable) return;
-            if (name.StartsWith(':')) FerroNative.SetPseudoClass(h, name, add);
-            else if (add) FerroNative.AddStyleClass(h, name);
-            else FerroNative.RemoveStyleClass(h, name);
+            if (Owner is not { } owner) return;
+            Span<int> names = Count <= 32 ? stackalloc int[Count] : new int[Count];
+            for (int i = 0; i < names.Length; i++)
+            {
+                names[i] = NativeResources.KeyOf(this[i]);
+                // Another one had the place of this one.
+                if (names[..i].IndexOf(names[i]) is >= 0 and var taken) NativeResources.Name(this[taken], names[taken] = NativeResources.Places + taken);
+            }
+            FerroCalls.ClassesSet((void*)owner.NativeAddress, names);
         }
     }
 }

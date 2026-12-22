@@ -275,7 +275,7 @@
     "frame_reuse", "capabilities", "active_windowing", "active_renderer",
     "active_theme", "element_bounds", "element_desired_size", "registered_type_count", "render_scaling",
     "skia_api_table", "managed_data", "layout_info", "items_panel", "scroll_info",
-    "above", "data_at", "owner_of", "tree_state", "tree_children"
+    "above", "data_at", "owner_of", "tree_state", "tree_children", "variant_of", "resource_known"
   ],
   "imports": {
     "bindings/avalonia/native/src/values.rs": ["ferro_avalonia_set_numbers", "ferro_avalonia_cursor_of", "ferro_avalonia_icon_of"],
@@ -290,7 +290,7 @@
     "bindings/avalonia/native/src/managed_platform.rs": [],
     "bindings/avalonia/native/src/managed_transfer.rs": [],
     "bindings/avalonia/native/src/managed_grid.rs": [],
-    "bindings/avalonia/native/src/managed_reports.rs": ["ferro_avalonia_report_of", "ferro_avalonia_own_value"],
+    "bindings/avalonia/native/src/managed_reports.rs": ["ferro_avalonia_report_of", "ferro_avalonia_own_value", "ferro_avalonia_classes_set"],
     "bindings/avalonia/native/src/managed.rs": ["ferro_avalonia_box_templated", "ferro_avalonia_items_keep", "ferro_avalonia_layout_places"],
     "src/FerroUI.Base/layout/layoutable.rs": ["LayoutPlaces"],
     "bindings/avalonia/native/src/managed_lists.rs": [],
@@ -318,6 +318,46 @@
     "bindings/avalonia/native/src/managed_popups.rs": ["ferro_avalonia_flyout_popup", "ferro_avalonia_layer"],
     "src/FerroUI.CApi/area_types.rs": ["FerroBuffer"],
     "src/FerroUI.CApi/buffers.rs": ["ferro_buffer_lock", "ferro_buffer_release"]
+  },
+  "guarded": {
+    "application": "", "application_styles": "", "application_variant": "", "classes_set": "", "dictionary_ask": "", "dictionary_put": "status", "has_resources": "",
+    "list_change": "operation", "provider_own": "operation", "resource_find": "", "resource_follow": "", "resources_notify": "", "resources_set": "operation",
+    "resources_watch": "", "style_attach": "", "style_selector": "operation", "theme_dictionary": "", "theme_set": "operation", "variant_request": ""
+  },
+  "answers": {
+    "bindings/avalonia/native/src/managed_resources.rs": {"ResourceCalls": "Avalonia.Controls.NativeResources"},
+    "bindings/avalonia/native/src/managed_styles.rs": {"StyleCalls": "Avalonia.Styling.NativeStyles"}
+  },
+  "not_plain": ["ManagedObject", "Decimal", "Option", "GridLength"],
+  "described": {
+    "1": ["ImmutableSolidColorBrush", "opacity:Next color:Color turned:Transform", "color, opacity, turned.By"],
+    "2": ["ImmutableLinearGradientBrush", "opacity:Next spread:Spread start:Point end:Point stops:Stops turned:Transform", "stops, opacity, turned.By, turned.Origin, spread, start, end"],
+    "3": ["ImmutableRadialGradientBrush", "opacity:Next spread:Spread center:Point origin:Point x:Scalar y:Scalar stops:Stops turned:Transform", "stops, opacity, turned.By, turned.Origin, spread, center, origin, x, y"],
+    "4": ["ImmutableConicGradientBrush", "opacity:Next spread:Spread center:Point angle:Next stops:Stops turned:Transform", "stops, opacity, turned.By, turned.Origin, spread, center, angle"],
+    "10": ["ImmutableBlurEffect", "radius:Next", "radius"],
+    "11": ["ImmutableDropShadowEffect", "x:Next y:Next blur:Next color:Color opacity:Next", "x, y, blur, color, opacity"],
+    "20": ["ImmutableTransform", "matrix:Matrix", "matrix"],
+    "21": ["", "point:Point", "point"]
+  },
+  "themes": {
+    "Avalonia.Themes.Simple/Runtime/Themes.g.cs": {"Avalonia.Themes.Simple.SimpleTheme": ["Simple", true, "The Simple theme of FerroUI."]},
+    "FerroUI.Avalonia.Themes.Extras/Themes.g.cs": {
+      "FerroUI.Avalonia.Themes.WinUITheme": ["WinUI", false, "FerroUI native WinUI 3 theme (`ferroui-themes-winui`)."],
+      "FerroUI.Avalonia.Themes.MaterialTheme": ["Material", false, "FerroUI native Material Design theme (`ferroui-themes-material`)."],
+      "FerroUI.Avalonia.Themes.MacOSTheme": ["MacOS", false, "FerroUI native macOS / Apple HIG theme (`ferroui-themes-macos`)."]
+    }
+  },
+  "resources": {
+    "Avalonia.Base": {
+      "Avalonia.StyledElement": {"keeps": "Extra", "members": ["Resources", "TryGetResource(key,theme,value)", "ResourcesChanged", "ActualThemeVariantChanged"]},
+      "Avalonia.Controls.ResourceProvider": {"members": ["OwnerChanged"]},
+      "Avalonia.Controls.ResourceDictionary": {"is": "sealed override ", "members": ["TryGetResource(key,theme,value)"]},
+      "Avalonia.Styling.StyleBase": {"members": ["Resources", "TryGetResource(key,themeVariant,result)", "OwnerChanged"]},
+      "Avalonia.Styling.Styles": {"members": ["Resources", "TryGetResource(key,theme,value)", "OwnerChanged"]}
+    },
+    "Avalonia.Controls": {
+      "Avalonia.Application": {"members": ["Resources", "TryGetResource(key,theme,value)", "ResourcesChanged", "ActualThemeVariantChanged"]}
+    }
   },
   "calls": [
     {"name": "measure", "args": ["width f64", "height f64", "measured_width out f64", "measured_height out f64"], "returns": "status", "doc": "Measures the element for the size it is offered."},
@@ -418,9 +458,6 @@
     ["SetHandle", "set_handle", "ignore", "plain"],
     ["SetStr16", "set_str16", "ignore", "plain"],
     ["Clear", "clear", "ignore", "plain"],
-    ["AddStyleClass", "style_class_add", "ignore", "plain"],
-    ["RemoveStyleClass", "style_class_remove", "ignore", "plain"],
-    ["SetPseudoClass", "pseudo_class_set", "ignore", "plain"],
     ["Invalidate", "invalidate", "ignore", "plain"],
     ["RunLoop", "run_loop", "reads"],
     ["StopLoop", "stop_loop", "ignore", "plain"],

@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using System.Text;
 using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
@@ -16,11 +15,11 @@ namespace Avalonia.Themes.Fluent
     public unsafe partial class ColorPaletteResources
     {
         private Color _accent;
-        private bool _hasColors;
 
         public ColorPaletteResources() { }
         protected override ulong CreateNativeFerroHandle() => FerroImports.PaletteNew();
-        public override bool HasResources => _hasColors;
+        public override bool HasResources => NativeResources.Has(this);
+        public override bool TryGetResource(object key, ThemeVariant? theme, out object? value) => NativeResources.Find(this, NativeResources.Provider, key, theme, out value);
 
         public Color Accent
         {
@@ -29,37 +28,12 @@ namespace Avalonia.Themes.Fluent
         }
         public Color RegionColor { get => Get(); set => Set(value); }
 
-        private Color Get([CallerMemberName] string name = "") => Find(FerroHandle, KeyOf(name), false, out var color) ? color : default;
+        private Color Get([CallerMemberName] string name = "") => TryGetResource(name == nameof(RegionColor) ? "SystemRegionColor" : $"System{name}Color", null, out var value) && value is Color color ? color : default;
 
         private void Set(Color value, [CallerMemberName] string name = "")
         {
-            _hasColors = true;
-            var text = Encoding.UTF8.GetBytes(name);
-            fixed (byte* bytes = text) FerroImports.PaletteSet(FerroHandle, bytes, text.Length, value.ToUInt32());
+            FerroImports.PaletteSet(FerroHandle, NativeResources.KeyOf(name), value.ToUInt32());
             RaiseResourcesChanged();
-        }
-
-        private static string KeyOf(string name) => name == nameof(RegionColor) ? "SystemRegionColor" : $"System{name}Color";
-
-        public override bool TryGetResource(object key, ThemeVariant? theme, out object? value)
-        {
-            bool found = Find(FerroHandle, key, false, out var color);
-            value = found ? color : null;
-            return found;
-        }
-
-        /// <summary>Finds a color of a palette, or of the theme of the application for 0.</summary>
-        internal static bool Find(ulong palette, object key, bool isDark, out Color color)
-        {
-            uint argb = 0;
-            bool found = false;
-            if (key is string name)
-            {
-                var text = Encoding.UTF8.GetBytes(name);
-                fixed (byte* bytes = text) found = FerroImports.ThemeColor(palette, bytes, text.Length, isDark, &argb);
-            }
-            color = Color.FromUInt32(argb);
-            return found;
         }
     }
 
@@ -72,7 +46,7 @@ namespace Avalonia.Themes.Fluent
         public FluentTheme(IServiceProvider? sp = null)
         {
             FerroBackendHost.SetTheme(FerroThemeKind.Fluent);
-            Resources.MergedDictionaries.Add(new PaletteResources(this));
+            Resources.MergedDictionaries.Add(new NativeProvider(FerroImports.ThemeColors()));
             Resources.MergedDictionaries.Add(new OwnThemes(typeof(FluentTheme).Assembly));
             _palettes.ForEachItem((variant, palette) => Use(variant, palette), (variant, _) => Use(variant, null), () => throw new NotSupportedException("The palettes can not be reset."));
         }
@@ -89,21 +63,6 @@ namespace Avalonia.Themes.Fluent
         {
             get => _densityStyle;
             set { if (SetAndRaise(DensityStyleProperty, ref _densityStyle, value)) FerroImports.ThemeDensity(value == DensityStyle.Compact); }
-        }
-
-        /// <summary>The colors of the theme: of its palettes, or else of FerroUI.</summary>
-        private sealed class PaletteResources(FluentTheme theme) : ResourceProvider
-        {
-            public override bool HasResources => true;
-
-            public override bool TryGetResource(object key, ThemeVariant? variant, out object? value)
-            {
-                bool isDark = variant == ThemeVariant.Dark;
-                if (theme._palettes.TryGetValue(isDark ? ThemeVariant.Dark : ThemeVariant.Light, out var palette) && palette.TryGetResource(key, variant, out value)) return true;
-                bool found = ColorPaletteResources.Find(0, key, isDark, out var color);
-                value = found ? color : null;
-                return found;
-            }
         }
     }
 }

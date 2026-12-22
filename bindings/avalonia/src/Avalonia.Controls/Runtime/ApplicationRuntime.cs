@@ -4,75 +4,22 @@ using Avalonia.Styling;
 
 namespace Avalonia
 {
-    public partial class Application : IResourceListener
+    public partial class Application
     {
-        private Action<IReadOnlyList<IStyle>>? _globalStylesAdded;
-        private Action<IReadOnlyList<IStyle>>? _globalStylesRemoved;
-        private EventHandler? _actualThemeVariantChanged;
-        private EventHandler<ResourcesChangedEventArgs>? _resourcesChanged;
-        private int _watched;
+        public unsafe Application() => FerroCalls.Application((void*)NativeAddress);
 
-        public unsafe Application()
-        {
-            FerroElementBridge.Call(() => FerroImports.Application((void*)NativeAddress));
-        }
         /// <summary>The styles of the application, which FerroUI has after those of its theme.</summary>
         public Styles Styles
         {
             get
             {
-                if (_styles != null) return _styles;
-                _styles = new Styles();
-                FerroNative.Check(FerroImports.ApplicationStyles(_styles.FerroHandle));
+                if (_styles == null) FerroCalls.ApplicationStyles((_styles = new Styles()).FerroHandle);
                 return _styles;
             }
         }
 
-        public IResourceDictionary Resources
-        {
-            get => _resources ??= NativeResources.Give<IResourceDictionary>(this, new ResourceDictionary());
-            set { if (!ReferenceEquals(_resources, value)) _resources = NativeResources.Give(this, value); }
-        }
-
-        event Action<IReadOnlyList<IStyle>>? IGlobalStyles.GlobalStylesAdded
-        {
-            add => _globalStylesAdded += value;
-            remove => _globalStylesAdded -= value;
-        }
-
-        event Action<IReadOnlyList<IStyle>>? IGlobalStyles.GlobalStylesRemoved
-        {
-            add => _globalStylesRemoved += value;
-            remove => _globalStylesRemoved -= value;
-        }
-        void IStyleHost.StylesAdded(IReadOnlyList<IStyle> styles) => _globalStylesAdded?.Invoke(styles);
-        void IStyleHost.StylesRemoved(IReadOnlyList<IStyle> styles) => _globalStylesRemoved?.Invoke(styles);
-        void IResourceHost.NotifyHostedResourcesChanged(ResourcesChangedEventArgs e) => NativeResources.Notify(this);
-        bool IResourceNode.HasResources => NativeResources.Has(this);
-        public bool TryGetResource(object key, ThemeVariant? theme, out object? value) => NativeResources.Find(this, 1, key, theme, out value);
-
-        public event EventHandler<ResourcesChangedEventArgs>? ResourcesChanged
-        {
-            add { NativeResources.Watch(this, NativeResources.Changed, ref _watched); _resourcesChanged += value; }
-            remove => _resourcesChanged -= value;
-        }
-
-        public event EventHandler? ActualThemeVariantChanged
-        {
-            add { NativeResources.Watch(this, NativeResources.Variant, ref _watched); _actualThemeVariantChanged += value; }
-            remove => _actualThemeVariantChanged -= value;
-        }
-
-        void IResourceListener.Told(int what, int number)
-        {
-            if (what == NativeResources.Changed) _resourcesChanged?.Invoke(this, new(number));
-            else _actualThemeVariantChanged?.Invoke(this, EventArgs.Empty);
-        }
-
-        public unsafe ThemeVariant ActualThemeVariant => ThemeVariant.Of(FerroImports.VariantOf((void*)NativeAddress)) ?? ThemeVariant.Light;
-
+        public unsafe ThemeVariant ActualThemeVariant => ThemeVariant.Of(FerroImports.VariantOf((void*)NativeAddress)) ?? ThemeVariant.Of(FerroCalls.ApplicationVariant((void*)NativeAddress)) ?? ThemeVariant.Light;
         public Platform.IPlatformSettings PlatformSettings => Platform.DefaultPlatformSettings.Current;
-
     }
 
     internal static class FerroPlatform

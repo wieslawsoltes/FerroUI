@@ -732,8 +732,9 @@ impl StyledElement {
     }
 
     /// Whether the element has a dictionary or styles at all.
+    #[doc(hidden)]
     #[inline]
-    fn may_have_resources(&self) -> bool {
+    pub fn may_have_resources(&self) -> bool {
         self.rare.get().is_some_and(|rare| rare.resources.is_some() || rare.styles.get().is_some())
     }
 

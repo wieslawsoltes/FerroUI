@@ -24,6 +24,8 @@ namespace Avalonia
         private DataTemplates? _dataTemplates;
         private Styles? _styles;
         private IResourceDictionary? _resources;
+        private Action<IReadOnlyList<IStyle>>? _stylesAdded;
+        private Action<IReadOnlyList<IStyle>>? _stylesRemoved;
         public ThemeVariant? RequestedThemeVariant { get => GetValue(RequestedThemeVariantProperty); set => SetValue(RequestedThemeVariantProperty, value); }
         public static Application? Current { get => AvaloniaLocator.Current.GetService<Application>(); }
         public DataTemplates DataTemplates => _dataTemplates ?? (_dataTemplates = new DataTemplates());
@@ -33,6 +35,20 @@ namespace Avalonia
         IStyleHost? IStyleHost.StylingParent => null;
 
         bool IStyleHost.IsStylesInitialized => _styles != null;
+
+        event Action<IReadOnlyList<IStyle>>? IGlobalStyles.GlobalStylesAdded { add => _stylesAdded += value; remove => _stylesAdded -= value; }
+
+        event Action<IReadOnlyList<IStyle>>? IGlobalStyles.GlobalStylesRemoved { add => _stylesRemoved += value; remove => _stylesRemoved -= value; }
+
+        void IStyleHost.StylesAdded(IReadOnlyList<IStyle> styles)
+        {
+            _stylesAdded?.Invoke(styles);
+        }
+
+        void IStyleHost.StylesRemoved(IReadOnlyList<IStyle> styles)
+        {
+            _stylesRemoved?.Invoke(styles);
+        }
 
         private string? _name;
         public string? Name { get => _name; set => SetAndRaise(NameProperty, ref _name, value); }
