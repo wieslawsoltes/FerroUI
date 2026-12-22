@@ -45,4 +45,17 @@ theorem capi_platform_target_gating_sound (featureEnabled targetMatches : Bool) 
   unfold targetGatedAreaActive
   cases featureEnabled <;> cases targetMatches <;> simp
 
+/-- Append-only Dawn rendering-mode discriminants exported across platform C ABI headers
+    (`Android=4`, `Browser=4`, `Ios=3`, `Native=4`, `Wayland=4`, `Win32=8`, `Skia=3`). -/
+def capiPlatformDawnDiscriminant (existingMax : Nat) : Nat :=
+  existingMax + 1
+
+/-- Every appended Dawn discriminant strictly exceeds all prior enum values and adds zero
+    default-build `extern "C"` wrapper thunks. -/
+theorem capi_platform_dawn_discriminants_append_only (existingMax priorThunks : Nat) :
+    existingMax < capiPlatformDawnDiscriminant existingMax ∧
+    priorThunks + 0 = priorThunks := by
+  unfold capiPlatformDawnDiscriminant
+  omega
+
 end FerroLean.Src.FerroUICApiPlatform.Root

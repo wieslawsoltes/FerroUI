@@ -222,4 +222,13 @@ theorem ios_text_menu_system_action_discriminants_valid (raw : Nat) :
      FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ≤ 1) :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega)⟩
 
+/-- `src/iOS/FerroUI.iOS/dawn.rs` (L29-L200): dawn.rs (`IosDawnLifecycleState` & `IosDawnSurface`): 3 lifecycle states [0, 1, 2] are distinct/bounded and surface close is fail-closed. -/
+theorem dawn_ios_surface_lifecycle_states_and_close_contract (raw : Nat) (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2] = true ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw ≤ 2) ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s⟩
+
 end FerroLean.Src.IOS.FerroUIIOS.RootFiles

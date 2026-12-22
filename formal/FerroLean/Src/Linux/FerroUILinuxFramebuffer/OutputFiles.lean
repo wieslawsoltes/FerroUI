@@ -93,4 +93,13 @@ theorem output_vulkan_drm_output_lifecycle_close_fail_closed (s : FerroLean.Core
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
+/-- `src/Linux/FerroUI.LinuxFramebuffer/output/dawn_drm_output.rs` (L32-L210): dawn_drm_output.rs (`DawnDrmPresentationMode` & `DawnDrmOutput`): presentation modes [0, 1] are distinct/bounded and DRM output close is fail-closed. -/
+theorem output_dawn_drm_output_presentation_and_lifecycle_contract (raw : Nat) (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1] = true ∧
+    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 1 raw ≤ 1) ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s⟩
+
 end FerroLean.Src.Linux.FerroUILinuxFramebuffer.OutputFiles

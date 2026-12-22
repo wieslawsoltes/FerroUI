@@ -374,6 +374,33 @@ mod tests {
     #[cfg(all(feature = "graphite-dawn", not(target_os = "emscripten")))]
     #[test]
     fn graphite_dawn_capi_live_device_draw_and_readback() {
+        // Declared via extern "C" matching `external/rust-skia-bindings/src/graphite_dawn.h` so
+        // `ferroui-skia-capi --features graphite-dawn` stays compatible with published `skia-bindings`.
+        extern "C" {
+            fn C_Dawn_NativeCreateDevice(
+                backend_type: u32,
+                power_preference: u32,
+                enable_validation: bool,
+                allow_unsafe_apis: bool,
+                out_instance: *mut *mut std::ffi::c_void,
+                out_adapter: *mut *mut std::ffi::c_void,
+                out_device: *mut *mut std::ffi::c_void,
+                out_queue: *mut *mut std::ffi::c_void,
+                out_backend_type: *mut u32,
+                out_vendor_id: *mut u32,
+                out_device_id: *mut u32,
+                out_max_texture_dim_2d: *mut u32,
+            ) -> bool;
+            fn C_Dawn_NativeCreateOffscreenTexture(
+                wgpu_device: *mut std::ffi::c_void,
+                width: u32,
+                height: u32,
+                wgpu_format: u32,
+                wgpu_usage: u64,
+            ) -> *mut std::ffi::c_void;
+            fn C_Dawn_ReleaseObject(kind: u32, object: *mut std::ffi::c_void);
+        }
+
         let t = unsafe { &*ferro_skia_api_table() };
         assert!((t.graphite_is_backend_available)(2));
 
@@ -383,7 +410,7 @@ mod tests {
         let mut queue: *mut std::ffi::c_void = std::ptr::null_mut();
         let mut backend: u32 = 0;
         let created = unsafe {
-            skia_bindings::C_Dawn_NativeCreateDevice(
+            C_Dawn_NativeCreateDevice(
                 0,
                 0,
                 false,
@@ -423,7 +450,7 @@ mod tests {
             assert_eq!((t.graphite_recorder_backend)(rec), 2); // Dawn
 
             // Create native offscreen BGRA8Unorm texture (0x1B) with GRAPHITE_DEFAULT usage (0x17)
-            let raw_tex = skia_bindings::C_Dawn_NativeCreateOffscreenTexture(device, 32, 32, 0x1B, 0x17);
+            let raw_tex = C_Dawn_NativeCreateOffscreenTexture(device, 32, 32, 0x1B, 0x17);
             assert!(!raw_tex.is_null());
 
             let btex = (t.graphite_backend_texture_make_dawn)(raw_tex);
@@ -506,11 +533,11 @@ mod tests {
             (t.graphite_recorder_destroy)(rec);
             (t.graphite_context_destroy)(ctx);
 
-            skia_bindings::C_Dawn_ReleaseObject(4, raw_tex);
-            skia_bindings::C_Dawn_ReleaseObject(3, queue);
-            skia_bindings::C_Dawn_ReleaseObject(2, device);
-            skia_bindings::C_Dawn_ReleaseObject(1, adapter);
-            skia_bindings::C_Dawn_ReleaseObject(0, instance);
+            C_Dawn_ReleaseObject(4, raw_tex);
+            C_Dawn_ReleaseObject(3, queue);
+            C_Dawn_ReleaseObject(2, device);
+            C_Dawn_ReleaseObject(1, adapter);
+            C_Dawn_ReleaseObject(0, instance);
         }
     }
 }

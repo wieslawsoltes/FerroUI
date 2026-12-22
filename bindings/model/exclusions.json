@@ -2212,6 +2212,1151 @@
       "kind": "method",
       "path": "ferroui_skia::SkiaOptions::selects_dawn_backend",
       "reason": "Opt-in feature-gated Dawn backend configuration helper (#2416, behind feature = \"dawn-interop\") so default C ABI binaries incur zero thunk overhead."
+    },
+    {
+      "kind": "const",
+      "path": "ferroui_native::MACOS_DAWN_DISABLED_TOGGLES",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_native::MacOSDawnAppleFeatures",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "enum",
+      "path": "ferroui_native::MacOSDawnColorSpace",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_native::MacOSDawnLayerConfig",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "enum",
+      "path": "ferroui_native::MacOSDawnFrameMode",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_native::MacOSLiveResizeCoordinator",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_native::MacOSDawnSurface",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_native::MacOSDawnSurfaceFactory",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_native::resolve_macos_dawn_backends",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_native::prepare_macos_dawn_options",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_native::MacOSDawnPlatformGraphics",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_native::MacOSDawnSupport",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSDawnLayerConfig::to_surface_configuration",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_native::MacOSLiveResizeCoordinator::new",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSLiveResizeCoordinator::begin_live_resize",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSLiveResizeCoordinator::end_live_resize",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSLiveResizeCoordinator::note_metrics_changed",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSLiveResizeCoordinator::is_ready_for_thread",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSLiveResizeCoordinator::begin_frame",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSLiveResizeCoordinator::complete_main_thread_transaction",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSLiveResizeCoordinator::presents_with_transaction",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSLiveResizeCoordinator::in_live_resize",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSLiveResizeCoordinator::transaction_generation",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSDawnSurface::layer_config",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSDawnSurface::live_resize",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSDawnSurface::update_metrics",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSDawnSurface::set_color_space",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSDawnSurface::begin_live_resize",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSDawnSurface::end_live_resize",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSDawnSurface::complete_main_thread_transaction",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSDawnSurface::is_ready_for_thread",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSDawnSurface::reconfigure_count",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSDawnSurface::frames_presented",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSDawnSurface::is_disposed",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSDawnSurface::current_configuration",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSDawnSurface::close",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_native::MacOSDawnSurfaceFactory::new",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_native::MacOSDawnPlatformGraphics::new",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSDawnPlatformGraphics::dawn_graphics",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSDawnPlatformGraphics::apple_features",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_native::MacOSDawnPlatformGraphics::backend_priority",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_native::MacOSDawnSupport::try_initialize",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_native::FerroNativeRenderingMode::parse",
+      "reason": "Opt-in macOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2418, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_win32::dawn::resolve_windows_dawn_backends",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_win32::dawn::prepare_win32_dawn_options",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_win32::Win32DawnPlatformGraphics",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_win32::Win32DawnSupport",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "enum",
+      "path": "ferroui_win32::Win32DawnCompositionBinding",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_win32::dawn::requires_no_redirection_bitmap",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "const",
+      "path": "ferroui_win32::dawn::MIN_WINUI_COMPOSITION_VERSION",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_win32::dawn::select_win32_dawn_composition_mode",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_win32::Win32DawnSurface",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_win32::Win32DawnSurfaceFactory",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_win32::Win32DawnPlatformGraphics::new",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32DawnPlatformGraphics::dawn_graphics",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32DawnPlatformGraphics::options",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32DawnPlatformGraphics::backend_priority",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32DawnPlatformGraphics::composition_mode",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_win32::Win32DawnSupport::try_initialize",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32DawnCompositionBinding::composition_mode",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32DawnCompositionBinding::is_valid",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_win32::Win32DawnSurface::new",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_win32::Win32DawnSurface::with_hooks",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32DawnSurface::binding",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32DawnSurface::update_binding",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32DawnSurface::composition_mode",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32DawnSurface::resize",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32DawnSurface::set_ready",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32DawnSurface::mark_device_lost",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32DawnSurface::is_device_lost",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32DawnSurface::reconfigure_count",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32DawnSurface::frames_presented",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32DawnSurface::current_configuration",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32DawnSurface::is_disposed",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_win32::Win32DawnSurfaceFactory::new",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_win32::Win32DawnSurfaceFactory::composition_mode",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_win32::Win32RenderingMode::parse",
+      "reason": "Opt-in Windows Dawn (WebGPU) platform graphics/surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "enum",
+      "path": "ferroui_x11::X11DawnWindowBinding",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_x11::X11DawnSurface",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_x11::X11DawnSurfaceFactory",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_x11::resolve_linux_dawn_backends",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_x11::prepare_x11_dawn_options",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_x11::X11DawnPlatformGraphics",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_x11::X11DawnSupport",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_x11::X11DawnWindowBinding::from_xlib",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_x11::X11DawnWindowBinding::is_valid",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_x11::X11DawnSurface::new",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_x11::X11DawnSurface::with_hooks",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_x11::X11DawnSurface::binding",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_x11::X11DawnSurface::resize",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_x11::X11DawnSurface::rebind",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_x11::X11DawnSurface::reconfigure_count",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_x11::X11DawnSurface::frames_presented",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_x11::X11DawnSurface::is_disposed",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_x11::X11DawnSurface::current_configuration",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_x11::X11DawnSurfaceFactory::new",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_x11::X11DawnSurfaceFactory::from_raw_display",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_x11::X11DawnPlatformGraphics::new",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_x11::X11DawnPlatformGraphics::dawn_graphics",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_x11::X11DawnPlatformGraphics::backend_priority",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_x11::X11DawnSupport::try_initialize",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_x11::X11DawnSupport::try_initialize_for_display",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_x11::FerroX11Platform::dawn_graphics",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_x11::X11RenderingMode::parse",
+      "reason": "Opt-in Linux X11 Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_wayland::WaylandDawnSurfaceBinding",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_wayland::resolve_wayland_dawn_backends",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_wayland::prepare_wayland_dawn_options",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_wayland::WaylandDawnPlatformGraphics",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_wayland::WaylandDawnSurface",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_wayland::WaylandDawnSurfaceFactory",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::WaylandDawnSurfaceBinding::is_valid",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_wayland::WaylandDawnPlatformGraphics::new",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_wayland::WaylandDawnPlatformGraphics::try_create",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_wayland::WaylandDawnPlatformGraphics::try_create_for_connection",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_wayland::WaylandDawnPlatformGraphics::is_current",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::WaylandDawnPlatformGraphics::dawn_graphics",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::WaylandDawnPlatformGraphics::wl_display",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::WaylandDawnPlatformGraphics::backend_priority",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::WaylandDawnPlatformGraphics::is_disposed",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_wayland::WaylandDawnSurface::new",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_wayland::WaylandDawnSurface::with_hooks",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_wayland::WaylandDawnSurface::for_worker_surface",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::WaylandDawnSurface::binding",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::WaylandDawnSurface::stage_configure",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::WaylandDawnSurface::staged_configure_count",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::WaylandDawnSurface::reset_for_reconnect",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::WaylandDawnSurface::connection_generation",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::WaylandDawnSurface::reconfigure_count",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::WaylandDawnSurface::frames_presented",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::WaylandDawnSurface::is_disposed",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::WaylandDawnSurface::current_configuration",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_wayland::WaylandDawnSurfaceFactory::new",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_wayland::WaylandDawnSurfaceFactory::wl_display",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_wayland::WaylandRenderingMode::parse",
+      "reason": "Opt-in Linux Wayland Dawn (WebGPU) platform graphics/surface item (#2420, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "enum",
+      "path": "ferroui_ios::IosDawnLifecycleState",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_ios::IosDawnLayerConfig",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_ios::IosDawnSurface",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_ios::IosDawnSurfaceFactory",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_ios::resolve_ios_dawn_backends",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_ios::prepare_ios_dawn_options",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_ios::IosDawnPlatformGraphics",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_ios::IosDawnSupport",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_ios::IosDawnLayerConfig::to_surface_configuration",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_ios::IosDawnSurface::layer_config",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_ios::IosDawnSurface::lifecycle_state",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_ios::IosDawnSurface::update_layout",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_ios::IosDawnSurface::pause",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_ios::IosDawnSurface::resume",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_ios::IosDawnSurface::set_presents_with_transaction",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_ios::IosDawnSurface::presents_with_transaction",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_ios::IosDawnSurface::is_ready_for_thread",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_ios::IosDawnSurface::reconfigure_count",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_ios::IosDawnSurface::frames_presented",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_ios::IosDawnSurface::current_configuration",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_ios::IosDawnSurfaceFactory::new",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_ios::IosDawnPlatformGraphics::new",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_ios::IosDawnPlatformGraphics::dawn_graphics",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_ios::IosDawnPlatformGraphics::backend_priority",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_ios::IosDawnSupport::try_initialize",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_ios::IosRenderingMode::parse",
+      "reason": "Opt-in iOS Dawn (WebGPU over Metal) CAMetalLayer surface item (#2419, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "enum",
+      "path": "ferroui_android::AndroidDawnLifecycleState",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_android::platform::dawn::NdkNativeWindowGuard",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_android::AndroidDawnSurface",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_android::AndroidDawnSurfaceFactory",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_android::resolve_android_dawn_backends",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_android::prepare_android_dawn_options",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_android::AndroidDawnPlatformGraphics",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_android::AndroidDawnSupport",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_android::AndroidDawnSurface::new",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_android::AndroidDawnSurface::with_hooks",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_android::AndroidDawnSurface::lifecycle_state",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_android::AndroidDawnSurface::surface_generation",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_android::AndroidDawnSurface::on_surface_created",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_android::AndroidDawnSurface::on_surface_destroyed",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_android::AndroidDawnSurface::on_resized",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_android::AndroidDawnSurface::on_trim_memory",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_android::AndroidDawnSurface::reconfigure_count",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_android::AndroidDawnSurface::frames_presented",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_android::AndroidDawnSurface::current_configuration",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_android::AndroidDawnSurfaceFactory::new",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_android::AndroidDawnPlatformGraphics::new",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_android::AndroidDawnPlatformGraphics::dawn_graphics",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_android::AndroidDawnPlatformGraphics::backend_priority",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_android::AndroidDawnSupport::try_initialize",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_android::AndroidRenderingMode::parse",
+      "reason": "Opt-in Android Dawn (WebGPU) ANativeWindow surface item (#2421, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_browser::rendering::SkiaWebGpuHandles::new",
+      "reason": "Browser Skia Graphite Dawn WebGPU (`emdawnwebgpu`) interop item (#2411); raw WebGPU/Dawn handles stay behind the Rust/WASM interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_browser::rendering::SkiaWebGpuDevice::preferred_format",
+      "reason": "Browser Skia Graphite Dawn WebGPU (`emdawnwebgpu`) interop item (#2411); raw WebGPU/Dawn handles stay behind the Rust/WASM interop layer."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_browser::rendering::SkiaWebGpuRenderTarget::new",
+      "reason": "Browser Skia Graphite Dawn WebGPU (`emdawnwebgpu`) interop item (#2411); raw WebGPU/Dawn handles stay behind the Rust/WASM interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_browser::rendering::SkiaWebGpuRenderTarget::create_dawn_render_target",
+      "reason": "Browser Skia Graphite Dawn WebGPU (`emdawnwebgpu`) interop item (#2411); raw WebGPU/Dawn handles stay behind the Rust/WASM interop layer."
+    },
+    {
+      "kind": "enum",
+      "path": "ferroui_linuxframebuffer::DawnDrmPresentationMode",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_linuxframebuffer::DawnDrmOutputOptions",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_linuxframebuffer::DawnDrmScanoutBuffer",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "trait",
+      "path": "ferroui_linuxframebuffer::DawnDrmScanoutHooks",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_linuxframebuffer::DawnDrmScanoutHooks::allocate_scanout_buffer",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_linuxframebuffer::DawnDrmScanoutHooks::page_flip",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_linuxframebuffer::DawnDrmScanoutHooks::release_scanout_buffer",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_linuxframebuffer::resolve_drm_dawn_backends",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_linuxframebuffer::prepare_drm_dawn_options",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_linuxframebuffer::DawnDrmOutput",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DawnDrmOutputOptions::effective_swapchain_buffers",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "static_method",
+      "path": "ferroui_linuxframebuffer::DawnDrmOutput::try_create",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DawnDrmOutput::dawn_graphics",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DawnDrmOutput::backend_priority",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DawnDrmOutput::presentation_mode",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DawnDrmOutput::native_resolution",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DawnDrmOutput::swapchain_buffer_count",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DawnDrmOutput::frames_presented",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DawnDrmOutput::is_disposed",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_linuxframebuffer::DawnDrmOutput::dispose",
+      "reason": "Opt-in Linux DRM/KMS Dawn (WebGPU) output backend item (#2420, behind feature = \"dawn\"); raw Dawn/DRM handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_winui::compute_panel_inverse_scale",
+      "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_winui::WinUIDawnSwapChainAttachment",
+      "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_winui::WinUIDawnSurface",
+      "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_winui::FerroSwapChainPanel::create_dawn_surface",
+      "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_winui::WinUIDawnSwapChainAttachment::new",
+      "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_winui::WinUIDawnSwapChainAttachment::panel_native_ptr",
+      "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_winui::WinUIDawnSwapChainAttachment::set_composition_scale",
+      "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_winui::WinUIDawnSwapChainAttachment::inverse_scale",
+      "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_winui::WinUIDawnSwapChainAttachment::attach_swap_chain",
+      "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_winui::WinUIDawnSwapChainAttachment::attached_swap_chain",
+      "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_winui::WinUIDawnSwapChainAttachment::detach",
+      "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_winui::WinUIDawnSurface::new",
+      "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_winui::WinUIDawnSurface::attachment",
+      "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_winui::WinUIDawnSurface::win32_surface",
+      "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_winui::WinUIDawnSurface::resize_panel",
+      "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_winui::WinUIDawnSurface::mark_device_lost",
+      "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_skia::gpu::dawn::native_offscreen_dawn_graphics",
+      "reason": "Opt-in Skia Graphite Dawn offscreen/native surface helper (#2422, behind feature = \"graphite-dawn\"); internal to the Rust Graphite Dawn runtime."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_skia::gpu::dawn::native_offscreen_dawn_surface",
+      "reason": "Opt-in Skia Graphite Dawn offscreen/native surface helper (#2422, behind feature = \"graphite-dawn\"); internal to the Rust Graphite Dawn runtime."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_skia::gpu::dawn::wait_for_shared_dawn_device",
+      "reason": "Opt-in Skia Graphite Dawn offscreen/native surface helper (#2422, behind feature = \"graphite-dawn\"); internal to the Rust Graphite Dawn runtime."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_skia::gpu::dawn::readback_shared_dawn_texture",
+      "reason": "Opt-in Skia Graphite Dawn offscreen/native surface helper (#2422, behind feature = \"graphite-dawn\"); internal to the Rust Graphite Dawn runtime."
     }
   ]
 }

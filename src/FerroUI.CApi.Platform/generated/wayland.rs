@@ -16,6 +16,7 @@ pub mod enums {
             1 => Ok(::ferroui_wayland::WaylandRenderingMode::Software),
             2 => Ok(::ferroui_wayland::WaylandRenderingMode::Egl),
             3 => Ok(::ferroui_wayland::WaylandRenderingMode::Vulkan),
+            4 => Ok(::ferroui_wayland::WaylandRenderingMode::Dawn),
             _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
         }
     }
@@ -26,6 +27,7 @@ pub mod enums {
             ::ferroui_wayland::WaylandRenderingMode::Software => 1,
             ::ferroui_wayland::WaylandRenderingMode::Egl => 2,
             ::ferroui_wayland::WaylandRenderingMode::Vulkan => 3,
+            ::ferroui_wayland::WaylandRenderingMode::Dawn => 4,
         }
     }
 
