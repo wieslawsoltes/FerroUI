@@ -194,14 +194,6 @@ namespace Avalonia.Controls
     {
         public new static ItemsSourceView<T> Empty { get; } = new ItemsSourceView<T>(Array.Empty<T>());
 
-        internal ItemsSourceView(IEnumerable<T> source) : base(source)
-        {
-        }
-
-        internal ItemsSourceView(IEnumerable source) : base(source)
-        {
-        }
-
         public new T this[int index] => GetAt(index);
         public new T GetAt(int index) => (T)Source[index]!;
         public new IEnumerator<T> GetEnumerator()

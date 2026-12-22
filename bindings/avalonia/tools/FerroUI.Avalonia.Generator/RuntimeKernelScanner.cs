@@ -28,7 +28,7 @@ internal sealed class RuntimeKernelIndex
     public RuntimeKernelIndex Copy()
     {
         var copy = new RuntimeKernelIndex();
-        foreach (var (from, to) in new[] { (DeclaredTypes, copy.DeclaredTypes), (LinkedTypes, copy.LinkedTypes), (ExplicitMembers, copy.ExplicitMembers), (TypesWithCtorParamCounts, copy.TypesWithCtorParamCounts), (Records, copy.Records) }) to.UnionWith(from);
+        foreach (var (from, to) in new[] { (DeclaredTypes, copy.DeclaredTypes), (LinkedTypes, copy.LinkedTypes), (ExplicitMembers, copy.ExplicitMembers), (TypesWithCtorParamCounts, copy.TypesWithCtorParamCounts), (Records, copy.Records), (LeftMembers, copy.LeftMembers) }) to.UnionWith(from);
         return copy;
     }
 

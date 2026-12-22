@@ -16,12 +16,6 @@ namespace Avalonia.Dialogs.Internal
         public Func<ManagedFileChooserNavigationItem[]> GetFileSystemRoots { get; set; } = DefaultGetFileSystemRoots;
         public Func<ManagedFileChooserSources, ManagedFileChooserNavigationItem[]> GetAllItemsDelegate { get; set; } = DefaultGetAllItems;
 
-        public ManagedFileChooserNavigationItem[] GetAllItems() => GetAllItemsDelegate(this);
-        public static ManagedFileChooserNavigationItem[] DefaultGetAllItems(ManagedFileChooserSources sources)
-        {
-            return sources.GetUserDirectories().Concat(sources.GetFileSystemRoots()).ToArray();
-        }
-
         private static readonly Environment.SpecialFolder[] s_folders = new[]
         {
             Environment.SpecialFolder.Desktop,

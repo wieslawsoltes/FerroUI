@@ -1368,7 +1368,7 @@ impl ITemplateOf<Option<Ref<Control>>> for PartTemplate {
         // SAFETY: .NET gave the function, the template and the object. There is no scope for the names.
         let part = control_of(unsafe { (calls.build_template)(peer.data, self.template.data, 0) })?;
         // FerroUI gives it its data context.
-        crate::store::give_back_on(part.upcast(), StyledElement::data_context_property().as_property());
+        crate::store::give_back_on((*part).upcast(), StyledElement::data_context_property().as_property());
         Some(part)
     }
 }

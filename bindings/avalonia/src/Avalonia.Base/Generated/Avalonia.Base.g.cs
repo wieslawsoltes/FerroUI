@@ -88,6 +88,7 @@ namespace Avalonia
     }
     public abstract partial class AvaloniaPropertyMetadata
     {
+        public void Freeze() { this.IsReadOnly = true; }
         public abstract global::Avalonia.AvaloniaPropertyMetadata GenerateTypeSafeMetadata();
     }
     public partial class AvaloniaPropertyRegistry
@@ -164,6 +165,8 @@ namespace Avalonia
     }
     public partial class DirectPropertyMetadata<TValue> : global::Avalonia.AvaloniaPropertyMetadata, global::Avalonia.IDirectPropertyMetadata
     {
+        public DirectPropertyMetadata(TValue unsetValue = default, global::Avalonia.Data.BindingMode defaultBindingMode = (global::Avalonia.Data.BindingMode)0, global::System.Nullable<bool> enableDataValidation = default) : base(defaultBindingMode, enableDataValidation) { }
+        protected internal DirectPropertyMetadata() : base((global::Avalonia.Data.BindingMode)default!, (global::System.Nullable<bool>)default!) { }
     }
     public partial class DirectProperty<TOwner, TValue> : global::Avalonia.DirectPropertyBase<TValue>, global::Avalonia.IDirectPropertyAccessor where TOwner : global::Avalonia.AvaloniaObject
     {
@@ -1972,6 +1975,7 @@ namespace Avalonia.Data
     internal partial class ObservableStreamPathElement : global::Avalonia.Data.IStronglyTypedStreamElement, global::Avalonia.Data.ICompiledBindingPathElement
     {
         public ObservableStreamPathElement() { }
+        public global::Avalonia.Data.Core.Plugins.IStreamPlugin CreatePlugin() => new global::Avalonia.Data.Core.Plugins.ObservableStreamPlugin();
     }
     internal partial class ObservableStreamPathElement<T> : global::Avalonia.Data.IStronglyTypedStreamElement, global::Avalonia.Data.ICompiledBindingPathElement
     {
@@ -2143,6 +2147,7 @@ namespace Avalonia.Data.Converters
     {
         internal partial class WeakPropertyChangedProxy
         {
+            public WeakPropertyChangedProxy(global::System.ComponentModel.INotifyPropertyChanged source, global::System.ComponentModel.PropertyChangedEventHandler listener) : this() { this.SubscribeTo(source, listener); }
         }
     }
     public static unsafe partial class ObjectConverters
@@ -2581,7 +2586,7 @@ namespace Avalonia.Input
     }
     public sealed partial class DataFormat<T> : global::Avalonia.Input.DataFormat where T : class
     {
-        internal DataFormat() { }
+        internal DataFormat(global::Avalonia.Input.DataFormatKind kind, string identifier) : base(kind, identifier) { }
     }
     [global::System.ObsoleteAttribute("Use DataFormat instead", true)]
     public static unsafe partial class DataFormats
@@ -9429,6 +9434,10 @@ namespace Avalonia.Platform
     {
         public StandardRuntimePlatform() { }
     }
+    internal static unsafe partial class StandardRuntimePlatformServices
+    {
+        public static void Register(global::System.Reflection.Assembly? assembly = null) { global::Avalonia.Platform.AssetLoader.RegisterResUriParsers(); global::Avalonia.AvaloniaLocator.CurrentMutable.Bind<global::Avalonia.Platform.IRuntimePlatform>().ToSingleton<global::Avalonia.Platform.StandardRuntimePlatform>().Bind<global::Avalonia.Platform.IAssetLoader>().ToConstant<global::Avalonia.Platform.StandardAssetLoader>(new global::Avalonia.Platform.StandardAssetLoader(assembly)); }
+    }
     public enum SurfaceOrientation : int
     {
         Rotation0 = unchecked((int)0),
@@ -9759,6 +9768,9 @@ namespace Avalonia.Reactive
     }
     public partial class AnonymousObserver<T> : global::System.IObserver<T>
     {
+        public AnonymousObserver(global::System.Action<T> onNext) : this(onNext, global::Avalonia.Reactive.AnonymousObserverNonGenericHelper.ThrowsOnError, global::Avalonia.Reactive.AnonymousObserverNonGenericHelper.NoOpCompleted) { }
+        public AnonymousObserver(global::System.Action<T> onNext, global::System.Action<global::System.Exception> onError) : this(onNext, onError, global::Avalonia.Reactive.AnonymousObserverNonGenericHelper.NoOpCompleted) { }
+        public AnonymousObserver(global::System.Action<T> onNext, global::System.Action onCompleted) : this(onNext, global::Avalonia.Reactive.AnonymousObserverNonGenericHelper.ThrowsOnError, onCompleted) { }
         public AnonymousObserver(global::System.Action<T> onNext, global::System.Action<global::System.Exception> onError, global::System.Action onCompleted) { this._onNext = onNext ?? throw new global::System.ArgumentNullException("onNext"); this._onError = onError ?? throw new global::System.ArgumentNullException("onError"); this._onCompleted = onCompleted ?? throw new global::System.ArgumentNullException("onCompleted"); }
     }
     internal partial class AvaloniaPropertyChangedObservable : global::Avalonia.Reactive.LightweightObservableBase<global::Avalonia.AvaloniaPropertyChangedEventArgs>, global::Avalonia.IDescription
@@ -10666,6 +10678,7 @@ namespace Avalonia.Threading
         internal readonly global::Avalonia.Threading.DispatcherPriority Priority;
         public AvaloniaSynchronizationContext() : this(global::Avalonia.Threading.Dispatcher.CurrentDispatcher, global::Avalonia.Threading.DispatcherPriority.Default) { }
         public AvaloniaSynchronizationContext(global::Avalonia.Threading.DispatcherPriority priority) : this(global::Avalonia.Threading.Dispatcher.CurrentDispatcher, priority) { }
+        public AvaloniaSynchronizationContext(global::Avalonia.Threading.Dispatcher dispatcher, global::Avalonia.Threading.DispatcherPriority priority) : this(dispatcher, priority, dispatcher.IsSta) { }
         public static bool AutoInstall { get; set; } = true;
         public static global::Avalonia.Threading.AvaloniaSynchronizationContext.RestoreContext Ensure(global::Avalonia.Threading.DispatcherPriority priority) => global::Avalonia.Threading.AvaloniaSynchronizationContext.Ensure(global::Avalonia.Threading.Dispatcher.CurrentDispatcher, priority);
     }
@@ -10681,6 +10694,7 @@ namespace Avalonia.Threading
     public partial class DispatcherFrame
     {
         public DispatcherFrame() : this(true) { }
+        public DispatcherFrame(bool exitWhenRequested) : this(global::Avalonia.Threading.Dispatcher.CurrentDispatcher, exitWhenRequested) { this.Dispatcher.VerifyAccess(); }
     }
     public partial class DispatcherOperation
     {
@@ -10910,10 +10924,12 @@ namespace Avalonia.Utilities
     internal static unsafe partial class StringBuilderCache
     {
         internal const int MaxBuilderSize = 360;
+        public static string GetStringAndRelease(global::System.Text.StringBuilder sb) { global::Avalonia.Utilities.StringBuilderCache.Release(sb); return sb.ToString(); }
     }
     public partial class SynchronousCompletionAsyncResultSource<T>
     {
         public SynchronousCompletionAsyncResultSource() { }
+        public global::Avalonia.Utilities.SynchronousCompletionAsyncResult<T> AsyncResult { get => new global::Avalonia.Utilities.SynchronousCompletionAsyncResult<T>(this); }
     }
     public sealed partial class TargetWeakEventSubscriber<TTarget, TEventArgs> : global::Avalonia.Utilities.IWeakEventSubscriber<TEventArgs>
     {

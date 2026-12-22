@@ -395,6 +395,7 @@ internal sealed partial class ShimEmitter
         var constraintClause = genConstraints;
 
         if (Layout(t) is { } layout) sb.AppendLine(indent + layout);
+        int wordsAt = sb.Length;
         sb.AppendLine($"{indent}{string.Join(" ", mods)} {kindKw} {Esc(StripArity(t.Name))}{genParams}{baseList}{constraintClause}");
         sb.AppendLine($"{indent}{{");
         var mIndent = indent + "    ";
@@ -494,8 +495,9 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{mIndent}internal {Esc(bareName)}({string.Join(", ", all.Select(static field => $"{field.Type} {field.Name}"))}) {{ {string.Join(" ", all.Select(static field => $"this.{field.Name} = {field.Name};"))} }}");
 
         // Ensure every non-static class without an accessible parameterless ctor has a protected internal parameterless ctor
-        // so derived generated classes can always chain cleanly even when upstream used internal constructors.
-        if (!isStatic && !isInterface && !isStruct && !hasParameterlessCtor && !(Parts.Contains(typeKey) && _kernel.TypesWithCtorParamCounts.Any(one => one.StartsWith(typeKey + "::", StringComparison.Ordinal))) && (!inKernel || FirstParts(t).Length > 0) && !(owned && t.IsSealed) && t.BaseType?.FullName != "System.Exception" && !IsClosed(t.BaseType))
+        // so derived generated classes can always chain cleanly even when upstream used internal constructors. An element FerroUI makes gets its object by it.
+        bool isMadeElement = t is { IsSealed: true, IsGenericType: false } && Binder?.FormOf(t).Form == Form.Element;
+        if (!isStatic && !isInterface && !isStruct && !hasParameterlessCtor && !(Parts.Contains(typeKey) && _kernel.TypesWithCtorParamCounts.Any(one => one.StartsWith(typeKey + "::", StringComparison.Ordinal))) && (!inKernel || FirstParts(t).Length > 0 || isMadeElement) && !(owned && t.IsSealed && !isMadeElement) && t.BaseType?.FullName != "System.Exception" && !IsClosed(t.BaseType))
         {
             var baseCall = FormatBaseCtorCall(t.BaseType);
             sb.AppendLine($"{mIndent}{(t.IsSealed ? "" : "protected ")}internal {Esc(bareName)}(){baseCall} {{{FirstParts(t)} }}");
@@ -590,7 +592,10 @@ internal sealed partial class ShimEmitter
         // 7. Explicit interface implementations for directly implemented interfaces (including on abstract classes)
         if (!isInterface && !isStatic)
         {
+            int membersAt = sb.Length;
             EmitMissingInterfaceImplementations(sb, t, mIndent);
+            // A member of an interface that asks FerroUI, in a class that does not otherwise.
+            if (!mods.Contains("unsafe") && sb.ToString(membersAt, sb.Length - membersAt).Contains("&__", StringComparison.Ordinal)) sb.Insert(sb.ToString(wordsAt, membersAt - wordsAt).IndexOf("partial ", StringComparison.Ordinal) + wordsAt, "unsafe ");
         }
 
         sb.AppendLine($"{indent}}}");
@@ -610,7 +615,7 @@ internal sealed partial class ShimEmitter
 
         if (f.IsLiteral && !f.IsInitOnly)
         {
-            sb.AppendLine($"{indent}{vis} const {fType} {Esc(f.Name)} = {FormatLiteral(f.GetRawConstantValue(), f.FieldType)};");
+            sb.AppendLine($"{indent}{vis} const {fType} {Esc(f.Name)} = {(f.FieldType.IsEnum && !owner.IsEnum ? $"({fType})({FormatLiteral(f.GetRawConstantValue(), f.FieldType)})" : FormatLiteral(f.GetRawConstantValue(), f.FieldType))};");
             return;
         }
 
@@ -1084,7 +1089,7 @@ internal sealed partial class ShimEmitter
     }
 
     /// <summary>Whether a class that comes from the original as it is has no constructor another class could chain to without arguments of its own.</summary>
-    private bool IsClosed(Type? t) => t != null && _kernel.LinkedTypes.Contains(GetTypeKey(t)) && t.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance) is var all && all.Length > 0 && all.All(static c => !(c.IsPublic || c.IsFamily || c.IsFamilyOrAssembly) && c.GetParameters().Length > 0);
+    private bool IsClosed(Type? t) => t != null && (_kernel.LinkedTypes.Contains(GetTypeKey(t)) || Parts.Contains(GetTypeKey(t))) && t.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance) is var all && all.Length > 0 && all.All(static c => !(c.IsPublic || c.IsFamily || c.IsFamilyOrAssembly) && c.GetParameters().Length > 0);
 
     private string FormatBaseCtorCall(Type? baseType)
     {

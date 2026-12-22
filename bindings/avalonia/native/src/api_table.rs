@@ -232,10 +232,12 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
 
 /// Returns the static versioned function-pointer table owned by the library for the
 /// lifetime of the process. Who calls over it has all the library has: every window system, renderer
-/// and theme is offered. Never fails. Any thread.
+/// and theme is offered, and every class is entered. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_api_table() -> *const FerroAvaloniaApiTable {
     crate::offered::all();
+    #[cfg(not(feature = "all-types"))]
+    crate::added_types::every_class();
     &API_TABLE
 }
 
