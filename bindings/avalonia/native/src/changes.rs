@@ -12,7 +12,7 @@ use crate::store::own_beside;
 use ferroui_base::language_binding::{apply_effects, hearing_version, may_wait, set_hooks, Hooks, Marks};
 use ferroui_base::media::IBrush;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::{FerroObject, FerroProperty, ObjectType, Ref, TypeInfo};
+use ferroui_base::{FerroObject, FerroProperty, Ref, TypeInfo};
 use ferroui_capi::{call, FerroStatus};
 use ferroui_controls::TextBlock;
 use std::cell::{Cell, RefCell};
