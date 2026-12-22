@@ -262,7 +262,7 @@ fn theme_class(theme: i32) -> Option<&'static TypeInfo> {
 pub unsafe extern "C" fn ferro_avalonia_theme_type(name: *const u8, length: i32) -> *const TypeInfo {
     // SAFETY: the caller's.
     let name = unsafe { std::slice::from_raw_parts(name, length as usize) };
-    THEMES.all().into_iter().find_map(|theme| theme.class_named(name)).map_or(std::ptr::null(), |class| class as *const TypeInfo)
+    THEMES.iter().find_map(|theme| theme.class_named(name)).map_or(std::ptr::null(), |class| class as *const TypeInfo)
 }
 
 /// The theme that is asked first of those in a list of styles: the last one.
@@ -295,7 +295,7 @@ fn give_theme(app: &Application, theme: i32) {
         return;
     }
     let made = theme_class(theme).and_then(TypeInfo::default_constructor).and_then(|make| crate::managed_styles::style_in(&make()));
-    let made: Vec<Rc<dyn IStyle>> = made.into_iter().chain((theme == FERRO_THEME_FLUENT).then(crate::beside::fluent_styles).flatten()).collect();
+    let made: Vec<Rc<dyn IStyle>> = made.into_iter().chain((theme == FERRO_THEME_FLUENT).then(crate::beside::fluent_styles).into_iter().flatten()).collect();
     let (_, before) = GIVEN.with(|given| given.replace((theme, made.clone())));
     let styles = app.styles();
     for style in before {
@@ -401,7 +401,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
     }
 
     let mut builder = AppBuilder::configure::<Application>();
-    for fonts in FONTS.all() {
+    for fonts in FONTS.iter() {
         builder = (fonts.used_by)(builder);
     }
 

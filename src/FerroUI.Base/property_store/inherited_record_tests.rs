@@ -1,7 +1,7 @@
 //! What objects below a holder are told of the values they inherit, from the record they share.
 
 use super::*;
-use crate::language_binding::{set_hooks, Hooks};
+use crate::language_binding::{set_hooks, Hears, Hooks};
 use crate::{StyledProperty, StyledPropertyOptions, Visual};
 
 const OBJECTS: usize = 16;
@@ -51,14 +51,16 @@ fn what_is_told_from_a_record_is_what_changed() {
     let properties: Vec<&'static StyledProperty<i32>> = (0..PROPERTIES)
         .map(|at| FerroProperty::register_with::<Visual, i32>(&format!("InheritedRecord{at}"), StyledPropertyOptions::new(0).inherits(true)))
         .collect();
-    properties.iter().for_each(|property| property.changed().add_class_handler_where::<Visual>(hears_inherited, |_, _| {}).detach());
+    for property in &properties {
+        property.changed().add_class_handler_where::<Visual>(hears_inherited, |_, _| {}).detach();
+    }
     set_hooks(&Hooks {
         watch: |_, _| {},
         look: || {},
         is_own: |_| false,
         hears: |_, _| true,
         hearer: |object| Some((HEARD.get().1 << 32 | u64::from(object.record_number() % 4), Marks::default())),
-        hears_on: |_, _| true,
+        hears_on: |_, _| Hears::Yes,
         hears_inherited,
         asks_inherited: |hearer, property| is_heard(hearer as u32, property),
         assets: |_, _| None,

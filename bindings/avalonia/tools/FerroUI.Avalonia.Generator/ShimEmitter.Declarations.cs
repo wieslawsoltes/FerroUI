@@ -151,7 +151,7 @@ internal sealed partial class ShimEmitter
         var owner = member.DeclaringType!.IsConstructedGenericType ? member.DeclaringType.GetGenericTypeDefinition() : member.DeclaringType;
         var key = GetTypeKey(owner);
         if (_kernel.LinkedTypes.Contains(key)) return true;
-        if (!_kernel.DeclaredTypes.Contains(key)) return false;
+        if (!_kernel.DeclaredTypes.Contains(key) && !Parts.Contains(key)) return false;
         bool Has(string name) => _kernel.ExplicitMembers.Contains(name) || _kernel.LeftMembers.Contains(name);
         if (member is FieldInfo) return Has($"{key}::F:{member.Name}");
         const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;

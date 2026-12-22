@@ -6,13 +6,14 @@
 //! functions is there on every system; for what a library has not, it offers nothing.
 
 use crate::backend::*;
+use crate::beside::Controls;
 use ferroui_base::platform::IPlatformRenderInterface;
-use ferroui_base::{StaticType, TypeInfo};
+use ferroui_base::TypeInfo;
 use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_controls::{AppBuilder, Application};
 use ferroui_markup_xaml::xaml_il::runtime::compiled::register_theme_parts_if_absent;
 use std::rc::Rc;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::atomic::{AtomicPtr, Ordering};
 
 /// What a window system may ask for.
 pub(crate) struct Wanted {
@@ -80,31 +81,28 @@ pub(crate) struct Fonts {
     pub used_by: fn(AppBuilder) -> AppBuilder,
 }
 
-/// Those of one kind that were offered, in that order.
-pub(crate) struct Offered<T: 'static>(Mutex<Vec<&'static T>>);
+/// Those of one kind that were offered, in that order. Nothing is taken away, and reading takes no lock: the values of properties ask here.
+pub(crate) struct Offered<T: 'static>([AtomicPtr<T>; 8]);
 
 impl<T> Offered<T> {
     const fn new() -> Self {
-        Self(Mutex::new(Vec::new()))
-    }
-
-    fn list(&self) -> MutexGuard<'_, Vec<&'static T>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        Self([const { AtomicPtr::new(std::ptr::null_mut()) }; 8])
     }
 
     fn offer(&self, one: &'static T) {
-        let mut list = self.list();
-        if !list.iter().any(|known| std::ptr::eq(*known, one)) {
-            list.push(one);
-        }
+        let here = self.0.iter().any(|place| {
+            place.compare_exchange(std::ptr::null_mut(), std::ptr::from_ref(one).cast_mut(), Ordering::AcqRel, Ordering::Acquire).map_or_else(|known| std::ptr::eq(known, one), |_| true)
+        });
+        debug_assert!(here, "there are more of one kind than places");
+    }
+
+    pub(crate) fn iter(&self) -> impl Iterator<Item = &'static T> + '_ {
+        // SAFETY: only `offer` writes a place, once, with a reference that lives as long as the process.
+        self.0.iter().map_while(|place| unsafe { place.load(Ordering::Acquire).as_ref() })
     }
 
     pub(crate) fn find(&self, is_wanted: impl Fn(&T) -> bool) -> Option<&'static T> {
-        self.list().iter().copied().find(|one| is_wanted(one))
-    }
-
-    pub(crate) fn all(&self) -> Vec<&'static T> {
-        self.list().clone()
+        self.iter().find(|one| is_wanted(one))
     }
 }
 
@@ -112,6 +110,7 @@ pub(crate) static WINDOWING: Offered<Windowing> = Offered::new();
 pub(crate) static RENDERERS: Offered<Renderer> = Offered::new();
 pub(crate) static THEMES: Offered<Theme> = Offered::new();
 pub(crate) static FONTS: Offered<Fonts> = Offered::new();
+pub(crate) static CONTROLS: Offered<Controls> = Offered::new();
 
 /// The functions that offer one each, and [`all`], which calls them.
 macro_rules! offers {
@@ -131,6 +130,7 @@ macro_rules! offers {
         /// Offers all this library has.
         pub(crate) fn all() {
             $($function();)*
+            ferro_avalonia_offer_controls_color_picker();
         }
     };
 }
@@ -288,6 +288,17 @@ pub extern "C" fn ferro_avalonia_offer_fonts_inter() {
     {
         static INTER: Fonts = Fonts { used_by: |builder| ferroui_fonts_inter::AppBuilderExtension::with_inter_font(&builder) };
         FONTS.offer(&INTER);
+    }
+}
+
+/// Offers the color picker: the assembly that has its classes in .NET does so when it is loaded, before one is made. Offers nothing where this
+/// library is without it. Never fails. Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_offer_controls_color_picker() {
+    #[cfg(feature = "color-picker")]
+    {
+        static COLOR_PICKER: Controls = crate::managed_palette::CONTROLS;
+        CONTROLS.offer(&COLOR_PICKER);
     }
 }
 

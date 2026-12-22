@@ -5,7 +5,7 @@
 //! matches an element. A value is in the form of its property (`slots.rs`); an object is kept by the setter of .NET
 //! (`managed_object.rs`), and what a template builds by the setter too.
 
-use crate::managed::{leaf, managed_of};
+use crate::managed::managed_of;
 use crate::managed_animations::StyleAnimation;
 use crate::managed_binding::{ManagedBinding, Reference};
 use crate::managed_object::{Form, ManagedObject, ObjectData};

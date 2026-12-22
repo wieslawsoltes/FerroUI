@@ -4,9 +4,9 @@
 use super::*;
 use crate::managed::tests::{class, make, Element};
 use crate::managed_calls::ManagedCallbacks;
-use crate::managed_object::{ferro_avalonia_freed, ferro_avalonia_freed_count, Form};
+use crate::managed_object::{ferro_avalonia_freed, ferro_avalonia_freed_count};
 use crate::slots::{
-    ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_read, ferro_avalonia_slot_write, ferro_avalonia_slot_write_both, Counterpart, SlotProperty,
+    ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_read, ferro_avalonia_slot_write, ferro_avalonia_slot_write_both, Counterpart, PropertyForm, PropertyPlace, SlotProperty,
 };
 use ferroui_base::TypeInfo;
 use ferroui_controls::Border;
@@ -18,7 +18,8 @@ const OBJECT: u32 = 13;
 
 /// The properties of .NET, by their places: two numbers, one that is inherited, one somebody in FerroUI hears after .NET, and two objects, of which
 /// the last is beside the background of FerroUI.
-const KINDS: [(&str, u32, u32); 6] = [("First", NUMBER, 0), ("Second", NUMBER, 0), ("Below", NUMBER, 1), ("Followed", NUMBER, 0), ("Object", OBJECT, 0), ("Paint", OBJECT, 0)];
+/// The flags: 1, it is inherited; 8 and 32, FerroUI has a property of the name, and what gives one a value gives it to both.
+const KINDS: [(&str, u32, u32); 6] = [("First", NUMBER, 0), ("Second", NUMBER, 0), ("Below", NUMBER, 1), ("Followed", NUMBER, 0), ("Object", OBJECT, 0), ("Background", OBJECT, 8 | 32)];
 const PAINT: usize = 5;
 
 /// What a handler heard: the element, the property, the priority, the flags, the two values, and what all the elements had then.
@@ -229,18 +230,18 @@ pub(crate) fn an_answer_is_what_a_callback_tells() {
     let owner = class("Border", 0);
     let mut properties = Vec::new();
     for (place, (name, kind, flags)) in KINDS.into_iter().enumerate() {
-        let mut of = std::mem::MaybeUninit::<SlotProperty>::uninit();
-        // SAFETY: the name has its length, the default is a value of every kind, and there is room for the answer.
+        let (text, none) = ("Avalonia.Controls.Border", [0u64; 4]);
+        let form = PropertyForm { class: owner, default: none.as_ptr().cast(), first: std::ptr::null(), kind, flags, number: place as i32 + 1 };
+        let mut of = std::mem::MaybeUninit::<PropertyPlace>::uninit();
+        // SAFETY: the names have their lengths, the default is a value of every kind, and there is room for the answer.
         let of = unsafe {
-            assert!(ferro_avalonia_property(name.as_ptr().cast(), name.len() as i32, owner, kind, [0u64; 4].as_ptr().cast(), flags, of.as_mut_ptr()));
+            assert!(ferro_avalonia_property(text.as_ptr().cast(), text.len() as i32, name.as_ptr().cast(), name.len() as i32, &form, of.as_mut_ptr()));
             of.assume_init()
         };
-        // SAFETY: what the function above gave.
-        unsafe { ferro_avalonia_store_name(of.address, place as i32 + 1, of.answers) };
-        properties.push(of);
+        assert_eq!(of.paired, i32::from(place == PAINT));
+        properties.push(of.slot);
     }
-    // SAFETY: as above.
-    unsafe { ferro_avalonia_store_pair(properties[PAINT].address, Border::background_property().as_property(), true) };
+    assert!(!std::ptr::eq(properties[PAINT].address, Border::background_property().as_property()));
     let (mut called, mut left, mut answered) = (0, 0, 0);
     for history in 1..=400u64 {
         let before = run(history.wrapping_mul(0x9e37_79b9_7f4a_7c15), false, owner, &properties);

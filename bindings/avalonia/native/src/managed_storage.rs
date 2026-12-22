@@ -129,7 +129,7 @@ mod tests {
         assert_eq!(find(FERRO_STORAGE_THERE, &missing), 0);
         let file = find(FERRO_STORAGE_FILE, &missing);
         assert!(file != 0 && !ferro_avalonia_storage_is_folder(file));
-        assert_eq!(files::full_name(file).unwrap(), missing);
+        assert_eq!(files::full_name(file).ok(), Some(missing));
         assert_eq!(find(FERRO_STORAGE_BOOKMARK, "no bookmark"), 0);
         assert_eq!(find(FERRO_STORAGE_KNOWN_FOLDER + 6, ""), 0);
     }
