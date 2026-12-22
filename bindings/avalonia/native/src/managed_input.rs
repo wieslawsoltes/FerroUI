@@ -897,6 +897,19 @@ impl Laid for ferroui_base::Point {
     }
 }
 
+impl Laid for ferroui_base::PixelPoint {
+    const NUMBERS: usize = 1;
+    /// Its two numbers lie as the struct has them.
+    fn lay(self, room: &mut [f64]) {
+        let ([a, b, c, d], [e, f, g, h]) = (self.x.to_ne_bytes(), self.y.to_ne_bytes());
+        room[0] = f64::from_ne_bytes([a, b, c, d, e, f, g, h]);
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        let [a, b, c, d, e, f, g, h] = room[0].to_ne_bytes();
+        Some(Self::new(i32::from_ne_bytes([a, b, c, d]), i32::from_ne_bytes([e, f, g, h])))
+    }
+}
+
 impl Laid for Size {
     const NUMBERS: usize = 2;
     fn lay(self, room: &mut [f64]) {

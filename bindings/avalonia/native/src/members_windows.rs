@@ -1,11 +1,12 @@
 //! Where a window is, its platform and the drags of its frame, and what the platform a window has in .NET tells it (the callbacks of `ITopLevelImpl` and of the interfaces below it), by the rules of
 //! [`crate::members`]. FerroUI's window has a platform of its own beside it, and does what it does when that one says the same. A window that is
 //! closed has none, and hears nothing. What FerroUI tells and asks the platform in .NET is a member of the window there (`told` in `members` of the bridge):
-//! the cursor, the decorations it wants drawn, and the features it offers ([`NetPlatform`]).
+//! the cursor, the decorations it wants drawn, where a point is on the screens, and the features it offers ([`NetPlatform`]).
 
 use crate::managed_events::{
     MEMBER_TOP_LEVEL_PLATFORM_CURSOR, MEMBER_TOP_LEVEL_PLATFORM_DECORATIONS, MEMBER_TOP_LEVEL_PLATFORM_EDGE_TO_EDGE, MEMBER_TOP_LEVEL_PLATFORM_INPUT_PANE_IS_OPEN,
-    MEMBER_TOP_LEVEL_PLATFORM_INPUT_PANE_RECT, MEMBER_TOP_LEVEL_PLATFORM_SAFE_AREA, MEMBER_TOP_LEVEL_PLATFORM_SYSTEM_BAR_COLOR,
+    MEMBER_TOP_LEVEL_PLATFORM_INPUT_PANE_RECT, MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_CLIENT, MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_SCREEN, MEMBER_TOP_LEVEL_PLATFORM_SAFE_AREA,
+    MEMBER_TOP_LEVEL_PLATFORM_SYSTEM_BAR_COLOR,
 };
 use crate::managed_input::{asked_with, with_active, Laid};
 use crate::managed_media::easing_of;
@@ -15,7 +16,7 @@ use ferroui_base::input::{Cursor, InputElement, PointerPressedEventArgs};
 use ferroui_base::media::Color;
 use ferroui_base::platform::IOptionalFeatureProvider;
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::{FerroObject, Rect, Ref, Thickness, Upcast, WeakRef};
+use ferroui_base::{FerroObject, PixelPoint, Point, Rect, Ref, Thickness, Upcast, WeakRef};
 use ferroui_capi::shim::{self, Outcome};
 use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_base::platform::IPlatformHandle;
@@ -54,8 +55,8 @@ pub unsafe extern "C" fn ferro_avalonia_top_level_try_get_platform_handle(
     })
 }
 
-/// The platform a window has in .NET. FerroUI's own shows the window; this one is told the cursor, says which decorations the window draws, and has its insets
-/// and its input pane where it offers them.
+/// The platform a window has in .NET. FerroUI's own shows the window; this one is told the cursor, says which decorations the window draws and where its points
+/// are on the screens, and has its insets and its input pane where it offers them.
 struct NetPlatform {
     window: WeakRef<TopLevel>,
     insets: Option<Rc<NetInsets>>,
@@ -91,6 +92,14 @@ impl GivenPlatform for NetPlatform {
     fn drawn_decorations(&self) -> Option<PlatformRequestedDrawnDecoration> {
         let wanted: i32 = ask(&self.window, MEMBER_TOP_LEVEL_PLATFORM_DECORATIONS, ())?;
         (wanted >= 0).then(|| PlatformRequestedDrawnDecoration::from_bits_truncate(wanted))
+    }
+
+    fn point_to_screen(&self, point: Point) -> Option<PixelPoint> {
+        ask(&self.window, MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_SCREEN, (point,))
+    }
+
+    fn point_to_client(&self, point: PixelPoint) -> Option<Point> {
+        ask(&self.window, MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_CLIENT, (point,))
     }
 
     fn as_any(&self) -> &dyn Any {
