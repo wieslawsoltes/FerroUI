@@ -66,12 +66,6 @@ impl Record {
         self.class.get().into()
     }
 
-    /// Whether somebody in .NET may listen to the property with a number on this object.
-    #[inline]
-    pub(crate) fn is_heard(&self, id: u32) -> bool {
-        self.heard().have(id)
-    }
-
     /// The properties somebody in .NET listens to on this object.
     #[inline]
     pub(crate) fn heard(&self) -> Marks {

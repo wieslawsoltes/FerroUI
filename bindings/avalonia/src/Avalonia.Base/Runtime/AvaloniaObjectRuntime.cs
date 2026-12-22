@@ -66,7 +66,7 @@ namespace Avalonia
         private protected bool IsMadeKnown => _record != 0 && ((FerroRecord*)_record)->IsKnown;
 
         /// <summary>How many times the initialization of the element has begun and not ended: the count is FerroUI's.</summary>
-        private protected ref int InitCount => ref _address != 0 ? ref FerroSlots.InitCount(_address) : ref t_initCount;
+        private protected ref int InitCount => ref _address != 0 ? ref *FerroSlots.InitCount(_address) : ref t_initCount;
 
         public Dispatcher Dispatcher => Dispatcher.UIThread;
 
@@ -270,18 +270,9 @@ namespace Avalonia
             StyledProperty<T>.ToSlot(value, room);
             // A number that is no member of an enumeration of FerroUI, which the answer has the count of, is refused there.
             if (typeof(T).IsEnum && slot.Kind == 1 && *room >= (ulong)answer >> 40) return false;
-            if (at >= 0)
-            {
-                if (FerroSlots.IsLent(_address, at)) return false;
-                Unsafe.CopyBlockUnaligned(FerroSlots.At(_address, at), room, (uint)StyledProperty<T>.SlotSize);
-            }
-            else if (FerroSlots.Add(_address, slot.Id, answer, room, StyledProperty<T>.SlotSize)) old = isHeard ? property.GetDefaultValue(this) : old;
-            else if ((answer & 1L << 32) != 0 && FerroImports.SlotOver((void*)_address, slot.Address, slot.Kind, room) is not 0 and var over)
-            {
-                if (over == 1) return true;
-                old = Unsafe.ReadUnaligned<T>(room);
-            }
-            else return false;
+            int how = FerroSlots.Put(_address, in slot, room, StyledProperty<T>.SlotSize, at, answer);
+            if (how is FerroSlots.Left or FerroSlots.Same) return how == FerroSlots.Same;
+            if (how != FerroSlots.Over) old = how == FerroSlots.Given ? Unsafe.ReadUnaligned<T>(room) : isHeard ? property.GetDefaultValue(this) : old;
             FerroSlots.Changed(_address, record, (uint)answer & 0xff);
             if (property.NeedsSync) SyncPropertyToFerro(property, old, value);
             if (isHeard) Tell(property, old, value, answer);

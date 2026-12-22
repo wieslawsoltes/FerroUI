@@ -240,6 +240,7 @@ impl Found {
 
 /// How many answers there is room for in the memory both sides read, a power of two.
 const SHARED: usize = 4096;
+const _: () = assert!(SHARED == 1 << (64 - 52), "`shared::resources::place_of` gives one of them");
 
 /// What an element answered: it holds while `version` is that of [`ResourceAnswers`]. The question is `what` in the highest two bits, the number of
 /// the key in the next thirty and that of the variant in the others.
@@ -282,18 +283,12 @@ pub extern "C" fn ferro_avalonia_resource_answers() -> *const ResourceAnswers {
     answers
 }
 
-/// The place of an answer among those both sides read.
-fn place_of(object: u64, question: u64) -> usize {
-    let mixed = object.wrapping_add(question.wrapping_mul(0x9E37_79B9_7F4A_7C15)).wrapping_mul(0xD6E8_FEB8_6659_FD93);
-    (mixed >> (u64::BITS - SHARED.trailing_zeros())) as usize
-}
-
 /// Writes where .NET finds what an element answered.
 fn share(object: *const FerroObject, question: u64, answer: u64) {
     let Some(shared) = SHARED_ANSWERS.with(|answers| answers.get().copied()) else { return };
     let object = object as usize as u64;
     // SAFETY: both live as long as the program, the place is in the room, and only this thread uses them.
-    unsafe { shared.answers.add(place_of(object, question)).write(ResourceAnswer { version: shared.version.read(), object, question, answer }) };
+    unsafe { shared.answers.add(crate::shared::resources::place_of(object, question) as usize).write(ResourceAnswer { version: shared.version.read(), object, question, answer }) };
 }
 
 /// The host that is the application of .NET.
@@ -1538,13 +1533,11 @@ pub(crate) mod tests {
 
     /// The number an element has for a key where .NET reads it, without a call.
     fn read(element: &FerroObject, key: i32) -> Option<u64> {
-        let (object, question) = (std::ptr::from_ref(element) as usize as u64, (AROUND as u64) << 62 | (key as u64) << 32);
+        let question = (AROUND as u64) << 62 | (key as u64) << 32;
         // SAFETY: the answers live as long as the thread, and the form of one as long as it holds.
         unsafe {
-            let shared = &*ferro_avalonia_resource_answers();
-            let known = shared.answers.add(place_of(object, question)).read();
-            let holds = known.object == object && known.question == question && known.version == *shared.version;
-            holds.then(|| (*(known.answer as usize as *const ValueForm)).value)
+            let known = crate::shared::resources::answered(ferro_avalonia_resource_answers(), element, question);
+            (known != 0).then(|| (*(known as usize as *const ValueForm)).value)
         }
     }
 

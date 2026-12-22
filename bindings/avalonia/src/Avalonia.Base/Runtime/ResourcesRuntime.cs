@@ -15,13 +15,7 @@ namespace Avalonia.Controls
 
         /// <summary>What an element answered to a question (<c>managed_resources.rs</c>), 0 where that is not known or may be another answer now.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static ulong Answered(nint element, ulong question)
-        {
-            var shared = t_answers;
-            if (shared == null) t_answers = shared = FerroImports.ResourceAnswers();
-            var known = shared->Answers + (((ulong)element + question * 0x9E3779B97F4A7C15) * 0xD6E8FEB86659FD93 >> 52);
-            return known->Question == question && known->Object == (ulong)element && known->Version == *shared->Version ? known->Answer : 0;
-        }
+        private static ulong Answered(nint element, ulong question) => FerroResources.Answered(t_answers != null ? t_answers : (t_answers = FerroImports.ResourceAnswers()), element, question);
 
         /// <summary>The variant an element has, which is a question like that for a resource.</summary>
         internal static ThemeVariant VariantOf(AvaloniaObject element)

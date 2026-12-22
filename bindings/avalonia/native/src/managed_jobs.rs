@@ -578,8 +578,7 @@ pub(crate) mod tests {
     /// The highest priority a job waits with, as .NET reads it (`FerroJobs.Next`).
     fn next(places: &JobPlaces) -> i32 {
         // SAFETY: the words live as long as the dispatcher, which is not freed.
-        let waiting = unsafe { (*places.waiting).load(Ordering::Acquire) };
-        places.first + 31 - waiting.max(1).leading_zeros() as i32
+        unsafe { crate::shared::turns::highest(places) }
     }
 
     fn run(places: &JobPlaces, how: i32, least: DispatcherPriority) {

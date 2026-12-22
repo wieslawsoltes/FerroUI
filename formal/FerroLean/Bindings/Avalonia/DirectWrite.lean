@@ -3,7 +3,7 @@ import FerroLean.Bindings.Avalonia.SlotReading
 /-!
   # FerroLean.Bindings.Avalonia.DirectWrite
 
-  What .NET writes without a call (`FerroUI.Avalonia.Interop/FerroSlots.cs`, `Write`): a value over the one of a slot, or
+  What .NET writes without a call (`shared::slots`, `put`): a value over the one of a slot, or
   a new slot behind the used ones. Where `Write` takes the value, the store is afterwards exactly what the write of
   FerroUI makes of it, so every law of the store holds for both. Where it does not, nothing is changed.
 
