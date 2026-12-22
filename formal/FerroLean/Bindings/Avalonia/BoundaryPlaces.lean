@@ -189,7 +189,7 @@ def placesOf : Area → Places
   | .nativeEvents => {
       code := [interop "FerroFrameAndDispatcher" "FerroDispatcher", native "managed_events" "connect_signal"]
       tests := ["TestSingleDispatcher"], laws := [``ToldWhenHeard.told_from_the_first_handler], costs := [``ToldWhenHeard.nobody_is_called]
-      contracts := ["static_table", "once_for_the_first_handler", "connected_where_a_class_overrides"] }
+      contracts := ["freed_with_its_subscription", "once_for_the_first_handler", "connected_where_a_class_overrides"] }
   | .layoutOverrides => {
       code := [native "managed" "measure_slot", native "managed" "arrange_slot", native "managed" "ferro_avalonia_class_hooks",
         interop "FerroClasses" "SetHooks", base "Objects" "OverriddenMembers"]

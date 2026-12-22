@@ -2124,8 +2124,8 @@ def csharp_frames() -> list:
 def csharp_entries(table: dict) -> list:
     """The functions of .NET FerroUI has the address of (`entries`): each has the parameters of the Rust type of the callback, calls a method of its
     class with them, memory with its length as a span, and gives what that throws to `failed`. With `object` the method is one of the object whose weak
-    handle comes first; with `answer` it returns nothing, and that is the answer, as `fails` is where it threw. `given` is the call of the table that takes the address, once, and
-    `open` the name the address has for generated code."""
+    handle comes first; with `answer` it returns nothing, and that is the answer, as `fails` is where it threw. `once` lets go of the object
+    before it is called, `first` is done before that, and a kind of `as` that is a function makes the value. `open` is the name the address has for generated code."""
     out = []
     for entry in table["entries"]:
         rust = callbacks().get(entry["type"], entry["type"])
@@ -2138,19 +2138,19 @@ def csharp_entries(table: dict) -> list:
             name, kind = arguments[at]
             has_length = at + 1 < len(arguments) and re.fullmatch(r"\w*(?:count|length)", arguments[at + 1][0], re.I)
             as_type = entry.get("as", {}).get(name)
-            passed.append(f"new ReadOnlySpan<{kind[:-1]}>({name}, (int){arguments[at + 1][0]})" if has_length else f"({as_type}){name}" if as_type else f"{name} != 0" if kind == "bool" else name)
+            passed.append(f"new ReadOnlySpan<{kind[:-1]}>({name}, (int){arguments[at + 1][0]})" if has_length else f"{as_type}({name})" if as_type and "." in as_type else f"({as_type}){name}" if as_type else f"{name} != 0" if kind == "bool" else name)
             at += 2 if has_length else 1
-        target = f"(GCHandle.FromIntPtr((nint){arguments[0][0]}).Target as {entry['object']})?." if entry.get("object") else ""
+        held = f"GCHandle.FromIntPtr((nint){arguments[0][0]})" if entry.get("object") else ""
+        target = "" if not entry.get("object") else "target." if entry.get("once") else f"({held}.Target as {entry['object']})?."
         call, answer = f"{target}{entry['calls']}({', '.join(passed)})", entry.get("answer", "0")
+        before = f"var held = {held}; var target = ({entry['object']})held.Target!; held.Free(); " if entry.get("once") else ""
+        before += f"{entry['first']}(); " if "first" in entry else ""
         gives = returned != "void" and "answer" not in entry
         call += f" ?? {answer}" if gives and entry.get("object") else ""
         out += [f"unsafe partial class {entry['in']}", "{", "    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]",
                 f"    private static {'byte' if returned == 'bool' else returned} {entry['name']}({taken})", "    {",
-                f"        try {{ {'return ' if gives else ''}{call}{' ? (byte)1 : (byte)0' if gives and returned == 'bool' else ''}; }}",
+                f"        try {{ {before}{'return ' if gives else ''}{call}{' ? (byte)1 : (byte)0' if gives and returned == 'bool' else ''}; }}",
                 f"        catch (Exception e) {{ {entry.get('failed', 'FerroElementBridge.Failed')}(e); }}", *([] if returned == "void" else [f"        return {entry.get('fails', answer)};"]), "    }"]
-        if "given" in entry:
-            out += ["", f"    /// <summary>Gives FerroUI the address of <see cref=\"{entry['name']}\"/>.</summary>",
-                    f"    internal static void Install() => FerroNative.Check(FerroNative.Api->{pascal(entry['given'])}((void*)({imported(entry['type'])})&{entry['name']}));"]
         if "open" in entry:
             out += ["", f"    /// <summary>The address of <see cref=\"{entry['name']}\"/>.</summary>", f"    public static void* {entry['open']} => ({imported(entry['type'])})&{entry['name']};"]
         out += ["}", ""]

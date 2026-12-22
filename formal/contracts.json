@@ -61264,9 +61264,9 @@
       "law": "FerroLean.Bindings.Avalonia.ElementsThatLeft.the_count_is_the_number_of_marks"
     },
     {
-      "id": "avalonia.events_of_ferroui.static_table",
+      "id": "avalonia.events_of_ferroui.freed_with_its_subscription",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
-      "pattern": "private static readonly ConcurrentDictionary<long, Action<ulong, long>> s_handlers = new\\(\\);",
+      "pattern": "FerroEvent\\.Heard, \\(void\\*\\)GCHandle\\.ToIntPtr\\(GCHandle\\.Alloc\\(handler\\)\\), FerroEvent\\.Released\\)",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {

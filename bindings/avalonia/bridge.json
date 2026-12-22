@@ -4350,16 +4350,23 @@
       "in": "FerroNative",
       "name": "OnTurn",
       "type": "FerroAnimFrameFn",
-      "calls": "Turn",
+      "object": "Action<TimeSpan>",
+      "once": true,
+      "first": "FerroChanges.TakeIfPending",
+      "calls": "Invoke",
+      "as": {
+        "ticks": "TimeSpan.FromTicks"
+      },
       "failed": "Report"
     },
     {
-      "in": "FerroDispatcher",
-      "name": "OnNativeEvent",
-      "type": "FerroEventFn",
-      "calls": "Raise",
+      "in": "FerroEvent",
+      "name": "OnHeard",
+      "type": "FerroEventDataFn",
+      "object": "Action<ulong, long>",
+      "calls": "Invoke",
       "answer": "0",
-      "given": "frame_dispatcher"
+      "open": "Heard"
     },
     {
       "in": "FerroEvent",
