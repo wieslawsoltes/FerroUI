@@ -1,26 +1,20 @@
 #nullable enable
 using System.Collections.ObjectModel;
 using System.Threading;
-using Avalonia.Controls.Templates;
-using Avalonia.Controls.Utils;
 
 namespace Avalonia.Controls
 {
     /// <summary>FerroUI searches, opens the list and selects. .NET knows what the items are, and has the functions and the list of an application.</summary>
     public partial class AutoCompleteBox
     {
-        /// <summary>The filters of FerroUI, by their <see cref="AutoCompleteFilterMode"/>.</summary>
-        private static readonly AutoCompleteFilterPredicate<string?>?[] s_filters = Enumerable.Range(0, (int)AutoCompleteFilterMode.Custom + 1)
-            .Select(static mode => mode is 0 or (int)AutoCompleteFilterMode.Custom ? null : new AutoCompleteFilterPredicate<string?>((search, text) => Matches(mode, search, text))).ToArray();
-
         public static readonly StyledProperty<AutoCompleteFilterPredicate<string?>?> TextFilterProperty =
-            AvaloniaProperty.Register<AutoCompleteBox, AutoCompleteFilterPredicate<string?>?>(nameof(TextFilter), s_filters[(int)AutoCompleteFilterMode.StartsWith]);
+            AvaloniaProperty.Register<AutoCompleteBox, AutoCompleteFilterPredicate<string?>?>(nameof(TextFilter), AutoCompleteSearch.GetFilter(AutoCompleteFilterMode.StartsWith));
 
         private readonly AvaloniaList<object?> _view = new();
         private ItemsSourceView? _itemsView;
+        private IList? _leaving;
         private object? _selected;
-        private bool _isFollowing, _hasOwnTemplate;
-        private BindingEvaluator<string?>? _texts;
+        private bool _isFollowing;
         private CancellationTokenSource? _population;
 
         static AutoCompleteBox()
@@ -30,13 +24,10 @@ namespace Avalonia.Controls
             TextChangedEvent.AddClassHandler<AutoCompleteBox>(static (box, e) => box.OnTextChanged(e));
         }
 
-        private static bool Matches(int mode, string? search, string? text)
-            => FerroImports.SearchMatches(mode, search is null ? default(ReadOnlySpan<byte>) : Encoding.UTF8.GetBytes(search), text is null ? default(ReadOnlySpan<byte>) : Encoding.UTF8.GetBytes(text));
-
         protected override void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);
-            if (handle == 0 || !FerroNative.IsAvailable || FerroObjects.IsTaking) return;
+            if (FerroObjects.IsTaking) return;
             FerroImports.SearchConnect(handle);
             ShowItems();
         }
@@ -44,40 +35,24 @@ namespace Avalonia.Controls
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
-            if (FerroHandle == 0 || !FerroNative.IsAvailable) return;
             if (change.Property == ItemsSourceProperty) ShowItems();
             else if (change.Property == SelectedItemProperty) Select(change.NewValue);
-            else if (change.Property == FilterModeProperty) SetCurrentValue(TextFilterProperty, s_filters[(int)FilterMode]);
-            else if (change.Property == TextFilterProperty)
-            {
-                if (TextFilter is null || TextFilter != s_filters[(int)FilterMode]) Use(FerroSearch.TextFilter, TextFilter);
-            }
+            else if (change.Property == FilterModeProperty) SetCurrentValue(TextFilterProperty, AutoCompleteSearch.GetFilter(FilterMode));
+            // FerroUI has the filters of the modes itself.
+            else if (change.Property == TextFilterProperty) { if (TextFilter is null || TextFilter != AutoCompleteSearch.GetFilter(FilterMode)) Use(FerroSearch.TextFilter, TextFilter); }
             else if (change.Property == ItemFilterProperty) Use(FerroSearch.ItemFilter, ItemFilter);
             else if (change.Property == TextSelectorProperty) Use(FerroSearch.TextSelector, TextSelector);
             else if (change.Property == ItemSelectorProperty) Use(FerroSearch.ItemSelector, ItemSelector);
             else if (change.Property == AsyncPopulatorProperty) Use(FerroSearch.Populate, AsyncPopulator);
             else if (change.Property == ItemTemplateProperty)
             {
-                _hasOwnTemplate = ItemTemplate is not (null or ValueTemplate);
+                OnItemTemplatePropertyChanged(change);
                 FerroElementBridge.SetItemsTemplated(FerroHandle, ItemTemplate != null);
             }
-            else if (change.Property == ValueMemberBindingProperty && !_hasOwnTemplate) SetCurrentValue(ItemTemplateProperty, new ValueTemplate(ValueMemberBinding));
+            else if (change.Property == ValueMemberBindingProperty) OnValueMemberBindingChanged(ValueMemberBinding);
         }
 
         private void Use(FerroSearch function, Delegate? value) => FerroElementBridge.Call(() => FerroImports.SearchFunction(FerroHandle, (int)function, value != null));
-
-        /// <summary>Shows of an item what <see cref="ValueMemberBinding"/> says.</summary>
-        private sealed class ValueTemplate(BindingBase? binding) : IDataTemplate
-        {
-            public bool Match(object? data) => data is not null;
-
-            public Control Build(object? data)
-            {
-                var shown = new ContentControl();
-                if (binding != null) shown.Bind(ContentControl.ContentProperty, binding);
-                return shown;
-            }
-        }
 
         private void ShowItems()
         {
@@ -89,22 +64,25 @@ namespace Avalonia.Controls
 
         private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            var change = FerroItemsChange.Of(e, _itemsView!.Count);
-            LeavingItems.Tell(e.OldItems, () => FerroElementBridge.ItemsChanged(FerroHandle, change));
+            _leaving = e.OldItems;
+            try { FerroElementBridge.ItemsChanged(FerroHandle, FerroItemsChange.Of(e, _itemsView!.Count)); }
+            finally { _leaving = null; }
         }
+
+        private object? ItemAt(int place) => ItemsControl.ItemOf(_itemsView, _leaving, place);
 
         private void Select(object? item)
         {
             if (_isFollowing) return;
+            // One that is not among the items is selected too.
             int index = item is null ? -1 : _itemsView?.IndexOf(item) is >= 0 and var found ? found : -2;
-            FerroElementBridge.Call(() => FerroImports.SelectItem(FerroHandle, index));
+            FerroElementBridge.Call(() => FerroImports.SearchSelect(FerroHandle, index));
         }
 
-        internal override void ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed, int selected)
+        internal override void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags)
         {
-            var before = _selected;
-            _selected = added == 0 ? null : indexes[0] >= 0 ? LeavingItems.At(_itemsView, indexes[0]) : SelectedItem;
-            bool isFollowing = _isFollowing;
+            var (before, isFollowing) = (_selected, _isFollowing);
+            _selected = joinedRanges == 0 ? null : joined[0] >= 0 ? ItemAt(joined[0]) : SelectedItem;
             _isFollowing = true;
             try { SetCurrentValue(SelectedItemProperty, _selected!); }
             finally { _isFollowing = isFollowing; }
@@ -112,11 +90,11 @@ namespace Avalonia.Controls
         }
 
         /// <summary>The text of an item. The one at -1 is selected, and is not among the items.</summary>
-        internal override int ElementItemText(int index, Span<byte> text) => FerroElementBridge.Write(FormatValue(index < 0 ? SelectedItem : LeavingItems.At(_itemsView, index)), text);
+        internal override int ElementItemText(int index, Span<byte> text) => FerroElementBridge.Write(FormatValue(index < 0 ? SelectedItem : ItemAt(index)), text);
 
         internal override ulong ElementBuildItem(int index)
         {
-            var item = LeavingItems.At(_itemsView, index);
+            var item = ItemAt(index);
             if (ItemTemplate?.Build(item) is not { } built) return 0;
             built.DataContext = item;
             Keep(built);
@@ -128,10 +106,10 @@ namespace Avalonia.Controls
             switch ((FerroSearch)what)
             {
                 case FerroSearch.TextFilter: return TextFilter?.Invoke(Of(text[..numbers[0]]), Of(text[numbers[0]..])) == true ? 1 : 0;
-                case FerroSearch.ItemFilter: return ItemFilter?.Invoke(Of(text), LeavingItems.At(_itemsView, numbers[0])!) == true ? 1 : 0;
+                case FerroSearch.ItemFilter: return ItemFilter?.Invoke(Of(text), ItemAt(numbers[0])!) == true ? 1 : 0;
                 case FerroSearch.TextSelector: return FerroElementBridge.Write(TextSelector?.Invoke(Of(text[..numbers[0]]), Of(text[numbers[0]..])), reply);
-                case FerroSearch.ItemSelector: return FerroElementBridge.Write(ItemSelector?.Invoke(Of(text), (numbers[0] < 0 ? SelectedItem : LeavingItems.At(_itemsView, numbers[0]))!), reply);
-                case FerroSearch.Populate: _ = PopulateAsync(Of(text)); return 0;
+                case FerroSearch.ItemSelector: return FerroElementBridge.Write(ItemSelector?.Invoke(Of(text), (numbers[0] < 0 ? SelectedItem : ItemAt(numbers[0]))!), reply);
+                case FerroSearch.Populate: _ = Populate(Of(text)); return 0;
                 case FerroSearch.Cancel: _population?.Cancel(); return 0;
                 case FerroSearch.Populating: return Cancels(new PopulatingEventArgs(Of(text)), OnPopulating);
                 case FerroSearch.Populated: OnPopulated(new PopulatedEventArgs(new ReadOnlyCollection<object?>(_view))); return 0;
@@ -140,8 +118,7 @@ namespace Avalonia.Controls
                 case FerroSearch.Closing: return Cancels(new CancelEventArgs(), OnDropDownClosing);
                 case FerroSearch.Closed: OnDropDownClosed(EventArgs.Empty); return 0;
                 case FerroSearch.View:
-                    var view = new object?[numbers.Length];
-                    for (int i = 0; i < view.Length; i++) view[i] = LeavingItems.At(_itemsView, numbers[i]);
+                    object?[] view = [.. numbers.ToArray().Select(ItemAt)];
                     _view.Clear();
                     _view.AddRange(view);
                     return 0;
@@ -165,27 +142,14 @@ namespace Avalonia.Controls
             return args.Cancel ? 1 : 0;
         }
 
-        private async Task PopulateAsync(string search)
+        private async Task Populate(string search)
         {
             using var population = _population = new CancellationTokenSource();
-            try
-            {
-                var found = (await AsyncPopulator!(search, population.Token)).ToList();
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    if (population.IsCancellationRequested) return;
-                    SetCurrentValue(ItemsSourceProperty, found);
-                    PopulateComplete();
-                });
-            }
-            catch (TaskCanceledException) { }
+            try { await PopulateAsync(search, population.Token); }
             finally
             {
-                if (_population == population)
-                {
-                    _population = null;
-                    Dispatcher.UIThread.Post(() => FerroImports.SearchPopulated(FerroHandle));
-                }
+                if (_population == population) Dispatcher.UIThread.Post(() => FerroImports.SearchPopulated(FerroHandle));
+                if (_population == population) _population = null;
             }
         }
 
@@ -195,45 +159,10 @@ namespace Avalonia.Controls
             base.OnApplyTemplate(e);
         }
 
-        protected virtual ISelectionAdapter? GetSelectionAdapterPart(INameScope nameScope)
-            => nameScope.Find<SelectingItemsControl>("PART_SelectingItemsControl") is { } selector ? selector as ISelectionAdapter ?? new SelectingItemsControlSelectionAdapter(selector) : nameScope.Find<Control>("PART_SelectionAdapter") as ISelectionAdapter;
-
-        /// <summary>The list of a template of .NET.</summary>
-        protected ISelectionAdapter? SelectionAdapter
-        {
-            get => _adapter;
-            set
-            {
-                if (_adapter is { } before)
-                {
-                    before.SelectionChanged -= OnAdapterSelectionChanged;
-                    before.Commit -= OnAdapterCommit;
-                    before.Cancel -= OnAdapterCancel;
-                    before.ItemsSource = null;
-                }
-                _adapter = value;
-                if (value != null)
-                {
-                    value.SelectionChanged += OnAdapterSelectionChanged;
-                    value.Commit += OnAdapterCommit;
-                    value.Cancel += OnAdapterCancel;
-                }
-                FerroElementBridge.Call(() => FerroImports.SearchList(FerroHandle, value != null));
-                if (value != null) value.ItemsSource = _view;
-            }
-        }
-
-        private void OnAdapterSelectionChanged(object? sender, SelectionChangedEventArgs e) => FerroElementBridge.Call(() => FerroImports.SearchListEvent(FerroHandle, 0));
-        private void OnAdapterCommit(object? sender, RoutedEventArgs e) => FerroElementBridge.Call(() => FerroImports.SearchListEvent(FerroHandle, 1));
-        private void OnAdapterCancel(object? sender, RoutedEventArgs e) => FerroElementBridge.Call(() => FerroImports.SearchListEvent(FerroHandle, 2));
-
-        protected virtual string? FormatValue(object? value)
-        {
-            if (ValueMemberBinding is not { } binding) return value?.ToString() ?? "";
-            (_texts ??= new()).UpdateBinding(binding);
-            var text = _texts.Evaluate(value) ?? "";
-            _texts.ClearDataContext();
-            return text;
-        }
+        // What happens to the list of a template of .NET.
+        private void OnAdapterSelectionChanged(object? sender, SelectionChangedEventArgs e) => TellList(0);
+        private void OnAdapterSelectionComplete(object? sender, RoutedEventArgs e) => TellList(1);
+        private void OnAdapterSelectionCanceled(object? sender, RoutedEventArgs e) => TellList(2);
+        private void TellList(int what) => FerroElementBridge.Call(() => FerroImports.SearchListEvent(FerroHandle, what));
     }
 }

@@ -17,7 +17,7 @@ namespace Avalonia.Controls.Presenters
         /// <summary>FerroUI has made the panel.</summary>
         internal override void ElementTemplateApplied()
         {
-            if (Panel is VirtualizingPanel panel && TemplatedParent is ItemsControl owner) panel.Attach(owner);
+            (TemplatedParent as ItemsControl)?.AttachPanel();
         }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -28,19 +28,12 @@ namespace Avalonia.Controls.Presenters
                 if (change.OldValue is ItemsControl before && ReferenceEquals(before.Presenter, this)) before.Presenter = null;
                 if (change.NewValue is ItemsControl now) now.Presenter = this;
             }
-            else if (change.Property == ItemsPanelProperty && FerroHandle is not 0 and var h && FerroNative.IsAvailable)
-            {
-                FerroElementBridge.SetPartTemplate(h, 1, ItemsPanel);
-            }
+            else if (change.Property == ItemsPanelProperty) FerroElementBridge.SetPartTemplate(FerroHandle, 1, ItemsPanel);
         }
 
         public Panel? Panel => (TemplatedParent as ItemsControl)?.ItemsPanelRoot;
 
-        public sealed override void ApplyTemplate()
-        {
-            var h = FerroHandle;
-            if (h != 0 && FerroNative.IsAvailable) FerroElementBridge.ApplyTemplate(h);
-        }
+        public sealed override void ApplyTemplate() => FerroElementBridge.ApplyTemplate(FerroHandle);
     }
 }
 

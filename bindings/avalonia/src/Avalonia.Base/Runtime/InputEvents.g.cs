@@ -112,7 +112,6 @@ namespace Avalonia
     {
         public static string[]? Of(string type) => type switch
         {
-            "SelectingItemsControl" => ["SelectedIndex"],
             "ScrollViewer" => ["Extent", "Viewport", "Offset", "IsExpanded", "SmallChange", "LargeChange", "ScrollBarMaximum"],
             "ScrollContentPresenter" => ["Extent", "Viewport", "Offset"],
             "TopLevel" => ["ClientSize", "FrameSize"],

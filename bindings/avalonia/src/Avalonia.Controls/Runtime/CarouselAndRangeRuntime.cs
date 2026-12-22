@@ -1,6 +1,4 @@
 #nullable enable
-using Avalonia.Controls.Generators;
-
 namespace Avalonia.Controls.Primitives
 {
     public abstract partial class RangeBase
@@ -15,65 +13,9 @@ namespace Avalonia.Controls.Primitives
 
 namespace Avalonia.Controls
 {
-    public abstract partial class VirtualizingPanel
-    {
-        private IReadOnlyList<object?> _items = Array.Empty<object?>();
-        private ItemContainerGenerator? _generator;
-
-        internal void Attach(ItemsControl itemsControl)
-        {
-            var old = _itemsControl;
-            if (ReferenceEquals(old, itemsControl)) return;
-            _itemsControl = itemsControl;
-            _generator = itemsControl.ItemContainerGenerator;
-            _items = itemsControl.ItemsView;
-            OnItemsControlChanged(old);
-        }
-
-        internal void Detach()
-        {
-            var old = _itemsControl;
-            _itemsControl = null;
-            _generator = null;
-            _items = Array.Empty<object?>();
-            OnItemsControlChanged(old);
-        }
-
-        internal void RefreshItems(IReadOnlyList<object?> items, NotifyCollectionChangedEventArgs e)
-        {
-            _items = items;
-            OnItemsChanged(items, e);
-        }
-
-        protected void AddInternalChild(Control control)
-        {
-            if (control != null && !Children.Contains(control))
-                Children.Add(control);
-        }
-
-        protected void InsertInternalChild(int index, Control control)
-        {
-            if (control != null)
-                Children.Insert(Math.Clamp(index, 0, Children.Count), control);
-        }
-
-        protected void RemoveInternalChild(Control child)
-        {
-            if (child != null)
-                Children.Remove(child);
-        }
-
-        protected void RemoveInternalChildRange(int index, int count)
-        {
-            for (int i = 0; i < count && index < Children.Count; i++)
-                Children.RemoveAt(index);
-        }
-    }
-
     /// <summary>FerroUI makes, places and moves the items of a carousel.</summary>
     public partial class VirtualizingCarouselPanel
     {
-        protected override IInputElement? GetControl(NavigationDirection direction, IInputElement? from, bool wrap) => null;
         protected internal override Control? ContainerFromIndex(int index) => ItemsControl?.ContainerFromIndex(index);
         protected internal override IEnumerable<Control>? GetRealizedContainers() => ItemsControl?.GetRealizedContainers();
         protected internal override int IndexFromContainer(Control container) => ItemsControl?.IndexFromContainer(container) ?? -1;
@@ -83,7 +25,6 @@ namespace Avalonia.Controls
     /// <summary>FerroUI makes the items that are in view.</summary>
     public partial class VirtualizingStackPanel
     {
-        protected override IInputElement? GetControl(NavigationDirection direction, IInputElement? from, bool wrap) => null;
         protected internal override Control? ContainerFromIndex(int index) => ItemsControl?.ContainerFromIndex(index);
         protected internal override IEnumerable<Control>? GetRealizedContainers() => ItemsControl?.GetRealizedContainers();
         protected internal override int IndexFromContainer(Control container) => ItemsControl?.IndexFromContainer(container) ?? -1;

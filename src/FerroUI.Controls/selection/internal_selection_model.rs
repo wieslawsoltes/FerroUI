@@ -40,6 +40,12 @@ pub struct InternalSelectionModel {
     ignore_selected_items_changes: Cell<bool>,
     skip_sync_from_selected_items: Cell<bool>,
     is_resetting: Cell<bool>,
+    /// A binding has the list of the selected items, and none is kept here.
+    #[cfg(feature = "language-binding")]
+    leaves_items: Cell<bool>,
+    /// The binding hears every property.
+    #[cfg(feature = "language-binding")]
+    is_watched: Cell<bool>,
 }
 
 impl Deref for InternalSelectionModel {
@@ -68,6 +74,10 @@ impl InternalSelectionModel {
                 ignore_selected_items_changes: Cell::new(false),
                 skip_sync_from_selected_items: Cell::new(false),
                 is_resetting: Cell::new(false),
+                #[cfg(feature = "language-binding")]
+                leaves_items: Cell::new(false),
+                #[cfg(feature = "language-binding")]
+                is_watched: Cell::new(false),
             }
         });
 
@@ -97,8 +107,42 @@ impl InternalSelectionModel {
         &self.model
     }
 
+    /// Leaves the list of the selected items to a binding, which has the items.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn leave_items(&self) {
+        if !self.leaves_items.replace(true) {
+            self.unsubscribe_from_selected_items();
+            drop(self.writable_selected_items.take());
+            drop(self.only_item.take());
+        }
+    }
+
+    #[cfg(feature = "language-binding")]
+    fn leaves_items(&self) -> bool {
+        self.leaves_items.get()
+    }
+
+    #[cfg(not(feature = "language-binding"))]
+    #[inline(always)]
+    fn leaves_items(&self) -> bool {
+        false
+    }
+
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn watch(&self, is_watched: bool) {
+        self.is_watched.set(is_watched);
+    }
+
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn is_watched(&self) -> bool {
+        self.is_watched.get()
+    }
+
     /// Gets the writable list of the selected items.
     pub fn writable_selected_items(&self) -> WritableSelectedItems {
+        if self.leaves_items() {
+            return Rc::new(FerroList::from_items(ISelectionModel::selected_items(&*self.model).to_vec()));
+        }
         let items = self.writable_selected_items.borrow().clone();
 
         match items {
@@ -255,7 +299,7 @@ impl InternalSelectionModel {
     }
 
     fn on_selection_changed(&self, e: &SelectionModelSelectionChangedEventArgsOf<BoxedValue>) {
-        if self.ignore_model_changes.get() > 0 {
+        if self.ignore_model_changes.get() > 0 || self.leaves_items() {
             return;
         }
 
@@ -369,7 +413,7 @@ impl SelectionModelImpl<BoxedValue> for InternalSelectionModel {
 
         let mut old_selection: Option<Vec<Option<BoxedValue>>> = None;
 
-        if model.source().is_some() && value.is_some() {
+        if model.source().is_some() && value.is_some() && !self.leaves_items() {
             old_selection = Some(self.writable_selected_items().to_vec());
         }
 

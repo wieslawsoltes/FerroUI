@@ -61152,7 +61152,7 @@
     {
       "id": "avalonia.selection.told_as_indexes",
       "file": "bindings/avalonia/native/src/managed_selection.rs",
-      "pattern": "\\(calls\\.selection_changed\\)\\(data, indexes\\.as_ptr\\(\\), added as i32",
+      "pattern": "\\(calls\\.selection_changed\\)\\(data, what, joined\\.as_ptr\\(\\)",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {

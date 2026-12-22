@@ -1,425 +1,481 @@
-//! The selection of .NET is the one of FerroUI: the model of an items control, or one an application makes
-//! itself. What an item is, .NET knows by its index. It is told the items that join and leave the selection by
-//! their indexes; one that leaves the items with the same change has the index `-1 - n`, where `n` is its place
-//! among those that leave.
+//! The selection of a control of .NET is the one of FerroUI: .NET reads it where it is, by functions that call nothing, changes it with one
+//! call each, and is told a change in one call, by the ranges of the indexes that joined it and left it. What an item is, .NET knows by
+//! its index; one that leaves the items with the same change is named by its place among those that leave.
+//!
+//! A model an application makes itself is one of .NET. A control that is given one asks it by the same numbers ([`ManagedModel`]).
 
-use crate::managed::{Addresses, callbacks, change_items, forget_items, items_of, leaving_items, new_items, status_of, ManagedItem};
-use crate::managed_input::data_of;
-use ferroui_base::collections::FerroList;
-use ferroui_base::interactivity::{IRoutedEventArgs, Interactive, RoutedEvent, RoutingStrategies};
+use crate::managed::{address_of, callbacks, items_of, owner_of, peer_data, status_of, wanted_items, ManagedItem};
+use ferroui_base::data::model::{Event, INotifyPropertyChanged};
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::{BoxedValue, FerroObject, Ref, TypeInfo, Upcast};
-use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NULL_POINTER};
-use ferroui_capi_base::opaque;
+use ferroui_base::utilities::HandlerList;
+use ferroui_base::{BoxedValue, FerroObject, Ref, Upcast, WeakRef};
+use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
+use ferroui_controls::language_binding::{self as binding, Hooks, Selected, SelectionChange};
 use ferroui_controls::primitives::SelectingItemsControl;
-use ferroui_controls::selection::{ISelectionModel, SelectionModel};
-use ferroui_controls::{AutoCompleteBox, ItemsSource, SelectionChangedEventArgs, TreeView};
-use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use ferroui_controls::selection::{
+    ISelectionModel, IReadOnlySelectionList, IndexRange, ReadOnlySelectionList, SelectionModelIndexesChangedEventArgs, SelectionModelSelectionChangedEventArgs,
+    SelectionModelSelectionChangedEventArgsOf,
+};
+use ferroui_controls::{ItemsSource, SelectionMode, TreeView};
+use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
 
-ferroui_base::ferro_thread_local! {
-    static LISTENING: Cell<bool> = const { Cell::new(false) };
-    static LISTENING_TO_BOX: Cell<bool> = const { Cell::new(false) };
-    /// What .NET hears of a model ends with its object there, by the address of that.
-    static WATCHED: RefCell<Addresses<Vec<Rc<dyn IDisposable>>>> = RefCell::new(Addresses::default());
-}
+// What is read of a selection (`FerroSelection` in .NET).
+/// The selected index, or -1.
+const INDEX: i32 = 0;
+/// The index a range starts from.
+const ANCHOR: i32 = 1;
+/// How many are selected.
+const COUNT: i32 = 2;
+/// Whether only one can be.
+const IS_SINGLE: i32 = 3;
+/// Whether the one at an index is.
+const IS_SELECTED: i32 = 4;
+/// The index of the n-th that is.
+const SELECTED_AT: i32 = 5;
+
+// What is done to it.
+const SET_INDEX: i32 = 6;
+const SET_ANCHOR: i32 = 7;
+const SET_SINGLE: i32 = 8;
+const BEGIN: i32 = 9;
+const END: i32 = 10;
+const SELECT: i32 = 11;
+const DESELECT: i32 = 12;
+const SELECT_RANGE: i32 = 13;
+const DESELECT_RANGE: i32 = 14;
+const SELECT_ALL: i32 = 15;
+const CLEAR: i32 = 16;
+
+// What is done to the one of a control only.
+/// Its items are those the control has now.
+const TAKE_SOURCE: i32 = 17;
+/// Holds back what changes (1) or commits it (0).
+const HOLD: i32 = 18;
+/// .NET hears every property, or no longer.
+const WATCH: i32 = 19;
+/// An update of the control begins, or all end.
+const BEGIN_UPDATE: i32 = 20;
+const END_UPDATE: i32 = 21;
+/// Selects the first item where one is always selected.
+const SELECT_FIRST: i32 = 22;
+/// The control has the model of an application (1), or a new one of FerroUI (0).
+const GIVE: i32 = 23;
+
+// What happens to it (`selection_changed` in `bridge.json`).
+const CHANGED: i32 = 0;
+const RESET: i32 = 1;
+const LOST: i32 = 2;
+const INDEXES: i32 = 3;
+/// With the number of the property in `PROPERTIES` added.
+const PROPERTY: i32 = 8;
+
+/// Those that left are named by their places among the items that leave.
+const LEAVING: i32 = 1;
+/// What they were is not known any more.
+const UNKNOWN_ITEMS: i32 = 2;
+/// The selected index and the selected item may be others.
+const WITH_PROPERTIES: i32 = 4;
+
+/// The properties of a model by their numbers.
+const PROPERTIES: [&str; 7] = ["SelectedIndex", "SelectedItem", "AnchorIndex", "SelectedIndexes", "SelectedItems", "SingleSelect", "Source"];
 
 /// No item .NET has.
 const UNKNOWN: i32 = i32::MIN;
 
+ferroui_base::ferro_thread_local! {
+    static LISTENING: Cell<bool> = const { Cell::new(false) };
+    /// The index of a model that selects one, as a range .NET reads.
+    static ONE: Cell<IndexRange> = Cell::new(IndexRange::from_index(-1));
+}
+
 /// Tells .NET the selections of its controls from now on.
-pub(crate) fn listen(object: &FerroObject) {
-    if !(object.is::<SelectingItemsControl>() || object.is::<TreeView>()) || LISTENING.with(|listening| listening.replace(true)) {
-        return;
-    }
-    listen_to(SelectingItemsControl::TYPE, SelectingItemsControl::selection_changed_event(), report);
-    listen_to(TreeView::TYPE, SelectingItemsControl::selection_changed_event(), report_tree);
-}
-
-/// Tells .NET the selections of a box that completes what is typed from now on.
-pub(crate) fn listen_to_box() {
-    if LISTENING_TO_BOX.with(|listening| listening.replace(true)) {
-        return;
-    }
-    listen_to(AutoCompleteBox::TYPE, AutoCompleteBox::selection_changed_event(), report);
-}
-
-fn listen_to(class: &'static TypeInfo, event: &RoutedEvent<SelectionChangedEventArgs>, report: fn(&FerroObject, &SelectionChangedEventArgs)) {
-    event
-        .add_class_handler_untyped(
-            class,
-            move |target: &Interactive, args: &dyn IRoutedEventArgs| {
-                let object: &FerroObject = target.upcast();
-                if known_handle(object).is_some() && args.as_routed_event_args().is_source(object) {
-                    if let Some(changed) = args.downcast_ref::<SelectionChangedEventArgs>() {
-                        report(object, changed);
-                    }
-                }
-            },
-            RoutingStrategies::DIRECT.union(RoutingStrategies::BUBBLE),
-            true,
-        )
-        .detach();
-}
-
-/// The indexes of items of the control or the model at `owner`, as a change of its selection tells them. `likely` has indexes of items that
-/// are selected: the numbers of items that came together go up with their indexes, so one known place gives those around it.
-pub(crate) fn indexes_of(owner: usize, items: &[Option<BoxedValue>], likely: &[i32], out: &mut Vec<i32>) {
-    if items.is_empty() {
-        return;
-    }
-    let (known, leaving) = (items_of(owner).map(|known| known.snapshot()), leaving_items(owner));
-    let known = known.as_ref().map_or(&[][..], |known| &known[..]);
-    let id_at = |at: i64| usize::try_from(at).ok().and_then(|at| known.get(at)).map(ManagedItem::id);
-    let mut shifts: Vec<i64> = likely.iter().filter_map(|at| Some(i64::from(*at) - id_at(i64::from(*at))?)).collect();
-    shifts.extend([0, known.len() as i64 - 1].into_iter().filter_map(|at| Some(at - id_at(at)?)));
-    // Made for what is at no likely place: the places of all items.
-    let mut all: Option<HashMap<i64, i32>> = None;
-    for item in items {
-        let Some(id) = item.as_ref().and_then(|item| item.downcast_ref::<ManagedItem>()).map(ManagedItem::id) else {
-            out.push(UNKNOWN);
-            continue;
-        };
-        let gone = || leaving.as_ref().and_then(|leaving| leaving.iter().position(|item| item.id() == id)).map(|at| -1 - at as i32);
-        let near = shifts.iter().map(|shift| id + shift).find(|at| id_at(*at) == Some(id)).map(|at| at as i32);
-        let index = near.or_else(gone).or_else(|| {
-            let all = all.get_or_insert_with(|| known.iter().zip(0..).map(|(item, at)| (item.id(), at)).collect());
-            let at = all.get(&id).copied()?;
-            shifts.push(i64::from(at) - id);
-            Some(at)
-        });
-        out.push(index.unwrap_or(UNKNOWN));
+pub(crate) fn listen() {
+    if !LISTENING.with(|listening| listening.replace(true)) {
+        binding::set_hooks(&Hooks { is_own: |control| peer_data(control).is_some_and(|data| !data.is_null()), selection: tell, tree_selection: tell_tree });
     }
 }
 
-/// Places where items of a change are likely: the selected one, the anchor and the ends of the selection.
-fn likely_of(model: &Rc<dyn ISelectionModel>) -> [i32; 4] {
-    let selected = model.selected_indexes();
-    let end = |at: usize| if at < selected.count() { selected.get(at) } else { -1 };
-    [model.selected_index(), model.anchor_index(), end(0), end(selected.count().saturating_sub(1))]
-}
-
-/// The selection of an items control changed.
-fn report(object: &FerroObject, args: &SelectionChangedEventArgs) {
-    let data = data_of(object);
-    let Some(calls) = callbacks().filter(|_| !data.is_null()) else {
-        return;
+/// Something happened to the selection of a control.
+fn tell(control: &SelectingItemsControl, change: SelectionChange<'_>) {
+    let send = |what: i32, joined: &[IndexRange], left: &[IndexRange], flags: i32| {
+        let Some((data, calls)) = peer_data(control.upcast()).zip(callbacks()) else { return };
+        // SAFETY: .NET gave the function and the data; a range is two numbers, and the ranges live through the call.
+        unsafe { (calls.selection_changed)(data, what, joined.as_ptr().cast(), joined.len() as i32, left.as_ptr().cast(), left.len() as i32, flags) };
     };
-    let owner = object as *const FerroObject as usize;
-    let mut indexes = Vec::new();
-    let control = object.downcast_ref::<SelectingItemsControl>();
-    let likely = control.map_or([-1; 4], |control| likely_of(&control.selection()));
-    indexes_of(owner, args.added_items(), &likely, &mut indexes);
-    let added = indexes.len();
-    indexes_of(owner, args.removed_items(), &likely, &mut indexes);
-    // SAFETY: .NET gave the function and the data; the indexes live through the call.
-    unsafe { (calls.selection_changed)(data, indexes.as_ptr(), added as i32, (indexes.len() - added) as i32, control.map_or(-1, |control| control.selected_index())) };
+    match change {
+        SelectionChange::Changed { joined, left, gone, is_known, has_properties } => {
+            let flags = if has_properties { WITH_PROPERTIES } else { 0 };
+            match gone {
+                Some(gone) => send(CHANGED, joined, &places(gone), flags | LEAVING),
+                None => send(CHANGED, joined, left, if is_known { flags } else { flags | UNKNOWN_ITEMS }),
+            }
+        }
+        SelectionChange::Property(name) => {
+            if let Some(number) = PROPERTIES.iter().position(|known| *known == name) {
+                send(PROPERTY + number as i32, &[], &[], 0);
+            }
+        }
+        SelectionChange::Indexes { start, delta } => {
+            let numbers = [start, delta];
+            if let Some((data, calls)) = peer_data(control.upcast()).zip(callbacks()) {
+                // SAFETY: as above.
+                unsafe { (calls.selection_changed)(data, INDEXES, numbers.as_ptr(), 1, std::ptr::null(), 0, 0) };
+            }
+        }
+        SelectionChange::Reset => send(RESET, &[], &[], 0),
+        SelectionChange::Lost => send(LOST, &[], &[], 0),
+    }
+}
+
+/// The places of items among those that leave, as ranges.
+fn places(items: &[Option<BoxedValue>]) -> Vec<IndexRange> {
+    let mut ranges: Vec<IndexRange> = Vec::new();
+    for item in items {
+        let place = -1 - place_of(item);
+        match ranges.last_mut() {
+            Some(last) if last.end().checked_add(1) == Some(place) => *last = IndexRange::new(last.begin(), place),
+            _ => ranges.push(IndexRange::from_index(place)),
+        }
+    }
+    ranges
+}
+
+/// The index of an item, `-1 - n` for the `n`-th of those that leave the items with the change that is being told.
+pub(crate) fn place_of(item: &Option<BoxedValue>) -> i32 {
+    item.as_ref().and_then(|item| item.downcast_ref::<ManagedItem>()).and_then(ManagedItem::place_now).unwrap_or(UNKNOWN)
 }
 
 /// The selection of a tree changed: each item has the number of its control among those .NET is told first.
-fn report_tree(object: &FerroObject, args: &SelectionChangedEventArgs) {
-    let data = data_of(object);
-    let Some(calls) = callbacks().filter(|_| !data.is_null()) else {
-        return;
-    };
+fn tell_tree(tree: &TreeView, removed: &[Option<BoxedValue>], added: &[Option<BoxedValue>]) {
+    let Some((data, calls)) = peer_data(tree.upcast()).zip(callbacks()) else { return };
     let mut owners: Vec<*mut c_void> = Vec::new();
     let mut places = Vec::new();
-    for item in args.added_items().iter().chain(args.removed_items()) {
-        let Some(token) = item.as_ref().and_then(|item| item.downcast_ref::<ManagedItem>()) else {
-            places.extend([0, UNKNOWN]);
-            continue;
-        };
-        let owner = token.owner_data();
+    for item in added.iter().chain(removed) {
+        let owner = item.as_ref().and_then(|item| item.downcast_ref::<ManagedItem>()).map_or(std::ptr::null_mut(), ManagedItem::owner_data);
         let number = owners.iter().position(|known| *known == owner).unwrap_or_else(|| {
             owners.push(owner);
             owners.len() - 1
         });
-        places.push(number as i32);
-        indexes_of(token.owner(), std::slice::from_ref(item), &[], &mut places);
+        places.extend([number as i32, place_of(item)]);
     }
-    let added = args.added_items().len();
-    // SAFETY: as above.
-    unsafe { (calls.tree_selection_changed)(data, owners.as_ptr().cast(), owners.len() as i32, places.as_ptr(), added as i32, (places.len() / 2 - added) as i32) };
+    // SAFETY: .NET gave the function and the data; the lists live through the call.
+    unsafe { (calls.tree_selection_changed)(data, owners.as_ptr().cast(), owners.len() as i32, places.as_ptr(), added.len() as i32, removed.len() as i32) };
 }
 
-/// The names of the properties of a model, by the number .NET is told.
-const NAMES: [&str; 10] = [
-    "SelectedIndex", "SelectedIndexes", "SelectedItem", "SelectedItems", "AnchorIndex", "Count", "SingleSelect", "Source", "WritableSelectedItems", "Ranges",
-];
-
-/// `event`: a property changed, whose number is the first of the values.
-const PROPERTY: i32 = 0;
-/// The indexes from the first value on changed by the second one.
-const INDEXES: i32 = 1;
-/// Nothing is selected any more.
-const LOST: i32 = 2;
-/// The items are others.
-const RESET: i32 = 3;
-/// The selection changed: the numbers of ranges that joined it, of ranges that left it and of items that left both, and these.
-const SELECTION: i32 = 4;
-
-type ModelEvent = unsafe extern "C" fn(*mut c_void, i32, *const i32, i32);
-
-/// The indexes as pairs: the first and the last of each range.
-fn push_ranges(indexes: impl Iterator<Item = i32>, ranges: &mut Vec<i32>) -> i32 {
-    let first = ranges.len();
-    for index in indexes {
-        match ranges[first..].last_mut() {
-            Some(last) if *last + 1 == index => *last = index,
-            _ => ranges.extend([index, index]),
-        }
-    }
-    ((ranges.len() - first) / 2) as i32
+fn control_of(object: &FerroObject) -> Option<&SelectingItemsControl> {
+    object.downcast_ref::<SelectingItemsControl>()
 }
 
-fn address_of_model(model: &Rc<dyn ISelectionModel>) -> usize {
-    Rc::as_ptr(model).cast::<()>() as usize
-}
-
-/// Tells .NET what happens to a model, until [`ferro_avalonia_model_forget`].
-fn watch(model: &Rc<dyn ISelectionModel>, owner: usize, data: *mut c_void, event: ModelEvent) {
-    let tell = move |kind: i32, values: &[i32]| {
-        // SAFETY: .NET gave the function and the data, and forgets the model before they end; the values live through the call.
-        unsafe { event(data, kind, values.as_ptr(), values.len() as i32) };
-    };
-    let changed = Rc::downgrade(model);
-    let token = model.property_changed().add(Rc::new(move |name: &str| {
-        if let Some(number) = NAMES.iter().position(|known| *known == name) {
-            tell(PROPERTY, &[number as i32]);
-        }
-    }));
-    let subscriptions: Vec<Rc<dyn IDisposable>> = vec![
-        Rc::new(Ending(Cell::new(Some(Box::new(move || {
-            if let Some(model) = changed.upgrade() {
-                model.property_changed().remove(token);
-            }
-        }))))),
-        model.indexes_changed(Rc::new(move |e| tell(INDEXES, &[e.start_index(), e.delta()]))),
-        model.lost_selection(Rc::new(move || tell(LOST, &[]))),
-        model.source_reset(Rc::new(move || tell(RESET, &[]))),
-        model.selection_changed(Rc::new(move |e| {
-            let mut values = vec![0; 3];
-            let joined = push_ranges(e.selected_indexes().iter(), &mut values);
-            let left = push_ranges(e.deselected_indexes().iter(), &mut values);
-            (values[0], values[1]) = (joined, left);
-            // What left with its item has no index any more.
-            if e.deselected_indexes().is_empty() {
-                let first = values.len();
-                indexes_of(owner, &e.deselected_items().to_vec(), &[], &mut values);
-                values[2] = (values.len() - first) as i32;
-            }
-            tell(SELECTION, &values);
-        })),
-    ];
-    WATCHED.with(|watched| watched.borrow_mut().entry(data as usize).or_default().extend(subscriptions));
-}
-
-/// Ends something once.
-struct Ending(Cell<Option<Box<dyn FnOnce()>>>);
-
-impl IDisposable for Ending {
-    fn dispose(&self) {
-        if let Some(end) = self.0.take() {
-            end();
-        }
-    }
-}
-
-/// Makes a model of its own for an object of .NET, `data`, which hears of it through `event`. A handle .NET releases with
-/// `ferro_opaque_release`. UI thread only.
+/// What the selection of a control is, by the numbers above up to `IS_SELECTED`. It calls nothing. UI thread only.
 ///
 /// # Safety
-/// `model` is writable; `event` may be called with `data` until [`ferro_avalonia_model_forget`].
+/// `control` is an object of FerroUI.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_model_new(data: *mut c_void, event: unsafe extern "C" fn(*mut c_void, i32, *const i32, i32), model: *mut FerroHandle) -> FerroStatus {
-    if model.is_null() {
-        return FERRO_NULL_POINTER;
-    }
-    status_of(|| {
-        let made: Rc<dyn ISelectionModel> = SelectionModel::<BoxedValue>::new();
-        watch(&made, address_of_model(&made), data, event);
-        // SAFETY: the caller's.
-        unsafe { model.write(opaque::insert_rc_dyn::<dyn ISelectionModel>(made)) };
-    })
-}
-
-/// The model of a control, for an object of .NET as in [`ferro_avalonia_model_new`]. UI thread only.
-///
-/// # Safety
-/// As for [`ferro_avalonia_model_new`].
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_model_of(control: FerroHandle, data: *mut c_void, event: unsafe extern "C" fn(*mut c_void, i32, *const i32, i32), model: *mut FerroHandle) -> FerroStatus {
-    let Some(control) = control_of(control) else {
-        return FERRO_BAD_HANDLE;
-    };
-    if model.is_null() {
-        return FERRO_NULL_POINTER;
-    }
-    status_of(|| {
-        let made = control.selection();
-        let owner: Ref<FerroObject> = control.upcast();
-        watch(&made, &*owner as *const FerroObject as usize, data, event);
-        // SAFETY: the caller's.
-        unsafe { model.write(opaque::insert_rc_dyn::<dyn ISelectionModel>(made)) };
-    })
-}
-
-/// Begins or ends a group of changes of a control: what is to be selected is decided at the end, as for the initialization of a control
-/// of FerroUI. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_selecting_update(control: FerroHandle, begins: bool) -> FerroStatus {
-    let Some(control) = control_of(control) else {
-        return FERRO_BAD_HANDLE;
-    };
-    status_of(|| if begins { control.begin_init() } else { control.end_init() })
-}
-
-/// Selects the item at `index` as the one a control was told, or none for -1. In a box that completes what is typed, -2 is an item that
-/// is not among those it has. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_select_item(control: FerroHandle, index: i32) -> FerroStatus {
-    let Some(owner) = object_of(control) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let items = items_of(&*owner as *const FerroObject as usize).map(|items| items.snapshot());
-    let item = usize::try_from(index).ok().and_then(|index| items?.get(index).cloned());
-    if let Some(control) = owner.downcast_ref::<AutoCompleteBox>() {
-        return status_of(|| crate::managed_search::select(control, item, index));
-    }
-    let Some(control) = owner.cast::<SelectingItemsControl>() else { return FERRO_BAD_HANDLE };
-    status_of(|| control.set_selected_item(item.map(|item| Rc::new(item) as BoxedValue)))
-}
-
-/// Selects the items of a control that are marked as selected, where nothing is: for items .NET adds itself, which have no
-/// containers before they are shown. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_select_marked(control: FerroHandle) -> FerroStatus {
-    let Some(control) = control_of(control) else {
-        return FERRO_BAD_HANDLE;
-    };
-    status_of(|| control.select_items_marked_as_selected())
-}
-
-/// Ends what an object of .NET hears of its model. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_model_forget(data: *mut c_void) {
-    let subscriptions = WATCHED.with(|watched| watched.borrow_mut().remove(&(data as usize)));
-    for subscription in subscriptions.into_iter().flatten() {
-        subscription.dispose();
-    }
-}
-
-fn model_of(model: FerroHandle) -> Option<Rc<dyn ISelectionModel>> {
-    opaque::get_rc_dyn::<dyn ISelectionModel>(model).ok()
-}
-
-/// Gives a model of an application its items: how many there are, or -1 for none. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_model_source(model: FerroHandle, count: i32) -> FerroStatus {
-    let Some(model) = model_of(model) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let owner = address_of_model(&model);
-    status_of(|| {
-        let before = items_of(owner);
-        let items = usize::try_from(count).ok().map(|count| Rc::new(FerroList::from_items(new_items(owner, count))));
-        change_items(owner, items.clone(), before, || model.set_source(items.map(ItemsSource::from)));
-    })
-}
-
-/// Tells a model of an application how its items changed, as [`ferro_avalonia_items_changed`](crate::managed::ferro_avalonia_items_changed).
-/// UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_model_items(model: FerroHandle, change: i32, index: i32, count: i32, target: i32) -> FerroStatus {
-    let Some(model) = model_of(model) else {
-        return FERRO_BAD_HANDLE;
-    };
-    crate::managed::apply_change(address_of_model(&model), change, index, count, target)
-}
-
-/// The ranges of the selected indexes of a model, pairs of a first and a last one: how many, which are written where there is room
-/// for them. UI thread only.
-///
-/// # Safety
-/// `ranges` has room for `capacity` pairs.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_model_ranges(model: FerroHandle, ranges: *mut i32, capacity: i32) -> i32 {
-    let Some(model) = model_of(model) else {
-        return 0;
-    };
-    let mut found = Vec::new();
-    let count = push_ranges(model.selected_indexes().iter(), &mut found);
-    if count <= capacity && !ranges.is_null() {
-        // SAFETY: the caller's.
-        unsafe { std::ptr::copy_nonoverlapping(found.as_ptr(), ranges, found.len()) };
-    }
-    count
-}
-
-fn control_of(handle: FerroHandle) -> Option<Ref<SelectingItemsControl>> {
-    object_of(handle)?.cast::<SelectingItemsControl>()
-}
-
-/// Gives a control the model of an application, with what is selected in it: its items are now those of the control. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_model_give(control: FerroHandle, model: FerroHandle) -> FerroStatus {
-    let (Some(control), Some(model)) = (control_of(control), model_of(model)) else {
-        return FERRO_BAD_HANDLE;
-    };
-    status_of(|| {
-        let owner = address_of_model(&model);
-        let has_own = items_of(owner).is_some();
-        let (mut ranges, selected, anchor) = (Vec::new(), model.selected_index(), model.anchor_index());
-        if has_own {
-            push_ranges(model.selected_indexes().iter(), &mut ranges);
-            model.set_source(None);
-            forget_items(owner);
-        }
-        control.set_selection(Some(model.clone()));
-        if !ranges.is_empty() {
-            select_ranges(&model, &ranges, selected);
-            model.set_anchor_index(anchor);
-        }
-    })
-}
-
-/// Gives a model the selection of another one: ranges of indexes, the selected index and the anchor. Nothing happens where it has
-/// them. UI thread only.
-///
-/// # Safety
-/// `ranges` has `count` pairs.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_model_set(model: FerroHandle, ranges: *const i32, count: i32, selected_index: i32, anchor: i32) -> FerroStatus {
-    let Some(model) = model_of(model) else {
-        return FERRO_BAD_HANDLE;
-    };
-    let length = usize::try_from(count).map_or(0, |count| count * 2);
+pub unsafe extern "C" fn ferro_avalonia_selection_of(control: *const FerroObject, what: i32, index: i32) -> i32 {
     // SAFETY: the caller's.
-    let ranges = if length == 0 { &[] } else { unsafe { std::slice::from_raw_parts(ranges, length) } };
-    status_of(|| {
-        let mut known = Vec::new();
-        push_ranges(model.selected_indexes().iter(), &mut known);
-        if known != ranges || model.selected_index() != selected_index {
-            select_ranges(&model, ranges, selected_index);
+    let Some(control) = control_of(unsafe { &*control }) else { return -1 };
+    // The model of an application is one of .NET, which this must not call.
+    let Some(model) = binding::model_of(control).filter(|model| model.as_internal_selection_model().is_some()) else {
+        return match what {
+            IS_SINGLE => i32::from(!control.selection_mode().contains(SelectionMode::MULTIPLE)),
+            COUNT | IS_SELECTED => 0,
+            _ => -1,
+        };
+    };
+    match what {
+        INDEX => model.selected_index(),
+        ANCHOR => model.anchor_index(),
+        COUNT => model.count() as i32,
+        IS_SINGLE => i32::from(model.single_select()),
+        IS_SELECTED => i32::from(model.is_selected(index)),
+        _ => -1,
+    }
+}
+
+/// The ranges of what is selected in a control, two numbers each: they are there until the selection changes, and `count` gets how many there
+/// are. It calls nothing. UI thread only.
+///
+/// # Safety
+/// `control` is an object of FerroUI, `count` is writable.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_selection_ranges(control: *const FerroObject, count: *mut i32) -> *const i32 {
+    // SAFETY: the caller's.
+    let model = control_of(unsafe { &*control }).and_then(binding::model_of);
+    let (first, length) = match model.as_ref().and_then(|model| model.as_internal_selection_model()).map(binding::selected) {
+        None | Some(Selected::One(-1)) => (std::ptr::null(), 0),
+        Some(Selected::One(index)) => ONE.with(|one| {
+            one.set(IndexRange::from_index(index));
+            (one.as_ptr().cast_const(), 1)
+        }),
+        // The model keeps them.
+        Some(Selected::Many(ranges)) => (ranges.as_ptr(), ranges.len()),
+    };
+    // SAFETY: the caller's.
+    unsafe { count.write(length as i32) };
+    first.cast()
+}
+
+/// Changes the selection of a control, by the numbers above. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_selection_do(control: FerroHandle, what: i32, first: i32, last: i32) -> FerroStatus {
+    let Some(control) = object_of(control).and_then(|object| object.cast::<SelectingItemsControl>()) else {
+        return FERRO_BAD_HANDLE;
+    };
+    if !(SET_INDEX..=GIVE).contains(&what) {
+        return FERRO_INVALID_ARGUMENT;
+    }
+    status_of(|| match what {
+        BEGIN_UPDATE => binding::begin_update(&control),
+        END_UPDATE => binding::end_update(&control),
+        SELECT_FIRST => binding::select_first(&control),
+        GIVE => control.set_selection((first != 0).then(|| ManagedModel::new(&control))),
+        TAKE_SOURCE => {
+            select_wanted(&control);
+            binding::take_source(&control);
         }
-        if model.anchor_index() != anchor {
-            model.set_anchor_index(anchor);
+        _ => change(&*binding::own_model(&control), what, first, last),
+    })
+}
+
+fn change(model: &dyn ISelectionModel, what: i32, first: i32, last: i32) {
+    match what {
+        SET_INDEX => model.set_selected_index(first),
+        SET_ANCHOR => model.set_anchor_index(first),
+        SET_SINGLE => model.set_single_select(first != 0),
+        BEGIN => model.begin_batch_update(),
+        END => model.end_batch_update(),
+        SELECT => model.select(first),
+        DESELECT => model.deselect(first),
+        SELECT_RANGE => model.select_range(first, last),
+        DESELECT_RANGE => model.deselect_range(first, last),
+        SELECT_ALL => model.select_all(),
+        CLEAR => model.clear(),
+        HOLD | WATCH => {
+            if let Some(own) = model.as_internal_selection_model() {
+                (if what == HOLD { binding::hold } else { binding::watch })(own, first != 0);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Has the model of a control that has no source yet select the items .NET waits for, as soon as it gets one.
+pub(crate) fn select_wanted(control: &SelectingItemsControl) {
+    let owner: &FerroObject = control.upcast();
+    let Some(wanted) = wanted_items(owner_of(owner)) else { return };
+    let model = binding::own_model(control);
+    if let Some(own) = model.as_internal_selection_model().filter(|_| model.source().is_none()) {
+        binding::select_with_source(own, ItemsSource::from(Rc::new(ferroui_base::collections::FerroList::from_items(wanted))));
+    }
+}
+
+/// Something happened to the model of an application a control has, by the numbers of `selection_changed`: the indexes of those that joined
+/// it, and behind them of those that left. UI thread only.
+///
+/// # Safety
+/// `indexes` has `joined + left` numbers.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_selection_event(control: FerroHandle, what: i32, indexes: *const i32, joined: i32, left: i32) -> FerroStatus {
+    let Some(control) = object_of(control) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let (Ok(joined), Ok(left)) = (usize::try_from(joined), usize::try_from(left)) else {
+        return FERRO_INVALID_ARGUMENT;
+    };
+    // SAFETY: the caller's.
+    let indexes = if joined + left == 0 { &[] } else { unsafe { std::slice::from_raw_parts(indexes, joined + left) } };
+    let (joined, left) = (indexes[..joined].to_vec(), indexes[joined..].to_vec());
+    status_of(|| {
+        let Some(events) = EVENTS.with(|all| all.borrow().get(&address_of(&control)).and_then(std::rc::Weak::upgrade)) else { return };
+        match what {
+            CHANGED => {
+                let list = |items: Vec<i32>| Some(Rc::new(ReadOnlySelectionList::new(items)) as Rc<dyn IReadOnlySelectionList<i32>>);
+                let none = || Some(Rc::new(ReadOnlySelectionList::new(Vec::new())) as Rc<dyn IReadOnlySelectionList<Option<BoxedValue>>>);
+                let args = SelectionModelSelectionChangedEventArgsOf::<BoxedValue>::new(list(left), list(joined), none(), none());
+                for (_, handler) in events.selection_changed.snapshot().iter() {
+                    handler(&args);
+                }
+            }
+            LOST => {
+                for (_, handler) in events.lost.snapshot().iter() {
+                    handler();
+                }
+            }
+            _ => {
+                if let Some(name) = usize::try_from(what - PROPERTY).ok().and_then(|number| PROPERTIES.get(number)) {
+                    events.changed.raise(name);
+                }
+            }
         }
     })
 }
 
-fn select_ranges(model: &Rc<dyn ISelectionModel>, ranges: &[i32], selected_index: i32) {
-    model.begin_batch_update();
-    model.clear();
-    if selected_index >= 0 {
-        model.select(selected_index);
+/// What .NET knew of a control is gone with its object.
+pub(crate) fn forget(address: usize) {
+    EVENTS.with(|all| all.borrow_mut().remove(&address));
+}
+
+/// What the control hears of a model of an application.
+struct ModelEvents {
+    changed: Event<str>,
+    selection_changed: HandlerList<dyn Fn(&dyn SelectionModelSelectionChangedEventArgs)>,
+    lost: HandlerList<dyn Fn()>,
+}
+
+ferroui_base::ferro_thread_local! {
+    /// The events of the models of .NET, by the address of the control that has one.
+    static EVENTS: std::cell::RefCell<crate::managed::Addresses<std::rc::Weak<ModelEvents>>> = std::cell::RefCell::default();
+}
+
+/// The model of an application a control of .NET has: .NET is asked for it. Its items are those of the control.
+struct ManagedModel {
+    control: WeakRef<FerroObject>,
+    events: Rc<ModelEvents>,
+}
+
+/// A handler that goes with the model.
+struct Kept;
+
+impl IDisposable for Kept {
+    fn dispose(&self) {}
+}
+
+impl ManagedModel {
+    fn new(control: &Ref<SelectingItemsControl>) -> Rc<dyn ISelectionModel> {
+        let control: Ref<FerroObject> = control.clone().upcast();
+        let events = Rc::new(ModelEvents { changed: Event::new(), selection_changed: HandlerList::new(), lost: HandlerList::new() });
+        EVENTS.with(|all| all.borrow_mut().insert(address_of(&control), Rc::downgrade(&events)));
+        Rc::new(Self { control: control.downgrade(), events })
     }
-    for pair in ranges.chunks_exact(2) {
-        if pair[0] != pair[1] || pair[0] != selected_index {
-            model.select_range(pair[0], pair[1]);
-        }
+
+    fn ask(&self, what: i32, first: i32, last: i32) -> i32 {
+        let Some((data, calls)) = self.control.upgrade().and_then(|control| peer_data(&control)).zip(callbacks()) else { return -1 };
+        // SAFETY: .NET gave the function and the data.
+        unsafe { (calls.selection_call)(data, what, first, last) }
     }
-    model.end_batch_update();
+
+    fn indexes(&self) -> Vec<i32> {
+        (0..self.ask(COUNT, 0, 0)).map(|place| self.ask(SELECTED_AT, place, 0)).collect()
+    }
+
+    fn item(&self, index: i32) -> Option<BoxedValue> {
+        let items = items_of(address_of(&*self.control.upgrade()?))?;
+        let item = usize::try_from(index).ok().and_then(|index| items.snapshot().get(index).cloned())?;
+        Some(Rc::new(item) as BoxedValue)
+    }
+}
+
+impl INotifyPropertyChanged for ManagedModel {
+    fn property_changed(&self) -> &Event<str> {
+        &self.events.changed
+    }
+}
+
+impl ISelectionModel for ManagedModel {
+    /// .NET gives the model its source.
+    fn source(&self) -> Option<ItemsSource> {
+        None
+    }
+
+    fn set_source(&self, _value: Option<ItemsSource>) {}
+
+    fn single_select(&self) -> bool {
+        self.ask(IS_SINGLE, 0, 0) != 0
+    }
+
+    fn set_single_select(&self, value: bool) {
+        self.ask(SET_SINGLE, i32::from(value), 0);
+    }
+
+    fn selected_index(&self) -> i32 {
+        self.ask(INDEX, 0, 0)
+    }
+
+    fn set_selected_index(&self, value: i32) {
+        self.ask(SET_INDEX, value, 0);
+    }
+
+    fn selected_indexes(&self) -> Rc<dyn IReadOnlySelectionList<i32>> {
+        Rc::new(ReadOnlySelectionList::new(self.indexes()))
+    }
+
+    fn selected_item(&self) -> Option<BoxedValue> {
+        self.item(self.selected_index())
+    }
+
+    fn set_selected_item(&self, value: Option<BoxedValue>) {
+        self.set_selected_index(value.map_or(-1, |value| place_of(&Some(value)).max(-1)));
+    }
+
+    fn selected_items(&self) -> Rc<dyn IReadOnlySelectionList<Option<BoxedValue>>> {
+        Rc::new(ReadOnlySelectionList::new(self.indexes().into_iter().map(|index| self.item(index)).collect()))
+    }
+
+    fn anchor_index(&self) -> i32 {
+        self.ask(ANCHOR, 0, 0)
+    }
+
+    fn set_anchor_index(&self, value: i32) {
+        self.ask(SET_ANCHOR, value, 0);
+    }
+
+    fn count(&self) -> usize {
+        usize::try_from(self.ask(COUNT, 0, 0)).unwrap_or(0)
+    }
+
+    fn indexes_changed(&self, _handler: Rc<dyn Fn(&SelectionModelIndexesChangedEventArgs)>) -> Rc<dyn IDisposable> {
+        Rc::new(Kept)
+    }
+
+    fn selection_changed(&self, handler: Rc<dyn Fn(&dyn SelectionModelSelectionChangedEventArgs)>) -> Rc<dyn IDisposable> {
+        self.events.selection_changed.add(handler);
+        Rc::new(Kept)
+    }
+
+    fn lost_selection(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        self.events.lost.add(handler);
+        Rc::new(Kept)
+    }
+
+    fn source_reset(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        Rc::new(Kept)
+    }
+
+    fn begin_batch_update(&self) {
+        self.ask(BEGIN, 0, 0);
+    }
+
+    fn end_batch_update(&self) {
+        self.ask(END, 0, 0);
+    }
+
+    fn is_selected(&self, index: i32) -> bool {
+        self.ask(IS_SELECTED, index, 0) != 0
+    }
+
+    fn select(&self, index: i32) {
+        self.ask(SELECT, index, 0);
+    }
+
+    fn deselect(&self, index: i32) {
+        self.ask(DESELECT, index, 0);
+    }
+
+    fn select_range(&self, start: i32, end: i32) {
+        self.ask(SELECT_RANGE, start, end);
+    }
+
+    fn deselect_range(&self, start: i32, end: i32) {
+        self.ask(DESELECT_RANGE, start, end);
+    }
+
+    fn select_all(&self) {
+        self.ask(SELECT_ALL, 0, 0);
+    }
+
+    fn clear(&self) {
+        self.ask(CLEAR, 0, 0);
+    }
 }

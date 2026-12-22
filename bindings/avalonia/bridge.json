@@ -223,7 +223,7 @@
     "DrawerClosingEventArgs": {"in": "Avalonia.Controls", "new": ["event"], "cancel": "Cancel"}
   },
   "reports": {
-    "SelectingItemsControl": ["SelectedIndex"], "ScrollViewer": ["Extent", "Viewport", "Offset", "IsExpanded", "SmallChange", "LargeChange", "ScrollBarMaximum"],
+    "ScrollViewer": ["Extent", "Viewport", "Offset", "IsExpanded", "SmallChange", "LargeChange", "ScrollBarMaximum"],
     "ScrollContentPresenter": ["Extent", "Viewport", "Offset"],
     "TopLevel": ["ClientSize", "FrameSize"],
     "Carousel": ["IsSwiping"],
@@ -275,7 +275,7 @@
     "frame_reuse", "capabilities", "active_windowing", "active_renderer",
     "active_theme", "element_bounds", "element_desired_size", "registered_type_count", "render_scaling",
     "skia_api_table", "managed_data", "layout_info", "items_panel", "scroll_info",
-    "above", "data_at", "owner_of", "tree_state", "tree_children"
+    "above", "data_at", "owner_of", "tree_state", "tree_children", "selection_of", "selection_ranges"
   ],
   "imports": {
     "bindings/avalonia/native/src/values.rs": ["ferro_avalonia_set_numbers", "ferro_avalonia_cursor_of", "ferro_avalonia_icon_of"],
@@ -291,7 +291,7 @@
     "bindings/avalonia/native/src/managed_transfer.rs": [],
     "bindings/avalonia/native/src/managed_grid.rs": [],
     "bindings/avalonia/native/src/managed_reports.rs": ["ferro_avalonia_report_of", "ferro_avalonia_own_value"],
-    "bindings/avalonia/native/src/managed.rs": ["ferro_avalonia_box_templated", "ferro_avalonia_items_keep", "ferro_avalonia_layout_places"],
+    "bindings/avalonia/native/src/managed.rs": ["ferro_avalonia_box_templated", "ferro_avalonia_selection_wants", "ferro_avalonia_layout_places"],
     "src/FerroUI.Base/layout/layoutable.rs": ["LayoutPlaces"],
     "bindings/avalonia/native/src/managed_lists.rs": [],
     "bindings/avalonia/native/src/managed_hits.rs": [],
@@ -331,10 +331,10 @@
     {"name": "build_panel", "returns": "handle", "custom": true, "doc": "Builds the panel of an items control: the object is its .NET template (0 for none)."},
     {"name": "needs_container", "args": ["index i32", "recycle_key out i64"], "returns": "bool", "doc": "Whether item `index` needs a container of its own, and the key it is recycled under (0: never)."},
     {"name": "create_container", "args": ["index i32", "recycle_key i64"], "returns": "handle", "doc": "Makes the container of item `index`."},
-    {"name": "prepare_container", "args": ["container element", "index i32"], "doc": "Gives a container what it shows of item `index`."},
-    {"name": "container_prepared", "args": ["container element", "index i32"], "doc": "A container is prepared and in the panel."},
-    {"name": "container_index_changed", "args": ["container element", "old_index i32", "new_index i32"], "doc": "The item of a container has another index."},
-    {"name": "clear_container", "args": ["container element"], "doc": "A container shows its item no longer."},
+    {"name": "prepare_container", "args": ["container memory", "index i32"], "doc": "Gives a container what it shows of item `index`."},
+    {"name": "container_prepared", "args": ["container memory", "index i32"], "doc": "A container is prepared and in the panel."},
+    {"name": "container_index_changed", "args": ["container memory", "old_index i32", "new_index i32"], "doc": "The item of a container has another index."},
+    {"name": "clear_container", "args": ["container memory"], "doc": "A container shows its item no longer."},
     {"name": "effective_viewport_changed", "args": ["viewport rect"], "doc": "Another part of the element can be seen."},
     {"name": "layout_updated", "doc": "A layout pass is complete."},
     {"name": "scroll_changed", "args": ["x f64", "y f64", "width f64", "height f64", "viewport_width f64", "viewport_height f64"], "doc": "A scroll viewer has another offset, extent or viewport: by how much each is another one."},
@@ -353,7 +353,8 @@
     {"name": "property_changed", "args": ["property i32", "value value", "old memory"], "doc": "FerroUI gave a property another value (`reports`); the number is the one .NET gave the property, and old is the value before, and 32 bytes after it the new one, where .NET reads the property in memory (`slots.rs`), else NULL.", "does": "AvaloniaProperty.Reported(property).Adopt(this, in value, old)"},
     {"name": "value_changed", "args": ["property i32", "priority i32", "flags i32", "values memory"], "doc": "A property of an object .NET made has another value (`store.rs`): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it.", "does": "AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values)"},
     {"name": "coerce", "args": ["property i32", "value memory"], "returns": "bool", "doc": "What .NET coerces a value of a property to: whether it replaced the value.", "does": "AvaloniaProperty.OfNumber(property).Coerce(this, value)"},
-    {"name": "selection_changed", "args": ["indexes ints(added + removed)", "added i32", "removed i32", "selected i32"], "doc": "Items joined the selection of an items control, and others left it: their indexes, -1 - n for the n-th that leaves the items too, and the index of the selected item."},
+    {"name": "selection_changed", "args": ["what i32", "joined ints(joined_ranges * 2)", "joined_ranges i32", "left ints(left_ranges * 2)", "left_ranges i32", "flags i32"], "doc": "Something happened to the selection of an items control (`managed_selection`): the first and the last index of each range that joined it, and the same of those that left."},
+    {"name": "selection_call", "args": ["what i32", "first i32", "last i32"], "returns": "i32", "doc": "Asks the model an application gave a control something, or changes it, by the numbers of `managed_selection`."},
     {"name": "tree_selection_changed", "args": ["owners objects(controls)", "controls i32", "places ints((added + removed) * 2)", "added i32", "removed i32"], "doc": "The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index."},
     {"name": "class_changed", "args": ["name utf8(length)", "length i32", "has bool"], "doc": "A pseudo class of an element whose classes are watched."},
     {"name": "search", "args": ["what i32", "text utf8(length)", "length i32", "numbers ints(count)", "count i32", "reply out u8(capacity)", "capacity i32"], "returns": "i32", "doc": "What a box that completes the text asks or tells (`managed_search`), with a text (-1 bytes for none) and numbers; a text it asks for is written as `item_text` does."},

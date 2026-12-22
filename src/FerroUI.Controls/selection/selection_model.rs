@@ -757,6 +757,17 @@ impl<T: PropertyValue> SelectionModel<T> {
         self.operation.borrow().clone()
     }
 
+    /// Whether an update is being committed that ends with a change of the selection, which tells the changed properties too.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn is_committing_change(&self) -> bool {
+        let has = |ranges: &RefCell<Option<Rc<Vec<IndexRange>>>>| ranges.borrow().as_ref().is_some_and(|ranges| !ranges.is_empty());
+        self.operation.borrow().as_ref().is_some_and(|operation| {
+            operation.update_count.get() == 0
+                && !operation.is_source_update.get()
+                && (self.single_select() || has(&operation.selected_ranges) || has(&operation.deselected_ranges))
+        })
+    }
+
     /// The operation of the batch update in progress.
     fn current_operation(&self) -> Rc<Operation<T>> {
         self.operation().expect("a batch update is in progress")

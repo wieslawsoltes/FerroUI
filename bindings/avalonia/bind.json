@@ -216,9 +216,7 @@
       "ferro_control_automation_peer_create_peer_for_element"
     ]
   },
-  "through": {
-    "Avalonia.Controls.Selection.SelectionModel`1": "Avalonia.Controls.Selection.ISelectionModel"
-  },
+  "through": {},
   "views": {
     "Avalonia.Media.FontManager": "FontManager:Native()",
     "Avalonia.Media.Fonts.FontCollectionBase": "IFontCollection:FerroHandle|FontCollectionBase:BaseHandle"

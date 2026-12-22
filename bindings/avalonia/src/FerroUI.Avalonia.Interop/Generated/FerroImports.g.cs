@@ -878,18 +878,16 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_box_templated")]
     public static partial int BoxTemplated(ulong handle, [MarshalAs(UnmanagedType.U1)] bool templated);
 
-    /// <summary>Where the selected items of a control are after the change
-    /// <c>ferro_avalonia_items_changed</c> tells next, by which all items are others: a place for each, -1
-    /// for one that is gone. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_items_keep")]
-    public static partial void ItemsKeep(int* places, int count);
+    /// <summary>Which items a control is to select as soon as its selection has the items it gets next:
+    /// their places, -1 for one that is none of them. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selection_wants")]
+    public static partial void SelectionWants(int* places, int count);
 
-    /// <summary>Where the selected items of a control are after the change
-    /// <c>ferro_avalonia_items_changed</c> tells next, by which all items are others: a place for each, -1
-    /// for one that is gone. UI thread only.</summary>
-    public static void ItemsKeep(ReadOnlySpan<int> places)
+    /// <summary>Which items a control is to select as soon as its selection has the items it gets next:
+    /// their places, -1 for one that is none of them. UI thread only.</summary>
+    public static void SelectionWants(ReadOnlySpan<int> places)
     {
-        fixed (int* __places = &MemoryMarshal.GetReference(places)) ItemsKeep(__places, places.Length);
+        fixed (int* __places = &MemoryMarshal.GetReference(places)) SelectionWants(__places, places.Length);
     }
 
     /// <summary>Takes <c>removed</c> elements at <c>index</c> out of a list of a control, and puts
@@ -935,74 +933,28 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hit_test")]
     public static partial int HitTest(ulong visual, double x, double y, ulong geometry, [MarshalAs(UnmanagedType.U1)] bool first, void* state, delegate* unmanaged[Cdecl]<void*, void*, int> filter, delegate* unmanaged[Cdecl]<void*, void*, int, void> found);
 
-    /// <summary>Makes a model of its own for an object of .NET, <c>data</c>, which hears of it through
-    /// <c>event</c>. A handle .NET releases with <c>ferro_opaque_release</c>. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_new")]
-    public static partial int ModelNew(void* data, delegate* unmanaged[Cdecl]<void*, int, int*, int, void> @event, ulong* model);
+    /// <summary>What the selection of a control is, by the numbers above up to <c>IS_SELECTED</c>. It calls
+    /// nothing. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selection_of")]
+    [SuppressGCTransition]
+    public static partial int SelectionOf(void* control, int what, int index);
 
-    /// <summary>The model of a control, for an object of .NET as in <c>ferro_avalonia_model_new</c>. UI
+    /// <summary>The ranges of what is selected in a control, two numbers each: they are there until the
+    /// selection changes, and <c>count</c> gets how many there are. It calls nothing. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selection_ranges")]
+    [SuppressGCTransition]
+    public static partial int* SelectionRanges(void* control, int* count);
+
+    /// <summary>Changes the selection of a control, by the numbers above. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selection_do")]
+    public static partial int SelectionDo(ulong control, int what, int first, int last);
+
+    /// <summary>Something happened to the model of an application a control has, by the numbers of
+    /// <c>selection_changed</c>: the indexes of those that joined it, and behind them of those that left. UI
     /// thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_of")]
-    public static partial int ModelOf(ulong control, void* data, delegate* unmanaged[Cdecl]<void*, int, int*, int, void> @event, ulong* model);
-
-    /// <summary>Begins or ends a group of changes of a control: what is to be selected is decided at the
-    /// end, as for the initialization of a control of FerroUI. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selecting_update")]
-    public static partial int SelectingUpdate(ulong control, [MarshalAs(UnmanagedType.U1)] bool begins);
-
-    /// <summary>Selects the item at <c>index</c> as the one a control was told, or none for -1. In a box
-    /// that completes what is typed, -2 is an item that is not among those it has. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_select_item")]
-    public static partial int SelectItem(ulong control, int index);
-
-    /// <summary>Selects the items of a control that are marked as selected, where nothing is: for items .NET
-    /// adds itself, which have no containers before they are shown. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_select_marked")]
-    public static partial int SelectMarked(ulong control);
-
-    /// <summary>Ends what an object of .NET hears of its model. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_forget")]
-    public static partial void ModelForget(void* data);
-
-    /// <summary>Gives a model of an application its items: how many there are, or -1 for none. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_source")]
-    public static partial int ModelSource(ulong model, int count);
-
-    /// <summary>Tells a model of an application how its items changed, as
-    /// <c>ferro_avalonia_items_changed</c>(crate::managed::ferro_avalonia_items_changed). UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_items")]
-    public static partial int ModelItems(ulong model, int change, int index, int count, int target);
-
-    /// <summary>The ranges of the selected indexes of a model, pairs of a first and a last one: how many,
-    /// which are written where there is room for them. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_ranges")]
-    public static partial int ModelRanges(ulong model, int* ranges, int capacity);
-
-    /// <summary>The ranges of the selected indexes of a model, pairs of a first and a last one: how many,
-    /// which are written where there is room for them. UI thread only.</summary>
-    public static int ModelRanges(ulong model, Span<int> ranges)
-    {
-        fixed (int* __ranges = &MemoryMarshal.GetReference(ranges)) return ModelRanges(model, __ranges, ranges.Length);
-    }
-
-    /// <summary>Gives a control the model of an application, with what is selected in it: its items are now
-    /// those of the control. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_give")]
-    public static partial int ModelGive(ulong control, ulong model);
-
-    /// <summary>Gives a model the selection of another one: ranges of indexes, the selected index and the
-    /// anchor. Nothing happens where it has them. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_model_set")]
-    public static partial int ModelSet(ulong model, int* ranges, int count, int selectedIndex, int anchor);
-
-    /// <summary>Gives a model the selection of another one: ranges of indexes, the selected index and the
-    /// anchor. Nothing happens where it has them. UI thread only.</summary>
-    public static int ModelSet(ulong model, ReadOnlySpan<int> ranges, int selectedIndex, int anchor)
-    {
-        fixed (int* __ranges = &MemoryMarshal.GetReference(ranges)) return ModelSet(model, __ranges, ranges.Length, selectedIndex, anchor);
-    }
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selection_event")]
+    public static partial int SelectionEvent(ulong control, int what, int* indexes, int joined, int left);
 
     /// <summary>Tells .NET the events of a box. Once for each; UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_connect")]
@@ -1018,18 +970,10 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_populated")]
     public static partial int SearchPopulated(ulong control);
 
-    /// <summary>Whether a text matches what is searched for, as a filter of FerroUI (<c>mode</c>) compares
-    /// them.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_matches")]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool SearchMatches(int mode, byte* search, int searchLength, byte* text, int textLength);
-
-    /// <summary>Whether a text matches what is searched for, as a filter of FerroUI (<c>mode</c>) compares
-    /// them.</summary>
-    public static bool SearchMatches(int mode, ReadOnlySpan<byte> search, ReadOnlySpan<byte> text)
-    {
-        fixed (byte* __search = &MemoryMarshal.GetReference(search)) fixed (byte* __text = &MemoryMarshal.GetReference(text)) return SearchMatches(mode, __search, search.Length, __text, text.Length);
-    }
+    /// <summary>Selects the item at <c>index</c> of a box, none for -1, or for -2 one that is not among the
+    /// items, whose text is that of the index -1. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_select")]
+    public static partial int SearchSelect(ulong control, int index);
 
     /// <summary>Gives a box the list of a template of .NET, or takes it away. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_search_list")]

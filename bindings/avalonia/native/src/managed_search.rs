@@ -1,8 +1,8 @@
 //! The box that completes what is typed, with items of .NET. FerroUI searches, opens the list and selects; .NET knows what the items
 //! are, has the filters and the selectors of an application, and the list of a template of its own, an `ISelectionAdapter`.
 
-use crate::managed::{Addresses, callbacks, new_items, owner_of, peer_data, status_of, ManagedItem};
-use crate::managed_selection::indexes_of;
+use crate::managed::{address_of, Addresses, callbacks, items_of, new_items, owner_of, peer_data, status_of, ManagedItem};
+use crate::managed_selection::place_of;
 use ferroui_base::input::KeyEventArgs;
 use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::reactive::{Disposable, IDisposable};
@@ -11,7 +11,7 @@ use ferroui_base::utilities::{CancelEventArgs, HandlerList};
 use ferroui_base::{BoxedValue, FerroObject, Ref, WeakRef};
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
 use ferroui_controls::utils::ISelectionAdapter;
-use ferroui_controls::{AutoCompleteAsyncPopulator, AutoCompleteBox, AutoCompleteFilterMode, AutoCompleteFilterPredicate, AutoCompleteSelector, ItemsSource, SelectionChangedEventArgs};
+use ferroui_controls::{AutoCompleteAsyncPopulator, AutoCompleteBox, AutoCompleteFilterPredicate, AutoCompleteSelector, ItemsSource, SelectionChangedEventArgs};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -52,10 +52,6 @@ ferroui_base::ferro_thread_local! {
 
 fn box_of(handle: FerroHandle) -> Option<Ref<AutoCompleteBox>> {
     object_of(handle)?.cast::<AutoCompleteBox>()
-}
-
-fn address_of(object: &FerroObject) -> usize {
-    object as *const FerroObject as usize
 }
 
 /// Asks the .NET object of a box.
@@ -106,8 +102,19 @@ pub extern "C" fn ferro_avalonia_search_connect(control: FerroHandle) -> FerroSt
         }
     };
     let weak = object.downgrade();
+    let selecting = object.downgrade();
     status_of(|| {
-        crate::managed_selection::listen_to_box();
+        control
+            .selection_changed(move |_, args| {
+                let Some((control, calls)) = selecting.upgrade().zip(callbacks()) else { return };
+                let joined = args.added_items().first().map(|item| place_of(item)).map(|place| [place, place]);
+                if let Some(data) = peer_data(&control) {
+                    let joined = joined.as_ref();
+                    // SAFETY: .NET gave the function and the data; the range lives through the call.
+                    unsafe { (calls.selection_changed)(data, 0, joined.map_or(std::ptr::null(), |range| range.as_ptr()), i32::from(joined.is_some()), std::ptr::null(), 0, 0) };
+                }
+            })
+            .detach();
         control
             .populating(move |args| {
                 if tell(POPULATING, args.parameter()) {
@@ -207,47 +214,26 @@ pub extern "C" fn ferro_avalonia_search_populated(control: FerroHandle) -> Ferro
     })
 }
 
-/// Whether a text matches what is searched for, as a filter of FerroUI (`mode`) compares them.
-///
-/// # Safety
-/// `search` and `text` have `search_length` and `text_length` bytes; null is no text.
+/// Selects the item at `index` of a box, none for -1, or for -2 one that is not among the items, whose text is that of the index -1. UI thread
+/// only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_search_matches(mode: i32, search: *const u8, search_length: i32, text: *const u8, text_length: i32) -> bool {
-    let text_of = |bytes: *const u8, length: i32| {
-        // SAFETY: the caller's.
-        (!bytes.is_null()).then(|| String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(bytes, usize::try_from(length).unwrap_or(0)) }).into_owned())
+pub extern "C" fn ferro_avalonia_search_select(control: FerroHandle, index: i32) -> FerroStatus {
+    let Some(control) = box_of(control) else {
+        return FERRO_BAD_HANDLE;
     };
-    let (search, text) = (text_of(search, search_length), text_of(text, text_length));
-    MODES.get(usize::try_from(mode).unwrap_or(usize::MAX)).and_then(|mode| mode.filter()).is_some_and(|filter| filter.invoke(search.as_deref(), &text))
-}
-
-const MODES: [AutoCompleteFilterMode; 14] = [
-    AutoCompleteFilterMode::None,
-    AutoCompleteFilterMode::StartsWith,
-    AutoCompleteFilterMode::StartsWithCaseSensitive,
-    AutoCompleteFilterMode::StartsWithOrdinal,
-    AutoCompleteFilterMode::StartsWithOrdinalCaseSensitive,
-    AutoCompleteFilterMode::Contains,
-    AutoCompleteFilterMode::ContainsCaseSensitive,
-    AutoCompleteFilterMode::ContainsOrdinal,
-    AutoCompleteFilterMode::ContainsOrdinalCaseSensitive,
-    AutoCompleteFilterMode::Equals,
-    AutoCompleteFilterMode::EqualsCaseSensitive,
-    AutoCompleteFilterMode::EqualsOrdinal,
-    AutoCompleteFilterMode::EqualsOrdinalCaseSensitive,
-    AutoCompleteFilterMode::Custom,
-];
-
-/// Selects the item at `index`, none for -1, or for -2 one that is not among the items, whose text is that of the index -1.
-pub(crate) fn select(control: &AutoCompleteBox, items: Option<ManagedItem>, index: i32) {
-    let owner: &FerroObject = ferroui_base::Upcast::upcast(control);
-    let item = if index == -2 { new_items(owner_of(owner), 1).pop() } else { items };
-    control.set_selected_item(item.map(|item| Rc::new(item) as BoxedValue));
+    status_of(|| {
+        let owner: &FerroObject = ferroui_base::Upcast::upcast(&*control);
+        let item = match usize::try_from(index) {
+            Ok(index) => items_of(address_of(owner)).and_then(|items| items.snapshot().get(index).cloned()),
+            Err(_) if index == -2 => new_items(owner_of(owner), 1).pop(),
+            Err(_) => None,
+        };
+        control.set_selected_item(item.map(|item| Rc::new(item) as BoxedValue));
+    })
 }
 
 fn tell_view(control: &FerroObject, view: &ItemsSource) {
-    let mut indexes = Vec::new();
-    indexes_of(address_of(control), &view.to_vec(), &[], &mut indexes);
+    let indexes: Vec<i32> = view.to_vec().iter().map(place_of).collect();
     ask(control, VIEW, None, &indexes, &mut []);
 }
 

@@ -81,16 +81,16 @@ public partial interface IFerroElement
     ulong ElementCreateContainer(int index, long recycleKey);
 
     /// <summary>Gives a container what it shows of item <c>index</c>.</summary>
-    void ElementPrepareContainer(IFerroElement? container, int index);
+    void ElementPrepareContainer(nint container, int index);
 
     /// <summary>A container is prepared and in the panel.</summary>
-    void ElementContainerPrepared(IFerroElement? container, int index);
+    void ElementContainerPrepared(nint container, int index);
 
     /// <summary>The item of a container has another index.</summary>
-    void ElementContainerIndexChanged(IFerroElement? container, int oldIndex, int newIndex);
+    void ElementContainerIndexChanged(nint container, int oldIndex, int newIndex);
 
     /// <summary>A container shows its item no longer.</summary>
-    void ElementClearContainer(IFerroElement? container);
+    void ElementClearContainer(nint container);
 
     /// <summary>Another part of the element can be seen.</summary>
     void ElementEffectiveViewportChanged(in FerroRect viewport);
@@ -146,8 +146,11 @@ public partial interface IFerroElement
     /// <summary>What .NET coerces a value of a property to: whether it replaced the value.</summary>
     bool ElementCoerce(int property, nint value);
 
-    /// <summary>Items joined the selection of an items control, and others left it: their indexes, -1 - n for the n-th that leaves the items too, and the index of the selected item.</summary>
-    void ElementSelectionChanged(ReadOnlySpan<int> indexes, int added, int removed, int selected);
+    /// <summary>Something happened to the selection of an items control (<c>managed_selection</c>): the first and the last index of each range that joined it, and the same of those that left.</summary>
+    void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags);
+
+    /// <summary>Asks the model an application gave a control something, or changes it, by the numbers of <c>managed_selection</c>.</summary>
+    int ElementSelectionCall(int what, int first, int last);
 
     /// <summary>The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index.</summary>
     void ElementTreeSelectionChanged(ReadOnlySpan<nint> owners, ReadOnlySpan<int> places, int added, int removed);
@@ -285,10 +288,10 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, ulong> BuildPanel;
     public delegate* unmanaged[Cdecl]<void*, int, long*, byte> NeedsContainer;
     public delegate* unmanaged[Cdecl]<void*, int, long, ulong> CreateContainer;
-    public delegate* unmanaged[Cdecl]<void*, ulong, int, void> PrepareContainer;
-    public delegate* unmanaged[Cdecl]<void*, ulong, int, void> ContainerPrepared;
-    public delegate* unmanaged[Cdecl]<void*, ulong, int, int, void> ContainerIndexChanged;
-    public delegate* unmanaged[Cdecl]<void*, ulong, void> ClearContainer;
+    public delegate* unmanaged[Cdecl]<void*, void*, int, void> PrepareContainer;
+    public delegate* unmanaged[Cdecl]<void*, void*, int, void> ContainerPrepared;
+    public delegate* unmanaged[Cdecl]<void*, void*, int, int, void> ContainerIndexChanged;
+    public delegate* unmanaged[Cdecl]<void*, void*, void> ClearContainer;
     public delegate* unmanaged[Cdecl]<void*, FerroRect*, void> EffectiveViewportChanged;
     public delegate* unmanaged[Cdecl]<void*, void> LayoutUpdated;
     public delegate* unmanaged[Cdecl]<void*, double, double, double, double, double, double, void> ScrollChanged;
@@ -307,7 +310,8 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, FerroValue*, void*, void> PropertyChanged;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, void*, void> ValueChanged;
     public delegate* unmanaged[Cdecl]<void*, int, void*, byte> Coerce;
-    public delegate* unmanaged[Cdecl]<void*, int*, int, int, int, void> SelectionChanged;
+    public delegate* unmanaged[Cdecl]<void*, int, int*, int, int*, int, int, void> SelectionChanged;
+    public delegate* unmanaged[Cdecl]<void*, int, int, int, int> SelectionCall;
     public delegate* unmanaged[Cdecl]<void*, void*, int, int*, int, int, void> TreeSelectionChanged;
     public delegate* unmanaged[Cdecl]<void*, byte*, int, byte, void> ClassChanged;
     public delegate* unmanaged[Cdecl]<void*, int, byte*, int, int*, int, byte*, int, int> Search;
@@ -352,6 +356,7 @@ public static unsafe partial class FerroElementBridge
         ValueChanged = &OnValueChanged,
         Coerce = &OnCoerce,
         SelectionChanged = &OnSelectionChanged,
+        SelectionCall = &OnSelectionCall,
         TreeSelectionChanged = &OnTreeSelectionChanged,
         ClassChanged = &OnClassChanged,
         Search = &OnSearch,
@@ -443,30 +448,30 @@ public static unsafe partial class FerroElementBridge
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnPrepareContainer(void* data, ulong container, int index)
+    private static void OnPrepareContainer(void* data, void* container, int index)
     {
-        try { Of(data)?.ElementPrepareContainer(OfHandle(container), index); }
+        try { Of(data)?.ElementPrepareContainer((nint)container, index); }
         catch (Exception e) { Failed(e); }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnContainerPrepared(void* data, ulong container, int index)
+    private static void OnContainerPrepared(void* data, void* container, int index)
     {
-        try { Of(data)?.ElementContainerPrepared(OfHandle(container), index); }
+        try { Of(data)?.ElementContainerPrepared((nint)container, index); }
         catch (Exception e) { Failed(e); }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnContainerIndexChanged(void* data, ulong container, int oldIndex, int newIndex)
+    private static void OnContainerIndexChanged(void* data, void* container, int oldIndex, int newIndex)
     {
-        try { Of(data)?.ElementContainerIndexChanged(OfHandle(container), oldIndex, newIndex); }
+        try { Of(data)?.ElementContainerIndexChanged((nint)container, oldIndex, newIndex); }
         catch (Exception e) { Failed(e); }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnClearContainer(void* data, ulong container)
+    private static void OnClearContainer(void* data, void* container)
     {
-        try { Of(data)?.ElementClearContainer(OfHandle(container)); }
+        try { Of(data)?.ElementClearContainer((nint)container); }
         catch (Exception e) { Failed(e); }
     }
 
@@ -590,10 +595,17 @@ public static unsafe partial class FerroElementBridge
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnSelectionChanged(void* data, int* indexes, int added, int removed, int selected)
+    private static void OnSelectionChanged(void* data, int what, int* joined, int joinedRanges, int* left, int leftRanges, int flags)
     {
-        try { Of(data)?.ElementSelectionChanged(new ReadOnlySpan<int>(indexes, Math.Max(added + removed, 0)), added, removed, selected); }
+        try { Of(data)?.ElementSelectionChanged(what, new ReadOnlySpan<int>(joined, Math.Max(joinedRanges * 2, 0)), joinedRanges, new ReadOnlySpan<int>(left, Math.Max(leftRanges * 2, 0)), leftRanges, flags); }
         catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static int OnSelectionCall(void* data, int what, int first, int last)
+    {
+        try { return Of(data)?.ElementSelectionCall(what, first, last) ?? 0; }
+        catch (Exception e) { Failed(e); return 0; }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
