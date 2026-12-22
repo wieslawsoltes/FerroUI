@@ -75,7 +75,8 @@ struct OpaqueSlot {
     value: Option<StoredAny>,
     /// Optional base-trait view (`DynStored<dyn Trait>`) when `value` holds a super-bounded
     /// trait object (`DynStored<dyn Trait + Send + Sync>`), so `with_dyn::<dyn Trait, _>` works
-    /// transparently on handles returned with `+ Send` / `+ Sync` bounds.
+    /// transparently on handles returned with `+ Send` / `+ Sync` bounds, or a value that is given as
+    /// its interface too ([`insert_shared_as`]).
     as_trait: Option<StoredAny>,
 }
 
@@ -749,6 +750,22 @@ pub fn insert_arc_dyn_as<T: ?Sized + 'static, B: ?Sized + 'static>(
     )
 }
 
+/// Inserts a value that is also given as the interface `B` it implements: its handle is taken where
+/// one of either is asked for. The value is shared, so nothing takes it out of the handle or
+/// borrows it mutably.
+#[inline]
+pub fn insert_shared_as<T: 'static, B: ?Sized + 'static>(
+    value: T,
+    coerce: fn(Rc<T>) -> Rc<B>,
+) -> FerroHandle {
+    let value = Rc::new(value);
+    let view = coerce(value.clone());
+    insert_raw_with_trait(
+        Rc::new(RefCell::new(Some(Stored::Rc(value)))),
+        Some(Rc::new(RefCell::new(Some(DynStored::Rc(view))))),
+    )
+}
+
 /// Inserts an optional `Rc<dyn Trait>` with an additional base-trait view (`None` -> `0`).
 #[inline]
 pub fn optional_insert_rc_dyn_as<T: ?Sized + 'static, B: ?Sized + 'static>(
@@ -803,9 +820,10 @@ pub fn get_rc_dyn<T: ?Sized + 'static>(handle: FerroHandle) -> Outcome<Rc<T>> {
     if !is_opaque(handle) {
         return interface_of(handle);
     }
-    let raw = lookup(handle)?;
+    let (raw, view) = lookup_pair(handle)?;
     let cell = raw
         .downcast_ref::<RefCell<Option<DynStored<T>>>>()
+        .or_else(|| view.as_ref()?.downcast_ref())
         .ok_or_else(type_mismatch)?;
     let guard = cell.try_borrow().map_err(|_| borrow_conflict())?;
     match guard.as_ref() {
@@ -991,6 +1009,21 @@ pub extern "C" fn ferro_opaque_release(handle: FerroHandle) -> FerroStatus {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_shared_value_is_taken_as_itself_and_as_its_interface() {
+        std::thread::spawn(|| {
+            let handle = insert_shared_as::<String, dyn std::fmt::Display>(String::from("a palette"), |value| value);
+            assert_eq!(with::<String, usize>(handle, |value| Ok(value.len())).ok(), Some(9));
+            assert_eq!(with_dyn::<dyn std::fmt::Display, String>(handle, |value| Ok(value.to_string())).ok().as_deref(), Some("a palette"));
+            let kept = get_rc_dyn::<dyn std::fmt::Display>(handle).ok().expect("the interface");
+            assert_eq!(ferro_opaque_release(handle), ferroui_capi::FERRO_OK);
+            assert_eq!(kept.to_string(), "a palette");
+            assert!(get_rc_dyn::<dyn std::fmt::Display>(handle).is_err());
+        })
+        .join()
+        .expect("the thread of the table");
+    }
 
     #[test]
     fn opaque_handles_retain_release_borrow_and_reject_stale_or_mismatch() {

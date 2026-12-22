@@ -48,7 +48,7 @@ themes-material = ["dep:ferroui-themes-material"]
 themes-macos = ["dep:ferroui-themes-macos"]
 all-themes = ["themes-fluent", "themes-simple", "themes-winui", "themes-material", "themes-macos"]
 fonts-inter = ["dep:ferroui-fonts-inter"]
-color-picker = ["dep:ferroui-controls-color-picker"]
+color-picker = ["dep:ferroui-controls-color-picker", "dep:ferroui-capi-controls-extra"]
 png-capture = ["dep:png"]
 devtools = ["ferroui-capi/devtools"]
 
@@ -82,6 +82,7 @@ ferroui-capi = { path = "../../../src/FerroUI.CApi", default-features = false, f
 # The generated functions, of which the library has those its table names (src/bound.rs).
 ferroui-capi-base = { path = "../../../src/FerroUI.CApi.Base" }
 ferroui-capi-controls = { path = "../../../src/FerroUI.CApi.Controls" }
+ferroui-capi-controls-extra = { path = "../../../src/FerroUI.CApi.Controls.Extra", optional = true, features = ["color-picker"] }
 ferroui-base = { workspace = true, features = ["full-reflection", "language-binding"] }
 ferroui-controls = { workspace = true, features = ["language-binding"] }
 ferroui-markup-xaml = { workspace = true }

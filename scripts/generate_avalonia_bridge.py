@@ -858,7 +858,7 @@ SLOTS = ROOT / "bindings/avalonia/native/src/slots.rs"
 CSHARP_KINDS = ROOT / "bindings/avalonia/src/Avalonia.Base/Runtime/ValueKinds.g.cs"
 # The types of .NET for those of `kinds!`, and those .NET does not read where they lie: FerroUI has them in another form.
 KIND_TYPES = {
-    "f64": "double", "i32": "int", "i64": "long", "Color": "Media.Color", "FontWeight": "Media.FontWeight",
+    "f64": "double", "i32": "int", "i64": "long", "Color": "Media.Color", "HslColor": "Media.HslColor", "HsvColor": "Media.HsvColor", "FontWeight": "Media.FontWeight",
     "Decimal": "decimal", "Option<Decimal>": "decimal?", "Option<bool>": "bool?",
 }
 KINDS_APART = ("Decimal", "Option<Decimal>", "Option<bool>")

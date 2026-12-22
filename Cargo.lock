@@ -1777,6 +1777,7 @@ dependencies = [
  "ferroui-capi",
  "ferroui-capi-base",
  "ferroui-capi-controls",
+ "ferroui-capi-controls-extra",
  "ferroui-controls",
  "ferroui-controls-color-picker",
  "ferroui-direct2d",

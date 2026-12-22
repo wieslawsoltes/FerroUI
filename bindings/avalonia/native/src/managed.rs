@@ -488,7 +488,7 @@ fn table_size(class: &'static TypeInfo) -> Option<usize> {
     } else {
         class
     };
-    let size_of = |class: &TypeInfo| crate::table_sizes::SIZES.iter().find(|(known, _)| std::ptr::eq(*known, class)).map(|(_, size)| *size);
+    let size_of = |class: &TypeInfo| crate::table_sizes::SIZES.iter().chain(crate::beside::SIZES).find(|(known, _)| std::ptr::eq(*known, class)).map(|(_, size)| *size);
     // A class these two crates keep to themselves adds none either (`generate_avalonia_ids.py` looks for that).
     let is_kept = |class: &TypeInfo| matches!(class.module_path().split("::").next(), Some("ferroui_base" | "ferroui_controls"));
     let mut above = Some(class);

@@ -13,7 +13,7 @@ use crate::managed_object::{Form, ManagedObject};
 use crate::store::{call, number_of, Source, Takes};
 use ferroui_base::animation::{ICustomAnimator, InterpolatingAnimator};
 use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
-use ferroui_base::media::{Color, FontWeight, IBrush};
+use ferroui_base::media::{Color, FontWeight, HslColor, HsvColor, IBrush};
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
 use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Ref, RelativePoint, RelativeUnit, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector, WeakRef};
@@ -37,6 +37,8 @@ const _: () = {
     assert!(size_of::<Thickness>() == 32 && offset_of!(Thickness, left) == 0 && offset_of!(Thickness, bottom) == 24);
     assert!(size_of::<CornerRadius>() == 32 && offset_of!(CornerRadius, top_left) == 0 && offset_of!(CornerRadius, bottom_left) == 24);
     assert!(size_of::<Rect>() == 32 && offset_of!(Rect, x) == 0 && offset_of!(Rect, height) == 24);
+    assert!(size_of::<HsvColor>() == 32 && offset_of!(HsvColor, a) == 0 && offset_of!(HsvColor, h) == 8 && offset_of!(HsvColor, s) == 16 && offset_of!(HsvColor, v) == 24);
+    assert!(size_of::<HslColor>() == 32 && offset_of!(HslColor, a) == 0 && offset_of!(HslColor, h) == 8 && offset_of!(HslColor, s) == 16 && offset_of!(HslColor, l) == 24);
     assert!(size_of::<MaybeDecimal>() == 24 && offset_of!(MaybeDecimal, value) == 8);
     assert!(size_of::<FontWeight>() == 4 && size_of::<GridLength>() == size_of::<LengthForm>() && size_of::<RelativePoint>() == size_of::<RelativeForm>());
     assert!(offset_of!(RelativePoint, unit) == offset_of!(RelativeForm, unit) && offset_of!(RelativePoint, point) == 0);
@@ -133,7 +135,7 @@ macro_rules! plain {
     };
 }
 
-plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color i64);
+plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color HsvColor HslColor i64);
 
 impl Shared for FontWeight {
     type Form = i32;
@@ -623,6 +625,8 @@ kinds! {
     18 => GridLength,
     19 => RelativePoint,
     20 => Option<bool>,
+    21 => HsvColor,
+    22 => HslColor,
 }
 
 /// The values of a source for an enumeration, which the store takes as members: each replaces the one before at the priority.
@@ -789,7 +793,9 @@ pub extern "C" fn ferro_avalonia_object_address(handle: FerroHandle) -> *const F
 pub unsafe extern "C" fn ferro_avalonia_slot_property(owner: *const u8, owner_length: i32, name: *const u8, name_length: i32, out: *mut SlotProperty) -> bool {
     // SAFETY: the caller's.
     let text = |at: *const u8, length: i32| std::str::from_utf8(unsafe { std::slice::from_raw_parts(at, length as usize) }).unwrap_or_default();
-    let Some(property) = property_named(text(owner, owner_length), text(name, name_length)) else {
+    let owner = text(owner, owner_length);
+    crate::beside::is_known(owner);
+    let Some(property) = property_named(owner, text(name, name_length)) else {
         return false;
     };
     // An ID of a slot has 16 bits. One whose values have no form both sides know has the kind 0: .NET gives it what an object is in FerroUI.
