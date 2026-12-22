@@ -341,7 +341,8 @@ colour picker 0.9.
 What keeps code in this library, and what decides it:
 
 - **Exports.** The library exports the functions the C# of the packages imports, 271 at present, and none of the C ABI for other languages
-  (`scripts/avalonia_linker.py` reads the names from the C#). A function that is not exported and not called is dropped.
+  (`scripts/avalonia_linker.py` reads the names from the C#). A function that is not exported and not called is dropped. That is so on macOS, Linux and
+  Android, and on Windows since the module definition is narrowed too, which has not been built there yet.
 - **Every class.** The feature `all-types` keeps the constructors, properties and markup support of all classes and all units of the
   themes. The libraries .NET loads have it. The sets `linked-<system>` are without it: a class is there when the program calls its entry
   (section 3.7, "by use"; docs/c-abi.md, section 16).
