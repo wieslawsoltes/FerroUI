@@ -23,12 +23,8 @@ namespace Avalonia
             Owner = ownerType;
         }
 
-        public Type Owner { get; }
-
         internal abstract TValue InvokeGetter(AvaloniaObject instance);
         internal abstract void InvokeSetter(AvaloniaObject instance, BindingValue<TValue> value);
-        public TValue GetUnsetValue(Type type) => GetMetadata(type).UnsetValue;
-        public TValue GetUnsetValue(AvaloniaObject owner) => GetMetadata(owner).UnsetValue;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public new DirectPropertyMetadata<TValue> GetMetadata(Type type) => CastMetadata(base.GetMetadata(type));
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -37,17 +33,6 @@ namespace Avalonia
         private static DirectPropertyMetadata<TValue> CastMetadata(AvaloniaPropertyMetadata metadata)
         {
             return Unsafe.As<DirectPropertyMetadata<TValue>>(metadata);
-        }
-
-        public void OverrideMetadata<T>(DirectPropertyMetadata<TValue> metadata)
-            where T : AvaloniaObject
-        {
-            base.OverrideMetadata(typeof(T), metadata);
-        }
-
-        public void OverrideMetadata(Type type, DirectPropertyMetadata<TValue> metadata)
-        {
-            base.OverrideMetadata(type, metadata);
         }
 
         internal override void RouteClearValue(AvaloniaObject o)

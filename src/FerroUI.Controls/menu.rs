@@ -73,7 +73,7 @@ impl ItemsControlImpl for Menu {
         // as that is specific for top-level menu items.
         if let Some(menu_item) = element.downcast_ref::<MenuItem>() {
             if menu_item.item_container_theme() == this.item_container_theme() {
-                element.clear_value(ItemsControl::item_container_theme_property());
+                crate::items_control::take!(element, ItemsControl::item_container_theme_property());
             }
         }
     }

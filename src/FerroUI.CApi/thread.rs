@@ -192,6 +192,7 @@ pub(crate) fn init() -> Result<()> {
         return Err(Error::new(FERRO_WRONG_THREAD, "another thread is the UI thread"));
     }
     remember_ui_thread();
+    ferroui_base::refusal::hear();
     Ok(())
 }
 
@@ -281,7 +282,8 @@ pub extern "C" fn ferro_post_data(function: FerroPostDataFn, user_data: *mut c_v
 pub extern "C" fn ferro_run_jobs() -> FerroStatus {
     status(|| {
         check()?;
-        ui_dispatcher()?.run_jobs(None);
+        let dispatcher = ui_dispatcher()?;
+        ferroui_base::refusal::for_caller(None, || dispatcher.run_jobs(None));
         Ok(())
     })
 }

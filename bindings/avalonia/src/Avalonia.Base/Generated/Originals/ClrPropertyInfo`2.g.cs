@@ -9,14 +9,6 @@ public partial class ClrPropertyInfo<TSource, TValue>
 {
     private readonly Func<TSource, TValue>? _getter;
     private readonly Action<TSource, TValue>? _setter;
-    public ClrPropertyInfo(string name, Func<TSource, TValue>? getter, Action<TSource, TValue>? setter)
-    {
-        _getter = getter;
-        _setter = setter;
-        PropertyType = typeof(TValue);
-        Name = name;
-    }
-
     public bool CanSet => _setter != null;
     public bool CanGet => _getter != null;
 

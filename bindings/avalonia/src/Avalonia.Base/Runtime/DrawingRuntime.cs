@@ -1,4 +1,5 @@
 #nullable enable
+using System.Diagnostics.CodeAnalysis;
 using Avalonia.Rendering.SceneGraph;
 
 namespace Avalonia.Media
@@ -45,15 +46,10 @@ namespace Avalonia.Media
     }
 
     /// <summary>Names the class that lends what an interface says, on that interface: only a program that asks for it has the class.</summary>
-    internal abstract class LentByAttribute : Attribute
-    {
-        internal abstract CanvasFeature Make();
-    }
-
     [AttributeUsage(AttributeTargets.Interface)]
-    internal sealed class LentByAttribute<T> : LentByAttribute where T : CanvasFeature, new()
+    internal sealed class LentByAttribute([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] Type by) : Attribute
     {
-        internal override CanvasFeature Make() => new T();
+        internal CanvasFeature Make() => (CanvasFeature)Activator.CreateInstance(by)!;
     }
 
     public sealed unsafe partial class ImmediateDrawingContext

@@ -81,70 +81,11 @@ namespace Avalonia
 
         private AppBuilder Self => this;
 
-        public AppBuilder AfterSetup(Action<AppBuilder> callback)
-        {
-            AfterSetupCallback = (Action<AppBuilder>)Delegate.Combine(AfterSetupCallback, callback);
-            return Self;
-        }
-
-        [PrivateApi]
-        public AppBuilder AfterApplicationSetup(Action<AppBuilder> callback)
-        {
-            AfterApplicationSetupCallback = (Action<AppBuilder>)Delegate.Combine(AfterApplicationSetupCallback, callback);
-            return Self;
-        }
-
-        public AppBuilder AfterPlatformServicesSetup(Action<AppBuilder> callback)
-        {
-            AfterPlatformServicesSetupCallback = (Action<AppBuilder>)Delegate.Combine(AfterPlatformServicesSetupCallback, callback);
-            return Self;
-        }
-
         public delegate void AppMainDelegate(Application app, string[] args);
-        public void Start(AppMainDelegate main, string[] args)
-        {
-            Setup();
-            main(Instance!, args);
-        }
-
-        public AppBuilder SetupWithoutStarting()
-        {
-            Setup();
-            return Self;
-        }
-
         public AppBuilder SetupWithLifetime(IApplicationLifetime lifetime)
         {
             _lifetime = lifetime;
             Setup();
-            return Self;
-        }
-
-        public AppBuilder UseWindowingSubsystem(Action initializer, string name = "")
-        {
-            WindowingSubsystemInitializer = initializer;
-            WindowingSubsystemName = name;
-            return Self;
-        }
-
-        public AppBuilder UseRenderingSubsystem(Action initializer, string name = "")
-        {
-            RenderingSubsystemInitializer = initializer;
-            RenderingSubsystemName = name;
-            return Self;
-        }
-
-        public AppBuilder UseTextShapingSubsystem(Action initializer, string name = "")
-        {
-            TextShapingSubsystemInitializer = initializer;
-            TextShapingSubsystemName = name;
-            return Self;
-        }
-
-        public AppBuilder UseRuntimePlatformSubsystem(Action initializer, string name = "")
-        {
-            RuntimePlatformServicesInitializer = initializer;
-            RuntimePlatformServicesName = name;
             return Self;
         }
 

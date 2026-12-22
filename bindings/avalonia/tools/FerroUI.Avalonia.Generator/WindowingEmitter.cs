@@ -14,8 +14,8 @@ internal static class WindowingEmitter
             var (space, type, name) = method.Split('.') is [.. var spaces, var owner, var last] ? (string.Join('.', spaces), owner, last) : throw new InvalidDataException(method);
             var (platform, known) = option.Split(':') is [var one, var other] ? (one, other) : (option, option);
             var call = option.StartsWith("drawn by ", StringComparison.Ordinal) && option["drawn by ".Length..] is var renderer
-                ? $"UseFerroRendering(builder, global::FerroUI.Avalonia.Interop.FerroRenderingBackend.{renderer}, \"{renderer}\")"
-                : $"UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowingBackend.{platform}, \"FerroUI.{known}\")";
+                ? $"UseFerroRendering(builder, global::FerroUI.Avalonia.Interop.FerroRenderers.{renderer}, \"{renderer}\")"
+                : $"UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowings.{platform}, \"FerroUI.{known}\")";
             code.Append($$"""
 
                 namespace {{space}}

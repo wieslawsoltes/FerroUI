@@ -1,6 +1,8 @@
 use crate::assigned_binding::AssignedBinding;
 use crate::generators::{ItemContainerGenerator, RecycleKey};
 use crate::items_source::{ItemsChangedEventArgs, ItemsSource, ItemsView};
+#[cfg(feature = "language-binding")]
+use crate::language_binding::{Copied, CopiedFrom};
 use crate::metadata::PseudoClassesAttribute;
 use crate::navigable_containers::{as_navigable_container, register_navigable_container};
 use crate::presenters::{ContentPresenter, ItemsPresenter};
@@ -35,6 +37,36 @@ use ferroui_base::{
 };
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
+
+/// Gives a container a value it has none of its own for. What a language binding has beside it goes with it: the value it has where the last argument says.
+macro_rules! give_if_unset {
+    ($target:expr, $property:expr, $value:expr, template of $owner:expr) => {
+        give_if_unset!($target, $property, $value, CopiedFrom::Property($owner, ItemsControl::item_template_property().as_property()))
+    };
+    ($target:expr, $property:expr, $value:expr, $from:expr) => {{
+        let (target, property) = ($target, $property);
+        if !target.is_set(property.as_property()) {
+            let give = || target.set_current_value(property, $value);
+            #[cfg(feature = "language-binding")]
+            crate::language_binding::copy_values(target, &[Copied { property: property.as_property(), from: $from, is_current: true }], give);
+            #[cfg(not(feature = "language-binding"))]
+            give();
+        }
+    }};
+}
+
+/// Takes a value away from an element, and what a language binding has beside it.
+macro_rules! take {
+    ($target:expr, $property:expr) => {{
+        let (target, property) = ($target, $property);
+        let take = || target.clear_value(property);
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::copy_values(target, &[crate::language_binding::Copied::of(property.as_property(), None)], take);
+        #[cfg(not(feature = "language-binding"))]
+        take();
+    }};
+}
+pub(crate) use take;
 
 type ChildIndexChangedHandlers = HandlerList<dyn Fn(&ChildIndexChangedEventArgs)>;
 
@@ -141,14 +173,14 @@ impl FerroObjectImpl for ItemsControl {
             if change.get_new_value::<Option<Rc<dyn IDataTemplate>>>().is_some()
                 && this.display_member_binding().is_some()
             {
-                panic!("Cannot set both DisplayMemberBinding and ItemTemplate.");
+                ferroui_base::refuse!(State, return, "Cannot set both DisplayMemberBinding and ItemTemplate.");
             }
             this.refresh_containers();
         } else if change.property() == Self::item_template_selector_property().as_property() {
             this.refresh_containers();
         } else if change.property() == Self::display_member_binding_property().as_property() {
             if change.get_new_value::<Option<AssignedBinding>>().is_some() && this.item_template().is_some() {
-                panic!("Cannot set both DisplayMemberBinding and ItemTemplate.");
+                ferroui_base::refuse!(State, return, "Cannot set both DisplayMemberBinding and ItemTemplate.");
             }
             *this.extras.display_member_item_template.borrow_mut() = None;
             this.refresh_containers();
@@ -264,52 +296,56 @@ impl ItemsControlImpl for ItemsControl {
 
         if let Some(hcc) = container.downcast_ref::<HeaderedContentControl>() {
             if let Some(item_template) = &item_template {
-                Self::set_if_unset(
-                    hcc,
-                    HeaderedContentControl::header_template_property(),
-                    Some(item_template.clone()),
-                );
+                give_if_unset!(hcc, HeaderedContentControl::header_template_property(), Some(item_template.clone()), template of this);
             }
 
-            Self::set_if_unset(hcc, ContentControl::content_property(), item.clone());
+            give_if_unset!(hcc, ContentControl::content_property(), item.clone(), CopiedFrom::Item);
 
             // An item with a header: a headered content control.
             let headered = item_control.as_ref().and_then(|c| crate::i_headered::as_headered(c));
             if let Some(headered) = headered {
-                Self::set_if_unset(hcc, HeaderedContentControl::header_property(), headered.header());
+                give_if_unset!(
+                    hcc,
+                    HeaderedContentControl::header_property(),
+                    headered.header(),
+                    match &item_control {
+                        Some(control) => CopiedFrom::Property(control, HeaderedContentControl::header_property().as_property()),
+                        None => CopiedFrom::Nothing,
+                    }
+                );
             } else if !Self::is_visual(item) {
-                Self::set_if_unset(hcc, HeaderedContentControl::header_property(), item.clone());
+                give_if_unset!(hcc, HeaderedContentControl::header_property(), item.clone(), CopiedFrom::Item);
             }
         } else if let Some(cc) = container.downcast_ref::<ContentControl>() {
             // Set ContentTemplate before Content so ContentPresenter resolves the item template
             // on the first update instead of building and discarding a default TextBlock first.
             if let Some(item_template) = &item_template {
-                Self::set_if_unset(cc, ContentControl::content_template_property(), Some(item_template.clone()));
+                give_if_unset!(cc, ContentControl::content_template_property(), Some(item_template.clone()), template of this);
             }
-            Self::set_if_unset(cc, ContentControl::content_property(), item.clone());
+            give_if_unset!(cc, ContentControl::content_property(), item.clone(), CopiedFrom::Item);
         } else if let Some(p) = container.downcast_ref::<ContentPresenter>() {
             if let Some(item_template) = &item_template {
-                Self::set_if_unset(p, ContentPresenter::content_template_property(), Some(item_template.clone()));
+                give_if_unset!(p, ContentPresenter::content_template_property(), Some(item_template.clone()), template of this);
             }
-            Self::set_if_unset(p, ContentPresenter::content_property(), item.clone());
+            give_if_unset!(p, ContentPresenter::content_property(), item.clone(), CopiedFrom::Item);
         } else if let Some(ic) = container.downcast_ref::<ItemsControl>() {
             if let Some(item_template) = &item_template {
-                Self::set_if_unset(ic, Self::item_template_property(), Some(item_template.clone()));
+                give_if_unset!(ic, Self::item_template_property(), Some(item_template.clone()), template of this);
             }
             if let Some(ict) = this.item_container_theme() {
-                Self::set_if_unset(ic, Self::item_container_theme_property(), Some(ict));
+                give_if_unset!(ic, Self::item_container_theme_property(), Some(ict), CopiedFrom::Property(this, Self::item_container_theme_property().as_property()));
             }
         }
 
         // These conditions are separate because the headered items controls
         // also need to run the items control preparation.
         if let Some(hic) = container.downcast_ref::<HeaderedItemsControl>() {
-            Self::set_if_unset(hic, HeaderedItemsControl::header_property(), item.clone());
-            Self::set_if_unset(hic, HeaderedItemsControl::header_template_property(), item_template.clone());
+            give_if_unset!(hic, HeaderedItemsControl::header_property(), item.clone(), CopiedFrom::Item);
+            give_if_unset!(hic, HeaderedItemsControl::header_template_property(), item_template.clone(), template of this);
             hic.prepare_item_container(this);
         } else if let Some(hsic) = container.downcast_ref::<HeaderedSelectingItemsControl>() {
-            Self::set_if_unset(hsic, HeaderedSelectingItemsControl::header_property(), item.clone());
-            Self::set_if_unset(hsic, HeaderedSelectingItemsControl::header_template_property(), item_template.clone());
+            give_if_unset!(hsic, HeaderedSelectingItemsControl::header_property(), item.clone(), CopiedFrom::Item);
+            give_if_unset!(hsic, HeaderedSelectingItemsControl::header_template_property(), item_template.clone(), template of this);
             hsic.prepare_item_container(this);
         }
     }
@@ -326,26 +362,26 @@ impl ItemsControlImpl for ItemsControl {
 
     fn clear_container_for_item_override(_this: &Self, container: &Ref<Control>) {
         if let Some(hcc) = container.downcast_ref::<HeaderedContentControl>() {
-            hcc.clear_value(ContentControl::content_property());
-            hcc.clear_value(HeaderedContentControl::header_property());
-            hcc.clear_value(HeaderedContentControl::header_template_property());
+            take!(hcc, ContentControl::content_property());
+            take!(hcc, HeaderedContentControl::header_property());
+            take!(hcc, HeaderedContentControl::header_template_property());
         } else if let Some(cc) = container.downcast_ref::<ContentControl>() {
-            cc.clear_value(ContentControl::content_property());
-            cc.clear_value(ContentControl::content_template_property());
+            take!(cc, ContentControl::content_property());
+            take!(cc, ContentControl::content_template_property());
         } else if let Some(p) = container.downcast_ref::<ContentPresenter>() {
-            p.clear_value(ContentPresenter::content_property());
-            p.clear_value(ContentPresenter::content_template_property());
+            take!(p, ContentPresenter::content_property());
+            take!(p, ContentPresenter::content_template_property());
         } else if let Some(ic) = container.downcast_ref::<ItemsControl>() {
-            ic.clear_value(Self::item_template_property());
-            ic.clear_value(Self::item_container_theme_property());
+            take!(ic, Self::item_template_property());
+            take!(ic, Self::item_container_theme_property());
         }
 
         if let Some(hic) = container.downcast_ref::<HeaderedItemsControl>() {
-            hic.clear_value(HeaderedItemsControl::header_property());
-            hic.clear_value(HeaderedItemsControl::header_template_property());
+            take!(hic, HeaderedItemsControl::header_property());
+            take!(hic, HeaderedItemsControl::header_template_property());
         } else if let Some(hsic) = container.downcast_ref::<HeaderedSelectingItemsControl>() {
-            hsic.clear_value(HeaderedSelectingItemsControl::header_property());
-            hsic.clear_value(HeaderedSelectingItemsControl::header_template_property());
+            take!(hsic, HeaderedSelectingItemsControl::header_property());
+            take!(hsic, HeaderedSelectingItemsControl::header_template_property());
         }
 
         // Feels like we should be clearing the headered items control's
@@ -835,12 +871,21 @@ impl ItemsControl {
                 // We have an item container theme and it matches the
                 // container. Set the theme property, and mark the container
                 // as having had the item container theme applied.
-                container.set_current_value(StyledElement::theme_property(), item_container_theme.clone());
+                let theme = item_container_theme.clone();
+                let give = || container.set_current_value(StyledElement::theme_property(), theme);
+                #[cfg(feature = "language-binding")]
+                {
+                    let from = CopiedFrom::Property(self, Self::item_container_theme_property().as_property());
+                    let theme = StyledElement::theme_property().as_property();
+                    crate::language_binding::copy_values(container, &[Copied { property: theme, from, is_current: true }], give);
+                }
+                #[cfg(not(feature = "language-binding"))]
+                give();
                 container.set_value(Self::applied_item_container_theme_property(), item_container_theme);
             } else {
                 // Otherwise clear the theme and the applied item container
                 // theme property.
-                container.clear_value(StyledElement::theme_property());
+                take!(container, StyledElement::theme_property());
                 container.clear_value(Self::applied_item_container_theme_property());
             }
         }
@@ -910,12 +955,6 @@ impl ItemsControl {
 
         if let Some(to_add) = to_add {
             self.logical_children().add_range(to_add);
-        }
-    }
-
-    pub(crate) fn set_if_unset<T: ferroui_base::StyledValue>(target: &FerroObject, property: &'static StyledProperty<T>, value: T) {
-        if !target.is_set(property.as_property()) {
-            target.set_current_value(property, value);
         }
     }
 

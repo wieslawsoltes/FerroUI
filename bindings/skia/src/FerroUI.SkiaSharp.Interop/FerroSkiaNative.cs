@@ -806,8 +806,13 @@ public static unsafe class FerroSkiaNative
             if (s_probed) return;
             try
             {
+                if (IsLinked)
+                {
+                    BindApiTable((IntPtr)ferro_skia_api_table(), "__Internal");
+                    return;
+                }
                 // FerroUI.Avalonia in this process says where the table of its Skia is.
-                if (AppContext.GetData("FerroUI.SkiaApiTable") is nint shared && BindApiTable((nint)((delegate* unmanaged[Cdecl]<void*>)shared)(), "unified:libferroui_avalonia")) return;
+                if (AppContext.GetData("FerroUI.SkiaApiTable") is nint shared && BindApiTable(shared, "unified:libferroui_avalonia")) return;
 
                 var ext = OperatingSystem.IsWindows() ? ".dll" : OperatingSystem.IsMacOS() ? ".dylib" : ".so";
                 var prefix = OperatingSystem.IsWindows() ? "" : "lib";
@@ -861,6 +866,14 @@ public static unsafe class FerroSkiaNative
             }
         }
     }
+
+    /// <summary>Whether the library of FerroUI.Avalonia is linked into the program (`FerroUI.Avalonia.Deploy.targets`): what compiles
+    /// the program ahead of time puts the value in place of this.</summary>
+    [System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition("FerroUI.Avalonia.IsLinked")]
+    private static bool IsLinked => false;
+
+    [DllImport("ferroui_avalonia", ExactSpelling = true)]
+    private static extern FerroSkiaApiTableNative* ferro_skia_api_table();
 
     private static bool TryLoadMainProgram()
     {

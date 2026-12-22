@@ -360,7 +360,7 @@ impl DatePicker {
 
     fn coerce_max_year(sender: &FerroObject, value: DateTimeOffset) -> DateTimeOffset {
         if value < sender.get_value(Self::min_year_property()) {
-            panic!("MaxYear cannot be less than MinYear");
+            ferroui_base::refuse!(State, return sender.get_value(Self::max_year_property()), "MaxYear cannot be less than MinYear");
         }
 
         value
@@ -383,7 +383,7 @@ impl DatePicker {
 
     fn coerce_min_year(sender: &FerroObject, value: DateTimeOffset) -> DateTimeOffset {
         if value > sender.get_value(Self::max_year_property()) {
-            panic!("MinYear cannot be greater than MaxYear");
+            ferroui_base::refuse!(State, return sender.get_value(Self::min_year_property()), "MinYear cannot be greater than MaxYear");
         }
 
         value
@@ -556,10 +556,10 @@ impl DatePicker {
             return;
         }
         let Some(presenter) = self.presenter.borrow().clone() else {
-            panic!("No DatePickerPresenter found.");
+            ferroui_base::refuse!(State, return, "No DatePickerPresenter found.");
         };
         let Some(popup) = self.popup.borrow().clone() else {
-            panic!("No Popup found.");
+            ferroui_base::refuse!(State, return, "No Popup found.");
         };
 
         presenter.set_date(self.selected_date().unwrap_or_else(DateTimeOffset::now));

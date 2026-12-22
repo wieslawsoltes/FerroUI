@@ -62,6 +62,23 @@ namespace Avalonia.Input
     }
 }
 
+namespace Avalonia.Input.GestureRecognizers
+{
+    public partial class GestureRecognizer
+    {
+        internal override void CallInputMember(FerroInput kind, RoutedEventArgs e)
+        {
+            switch (kind)
+            {
+                case FerroInput.PointerMoved: PointerMoved((PointerEventArgs)e); break;
+                case FerroInput.PointerPressed: PointerPressed((PointerPressedEventArgs)e); break;
+                case FerroInput.PointerReleased: PointerReleased((PointerReleasedEventArgs)e); break;
+                case FerroInput.PointerCaptureLost: PointerCaptureLost(((PointerCaptureLostEventArgs)e).Pointer); break;
+            }
+        }
+    }
+}
+
 namespace Avalonia
 {
     public partial class StyledElement
@@ -70,7 +87,9 @@ namespace Avalonia
             | (IsOfApplication((System.Action)OnDataContextBeginUpdate) || IsOfApplication((System.Action)OnDataContextEndUpdate) ? FerroHooks.DataContext : 0)
             | (IsOfApplication((System.Action<LogicalTreeAttachmentEventArgs>)OnAttachedToLogicalTree) || IsOfApplication((System.Action<LogicalTreeAttachmentEventArgs>)OnDetachedFromLogicalTree) || IsOfApplication((System.Action)OnInitialized) ? FerroHooks.Trees : 0)
             | (HearsInApplication ? FerroHooks.Places : 0)
-            | (IsRootItself ? FerroHooks.Root : 0);
+            | (IsRootItself ? FerroHooks.Root : 0)
+            | (IsOfApplication((System.Action<object, NotifyCollectionChangedEventArgs>)LogicalChildrenCollectionChanged) ? FerroHooks.Children : 0)
+            | (!OwnAssemblies.Contains(GetType()) ? FerroHooks.Defaults : 0);
 
         public event System.EventHandler? Initialized
         {
@@ -141,6 +160,8 @@ namespace Avalonia
                 case 4: OnInitialized(); break;
                 case 5: RaisePropertyChanged(ParentProperty, (At(one) as StyledElement)!, (At(other) as StyledElement)!); break;
                 case 7: RaisePropertyChanged(TemplatedParentProperty, (At(one) as AvaloniaObject)!, (At(other) as AvaloniaObject)!); break;
+                case 9: OnDataContextBeginUpdate(); break;
+                case 10: OnDataContextEndUpdate(); break;
                 default: base.ElementTree(what, one, other, source); break;
             }
         }
@@ -157,10 +178,6 @@ namespace Avalonia
             | (IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnAttachedToVisualTree) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnDetachedFromVisualTree) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnAttachedToVisualTreeCore) || IsOfApplication((System.Action<VisualTreeAttachmentEventArgs>)OnDetachedFromVisualTreeCore) ? FerroHooks.Trees : 0)
             | (IsOfApplication((System.Action<Visual, Visual>)OnVisualParentChanged) || IsOfApplication((System.Action)InvalidateMirrorTransform) ? FerroHooks.Places : 0)
             | (IsOfApplication(nameof(BypassFlowDirectionPolicies)) ? FerroHooks.Mirror : 0);
-
-        protected virtual bool BypassFlowDirectionPolicies => FerroElementBridge.AskMember(FerroHandle, 87);
-
-        internal override bool ElementMemberIs(int member) => member switch { 87 => BypassFlowDirectionPolicies, _ => base.ElementMemberIs(member) };
 
         public event System.EventHandler<VisualTreeAttachmentEventArgs>? AttachedToVisualTree
         {
@@ -211,6 +228,17 @@ namespace Avalonia
                 case 6: InvalidateMirrorTransform(); OnVisualParentChanged((At(one) as Visual)!, (At(other) as Visual)!); break;
                 default: base.ElementTree(what, one, other, source); break;
             }
+        }
+
+        internal override void ElementRender(long context)
+        {
+            using var made = new FerroDrawingContext(context);
+            Render(made);
+        }
+
+        internal override void ElementBoundsChanged(in FerroRect before, in FerroRect after)
+        {
+            RaisePropertyChanged(BoundsProperty, Unsafe.BitCast<FerroRect, Rect>(before), Unsafe.BitCast<FerroRect, Rect>(after));
         }
     }
 }
@@ -274,10 +302,11 @@ namespace Avalonia
     {
         /// <summary>The classes, each with its properties: a text, which a program need not compile.</summary>
         private const string Known =
-            "|ScrollViewer=Offset|ScrollContentPresenter=Offset|Page=IsInNavigationPage,CurrentPage|NotificationCard=IsClosed|CalendarDayButton=Content" +
-            "|CalendarButton=Content|ToggleButton=IsChecked|ToggleSplitButton=IsChecked|RangeBase=Value,Minimum,Maximum,SmallChange,LargeChange|TextBox=Text,CaretIndex,SelectionStart,SelectionEnd" +
-            "|SelectableTextBlock=SelectionStart,SelectionEnd|AutoCompleteBox=Text,IsDropDownOpen,FilterMode|NumericUpDown=Value,Text|ListBoxItem=IsSelected|TabItem=IsSelected" +
-            "|TreeViewItem=IsSelected,IsExpanded|MenuItem=IsSelected,IsChecked,IsSubMenuOpen|ComboBox=IsDropDownOpen,Text|Expander=IsExpanded|SplitView=IsPaneOpen,DisplayMode" +
+            "|ScrollViewer=Offset|ScrollContentPresenter=Offset|TabControl=SelectedContent,SelectedContentTemplate|Page=IsInNavigationPage,CurrentPage|NotificationCard=IsClosed" +
+            "|CalendarDayButton=Content|CalendarButton=Content|ToggleButton=IsChecked|ToggleSplitButton=IsChecked|RangeBase=Value,Minimum,Maximum,SmallChange,LargeChange" +
+            "|TextBox=Text,CaretIndex,SelectionStart,SelectionEnd|SelectableTextBlock=SelectionStart,SelectionEnd|AutoCompleteBox=Text,IsDropDownOpen,FilterMode|NumericUpDown=Value,Text|ListBox=Scroll" +
+            "|ListBoxItem=IsSelected|TabItem=IsSelected|TreeViewItem=IsSelected,IsExpanded|TableViewCell=Column|TableViewColumn=ActualWidth,CanUserEffectivelyResize" +
+            "|TableViewColumnHeader=Column|MenuItem=IsSelected,IsChecked,IsSubMenuOpen|ComboBox=IsDropDownOpen,Text,SelectionBoxItem|Expander=IsExpanded|SplitView=IsPaneOpen,DisplayMode" +
             "|Popup=IsOpen|ToolTip=IsOpen|Calendar=SelectedDate,DisplayDate,DisplayMode|CalendarDatePicker=SelectedDate,Text,IsDropDownOpen|DatePicker=SelectedDate" +
             "|TimePicker=SelectedTime|PipsPager=SelectedPageIndex,NumberOfPages|DrawerPage=IsOpen,DisplayMode|CommandBar=IsOpen|CommandBarButton=IsCompact,IsInOverflow,LabelPosition" +
             "|CommandBarToggleButton=IsCompact,IsInOverflow,LabelPosition|CommandBarSeparator=IsCompact,IsInOverflow|ScrollBar=Visibility,ViewportSize,AllowAutoHide,IsVisible|ColorView=PaletteColors" +

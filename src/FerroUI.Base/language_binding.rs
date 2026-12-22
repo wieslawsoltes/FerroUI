@@ -7,10 +7,10 @@
 //! in bulk ([`apply_effects`]), before anything looks ([`set_hooks`]).
 
 use crate::data::BindingPriority;
-use crate::input::input_extensions;
+use crate::input::{input_extensions, InputElement, KeyEventArgs};
 use crate::layout::Layoutable;
 use crate::type_system::ChangeHandlerLayer;
-use crate::{FerroObject, FerroProperty, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
+use crate::{FerroObject, FerroProperty, Ref, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
 use ferroui_system::task::{self, FirstPoll, JoinHandle};
 use std::cell::{Cell, RefCell};
 use std::future::Future;
@@ -66,6 +66,11 @@ impl Marks {
         Self { low: self.low | other.low, high: self.high | other.high }
     }
 
+    /// Whether a property may be both one of these and one of `other`.
+    pub const fn meet(self, other: Self) -> bool {
+        self.low & other.low != 0 && self.high & other.high != 0
+    }
+
     /// Whether the property with a number may be one of these.
     pub const fn have(self, id: u32) -> bool {
         let one = Self::of(id);
@@ -85,6 +90,64 @@ pub(crate) fn advance_hearing() {
     HEARING.fetch_add(1, Ordering::Relaxed);
 }
 
+/// Where an element has what is above it, what is below it, and what holds for it and those above it, in bytes from its start: a binding
+/// reads the trees there, with no copy of them and no call for a step (docs/avalonia-shim-architecture.md, section 3.7). Only the thread of
+/// the interface may, as only that one changes them.
+///
+/// What is above is a weak reference: the first word is 0 for none, else the address of the counts of the other object, the first of which is
+/// 0 where the object is gone; the object is `object` bytes after them. The list of what is below is made with the first child: the
+/// word is 0 until then, and has the list `object` bytes after the address in it, as a [`ListView`](crate::collections::ListView).
+/// The items are references of `child` bytes, each of which begins with the address of the counts of an object that is there.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TreePlaces {
+    pub object: u32,
+    pub child: u32,
+    pub number: u32,
+    pub parent: u32,
+    pub templated_parent: u32,
+    pub logical_root: u32,
+    pub logical_children: u32,
+    pub is_initialized: u32,
+    pub visual_parent: u32,
+    pub presentation_source: u32,
+    pub visual_children: u32,
+    pub has_mirror_transform: u32,
+    pub is_effectively_visible: u32,
+    pub is_effectively_enabled: u32,
+    pub is_focused: u32,
+    pub is_keyboard_focus_within: u32,
+    pub is_pointer_over: u32,
+}
+
+impl TreePlaces {
+    /// Those every object has. The classes add theirs, each those of its own fields.
+    pub(crate) const OF_OBJECT: Self = Self {
+        object: COUNTS as u32,
+        child: std::mem::size_of::<crate::Ref<Visual>>() as u32,
+        number: FerroObject::NUMBER_PLACE as u32,
+        // SAFETY: numbers, which may be zero.
+        ..unsafe { std::mem::zeroed() }
+    };
+
+    /// Those of an element.
+    pub const ALL: Self = crate::input::InputElement::TREE_PLACES;
+}
+
+/// The two counts before an object that is shared.
+pub(crate) const COUNTS: usize = 2 * std::mem::size_of::<usize>();
+
+/// What a reference is made of, on which the reading in place rests; which of its words is the address, the tests see
+/// (`the_trees_are_read_where_they_are`).
+#[cfg(not(feature = "tagged-weak-references"))]
+const _: () = {
+    use crate::utilities::OptionCell;
+    use crate::{Ref, WeakRef};
+    use std::mem::size_of;
+    assert!(size_of::<Ref<Visual>>() == 2 * size_of::<usize>() && size_of::<OptionCell<WeakRef<Visual>>>() == 2 * size_of::<usize>());
+    assert!(size_of::<std::cell::OnceCell<crate::collections::FerroList<Ref<Visual>>>>() == size_of::<usize>());
+};
+
 /// The functions of a binding FerroUI calls.
 #[derive(Clone, Copy)]
 pub struct Hooks {
@@ -97,10 +160,19 @@ pub struct Hooks {
     /// Whether the binding has to be told a change of a property of an object, which nobody else hears. It is asked once for
     /// each change, before anything is done about it.
     pub hears: fn(&FerroObject, &'static FerroProperty) -> bool,
+    /// What the answers of `hears` for an object go by: a number for its class, which is another one when an answer may be, and the properties that
+    /// are heard on the object itself. `None` where `hears` has to be asked for each change.
+    pub hearer: fn(&FerroObject) -> Option<(u64, Marks)>,
+    /// [`hears`](Self::hears) for all objects with the same number, but for the properties that are heard on the object itself. An answer may only
+    /// become no while the number and [`hearing_version`] stay.
+    pub hears_on: fn(u64, &'static FerroProperty) -> bool,
     /// The bytes of an asset of the binding, by its address; with `true` the addresses of the assets in and below a folder, one on
     /// each line. None for what it does not have. It is asked for the scheme [`ASSET_SCHEME`] and for embedded resources (`resm:`),
     /// before the assets of the crates.
     pub assets: fn(&url::Url, bool) -> Option<Vec<u8>>,
+    /// A key goes down: the binding runs the key bindings it has on the element with the focus and around it, before those of FerroUI and before
+    /// the event. One that takes the key marks the event as handled.
+    pub keys: fn(&Ref<InputElement>, &KeyEventArgs),
 }
 
 /// The scheme of the assets of a binding.
@@ -112,6 +184,13 @@ pub(crate) fn asset(uri: &url::Url, is_folder: bool) -> Option<Vec<u8>> {
         return None;
     }
     HOOKS.with(Cell::get).and_then(|hooks| (hooks.assets)(uri, is_folder))
+}
+
+/// Has the binding run its key bindings ([`Hooks::keys`]).
+pub(crate) fn run_key_bindings(element: &Ref<InputElement>, args: &KeyEventArgs) {
+    if let Some(hooks) = HOOKS.with(Cell::get) {
+        (hooks.keys)(element, args);
+    }
 }
 
 /// A poll of a task that waits for its turn.
@@ -187,6 +266,85 @@ pub(crate) fn settle(object: &FerroObject, property: &'static FerroProperty) -> 
         apply_effects(object, effects);
     }
     true
+}
+
+/// Whether the binding is the last one that hears of a change of `property` on an object, and nothing is done about it after that: what
+/// [`settle`] asks, and that the change has no effect. The binding may tell it when the write that made it is over then.
+pub fn ends_with_binding(object: &FerroObject, property: &'static FerroProperty) -> bool {
+    HOOKS.with(Cell::get).is_some_and(|hooks| property.changed().effects_on_class(object.get_type(), property, hooks.is_own) == Some(0))
+        && !object.is_listened_to(property)
+        && !starts_transitions(object)
+}
+
+/// The changes of an edge of the style engine (`styling::engine`) that nobody hears on the objects of a class but the layout and the drawing.
+pub(crate) struct Quiet {
+    /// The number the binding gave the class, and the version of the handlers.
+    of: (u64, u32),
+    /// What each change has an effect on, or [`LOUD`].
+    pub effects: Box<[u8]>,
+    /// All effects, where no change is loud.
+    pub all: Option<u8>,
+    /// The properties of those that are not loud.
+    marks: Marks,
+}
+
+/// A change that somebody hears.
+pub(crate) const LOUD: u8 = u8::MAX;
+
+/// The [`Quiet`] of one edge, for the class it was asked for last.
+#[derive(Default)]
+pub(crate) struct KnownQuiet {
+    known: std::cell::RefCell<Option<std::rc::Rc<Quiet>>>,
+    /// How often the binding was asked in vain: it finds out who hears a property when it is told a change.
+    tries: Cell<u8>,
+}
+
+impl KnownQuiet {
+    /// Which of the changes nobody hears on `object`, whose class is `class`: `None` for none of them, or where the object hears one itself.
+    /// `changes` gives the property of each, and whether it is another value: `None` for one that is told in another way.
+    pub fn on(&self, object: &FerroObject, class: &'static TypeInfo, changes: impl Iterator<Item = (&'static FerroProperty, Option<bool>)>) -> Option<std::rc::Rc<Quiet>> {
+        let hooks = HOOKS.with(Cell::get)?;
+        let (number, heard) = (hooks.hearer)(object)?;
+        let of = (number, HEARING.load(Ordering::Relaxed));
+        let known = self.known.borrow().as_ref().filter(|known| known.of == of).cloned();
+        let quiet = known.unwrap_or_else(|| self.find(hooks, of, class, changes));
+        let is_heard = quiet.marks.low == 0 || quiet.marks.meet(heard) || object.has_listeners() && quiet.marks.meet(object.listened_properties());
+        (!is_heard && !starts_transitions(object)).then_some(quiet)
+    }
+
+    #[cold]
+    fn find(&self, hooks: &Hooks, of: (u64, u32), class: &'static TypeInfo, changes: impl Iterator<Item = (&'static FerroProperty, Option<bool>)>) -> std::rc::Rc<Quiet> {
+        let mut is_asked_again = false;
+        let mut marks = Marks::default();
+        let effects: Box<[u8]> = changes
+            .map(|(property, is_other)| {
+                let Some(is_other) = is_other else { return LOUD };
+                // Nobody is told of a value that is the same.
+                let effects = if is_other { property.changed().effects_on_class(class, property, hooks.is_own) } else { Some(0) };
+                let Some(effects) = effects else { return LOUD };
+                if is_other && (hooks.hears_on)(of.0, property) {
+                    is_asked_again = true;
+                    return LOUD;
+                }
+                marks = marks.and(Marks::of(property.id()));
+                effects
+            })
+            .collect();
+        let all = effects.iter().try_fold(0, |all, one| (*one != LOUD).then_some(all | one));
+        let quiet = std::rc::Rc::new(Quiet { of, effects, all, marks });
+        if !is_asked_again || self.tries.replace(self.tries.get().saturating_add(1)) >= 8 {
+            *self.known.borrow_mut() = Some(quiet.clone());
+        }
+        quiet
+    }
+}
+
+impl Quiet {
+    /// Whether one of the changes that are not loud may be of the property with a number.
+    #[inline]
+    pub fn has(&self, id: u32) -> bool {
+        self.marks.have(id)
+    }
 }
 
 /// Tells the binding that an object hears more than before.

@@ -6,6 +6,6 @@ namespace Avalonia
     public static partial class SkiaApplicationExtensions
     {
         public static global::Avalonia.AppBuilder UseSkia(this global::Avalonia.AppBuilder builder)
-            => global::Avalonia.FerroPlatform.UseFerroRendering(builder, global::FerroUI.Avalonia.Interop.FerroRenderingBackend.Skia, "Skia");
+            => global::Avalonia.FerroPlatform.UseFerroRendering(builder, global::FerroUI.Avalonia.Interop.FerroRenderers.Skia, "Skia");
     }
 }

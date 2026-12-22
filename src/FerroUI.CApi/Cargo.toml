@@ -86,11 +86,13 @@ composition-animations = []
 # Linux), and places views in windows of the host.
 desktop = [
     "dep:ferroui-desktop",
-    "dep:ferroui-themes-fluent",
-    "dep:ferroui-markup-xaml",
+    "theme-units",
     "dep:ferroui-native",
     "dep:ferroui-x11",
 ]
+# The entries of the classes record the units of the Fluent theme their classes need (docs/c-abi.md, section 16), and
+# `register_theme_units` has the theme apply those: for a library that makes the theme itself, with a platform of its own.
+theme-units = ["dep:ferroui-themes-fluent", "dep:ferroui-markup-xaml"]
 # The text menus of the platform on the desktop (`ferroui-desktop/text-menu`): the context menu of a
 # text view on macOS and of an edit control on Windows for the text controls, chosen at run time by
 # `TextMenu.UseSystemMenu`. Opt-in; with `desktop`.

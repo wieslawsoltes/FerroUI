@@ -24,8 +24,8 @@ namespace Avalonia.Data
         BindingPriority? Followed(AvaloniaProperty property, FollowedForm* form);
     }
 
-    /// <summary>The expression of such a binding: FerroUI has its value.</summary>
-    internal sealed unsafe class FollowedExpression(IFollowedBinding binding, BindingPriority priority) : UntypedBindingExpressionBase(priority)
+    /// <summary>The expression of such a binding: FerroUI has its value. One without a binding stands for that of a setter.</summary>
+    internal sealed unsafe class FollowedExpression(IFollowedBinding? binding, BindingPriority priority) : UntypedBindingExpressionBase(priority)
     {
         private long _number;
 
@@ -36,7 +36,7 @@ namespace Avalonia.Data
             if (!TryGetTarget(out var target)) return;
             FollowedForm form = default;
             var kept = target.KeepValue(this);
-            binding.Followed(TargetProperty!, &form);
+            binding!.Followed(TargetProperty!, &form);
             _number = FerroCalls.Follow((void*)target.NativeAddress, (void*)TargetProperty!.Slot.Address, &form, (int)DefaultPriority, &kept);
         }
 
@@ -104,7 +104,7 @@ namespace Avalonia.Data
     }
 
     /// <summary>What FerroUI asks of the bindings of .NET (<c>managed_binding.rs</c>): the setter of a style and a key frame have one for each of
-    /// their elements, and a control may have a converter.</summary>
+    /// their elements, a control may give an element it made one, and may have a converter.</summary>
     internal static unsafe partial class NativeBindings
     {
         private static void Follow(BindingBase binding, AvaloniaObject target, int number, long source, Followed* answer)
@@ -113,12 +113,16 @@ namespace Avalonia.Data
             property.Follow(target, binding.CreateInstance(target, property, null), BindingPriority.Style, source, answer);
         }
 
+        /// <summary>The expression has the object of an element FerroUI made, and who has the binding keeps it.</summary>
+        private static void Bind(BindingBase binding, AvaloniaObject holder, AvaloniaObject target, int property, FerroObjectForm* kept)
+            => *kept = holder.KeepValue(target.Bind(AvaloniaProperty.OfNumber(property), binding));
+
         /// <summary>A text as a number or a number as a text: what the controls convert. A value the converter refuses is no value: the control keeps what it has.</summary>
         private static bool Convert(IValueConverter converter, bool isBack, ValueForm* value, bool toText)
         {
             var (given, type) = (NativeResources.Read(value), toText ? typeof(string) : typeof(decimal?));
             var answer = isBack ? converter.ConvertBack(given, type, null, CultureInfo.CurrentCulture) : converter.Convert(given, type, null, CultureInfo.CurrentCulture);
-            NativeResources.WriteOwn(answer is null || toText ? answer?.ToString() : System.Convert.ToDecimal(answer, CultureInfo.InvariantCulture), value);
+            NativeResources.Write(null, answer is null || toText ? answer?.ToString() : System.Convert.ToDecimal(answer, CultureInfo.InvariantCulture), value);
             return true;
         }
     }

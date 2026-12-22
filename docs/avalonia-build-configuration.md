@@ -136,7 +136,9 @@ The same command builds for every platform: `--rid` names it, and `--profile` ta
 three things a plain `cargo build` does not:
 
 - `FERROUI_CAPI_FUNCTIONS`: of the C ABI only the functions this library names are compiled.
-- the linker `scripts/avalonia_linker.py`: of those only the ones the C# calls are exported, so that the linker drops the rest.
+- the linker `scripts/avalonia_linker.py`: only the functions the C# imports by name are exported, 274 of them with three the tests use, so that the linker drops
+  what nothing reaches. The others the C# calls are in a table of addresses. On Windows rustc starts it through
+  `scripts/avalonia_linker.bat`; no library has been built there with it yet, so its effect is **not measured**.
 - the flags that strip the library without breaking its layout.
 
 ### 2.1 Profiles
@@ -145,9 +147,9 @@ three things a plain `cargo build` does not:
 |---|---|---|---|---|
 | `fast-release` | working on the library | none | unwinds | stripped by the build tool |
 | `release` | programs in Rust with names in a backtrace | thin, 16 units | ends the process | kept |
-| `release-unwind` | `release` for a host that catches panics; what the packages ship today | thin, 16 units | unwinds | kept |
+| `release-unwind` | `release` for a host that catches panics | thin, 16 units | unwinds | kept |
 | `dist` | programs in Rust, shipped | fat, 1 unit | ends the process | stripped |
-| `dist-unwind` | `dist` for a host that catches panics | fat, 1 unit | unwinds | stripped |
+| `dist-unwind` | `dist` for a host that catches panics; what the packages ship | fat, 1 unit | unwinds | stripped |
 
 The library in each of them, macOS arm64, all features of the packages:
 
@@ -170,6 +172,7 @@ A flavor is a set of features of the crate `ferroui-avalonia-native`; `bindings/
 | Flavor | Renderers | Library | Package |
 |---|---|---:|---:|
 | `full` | Skia, Vello | 92.66 MB | 31 MB |
+| `standard` | Skia; every control, the themes Fluent and Simple | not measured yet | not measured yet |
 | `vello` | Vello | 64.05 MB | 22 MB |
 | `headless` | Vello on the processor, no window system | 55.56 MB | 19 MB |
 

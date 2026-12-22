@@ -111,8 +111,8 @@ fn generated() -> String {
          \n\
          use crate::types::{entry, entry_static, Units};\n\
          \n\
-         /// Static units of the Fluent theme, by name; none without the desktop platform.\n\
-         #[cfg(feature = \"desktop\")]\n\
+         /// Static units of the Fluent theme, by name; none without the feature `theme-units`.\n\
+         #[cfg(feature = \"theme-units\")]\n\
          macro_rules! units {\n\
          \x20   ($($unit:ident),*) => {{\n\
          \x20       static UNITS: Units = &[$(&::ferroui_themes_fluent::compiled_xaml::$unit),*];\n\
@@ -120,8 +120,8 @@ fn generated() -> String {
          \x20   }};\n\
          }\n\
          \n\
-         /// Static units of the Fluent theme, by name; none without the desktop platform.\n\
-         #[cfg(not(feature = \"desktop\"))]\n\
+         /// Static units of the Fluent theme, by name; none without the feature `theme-units`.\n\
+         #[cfg(not(feature = \"theme-units\"))]\n\
          macro_rules! units {\n\
          \x20   ($($unit:ident),*) => {\n\
          \x20       &[]\n\

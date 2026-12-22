@@ -23,8 +23,7 @@ namespace Avalonia
                 ThrowInvalidDefaultValue(name, metadata.DefaultValue, name);
             }
 
-            if (!HasOwnDefaults)
-                _singleDefaultValue = metadata.DefaultValue;
+            _singleDefaultValue = metadata.DefaultValue;
         }
 
         public Func<TValue, bool>? ValidateValue { get; }
@@ -74,19 +73,6 @@ namespace Avalonia
             return Unsafe.As<StyledPropertyMetadata<TValue>>(metadata);
         }
 
-        public void OverrideDefaultValue<T>(TValue defaultValue)
-            where T : AvaloniaObject
-        {
-            OverrideDefaultValue(typeof(T), defaultValue);
-        }
-
-        public void OverrideDefaultValue(Type type, TValue defaultValue)
-        {
-            OverrideMetadata(type, new StyledPropertyMetadata<TValue>(defaultValue));
-        }
-
-        public void OverrideMetadata<T>(StyledPropertyMetadata<TValue> metadata)
-            where T : AvaloniaObject => OverrideMetadata(typeof(T), metadata);
         public void OverrideMetadata(Type type, StyledPropertyMetadata<TValue> metadata)
         {
             if (ValidateValue != null)
@@ -102,11 +88,6 @@ namespace Avalonia
             {
                 _singleDefaultValue = default;
             }
-        }
-
-        public override string ToString()
-        {
-            return Name;
         }
 
         object? IStyledPropertyAccessor.GetDefaultValue(Type type) => GetDefaultValue(type);

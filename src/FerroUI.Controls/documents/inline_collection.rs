@@ -83,7 +83,7 @@ impl InlineCollection {
                         }
                     }
                     NotifyCollectionChangedAction::Move => {}
-                    NotifyCollectionChangedAction::Reset => panic!("Resetting the collection is not supported."),
+                    NotifyCollectionChangedAction::Reset => ferroui_base::refuse!(NotSupported, (), "Resetting the collection is not supported."),
                 }
             },
         ));

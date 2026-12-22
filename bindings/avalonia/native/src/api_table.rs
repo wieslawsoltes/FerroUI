@@ -24,7 +24,7 @@ use crate::managed_events::InputEvent;
 use crate::managed_input::*;
 use crate::errors::ferro_avalonia_error_text;
 use crate::managed_popups::*;
-use crate::managed_reports::{ferro_avalonia_report, ferro_avalonia_report_value, ferro_avalonia_watch_classes};
+use crate::managed_reports::{ferro_avalonia_report, ferro_avalonia_watch_classes};
 use crate::managed_scroll::ferro_avalonia_scroll_invalidated;
 use crate::ring::{ferro_avalonia_ring_flush, ferro_avalonia_ring_init, FerroAvaloniaRing};
 use crate::{
@@ -34,7 +34,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 19;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 20;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -149,9 +149,7 @@ pub struct FerroAvaloniaApiTable {
     pub base_arrange: unsafe extern "C" fn(FerroHandle, f64, f64, *mut f64) -> FerroStatus,
     pub apply_template: extern "C" fn(FerroHandle) -> FerroStatus,
     pub layout_events: extern "C" fn(FerroHandle, i32, bool) -> FerroStatus,
-    pub set_template: extern "C" fn(FerroHandle, i32, i64) -> FerroStatus,
-    pub items_changed: extern "C" fn(FerroHandle, i32, i32, i32, i32) -> FerroStatus,
-    pub items_templated: extern "C" fn(FerroHandle, bool) -> FerroStatus,
+    pub items_changed: extern "C" fn(FerroHandle, i32, i32, i32, i32, i32, i32) -> FerroStatus,
     pub scroll_invalidated: extern "C" fn(FerroHandle) -> FerroStatus,
     pub window_close: extern "C" fn(FerroHandle) -> FerroStatus,
     pub window_hide: extern "C" fn(FerroHandle) -> FerroStatus,
@@ -159,7 +157,7 @@ pub struct FerroAvaloniaApiTable {
     // The input of the elements of .NET (`managed_input.rs`).
     pub input_base: extern "C" fn(FerroHandle, i32, i64, bool) -> bool,
     pub input_raise: unsafe extern "C" fn(FerroHandle, *mut InputEvent, FerroHandle) -> FerroStatus,
-    pub pointer_capture: extern "C" fn(i32, i32, bool, FerroHandle) -> FerroStatus,
+    pub pointer_capture: extern "C" fn(i32, i32, bool, FerroHandle) -> bool,
     pub pointer_captured: extern "C" fn(i32) -> *mut c_void,
     pub pointer_skip_gestures: extern "C" fn(i32, i32) -> bool,
     pub pointer_release: extern "C" fn(i32),
@@ -167,11 +165,10 @@ pub struct FerroAvaloniaApiTable {
     pub pointer_over: extern "C" fn(FerroHandle) -> *mut c_void,
     pub member: extern "C" fn(FerroHandle, i32) -> FerroStatus,
     pub command: extern "C" fn(FerroHandle, bool) -> FerroStatus,
-    pub report_value: extern "C" fn(FerroHandle, i64, i32) -> FerroStatus,
     pub watch_classes: extern "C" fn(FerroHandle) -> FerroStatus,
     pub flyout_show: extern "C" fn(FerroHandle, FerroHandle, bool) -> FerroStatus,
     pub flyout_hide: extern "C" fn(FerroHandle, bool) -> FerroStatus,
-    pub report: extern "C" fn(FerroHandle, i64, i32) -> FerroStatus,
+    pub report: extern "C" fn(FerroHandle, i64, i32, bool) -> FerroStatus,
     pub headless_wheel: extern "C" fn(FerroHandle, f64, f64, f64, f64, u32) -> FerroStatus,
     pub headless_touch: extern "C" fn(FerroHandle, i32, i32, f64, f64, u32) -> FerroStatus,
     pub headless_key: unsafe extern "C" fn(FerroHandle, bool, i32, i32, u32, *const c_char, i64) -> FerroStatus,
@@ -246,9 +243,7 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     base_arrange: ferro_avalonia_base_arrange,
     apply_template: ferro_avalonia_apply_template,
     layout_events: ferro_avalonia_layout_events,
-    set_template: ferro_avalonia_set_template,
     items_changed: ferro_avalonia_items_changed,
-    items_templated: ferro_avalonia_items_templated,
     scroll_invalidated: ferro_avalonia_scroll_invalidated,
     window_close: ferro_avalonia_window_close,
     window_hide: ferro_avalonia_window_hide,
@@ -263,7 +258,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     pointer_over: ferro_avalonia_pointer_over,
     member: ferro_avalonia_member,
     command: ferro_avalonia_command,
-    report_value: ferro_avalonia_report_value,
     watch_classes: ferro_avalonia_watch_classes,
     flyout_show: ferro_avalonia_flyout_show,
     flyout_hide: ferro_avalonia_flyout_hide,
@@ -274,8 +268,19 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
 };
 
 /// Returns the static versioned function-pointer table owned by the library for the
-/// lifetime of the process. Never fails. Any thread.
+/// lifetime of the process. Who calls over it has all the library has: every window system, renderer
+/// and theme is offered. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_api_table() -> *const FerroAvaloniaApiTable {
+    crate::offered::all();
     &API_TABLE
+}
+
+/// Whether a program this library is linked into was generated for it: by the version of the table, the
+/// fingerprint of the numbers of the types, properties and events, and the one of the functions it calls.
+/// Such a program calls the functions themselves, and this names none of them, so that the linker leaves
+/// out what the program does not call. Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_linked(version: u32, numbers: i64, functions: u64) -> bool {
+    version == FERRO_AVALONIA_API_TABLE_VERSION && numbers == ferro_api_fingerprint() && functions == crate::bound::FINGERPRINT
 }

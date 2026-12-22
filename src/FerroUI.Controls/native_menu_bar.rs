@@ -50,7 +50,7 @@ impl TemplatedControlImpl for NativeMenuBar {
             .name_scope()
             .find_as::<MenuBase>("PART_NativeMenuPresenter")
             .or_else(|| this.find_descendant_of_type::<MenuBase>(false))
-            .unwrap_or_else(|| panic!("NativeMenuBar requires a MenuBase#PART_NativeMenuPresenter template part."));
+            .unwrap_or_else(|| ferroui_base::refuse!(State, return, "NativeMenuBar requires a MenuBase#PART_NativeMenuPresenter template part."));
         *this.menu.borrow_mut() = Some(menu.clone());
 
         if let Some(top_level) = TopLevel::get_top_level(Some(this)) {

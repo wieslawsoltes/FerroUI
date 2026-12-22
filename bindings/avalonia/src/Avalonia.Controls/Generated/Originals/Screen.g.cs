@@ -26,13 +26,5 @@ namespace Avalonia.Platform
             sb.Append(" } ");
             return StringBuilderCache.GetStringAndRelease(sb);
         }
-
-        internal void OnRemoved()
-        {
-            DisplayName = null;
-            Bounds = WorkingArea = default;
-            Scaling = default;
-            CurrentOrientation = default;
-        }
     }
 }

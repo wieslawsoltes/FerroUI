@@ -1,5 +1,6 @@
 using System.IO;
 using System.Reflection;
+using FerroAbi = FerroUI.Abi.FerroUI_Avalonia_Interop.FerroAbi;
 
 namespace FerroUI.Avalonia.Interop;
 
@@ -12,6 +13,13 @@ public sealed class FerroInteropException(int status, string message) : Exceptio
 /// <summary>The library of FerroUI: where it is, the thread it has, and what its calls answer.</summary>
 public static unsafe partial class FerroNative
 {
+    /// <summary>The switch that is on in a program the library is linked into (<c>FerroUI.Avalonia.Deploy.targets</c>).</summary>
+    public const string LinkedSwitch = "FerroUI.Avalonia.IsLinked";
+
+    /// <summary>Whether the library is linked into the program.</summary>
+    [System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition(LinkedSwitch)]
+    public static bool IsLinked => FerroAbi.IsLinked;
+
     /// <summary>The functions of the library, from its first use on. Null: there is none this assembly was made for.</summary>
     private static class Library
     {
@@ -20,17 +28,26 @@ public static unsafe partial class FerroNative
 
         private static FerroAvaloniaApiTableNative* Load()
         {
+            // The members of the table call the functions themselves then: there is none to point at.
+            if (FerroAbi.IsLinked)
+            {
+                if (!FerroImports.Linked(FerroAvaloniaApiTableNative.Expected, FerroIds.Fingerprint, FerroAbi.Fingerprint)) return Other();
+                FerroClassMap.Enter();
+                return (FerroAvaloniaApiTableNative*)1;
+            }
             FerroAvaloniaApiTableNative* table;
             try { table = FerroImports.ApiTable(); }
             // What only reads the assembly has no library.
             catch (Exception) { return null; }
             // The numbers of the types, properties and events are of one build: with another one, values go to other properties without any error.
-            if (table->Version == FerroAvaloniaApiTableNative.Expected && table->StructSize == sizeof(FerroAvaloniaApiTableNative) && table->ApiFingerprint() == FerroIds.Fingerprint)
-            {
-                // SkiaSharp draws with the Skia in this library, and asks for it at its first call.
-                AppContext.SetData("FerroUI.SkiaApiTable", (nint)table->SkiaApiTable);
-                return table;
-            }
+            if (table->Version != FerroAvaloniaApiTableNative.Expected || table->StructSize != sizeof(FerroAvaloniaApiTableNative) || table->ApiFingerprint() != FerroIds.Fingerprint) return Other();
+            // SkiaSharp draws with the Skia of this library, and asks for it at its first call. Linked in, it calls the function itself.
+            AppContext.SetData("FerroUI.SkiaApiTable", (nint)table->SkiaApiTable());
+            return table;
+        }
+
+        private static FerroAvaloniaApiTableNative* Other()
+        {
             OtherBuild = $"The native library '{LibraryName}' and the managed assemblies are of different builds of FerroUI. Use packages of the same version.";
             return null;
         }
@@ -62,7 +79,10 @@ public static unsafe partial class FerroNative
 #pragma warning disable CA2255 // the first call of the library may be anywhere
     // The runtime asks for each function anew: all are of the library that was found first.
     [ModuleInitializer]
-    internal static void Resolve() => NativeLibrary.SetDllImportResolver(typeof(FerroNative).Assembly, static (name, assembly, search) => name != LibraryName ? 0 : s_library != 0 ? s_library : s_library = Find(assembly, search));
+    internal static void Resolve()
+    {
+        if (!FerroAbi.IsLinked) NativeLibrary.SetDllImportResolver(typeof(FerroNative).Assembly, static (name, assembly, search) => name != LibraryName ? 0 : s_library != 0 ? s_library : s_library = Find(assembly, search));
+    }
 #pragma warning restore CA2255
 
     /// <summary>The library that is given, that of the application, or that of a build of FerroUI the application is in.</summary>
@@ -153,7 +173,7 @@ public static unsafe partial class FerroNative
         // FerroUI refuses what an object cannot do now with a panic.
         const string Refused = "the framework panicked: ";
         if (status == (int)FerroStatus.Panic && message?.StartsWith(Refused, StringComparison.Ordinal) == true) (status, message) = ((int)FerroStatus.InvalidState, message[Refused.Length..]);
-        return status == (int)FerroStatus.InvalidState ? new InvalidOperationException(message) : status == (int)FerroStatus.InvalidArgument ? new ArgumentException(message)
+        return status == (int)FerroStatus.InvalidState ? new InvalidOperationException(message) : status == (int)FerroStatus.InvalidArgument ? new ArgumentException(message) : status == (int)FerroStatus.NotSupported ? new NotSupportedException(message)
             : status == (int)FerroStatus.Io ? new System.IO.IOException(message) : status == (int)FerroStatus.AccessDenied ? new UnauthorizedAccessException(message)
             : new FerroInteropException(status, $"{message ?? "FerroUI C ABI error"} [status {status}]");
     }

@@ -6,7 +6,7 @@ use crate::managed::managed_of;
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_resources::{resource, value_of, write, ValueForm};
 use crate::slots::{kind_of, take, Room};
-use crate::store::{ferro_avalonia_store_end, given, keep_following, keep_open, number_of, own_beside, priority_of, Takes};
+use crate::store::{ferro_avalonia_store_end, given, keep_following, keep_open, net_beside, number_of, own_beside, priority_of, Takes};
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueType};
 use ferroui_base::data::{BindingBase, BindingError, BindingExpressionBase, BindingPriority, BindingValue, BindingValueType, TemplateBinding};
@@ -27,6 +27,9 @@ pub struct BindingCalls {
     /// Has the property with a number in .NET of an object, by its data, follow a binding: the values go to the source with the number, but for
     /// the one there is at once. Nothing is written for an object .NET does not know.
     pub follow: unsafe extern "C" fn(*const Form, *mut c_void, i32, i64, *mut Followed),
+    /// Binds the property with a number in .NET of an element FerroUI made to a binding, which the object with this data holds: that keeps the
+    /// expression, whose form is written.
+    pub bind: unsafe extern "C" fn(*const Form, *mut c_void, *const FerroObject, i32, *mut Form),
     /// Ends an expression.
     pub end: unsafe extern "C" fn(*const Form),
     /// Has a converter of .NET convert a text or a number in its place, back when the second argument says so, to a text when the last one does:
@@ -163,7 +166,8 @@ impl<T: 'static> IDisposable for Bound<T> {
             // SAFETY: .NET gave the function, and the object keeps the expression until this.
             unsafe { (calls().end)(&expression) };
         }
-        ferro_avalonia_store_end(self.number.get());
+        // SAFETY: a change is told at once without room for it.
+        unsafe { ferro_avalonia_store_end(self.number.get(), std::ptr::null_mut()) };
     }
 }
 
@@ -202,13 +206,37 @@ impl IObservable<BoxedValue> for BoundValues {
     }
 }
 
-/// A binding of .NET as one of FerroUI: for the setters of styles, and wherever FerroUI makes an expression for each of its objects.
-/// The holder of the object of .NET (a setter) keeps it.
+/// A control gave a property of FerroUI the binding: .NET binds the property it has beside that, and gives both each value.
+struct BoundBeside {
+    binding: ManagedObject,
+    target: WeakRef<FerroObject>,
+    beside: &'static FerroProperty,
+}
+
+impl IObservable<Option<BoxedValue>> for BoundBeside {
+    fn subscribe(&self, _: Rc<dyn IObserver<Option<BoxedValue>>>) -> Rc<dyn IDisposable> {
+        let Some(target) = self.target.upgrade() else { return Disposable::empty() };
+        let mut expression = Form::default();
+        // SAFETY: .NET gave the function, and the rest lives through the call.
+        unsafe { (calls().bind)(&self.binding.form(), self.binding.holder() as *mut c_void, &*target, number_of(self.beside), &mut expression) };
+        let expression = ManagedObject::new(expression);
+        // SAFETY: .NET gave the function, and keeps the expression until this is dropped.
+        Disposable::create(move || unsafe { (calls().end)(&expression.form()) })
+    }
+}
+
+/// A binding of .NET as one of FerroUI: for the setters of styles, for what a control binds in the elements it makes, and wherever FerroUI makes
+/// an expression for each of its objects. The holder of the object of .NET (a setter, a column) keeps it.
 pub struct ManagedBinding(pub ManagedObject);
 
 impl BindingBase for ManagedBinding {
     fn create_instance(&self, target: &FerroObject, property: Option<&'static FerroProperty>, _: Option<&Ref<FerroObject>>) -> Rc<dyn BindingExpressionBase> {
-        let values = BoundValues { binding: self.0.clone(), target: target.to_weak(), property: property.expect("a setter has a property") };
+        let property = property.expect("a binding is for a property");
+        if let (0, Some(beside)) = (number_of(property), net_beside(property)) {
+            let values = BoundBeside { binding: self.0.clone(), target: target.to_weak(), beside };
+            return UntypedObservableBindingExpression::new(Rc::new(values), BindingPriority::LocalValue);
+        }
+        let values = BoundValues { binding: self.0.clone(), target: target.to_weak(), property };
         UntypedObservableBindingExpression::new(Rc::new(values), BindingPriority::Style)
     }
 

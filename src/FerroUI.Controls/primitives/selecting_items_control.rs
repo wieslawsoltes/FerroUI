@@ -753,7 +753,7 @@ impl SelectingItemsControl {
         let selection = self.selection();
         match selection.as_internal_selection_model() {
             Some(i) => i.set_writable_selected_items(value.map(|v| v.0)),
-            None => panic!("Cannot set both Selection and SelectedItems."),
+            None => ferroui_base::refuse!(State, return, "Cannot set both Selection and SelectedItems."),
         }
     }
 
@@ -781,7 +781,7 @@ impl SelectingItemsControl {
 
         if let Some(source) = value.source() {
             if !source.ptr_eq(&self.items_view().source()) {
-                panic!(
+                ferroui_base::refuse!(Argument, return,
                     "The supplied ISelectionModel already has an assigned Source but this \
                      collection is different to the Items on the control."
                 );

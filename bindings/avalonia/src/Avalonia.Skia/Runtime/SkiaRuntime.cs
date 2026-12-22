@@ -22,7 +22,7 @@ namespace Avalonia.Skia
         public static void Initialize(SkiaOptions options) => ((IRendererOptions)options).Give();
     }
 
-    [LentBy<SkiaLease>, Metadata.Unstable]
+    [LentBy(typeof(SkiaLease)), Metadata.Unstable]
     public partial interface ISkiaSharpApiLeaseFeature;
 
     /// <summary>The canvas of FerroUI for the time an operation draws: none can use it after that.</summary>

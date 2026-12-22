@@ -116,7 +116,7 @@ impl ISetterValue for ContextMenu {
         // ContextMenu can be assigned to the ContextMenu property in a setter. This overrides
         // the behavior defined in Control which requires controls to be wrapped in a <template>.
         if setter.property() != Some(Control::context_menu_property().as_property()) {
-            panic!("Cannot use a control as a Setter value. Wrap the control in a <Template>.");
+            ferroui_base::refuse!(State, return, "Cannot use a control as a Setter value. Wrap the control in a <Template>.");
         }
     }
 }
@@ -446,12 +446,12 @@ impl ContextMenu {
         let attached_controls = self.attached_controls();
 
         if control.is_none() && attached_controls.as_ref().is_none_or(|controls| controls.is_empty()) {
-            panic!("Value cannot be null. (Parameter 'control')");
+            ferroui_base::refuse!(Argument, return, "Value cannot be null. (Parameter 'control')");
         }
 
         if let (Some(control), Some(attached_controls)) = (control, &attached_controls) {
             if !attached_controls.contains(control) {
-                panic!(
+                ferroui_base::refuse!(Argument, return,
                     "Cannot show ContentMenu on a different control to the one it is attached to. (Parameter 'control')"
                 );
             }

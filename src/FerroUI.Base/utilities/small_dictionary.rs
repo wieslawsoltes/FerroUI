@@ -112,7 +112,7 @@ impl<TKey: Clone + Eq + Hash, TValue: Default> InlineDictionary<TKey, TValue> {
                         arr[c] = KeyValuePair::new(key, value);
                         return;
                     }
-                    panic!("Key already exists in dictionary");
+                    crate::refuse!(Argument, return, "Key already exists in dictionary");
                 }
 
                 if let Some(free) = free {
@@ -131,7 +131,7 @@ impl<TKey: Clone + Eq + Hash, TValue: Default> InlineDictionary<TKey, TValue> {
                     dic.insert(key, value);
                 } else {
                     if dic.contains_key(&key) {
-                        panic!("An item with the same key has already been added.");
+                        crate::refuse!(Argument, return, "An item with the same key has already been added.");
                     }
                     dic.insert(key, value);
                 }

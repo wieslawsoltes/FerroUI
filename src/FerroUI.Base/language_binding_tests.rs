@@ -63,7 +63,7 @@ fn a_handler_of_the_property_is_heard_until_it_is_gone() {
 #[test]
 fn a_listener_of_the_object_is_told() {
     crate::ferro_thread_local! { static TOLD: Cell<Marks> = const { Cell::new(Marks { low: 0, high: 0 }) }; }
-    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, assets: |_, _| None });
+    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, hearer: |_| None, hears_on: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
     let element = element();
     let id = Layoutable::width_property().as_property().id();
     let guard = element.property_changed_for(id, |_| {});
@@ -88,7 +88,7 @@ fn a_change_nobody_hears_has_its_effects_without_being_raised() {
     };
     // Without a binding every change is raised.
     set(1.0);
-    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false }, assets: |_, _| None });
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false }, hearer: |_| None, hears_on: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
     set(2.0);
     assert_eq!(ASKED.get(), 1);
     // Whoever listens is told, and the binding is not asked for what is raised anyway.
@@ -135,7 +135,7 @@ fn transition_of_the_height() -> Rc<dyn crate::animation::ITransition> {
 #[test]
 fn an_object_with_a_transition_hears_everything() {
     crate::ferro_thread_local! { static TOLD: Cell<Marks> = const { Cell::new(Marks { low: 0, high: 0 }) }; }
-    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, assets: |_, _| None });
+    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, hearer: |_| None, hears_on: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
     let element = element();
     element.set_record_number(5);
     let transitions = with_transitions(&element);
@@ -423,7 +423,7 @@ fn values_cleared_over_styles_are_those_of_an_engine_that_looks() {
 /// Hooks of a binding nobody of which hears anything, that counts what it is asked.
 fn count_questions() -> impl Fn() -> u32 {
     crate::ferro_thread_local! { static ASKED: Cell<u32> = const { Cell::new(0) }; }
-    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false }, assets: |_, _| None });
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false }, hearer: |_| None, hears_on: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
     ASKED.with(|asked| asked.set(0));
     || ASKED.with(|asked| asked.replace(0))
 }
@@ -455,6 +455,110 @@ fn a_style_settles_what_it_changes() {
     questions();
     element.clear_value(Layoutable::min_width_property());
     assert_eq!((element.min_width(), element.is_measure_valid(), questions()), (40.0, false, 1));
+}
+
+/// What nobody hears is given together at the end of a change of state: after any history the values and the validity of the layout are those of a
+/// binding that is asked for each change, and so is all that a handler sees while it is told another one.
+#[test]
+fn what_is_settled_together_is_what_is_settled_one_by_one() {
+    type Seen = Vec<(u32, [f64; 6], bool, bool)>;
+    fn now(element: &Class1, by: u32) -> (u32, [f64; 6], bool, bool) {
+        let values = [element.min_width(), element.min_height(), element.max_width(), element.margin().left, element.opacity(), element.double()];
+        (by, values, element.is_measure_valid(), element.is_arrange_valid())
+    }
+    crate::ferro_thread_local! { static TOGETHER: Cell<u32> = const { Cell::new(0) }; }
+    let properties: [&'static FerroProperty; 6] = [
+        Layoutable::min_width_property().as_property(),
+        Layoutable::min_height_property().as_property(),
+        Layoutable::max_width_property().as_property(),
+        Layoutable::margin_property().as_property(),
+        Visual::opacity_property().as_property(),
+        Class1::double_property().as_property(),
+    ];
+    let run = |seed: u64, hearer: fn(&FerroObject) -> Option<(u64, Marks)>| -> Seen {
+        // The binding hears the maximum of the width: that one is told, whatever goes with it.
+        let hears_on = |_: u64, property: &'static FerroProperty| {
+            TOGETHER.set(TOGETHER.get() + 1);
+            std::ptr::eq(property, Layoutable::max_width_property().as_property())
+        };
+        let hears = |_: &FerroObject, property: &'static FerroProperty| std::ptr::eq(property, Layoutable::max_width_property().as_property());
+        set_hooks(Box::leak(Box::new(Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears, hearer, hears_on, assets: |_, _| None, keys: |_, _| {} })));
+        let mut chance = seed;
+        let mut next = move |count: usize| {
+            chance = chance.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F);
+            (chance >> 40) as usize % count
+        };
+        let root = TestRoot::new();
+        for (class, setters) in [("a", &[0, 1, 3][..]), ("b", &[0, 4, 1]), ("c", &[5, 3, 0]), ("d", &[2, 1]), ("e", &[4, 5]), ("f", &[1])] {
+            let style = Style::with_selector(Selectors::class(Some(Selectors::of_type_info(None, Class1::TYPE)), class));
+            let value = f64::from(class.as_bytes()[0]) - 90.0;
+            for property in setters {
+                match property {
+                    0 => style.add_setter(Setter::new(Layoutable::min_width_property(), value)),
+                    1 => style.add_setter(Setter::new(Layoutable::min_height_property(), value)),
+                    2 => style.add_setter(Setter::new(Layoutable::max_width_property(), 100.0 * value)),
+                    3 => style.add_setter(Setter::new(Layoutable::margin_property(), crate::Thickness::uniform(value))),
+                    4 => style.add_setter(Setter::new(Visual::opacity_property(), value / 100.0)),
+                    _ => style.add_setter(Setter::new(Class1::double_property(), value)),
+                };
+            }
+            root.styles().add(&style);
+        }
+        let element = Class1::new();
+        set_child(&root, &element);
+        let seen: Rc<RefCell<Seen>> = Rc::default();
+        let mut listeners = Vec::new();
+        for _ in 0..60 {
+            let class = ["a", "b", "c", "d", "e", "f"][next(6)];
+            match next(12) {
+                0..5 => {
+                    if !element.classes().remove(class) {
+                        element.classes().add(class);
+                    }
+                }
+                5 => element.set_min_width(7.0),
+                6 => element.clear_value(Layoutable::min_width_property()),
+                7 => element.set_current_value(Layoutable::min_height_property(), 3.0),
+                8 => {
+                    listeners.pop();
+                }
+                9 | 10 => {
+                    // One that only looks, or one that gives the element a value, a class or another listener.
+                    let (id, does) = (properties[next(6)].id(), next(5));
+                    let (weak, log) = (element.downgrade(), seen.clone());
+                    listeners.push(element.property_changed_for(id, move |_| {
+                        let element = weak.upgrade().unwrap();
+                        log.borrow_mut().push(now(&element, id));
+                        match does {
+                            0 => element.set_margin(crate::Thickness::uniform(2.0)),
+                            1 => element.classes().add("f"),
+                            2 => {
+                                let (weak, log) = (element.downgrade(), log.clone());
+                                let id = Layoutable::min_height_property().as_property().id();
+                                element.property_changed_for(id, move |_| log.borrow_mut().push(now(&weak.upgrade().unwrap(), id))).detach();
+                            }
+                            _ => {}
+                        }
+                    }));
+                }
+                _ => {
+                    element.measure(crate::Size::new(500.0, 500.0));
+                    element.arrange(crate::Rect::new(0.0, 0.0, 500.0, 500.0));
+                }
+            }
+            seen.borrow_mut().push(now(&element, 0));
+        }
+        drop(listeners);
+        seen.take()
+    };
+    for seed in 1..300 {
+        let one_by_one = run(seed, |_| None);
+        assert_eq!(TOGETHER.replace(0), 0);
+        let together = run(seed, |_| Some((1, Marks::default())));
+        assert_ne!(TOGETHER.replace(0), 0);
+        let differs = one_by_one.iter().zip(&together).position(|(one, other)| one != other).or_else(|| (one_by_one.len() != together.len()).then_some(0));
+        assert_eq!(differs, None, "of seed {seed}: {:?}", differs.map(|at| (&one_by_one[at], &together[at])));
+    }
 }
 
 #[test]
@@ -493,7 +597,7 @@ fn a_handler_while_a_change_is_settled_finds_the_value() {
             SEEN.with(|seen| seen.borrow_mut().push(element.max_width()));
             false
         },
-        assets: |_, _| None,
+        hearer: |_| None, hears_on: |_, _| true, assets: |_, _| None, keys: |_, _| {},
     });
     let element = element();
     element.set_max_width(7.0);
@@ -549,4 +653,148 @@ fn an_element_made_where_it_stays_is_one_that_was_moved_there() {
         element.measure(crate::Size::new(100.0, 100.0));
         assert_eq!(element.desired_size().width, 7.0);
     }
+}
+
+/// An element as a binding reads it: by its address and the places alone.
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct InPlace(*const u8);
+
+impl InPlace {
+    const AT: TreePlaces = TreePlaces::ALL;
+
+    fn of(element: &InputElement) -> Self {
+        Self(std::ptr::from_ref(element).cast())
+    }
+
+    fn word(self, place: u32) -> usize {
+        // SAFETY: the element is alive, and has a word at the place.
+        unsafe { self.0.add(place as usize).cast::<usize>().read() }
+    }
+
+    fn flag(self, place: u32) -> bool {
+        // SAFETY: the element is alive, and has a flag at the place.
+        unsafe { self.0.add(place as usize).read() != 0 }
+    }
+
+    fn above(self, place: u32) -> Option<Self> {
+        let counts = self.word(place);
+        // SAFETY: a weak reference keeps the counts.
+        let is_there = counts != 0 && unsafe { *(counts as *const usize) } != 0;
+        is_there.then(|| Self((counts + Self::AT.object as usize) as *const u8))
+    }
+
+    fn view(self, place: u32) -> Option<&'static crate::collections::ListView> {
+        let list = self.word(place);
+        // SAFETY: the element is alive, and has its list as long.
+        (list != 0).then(|| unsafe { &*((list + Self::AT.object as usize) as *const crate::collections::ListView) })
+    }
+
+    fn below(self, place: u32) -> Vec<Self> {
+        let Some(view) = self.view(place) else { return Vec::new() };
+        let first = view.items.get() as usize;
+        // SAFETY: the list has `count` references from `first` on.
+        (0..view.count.get()).map(|i| Self(unsafe { *((first + (i * Self::AT.child) as usize) as *const usize) + Self::AT.object as usize } as *const u8)).collect()
+    }
+}
+
+/// What a binding reads in place is what the elements say, after every step of a random history: elements come, go, move and change their
+/// parent, lists change at once or without a word, and parents end while their children live.
+#[test]
+fn the_trees_are_read_where_they_are() {
+    let mut chance = 0x9E37_79B9_7F4A_7C15_u64;
+    let mut next = move |below: usize| {
+        chance = chance.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F);
+        (chance >> 33) as usize % below.max(1)
+    };
+    let mut all: Vec<Ref<InputElement>> = (0..24).map(|_| InputElement::new()).collect();
+    let is_above = |one: &Ref<InputElement>, other: &Ref<InputElement>| {
+        let mut at = Some(other.clone().upcast::<Visual>());
+        std::iter::from_fn(|| at.take().inspect(|visual| at = visual.visual_parent())).any(|visual| visual == one.clone().upcast::<Visual>())
+    };
+    for step in 0..6000 {
+        let (parent, child) = (all[next(all.len())].clone(), all[next(all.len())].clone());
+        let list = parent.visual_children();
+        let version = list.view().version.get();
+        let before = list.snapshot();
+        match next(12) {
+            0..=4 if !is_above(&child, &parent) => {
+                if let Some(old) = child.visual_parent() {
+                    old.visual_children().remove(&child.clone().upcast());
+                }
+                if let Some(old) = child.parent() {
+                    old.logical_children().remove(&child.clone().upcast());
+                }
+                list.insert(next(list.count() + 1), child.clone().upcast());
+                parent.logical_children().add(child.clone().upcast());
+            }
+            5 if !list.is_empty() => list.remove_at(next(list.count())),
+            6 if list.count() > 1 => list.move_item(next(list.count()), next(list.count())),
+            7 if list.count() > 1 => {
+                let order: Vec<usize> = (0..list.count()).rev().collect();
+                list.reorder_without_notify(&order);
+            }
+            8 if next(6) == 0 => list.clear(),
+            9 => list.set_capacity(list.count() + next(9)),
+            10 => child.set_templated_parent((next(2) == 0).then(|| parent.clone().upcast::<FerroObject>())),
+            11 => {
+                // An element ends: those below it are in no tree, and what they have above them is gone.
+                let place = next(all.len());
+                all[place] = InputElement::new();
+            }
+            _ => child.set_is_enabled(!child.is_enabled()),
+        }
+        assert!(*before == *list.snapshot() || list.view().version.get() != version, "step {step}");
+        for element in &all {
+            let (at, is) = (InPlace::of(element), InPlace::AT);
+            let same = |one: Option<InPlace>, other: Option<*const u8>| assert_eq!(one.map(|one| one.0), other, "step {step}");
+            same(at.above(is.visual_parent), element.visual_parent().map(|above| std::ptr::from_ref(&*above).cast()));
+            same(at.above(is.parent), element.parent().map(|above| std::ptr::from_ref(&*above).cast()));
+            same(at.above(is.templated_parent), element.templated_parent().map(|above| std::ptr::from_ref(&*above).cast()));
+            let visuals: Vec<InPlace> = element.visual_children_snapshot().map_or(Vec::new(), |all| all.iter().map(|one| InPlace(std::ptr::from_ref(&**one).cast())).collect());
+            let logicals: Vec<InPlace> = element.logical_children_snapshot().map_or(Vec::new(), |all| all.iter().map(|one| InPlace(std::ptr::from_ref(&**one).cast())).collect());
+            assert_eq!((at.below(is.visual_children), at.below(is.logical_children)), (visuals, logicals), "step {step}");
+            assert_eq!(
+                (at.flag(is.is_effectively_visible), at.flag(is.is_effectively_enabled), at.flag(is.has_mirror_transform), at.flag(is.is_initialized)),
+                (element.is_effectively_visible(), element.is_effectively_enabled(), element.has_mirror_transform(), element.is_initialized())
+            );
+            assert_eq!((at.word(is.logical_root) != 0, at.word(is.presentation_source) != 0), (element.is_attached_to_logical_tree(), element.is_attached_to_visual_tree()));
+            // SAFETY: the element is alive, and has its number at the place.
+            assert_eq!(unsafe { at.0.add(is.number as usize).cast::<u32>().read() }, element.record_number());
+        }
+    }
+}
+
+/// Who goes through a list finds every change of it by the version, and no change of where the items are.
+#[test]
+fn a_list_that_changed_has_another_version() {
+    let list = crate::collections::FerroList::from_items([1, 2, 3]);
+    let changed = |change: &dyn Fn()| {
+        let before = list.view().version.get();
+        change();
+        // SAFETY: the list has `count` items from `items` on.
+        let shown = unsafe { std::slice::from_raw_parts(list.view().items.get().cast::<i32>(), list.view().count.get() as usize) };
+        assert_eq!(shown, list.snapshot().as_slice());
+        list.view().version.get() != before
+    };
+    assert!(changed(&|| list.add(4)) && changed(&|| list.move_item(0, 2)) && changed(&|| list.set(1, 9)) && changed(&|| list.remove_at(0)));
+    assert!(changed(&|| { list.reorder_without_notify(&[2, 0, 1]); }) && changed(&|| list.add_range(0..20)) && changed(&|| { list.replace_all([5, 6]); }));
+    assert!(!changed(&|| list.set_capacity(100)) && !changed(&|| { list.replace_all([5, 6]); }) && !changed(&|| list.set(0, 5)));
+    // A change that is refused, while somebody has the list as it was: the items are in another place, and nothing changed.
+    let kept = list.snapshot();
+    assert!(!changed(&|| assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| list.insert(7, 1))).is_err())));
+    drop(kept);
+    assert!(changed(&|| list.clear()) && !changed(&|| list.clear()));
+}
+
+#[test]
+fn a_class_knows_the_size_of_its_virtual_table() {
+    assert_eq!(Layoutable::TYPE.table_size(), Some(std::mem::size_of::<<Layoutable as crate::ObjectType>::VTable>()));
+    // A table starts with the one of the class above.
+    let mut class = InputElement::TYPE;
+    while let Some(above) = class.base_type() {
+        assert!(class.table_size() >= above.table_size() && above.table_size().is_some(), "{}", class.name());
+        class = above;
+    }
+    // One made at run time has the table of the class it derives from.
+    assert_eq!(crate::TypeInfo::new("Made", Some(Layoutable::TYPE)).table_size(), None);
 }

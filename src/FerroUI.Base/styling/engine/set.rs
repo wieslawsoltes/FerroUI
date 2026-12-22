@@ -11,6 +11,15 @@ use std::cell::{Cell, RefCell};
 use std::ptr::NonNull;
 use std::rc::Rc;
 
+#[cfg(feature = "language-binding")]
+use super::found::{Asked, Found, Resource};
+#[cfg(feature = "language-binding")]
+use std::rc::Weak;
+
+/// Without a language binding no set has more than its rules.
+#[cfg(not(feature = "language-binding"))]
+enum Found {}
+
 /// The bits of the rules of a set that are on.
 pub(crate) type On = SmallVec<[u64; 1]>;
 
@@ -137,6 +146,17 @@ pub(crate) struct StyleSet {
     without: RefCell<SmallVec<[(FrameType, Option<Rc<StyleSet>>); 1]>>,
     /// The set with the rules of another one as well.
     with: RefCell<SmallVec<[(*const StyleSet, Rc<StyleSet>, Rc<StyleSet>); 1]>>,
+    /// The setters that follow a resource, by rule and place, but for a set whose elements keep what they find.
+    #[cfg(feature = "language-binding")]
+    pub resources: Rc<[Resource]>,
+    /// The set with the rules alone, and what was found, for a set that has some.
+    #[cfg(feature = "language-binding")]
+    pub(super) found: Option<Found>,
+    /// The sets with these rules and what was found, and the one whose elements keep it.
+    #[cfg(feature = "language-binding")]
+    pub(super) made: RefCell<Vec<Weak<StyleSet>>>,
+    #[cfg(feature = "language-binding")]
+    pub(super) alone: RefCell<Weak<StyleSet>>,
 }
 
 /// A set with some of its rules on: what every element in this state has.
@@ -149,6 +169,11 @@ pub(crate) struct StyleState {
     ids: Box<[u32]>,
     winners: Box<[Winner]>,
     edges: RefCell<Vec<(u64, bool, Rc<Edge>)>>,
+    /// A resource of a rule that is on is not found yet: no element has the state, but one with more (`found::complete`), of which it knows some.
+    #[cfg(feature = "language-binding")]
+    pub(super) misses_some: bool,
+    #[cfg(feature = "language-binding")]
+    pub(super) asked: RefCell<Vec<Asked>>,
 }
 
 crate::ferro_thread_local! {
@@ -158,6 +183,11 @@ crate::ferro_thread_local! {
 #[inline]
 fn presence(id: u32) -> u64 {
     1 << (id & 63)
+}
+
+/// Whether an element can have a value of the property without an effective value: nobody but the element has it, and no class changes it.
+pub(super) fn can_be_plain(property: &'static FerroProperty) -> bool {
+    !property.inherits() && property.notifying().is_none() && !property.styled_codec().has_coercion()
 }
 
 /// The batch of a kind of rules.
@@ -192,9 +222,56 @@ impl StyleSet {
         set
     }
 
-    pub fn new(mut rules: Vec<Rc<Rule>>, class: &'static TypeInfo, batches: u8) -> Rc<Self> {
+    pub fn new(rules: Vec<Rc<Rule>>, class: &'static TypeInfo, batches: u8) -> Rc<Self> {
+        Self::make(rules, class, batches, None)
+    }
+
+    /// The set with the same rules and what was found.
+    #[cfg(feature = "language-binding")]
+    pub(super) fn make_with(&self, found: Found) -> Rc<Self> {
+        let set = Self::make(self.rules.to_vec(), self.class, self.batches, Some(found));
+        set.is_single.set(self.is_single.get());
+        set.is_met.set(self.is_met.get());
+        set
+    }
+
+    /// The set as the styles gave it, which others are made from.
+    pub fn base(self: &Rc<Self>) -> Rc<Self> {
+        #[cfg(feature = "language-binding")]
+        if let Some(found) = &self.found {
+            return found.base().clone();
+        }
+        self.clone()
+    }
+
+    /// The set whose places the elements keep their own entries at: the same one whatever they found.
+    pub fn layout(&self) -> *const StyleSet {
+        #[cfg(feature = "language-binding")]
+        if let Some(Found::Shared(base, _)) = &self.found {
+            return Rc::as_ptr(base);
+        }
+        self
+    }
+
+    fn make(mut rules: Vec<Rc<Rule>>, class: &'static TypeInfo, batches: u8, found: Option<Found>) -> Rc<Self> {
         // The order of `ValueStore::insert_frame`: behind all that are weaker or equal.
         rules.sort_by_key(|rule| std::cmp::Reverse(rule.rank));
+        #[cfg(feature = "language-binding")]
+        let resources: Rc<[Resource]> = match &found {
+            Some(Found::Alone(_)) => Rc::default(),
+            Some(Found::Shared(base, _)) => base.resources.clone(),
+            None => {
+                let of = rules.iter().enumerate().flat_map(|(index, rule)| rule.entries.iter().enumerate().map(move |(place, entry)| (index, place, entry)));
+                of.filter_map(|(index, place, entry)| Resource::of(index as u32, place as u32, entry)).collect()
+            }
+        };
+        #[cfg(feature = "language-binding")]
+        let follows_resource = |index: usize, place: usize| resources.iter().any(|resource| (resource.rule, resource.place) == (index as u32, place as u32));
+        #[cfg(not(feature = "language-binding"))]
+        let follows_resource = |_, _| {
+            let _ = &found;
+            false
+        };
         let (mut own, mut parent, mut high, mut open) = (0, 0, Vec::new(), Vec::new());
         let mut by_property = Vec::with_capacity(rules.iter().map(|rule| rule.entries.len()).sum());
         let mut own_entries = Vec::new();
@@ -215,6 +292,11 @@ impl StyleSet {
                 match &entry.kind {
                     EntryKind::Shared { plain, .. } if *plain => {}
                     EntryKind::Shared { .. } => kept.push(id),
+                    EntryKind::Own(_) if follows_resource(index, place) => {
+                        if !can_be_plain(entry.property) {
+                            kept.push(id);
+                        }
+                    }
                     EntryKind::Own(_) => {
                         kept.push(id);
                         own_entries.push((index as u32, place as u32));
@@ -263,6 +345,14 @@ impl StyleSet {
             is_single: Cell::new(false),
             without: RefCell::default(),
             with: RefCell::default(),
+            #[cfg(feature = "language-binding")]
+            resources,
+            #[cfg(feature = "language-binding")]
+            found,
+            #[cfg(feature = "language-binding")]
+            made: RefCell::default(),
+            #[cfg(feature = "language-binding")]
+            alone: RefCell::default(),
         })
     }
 
@@ -363,7 +453,7 @@ impl StyleSet {
         self.state_with(on)
     }
 
-    fn state_with(self: &Rc<Self>, on: On) -> NonNull<StyleState> {
+    pub(super) fn state_with(self: &Rc<Self>, on: On) -> NonNull<StyleState> {
         let mut all = self.all.borrow_mut();
         if let Some(state) = all.iter().find(|state| state.on == on) {
             return NonNull::from(&**state);
@@ -379,20 +469,33 @@ impl StyleSet {
             if self.is_kept(id) {
                 continue;
             }
+            #[cfg(feature = "language-binding")]
+            let index_of_rule = rule;
             let rule = &self.rules[*rule as usize];
             let entry = &rule.entries[*place as usize];
-            let EntryKind::Shared { entry: shared, value, .. } = &entry.kind else { continue };
+            let (shared, value): (Rc<dyn IValueEntry>, &BoxedValue) = match &entry.kind {
+                EntryKind::Shared { entry, value, .. } => (entry.clone(), value),
+                #[cfg(feature = "language-binding")]
+                EntryKind::Own(_) => match self.found_entry(*index_of_rule, *place) {
+                    Some(found) => (found.clone(), &found.value),
+                    None => continue,
+                },
+                #[cfg(not(feature = "language-binding"))]
+                EntryKind::Own(_) => continue,
+            };
             bits |= presence(id);
             let data: &dyn AnyValue = &**value;
             winners.push(Winner {
                 property: entry.property,
                 priority: rule.priority,
-                entry: shared.clone(),
+                entry: shared,
                 value: value.clone(),
                 data: data.as_any() as *const dyn std::any::Any as *const (),
             });
         }
         let serial = SERIAL.with(|serial| serial.replace(serial.get() + 1));
+        #[cfg(feature = "language-binding")]
+        let misses_some = self.misses(&on);
         all.push(Box::new(StyleState {
             set: Rc::as_ptr(self),
             serial,
@@ -401,6 +504,10 @@ impl StyleSet {
             ids: winners.iter().map(|winner| winner.property.id()).collect(),
             winners: winners.into(),
             edges: RefCell::default(),
+            #[cfg(feature = "language-binding")]
+            misses_some,
+            #[cfg(feature = "language-binding")]
+            asked: RefCell::default(),
         }));
         NonNull::from(&**all.last().expect("a state was added"))
     }
@@ -486,7 +593,8 @@ impl StyleState {
 pub(crate) struct StateRef(NonNull<StyleState>);
 
 impl StateRef {
-    fn new(set: &Rc<StyleSet>, state: NonNull<StyleState>) -> Self {
+    /// `state` is one of the set.
+    pub(super) fn new(set: &Rc<StyleSet>, state: NonNull<StyleState>) -> Self {
         std::mem::forget(set.clone());
         Self(state)
     }
@@ -611,6 +719,9 @@ pub(crate) struct Edge {
     /// For each place in `changes`, the presence bits of the properties from there on that had a value before: what an
     /// element that has told the changes before that place still reads from its old state. Made the first time asked.
     untold_old: std::cell::OnceCell<Box<[u64]>>,
+    /// Which of the changes nobody hears.
+    #[cfg(feature = "language-binding")]
+    quiet: crate::language_binding::KnownQuiet,
 }
 
 fn change(
@@ -649,9 +760,36 @@ fn givers(state: Option<&StyleState>, id: u32) -> Vec<(*const Rule, u32)> {
     })
 }
 
+/// Whether the setters of a property that are on found other resources, where the same ones are on.
+#[cfg(feature = "language-binding")]
+fn found_differs(from: Option<&StyleState>, to: Option<&StyleState>, id: u32) -> bool {
+    fn found(state: &StyleState, id: u32) -> impl Iterator<Item = Option<*const super::found::FoundEntry>> + '_ {
+        state.on_for(id).map(|(rule, place)| state.set().found_entry(rule, place).map(Rc::as_ptr))
+    }
+    matches!((from, to), (Some(from), Some(to)) if !std::ptr::eq(from.set, to.set) && found(from, id).ne(found(to, id)))
+}
+
+#[cfg(not(feature = "language-binding"))]
+const fn found_differs(_: Option<&StyleState>, _: Option<&StyleState>, _: u32) -> bool {
+    false
+}
+
 impl Edge {
     pub fn new(changes: Box<[Change]>, all_from: usize, looks_at_all: bool) -> Edge {
-        Edge { changes, all_from, looks_at_all, untold_old: std::cell::OnceCell::new() }
+        Edge {
+            changes,
+            all_from,
+            looks_at_all,
+            untold_old: std::cell::OnceCell::new(),
+            #[cfg(feature = "language-binding")]
+            quiet: Default::default(),
+        }
+    }
+
+    /// Which of the changes nobody hears on an element of the class of its set, if any.
+    #[cfg(feature = "language-binding")]
+    pub fn quiet(&self, element: &crate::FerroObject) -> Option<Rc<crate::language_binding::Quiet>> {
+        self.quiet.on(element, element.get_type(), self.changes.iter().map(|change| (change.property, (!change.is_kept).then_some(change.is_other))))
     }
 
     /// The presence bits of the properties that change at `told` and after and had a value before.
@@ -696,7 +834,7 @@ impl Edge {
         let new = to.and_then(|state| state.winner(id)).cloned();
         if is_kept(from) || is_kept(to) {
             // A value that no effective value has yet gets one, also when who gives it stays.
-            let moves = old.is_some() && is_kept(to) || givers(from, id) != givers(to, id);
+            let moves = old.is_some() && is_kept(to) || givers(from, id) != givers(to, id) || found_differs(from, to, id);
             return moves.then(|| change(property, class, old, new, true));
         }
         let is_same = match (&old, &new) {
@@ -712,6 +850,10 @@ impl Edge {
     /// the value; where it meets a rule with several that turns, every property is looked at. `held`: the priority of a
     /// value that the property keeps whatever the rules say (a local one, or one set over that of a style).
     pub fn turned(from: &StyleState, to: &StyleState, held: &dyn Fn(u32) -> Option<BindingPriority>) -> Edge {
+        #[cfg(feature = "language-binding")]
+        if from.on == to.on {
+            return Self::found(from, to);
+        }
         let set = to.set();
         let turns = |index: usize| is_on(&from.on, index) != is_on(&to.on, index);
         let mut changes: Vec<Change> = Vec::new();
@@ -764,6 +906,19 @@ impl Edge {
         }
         let count = changes.len();
         Edge::new(changes.into(), all_from.unwrap_or(count), all_from.is_some())
+    }
+
+    /// What tells that other resources were found while the rules stay: each property whose setter found one is looked at.
+    #[cfg(feature = "language-binding")]
+    fn found(from: &StyleState, to: &StyleState) -> Edge {
+        let mut changes: Vec<Change> = Vec::new();
+        for property in StyleSet::found_others(from, to) {
+            if !changes.iter().any(|known| known.property.id() == property.id()) {
+                changes.extend(Self::of(property, Some(from), Some(to), to.set().class));
+            }
+        }
+        let count = changes.len();
+        Edge::new(changes.into(), count, false)
     }
 
     pub fn nothing() -> Edge {

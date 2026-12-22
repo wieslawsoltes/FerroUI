@@ -1,6 +1,5 @@
 #nullable enable
 using System.Collections.Concurrent;
-using FerroAbi = global::FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia
 {
@@ -23,7 +22,10 @@ namespace Avalonia
         private static Func<AvaloniaObject>? MakerOf(long type) => s_classes.GetOrAdd(type, static type =>
         {
             for (long at = type; at != 0; at = FerroImports.BaseType(at))
+            {
+                if (FerroNative.IsLinked && FerroClassMap.MakerOf(at) is { } known) return () => (AvaloniaObject)known()!;
                 foreach (var maker in s_makers) if (maker(at) is { } make) return make;
+            }
             return null;
         });
 
@@ -79,36 +81,6 @@ namespace Avalonia
         {
             if (this is not StyledElement) FerroElementBridge.Attach(_ferroHandle, _weak, 0);
             OnTaken();
-        }
-    }
-}
-
-namespace Avalonia.Media
-{
-    public abstract partial class Geometry
-    {
-        private protected override unsafe void OnTaken()
-        {
-            ulong transform;
-            FerroAbi.Check(FerroAbi.ferro_geometry_transform(FerroHandle, &transform));
-            if (FerroObjects.Take<Transform>(transform) is { } taken) Adopt(TransformProperty, taken);
-        }
-    }
-
-    public sealed partial class MatrixTransform
-    {
-        /// <summary>One of FerroUI changes there, as that of an element a control turns.</summary>
-        private protected override void OnTaken()
-        {
-            Changed += (_, _) => Read();
-            Read();
-
-            unsafe void Read()
-            {
-                Matrix matrix;
-                FerroAbi.Check(FerroAbi.ferro_matrix_transform_matrix(FerroHandle, &matrix));
-                Adopt(MatrixProperty, matrix);
-            }
         }
     }
 }

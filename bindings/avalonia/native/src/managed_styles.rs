@@ -5,7 +5,7 @@
 //! matches an element. A value is in the form of its property (`slots.rs`); an object is kept by the setter of .NET
 //! (`managed_object.rs`), and what a template builds by the setter too.
 
-use crate::managed::managed_of;
+use crate::managed::{leaf, managed_of};
 use crate::managed_animations::StyleAnimation;
 use crate::managed_binding::{ManagedBinding, Reference};
 use crate::managed_object::{Form, ManagedObject, ObjectData};
@@ -338,6 +338,13 @@ pub unsafe extern "C" fn ferro_avalonia_selector_property(previous: u64, propert
 pub unsafe extern "C" fn ferro_avalonia_type_handle(class: *const TypeInfo) -> u64 {
     // SAFETY: the caller's; a type lives as long as the process.
     unsafe { class.as_ref::<'static>() }.map_or(0, ferroui_capi_base::opaque::insert_static)
+}
+
+/// The type a selector is for, null for none. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_selector_target(selector: u64) -> *const TypeInfo {
+    let selector = ferroui_capi_base::opaque::clone_value::<Selector>(selector).ok();
+    selector.and_then(|selector| selector.target_type()).map_or(std::ptr::null(), |class| class as *const TypeInfo)
 }
 
 /// The type of a handle of the C ABI, null for 0. The handle ends. UI thread only.

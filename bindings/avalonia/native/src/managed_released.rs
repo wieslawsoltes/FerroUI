@@ -12,7 +12,7 @@
 //! .NET never gives a weak handle back to its runtime, which promises nothing for one that was freed. So a number FerroUI still has stands
 //! for nothing, or for another object, whose serials are other ones (`managed_object`). It saves making a handle for each element, too.
 
-use crate::managed::{callbacks, forget};
+use crate::managed::{callbacks, forget, leaf};
 use crate::records::Record;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_capi::{call, ferro_is_ui_thread, ferro_post, FerroHandle, FERRO_OK, RELEASED_AT_ONCE};
@@ -23,7 +23,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 /// A handle of .NET, the weak handle of the object it belongs to, 0 for none, and the record of that, null where there is none: a list of them is
-/// what .NET looks through after a collection, and gives back as it is.
+/// what .NET looks through after a collection (`managed_collected`).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Released {
@@ -78,19 +78,8 @@ pub extern "C" fn ferro_avalonia_release_later(handle: FerroHandle, peer: isize)
     }
 }
 
-/// Releases handles on the UI thread, as [`ferro_avalonia_release_later`] each: all that went with a collection. Any thread.
-///
-/// # Safety
-/// `released` has `count` handles that .NET holds.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_release_all_later(released: *const Released, count: i32) {
-    if count > 0 && !released.is_null() {
-        // SAFETY: the caller's.
-        put_down(unsafe { std::slice::from_raw_parts(released, count as usize) });
-    }
-}
-
-fn put_down(some: &[Released]) {
+/// Puts down handles for the UI thread, which releases each as [`ferro_avalonia_release_later`]: all that went with a collection. Any thread.
+pub(crate) fn put_down(some: &[Released]) {
     {
         let mut released = RELEASED.lock().unwrap_or_else(PoisonError::into_inner);
         released.extend_from_slice(some);
@@ -248,6 +237,7 @@ pub(crate) fn reuse(weak: *mut c_void) {
 /// A weak handle for the next object of .NET, null where there is none: .NET makes one then. None on another thread than the UI thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_unused_weak() -> *mut c_void {
+    let _leaf = leaf();
     UNUSED.with(|unused| unused.borrow_mut().pop()).unwrap_or(std::ptr::null_mut())
 }
 

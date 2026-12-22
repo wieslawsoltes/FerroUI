@@ -4,6 +4,7 @@
 //! `FerroUI.Avalonia`.
 
 use crate::managed::not_supported;
+use crate::offered::{Renderer, Theme, Wanted, FONTS, RENDERERS, THEMES, WINDOWING};
 #[cfg(not(feature = "headless"))]
 use crate::managed::NO_HEADLESS;
 use ferroui_base::layout::Layoutable;
@@ -128,8 +129,6 @@ ferroui_base::ferro_thread_local! {
     static INITIALIZED: Cell<bool> = const { Cell::new(false) };
     static LAST_PIXELS: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static BRUSH_CACHE: RefCell<HashMap<u32, Rc<dyn IBrush>>> = RefCell::new(HashMap::new());
-    #[cfg(all(target_os = "linux", feature = "linuxfb"))]
-    static LINUXFB_LIFETIME: RefCell<Option<Rc<ferroui_linuxframebuffer::LinuxFramebufferLifetime>>> = const { RefCell::new(None) };
 }
 
 #[inline]
@@ -166,6 +165,7 @@ pub(crate) fn cached_solid_brush(argb: u32) -> Rc<dyn IBrush> {
 /// Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
+    let _leaf = crate::managed::leaf();
     let mut caps = FERRO_CAP_SHARED_SIGNALS | FERRO_CAP_SHARED_RING | FERRO_CAP_SHARED_FRAMES | FERRO_CAP_RUNTIME_MARKUP;
     #[cfg(feature = "headless")]
     {
@@ -261,34 +261,20 @@ pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
 /// The windowing backend the application runs on (`FERRO_WINDOWING_*`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_active_windowing() -> i32 {
+    let _leaf = crate::managed::leaf();
     ACTIVE_WINDOWING.load(Ordering::Relaxed)
 }
 
 /// The rendering backend its windows are drawn with (`FERRO_RENDERER_*`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_active_renderer() -> i32 {
+    let _leaf = crate::managed::leaf();
     ACTIVE_RENDERER.load(Ordering::Relaxed)
 }
 
-/// The class of a theme of FerroUI, which is a list of styles; none where the library has none.
+/// The class of a theme of FerroUI, which is a list of styles; none where it was not offered.
 fn theme_class(theme: i32) -> Option<&'static TypeInfo> {
-    match theme {
-        #[cfg(feature = "themes-fluent")]
-        FERRO_THEME_FLUENT => Some(ferroui_themes_fluent::FluentTheme::TYPE),
-        #[cfg(feature = "themes-simple")]
-        FERRO_THEME_SIMPLE => Some(ferroui_themes_simple::SimpleTheme::TYPE),
-        #[cfg(feature = "themes-winui")]
-        FERRO_THEME_WINUI => Some(ferroui_themes_winui::WinUITheme::TYPE),
-        #[cfg(feature = "themes-material")]
-        FERRO_THEME_MATERIAL => Some(ferroui_themes_material::MaterialTheme::TYPE),
-        #[cfg(feature = "themes-macos")]
-        FERRO_THEME_MACOS => Some(ferroui_themes_macos::MacOSTheme::TYPE),
-        _ => None,
-    }
-}
-
-fn theme_classes() -> impl Iterator<Item = (i32, &'static TypeInfo)> {
-    (FERRO_THEME_FLUENT..=FERRO_THEME_MACOS).filter_map(|theme| Some((theme, theme_class(theme)?)))
+    THEMES.find(|one| one.number == theme).map(Theme::class)
 }
 
 /// The type of a class of .NET that only a library with its theme has, by its name: the theme or its palette. Null for any other. Any thread.
@@ -299,10 +285,7 @@ fn theme_classes() -> impl Iterator<Item = (i32, &'static TypeInfo)> {
 pub unsafe extern "C" fn ferro_avalonia_theme_type(name: *const u8, length: i32) -> *const TypeInfo {
     // SAFETY: the caller's.
     let name = unsafe { std::slice::from_raw_parts(name, length as usize) };
-    let classes = theme_classes().map(|(_, class)| class);
-    #[cfg(feature = "themes-fluent")]
-    let classes = classes.chain([ferroui_themes_fluent::ColorPaletteResources::TYPE]);
-    classes.into_iter().find(|class| class.name().as_bytes() == name).map_or(std::ptr::null(), |class| class as *const TypeInfo)
+    THEMES.all().into_iter().find_map(|theme| theme.class_named(name)).map_or(std::ptr::null(), |class| class as *const TypeInfo)
 }
 
 /// The theme that is asked first of those in a list of styles: the last one.
@@ -310,7 +293,7 @@ fn theme_in(styles: &Styles) -> Option<i32> {
     styles.snapshot().iter().rev().find_map(|style| {
         let object = style.as_object()?;
         let class = object.get_type();
-        theme_classes().find(|(_, theme)| theme.is_assignable_from(class)).map(|(theme, _)| theme).or_else(|| theme_in(object.downcast_ref::<Styles>()?))
+        THEMES.find(|theme| theme.classes[0].is_assignable_from(class)).map(|theme| theme.number).or_else(|| theme_in(object.downcast_ref::<Styles>()?))
     })
 }
 
@@ -335,9 +318,7 @@ fn give_theme(app: &Application, theme: i32) {
         return;
     }
     let made = theme_class(theme).and_then(TypeInfo::default_constructor).and_then(|make| crate::managed_styles::style_in(&make()));
-    #[cfg(all(feature = "themes-fluent", feature = "color-picker"))]
-    let made = made.into_iter().chain((theme == FERRO_THEME_FLUENT).then(|| ferroui_controls_color_picker::ColorPickerFluentTheme::new().as_style()));
-    let made: Vec<Rc<dyn IStyle>> = made.into_iter().collect();
+    let made: Vec<Rc<dyn IStyle>> = made.into_iter().chain((theme == FERRO_THEME_FLUENT).then(crate::beside::fluent_styles).flatten()).collect();
     let (_, before) = GIVEN.with(|given| given.replace((theme, made.clone())));
     let styles = app.styles();
     for style in before {
@@ -358,65 +339,43 @@ pub extern "C" fn ferro_avalonia_set_theme(theme: i32) -> FerroStatus {
     call(|| give_theme(&app, theme))
 }
 
-// Each system returns its own window system above the fallbacks.
-#[allow(unreachable_code)]
+/// The window system an application gets that asks for none: what the environment says, the one of the system, or the first that was offered.
 fn resolve_windowing_auto() -> i32 {
     if let Ok(env) = std::env::var("FERROUI_WINDOWING") {
-        match env.trim().to_ascii_lowercase().as_str() {
-            "headless" => return FERRO_WINDOWING_HEADLESS,
-            "x11" => return FERRO_WINDOWING_X11,
-            "wayland" => return FERRO_WINDOWING_WAYLAND,
-            "linuxfb" | "fbdev" => return FERRO_WINDOWING_LINUX_FRAMEBUFFER,
-            "win32" | "windows" => return FERRO_WINDOWING_WIN32,
-            "macos" | "cocoa" | "native" => return FERRO_WINDOWING_MACOS_NATIVE,
-            "android" => return FERRO_WINDOWING_ANDROID,
-            "ios" | "uikit" => return FERRO_WINDOWING_IOS,
-            "browser" | "wasm" => return FERRO_WINDOWING_BROWSER,
-            _ => {}
+        let named = match env.trim().to_ascii_lowercase().as_str() {
+            "headless" => FERRO_WINDOWING_HEADLESS,
+            "x11" => FERRO_WINDOWING_X11,
+            "wayland" => FERRO_WINDOWING_WAYLAND,
+            "linuxfb" | "fbdev" => FERRO_WINDOWING_LINUX_FRAMEBUFFER,
+            "win32" | "windows" => FERRO_WINDOWING_WIN32,
+            "macos" | "cocoa" | "native" => FERRO_WINDOWING_MACOS_NATIVE,
+            "android" => FERRO_WINDOWING_ANDROID,
+            "ios" | "uikit" => FERRO_WINDOWING_IOS,
+            "browser" | "wasm" => FERRO_WINDOWING_BROWSER,
+            _ => FERRO_WINDOWING_AUTO,
+        };
+        if named != FERRO_WINDOWING_AUTO {
+            return named;
         }
     }
-    #[cfg(all(windows, feature = "win32"))]
-    {
-        return FERRO_WINDOWING_WIN32;
-    }
-    #[cfg(all(target_os = "macos", feature = "macos-native"))]
-    {
-        return FERRO_WINDOWING_MACOS_NATIVE;
-    }
-    #[cfg(all(target_os = "android", feature = "android"))]
-    {
-        return FERRO_WINDOWING_ANDROID;
-    }
-    #[cfg(all(target_os = "ios", feature = "ios"))]
-    {
-        return FERRO_WINDOWING_IOS;
-    }
-    #[cfg(all(target_arch = "wasm32", feature = "browser"))]
-    {
-        return FERRO_WINDOWING_BROWSER;
-    }
-    #[cfg(all(target_os = "linux", feature = "x11"))]
-    {
-        if std::env::var_os("DISPLAY").is_some() {
-            return FERRO_WINDOWING_X11;
-        }
-    }
-    #[cfg(all(target_os = "linux", feature = "wayland"))]
-    {
-        if std::env::var_os("WAYLAND_DISPLAY").is_some() {
-            return FERRO_WINDOWING_WAYLAND;
-        }
-    }
-    #[cfg(feature = "headless")]
-    {
-        FERRO_WINDOWING_HEADLESS
-    }
-    #[cfg(not(feature = "headless"))]
-    {
-        FERRO_WINDOWING_X11
-    }
+    let of_the_system = [
+        FERRO_WINDOWING_WIN32,
+        FERRO_WINDOWING_MACOS_NATIVE,
+        FERRO_WINDOWING_ANDROID,
+        FERRO_WINDOWING_IOS,
+        FERRO_WINDOWING_BROWSER,
+        FERRO_WINDOWING_X11,
+        FERRO_WINDOWING_WAYLAND,
+    ];
+    let has_screen = |number: i32| match number {
+        FERRO_WINDOWING_X11 => std::env::var_os("DISPLAY").is_some(),
+        FERRO_WINDOWING_WAYLAND => std::env::var_os("WAYLAND_DISPLAY").is_some(),
+        _ => true,
+    };
+    of_the_system.into_iter().find(|&number| WINDOWING.find(|one| one.number == number).is_some() && has_screen(number)).unwrap_or(FERRO_WINDOWING_HEADLESS)
 }
 
+/// The renderer an application gets that asks for none: what the environment says, or the first there is in this order.
 fn resolve_renderer_auto() -> i32 {
     if let Ok(env) = std::env::var("FERROUI_RENDERER") {
         match env.trim().to_ascii_lowercase().as_str() {
@@ -432,28 +391,14 @@ fn resolve_renderer_auto() -> i32 {
             _ => {}
         }
     }
-    #[cfg(feature = "skia")]
-    {
-        return FERRO_RENDERER_SKIA;
-    }
-    #[cfg(all(not(feature = "skia"), windows, feature = "direct2d"))]
-    {
-        return FERRO_RENDERER_DIRECT2D;
-    }
-    #[cfg(all(not(feature = "skia"), any(target_os = "macos", target_os = "ios"), feature = "quartz"))]
-    {
-        return FERRO_RENDERER_QUARTZ;
-    }
-    #[cfg(all(not(feature = "skia"), feature = "vello"))]
-    {
-        return FERRO_RENDERER_VELLO_CPU;
-    }
-    #[cfg(all(not(feature = "skia"), not(feature = "vello"), feature = "progpu-rust"))]
-    {
-        return FERRO_RENDERER_PROGPU_RUST;
-    }
-    #[allow(unreachable_code)]
-    FERRO_RENDERER_HEADLESS_STUB
+    [FERRO_RENDERER_SKIA, FERRO_RENDERER_DIRECT2D, FERRO_RENDERER_QUARTZ, FERRO_RENDERER_VELLO_CPU, FERRO_RENDERER_PROGPU_RUST]
+        .into_iter()
+        .find(|number| renderer(*number).is_some())
+        .unwrap_or(FERRO_RENDERER_HEADLESS_STUB)
+}
+
+fn renderer(number: i32) -> Option<&'static Renderer> {
+    RENDERERS.find(|one| one.numbers.contains(&number))
 }
 
 /// Initializes FerroUI with explicit windowing backend, rendering backend, and theme
@@ -479,210 +424,36 @@ pub extern "C" fn ferro_avalonia_init_backend(
     }
 
     let mut builder = AppBuilder::configure::<Application>();
-
-    #[cfg(feature = "fonts-inter")]
-    {
-        use ferroui_fonts_inter::AppBuilderExtension;
-        builder = builder.with_inter_font();
+    for fonts in FONTS.all() {
+        builder = (fonts.used_by)(builder);
     }
 
-    let chosen_win = if windowing == FERRO_WINDOWING_AUTO {
-        resolve_windowing_auto()
-    } else {
-        windowing
+    let asked = if renderer == FERRO_RENDERER_AUTO { resolve_renderer_auto() } else { renderer };
+    let is_not_drawn = asked == FERRO_RENDERER_HEADLESS_STUB;
+    let wanted = Wanted { is_not_drawn, headless_options };
+
+    let number = if windowing == FERRO_WINDOWING_AUTO { resolve_windowing_auto() } else { windowing };
+    let Some(system) = WINDOWING.find(|one| one.number == number).or_else(|| WINDOWING.find(|one| one.number == FERRO_WINDOWING_HEADLESS)) else {
+        return not_supported("this program has no platform for this system");
     };
-
-    let chosen_ren = if renderer == FERRO_RENDERER_AUTO {
-        resolve_renderer_auto()
-    } else {
-        renderer
+    builder = match (system.used_by)(builder, &wanted) {
+        Ok(builder) => builder,
+        Err(status) => return status,
     };
+    let active_win = system.number;
 
-    let active_win: i32;
-    match chosen_win {
-        FERRO_WINDOWING_HEADLESS => {
-            #[cfg(feature = "headless")]
-            {
-                use ferroui_headless::{FerroHeadlessPlatformOptions, SharedHeadlessOptions};
-                let options = if headless_options == 0 {
-                    SharedHeadlessOptions::new(FerroHeadlessPlatformOptions {
-                        use_headless_drawing: chosen_ren == FERRO_RENDERER_HEADLESS_STUB,
-                        ..FerroHeadlessPlatformOptions::default()
-                    })
-                } else {
-                    match crate::members_headless::options(headless_options) {
-                        Ok(options) => options,
-                        Err(fault) => return ferroui_capi::shim::run(|| Err(fault)),
-                    }
-                };
-                builder = options.used_by(&builder);
-                active_win = FERRO_WINDOWING_HEADLESS;
-            }
-            #[cfg(not(feature = "headless"))]
-            {
-                let _ = headless_options;
-                return not_supported(NO_HEADLESS);
-            }
-        }
-        #[cfg(all(target_os = "linux", feature = "wayland"))]
-        FERRO_WINDOWING_WAYLAND => {
-            use ferroui_wayland::FerroWaylandPlatformExtensions;
-            builder = builder.use_wayland_with_fallback();
-            active_win = FERRO_WINDOWING_WAYLAND;
-        }
-        #[cfg(all(target_os = "linux", feature = "linuxfb"))]
-        FERRO_WINDOWING_LINUX_FRAMEBUFFER => {
-            use ferroui_linuxframebuffer::output::FbdevOutput;
-            use ferroui_linuxframebuffer::LinuxFramebufferPlatformExtensions;
-            let Ok(output) = FbdevOutput::with_format(None, None) else {
-                return not_supported("there is no frame buffer to show the application in");
-            };
-            let lifetime = builder.use_linux_framebuffer(output, None);
-            LINUXFB_LIFETIME.with(|slot| *slot.borrow_mut() = Some(lifetime));
-            active_win = FERRO_WINDOWING_LINUX_FRAMEBUFFER;
-        }
-        #[cfg(all(target_os = "linux", feature = "x11"))]
-        FERRO_WINDOWING_X11 => {
-            use ferroui_x11::FerroX11PlatformExtensions;
-            builder = builder.use_x11();
-            active_win = FERRO_WINDOWING_X11;
-        }
-        #[cfg(all(windows, feature = "win32"))]
-        FERRO_WINDOWING_WIN32 => {
-            use ferroui_win32::Win32ApplicationExtensions;
-            builder = builder.use_win32();
-            active_win = FERRO_WINDOWING_WIN32;
-        }
-        #[cfg(all(target_os = "macos", feature = "macos-native"))]
-        FERRO_WINDOWING_MACOS_NATIVE => {
-            use ferroui_native::FerroNativePlatformExtensions;
-            builder = builder.use_ferro_native();
-            active_win = FERRO_WINDOWING_MACOS_NATIVE;
-        }
-        #[cfg(all(target_os = "android", feature = "android"))]
-        FERRO_WINDOWING_ANDROID => {
-            use ferroui_android::AndroidApplicationExtensions;
-            builder = builder.use_android();
-            active_win = FERRO_WINDOWING_ANDROID;
-        }
-        #[cfg(all(target_os = "ios", feature = "ios"))]
-        FERRO_WINDOWING_IOS => {
-            use ferroui_ios::IosApplicationExtensions;
-            builder = builder.use_ios();
-            active_win = FERRO_WINDOWING_IOS;
-        }
-        #[cfg(all(target_arch = "wasm32", feature = "browser"))]
-        FERRO_WINDOWING_BROWSER => {
-            use ferroui_browser::BrowserAppBuilder;
-            builder = builder.use_browser();
-            active_win = FERRO_WINDOWING_BROWSER;
-        }
-        _ => {
-            #[cfg(feature = "headless")]
-            {
-                use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
-                builder = builder.use_headless(FerroHeadlessPlatformOptions {
-                    use_headless_drawing: chosen_ren == FERRO_RENDERER_HEADLESS_STUB,
-                    ..FerroHeadlessPlatformOptions::default()
-                });
-                active_win = FERRO_WINDOWING_HEADLESS;
-            }
-            #[cfg(not(feature = "headless"))]
-            return not_supported("this library has no platform for this system");
-        }
-    }
-
-    #[allow(unused_mut)]
-    let mut uses_system_text_shaper = false;
-    let active_ren: i32;
-    match chosen_ren {
-        FERRO_RENDERER_SKIA => {
-            #[cfg(feature = "skia")]
-            {
-                use ferroui_skia::SkiaApplicationExtensions;
-                builder = builder.use_skia();
-                active_ren = FERRO_RENDERER_SKIA;
-            }
-            #[cfg(all(not(feature = "skia"), feature = "vello"))]
-            {
-                use ferroui_vello::VelloApplicationExtensions;
-                builder = builder.use_vello();
-                active_ren = FERRO_RENDERER_VELLO_CPU;
-            }
-            #[cfg(all(not(feature = "skia"), not(feature = "vello")))]
-            return not_supported("this library has no renderer");
-        }
-        FERRO_RENDERER_VELLO_CPU | FERRO_RENDERER_VELLO_HYBRID | FERRO_RENDERER_VELLO_GPU => {
-            #[cfg(feature = "vello")]
-            {
-                use ferroui_vello::VelloApplicationExtensions;
-                builder = builder.use_vello();
-                active_ren = chosen_ren;
-            }
-            #[cfg(not(feature = "vello"))]
-            return not_supported("this library has no Vello");
-        }
-        FERRO_RENDERER_PROGPU => {
-            #[cfg(feature = "progpu")]
-            {
-                use ferroui_progpu::ProGpuApplicationExtensions;
-                builder = builder.use_progpu();
-                active_ren = FERRO_RENDERER_PROGPU;
-            }
-            #[cfg(not(feature = "progpu"))]
-            return not_supported("this library has no ProGPU");
-        }
-        FERRO_RENDERER_PROGPU_RUST => {
-            #[cfg(feature = "progpu-rust")]
-            {
-                use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
-                builder = builder.use_progpu_rust();
-                active_ren = FERRO_RENDERER_PROGPU_RUST;
-            }
-            #[cfg(not(feature = "progpu-rust"))]
-            return not_supported("this library has no ProGPU in Rust");
-        }
-        #[cfg(all(any(target_os = "macos", target_os = "ios"), feature = "quartz"))]
-        FERRO_RENDERER_QUARTZ => {
-            use ferroui_quartz::QuartzApplicationExtensions;
-            builder = builder.use_quartz();
-            uses_system_text_shaper = true;
-            active_ren = FERRO_RENDERER_QUARTZ;
-        }
-        #[cfg(all(windows, feature = "direct2d"))]
-        FERRO_RENDERER_DIRECT2D => {
-            use ferroui_direct2d::Direct2DApplicationExtensions;
-            builder = builder.use_direct2d();
-            uses_system_text_shaper = true;
-            active_ren = FERRO_RENDERER_DIRECT2D;
-        }
-        FERRO_RENDERER_HEADLESS_STUB => {
-            active_ren = FERRO_RENDERER_HEADLESS_STUB;
-        }
-        _ => {
-            #[cfg(feature = "skia")]
-            {
-                use ferroui_skia::SkiaApplicationExtensions;
-                builder = builder.use_skia();
-                active_ren = FERRO_RENDERER_SKIA;
-            }
-            #[cfg(all(not(feature = "skia"), feature = "vello"))]
-            {
-                use ferroui_vello::VelloApplicationExtensions;
-                builder = builder.use_vello();
-                active_ren = FERRO_RENDERER_VELLO_CPU;
-            }
-            #[cfg(all(not(feature = "skia"), not(feature = "vello")))]
-            return not_supported("this library has no renderer");
-        }
-    }
-
-    #[cfg(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust"))]
-    if chosen_ren != FERRO_RENDERER_HEADLESS_STUB && !uses_system_text_shaper {
-        use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-        builder = builder.use_harfbuzz();
-    }
-    let _ = uses_system_text_shaper;
+    let active_ren = if is_not_drawn {
+        FERRO_RENDERER_HEADLESS_STUB
+    } else {
+        // These are renderers of their own: what was asked for, or nothing. For the others the first there is stands in.
+        let is_one = matches!(asked, FERRO_RENDERER_VELLO_CPU..=FERRO_RENDERER_DIRECT2D);
+        let number = if is_one || self::renderer(asked).is_some() { asked } else { resolve_renderer_auto() };
+        let Some(renderer) = self::renderer(number) else {
+            return not_supported("this program does not have the renderer");
+        };
+        builder = (renderer.used_by)(builder);
+        number
+    };
 
     ACTIVE_WINDOWING.store(active_win, Ordering::Relaxed);
     ACTIVE_RENDERER.store(active_ren, Ordering::Relaxed);
@@ -725,6 +496,7 @@ pub extern "C" fn ferro_avalonia_request_animation_frame(
 /// Returns the render scaling factor of a `TopLevel` handle (defaults to 1.0). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_render_scaling(top_level: FerroHandle) -> f64 {
+    let _leaf = crate::managed::leaf();
     let Some(obj) = object_of(top_level) else {
         return 1.0;
     };
@@ -805,6 +577,11 @@ pub extern "C" fn ferro_avalonia_invalidate(handle: FerroHandle, kind: i32) -> F
     FERRO_OK
 }
 
+/// Runs the jobs that wait, for the caller of an exported function: what they refuse is told to it.
+fn run_jobs() {
+    ferroui_base::refusal::for_caller(None, || Dispatcher::ui_thread().run_jobs(None));
+}
+
 /// Shows a window, over `owner` unless that is `0`; a modal one takes the input of its owner until it closes. The jobs that wait
 /// run later, as in the original: some are of the application. A window of the headless platform is active and drawn at once, as
 /// nothing runs its jobs but the application; one with an owner waits for them. UI thread only.
@@ -822,7 +599,7 @@ pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle, owner: FerroHa
         }
         #[cfg(feature = "headless")]
         if owner.is_none() && ferroui_headless::is_headless_window(&win) {
-            Dispatcher::ui_thread().run_jobs(None);
+            run_jobs();
             // The jobs gave the compositor what is to draw; without a frame a hit test would wait for the next tick of the clock.
             ferroui_headless::FerroHeadlessPlatform::force_render_timer_tick(1);
         }
@@ -842,11 +619,7 @@ pub extern "C" fn ferro_avalonia_element_measure(handle: FerroHandle, width: f64
     let Some(lay) = obj.cast::<Layoutable>() else {
         return FERRO_TYPE_MISMATCH;
     };
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        lay.measure(Size::new(width, height));
-    }))
-    .map(|_| FERRO_OK)
-    .unwrap_or(ferroui_capi::FERRO_ERROR)
+    crate::managed::status_of(|| lay.measure(Size::new(width, height)))
 }
 
 /// Runs native `Layoutable::arrange(Rect::new(x, y, width, height))` on any `Layoutable` handle.
@@ -868,11 +641,7 @@ pub extern "C" fn ferro_avalonia_element_arrange(
     let Some(lay) = obj.cast::<Layoutable>() else {
         return FERRO_TYPE_MISMATCH;
     };
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        lay.arrange(Rect::new(x, y, width, height));
-    }))
-    .map(|_| FERRO_OK)
-    .unwrap_or(ferroui_capi::FERRO_ERROR)
+    crate::managed::status_of(|| lay.arrange(Rect::new(x, y, width, height)))
 }
 
 /// Runs the pending layout of the window or root an element is in (`Layoutable::update_layout`), without
@@ -885,9 +654,7 @@ pub extern "C" fn ferro_avalonia_element_update_layout(handle: FerroHandle) -> F
     let Some(lay) = obj.cast::<Layoutable>() else {
         return FERRO_TYPE_MISMATCH;
     };
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| lay.update_layout()))
-        .map(|_| FERRO_OK)
-        .unwrap_or(ferroui_capi::FERRO_ERROR)
+    crate::managed::status_of(|| lay.update_layout())
 }
 
 /// Reads the current layout `Bounds` (`x, y, width, height`) of any `Visual` handle.
@@ -900,6 +667,7 @@ pub unsafe extern "C" fn ferro_avalonia_element_bounds(
     w: *mut f64,
     h: *mut f64,
 ) -> FerroStatus {
+    let _leaf = crate::managed::leaf();
     if x.is_null() || y.is_null() || w.is_null() || h.is_null() {
         return FERRO_NULL_POINTER;
     }
@@ -965,8 +733,8 @@ unsafe fn render_capture_impl(
         let Some(top) = obj.cast::<TopLevel>() else {
             return FERRO_TYPE_MISMATCH;
         };
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            Dispatcher::ui_thread().run_jobs(None);
+        crate::managed_media::guarded(ferroui_capi::FERRO_ERROR, || {
+            run_jobs();
             let Some(bitmap) = top.capture_rendered_frame() else {
                 return FERRO_INVALID_STATE;
             };
@@ -1023,8 +791,7 @@ unsafe fn render_capture_impl(
                 };
             }
             FERRO_OK
-        }))
-        .unwrap_or(ferroui_capi::FERRO_ERROR)
+        })
     }
 }
 
@@ -1253,8 +1020,7 @@ pub extern "C" fn ferro_avalonia_headless_tick(count: i32) -> FerroStatus {
         ferroui_headless::FerroHeadlessPlatform::force_render_timer_tick(count.max(1));
     }
     let _ = count;
-    Dispatcher::ui_thread().run_jobs(None);
-    FERRO_OK
+    crate::managed::status_of(run_jobs)
 }
 
 #[cfg(all(test, feature = "themes-simple"))]
@@ -1270,6 +1036,7 @@ pub(crate) mod tests {
     /// A theme is asked in the element whose styles it is in, and nowhere else. Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
     pub(crate) fn a_theme_works_where_it_is() {
         assert_eq!(ferro_init(), FERRO_OK);
+        crate::offered::ferro_avalonia_offer_theme_simple();
         let name = "SimpleTheme";
         // SAFETY: the text lives through the call, and a type lives as long as the program.
         let class = unsafe { &*ferro_avalonia_theme_type(name.as_ptr(), name.len() as i32) };

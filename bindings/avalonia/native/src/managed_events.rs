@@ -9,7 +9,7 @@ use ferroui_capi_base::FerroBasePointerPointProperties;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::Visual;
 use ferroui_base::input::DragDrop;
-use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, ContextMenu, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitButton, SplitView, TextBox, TimePicker, ToolTip, TopLevel, TransitioningContentControl, WindowBase, SizeChangedEventArgs};
+use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, ContextMenu, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitButton, SplitView, TextBox, TimePicker, ToolTip, TopLevel, TransitioningContentControl, TreeViewItem, WindowBase, SizeChangedEventArgs};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
 use ferroui_controls::presenters::{ContentPresenter, TextPresenter};
 use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton};
@@ -27,8 +27,6 @@ use std::ffi::c_void;
 pub struct InputEvent {
     /// Which event (`FerroInput`); from 64 on, 64 and the number of an event without arguments of its own.
     pub kind: i32,
-    /// 0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route.
-    pub phase: i32,
     /// The same for all calls of one event; negative where .NET raised it.
     pub sequence: i64,
     /// The strategy of this part of the route.
@@ -85,6 +83,12 @@ pub struct InputEvent {
     pub new_focus: *mut c_void,
     /// The content before and the one that came: two `ValueForm`, which live until the next event of the kind.
     pub contents: *mut c_void,
+    /// Whether a handler of .NET threw, which ends the route for .NET.
+    pub threw: i32,
+    /// 0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key.
+    pub phase: i32,
+    /// Where .NET keeps its arguments of the event, from 1 on; 0: it has none yet.
+    pub place: i32,
 }
 
 pub const GETTING_FOCUS: i32 = 0;
@@ -490,6 +494,8 @@ pub(crate) fn plain_event(owner: &str, name: &str) -> Option<RoutedEvent> {
         ("TextBox", "TextChanged") => TextBox::text_changed_event().as_routed_event(),
         ("TextBox", "TextChanging") => TextBox::text_changing_event().as_routed_event(),
         ("ToolTip", "ToolTipOpening") => ToolTip::tool_tip_opening_event().as_routed_event(),
+        ("TreeViewItem", "Collapsed") => TreeViewItem::collapsed_event().as_routed_event(),
+        ("TreeViewItem", "Expanded") => TreeViewItem::expanded_event().as_routed_event(),
         _ => return None,
     })
 }

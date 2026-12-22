@@ -7,13 +7,6 @@ namespace Avalonia.Controls
 {
     public partial class FeedbackAction
     {
-        internal string Key { get; }
-
-        internal FeedbackAction(string label)
-        {
-            Key = label;
-        }
-
         public static FeedbackAction Click { get; } = new FeedbackAction("Click");
         public static FeedbackAction Hold { get; } = new FeedbackAction("Hold");
     }

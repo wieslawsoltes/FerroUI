@@ -4,7 +4,6 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 
 namespace Avalonia.Automation.Peers
 {

@@ -4,8 +4,7 @@
 //! An object of .NET in a dictionary is a [`ManagedResource`]: .NET gets the object back, and FerroUI sees what it is there, for which
 //! .NET is asked once, when FerroUI first uses the resource.
 
-use crate::managed::Addresses;
-use crate::managed::managed_of;
+use crate::managed::{leaf, managed_of, Addresses, ManagedItem};
 use crate::managed_binding::{FollowedForm, Reference};
 use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_styles::are_equal;
@@ -24,7 +23,7 @@ use ferroui_base::reactive::{IDisposable, Subscription, Disposable};
 use ferroui_base::styling::{ControlTheme, Setter, SetterValue, StyleBase, StyleHostRef, Styles, ThemeVariant};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{AnyValue, BoxedValue, FerroLocator, FerroObject, FerroObjectImpl, FerroProperty, Ref, StyledElement, TypeInfo, Upcast, WeakRef};
-use ferroui_capi::{call, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_OK};
+use ferroui_capi::{call, handle_of, shim, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_controls::{Application, IGlobalDataTemplates, TopLevel};
 use ferroui_markup_xaml::converters::ColorToBrushConverter;
 use ferroui_markup_xaml::data::ResourceAdapter;
@@ -47,8 +46,8 @@ pub struct KeyForm {
 
 /// A resource. `what` is 0 for null, 1 for a value of the type of `kind` at `value`, 2 for an object only .NET knows, 3 for a text, 4 for a
 /// handle of an object of FerroUI, 5 for the content of .NET that makes it (`kind` is 1 where all get the same), and 6 for a brush of one
-/// color that does not change, with the color and the opacity, and 7 for an element or the application by its weak handle. What .NET gave has its
-/// `object`, which .NET gets back.
+/// color that does not change, with the color and the opacity; 7 for an element or the application by its weak handle, and 8 for an item of a
+/// control, by the weak handle of that (`value`) and the place of the item (`second`). What .NET gave has its `object`, which .NET gets back.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueForm {
@@ -80,7 +79,7 @@ pub struct ResourceCalls {
     pub native: unsafe extern "C" fn(*const Form, *mut ValueForm),
     /// Makes a resource a value of a property of .NET, by its number: 0 when it is none, 1 when it is one as it is, and 2 for the object
     /// written in its place.
-    pub adapt: unsafe extern "C" fn(i32, *mut ValueForm) -> u8,
+    pub adapt: unsafe extern "C" fn(i32, *mut ValueForm) -> i32,
     /// Tells an object what it watches: the resources changed (1, with the number of the change), the variant (2), or the owner (4).
     pub told: unsafe extern "C" fn(ObjectData, i32, i32),
     /// Tells an owner that is no object of FerroUI that its resources changed.
@@ -548,6 +547,11 @@ pub(crate) fn write(value: &ResourceValue, out: &mut ValueForm) -> bool {
         (out.what, out.object) = (2, object.form());
         return true;
     }
+    if let Some(item) = value.downcast_ref::<ManagedItem>() {
+        let Some(place) = item.place_now() else { return false };
+        (out.what, out.value, out.second) = (8, item.owner_data() as u64, i64::from(place) as u64);
+        return true;
+    }
     let kind = kind_of_value(&**value);
     if kind != 0 {
         (out.what, out.kind) = (1, kind as i32);
@@ -635,6 +639,7 @@ pub unsafe extern "C" fn ferro_avalonia_variant_key(number: i32, key: *mut KeyFo
 /// `object` is the address of an object.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_variant_of(object: *const FerroObject) -> i32 {
+    let _leaf = leaf();
     // SAFETY: the caller's.
     let object = unsafe { &*object };
     let own = application_of(object);
@@ -910,6 +915,7 @@ pub(crate) fn provider_of(object: &FerroObject) -> Option<Rc<dyn IResourceProvid
 /// `provider` is the address of one of them, and `owner` takes the owner.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_provider_owner(provider: *const FerroObject, owner: *mut ValueForm) {
+    let _leaf = leaf();
     // SAFETY: the caller's.
     let known = provider_of(unsafe { &*provider }).and_then(|provider| provider.owner());
     // SAFETY: the caller's.
@@ -1016,8 +1022,8 @@ impl ResourceProviderImpl for ManagedProvider {
 
 // ---- dictionaries -----------------------------------------------------------------------------------------------------
 
-/// Puts a resource into a dictionary for the number of a key, in the place of the one there unless `is_new`: an argument that is not valid
-/// is a key that is there already. UI thread only.
+/// Puts a resource into a dictionary for the number of a key, in the place of the one there unless `is_new`, for which a key that is there
+/// already is no valid argument. UI thread only.
 ///
 /// # Safety
 /// `dictionary` is the address of one, and the form is what it says.
@@ -1025,18 +1031,26 @@ impl ResourceProviderImpl for ManagedProvider {
 pub unsafe extern "C" fn ferro_avalonia_dictionary_put(dictionary: *const FerroObject, key: i32, value: *const ValueForm, is_new: bool) -> FerroStatus {
     // SAFETY: the caller's.
     let Some(dictionary) = (unsafe { &*dictionary }).downcast_ref::<ResourceDictionary>() else { return FERRO_BAD_HANDLE };
-    let mut is_there = false;
-    let status = call(|| {
+    shim::run(|| {
         // SAFETY: the caller's.
-        let (Some(key), form) = (key_at(key), unsafe { &*value }) else { return };
+        let (Some(key), form) = (key_at(key), unsafe { &*value }) else { return Ok(()) };
         if is_new && dictionary.contains_key(&key) {
-            is_there = true;
-            return;
+            let name = match &key {
+                ResourceKey::String(name) => &**name,
+                ResourceKey::Type(class) => class.name(),
+                ResourceKey::Object(_) => "(an object)",
+            };
+            return Err(shim::failed_as(FERRO_INVALID_ARGUMENT, &format!("An item with the same key has already been added. Key: {name}")));
         }
         // SAFETY: the caller's.
         let value = unsafe { value_of(form) };
         if form.what != 5 {
-            return if is_new { dictionary.add(key, value) } else { dictionary.set(key, value) };
+            if is_new {
+                dictionary.add(key, value);
+            } else {
+                dictionary.set(key, value);
+            }
+            return Ok(());
         }
         let content = Rc::new(ManagedContent(ManagedObject::new(form.object)));
         if !is_new {
@@ -1047,8 +1061,8 @@ pub unsafe extern "C" fn ferro_avalonia_dictionary_put(dictionary: *const FerroO
         } else {
             dictionary.add_not_shared_deferred(key, content);
         }
-    });
-    if is_there { FERRO_INVALID_ARGUMENT } else { status }
+        Ok(())
+    })
 }
 
 /// Whether a dictionary has a key of its own, by the number of the key, whose resource it no longer has after that when `is_removed`. UI
@@ -1143,7 +1157,7 @@ pub unsafe extern "C" fn ferro_avalonia_theme_dictionary(owner: *const FerroObje
             let palettes = theme.palettes();
             palettes.remove(&variant);
             if let Some(palette) = given.and_then(|given| given.cast()) {
-                palettes.try_add(variant, palette).unwrap_or_else(|refusal| panic!("{refusal}"));
+                palettes.try_add(variant, palette).unwrap_or_else(|refusal| ferroui_base::refuse!(Argument, (), "{refusal}"));
             }
         });
     }
@@ -1219,6 +1233,7 @@ fn walk<T>(element: &StyledElement, is_around: bool, mut ask: impl FnMut(usize, 
 /// `object` is the address of an element or the application, and `found` takes the resource.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_resource_known(object: *const FerroObject, what: i32, key: i32, variant: i32, found: *mut ValueForm) -> i32 {
+    let _leaf = leaf();
     // SAFETY: the caller's.
     let (object, found) = unsafe { (&*object, &mut *found) };
     let Some(version) = version() else { return UNKNOWN };

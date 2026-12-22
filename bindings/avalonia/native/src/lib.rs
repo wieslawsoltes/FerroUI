@@ -11,6 +11,7 @@
 
 #![allow(clippy::missing_safety_doc)]
 
+mod added_types;
 mod alive;
 #[cfg(test)]
 mod making_times;
@@ -19,6 +20,7 @@ pub mod api_table;
 pub mod backend;
 mod beside;
 pub mod bound;
+pub mod by_event;
 pub mod changes;
 pub mod custom_draw;
 pub mod described;
@@ -39,6 +41,7 @@ mod managed_designer;
 #[cfg(feature = "dialogs")]
 mod managed_dialogs;
 mod managed_drawn;
+mod managed_collected;
 mod managed_elements;
 mod managed_fonts;
 mod managed_gestures;
@@ -57,16 +60,17 @@ mod managed_jobs;
 mod managed_lists;
 pub mod managed_media;
 mod managed_platform;
+mod managed_services;
 mod managed_storage;
 mod managed_text;
 pub mod managed_resources;
 pub mod managed_styles;
-mod managed_transfer;
 pub mod managed_trees;
 mod managed_typefaces;
 mod markup_nodes;
 mod markup_types;
 pub mod members;
+mod managed_panels;
 pub mod managed_popups;
 pub mod managed_registry;
 mod managed_released;
@@ -86,10 +90,10 @@ pub mod members_storage;
 pub mod members_windows;
 mod records;
 mod net_metadata;
+mod offered;
 pub mod ring;
 pub mod slots;
 pub mod store;
-mod table_sizes;
 pub mod values;
 
 pub use api_table::{ferro_avalonia_api_table, FerroAvaloniaApiTable, FERRO_AVALONIA_API_TABLE_VERSION};
@@ -198,6 +202,7 @@ pub unsafe extern "C" fn ferro_avalonia_create_by_name(name: *const c_char, leng
 /// Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_registered_type_count() -> i64 {
+    let _leaf = crate::managed::leaf();
     ferroui_base::metadata::MarkupType::registered_types().len() as i64
 }
 
@@ -213,7 +218,9 @@ mod tests {
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         records::tests::a_record_goes_with_the_last_handle();
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
+        managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();
         managed_content::tests::a_child_takes_one_call();
+        store::tests::an_answer_is_what_a_callback_tells();
         managed_content::tests::texts_come_as_forms();
         managed_convert::tests::a_conversion_is_one_call();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
@@ -223,7 +230,6 @@ mod tests {
             a_child_of_another_parent_leaves_it_or_stays();
             an_element_never_comes_below_itself();
             a_root_of_net_in_a_host_knows_nobody_above();
-            a_way_through_a_tree_goes_on_where_it_stopped();
             the_owner_is_the_nearest_element_of_net_around();
             a_list_that_follows_is_the_one_of_ferroui();
         }
@@ -231,6 +237,7 @@ mod tests {
         managed_drawn::tests::a_property_has_its_effect_on_a_class_of_dotnet();
         managed_input::tests::an_event_gets_the_arguments_of_its_class();
         managed_input::tests::a_move_gives_all_its_points();
+        managed_input::tests::what_dotnet_hears_of_an_event_is_there_for_both();
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
         managed_mixins::tests::a_class_of_dotnet_is_selectable();
@@ -256,6 +263,7 @@ mod tests {
             managed_trees::tests::a_window_is_the_top_and_its_host_is_nobody();
             managed_trees::tests::an_element_outlives_its_object_of_net();
             managed_trees::tests::elements_that_left_are_counted_once();
+            managed_trees::tests::the_trees_in_place_are_those_of_the_elements();
             managed_trees::tests::an_element_gets_a_second_object_of_net();
             assets_of_dotnet_are_read();
         }

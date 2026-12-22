@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace FerroUI.Avalonia.Generator;
 
@@ -31,6 +33,8 @@ internal sealed class BindTable
     public Dictionary<string, string> Measured { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The collection a class of the media is made of, by the class: it is there from the start, and FerroUI gets its changes.</summary>
     public Dictionary<string, string> Parts { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The property an object of .NET reads of the one FerroUI made, by its class, with the event after which it reads it again.</summary>
+    public Dictionary<string, string> Taken { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes of the property system whose methods and computed members are calls.</summary>
     public HashSet<string> Asked { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>How the handle of an object is found that may be one of .NET, by its type: <c>Handle({0})</c>.</summary>
@@ -65,6 +69,14 @@ internal sealed class BindTable
     public HashSet<string> Leaves { get; private init; } = [];
     /// <summary>Members that give one object as long as the element lives, and where it keeps it.</summary>
     public Dictionary<string, string> Kept { get; private init; } = [];
+    /// <summary>Classes whose members are the numbers of an enumeration of FerroUI, by the class (<see cref="ShimEmitter.Numbered"/>).</summary>
+    public Dictionary<string, string> Numbered { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Lists nobody changes by their interfaces of .NET, with the words of the error.</summary>
+    public Dictionary<string, string> Unchanging { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Structs that are a scope of their owner, with the two members they call of it.</summary>
+    public Dictionary<string, string> Scopes { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The names of the numbers of each enumeration of FerroUI (<c>FerroShared.g.cs</c>).</summary>
+    public Dictionary<string, HashSet<string>> Numbers { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Internal members and declarations (an interface, an enum, a class that keeps what it is given) that linked source needs.</summary>
     public HashSet<string> Internals { get; private init; } = [];
 
@@ -104,6 +116,10 @@ internal sealed class BindTable
     /// what the member takes, by the names of the parameters.</summary>
     public Dictionary<string, string> Served { get; private init; } = new(StringComparer.Ordinal);
 
+    /// <summary>The class that asks FerroUI for the members of an interface, by the interface (<c>ShimEmitter.Services.cs</c>). With <c>path</c> after
+    /// it an object is a file or a folder, and otherwise a service of a window.</summary>
+    public Dictionary<string, string> Services { get; private init; } = new(StringComparer.Ordinal);
+
     /// <summary>Static classes whose methods for an object are those of its class in FerroUI.</summary>
     public Dictionary<string, string> Extends { get; private init; } = new(StringComparer.Ordinal);
 
@@ -116,6 +132,8 @@ internal sealed class BindTable
     public HashSet<string> Formats { get; private init; } = [];
     /// <summary>What a class gives the class above it for a parameter none of its own constructors has: <c>type=Wheel</c>.</summary>
     public Dictionary<string, string> Above { get; private init; } = [];
+    /// <summary>The events a class has a method of its own called for, <c>On</c> with the name, with spaces between.</summary>
+    public Dictionary<string, string> Handled { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The interface of the platform a window may have in .NET, by the class of the window: FerroUI's window hears what it says.</summary>
     public Dictionary<string, string> Heard { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Attached properties the platform of a window is told each value of, which may be one of .NET, by the class that has them: the name, the interface
@@ -145,6 +163,8 @@ internal sealed class BindTable
         JsonElement Table(string name) { unread.Remove(name); return doc.RootElement.GetProperty(name); }
         Dictionary<string, string> Read(string name) => Texts(Table(name));
         string[] Names(string name) => Table(name).EnumerateArray().Select(static f => f.GetString()!).ToArray();
+        var shared = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(Path.GetDirectoryName(path)!, "src", "FerroUI.Avalonia.Interop", "Generated", "FerroShared.g.cs")));
+        var numbers = shared.GetCompilationUnitRoot().DescendantNodes().OfType<EnumDeclarationSyntax>().ToDictionary(static e => e.Identifier.Text, static e => e.Members.Select(static m => m.Identifier.Text).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
         // One on a line: branches add to it at the same time.
         var table = new BindTable
         {
@@ -162,6 +182,7 @@ internal sealed class BindTable
             Extends = Read("extends"),
             Features = Read("features"),
             Formats = [.. Names("formats")],
+            Handled = Read("handled"),
             Handles = Read("handles"),
             Heard = Read("heard"),
             Idle = [.. Names("idle")],
@@ -176,6 +197,8 @@ internal sealed class BindTable
             Measured = Read("measured"),
             Members = Read("members"),
             Net = Read("net"),
+            Numbered = Read("numbered"),
+            Numbers = numbers,
             Owned = [.. Names("owned")],
             Parts = Read("parts"),
             Ranges = Read("ranges"),
@@ -183,8 +206,11 @@ internal sealed class BindTable
             Refusals = Read("refusals"),
             Refused = [.. Names("refused")],
             Says = [.. Names("says")],
+            Scopes = Read("scopes"),
             Served = Read("served"),
+            Services = Read("services"),
             Tables = Read("tables"),
+            Taken = Read("taken"),
             Temporary = Read("temporary"),
             Tests = Names("tests"),
             TextParts = Read("text_parts"),
@@ -193,6 +219,7 @@ internal sealed class BindTable
             Through = Read("through"),
             Told = Read("told"),
             Twins = Read("twins"),
+            Unchanging = Read("unchanging"),
             Views = Read("views"),
             Walks = Read("walks"),
             Fed = Read("fed"),

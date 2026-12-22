@@ -4,7 +4,7 @@
   FerroUI counts the elements that are in no tree any more and may wait for the collector of .NET (`LEFT` in `records.rs`), so that the collector
   knows what their memory is worth (`FerroElements.Weigh`). Each has a mark in its record. Two threads take marks away: the UI thread, when the
   element is in a tree again or its record is given back, and the one of the finalizers, when the object of .NET is gone. That one counts all it took
-  in a look together (`FerroElements.Look`).
+  in a look together, or one by one (`ferro_avalonia_elements_looked`).
 
   Whoever takes the mark counts it down, and taking it is one step of the processor (`swap`, `Interlocked.Exchange`). Then the count is the number
   of the marks after every sequence of steps of both threads.
