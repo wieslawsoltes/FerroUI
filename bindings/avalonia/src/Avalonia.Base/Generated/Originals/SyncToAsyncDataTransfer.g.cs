@@ -4,7 +4,7 @@
 using System.Collections.Generic;
 
 namespace Avalonia.Input;
-internal sealed class SyncToAsyncDataTransfer(IDataTransfer dataTransfer) : IDataTransfer, IAsyncDataTransfer
+internal sealed partial class SyncToAsyncDataTransfer(IDataTransfer dataTransfer) : IDataTransfer, IAsyncDataTransfer
 {
     private SyncToAsyncDataTransferItem[]? _items;
     public IReadOnlyList<DataFormat> Formats => dataTransfer.Formats;

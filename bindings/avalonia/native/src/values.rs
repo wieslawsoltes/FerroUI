@@ -8,7 +8,7 @@ use crate::managed_media::{guarded, slice, transitions_of};
 use crate::managed_object::{Form, ManagedObject};
 use crate::members_bitmaps::bitmap_of;
 use crate::slots::Counterpart;
-use ferroui_base::animation::IPageTransition;
+use ferroui_base::animation::{IPageTransition, Transitions};
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::BindingPriority;
 use ferroui_base::input::{Cursor, ICommand};
@@ -212,26 +212,22 @@ pub(crate) fn opaque_value(of: TypeId, value: FerroHandle) -> Option<BoxedValue>
     } else if of == TypeId::of::<Option<Rc<Cursor>>>() {
         boxed(Some(opaque::get_rc::<Cursor>(value).ok()?))
     } else if of == TypeId::of::<Option<Rc<WindowIcon>>>() {
-        boxed(Some(opaque::get_rc::<WindowIcon>(value).ok()?))
+        boxed(Some(WindowIcon::from_bitmap(&bitmap_of(value)?)))
+    } else if of == TypeId::of::<Option<Transitions>>() {
+        boxed(Some(opaque::clone_value::<Transitions>(value).ok()?))
     } else {
         crate::beside::of_handle(of, value)
     }
 }
 
 /// [`ferro_set_handle`] that takes the opaque handle of a value too: shadows, the families of a font, the operations of a
-/// transform, a cursor, an icon or a palette. UI thread only.
+/// transform, a cursor, an icon, the transitions of an object or a palette. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_set_handle(object: FerroHandle, property: i64, value: FerroHandle) -> FerroStatus {
     if !opaque::is_opaque(value) {
         return ferro_set_handle(object, property, value);
     }
     set_made(object, property, |of| opaque_value(of, value)).unwrap_or(FERRO_TYPE_MISMATCH)
-}
-
-/// The icon of a window with the picture of a bitmap. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_icon_of(bitmap: FerroHandle) -> FerroHandle {
-    bitmap_of(bitmap).map_or(0, |bitmap| guarded(0, || opaque::insert_rc(WindowIcon::from_bitmap(&bitmap))))
 }
 
 /// Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are two numbers each; or a

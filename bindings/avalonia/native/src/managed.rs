@@ -16,6 +16,7 @@ use crate::custom_draw::run_managed_render;
 use crate::managed_gestures::{GestureTable, ManagedRecognizer};
 use crate::managed_object::Form;
 use crate::managed_panels::ManagedPanel;
+use crate::managed_media::slice;
 use crate::managed_range::ManagedRange;
 use crate::managed_selection::ManagedSelection;
 use crate::managed_trees::{tell, DATA_CONTEXT_BEGINS, DATA_CONTEXT_ENDS};
@@ -40,10 +41,10 @@ use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::primitives::{Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{AutoCompleteBox, Control, Flyout, ItemsControl, ItemsSource, Panel, TopLevel, TreeView, TreeViewItem, VirtualizingPanel, Window, WindowBaseImpl};
+use ferroui_controls::{Application, AutoCompleteBox, Control, Flyout, ItemsControl, ItemsSource, Panel, TopLevel, TreeView, TreeViewItem, VirtualizingPanel, Window};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -851,6 +852,7 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
     let count = if can_wait { count } else { count.min(1) };
     let mut ready = 0;
     let is_style = ferroui_base::styling::StyleBase::TYPE.is_assignable_from(made_as);
+    let is_application = Application::TYPE.is_assignable_from(made_as);
     let connects = needs_connection(made_as) || managed.and_then(|class| class.hooks.get()).unwrap_or(0) & HOOK_SIGNALS != 0;
     status_of(|| {
         while ready < count {
@@ -887,6 +889,9 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
                 }
             }
             record.data.set(crate::managed_released::ferro_avalonia_unused_weak());
+            if is_application {
+                crate::managed_resources::begin(object);
+            }
             // SAFETY: the caller's.
             unsafe { made.add(ready as usize).write(Made { object: address, record, handle }) };
             ready += 1;
@@ -1172,15 +1177,6 @@ pub extern "C" fn ferro_avalonia_window_set_scaling(_window: FerroHandle, _scali
     not_supported(NO_HEADLESS)
 }
 
-/// Hides a window. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_window_hide(window: FerroHandle) -> FerroStatus {
-    let Some(window) = object_of(window).and_then(|object| object.cast::<Window>()) else {
-        return FERRO_BAD_HANDLE;
-    };
-    status_of(|| WindowBaseImpl::hide(&*window))
-}
-
 /// The `GCHandle` of the .NET object of an element, null where it has none. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_managed_data(handle: FerroHandle) -> *mut c_void {
@@ -1402,31 +1398,26 @@ pub extern "C" fn ferro_avalonia_template(data: *mut c_void) -> FerroHandle {
     ferroui_capi_base::opaque::insert_rc(Rc::new_cyclic(|this| ManagedTemplate { data, recycles: Cell::new(false), has_branches: Cell::new(None), this: this.clone() }))
 }
 
-/// Registers the names of a template of .NET in the name scope it is built in (`scope`, as `build_template` was given it). The names are
-/// UTF-8, one after the other, each as long as `lengths` says. UI thread only.
+/// Registers the names of a template of .NET in the name scope it is built in (`scope`, as `build_template` was given it), with a zero between
+/// them. UI thread only.
 ///
 /// # Safety
-/// `lengths` and `elements`, the addresses of objects, have `count` entries, and `names` the bytes of all.
+/// `names` has `names_length` bytes, and `elements` has `count` handles.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_scope_fill(scope: i64, names: *const u8, lengths: *const i32, elements: *const *const c_void, count: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_scope_fill(scope: i64, names: *const c_char, names_length: i64, elements: *const FerroHandle, count: i32) -> FerroStatus {
     let scope = SCOPES.with(|scopes| usize::try_from(scope - 1).ok().and_then(|at| scopes.borrow().get(at).cloned()));
     let Some(scope) = scope else {
         return FERRO_INVALID_ARGUMENT;
     };
-    let (mut names, mut status) = (names, FERRO_OK);
-    for at in 0..count as usize {
-        // SAFETY: the caller's.
-        let (name, element) = unsafe {
-            let length = *lengths.add(at) as usize;
-            let name = std::slice::from_raw_parts(names, length);
-            names = names.add(length);
-            (name, (*(*elements.add(at)).cast::<FerroObject>()).to_ref())
-        };
-        if !std::str::from_utf8(name).is_ok_and(|name| scope.0.try_register(name, element).is_ok()) {
-            status = FERRO_INVALID_ARGUMENT;
-        }
-    }
-    status
+    // SAFETY: the caller's.
+    let (names, elements) = unsafe { (slice(names.cast::<u8>(), names_length), slice(elements, count.into())) };
+    let is_registered = |(name, element): (&[u8], &FerroHandle)| {
+        let (Ok(name), Some(element)) = (std::str::from_utf8(name), object_of(*element)) else { return false };
+        scope.0.try_register(name, element).is_ok()
+    };
+    // Each of them is registered, also after one that could not be.
+    let refused = names.split(|byte| *byte == 0).zip(elements).filter(|part| !is_registered(*part)).count();
+    if refused == 0 { FERRO_OK } else { FERRO_INVALID_ARGUMENT }
 }
 
 // ---- the items ----------------------------------------------------------------------------------

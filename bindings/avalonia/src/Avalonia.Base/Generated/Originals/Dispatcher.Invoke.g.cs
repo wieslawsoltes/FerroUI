@@ -86,16 +86,6 @@ public partial class Dispatcher
         return (TResult)InvokeImpl(operation, cancellationToken, timeout)!;
     }
 
-    public DispatcherOperation InvokeAsync(Action callback)
-    {
-        return InvokeAsync(callback, default, CancellationToken.None);
-    }
-
-    public DispatcherOperation InvokeAsync(Action callback, DispatcherPriority priority)
-    {
-        return InvokeAsync(callback, priority, CancellationToken.None);
-    }
-
     public DispatcherOperation InvokeAsync(Action callback, DispatcherPriority priority, CancellationToken cancellationToken)
     {
         if (callback == null)
@@ -107,16 +97,6 @@ public partial class Dispatcher
         DispatcherOperation operation = new DispatcherOperation(this, priority, callback, false);
         InvokeAsyncImpl(operation, cancellationToken);
         return operation;
-    }
-
-    public DispatcherOperation<TResult> InvokeAsync<TResult>(Func<TResult> callback)
-    {
-        return InvokeAsync(callback, DispatcherPriority.Default, CancellationToken.None);
-    }
-
-    public DispatcherOperation<TResult> InvokeAsync<TResult>(Func<TResult> callback, DispatcherPriority priority)
-    {
-        return InvokeAsync(callback, priority, CancellationToken.None);
     }
 
     public DispatcherOperation<TResult> InvokeAsync<TResult>(Func<TResult> callback, DispatcherPriority priority, CancellationToken cancellationToken)
@@ -213,14 +193,12 @@ public partial class Dispatcher
         return result;
     }
 
-    public Task InvokeAsync(Func<Task> callback) => InvokeAsync(callback, DispatcherPriority.Default);
     public Task InvokeAsync(Func<Task> callback, DispatcherPriority priority)
     {
         _ = callback ?? throw new ArgumentNullException(nameof(callback));
         return InvokeAsync<Task>(callback, priority).GetTask().Unwrap();
     }
 
-    public Task<TResult> InvokeAsync<TResult>(Func<Task<TResult>> action) => InvokeAsync(action, DispatcherPriority.Default);
     public Task<TResult> InvokeAsync<TResult>(Func<Task<TResult>> action, DispatcherPriority priority)
     {
         _ = action ?? throw new ArgumentNullException(nameof(action));
@@ -260,20 +238,5 @@ public partial class Dispatcher
         {
             InvokeImpl(new SendOrPostCallbackDispatcherOperation(this, priority.Value, action, arg, true), CancellationToken.None, TimeSpan.FromMilliseconds(-1));
         }
-    }
-
-    public DispatcherPriorityAwaitable AwaitWithPriority(Task task, DispatcherPriority priority) => new(this, task, priority);
-    public DispatcherPriorityAwaitable<T> AwaitWithPriority<T>(Task<T> task, DispatcherPriority priority) => new(this, task, priority);
-    public DispatcherPriorityAwaitable Resume() => Resume(DispatcherPriority.Background);
-    public DispatcherPriorityAwaitable Resume(DispatcherPriority priority)
-    {
-        DispatcherPriority.Validate(priority, nameof(priority));
-        return new(this, null, priority);
-    }
-
-    public static DispatcherPriorityAwaitable Yield() => Yield(DispatcherPriority.Background);
-    public static DispatcherPriorityAwaitable Yield(DispatcherPriority priority)
-    {
-        return CurrentDispatcher.Resume(priority);
     }
 }

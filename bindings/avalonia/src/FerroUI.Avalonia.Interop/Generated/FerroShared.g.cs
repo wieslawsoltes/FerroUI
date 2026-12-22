@@ -127,7 +127,7 @@ public enum FerroSearch
     /// <summary>The same for <c>ItemSelector</c>.</summary>
     ItemSelector = 3,
     /// <summary><c>AsyncPopulator</c> starts to look for the text.</summary>
-    Populate = 4,
+    AsyncPopulator = 4,
     /// <summary>What it looks for is not needed any more.</summary>
     Cancel = 5,
     /// <summary>The events <c>Populating</c> (whether it is cancelled) and <c>Populated</c>.</summary>
@@ -715,6 +715,16 @@ public sealed unsafe partial class FerroSharedFrameBuffer
         ref long words = ref Record(OpMemo, 2);
         words = version;
         Unsafe.Add(ref words, 1) = tagBase;
+    }
+}
+
+unsafe partial class FerroCulture
+{
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnAsked()
+    {
+        try { Give(); }
+        catch (Exception e) { FerroElementBridge.Failed(e); }
     }
 }
 

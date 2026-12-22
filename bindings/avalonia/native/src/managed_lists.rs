@@ -3,6 +3,7 @@
 
 use crate::managed::{managed_of, status_of};
 use crate::managed_trees::{MODAL_PAGES, OPENED_POPUPS, OVERFLOW_COMMANDS, PAGES, PRIMARY_COMMANDS, SHOWN_COMMANDS};
+use ferroui_base::collections::NotifyCollectionChangedAction;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_capi::{FerroStatus, FERRO_TYPE_MISMATCH};
 use ferroui_controls::{CommandBar, CommandBarButton, CommandBarSeparator, CommandBarToggleButton, ICommandBarElement, NavigationPage, TopLevel};
@@ -82,16 +83,21 @@ pub(crate) unsafe fn give_commands(object: &FerroObject, which: i32, given: &[*c
     }))
 }
 
-/// Tells .NET when a command bar shows other commands (`children_changed`).
+/// Tells .NET each change of the commands a command bar shows (`children_changed`). One that moves is told by its new place and the one it
+/// had, and -1 that came.
 pub(crate) fn connect(object: &Ref<FerroObject>, bar: &CommandBar) {
     for (which, list) in [(SHOWN_COMMANDS, bar.visible_primary_commands()), (OVERFLOW_COMMANDS, bar.overflow_items())] {
         let weak = object.downgrade();
-        list.add_collection_changed(Rc::new(move |_| {
+        list.add_collection_changed(Rc::new(move |e| {
             let Some(object) = weak.upgrade() else { return };
-            if let Some((data, calls)) = managed_of(&object) {
-                // SAFETY: .NET gave the function and the data for this object.
-                unsafe { (calls.children_changed)(data, which, -1, 0, 0) };
-            }
+            let Some((data, calls)) = managed_of(&object) else { return };
+            let (at, removed, added) = match e.action {
+                NotifyCollectionChangedAction::Move => (e.new_starting_index, e.old_starting_index, -1),
+                NotifyCollectionChangedAction::Remove => (e.old_starting_index, e.old_items.len() as i32, 0),
+                _ => (e.new_starting_index, 0, e.new_items.len() as i32),
+            };
+            // SAFETY: .NET gave the function and the data for this object.
+            unsafe { (calls.children_changed)(data, which, at, removed, added) };
         }));
     }
 }
