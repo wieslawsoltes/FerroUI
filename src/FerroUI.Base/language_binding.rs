@@ -490,11 +490,14 @@ fn follow(object: &FerroObject, property: &'static FerroProperty, value: &dyn st
 }
 
 /// Whether the binding is the last one that hears of a change of `property` on an object, and nothing is done about it after that: what
-/// [`settle`] asks, and that the change has no effect. The binding may tell it when the write that made it is over then.
+/// [`settle`] asks, and that the change has no effect. The binding may tell it when the write that made it is over then. Who is told that the change begins
+/// and ends has it between the two, and an object hears it before those that inherit the value.
 pub fn ends_with_binding(object: &FerroObject, property: &'static FerroProperty) -> bool {
     HOOKS.with(Cell::get).is_some_and(|hooks| property.changed().effects_on_class(object.get_type(), property, hooks.is_own) == Some(0))
         && !object.is_listened_to(property)
         && !starts_transition(object, property)
+        && property.notifying().is_none()
+        && !(property.inherits() && has_inheritance_children(object))
 }
 
 /// The priority of the expression that gives a property its value, or of the setter of a style that gives it a resource.
