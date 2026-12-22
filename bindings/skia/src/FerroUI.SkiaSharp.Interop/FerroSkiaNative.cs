@@ -158,6 +158,34 @@ public struct FerroSkiaGraphiteVkTextureInfoNative
 }
 
 [StructLayout(LayoutKind.Sequential)]
+public unsafe struct FerroSkiaGraphiteDawnBackendContextNative
+{
+    public void* Instance;
+    public void* Device;
+    public void* Queue;
+    public byte NonYielding;
+    public byte Pad0;
+    public byte Pad1;
+    public byte Pad2;
+    public uint Pad3;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct FerroSkiaGraphiteDawnTextureInfoNative
+{
+    public byte SampleCount;
+    public byte Mipmapped;
+    public byte Pad0;
+    public byte Pad1;
+    public uint Format;
+    public uint ViewFormat;
+    public uint Aspect;
+    public ulong Usage;
+    public uint Slice;
+    public uint Pad2;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 public unsafe struct FerroSkiaGraphiteInsertInfoNative
 {
     public void* Recording;
@@ -619,6 +647,13 @@ public unsafe struct FerroSkiaApiTableNative
     public delegate* unmanaged[Cdecl]<void*, byte, FerroSkiaIRectNative*, byte, void*> GraphiteSurfaceAsImage;
     public delegate* unmanaged[Cdecl]<void*, void*, int, int, void*, void*> GraphiteImageWrapTexture;
     public delegate* unmanaged[Cdecl]<void*, void*, FerroSkiaIRectNative*, void*> GraphiteImageTextureFromImage;
+
+    // Skia Graphite Dawn (WebGPU) extensions (v3 append-only)
+    public delegate* unmanaged[Cdecl]<FerroSkiaGraphiteDawnBackendContextNative*, FerroSkiaGraphiteContextOptionsNative*, void*> GraphiteContextMakeDawn;
+    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, byte> GraphiteContextHasUnfinishedGpuWork;
+    public delegate* unmanaged[Cdecl]<void*, void*> GraphiteBackendTextureMakeDawn;
+    public delegate* unmanaged[Cdecl]<int, int, FerroSkiaGraphiteDawnTextureInfoNative*, void*, void*> GraphiteBackendTextureMakeDawnWithInfo;
+    public delegate* unmanaged[Cdecl]<int, int, FerroSkiaGraphiteDawnTextureInfoNative*, void*, void*> GraphiteBackendTextureMakeDawnView;
 }
 
 /// <summary>
@@ -663,7 +698,20 @@ public static unsafe class FerroSkiaNative
         }
     }
 
+    private static readonly uint s_v3BaseSize =
+        (uint)Marshal.OffsetOf<FerroSkiaApiTableNative>(nameof(FerroSkiaApiTableNative.GraphiteContextMakeDawn));
+
     public static bool HasV3
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get
+        {
+            var api = Api;
+            return api->Version >= 3 && api->StructSize >= s_v3BaseSize;
+        }
+    }
+
+    public static bool HasGraphiteDawn
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
