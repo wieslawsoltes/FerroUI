@@ -24,8 +24,9 @@
     <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/**/*.cs" Link="Upstream/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Properties/AssemblyInfo.cs" />
   </ItemGroup>
-  <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes -->
-  <ItemGroup>
+  <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes; scripts/avalonia_left_out.py finds those that compile -->
+  <Import Project="$(LeftOut)" Condition="'$(LeftOut)' != ''" />
+  <ItemGroup Condition="'$(LeftOut)' == ''">
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Animation/AnimatableTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Animation/AnimationIterationTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Base.UnitTests/Animation/BrushTransitionTests.cs" />
