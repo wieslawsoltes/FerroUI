@@ -2272,7 +2272,8 @@ macro_rules! ferro_static_type {
     };
 }
 
-/// Writes `construct` of a class, which creates its data, from that of the base class and the value of each field.
+/// Writes `construct` of a class, which creates its data, from that of the base class and the value of each field. A field of a feature has
+/// its `cfg` here, too.
 ///
 /// ```ignore
 /// ferro_construct!(Decorator { base: Control::construct(), kept_padding: Default::default() });
@@ -2283,14 +2284,14 @@ macro_rules! ferro_static_type {
 /// which `construct` makes on the stack, and which is copied from there.
 #[macro_export]
 macro_rules! ferro_construct {
-    ($(#[$inline:meta])? $class:ident { base: $base:ident::construct() $(, $field:ident: $value:expr)* $(,)? }) => {
+    ($(#[$inline:meta])? $class:ident { base: $base:ident::construct() $(, $(#[$when:meta])* $field:ident: $value:expr)* $(,)? }) => {
         /// Creates the class data; see `FerroObject::construct`.
         $(#[$inline])?
         pub fn construct() -> Self {
-            Self { base: $base::construct() $(, $field: $value)* }
+            Self { base: $base::construct() $(, $(#[$when])* $field: $value)* }
         }
 
-        $crate::__ferro_construct_in!($(#[$inline])? $class $base $($field: $value),*);
+        $crate::__ferro_construct_in!($(#[$inline])? $class $base $($(#[$when])* $field: $value),*);
     };
 }
 
@@ -2305,7 +2306,7 @@ macro_rules! __ferro_construct_in {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __ferro_construct_in {
-    ($(#[$inline:meta])? $class:ident $base:ident $($field:ident: $value:expr),*) => {
+    ($(#[$inline:meta])? $class:ident $base:ident $($(#[$when:meta])* $field:ident: $value:expr),*) => {
         /// Writes the class data to where an object stays.
         ///
         /// # Safety
@@ -2314,11 +2315,11 @@ macro_rules! __ferro_construct_in {
         $(#[$inline])?
         pub unsafe fn construct_in(place: *mut Self) {
             // A field without a value does not compile.
-            let _ = |$class { base: _ $(, $field: _)* }: &$class| ();
+            let _ = |$class { base: _ $(, $(#[$when])* $field: _)* }: &$class| ();
             // SAFETY: the caller's; each field has a place of its own there.
             unsafe {
                 $base::construct_in(::std::ptr::addr_of_mut!((*place).base));
-                $(::std::ptr::addr_of_mut!((*place).$field).write($value);)*
+                $($(#[$when])* { ::std::ptr::addr_of_mut!((*place).$field).write($value); })*
             }
         }
     };
