@@ -116,48 +116,6 @@ public enum FerroSignalKind
     Text = 5,
 }
 
-/// <summary>The kind of a value (<c>FERRO_VALUE_*</c>).</summary>
-public enum FerroValueKind
-{
-    /// <summary><c>FerroValue</c>: no value. Written, it writes null (an object property, a text property
-    /// that can be null). On input to <c>ferro_get_values</c> it asks for the value in the kind of the
-    /// property.</summary>
-    Null = 0,
-    /// <summary><c>FerroValue</c>: a boolean in <c>data.integer</c> (<c>0</c> false, any other value true;
-    /// the library writes <c>0</c> or <c>1</c>).</summary>
-    Bool = 1,
-    /// <summary><c>FerroValue</c>: an integer in <c>data.integer</c>.</summary>
-    I64 = 2,
-    /// <summary><c>FerroValue</c>: a number in <c>data.number</c>.</summary>
-    F64 = 3,
-    /// <summary><c>FerroValue</c>: UTF-8 text in <c>data.text</c> (a pointer and a length in bytes; a
-    /// negative length means NUL-terminated). Text the library writes is NUL-terminated as well.</summary>
-    Text = 4,
-    /// <summary><c>FerroValue</c>: an object in <c>data.handle</c> (<c>0</c> is null).</summary>
-    Handle = 5,
-    /// <summary><c>FerroValue</c>: a colour in <c>data.integer</c> as <c>0xAARRGGBB</c>.</summary>
-    Color = 6,
-    /// <summary><c>FerroValue</c>: a thickness in <c>data.thickness</c> (also the four radii of a corner
-    /// radius, clockwise from the top left).</summary>
-    Thickness = 7,
-    /// <summary><c>FerroValue</c>: a point in <c>data.point</c>.</summary>
-    Point = 8,
-    /// <summary><c>FerroValue</c>: a size in <c>data.size</c>.</summary>
-    Size = 9,
-    /// <summary><c>FerroValue</c>: a rectangle in <c>data.rect</c>.</summary>
-    Rect = 10,
-    /// <summary><c>FerroValue</c>: the member of an enumeration with the value <c>data.integer</c> (the bits
-    /// of a set of flags).</summary>
-    Enum = 11,
-    /// <summary><c>FerroValue</c>: a view of memory in <c>data.buffer</c>, the shape of the shared buffers
-    /// of the ABI (the address, the length in bytes and the lock that maps it). Calls that pass memory use
-    /// it; no property takes or gives one in this version (<c>FERRO_TYPE_MISMATCH</c>).</summary>
-    Buffer = 12,
-    /// <summary><c>FerroValue</c>: written, clears the local value of the property (as <c>ferro_clear</c>),
-    /// which then has its styled, inherited or default value again.</summary>
-    Unset = 13,
-}
-
 /// <summary>What a box that completes the text asks or tells .NET (<c>managed_search.rs</c>).</summary>
 public enum FerroSearch
 {
@@ -189,6 +147,32 @@ public enum FerroSearch
     Key = 15,
 }
 
+/// <summary>What a panel has done with a container (<c>managed_content.rs</c>).</summary>
+public enum FerroContainer
+{
+    /// <summary>It gets what it shows, its theme and its data.</summary>
+    Prepare = 0,
+    /// <summary>It is in the panel.</summary>
+    Prepared = 1,
+    /// <summary>It shows the same item at another index.</summary>
+    Moved = 2,
+    /// <summary>It is let go of.</summary>
+    Clear = 3,
+}
+
+/// <summary>What is decided by an event (<c>by_event.rs</c>).</summary>
+public enum FerroByEvent
+{
+    /// <summary>Selects a container if the event is one that does.</summary>
+    Selects = 0,
+    /// <summary>Whether an event is one that selects.</summary>
+    Triggers = 1,
+    /// <summary>Whether an event selects a range.</summary>
+    Range = 2,
+    /// <summary>Whether an event adds to what is selected.</summary>
+    Toggle = 3,
+}
+
 /// <summary>What an element has above it, and what an items control shows its items with.</summary>
 public enum FerroTree
 {
@@ -203,7 +187,7 @@ public enum FerroTree
     ItemsPanel = 8,
 }
 
-/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, and the pages of a navigation page and those over all.</summary>
+/// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its overflow, the popups that are open in a window, the pages of a navigation page and those over all, and the columns of a table.</summary>
 public enum FerroBelow
 {
     Logical = 0,
@@ -219,37 +203,29 @@ public enum FerroBelow
     Popups = 10,
     Pages = 11,
     Modal = 12,
-}
-
-/// <summary>The ways through the trees.</summary>
-public enum FerroWalk
-{
-    LogicalAncestors = 0,
-    VisualAncestors = 1,
-    LogicalDescendants = 2,
-    VisualDescendants = 3,
+    TableColumns = 13,
 }
 
 /// <summary>What is read of a selection, and done to it (<c>managed_selection.rs</c>).</summary>
 public enum FerroSelect
 {
     /// <summary>The selected index, or -1.</summary>
-    Index = 0,
+    SelectedIndex = 0,
     /// <summary>The index a range starts from.</summary>
-    Anchor = 1,
+    AnchorIndex = 1,
     /// <summary>How many are selected.</summary>
     Count = 2,
     /// <summary>Whether only one can be.</summary>
-    IsSingle = 3,
+    SingleSelect = 3,
     /// <summary>Whether the one at an index is.</summary>
     IsSelected = 4,
     /// <summary>The index of the n-th that is.</summary>
     SelectedAt = 5,
-    SetIndex = 6,
-    SetAnchor = 7,
-    SetSingle = 8,
-    Begin = 9,
-    End = 10,
+    SetSelectedIndex = 6,
+    SetAnchorIndex = 7,
+    SetSingleSelect = 8,
+    BeginBatchUpdate = 9,
+    EndBatchUpdate = 10,
     Select = 11,
     Deselect = 12,
     SelectRange = 13,
@@ -258,17 +234,34 @@ public enum FerroSelect
     Clear = 16,
     /// <summary>Its items are those the control has now.</summary>
     TakeSource = 17,
-    /// <summary>Holds back what changes (1) or commits it (0).</summary>
-    Hold = 18,
-    /// <summary>.NET hears every property, or no longer.</summary>
-    Watch = 19,
     /// <summary>An update of the control begins, or all end.</summary>
-    BeginUpdate = 20,
-    EndUpdate = 21,
+    BeginUpdate = 18,
+    EndUpdate = 19,
     /// <summary>Selects the first item where one is always selected.</summary>
-    SelectFirst = 22,
-    /// <summary>The control has the model of an application (1), or a new one of FerroUI (0).</summary>
-    Give = 23,
+    SelectFirst = 20,
+    /// <summary>Holds back what changes while the items do, and commits it.</summary>
+    OnSourceCollectionChangeStarted = 21,
+    OnSourceCollectionChangeFinished = 22,
+    /// <summary>.NET hears every property and the indexes that are others, or no longer.</summary>
+    Watch = 23,
+    /// <summary>It has a source, or none any more.</summary>
+    SetSource = 24,
+    /// <summary>The class of .NET overrides the members with these marks (<c>OVERRIDES_*</c>).</summary>
+    Overrides = 25,
+    /// <summary>Whether it keeps ranges, which a model of one item does not.</summary>
+    RangesEnabled = 26,
+    SetRangesEnabled = 27,
+    /// <summary>Adds a range to those of the node, or takes it away: how many indexes are others.</summary>
+    CommitSelect = 28,
+    CommitDeselect = 29,
+    /// <summary>What FerroUI does itself where the member of .NET is overridden and calls the one of its
+    /// base class: for items that came, how far the indexes behind them move.</summary>
+    OnItemsAdded = 30,
+    OnSourceReset = 31,
+    OnSelectionRemoved = 32,
+    /// <summary>The first index that moved, after <c>SELECTION_ON_ITEMS_ADDED</c> was asked of
+    /// .NET.</summary>
+    ShiftIndex = 33,
 }
 
 /// <summary>What happens to a selection (<c>managed_selection.rs</c>).</summary>
@@ -277,9 +270,21 @@ public enum FerroSelected
     Changed = 0,
     Reset = 1,
     Lost = 2,
+    /// <summary>The indexes from the first number on are others by the second.</summary>
     Indexes = 3,
-    /// <summary>With the number of the property in <c>PROPERTIES</c> added.</summary>
-    Property = 8,
+    /// <summary>The items are others, for a class that overrides what FerroUI does then.</summary>
+    SourceReset = 4,
+    /// <summary>As many items as the second number says left at the first one, for a class that overrides
+    /// what FerroUI does then, with those of them that were selected.</summary>
+    Removed = 5,
+    SelectedIndex = 6,
+    SelectedItem = 7,
+    AnchorIndex = 8,
+    SelectedIndexes = 9,
+    SelectedItems = 10,
+    SingleSelect = 11,
+    /// <summary>The items are those of another source.</summary>
+    Source = 12,
 }
 
 /// <summary>What is said with a change of a selection (<c>managed_selection.rs</c>).</summary>
@@ -291,6 +296,8 @@ public enum FerroChange
     Unknown = 2,
     /// <summary>The selected index and the selected item may be others.</summary>
     WithProperties = 4,
+    /// <summary>The list of the selected items follows it: that did not make the change.</summary>
+    Listed = 8,
 }
 
 /// <summary>The members of <c>ILogicalScrollable</c> FerroUI asks a control of .NET for (<c>managed_scroll.rs</c>).</summary>
@@ -384,6 +391,9 @@ public enum FerroStatus
     /// <summary>The platform or the user does not allow the operation (a read of the clipboard,
     /// notifications that are turned off, a file the application may not open).</summary>
     AccessDenied = -18,
+    /// <summary>What a write returns when its change waits in the memory .NET gave for it: .NET reads it
+    /// there and tells it.</summary>
+    Told = 100,
     /// <summary>What a write returns when a handler of .NET threw: .NET has the exception, and throws it to
     /// who wrote the value.</summary>
     Thrown = -100,
@@ -438,6 +448,86 @@ public enum FerroStorage
     Bookmark = 3,
     /// <summary>The first folder of the system: this and the number of a <c>WellKnownFolder</c>.</summary>
     KnownFolder = 4,
+}
+
+/// <summary>What is asked of a service, an item or data (<c>FERRO_ASKS_*</c>).</summary>
+public enum FerroAsks
+{
+    /// <summary><c>ILauncher.LaunchUriAsync</c>: the address, or nothing for one that is not
+    /// absolute.</summary>
+    LaunchUri = 0,
+    /// <summary><c>ILauncher.LaunchFileAsync</c>: the path of the item.</summary>
+    LaunchFile = 1,
+    /// <summary><c>IStorageProvider.CanOpen</c>.</summary>
+    CanOpen = 2,
+    /// <summary><c>IStorageProvider.CanSave</c>.</summary>
+    CanSave = 3,
+    /// <summary><c>IStorageProvider.CanPickFolder</c>.</summary>
+    CanPickFolder = 4,
+    /// <summary><c>IStorageProvider.OpenFilePickerAsync</c>: the options. The number of the answer is that
+    /// of the file type somebody chose, from 1 on.</summary>
+    OpenFilePicker = 5,
+    /// <summary><c>IStorageProvider.SaveFilePickerAsync</c>, as the one that opens.</summary>
+    SaveFilePicker = 6,
+    /// <summary><c>IStorageProvider.OpenFolderPickerAsync</c>: the options.</summary>
+    OpenFolderPicker = 7,
+    /// <summary><c>IClipboard.ClearAsync</c>.</summary>
+    Clear = 8,
+    /// <summary><c>IClipboard.SetDataAsync</c>: the data as <c>Given</c> reads it, or nothing.</summary>
+    SetData = 9,
+    /// <summary><c>IClipboard.FlushAsync</c>.</summary>
+    Flush = 10,
+    /// <summary><c>IClipboard.TryGetDataAsync</c>: a number of the data, 0 for none, and the formats of each
+    /// item, with a line for each. .NET disposes it.</summary>
+    TryGetData = 11,
+    /// <summary><c>IClipboard.TryGetInProcessDataAsync</c>: the object of .NET that is on the clipboard, as
+    /// a negative number.</summary>
+    TryGetInProcessData = 12,
+    /// <summary><c>IStorageProvider.OpenFileBookmarkAsync</c>: the bookmark.</summary>
+    OpenFileBookmark = 20,
+    /// <summary><c>IStorageProvider.OpenFolderBookmarkAsync</c>: the bookmark.</summary>
+    OpenFolderBookmark = 21,
+    /// <summary><c>IStorageProvider.TryGetFileFromPathAsync</c>: the address, or nothing for one that is not
+    /// absolute.</summary>
+    TryGetFileFromPath = 22,
+    /// <summary><c>IStorageProvider.TryGetFolderFromPathAsync</c>, as the one of a file.</summary>
+    TryGetFolderFromPath = 23,
+    /// <summary><c>IStorageProvider.TryGetWellKnownFolderAsync</c>: the number of the folder.</summary>
+    TryGetWellKnownFolder = 24,
+    /// <summary>Data of a drag by its number, as <c>FERRO_ASKS_TRY_GET_DATA</c> gives that of the
+    /// clipboard.</summary>
+    Dragged = 50,
+    /// <summary><c>IAsyncDataTransferItem.TryGetRawAsync</c> of data by its number: which item, and the
+    /// format. The bytes of the value, and 1 for one that is there.</summary>
+    TryGetRaw = 51,
+    /// <summary><c>IDisposable.Dispose</c> of data by its number.</summary>
+    Dispose = 52,
+}
+
+/// <summary>The character before the path of an item (<c>FERRO_FOUND_*</c>).</summary>
+public enum FerroFound
+{
+    /// <summary>The character before the path of a file.</summary>
+    File = 1,
+    /// <summary>The character before the path of a folder.</summary>
+    Folder = 2,
+}
+
+/// <summary>What the value of a format is (<c>FERRO_GIVES_*</c>).</summary>
+public enum FerroGives
+{
+    /// <summary>The value of a format is not there.</summary>
+    Nothing = 0,
+    /// <summary>The value is these bytes.</summary>
+    Bytes = 1,
+    /// <summary>The value is this text.</summary>
+    Text = 2,
+    /// <summary>The value is the file or the folder with this path.</summary>
+    File = 3,
+    /// <summary>The value is the bitmap of the handle.</summary>
+    Picture = 4,
+    /// <summary>The application failed to make the value, and this is why.</summary>
+    Failure = 5,
 }
 
 unsafe partial class FerroNative
@@ -684,8 +774,8 @@ public static class FerroWindowings
     public static FerroWindowingBackend IOS { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_ios(); return FerroWindowingBackend.IOS; } }
     public static FerroWindowingBackend Browser { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_browser(); return FerroWindowingBackend.Browser; } }
     public static FerroWindowingBackend LinuxFramebuffer { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_linux_fb(); return FerroWindowingBackend.LinuxFramebuffer; } }
-    public static FerroWindowingBackend HeadlessVnc { get { return FerroWindowingBackend.HeadlessVnc; } }
-    public static FerroWindowingBackend WinUI { get { return FerroWindowingBackend.WinUI; } }
+    public static FerroWindowingBackend HeadlessVnc { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_headless(); return FerroWindowingBackend.HeadlessVnc; } }
+    public static FerroWindowingBackend WinUI { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_headless(); return FerroWindowingBackend.WinUI; } }
 
     /// <summary>One that is not known before the program runs: it has all of them.</summary>
     public static FerroWindowingBackend Of(FerroWindowingBackend one) => !FerroAbi.IsLinked ? one : one switch { FerroWindowingBackend.Auto => Auto, FerroWindowingBackend.Headless => Headless, FerroWindowingBackend.X11 => X11, FerroWindowingBackend.Wayland => Wayland, FerroWindowingBackend.Win32 => Win32, FerroWindowingBackend.MacOSNative => MacOSNative, FerroWindowingBackend.Android => Android, FerroWindowingBackend.IOS => IOS, FerroWindowingBackend.Browser => Browser, FerroWindowingBackend.LinuxFramebuffer => LinuxFramebuffer, FerroWindowingBackend.HeadlessVnc => HeadlessVnc, FerroWindowingBackend.WinUI => WinUI, _ => one };
