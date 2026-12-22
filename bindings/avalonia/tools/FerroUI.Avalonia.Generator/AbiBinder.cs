@@ -37,6 +37,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     private static readonly Dictionary<string, Type> _structs = new(StringComparer.Ordinal);
     public string Why { get; private set; } = "";
 
+    /// <summary>The classes of <c>made_by_net</c>.</summary>
+    public IReadOnlySet<string> MadeByNet => table.MadeByNet;
+
     /// <summary>Types whose name in FerroUI is another one.</summary>
     private static readonly Dictionary<string, string> Renamed = new(StringComparer.Ordinal)
     {
