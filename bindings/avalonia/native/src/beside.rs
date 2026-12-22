@@ -4,9 +4,12 @@
 
 use crate::managed_object::ManagedObject;
 use crate::managed_resources::ValueForm;
+use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::BindingError;
+use ferroui_base::utilities::UriRef;
 use ferroui_base::{BoxedValue, TypeInfo};
-use ferroui_capi::{ferro_type_id, FerroHandle};
+use ferroui_capi::{ferro_type_id, shim, FerroHandle, FerroStatus, FERRO_TYPE_MISMATCH};
+use ferroui_markup_xaml::FerroXamlLoader;
 use std::any::{Any, TypeId};
 use std::ffi::c_char;
 
@@ -38,6 +41,65 @@ pub unsafe extern "C" fn ferro_avalonia_type_beside(name: *const c_char, length:
     let known = std::str::from_utf8(unsafe { std::slice::from_raw_parts(name.cast(), length as usize) }).is_ok_and(is_known);
     // SAFETY: as above.
     if known { unsafe { ferro_type_id(name, length) } } else { 0 }
+}
+
+// ---- documents ---------------------------------------------------------------------------------------------------------
+
+/// The document FerroUI has for one an official package has compiled: that of `avares://Avalonia.<package>/<path>` is
+/// `ferres://FerroUI.<package>/<path>`. None for any other address, and for one no crate here has compiled for others.
+pub(crate) fn document_of(uri: &str) -> Option<UriRef> {
+    const PACKAGES: &str = "avares://Avalonia.";
+    let (start, path) = uri.split_at_checked(PACKAGES.len())?;
+    if !start.eq_ignore_ascii_case(PACKAGES) {
+        return None;
+    }
+    #[cfg(feature = "color-picker")]
+    register_picker_styles();
+    let document = UriRef::parse(&format!("ferres://FerroUI.{path}")).ok()?;
+    FerroXamlLoader::has_public_compiled_document(&document, None).then_some(document)
+}
+
+/// Has the loader know the styles of the color picker. Its table of them has those for the Simple theme too, which a library without
+/// that theme does not have.
+#[cfg(feature = "color-picker")]
+fn register_picker_styles() {
+    #[cfg(feature = "themes-simple")]
+    ferroui_controls_color_picker::register_types();
+    #[cfg(not(feature = "themes-simple"))]
+    {
+        use ferroui_controls_color_picker::{ColorPickerFluentTheme, ASSEMBLY};
+        use ferroui_markup_xaml::xaml_il::runtime::compiled::uri_equals_escaped;
+        static ONCE: std::sync::Once = std::sync::Once::new();
+        ONCE.call_once(|| {
+            ferroui_base::platform::register_assets(ASSEMBLY.name, &[]);
+            FerroXamlLoader::register_compiled_xaml_with_documents(
+                ASSEMBLY.name,
+                |_, uri| Ok(uri_equals_escaped(uri, ColorPickerFluentTheme::DOCUMENT_URI, "").then(|| std::rc::Rc::new(ColorPickerFluentTheme::new()) as BoxedValue)),
+                &[ColorPickerFluentTheme::DOCUMENT_URI],
+            );
+        });
+    }
+}
+
+/// Loads the document FerroUI has for one of an official package, which an application includes by its address there: `out` gets the
+/// object it has, or 0 for an address without one. UI thread only.
+///
+/// # Safety
+/// `uri` has `length` bytes of UTF-8, and `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_document(uri: *const c_char, length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's, for both.
+        let (uri, out) = unsafe { (shim::text(uri, length)?, shim::out(out)?) };
+        let Some(document) = document_of(uri) else {
+            out.set(0);
+            return Ok(());
+        };
+        let loaded = FerroXamlLoader::try_load_with_service_provider(None, &document, None).map_err(|error| shim::failed_display(&error))?;
+        let root = ValueTypes::as_object(&*loaded).ok_or_else(|| shim::fault(FERRO_TYPE_MISMATCH, "the root of the document is a value, not an object"))?;
+        out.set(shim::handle(&root)?);
+        Ok(())
+    })
 }
 
 // ---- values -----------------------------------------------------------------------------------------------------------
