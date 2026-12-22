@@ -123,12 +123,21 @@ def without_paths(rust_target: str, env: dict[str, str]) -> list[str]:
     return ["--config", f"target.{rust_target}.rustflags={json.dumps([f'--remap-path-prefix={one}' for one in given])}"]
 
 
-def count_paths(data: bytes, folders: list[Path]) -> int:
-    """How often a library names one of the folders. The root of a disk is none."""
+def count_paths(data: bytes, folders: list[Path], ending: str = "") -> int:
+    """How often a library names one of the folders, or a file there with this ending. The root of a disk is none."""
     names = {str(folder) + os.sep for folder in folders if len(folder.parts) > 1}
     # One in another is found with it.
     outer = [name for name in names if not any(name != other and name.startswith(other) for other in names)]
-    return sum(data.count(name.encode()) for name in outer)
+    return sum(len(re.findall(re.escape(name.encode()) + (rb"[^\0-\x1f]*?" + re.escape(ending.encode()) if ending else b""), data)) for name in outer)
+
+
+def paths_of_the_build(library: Path, is_static: bool) -> int:
+    """How often a built library names a folder of this machine. An archive has the objects of C++ as well, which the build scripts compile and
+    rustc does not: only the sources of Rust count there."""
+    paths = count_paths(library.read_bytes(), [folder for folder, _ in paths_of_this_machine()], ".rs" if is_static else "")
+    if paths:
+        print(f"  ! {library.name} names folders of this machine {paths} times, and verify refuses it. A crate compiled before keeps its paths: build in a new target folder.", file=sys.stderr)
+    return paths
 
 
 def dynamic_link_args(plat: dict, lib_stem: str) -> tuple[list[str], list[str]]:
@@ -381,13 +390,13 @@ def build_one(
 
     env = os.environ.copy()
     cmd[2:2] = without_paths(rust_target, env)
-    archive_cmd = None
+    archive_cmd, archive_features = None, features
     if include_static and not primary_is_static:
         # The archive a program compiled ahead of time is linked with: it enters the classes it uses itself (docs/binary-size.md, 4.43), so its themes
         # and tables do not name all of them, as those of a library that is loaded do.
         archive_cmd = [*cmd[: cmd.index("--crate-type")], "--crate-type", "staticlib"]
         if crate_key == "dotnet" and (linked := matrix["flavors"][effective_flavor].get("linked_features", {}).get(plat["os_group"])):
-            archive_cmd[archive_cmd.index("--features") + 1] = linked
+            archive_cmd[archive_cmd.index("--features") + 1] = archive_features = linked
     if plat["os"] == "android" and not dry_run:
         env = configure_android_env(plat, env)
     if crate_key == "dotnet":
@@ -452,10 +461,6 @@ def build_one(
         if sym_ok is False:
             raise RuntimeError(f"Required C ABI symbol '{crate_info['abi_symbol']}' not exported by {dst_shared}")
 
-        paths = count_paths(dst_shared.read_bytes(), [folder for folder, _ in paths_of_this_machine()])
-        if paths:
-            print(f"  ! {shared_name} names folders of this machine {paths} times, and verify refuses it. A crate compiled before keeps its paths: build in a new target folder.", file=sys.stderr)
-
         digest = sha256_file(dst_shared)
         (stage_dir / f"{shared_name}.sha256").write_text(f"{digest}  {shared_name}\n", encoding="utf-8")
         staged_files.append(
@@ -466,7 +471,7 @@ def build_one(
                 "sha256": digest,
                 "format": fmt_info,
                 "abi_symbol_verified": sym_ok,
-                "paths_of_the_build": paths,
+                "paths_of_the_build": paths_of_the_build(dst_shared, is_static=False),
             }
         )
 
@@ -504,6 +509,8 @@ def build_one(
                 "size_bytes": dst_static.stat().st_size,
                 "sha256": digest,
                 "format": fmt_info,
+                "features": archive_features or "default",
+                "paths_of_the_build": paths_of_the_build(dst_static, is_static=True),
             }
         )
 

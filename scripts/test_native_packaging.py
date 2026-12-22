@@ -324,6 +324,16 @@ class NativePackagingTests(unittest.TestCase):
                 self.assertIn(f"has [FerroUI.Avalonia.HasAutomationPeers={expected}]", done.stdout + done.stderr)
 
     @unittest.skipIf(os.name == "nt", "Windows starts no script in the place of rustc")
+    def test_the_archive_has_the_sets_a_program_is_linked_with(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ran = subprocess.run(
+                [sys.executable, str(REPO_ROOT / "scripts/native_build.py"), "build", "--rid", "osx-arm64", "--crate", "dotnet", "--out", tmp, "--dry-run", "--include-static"],
+                check=True, capture_output=True, text=True)
+        shared, archive = [line.split() for line in ran.stdout.splitlines() if line.startswith("  + ")]
+        for command, kind, features in ((shared, "cdylib", "all-macos"), (archive, "staticlib", "linked-macos")):
+            self.assertEqual(command[command.index("--crate-type") + 1], kind)
+            self.assertEqual(command[command.index("--features") + 1], features)
+
     def test_a_compiled_crate_gets_no_path_of_the_machine(self) -> None:
         env = dict(os.environ)
         options = nb.without_paths("aarch64-apple-darwin", env)
@@ -347,6 +357,9 @@ class NativePackagingTests(unittest.TestCase):
         named = b"\0".join(str(folder / "src" / "lib.rs").encode() for folder in (home, inner))
         self.assertEqual(nb.count_paths(named, [home, inner]), 2)
         self.assertEqual(nb.count_paths(b"src/lib.rs", [home, inner, Path(os.sep)]), 0)
+        # In an archive the texts of C++ are not those of rustc.
+        header = str(home / "skia" / "Header.h").encode()
+        self.assertEqual(nb.count_paths(b"\0".join([header, named, header]), [home, inner], ".rs"), 2)
         with tempfile.TemporaryDirectory() as tmp:
             stage = Path(tmp) / "stage"
             stage_dummy_platform(stage, self.matrix, "dotnet", "full", nb.platform_by_rid(self.matrix)["linux-x64"])

@@ -674,7 +674,8 @@ namespace SkiaSharp
             if (vertexStride <= 0 || vertexStride > MaxStride || (vertexStride % StrideAlignment) != 0) { errors = "Invalid vertex stride."; return null; }
             if (varyings.Length > MaxVaryings) { errors = "Too many varyings."; return null; }
             if (string.IsNullOrWhiteSpace(vertexShader) || string.IsNullOrWhiteSpace(fragmentShader)) { errors = "Vertex and fragment shaders are required."; return null; }
-            return new SKMeshSpecification(attributes.ToArray(), vertexStride, varyings.ToArray(), vertexShader, fragmentShader, colorSpace);
+            // Only Skia can compile the two shaders, and its C ABI has no function for meshes yet: a mesh drawn without its shaders would be another picture.
+            throw new NotSupportedException("SKMeshSpecification.Create is not supported by FerroUI.SkiaSharp yet.");
         }
 
         public static SKMeshSpecificationBuilder CreateBuilder(string vertexShader, string fragmentShader)
@@ -843,7 +844,6 @@ namespace SkiaSharp
         private readonly SKMeshSpecification _spec;
         private readonly SKMeshVertexBuffer _vb;
         private readonly SKMeshIndexBuffer? _ib;
-        private SKVertices? _cachedVertices;
 
         internal SKMesh(
             SKMeshSpecification spec, SKMeshMode mode,
@@ -871,84 +871,5 @@ namespace SkiaSharp
 
         public static SKMeshBuilder CreateBuilder(SKMeshSpecification specification) => new(specification);
         public static SKIndexedMeshBuilder CreateIndexedBuilder(SKMeshSpecification specification) => new(specification);
-
-        internal SKVertices? GetOrBuildVertices()
-        {
-            if (_cachedVertices != null) return _cachedVertices;
-            if (!IsValid) return null;
-            int stride = _spec.VertexStride;
-            int posOff = -1;
-            int colorOff = -1;
-            SKMeshSpecificationAttributeType colorType = default;
-            int texOff = -1;
-            for (int i = 0; i < _spec._attributes.Length; i++)
-            {
-                var a = _spec._attributes[i];
-                if (posOff < 0 && a.Type is SKMeshSpecificationAttributeType.Float2 or SKMeshSpecificationAttributeType.Float3 or SKMeshSpecificationAttributeType.Float4)
-                    posOff = a.Offset;
-                else if (colorOff < 0 && (a.Name.Contains("color", StringComparison.OrdinalIgnoreCase) || a.Type == SKMeshSpecificationAttributeType.Ubyte4Unorm))
-                {
-                    colorOff = a.Offset;
-                    colorType = a.Type;
-                }
-                else if (texOff < 0 && a.Type == SKMeshSpecificationAttributeType.Float2)
-                    texOff = a.Offset;
-            }
-            if (posOff < 0) return null;
-
-            var positions = new SKPoint[VertexCount];
-            SKColor[]? colors = colorOff >= 0 ? new SKColor[VertexCount] : null;
-            SKPoint[]? texs = texOff >= 0 ? new SKPoint[VertexCount] : null;
-            var span = _vb._data.AsSpan();
-            for (int i = 0; i < VertexCount; i++)
-            {
-                int baseOff = VertexOffset + i * stride;
-                float x = MemoryMarshal.Read<float>(span.Slice(baseOff + posOff));
-                float y = MemoryMarshal.Read<float>(span.Slice(baseOff + posOff + 4));
-                positions[i] = new SKPoint(x, y);
-                if (colors != null)
-                {
-                    if (colorType == SKMeshSpecificationAttributeType.Ubyte4Unorm)
-                    {
-                        byte r = span[baseOff + colorOff], g = span[baseOff + colorOff + 1], b = span[baseOff + colorOff + 2], a = span[baseOff + colorOff + 3];
-                        colors[i] = new SKColor(r, g, b, a);
-                    }
-                    else if (colorType == SKMeshSpecificationAttributeType.Float4)
-                    {
-                        float r = MemoryMarshal.Read<float>(span.Slice(baseOff + colorOff));
-                        float g = MemoryMarshal.Read<float>(span.Slice(baseOff + colorOff + 4));
-                        float b = MemoryMarshal.Read<float>(span.Slice(baseOff + colorOff + 8));
-                        float a = MemoryMarshal.Read<float>(span.Slice(baseOff + colorOff + 12));
-                        colors[i] = (SKColor)new SKColorF(r, g, b, a);
-                    }
-                    else
-                    {
-                        colors[i] = SKColors.White;
-                    }
-                }
-                if (texs != null)
-                {
-                    float u = MemoryMarshal.Read<float>(span.Slice(baseOff + texOff));
-                    float v = MemoryMarshal.Read<float>(span.Slice(baseOff + texOff + 4));
-                    texs[i] = new SKPoint(u, v);
-                }
-            }
-            ushort[]? indices = null;
-            if (_ib != null && IndexCount > 0)
-            {
-                indices = new ushort[IndexCount];
-                MemoryMarshal.Cast<byte, ushort>(_ib._data.AsSpan(IndexOffset, IndexCount * 2)).CopyTo(indices);
-            }
-            var vmode = Mode == SKMeshMode.TriangleStrip ? SKVertexMode.TriangleStrip : SKVertexMode.Triangles;
-            return _cachedVertices = SKVertices.CreateCopy(vmode, positions, texs, colors, indices);
-        }
-
-        protected override void DisposeManaged()
-        {
-            _cachedVertices?.Dispose();
-            _cachedVertices = null;
-        }
-
-        protected override void DisposeUnownedManaged() => DisposeManaged();
     }
 }

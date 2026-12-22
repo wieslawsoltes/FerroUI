@@ -401,7 +401,8 @@ namespace SkiaSharp
             return rec != null ? new SKGraphiteRecording((nint)rec, true) : null;
         }
 
-        public SKGraphiteBackendTexture? CreateBackendTexture(int width, int height, SKGraphiteTextureInfo info) => null;
+        public SKGraphiteBackendTexture? CreateBackendTexture(int width, int height, SKGraphiteTextureInfo info)
+            => throw new NotSupportedException("SKGraphiteRecorder.CreateBackendTexture is not supported by FerroUI.SkiaSharp yet.");
 
         public void DeleteBackendTexture(SKGraphiteBackendTexture backendTexture)
         {
@@ -579,6 +580,8 @@ namespace SkiaSharp
                 callback(null);
                 return;
             }
+            if (srcRect.Width != dstInfo.Width || srcRect.Height != dstInfo.Height)
+                throw new NotSupportedException("SKGraphiteContext.RequestReadPixels with another size is not supported by FerroUI.SkiaSharp yet.");
             int rb = dstInfo.RowBytes;
             long total = dstInfo.BytesSize64;
             if (rb <= 0 || total <= 0 || total > int.MaxValue) { callback(null); return; }

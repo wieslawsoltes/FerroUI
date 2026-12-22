@@ -173,7 +173,7 @@ mod i_drawing_context_impl_with_layer_effects;
 mod i_drawing_context_impl_with_scene_3d;
 mod i_drawing_context_with_acrylic_like_support;
 mod i_runtime_platform;
-mod internal;
+pub(crate) mod internal;
 mod standard_asset_loader;
 mod standard_runtime_platform;
 mod standard_runtime_platform_services;

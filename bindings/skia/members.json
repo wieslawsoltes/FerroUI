@@ -218,7 +218,13 @@
   }
  },
  "ready": {
-  "SKCanvas": "Flush();"
+  "SKCanvas": "Flush();",
+  "SKSurface.Flush": "_canvas?.Flush();",
+  "GRContext.Flush": "global::FerroUI.SkiaSharp.Interop.FerroSkiaRing.Current.Flush();",
+  "GRContext.Submit": "global::FerroUI.SkiaSharp.Interop.FerroSkiaRing.Current.Flush();",
+  "GRContext.AbandonContext": "global::FerroUI.SkiaSharp.Interop.FerroSkiaRing.Current.Flush();",
+  "GRContext.PurgeResources": "global::FerroUI.SkiaSharp.Interop.FerroSkiaRing.Current.Flush();",
+  "GRContext.PurgeUnlockedResources": "global::FerroUI.SkiaSharp.Interop.FerroSkiaRing.Current.Flush();"
  },
  "receivers": {
   "SKPaint": {
@@ -359,6 +365,10 @@
    "pixmap_erase",
    "pixmap_erase_f"
   ],
+  "GRContext.PurgeUnlockedResources": [
+   "gr_context_purge_unlocked_resources",
+   "gr_context_purge_unlocked_resources_bytes"
+  ],
   "SkiaExtensions.ToGlSizedFormat": [
    "skia_extensions_to_gl_sized_format"
   ],
@@ -413,6 +423,8 @@
  },
  "own": [
   "font_set_flags",
+  "paint_set_color_f",
+  "gr_context_create_gl",
   "surface_create",
   "surface_create_budgeted",
   "surface_create_target",
@@ -424,6 +436,24 @@
   "SKPath.AddRect": {
    "startIndex": 3
   }
+ },
+ "paired": {
+  "SKShader.CreateLinearGradient": [
+   "colors",
+   "colorPos"
+  ],
+  "SKShader.CreateRadialGradient": [
+   "colors",
+   "colorPos"
+  ],
+  "SKShader.CreateSweepGradient": [
+   "colors",
+   "colorPos"
+  ],
+  "SKShader.CreateTwoPointConicalGradient": [
+   "colors",
+   "colorPos"
+  ]
  },
  "forwards": {
   "SKCanvas.DrawBitmapLattice": [
@@ -472,6 +502,25 @@
    "origin": 1,
    "alpha": 2
   },
+  "SKCanvas.DrawAtlas": {
+   "colors": null
+  },
+  "SKCanvas.DrawImageLattice": {
+   "colors": null
+  },
+  "SKShader.CreateSweepGradient": {
+   "tile_mode": 0,
+   "start_angle": "0f",
+   "end_angle": "360f"
+  },
+  "GRContext.Flush": {
+   "submit": 1,
+   "synchronous": 0
+  },
+  "SKSurface.Flush": {
+   "submit": 1,
+   "synchronous": 0
+  },
   "SKImage.ToTextureImage": {
    "mipmapped": 0,
    "budgeted": 1
@@ -512,7 +561,7 @@
   "subset",
   "bounds",
   "rect_types",
-  "colors",
+  "color_pos",
   "colorspace",
   "context",
   "family_name",

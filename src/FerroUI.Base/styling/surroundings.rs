@@ -229,6 +229,12 @@ pub(crate) fn get(number: Number) -> Rc<Surroundings> {
     TABLE.with(|table| table.records.borrow()[usize::from(number.0)].clone())
 }
 
+/// Whether the record with a number is the one a reference is to, which keeps its address from being that of another one.
+#[inline]
+pub(crate) fn is(number: Number, record: &Weak<Surroundings>) -> bool {
+    TABLE.with(|table| std::ptr::eq(Rc::as_ptr(&table.records.borrow()[usize::from(number.0)]), record.as_ptr()))
+}
+
 /// The record of what has nobody above it.
 pub(crate) fn of_nobody() -> Number {
     known(None, 0, Kind { is_root: false, has_styles: false, has_resources: false }).unwrap_or_else(|| {
