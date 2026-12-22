@@ -5,14 +5,14 @@
 use bitflags::bitflags;
 use crate::media::Color;
 use crate::rendering::composition::ICompositionObjectHost;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerAnimatedPropertyHost;
 use crate::rendering::composition::server::ServerPropertyValue;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -20,7 +20,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 bitflags! {
@@ -274,17 +273,7 @@ impl ServerCompositionGradientStopProps {
 
     /// The composition property of `Color`.
     pub fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Color>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionGradientStopProps, Color>(
-                "Color",
-                "ServerCompositionGradientStop",
-                |obj| props_of::<ServerCompositionGradientStopProps>(obj).color.get(),
-                |obj, v| props_of::<ServerCompositionGradientStopProps>(obj).color.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionGradientStopProps>(obj).color.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionGradientStopProps>(obj).color.set(v.cast_or_default::<Color>())),
-            )
-        })
+        server_property!(ServerCompositionGradientStopProps.color: Cell<Color>, "Color" of "ServerCompositionGradientStop", readable, animated)
     }
 
     /// `Color` (animated).
@@ -299,17 +288,7 @@ impl ServerCompositionGradientStopProps {
 
     /// The composition property of `Offset`.
     pub fn id_of_offset_property() -> &'static CompositionPropertyOf<f64> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f64>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionGradientStopProps, f64>(
-                "Offset",
-                "ServerCompositionGradientStop",
-                |obj| props_of::<ServerCompositionGradientStopProps>(obj).offset.get(),
-                |obj, v| props_of::<ServerCompositionGradientStopProps>(obj).offset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionGradientStopProps>(obj).offset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionGradientStopProps>(obj).offset.set(v.cast_or_default::<f64>())),
-            )
-        })
+        server_property!(ServerCompositionGradientStopProps.offset: Cell<f64>, "Offset" of "ServerCompositionGradientStop", readable, animated)
     }
 
     /// `Offset` (animated).
@@ -337,30 +316,16 @@ impl ServerCompositionGradientStopProps {
             self.set_color(host, value);
         }
         if changed.contains(CompositionGradientStopChangedFields::COLOR_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Color` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_color_property().base(),
-                ExpressionVariant::create(self.color.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_color_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.color.get()), committed_at);
         }
         if changed.contains(CompositionGradientStopChangedFields::OFFSET) {
             let value = reader.read::<f64>();
             self.set_offset(host, value);
         }
         if changed.contains(CompositionGradientStopChangedFields::OFFSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Offset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_offset_property().base(),
-                ExpressionVariant::create(self.offset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_offset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.offset.get()), committed_at);
         }
         ServerCompositionGradientStopHooks::on_fields_deserialized(host, changed);
     }

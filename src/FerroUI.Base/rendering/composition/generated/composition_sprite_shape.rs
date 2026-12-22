@@ -8,7 +8,6 @@ use bitflags::bitflags;
 use crate::rendering::composition::CompositionStrokeCap;
 use crate::rendering::composition::CompositionStrokeLineJoin;
 use crate::rendering::composition::ICompositionObject;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::AsServerRenderResource;
@@ -17,8 +16,9 @@ use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerObject;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
 use crate::rendering::composition::server::read_server_object;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -29,7 +29,6 @@ use std::any::TypeId;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::CompositionShapeHooks;
 use super::CompositionShapeProps;
@@ -733,17 +732,7 @@ impl ServerCompositionSpriteShapeProps {
 
     /// The composition property of `FillBrush`.
     pub fn id_of_fill_brush_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSpriteShapeProps, Option<Rc<dyn IServerObject>>>(
-                "FillBrush",
-                "ServerCompositionSpriteShape",
-                |obj| props_of::<ServerCompositionSpriteShapeProps>(obj).fill_brush.get(),
-                |obj, v| props_of::<ServerCompositionSpriteShapeProps>(obj).fill_brush.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionSpriteShapeProps.fill_brush: OptionCell<Rc<dyn IServerObject>>, "FillBrush" of "ServerCompositionSpriteShape")
     }
 
     /// `FillBrush`.
@@ -774,17 +763,7 @@ impl ServerCompositionSpriteShapeProps {
 
     /// The composition property of `Geometry`.
     pub fn id_of_geometry_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSpriteShapeProps, Option<Rc<dyn IServerObject>>>(
-                "Geometry",
-                "ServerCompositionSpriteShape",
-                |obj| props_of::<ServerCompositionSpriteShapeProps>(obj).geometry.get(),
-                |obj, v| props_of::<ServerCompositionSpriteShapeProps>(obj).geometry.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionSpriteShapeProps.geometry: OptionCell<Rc<dyn IServerObject>>, "Geometry" of "ServerCompositionSpriteShape")
     }
 
     /// `Geometry`.
@@ -815,17 +794,7 @@ impl ServerCompositionSpriteShapeProps {
 
     /// The composition property of `IsStrokeNonScaling`.
     pub fn id_of_is_stroke_non_scaling_property() -> &'static CompositionPropertyOf<bool> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<bool>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSpriteShapeProps, bool>(
-                "IsStrokeNonScaling",
-                "ServerCompositionSpriteShape",
-                |obj| props_of::<ServerCompositionSpriteShapeProps>(obj).is_stroke_non_scaling.get(),
-                |obj, v| props_of::<ServerCompositionSpriteShapeProps>(obj).is_stroke_non_scaling.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSpriteShapeProps>(obj).is_stroke_non_scaling.get())),
-                None,
-            )
-        })
+        server_property!(ServerCompositionSpriteShapeProps.is_stroke_non_scaling: Cell<bool>, "IsStrokeNonScaling" of "ServerCompositionSpriteShape", readable)
     }
 
     /// `IsStrokeNonScaling`.
@@ -856,17 +825,7 @@ impl ServerCompositionSpriteShapeProps {
 
     /// The composition property of `StrokeBrush`.
     pub fn id_of_stroke_brush_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSpriteShapeProps, Option<Rc<dyn IServerObject>>>(
-                "StrokeBrush",
-                "ServerCompositionSpriteShape",
-                |obj| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_brush.get(),
-                |obj, v| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_brush.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionSpriteShapeProps.stroke_brush: OptionCell<Rc<dyn IServerObject>>, "StrokeBrush" of "ServerCompositionSpriteShape")
     }
 
     /// `StrokeBrush`.
@@ -897,17 +856,7 @@ impl ServerCompositionSpriteShapeProps {
 
     /// The composition property of `StrokeDashArray`.
     pub fn id_of_stroke_dash_array_property() -> &'static CompositionPropertyOf<Option<Arc<Vec<f32>>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Arc<Vec<f32>>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSpriteShapeProps, Option<Arc<Vec<f32>>>>(
-                "StrokeDashArray",
-                "ServerCompositionSpriteShape",
-                |obj| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_dash_array.get(),
-                |obj, v| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_dash_array.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionSpriteShapeProps.stroke_dash_array: OptionCell<Arc<Vec<f32>>>, "StrokeDashArray" of "ServerCompositionSpriteShape")
     }
 
     /// `StrokeDashArray`.
@@ -938,17 +887,7 @@ impl ServerCompositionSpriteShapeProps {
 
     /// The composition property of `StrokeDashCap`.
     pub fn id_of_stroke_dash_cap_property() -> &'static CompositionPropertyOf<CompositionStrokeCap> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<CompositionStrokeCap>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSpriteShapeProps, CompositionStrokeCap>(
-                "StrokeDashCap",
-                "ServerCompositionSpriteShape",
-                |obj| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_dash_cap.get(),
-                |obj, v| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_dash_cap.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionSpriteShapeProps.stroke_dash_cap: Cell<CompositionStrokeCap>, "StrokeDashCap" of "ServerCompositionSpriteShape")
     }
 
     /// `StrokeDashCap`.
@@ -979,17 +918,7 @@ impl ServerCompositionSpriteShapeProps {
 
     /// The composition property of `StrokeDashOffset`.
     pub fn id_of_stroke_dash_offset_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSpriteShapeProps, f32>(
-                "StrokeDashOffset",
-                "ServerCompositionSpriteShape",
-                |obj| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_dash_offset.get(),
-                |obj, v| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_dash_offset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_dash_offset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_dash_offset.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionSpriteShapeProps.stroke_dash_offset: Cell<f32>, "StrokeDashOffset" of "ServerCompositionSpriteShape", readable, animated)
     }
 
     /// `StrokeDashOffset` (animated).
@@ -1004,17 +933,7 @@ impl ServerCompositionSpriteShapeProps {
 
     /// The composition property of `StrokeEndCap`.
     pub fn id_of_stroke_end_cap_property() -> &'static CompositionPropertyOf<CompositionStrokeCap> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<CompositionStrokeCap>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSpriteShapeProps, CompositionStrokeCap>(
-                "StrokeEndCap",
-                "ServerCompositionSpriteShape",
-                |obj| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_end_cap.get(),
-                |obj, v| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_end_cap.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionSpriteShapeProps.stroke_end_cap: Cell<CompositionStrokeCap>, "StrokeEndCap" of "ServerCompositionSpriteShape")
     }
 
     /// `StrokeEndCap`.
@@ -1045,17 +964,7 @@ impl ServerCompositionSpriteShapeProps {
 
     /// The composition property of `StrokeLineJoin`.
     pub fn id_of_stroke_line_join_property() -> &'static CompositionPropertyOf<CompositionStrokeLineJoin> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<CompositionStrokeLineJoin>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSpriteShapeProps, CompositionStrokeLineJoin>(
-                "StrokeLineJoin",
-                "ServerCompositionSpriteShape",
-                |obj| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_line_join.get(),
-                |obj, v| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_line_join.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionSpriteShapeProps.stroke_line_join: Cell<CompositionStrokeLineJoin>, "StrokeLineJoin" of "ServerCompositionSpriteShape")
     }
 
     /// `StrokeLineJoin`.
@@ -1086,17 +995,7 @@ impl ServerCompositionSpriteShapeProps {
 
     /// The composition property of `StrokeMiterLimit`.
     pub fn id_of_stroke_miter_limit_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSpriteShapeProps, f32>(
-                "StrokeMiterLimit",
-                "ServerCompositionSpriteShape",
-                |obj| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_miter_limit.get(),
-                |obj, v| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_miter_limit.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_miter_limit.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_miter_limit.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionSpriteShapeProps.stroke_miter_limit: Cell<f32>, "StrokeMiterLimit" of "ServerCompositionSpriteShape", readable, animated)
     }
 
     /// `StrokeMiterLimit` (animated).
@@ -1111,17 +1010,7 @@ impl ServerCompositionSpriteShapeProps {
 
     /// The composition property of `StrokeStartCap`.
     pub fn id_of_stroke_start_cap_property() -> &'static CompositionPropertyOf<CompositionStrokeCap> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<CompositionStrokeCap>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSpriteShapeProps, CompositionStrokeCap>(
-                "StrokeStartCap",
-                "ServerCompositionSpriteShape",
-                |obj| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_start_cap.get(),
-                |obj, v| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_start_cap.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionSpriteShapeProps.stroke_start_cap: Cell<CompositionStrokeCap>, "StrokeStartCap" of "ServerCompositionSpriteShape")
     }
 
     /// `StrokeStartCap`.
@@ -1152,17 +1041,7 @@ impl ServerCompositionSpriteShapeProps {
 
     /// The composition property of `StrokeThickness`.
     pub fn id_of_stroke_thickness_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSpriteShapeProps, f32>(
-                "StrokeThickness",
-                "ServerCompositionSpriteShape",
-                |obj| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_thickness.get(),
-                |obj, v| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_thickness.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_thickness.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionSpriteShapeProps>(obj).stroke_thickness.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionSpriteShapeProps.stroke_thickness: Cell<f32>, "StrokeThickness" of "ServerCompositionSpriteShape", readable, animated)
     }
 
     /// `StrokeThickness` (animated).
@@ -1216,15 +1095,8 @@ impl ServerCompositionSpriteShapeProps {
             self.set_stroke_dash_offset(host, value);
         }
         if changed.contains(CompositionSpriteShapeChangedFields::STROKE_DASH_OFFSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `StrokeDashOffset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_stroke_dash_offset_property().base(),
-                ExpressionVariant::create(self.stroke_dash_offset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_stroke_dash_offset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.stroke_dash_offset.get()), committed_at);
         }
         if changed.contains(CompositionSpriteShapeChangedFields::STROKE_END_CAP) {
             let value = reader.read::<CompositionStrokeCap>();
@@ -1239,15 +1111,8 @@ impl ServerCompositionSpriteShapeProps {
             self.set_stroke_miter_limit(host, value);
         }
         if changed.contains(CompositionSpriteShapeChangedFields::STROKE_MITER_LIMIT_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `StrokeMiterLimit` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_stroke_miter_limit_property().base(),
-                ExpressionVariant::create(self.stroke_miter_limit.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_stroke_miter_limit_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.stroke_miter_limit.get()), committed_at);
         }
         if changed.contains(CompositionSpriteShapeChangedFields::STROKE_START_CAP) {
             let value = reader.read::<CompositionStrokeCap>();
@@ -1258,15 +1123,8 @@ impl ServerCompositionSpriteShapeProps {
             self.set_stroke_thickness(host, value);
         }
         if changed.contains(CompositionSpriteShapeChangedFields::STROKE_THICKNESS_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `StrokeThickness` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_stroke_thickness_property().base(),
-                ExpressionVariant::create(self.stroke_thickness.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_stroke_thickness_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.stroke_thickness.get()), committed_at);
         }
         ServerCompositionSpriteShapeHooks::on_fields_deserialized(host, changed);
     }

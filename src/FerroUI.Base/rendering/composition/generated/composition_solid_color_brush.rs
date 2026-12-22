@@ -4,13 +4,13 @@
 
 use bitflags::bitflags;
 use crate::media::Color;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::ServerPropertyValue;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -18,7 +18,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::CompositionBrushHooks;
 use super::CompositionBrushProps;
@@ -224,17 +223,7 @@ impl ServerCompositionSolidColorBrushProps {
 
     /// The composition property of `Color`.
     pub fn id_of_color_property() -> &'static CompositionPropertyOf<Color> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Color>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSolidColorBrushProps, Color>(
-                "Color",
-                "ServerCompositionSolidColorBrush",
-                |obj| props_of::<ServerCompositionSolidColorBrushProps>(obj).color.get(),
-                |obj, v| props_of::<ServerCompositionSolidColorBrushProps>(obj).color.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSolidColorBrushProps>(obj).color.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionSolidColorBrushProps>(obj).color.set(v.cast_or_default::<Color>())),
-            )
-        })
+        server_property!(ServerCompositionSolidColorBrushProps.color: Cell<Color>, "Color" of "ServerCompositionSolidColorBrush", readable, animated)
     }
 
     /// `Color` (animated).
@@ -263,15 +252,8 @@ impl ServerCompositionSolidColorBrushProps {
             self.set_color(host, value);
         }
         if changed.contains(CompositionSolidColorBrushChangedFields::COLOR_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Color` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_color_property().base(),
-                ExpressionVariant::create(self.color.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_color_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.color.get()), committed_at);
         }
         ServerCompositionSolidColorBrushHooks::on_fields_deserialized(host, changed);
     }

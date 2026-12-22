@@ -12,7 +12,7 @@ namespace Avalonia.Controls
     partial class ItemsControl { internal override bool ReactsTo(string property) => property is "DisplayMemberBinding" or "ItemTemplate" or "ItemsSource" || base.ReactsTo(property); }
     partial class MenuFlyout { internal override bool ReactsTo(string property) => property is "ItemsSource" || base.ReactsTo(property); }
     partial class NavigationPage { internal override bool ReactsTo(string property) => property is "Pages" || base.ReactsTo(property); }
-    partial class NumericUpDown { internal override bool ReactsTo(string property) => property is "FormatString" or "Increment" or "IsReadOnly" or "Maximum" or "Minimum" or "NumberFormat" or "Text" or "TextConverter" or "Value" || base.ReactsTo(property); }
+    partial class NumericUpDown { internal override bool ReactsTo(string property) => property is "Value" || base.ReactsTo(property); }
     partial class PageNavigationHost { internal override bool ReactsTo(string property) => property is "Content" or "Page" || base.ReactsTo(property); }
     partial class PipsPager { internal override bool ReactsTo(string property) => property is "SelectedPageIndex" || base.ReactsTo(property); }
     partial class TimePicker { internal override bool ReactsTo(string property) => property is "SelectedTime" || base.ReactsTo(property); }
@@ -33,6 +33,5 @@ namespace Avalonia.Controls.Primitives
 {
     partial class RangeBase { internal override bool ReactsTo(string property) => property is "Value" || base.ReactsTo(property); }
     partial class SelectingItemsControl { internal override bool ReactsTo(string property) => property is "SelectedValue" or "SelectedValueBinding" || base.ReactsTo(property); }
-    partial class TemplatedControl { internal override bool ReactsTo(string property) => property is "Template" || base.ReactsTo(property); }
     partial class ToggleButton { internal override bool ReactsTo(string property) => property is "IsChecked" || base.ReactsTo(property); }
 }

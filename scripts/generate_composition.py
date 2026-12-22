@@ -1617,23 +1617,11 @@ class Generator:
         unit.emit("            self.set_%s(host, value);" % field)
         unit.emit("        }")
         if prop.animated:
-            unit.use(
-                COMPOSITION + "::animations::AnimationInstanceFactory",
-                COMPOSITION + "::expressions::ExpressionVariant",
-            )
+            unit.use(COMPOSITION + "::server::animate_from_batch", COMPOSITION + "::expressions::ExpressionVariant")
             # After the value of the same batch, which the animation starts from.
             unit.emit("        if changed.contains(%s::%s_ANIMATED) {" % (changed_type, flag))
-            # What a batch carries is the factory of the instance; the instance
-            # is created here, on the thread that runs it.
-            unit.emit("            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {")
-            unit.emit('                panic!("a batch starts an animation of `%s` without an animation instance");' % prop.name)
-            unit.emit("            };")
-            unit.emit("            host.set_animated_value(")
-            unit.emit("                Self::id_of_%s_property().base()," % field)
-            unit.emit("                ExpressionVariant::create(%s)," % self.field_get(info, field))
-            unit.emit("                committed_at,")
-            unit.emit("                animation,")
-            unit.emit("            );")
+            unit.emit("            let property = Self::id_of_%s_property().base();" % field)
+            unit.emit("            animate_from_batch(host, reader, property, ExpressionVariant::create(%s), committed_at);" % self.field_get(info, field))
             unit.emit("        }")
 
     def generate_server_property(self, unit, cl, prop, animated_host):
@@ -1645,42 +1633,18 @@ class Generator:
         is_variant = prop.type in VARIANT_PROPERTY_TYPES
         if prop.animated and not animated_host:
             raise SystemExit("%s.%s is animated but %s does not derive from ServerObject" % (cl.name, prop.name, name))
-        unit.use(
-            "std::sync::OnceLock",
-            COMPOSITION + "::server::CompositionProperty",
-            COMPOSITION + "::server::CompositionPropertyOf",
-            COMPOSITION + "::server::props_of",
-        )
+        unit.use(COMPOSITION + "::server::CompositionPropertyOf", COMPOSITION + "::server::server_property")
 
         # static CompositionProperty registration
         unit.emit()
         unit.emit("    /// The composition property of `%s`." % prop.name)
         unit.emit("    pub fn id_of_%s_property() -> &'static CompositionPropertyOf<%s> {" % (field, info.server_type))
-        unit.emit("        static PROPERTY: OnceLock<CompositionPropertyOf<%s>> = OnceLock::new();" % info.server_type)
-        unit.emit("        PROPERTY.get_or_init(|| {")
-        unit.emit("            CompositionProperty::register::<%s, %s>(" % (struct, info.server_type))
-        unit.emit('                "%s",' % prop.name)
-        unit.emit('                "%s",' % name)
-        owner = "props_of::<%s>(obj)" % struct
-        getter = self.field_get(info, field, owner)
-        setter = self.field_set(info, field, "v", owner)[:-1]
-        unit.emit("                |obj| %s," % getter)
-        unit.emit("                |obj, v| %s," % setter)
-        if is_variant:
-            unit.use(COMPOSITION + "::expressions::ExpressionVariant")
-            unit.emit("                Some(|obj| ExpressionVariant::create(%s))," % getter)
+        if field in self.rare:
+            place = "rare_%s()/store_rare_%s(): %s" % (field, field, info.server_type)
         else:
-            unit.emit("                None,")
-        if prop.animated:
-            unit.use(COMPOSITION + "::expressions::ExpressionVariant")
-            unit.emit(
-                "                Some(|obj, v: ExpressionVariant| %s),"
-                % self.field_set(info, field, "v.cast_or_default::<%s>()" % info.server_type, owner)[:-1]
-            )
-        else:
-            unit.emit("                None,")
-        unit.emit("            )")
-        unit.emit("        })")
+            place = "%s: %s" % (field, self.field_decl(info, info.server_type))
+        forms = (", readable" if is_variant else "") + (", animated" if prop.animated else "")
+        unit.emit('        server_property!(%s.%s, "%s" of "%s"%s)' % (struct, place, prop.name, name, forms))
         unit.emit("    }")
 
         unit.emit()
