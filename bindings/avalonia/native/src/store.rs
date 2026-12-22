@@ -14,13 +14,11 @@ use crate::managed_resources::managed_object;
 use crate::managed_trees::is_of_net;
 use crate::records::record_of;
 use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Room, ELEMENT};
-use ferroui_base::animation::SignedDuration;
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
 use ferroui_base::language_binding::{boxed_value, concerns_classes, ends_with_binding, GivenThere, GivenValues, Hears, Marks};
 use ferroui_base::media::{Geometry, IBrush, ITransform};
 use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::utilities::{DateTime, DateTimeOffset};
 use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, WeakRef};
 use ferroui_capi::{known_handle, FerroStatus, FERRO_OK};
 use ferroui_controls::templates::IDataTemplate;
@@ -183,13 +181,10 @@ pub(crate) fn pair(property: &'static FerroProperty, own: &'static FerroProperty
     }
 }
 
-/// Whether .NET has to be told what a class of FerroUI gives a property: a text, any object, colors, or what its controls change themselves, as a date
-/// that is picked, the page that is shown, and the transform and the clip of a page that comes and goes. Others .NET reads there, or asks for.
+/// Whether .NET has to be told what a class of FerroUI gives a property: a text, any object, colors, or what its controls change themselves, as the
+/// page that is shown, and the transform and the clip of a page that comes and goes. Others .NET reads there, or asks for.
 fn is_told(own: &FerroProperty) -> bool {
-    let changing = [
-        TypeId::of::<DateTime>(), TypeId::of::<Option<DateTime>>(), TypeId::of::<Option<DateTimeOffset>>(), TypeId::of::<Option<SignedDuration>>(),
-        TypeId::of::<Option<Ref<Page>>>(), TypeId::of::<Option<Rc<dyn ITransform>>>(), TypeId::of::<Option<Ref<Geometry>>>(),
-    ];
+    let changing = [TypeId::of::<Option<Ref<Page>>>(), TypeId::of::<Option<Rc<dyn ITransform>>>(), TypeId::of::<Option<Ref<Geometry>>>()];
     matches!(kind_beside(own), 3 | 8 | 11) || changing.contains(&own.property_type())
 }
 

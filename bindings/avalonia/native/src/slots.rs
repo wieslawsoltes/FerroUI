@@ -20,7 +20,8 @@ use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, ObservableExt};
 use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectExtensions, FerroObjectImpl, FerroProperty, Point, Rect, Ref, RelativePoint, RelativeUnit, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector};
 use ferroui_capi::{ferro_property_id, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
-use ferroui_base::utilities::Decimal;
+use ferroui_base::animation::SignedDuration;
+use ferroui_base::utilities::{DateTime, DateTimeKind, DateTimeOffset, Decimal};
 use ferroui_controls::chrome::IWindowDrawnDecorationsTemplate;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
 use ferroui_controls::{AssignedBinding, Control, GridLength, GridUnitType, Panel, SelectionMode};
@@ -30,6 +31,7 @@ use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 use std::mem::{offset_of, size_of};
 use std::sync::atomic::{AtomicPtr, AtomicU64, Ordering};
+use std::time::Duration;
 
 /// An enumeration: its number, in 64 bits.
 pub(crate) const ENUMERATION: u32 = 1;
@@ -40,7 +42,10 @@ static NO_CHANGE: i32 = 0;
 /// The place of an object of .NET.
 const OBJECT: u32 = 13;
 /// The first kind of flags (`flags!`), which come last: .NET has their types from the property.
-pub(crate) const FLAGS: u32 = 29;
+pub(crate) const FLAGS: u32 = 36;
+/// The kind of a time of .NET, and the one of a time that is never below zero: .NET has one type for the two.
+const TIME: u32 = 33;
+const DURATION: u32 = 35;
 /// The kind of an element, as the child of a decorator.
 pub(crate) const ELEMENT: u32 = 16;
 
@@ -51,7 +56,8 @@ const _: () = {
     assert!(size_of::<Rect>() == 32 && offset_of!(Rect, x) == 0 && offset_of!(Rect, height) == 24);
     assert!(size_of::<HsvColor>() == 32 && offset_of!(HsvColor, a) == 0 && offset_of!(HsvColor, h) == 8 && offset_of!(HsvColor, s) == 16 && offset_of!(HsvColor, v) == 24);
     assert!(size_of::<HslColor>() == 32 && offset_of!(HslColor, a) == 0 && offset_of!(HslColor, h) == 8 && offset_of!(HslColor, s) == 16 && offset_of!(HslColor, l) == 24);
-    assert!(size_of::<MaybeDecimal>() == 24 && offset_of!(MaybeDecimal, value) == 8);
+    assert!(size_of::<Maybe<ManagedDecimal>>() == 24 && offset_of!(Maybe<ManagedDecimal>, value) == 8 && offset_of!(Maybe<bool>, value) == 1);
+    assert!(size_of::<Maybe<u64>>() == 16 && size_of::<Maybe<DistantForm>>() == 24 && offset_of!(DistantForm, utc) == 8);
     assert!(size_of::<FontWeight>() == 4 && size_of::<GridLength>() == size_of::<LengthForm>() && size_of::<RelativePoint>() == size_of::<RelativeForm>());
     assert!(offset_of!(RelativePoint, unit) == offset_of!(RelativeForm, unit) && offset_of!(RelativePoint, point) == 0);
     assert!(size_of::<Point>() == 16 && size_of::<Size>() == 16 && size_of::<Vector>() == 16 && size_of::<Color>() == 4);
@@ -88,20 +94,21 @@ impl ManagedDecimal {
     }
 }
 
-/// A decimal of .NET, or none.
+/// A value of .NET, or none.
 #[repr(C)]
 #[derive(Clone, Copy)]
-struct MaybeDecimal {
+struct Maybe<T> {
     has: u8,
-    value: ManagedDecimal,
+    value: T,
 }
 
-/// A state of .NET, or none.
+/// A date with its distance from UTC as .NET has it: the number comes first, and then the date in UTC ([`DateTime`]). Older versions have the minutes in
+/// the first 16 bits only.
 #[repr(C)]
-#[derive(Clone, Copy)]
-struct MaybeState {
-    has: u8,
-    value: u8,
+#[derive(Clone, Copy, Default)]
+struct DistantForm {
+    minutes: i32,
+    utc: u64,
 }
 
 /// The length of a row or a column as .NET has it. The unit is a number: .NET may have one that is none of the units.
@@ -208,14 +215,18 @@ impl Shared for RelativePoint {
     }
 }
 
-impl Shared for Option<bool> {
-    type Form = MaybeState;
+/// None, or the form of the value.
+impl<T: Shared> Shared for Option<T>
+where
+    T::Form: Default,
+{
+    type Form = Maybe<T::Form>;
     const IS_FORM: bool = false;
-    fn of(form: MaybeState) -> Self {
-        (form.has != 0).then_some(form.value != 0)
+    fn of(form: Self::Form) -> Self {
+        (form.has != 0).then(|| T::of(form.value))
     }
-    fn form(&self) -> MaybeState {
-        MaybeState { has: u8::from(self.is_some()), value: u8::from(*self == Some(true)) }
+    fn form(&self) -> Self::Form {
+        Maybe { has: u8::from(self.is_some()), value: self.as_ref().map(T::form).unwrap_or_default() }
     }
 }
 
@@ -230,14 +241,58 @@ impl Shared for Decimal {
     }
 }
 
-impl Shared for Option<Decimal> {
-    type Form = MaybeDecimal;
+/// The ticks, with the kind in the two bits above them. .NET has one more for a local time that comes twice.
+impl Shared for DateTime {
+    type Form = u64;
     const IS_FORM: bool = false;
-    fn of(form: MaybeDecimal) -> Self {
-        (form.has != 0).then(|| form.value.value())
+    fn of(form: u64) -> Self {
+        let kind = match form >> 62 {
+            0 => DateTimeKind::Unspecified,
+            1 => DateTimeKind::Utc,
+            _ => DateTimeKind::Local,
+        };
+        // .NET has no ticks out of range.
+        Self::try_from_ticks((form << 2 >> 2) as i64, kind).unwrap_or(Self::MIN_VALUE)
     }
-    fn form(&self) -> MaybeDecimal {
-        MaybeDecimal { has: u8::from(self.is_some()), value: self.as_ref().map(ManagedDecimal::of).unwrap_or_default() }
+    fn form(&self) -> u64 {
+        self.ticks() as u64 | (self.kind() as u64) << 62
+    }
+}
+
+impl Shared for DateTimeOffset {
+    type Form = DistantForm;
+    const IS_FORM: bool = false;
+    fn of(form: DistantForm) -> Self {
+        let offset = SignedDuration::from_ticks(i64::from(form.minutes as i16) * SignedDuration::TICKS_PER_MINUTE);
+        // .NET has no date whose clock is out of range.
+        DateTime::of(form.utc).try_add(offset).map_or(Self::MIN_VALUE, |clock| Self::from_date_time_offset(clock, offset))
+    }
+    fn form(&self) -> DistantForm {
+        DistantForm { minutes: (self.offset().ticks() / SignedDuration::TICKS_PER_MINUTE) as i32, utc: self.utc_date_time().specify_kind(DateTimeKind::Unspecified).form() }
+    }
+}
+
+impl Shared for SignedDuration {
+    type Form = i64;
+    /// Not in a slot, as those of [`DURATION`] have the same type in .NET.
+    const IS_FORM: bool = false;
+    fn of(form: i64) -> Self {
+        Self::from_ticks(form)
+    }
+    fn form(&self) -> i64 {
+        self.ticks()
+    }
+}
+
+/// A time below zero is none.
+impl Shared for Duration {
+    type Form = i64;
+    const IS_FORM: bool = false;
+    fn of(form: i64) -> Self {
+        SignedDuration::from_ticks(form).to_duration().unwrap_or_default()
+    }
+    fn form(&self) -> i64 {
+        SignedDuration::from(*self).ticks()
     }
 }
 
@@ -325,8 +380,8 @@ macro_rules! by_kind {
             16 => $as::<Option<Ref<Control>>>($($argument),*),
             17 => $as::<FontWeight>($($argument),*),
             18 => $as::<GridLength>($($argument),*),
-            29 => $as::<SelectionMode>($($argument),*),
-            30 => $as::<XYFocusNavigationModes>($($argument),*),
+            36 => $as::<SelectionMode>($($argument),*),
+            37 => $as::<XYFocusNavigationModes>($($argument),*),
             other => match typed(other) {
                 Some(typed) => (typed.$of)($($argument),*),
                 None => $none,
@@ -364,7 +419,7 @@ impl Typed {
 static BY_USE: [AtomicPtr<Typed>; KINDS] = [const { AtomicPtr::new(std::ptr::null_mut()) }; KINDS];
 
 /// One more than the last kind.
-const KINDS: usize = 31;
+const KINDS: usize = 38;
 
 fn typed(kind: u32) -> Option<&'static Typed> {
     // SAFETY: a place is null or has a table that lives as long as the program.
@@ -788,8 +843,16 @@ kinds! {
     26 => u16,
     27 => u32,
     28 => u64,
-    29 => SelectionMode,
-    30 => XYFocusNavigationModes,
+    // Dates and times: numbers in .NET.
+    29 => DateTime,
+    30 => Option<DateTime>,
+    31 => DateTimeOffset,
+    32 => Option<DateTimeOffset>,
+    33 => SignedDuration,
+    34 => Option<SignedDuration>,
+    35 => Duration,
+    36 => SelectionMode,
+    37 => XYFocusNavigationModes,
 }
 
 /// The functions .NET calls before it registers its first property with values of a type ([`BY_USE`]): a program the library is linked into has
@@ -831,6 +894,13 @@ kinds_by_use! {
     26 => u16: ferro_avalonia_kind_u16;
     27 => u32: ferro_avalonia_kind_u32;
     28 => u64: ferro_avalonia_kind_u64;
+    29 => DateTime: ferro_avalonia_kind_date;
+    30 => Option<DateTime>: ferro_avalonia_kind_maybe_date;
+    31 => DateTimeOffset: ferro_avalonia_kind_date_offset;
+    32 => Option<DateTimeOffset>: ferro_avalonia_kind_maybe_date_offset;
+    33 => SignedDuration: ferro_avalonia_kind_time;
+    34 => Option<SignedDuration>: ferro_avalonia_kind_maybe_time;
+    35 => Duration: ferro_avalonia_kind_duration;
 }
 
 /// The steps of .NET (`own`) from one value of a property to another one, by the progress.
@@ -964,7 +1034,7 @@ pub unsafe extern "C" fn ferro_avalonia_property(
         known = property_named(owner, name).filter(|known| known.is_direct() == is(DIRECT)).filter(has_room);
     }
     let kind = known.map_or(0, kind_of);
-    let fits = is(DIRECT) || kind != 0 && (kind == form.kind || is(SAME_ENUMERATION) && (kind == ENUMERATION || kind >= FLAGS)
+    let fits = is(DIRECT) || kind != 0 && (kind == form.kind || kind == DURATION && form.kind == TIME || is(SAME_ENUMERATION) && (kind == ENUMERATION || kind >= FLAGS)
         // .NET keeps the elements of these as children. Another property with an element would have to keep it alive.
         || kind == ELEMENT && name == "Child" && matches!(owner, "Decorator" | "Popup"));
     // SAFETY: the caller's.
