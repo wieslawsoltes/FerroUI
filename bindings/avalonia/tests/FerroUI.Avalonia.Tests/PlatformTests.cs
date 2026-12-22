@@ -80,7 +80,7 @@ internal static partial class Program
         public void Move(ulong at, Point point) => Input!(new RawPointerEventArgs(MouseDevice, at, InputRoot!, RawPointerEventType.Move, point, RawInputModifiers.None));
     }
 
-    private sealed class ToldWindow(string name, List<string> told) : Window
+    private sealed class OwnedWindow(string name, List<string> told) : Window
     {
         protected override Type StyleKeyOverride => typeof(Window);
         public override void Show() { told.Add($"show {name}"); base.Show(); }
@@ -239,7 +239,7 @@ internal static partial class Program
     private static void TestShownByFerro()
     {
         var told = new List<string>();
-        var (owner, child) = (new ToldWindow("owner", told) { Width = 200, Height = 200 }, new ToldWindow("child", told) { Width = 100, Height = 100 });
+        var (owner, child) = (new OwnedWindow("owner", told) { Width = 200, Height = 200 }, new OwnedWindow("child", told) { Width = 100, Height = 100 });
         var flyout = new ToldFlyout();
         var button = new Button { Name = "button", Width = 100, Height = 40, Flyout = flyout };
         owner.Content = button;

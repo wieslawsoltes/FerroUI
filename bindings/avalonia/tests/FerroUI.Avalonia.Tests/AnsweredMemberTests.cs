@@ -374,7 +374,7 @@ internal static partial class Program
     }
 
     /// <summary>What a drop-down, a menu and a tree say reaches the handlers, and a handler that cancels is asked before.</summary>
-    private static void TestEventsOfControls()
+    private static void TestEventsOfDropDowns()
     {
         var said = new List<string>();
         var combo = new ComboBox { ItemsSource = new[] { "one", "two" } };
