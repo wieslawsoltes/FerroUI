@@ -3350,10 +3350,10 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_wake")]
     public static partial int JobsWake(void* jobs);
 
-    /// <summary>Whether the platform of FerroUI can run a loop inside its own. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_has_loops")]
+    /// <summary>Whether the platform of the dispatcher can run a loop inside its own. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_has_loops")]
     [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool HasLoops();
+    public static partial bool JobsHasLoops(void* jobs);
 
     /// <summary>Runs what <c>how</c> says, one of <c>FERRO_RUN_*</c>: the jobs of both sides down to the
     /// priority <c>least</c>, a loop, or what the platform was asked for. All of it ends with a job that

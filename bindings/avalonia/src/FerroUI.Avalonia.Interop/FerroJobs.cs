@@ -9,14 +9,14 @@ public abstract unsafe partial class FerroJobs
     public const int Lowest = -5;
 
     private readonly JobPlaces _places;
-    private readonly bool _isOfFerro;
+    private readonly bool _isUiThread;
     private long _since;
     private (FerroRun How, CancellationToken Until) _run;
 
     /// <param name="platform">0 for that of FerroUI, which has the jobs of both sides. Else it is one of .NET, that says with 2 when there is time for jobs below input.</param>
     protected FerroJobs(int platform)
     {
-        _isOfFerro = platform == 0;
+        _isUiThread = platform == 0 && FerroNative.IsUiThread;
         _places = FerroImports.JobsNew((void*)GCHandle.ToIntPtr(GCHandle.Alloc(this, GCHandleType.Weak)), (delegate* unmanaged[Cdecl]<void*, int, long, long>)Asked, platform);
     }
 
@@ -58,6 +58,9 @@ public abstract unsafe partial class FerroJobs
         return false;
     }
 
+    /// <summary>Whether the platform of FerroUI can run a loop inside its own.</summary>
+    public bool HasLoops => FerroImports.JobsHasLoops(_places.Jobs);
+
     /// <summary>Has the platform call for the jobs that wait. Any thread.</summary>
     public void Wake() { FerroNative.Check(FerroImports.JobsWake(_places.Jobs)); GC.KeepAlive(this); }
 
@@ -71,7 +74,7 @@ public abstract unsafe partial class FerroJobs
         if (token.IsCancellationRequested) return;
         // A loop hears of the end with a turn, and one around this looks for its own again.
         using var end = how == FerroRun.Loop ? token.UnsafeRegister(static jobs => ((FerroJobs)jobs!).End(), this) : default;
-        if (_isOfFerro) FerroCulture.Send();
+        if (_isUiThread) FerroCulture.Send();
         var around = _run;
         _run = (how, token);
         try { FerroCalls.JobsRun(_places.Jobs, (int)how, least); }
@@ -88,7 +91,7 @@ public abstract unsafe partial class FerroJobs
         while (true)
         {
             Ask(what, value);
-            if (_isOfFerro) FerroCulture.Send();
+            if (_isUiThread) FerroCulture.Send();
             if (_run.Until.IsCancellationRequested || _run.How > FerroRun.Loop && IsEnding) return 1;
             if (what == FerroAsk.Tick || !GoesOn((int)value)) return 0;
         }

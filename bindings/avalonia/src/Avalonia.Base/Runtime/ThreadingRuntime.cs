@@ -83,10 +83,11 @@ namespace Avalonia.Threading
         internal long Place => (long)-_priority.Value << 56 | Number;
     }
 
-    /// <summary>The platform of FerroUI, which wakes the thread and keeps the time without .NET.</summary>
+    /// <summary>The platform FerroUI has for a thread, which wakes it and keeps the time without .NET: that of the system for the UI thread, and one that waits
+    /// in its loops for any other.</summary>
     internal sealed class FerroDispatcherImpl : IControlledDispatcherImpl
     {
-        public bool CurrentThreadIsLoopThread => FerroNative.IsUiThread;
+        public bool CurrentThreadIsLoopThread => true;
         public long Now => Environment.TickCount64;
         public void Signal() { }
         public event Action? Signaled { add { } remove { } }
@@ -121,7 +122,7 @@ namespace Avalonia.Threading
             if (UIThread is { _initialized: false } dispatcher) dispatcher.ReplaceImplementation(new FerroDispatcherImpl());
         }
 
-        private IControlledDispatcherImpl? _controlledImpl => _impl is FerroDispatcherImpl && !FerroImports.HasLoops() ? null : _impl as IControlledDispatcherImpl;
+        private IControlledDispatcherImpl? _controlledImpl => _impl is FerroDispatcherImpl && !_queue.HasLoops ? null : _impl as IControlledDispatcherImpl;
 
         /// <summary>FerroUI has another dispatcher for this one with another platform: each job has its turn there, and each timer its time.</summary>
         private void ReplaceImplementation(IDispatcherImpl? impl)
@@ -132,7 +133,7 @@ namespace Avalonia.Threading
             DispatcherTimer[] timers = [.. _timers.Values];
             foreach (var timer in timers) timer.Arm(false);
             _initialized |= impl != null;
-            _impl = impl ?? new ManagedDispatcherImpl(null);
+            _impl = impl ?? new FerroDispatcherImpl();
             _clockOffset = now - _impl.Now ?? 0;
             lock (InstanceLock) (_queue = new(this, _impl, _queue)).Hear();
             foreach (var timer in timers) timer.Arm();

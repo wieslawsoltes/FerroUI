@@ -62,7 +62,7 @@
         "ferro_avalonia_ferro_headless_platform_options_use_shared_mouse_device", "ferro_avalonia_flyout_base_set_target",
         "ferro_avalonia_focus_manager_focus", "ferro_avalonia_focus_options", "ferro_avalonia_gesture_recognizer_capture",
         "ferro_avalonia_gesture_recognizer_pointer_capture_lost", "ferro_avalonia_gesture_recognizer_pointer_moved",
-        "ferro_avalonia_gesture_recognizer_pointer_pressed", "ferro_avalonia_gesture_recognizer_pointer_released", "ferro_avalonia_has_loops",
+        "ferro_avalonia_gesture_recognizer_pointer_pressed", "ferro_avalonia_gesture_recognizer_pointer_released",
         "ferro_avalonia_headless_window_extensions_capture_rendered_frame", "ferro_avalonia_headless_window_extensions_get_last_rendered_frame",
         "ferro_avalonia_hear_signal", "ferro_avalonia_hears", "ferro_avalonia_hit_test", "ferro_avalonia_hosted_handle",
         "ferro_avalonia_i_headless_touch_pointer_dispose", "ferro_avalonia_i_native_control_host_destroyable_control_handle_destroy",
@@ -245,8 +245,8 @@
       "ferro_avalonia_transition_start"
     ],
     "takes a dispatcher or a timer by an address that .NET alone has, and gives back itself": [
-      "ferro_avalonia_jobs_free", "ferro_avalonia_jobs_new", "ferro_avalonia_jobs_post", "ferro_avalonia_jobs_run", "ferro_avalonia_jobs_timer",
-      "ferro_avalonia_jobs_wake"
+      "ferro_avalonia_jobs_free", "ferro_avalonia_jobs_has_loops", "ferro_avalonia_jobs_new", "ferro_avalonia_jobs_post", "ferro_avalonia_jobs_run",
+      "ferro_avalonia_jobs_timer", "ferro_avalonia_jobs_wake"
     ],
     "takes the address of pixels as a number, in which nothing but null can be wrong": [
       "ferro_avalonia_bitmap_copy_pixels", "ferro_avalonia_bitmap_copy_pixels_to", "ferro_avalonia_bitmap_new_pixels",

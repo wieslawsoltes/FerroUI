@@ -319,10 +319,14 @@ pub unsafe extern "C" fn ferro_avalonia_jobs_wake(jobs: *const Jobs) -> FerroSta
     status_of(|| jobs.dispatcher.wake())
 }
 
-/// Whether the platform of FerroUI can run a loop inside its own. UI thread only.
+/// Whether the platform of the dispatcher can run a loop inside its own. Any thread.
+///
+/// # Safety
+/// `jobs` is of [`ferro_avalonia_jobs_new`], and not freed.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_has_loops() -> bool {
-    Dispatcher::ui_thread().supports_run_loops()
+pub unsafe extern "C" fn ferro_avalonia_jobs_has_loops(jobs: *const Jobs) -> bool {
+    // SAFETY: by the contract of this function.
+    unsafe { &*jobs }.dispatcher.supports_run_loops()
 }
 
 /// Runs what `how` says, one of `FERRO_RUN_*`: the jobs of both sides down to the priority `least`, a loop, or what the platform was asked for. All of it
