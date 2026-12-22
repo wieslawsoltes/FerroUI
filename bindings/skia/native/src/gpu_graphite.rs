@@ -1009,6 +1009,54 @@ pub unsafe extern "C" fn ferro_skia_graphite_image_texture_from_image(
 
 // ---- Graphite Dawn (WebGPU) extensions (v3 append-only) ----------------------------------------
 
+#[cfg(feature = "graphite-dawn")]
+mod dawn_ffi {
+    use std::ffi::{c_int, c_void};
+
+    unsafe extern "C" {
+        pub fn C_Graphite_MakeDawnContext(
+            instance: *mut c_void,
+            device: *mut c_void,
+            queue: *mut c_void,
+            tick_on_yield: bool,
+            options: *const skia_bindings::skgpu_graphite_ContextOptions,
+        ) -> *mut skia_bindings::skgpu_graphite_Context;
+
+        pub fn C_BackendTextures_MakeDawn(
+            uninitialized: *mut skia_bindings::skgpu_graphite_BackendTexture,
+            texture: *mut c_void,
+        );
+
+        pub fn C_BackendTextures_MakeDawnWithInfo(
+            uninitialized: *mut skia_bindings::skgpu_graphite_BackendTexture,
+            width: c_int,
+            height: c_int,
+            sample_count: c_int,
+            mipmapped: bool,
+            format: u32,
+            view_format: u32,
+            usage: u64,
+            aspect: u32,
+            slice: u32,
+            texture: *mut c_void,
+        );
+
+        pub fn C_BackendTextures_MakeDawnTextureView(
+            uninitialized: *mut skia_bindings::skgpu_graphite_BackendTexture,
+            width: c_int,
+            height: c_int,
+            sample_count: c_int,
+            mipmapped: bool,
+            format: u32,
+            view_format: u32,
+            usage: u64,
+            aspect: u32,
+            slice: u32,
+            texture_view: *mut c_void,
+        );
+    }
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn ferro_skia_graphite_context_make_dawn(
     backend: *const FerroSkiaGraphiteDawnBackendContext,
@@ -1025,7 +1073,7 @@ pub unsafe extern "C" fn ferro_skia_graphite_context_make_dawn(
         }
         return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let opts = make_context_options(options);
-            let raw = skia_bindings::C_Graphite_MakeDawnContext(
+            let raw = dawn_ffi::C_Graphite_MakeDawnContext(
                 b.instance,
                 b.device,
                 b.queue,
@@ -1096,7 +1144,7 @@ pub unsafe extern "C" fn ferro_skia_graphite_backend_texture_make_dawn(
             let native = (&mut tex as *mut graphite::BackendTexture)
                 .cast::<skia_bindings::skgpu_graphite_BackendTexture>();
             skia_bindings::C_BackendTexture_destruct(native);
-            skia_bindings::C_BackendTextures_MakeDawn(native, wgpu_texture);
+            dawn_ffi::C_BackendTextures_MakeDawn(native, wgpu_texture);
             if tex.is_valid() {
                 box_ptr(tex)
             } else {
@@ -1130,7 +1178,7 @@ pub unsafe extern "C" fn ferro_skia_graphite_backend_texture_make_dawn_with_info
             let native = (&mut tex as *mut graphite::BackendTexture)
                 .cast::<skia_bindings::skgpu_graphite_BackendTexture>();
             skia_bindings::C_BackendTexture_destruct(native);
-            skia_bindings::C_BackendTextures_MakeDawnWithInfo(
+            dawn_ffi::C_BackendTextures_MakeDawnWithInfo(
                 native,
                 width,
                 height,
@@ -1176,7 +1224,7 @@ pub unsafe extern "C" fn ferro_skia_graphite_backend_texture_make_dawn_view(
             let native = (&mut tex as *mut graphite::BackendTexture)
                 .cast::<skia_bindings::skgpu_graphite_BackendTexture>();
             skia_bindings::C_BackendTexture_destruct(native);
-            skia_bindings::C_BackendTextures_MakeDawnTextureView(
+            dawn_ffi::C_BackendTextures_MakeDawnTextureView(
                 native,
                 width,
                 height,
