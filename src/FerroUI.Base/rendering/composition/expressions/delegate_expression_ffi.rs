@@ -60,7 +60,7 @@ macro_rules! add_overload {
         {
             self.add(
                 name,
-                Arc::new(move |args: &[ExpressionVariant]| {
+                Arc::new(move |args: &[ExpressionVariant]| -> ExpressionVariant {
                     cb($(args[$index].cast_or_default::<$t>()),+).into()
                 }),
                 vec![$(type_of::<$t>()),+],
@@ -144,7 +144,7 @@ impl DelegateExpressionFfi {
         R: Into<ExpressionVariant>,
         F: Fn() -> R + Send + Sync + 'static,
     {
-        self.add(name, Arc::new(move |_: &[ExpressionVariant]| cb().into()), Vec::new());
+        self.add(name, Arc::new(move |_: &[ExpressionVariant]| -> ExpressionVariant { cb().into() }), Vec::new());
     }
 
     add_overload!(
