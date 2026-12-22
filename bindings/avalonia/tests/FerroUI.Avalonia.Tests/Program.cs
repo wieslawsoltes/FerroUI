@@ -161,6 +161,7 @@ internal static partial class Program
         Run("120. Callbacks for a Window of Windows", TestCallbacksOfWindows);
         Run("121. The Arguments of an Event Go with Its Route", TestRoutesThatEnd);
         Run("122. What Is Above an Element or a Row", TestAncestors);
+        Run("123. A Panel of an Application Hears Its Children", TestChildrenAreHeard);
         Run("124. The Platform of an Application Says Where Its Window Is", TestPlaceOfAnApplication);
 
         Console.WriteLine("========================================================================");

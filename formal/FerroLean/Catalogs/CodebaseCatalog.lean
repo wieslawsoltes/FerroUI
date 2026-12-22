@@ -70,7 +70,7 @@ private def fcbChunk2 : List CodebaseUnit := [
 private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.Accessibility.Contracts", .coreFramework, 1, "FerroLean.Src.FerroUIAccessibilityContracts.Root.accessibility_contracts_exports_contract"⟩,
   ⟨"src/FerroUI.AnimatedVisuals", .coreFramework, 29, "FerroLean.Src.FerroUIAnimatedVisuals.Root.anim_visuals_clock_bounded"⟩,
-  ⟨"src/FerroUI.Base", .coreFramework, 1878, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
+  ⟨"src/FerroUI.Base", .coreFramework, 1880, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
   ⟨"src/FerroUI.Build.Scan", .coreFramework, 56, "FerroLean.Src.FerroUIBuildScan.Root.build_scan_names_collide_refl_symm"⟩,
   ⟨"src/FerroUI.Build.Tasks", .coreFramework, 20, "FerroLean.Src.FerroUIBuildTasks.Root.build_tasks_deterministic_ids_distinct_mod_u32"⟩,
   ⟨"src/FerroUI.CApi", .dataReactiveDi, 104, "FerroLean.Src.FerroUICApi.Root.capi_handle_nonzero_and_roundtrip"⟩,
@@ -202,7 +202,7 @@ private def fcbChunk9 : List CodebaseUnit := [
   ⟨"src/FerroUI.Resources.Web", .coreFramework, 7, "FerroLean.Src.FerroUIResourcesWeb.Transport.web_resources_http_scheme_policy_sound"⟩,
   ⟨"src/FerroUI.Splat", .dataReactiveDi, 62, "FerroLean.Src.FerroUISplat.RootPart01.splat_resolver_contract_norm_and_last_wins"⟩,
   ⟨"src/FerroUI.Svg", .graphicsAndGpu, 16, "FerroLean.Src.FerroUISvg.Root.svg_meet_le_slice"⟩,
-  ⟨"src/FerroUI.System", .dataReactiveDi, 54, "FerroLean.Src.FerroUISystem.RootPart01.system_slot_order_map_conservation"⟩,
+  ⟨"src/FerroUI.System", .dataReactiveDi, 60, "FerroLean.Src.FerroUISystem.RootPart01.system_slot_order_map_conservation"⟩,
   ⟨"src/FerroUI.TextMate", .textAndEdit, 28, "FerroLean.Src.FerroUITextMate.Root.textmate_encoded_attrs_pack_unpack_bijection"⟩,
   ⟨"src/FerroUI.TextMate.Grammars", .textAndEdit, 2, "FerroLean.Src.FerroUITextMateGrammars.Root.textmate_grammars_full_catalog_dominates_demo"⟩,
   ⟨"src/FerroUI.Themes.Fluent", .controlsAndThemes, 26, "FerroLean.Src.FerroUIThemesFluent.RootPart01.themes_fluent_7shade_lightness_monotone"⟩
@@ -248,11 +248,11 @@ private def fcbChunk11 : List CodebaseUnit := [
 
 private def fcbChunk12 : List CodebaseUnit := [
   ⟨"src/Quartz/FerroUI.Quartz", .graphicsAndGpu, 25, "FerroLean.Src.Quartz.FerroUIQuartz.Root.blend_screen_multiply_demorgan"⟩,
-  ⟨"src/Skia/FerroUI.Skia", .graphicsAndGpu, 11, "FerroLean.Src.Skia.FerroUISkia.Root.lib_module_exports_contract"⟩,
+  ⟨"src/Skia/FerroUI.Skia", .graphicsAndGpu, 12, "FerroLean.Src.Skia.FerroUISkia.Root.lib_module_exports_contract"⟩,
   ⟨"src/Skia/FerroUI.Skia.Core", .graphicsAndGpu, 119, "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_two_level_cache_bounded"⟩,
   ⟨"src/Skia/FerroUI.Skia.Dawn", .graphicsAndGpu, 7, "FerroLean.Src.Skia.FerroUISkiaDawn.Root.graphite_dawn_non_yielding_and_lifecycle_contract"⟩,
   ⟨"src/Skia/FerroUI.Skia.Ganesh", .graphicsAndGpu, 22, "FerroLean.Src.Skia.FerroUISkiaGanesh.Root.ganesh_gr_context_lifecycle_close_fail_closed"⟩,
-  ⟨"src/Skia/FerroUI.Skia.Graphite", .graphicsAndGpu, 32, "FerroLean.Src.Skia.FerroUISkiaGraphite.BandQueueConcurrency.band_queue_recv_preserves_wf"⟩,
+  ⟨"src/Skia/FerroUI.Skia.Graphite", .graphicsAndGpu, 33, "FerroLean.Src.Skia.FerroUISkiaGraphite.BandQueueConcurrency.band_queue_recv_preserves_wf"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator", .markupAndReload, 6, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocator.Root.svl_table_first_entry_wins"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator.Build", .markupAndReload, 19, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocatorBuild.Root.svl_immutable_snapshot_order_independent"⟩,
   ⟨"src/StaticViewLocator/FerroUI.StaticViewLocator.Macros", .markupAndReload, 1, "FerroLean.Src.StaticViewLocator.FerroUIStaticViewLocatorMacros.Root.svl_macros_mapping_requires_exact_pair"⟩,

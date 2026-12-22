@@ -424,3 +424,205 @@ pub extern "C" fn ferro_avalonia_i_gl_context_dispose(this: FerroHandle) -> Ferr
 pub(crate) fn address_of(handle: FerroHandle, name: &str) -> isize {
     gl(handle).map_or(0, |context| context.gl_interface().get_proc_address(name) as isize)
 }
+
+#[cfg(test)]
+pub mod tests {
+    use super::*;
+    use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext};
+    use ferroui_base::reactive::Disposable;
+    use ferroui_base::rendering::composition::{CompositionDrawingSurface, Compositor, ServerJobTask};
+    use ferroui_base::threading::JoinHandle;
+    use ferroui_base::PixelSize;
+    use ferroui_capi::FERRO_OK;
+    use ferroui_opengl::GlInterface;
+    use std::any::{Any, TypeId};
+    use std::cell::{Cell, RefCell};
+
+    /// A context that says when it is current, and cannot be once it is lost.
+    #[derive(Default)]
+    struct Said {
+        calls: Rc<RefCell<Vec<&'static str>>>,
+        is_lost: Cell<bool>,
+    }
+
+    impl IOptionalFeatureProvider for Said {
+        fn try_get_feature(&self, _: TypeId) -> Option<Rc<dyn Any>> {
+            None
+        }
+    }
+
+    impl IPlatformGraphicsContext for Said {
+        fn is_lost(&self) -> bool {
+            self.is_lost.get()
+        }
+
+        fn ensure_current(&self) -> Rc<dyn IDisposable> {
+            self.make_current()
+        }
+
+        fn dispose(&self) {
+            self.calls.borrow_mut().push("disposed");
+        }
+
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+    }
+
+    impl IGlContext for Said {
+        fn version(&self) -> GlVersion {
+            GlVersion::with_compatibility_profile(GlProfileType::OpenGLES, 3, 2, true)
+        }
+
+        fn gl_interface(&self) -> Rc<GlInterface> {
+            unreachable!("no function of OpenGL is called")
+        }
+
+        fn sample_count(&self) -> i32 {
+            4
+        }
+
+        fn stencil_size(&self) -> i32 {
+            8
+        }
+
+        fn make_current(&self) -> Rc<dyn IDisposable> {
+            self.calls.borrow_mut().push("current");
+            let calls = self.calls.clone();
+            Disposable::create(move || calls.borrow_mut().push("restored"))
+        }
+
+        fn try_make_current(&self) -> Result<Rc<dyn IDisposable>, OpenGlError> {
+            if self.is_lost.get() { Err(OpenGlError::new("The context is lost.")) } else { Ok(self.make_current()) }
+        }
+
+        fn is_shared_with(&self, context: &dyn IGlContext) -> bool {
+            context.sample_count() == self.sample_count()
+        }
+
+        fn can_create_shared_context(&self) -> bool {
+            true
+        }
+
+        fn create_shared_context(&self, versions: Option<&[GlVersion]>) -> Option<Rc<dyn IGlContext>> {
+            versions.is_some_and(|versions| versions == [self.version()]).then(|| Rc::new(Said::default()) as Rc<dyn IGlContext>)
+        }
+    }
+
+    /// A handle holds a context current, and a lost one is refused with its text; a shared one is made of the versions of the caller.
+    pub fn a_context_is_current_as_long_as_its_handle() {
+        let said = Rc::new(Said::default());
+        let own = opaque::insert_rc_dyn::<dyn IGlContext>(said.clone());
+        let (mut current, mut shared, mut is_shared) = (0, 0, false);
+        let mut version = FerroOpenglGlVersion { type_: 0, major: 0, minor: 0, is_compatibility_profile: false };
+        // SAFETY: the places can be written, and the list has one item.
+        unsafe {
+            assert_eq!(ferro_avalonia_i_gl_context_make_current(own, &mut current), FERRO_OK);
+            assert_eq!(*said.calls.borrow(), ["current"]);
+            opaque::ferro_opaque_release(current);
+            assert_eq!(*said.calls.borrow(), ["current", "restored"]);
+            assert_eq!(ferro_avalonia_i_gl_context_version(own, &mut version), FERRO_OK);
+            assert_eq!((version.type_, version.major, version.minor, version.is_compatibility_profile), (1, 3, 2, true));
+            assert_eq!(ferro_avalonia_i_gl_context_create_shared_context(own, false, std::ptr::null(), 0, &mut shared), FERRO_OK);
+            assert_eq!(shared, 0, "There is none without a version");
+            assert_eq!(ferro_avalonia_i_gl_context_create_shared_context(own, true, &version, 1, &mut shared), FERRO_OK);
+            assert_eq!(ferro_avalonia_i_gl_context_is_shared_with(own, shared, &mut is_shared), FERRO_OK);
+            assert!(is_shared);
+            said.is_lost.set(true);
+            assert_eq!(ferro_avalonia_i_gl_context_make_current(own, &mut current), FERRO_INVALID_STATE);
+        }
+        assert_eq!(ferro_avalonia_i_gl_context_dispose(own), FERRO_OK);
+        assert_eq!(*said.calls.borrow(), ["current", "restored", "disposed"]);
+        opaque::ferro_opaque_release(shared);
+        opaque::ferro_opaque_release(own);
+    }
+
+    /// A context of the composition with one texture, whose frame can be begun once.
+    struct Drawn(Rc<Said>, Rc<Cell<bool>>);
+
+    impl ICompositionGlContext for Drawn {
+        fn compositor(&self) -> Rc<Compositor> {
+            unreachable!("nobody asks for it")
+        }
+
+        fn gl_context(&self) -> Rc<dyn IGlContext> {
+            self.0.clone()
+        }
+
+        fn is_valid_for_interop(&self) -> bool {
+            !self.0.is_lost()
+        }
+
+        fn try_create_texture(&self, _: &CompositionDrawingSurface, _: PixelSize) -> Result<Rc<dyn ICompositionGlTexture>, OpenGlError> {
+            Err(OpenGlError::new("There is no surface."))
+        }
+
+        fn dispose_async(&self) -> JoinHandle<()> {
+            Dispatcher::ui_thread().spawn_local(async {})
+        }
+    }
+
+    impl ICompositionGlTexture for Drawn {
+        fn size(&self) -> PixelSize {
+            PixelSize::new(20, 10)
+        }
+
+        fn is_ready_for_draw(&self) -> bool {
+            !self.1.get()
+        }
+
+        fn try_begin_draw(&self) -> Result<Rc<dyn ICompositionGlTextureLease>, OpenGlError> {
+            if self.1.replace(true) { Err(OpenGlError::new("The texture is being drawn into.")) } else { Ok(Rc::new(Drawn(self.0.clone(), self.1.clone()))) }
+        }
+
+        fn dispose_async(&self) -> JoinHandle<()> {
+            Dispatcher::ui_thread().spawn_local(async {})
+        }
+    }
+
+    impl IDisposable for Drawn {
+        fn dispose(&self) {
+            self.1.set(false);
+        }
+    }
+
+    impl ICompositionGlTextureLease for Drawn {
+        fn texture_info(&self) -> CompositionGlTextureInfo {
+            CompositionGlTextureInfo::new(7, 0x0DE1, 0x8058, PixelSize::new(20, 10))
+        }
+
+        fn present_async(&self) -> ServerJobTask<()> {
+            self.dispose();
+            ServerJobTask::from_result(())
+        }
+    }
+
+    /// A frame keeps its texture and the context of that, one is drawn at a time, and the task of a presented one ends.
+    pub fn a_frame_keeps_what_it_is_drawn_with() {
+        unsafe extern "C" fn ended(data: *mut c_void, status: i32, _: FerroHandle) {
+            // SAFETY: the cell of the test, which is still there.
+            unsafe { &*data.cast::<Cell<i32>>() }.set(status);
+        }
+        let drawn = Rc::new(Drawn(Rc::default(), Rc::default()));
+        let alive = Rc::downgrade(&drawn);
+        let texture = opaque::insert(Texture { _context: drawn.clone(), texture: drawn });
+        let (mut frame, mut other, mut is_ready) = (0, 0, true);
+        let mut info = FerroOpenglCompositionGlTextureInfo { texture_id: 0, target: 0, internal_format: 0, size: FerroBasePixelSize { width: 0, height: 0 } };
+        let done = Cell::new(1);
+        // SAFETY: the places can be written, and the cell outlives the call that ends the task at once.
+        unsafe {
+            assert_eq!(ferro_avalonia_i_composition_gl_texture_begin_draw(texture, &mut frame), FERRO_OK);
+            assert_eq!(ferro_avalonia_i_composition_gl_texture_begin_draw(texture, &mut other), FERRO_INVALID_STATE);
+            opaque::ferro_opaque_release(texture);
+            assert!(alive.upgrade().is_some(), "A frame has its texture");
+            assert_eq!(ferro_avalonia_i_composition_gl_texture_lease_texture_info(frame, &mut info), FERRO_OK);
+            assert_eq!((info.texture_id, info.target, info.internal_format, info.size.width, info.size.height), (7, 0x0DE1, 0x8058, 20, 10));
+            let data = std::ptr::from_ref(&done).cast_mut().cast();
+            assert_eq!(ferro_avalonia_i_composition_gl_texture_lease_present_async(frame, Some(ended), data, None), FERRO_OK);
+            assert_eq!(done.get(), FERRO_OK);
+            assert_eq!(ferro_avalonia_i_composition_gl_texture_is_ready_for_draw(frame, &mut is_ready), ferroui_capi::FERRO_TYPE_MISMATCH, "A frame is no texture");
+        }
+        opaque::ferro_opaque_release(frame);
+        assert!(alive.upgrade().is_none(), "Nobody has the texture any more");
+    }
+}

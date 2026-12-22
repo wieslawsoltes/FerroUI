@@ -104,6 +104,8 @@ pub mod managed_scroll;
 pub mod members_controls;
 mod members_input;
 pub mod members_items;
+#[cfg(feature = "opengl")]
+pub mod members_opengl;
 pub mod members_menus;
 #[cfg(feature = "designer-support")]
 pub mod members_designer;
@@ -324,6 +326,10 @@ mod tests {
         members_interop::tests::a_picture_crosses_with_what_it_is_like();
         members_interop::tests::a_renderer_says_what_it_can_import();
         members_interop::tests::a_task_ends_as_the_job_does();
+        #[cfg(feature = "opengl")]
+        members_opengl::tests::a_context_is_current_as_long_as_its_handle();
+        #[cfg(feature = "opengl")]
+        members_opengl::tests::a_frame_keeps_what_it_is_drawn_with();
         errors::tests::a_status_without_a_text_has_its_own();
         #[cfg(feature = "themes-simple")]
         backend::tests::a_theme_works_where_it_is();

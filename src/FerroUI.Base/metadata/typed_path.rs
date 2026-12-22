@@ -11,6 +11,13 @@
 //! class of the object model, a value type declared as `struct` without
 //! `this:`, a contract without `this:`).
 //!
+//! Only the run-time XAML loader builds such paths, and the hooks of the
+//! framework are 0.9 MB of a library, so its feature `runtime` turns them on
+//! (`typed-path-metadata` of this crate). Without it an entry has a hook only
+//! where generated code takes it from the metadata: with a getter that can
+//! fail, or with none. A path of any other property that is still built from
+//! the metadata has the untyped element, which gives the same values.
+//!
 //! The hook produces the typed element when the instance type of the
 //! declaration (`this:`) is `Rc<S>` with `S: PartialEq` (a shared reference
 //! type, the `TSource : class` of the managed original) and the property

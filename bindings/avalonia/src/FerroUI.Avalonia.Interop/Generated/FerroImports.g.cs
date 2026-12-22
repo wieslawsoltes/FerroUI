@@ -1186,6 +1186,17 @@ public unsafe partial struct TextClientCalls
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, long, byte, void> Hear;
 }
 
+/// <summary>What .NET does with the input method of a platform there, by its weak handle.</summary>
+public unsafe partial struct InputMethodCalls
+{
+    /// <summary>Gives it the client it talks to, an empty form for none.</summary>
+    public delegate* unmanaged[Cdecl]<void*, FerroObjectForm*, void> TalkTo;
+    /// <summary>Where the cursor of the text is, in the root of the window.</summary>
+    public delegate* unmanaged[Cdecl]<void*, double*, void> CursorAt;
+    /// <summary>Begins again.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void> Reset;
+}
+
 /// <summary>What .NET does with the clipboards of a window.</summary>
 public unsafe partial struct ClipboardCalls
 {
@@ -1200,6 +1211,12 @@ public unsafe partial struct ClipboardCalls
 /// <summary>What .NET calls of FerroUI beside the table of functions.</summary>
 public static unsafe partial class FerroImports
 {
+    /// <summary>Tells a function the address of the nearest element of a class above one, 0 for none: now,
+    /// and whenever it is another one, for as long as there is the subscription in <c>out</c>. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_ancestor_follow")]
+    public static partial int AncestorFollow(ulong @object, void* ancestor, delegate* unmanaged[Cdecl]<void*, ulong, long, long> handler, void* data, delegate* unmanaged[Cdecl]<void*, void> release, ulong* @out);
+
     /// <summary>Gives FerroUI the <c>FontManagerOptions</c> of an application, which are read when the part
     /// they are for starts; a library without it has no use for them. A negative number is a truth value
     /// that is null, the smallest number and no number are null, too. UI thread only.</summary>
@@ -2196,9 +2213,9 @@ public static unsafe partial class FerroImports
 
     /// <summary>Has a change of a property make the objects of a class invalid, for all that are made: their
     /// measurement (1), their arrangement (2), what they draw (4), and that also when the value changes
-    /// itself (32), or the measurement (8) or the arrangement (16) of their visual parents of that class. No
-    /// change is told to .NET for it; an object that is drawn with is asked for by the <c>number</c> of the
-    /// property. UI thread only.</summary>
+    /// itself (32), or the measurement (8) or the arrangement (16) of their visual parents of that class,
+    /// which for a row or a column is the grid that has it. No change is told to .NET for it; an object that
+    /// is drawn with is asked for by the <c>number</c> of the property. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_affects")]
     public static partial int Affects(void* @class, void* property, int number, uint what);
 
@@ -3089,6 +3106,25 @@ public static unsafe partial class FerroImports
         long __length = 0;
         fixed (byte* __name = name is null ? default : FerroBound.Utf8(name, stackalloc byte[256], out __length)) return Culture(__name, __length);
     }
+
+    /// <summary>Begins what the windows of an application are drawn with, for the window system and the
+    /// renderer it asks for, as <c>ferro_avalonia_init_backend</c> has them: before that, with the first
+    /// call into the library. Whether the application has windows on a screen: without one, as with the
+    /// platform without a screen, nothing is begun. Only the first call begins anything, nobody waits for it
+    /// but the first window, and a process that ends does not. UI thread only.
+    /// <c>FERROUI_FIRST_FRAME=prewarm</c> leaves it to the start of the platform, and <c>wait</c> to the
+    /// first frame.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_start_ahead")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool StartAhead(int windowing, int renderer);
+
+    /// <summary>Four numbers the library counts while the program runs, to be read where they are: the turns
+    /// of the UI thread that looked at the queue of the dispatcher, the timers that woke it, the ticks of
+    /// the render loop and the frames that were drawn. While nothing happens in an application, none of them
+    /// changes. Never fails. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_activity")]
+    [SuppressGCTransition]
+    public static partial ulong* Activity();
 
     /// <summary>The element named <c>name</c> (UTF-8) in the template of a control, where the template is
     /// one of FerroUI: its handle, or <c>0</c>. UI thread only.</summary>
@@ -4346,6 +4382,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_client_changed")]
     public static partial int TextClientChanged(long number, int what);
 
+    /// <summary>Sets what .NET does with the input methods of its platforms. Once, before the first
+    /// one.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_input_method_calls")]
+    public static partial void InputMethodCalls(InputMethodCalls* calls);
+
     /// <summary>Encodes a bitmap: as JPEG with a quality, as PNG without one. The bytes are the caller's
     /// (<c>ferro_slice_release</c>). Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bitmap_save")]
@@ -4381,10 +4422,11 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool HasClipboard(ulong window, int kind);
 
-    /// <summary>Says that a window has a platform in .NET, and whether that has insets and an input pane. UI
+    /// <summary>Says that a window has a platform in .NET, whether that has insets and an input pane, and
+    /// gives the weak handle of its input method, null for none, which belongs to FerroUI from then on. UI
     /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_top_level_has_platform")]
-    public static partial int TopLevelHasPlatform(ulong @object, [MarshalAs(UnmanagedType.U1)] bool hasInsets, [MarshalAs(UnmanagedType.U1)] bool hasInputPane);
+    public static partial int TopLevelHasPlatform(ulong @object, [MarshalAs(UnmanagedType.U1)] bool hasInsets, [MarshalAs(UnmanagedType.U1)] bool hasInputPane, void* inputMethod);
 
     /// <summary>The part of the window nothing of the system covers is another one. UI thread
     /// only.</summary>
