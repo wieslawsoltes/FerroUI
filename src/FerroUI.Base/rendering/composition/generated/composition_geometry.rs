@@ -8,14 +8,14 @@
 
 use bitflags::bitflags;
 use crate::rendering::composition::ICompositionObjectHost;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerAnimatedPropertyHost;
 use crate::rendering::composition::server::ServerPropertyValue;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -23,7 +23,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 bitflags! {
@@ -346,17 +345,7 @@ impl ServerCompositionGeometryProps {
 
     /// The composition property of `TrimEnd`.
     pub fn id_of_trim_end_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionGeometryProps, f32>(
-                "TrimEnd",
-                "ServerCompositionGeometry",
-                |obj| props_of::<ServerCompositionGeometryProps>(obj).trim_end.get(),
-                |obj, v| props_of::<ServerCompositionGeometryProps>(obj).trim_end.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionGeometryProps>(obj).trim_end.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionGeometryProps>(obj).trim_end.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionGeometryProps.trim_end: Cell<f32>, "TrimEnd" of "ServerCompositionGeometry", readable, animated)
     }
 
     /// `TrimEnd` (animated).
@@ -371,17 +360,7 @@ impl ServerCompositionGeometryProps {
 
     /// The composition property of `TrimOffset`.
     pub fn id_of_trim_offset_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionGeometryProps, f32>(
-                "TrimOffset",
-                "ServerCompositionGeometry",
-                |obj| props_of::<ServerCompositionGeometryProps>(obj).trim_offset.get(),
-                |obj, v| props_of::<ServerCompositionGeometryProps>(obj).trim_offset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionGeometryProps>(obj).trim_offset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionGeometryProps>(obj).trim_offset.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionGeometryProps.trim_offset: Cell<f32>, "TrimOffset" of "ServerCompositionGeometry", readable, animated)
     }
 
     /// `TrimOffset` (animated).
@@ -396,17 +375,7 @@ impl ServerCompositionGeometryProps {
 
     /// The composition property of `TrimStart`.
     pub fn id_of_trim_start_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionGeometryProps, f32>(
-                "TrimStart",
-                "ServerCompositionGeometry",
-                |obj| props_of::<ServerCompositionGeometryProps>(obj).trim_start.get(),
-                |obj, v| props_of::<ServerCompositionGeometryProps>(obj).trim_start.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionGeometryProps>(obj).trim_start.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionGeometryProps>(obj).trim_start.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionGeometryProps.trim_start: Cell<f32>, "TrimStart" of "ServerCompositionGeometry", readable, animated)
     }
 
     /// `TrimStart` (animated).
@@ -434,45 +403,24 @@ impl ServerCompositionGeometryProps {
             self.set_trim_end(host, value);
         }
         if changed.contains(CompositionGeometryChangedFields::TRIM_END_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `TrimEnd` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_trim_end_property().base(),
-                ExpressionVariant::create(self.trim_end.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_trim_end_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.trim_end.get()), committed_at);
         }
         if changed.contains(CompositionGeometryChangedFields::TRIM_OFFSET) {
             let value = reader.read::<f32>();
             self.set_trim_offset(host, value);
         }
         if changed.contains(CompositionGeometryChangedFields::TRIM_OFFSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `TrimOffset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_trim_offset_property().base(),
-                ExpressionVariant::create(self.trim_offset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_trim_offset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.trim_offset.get()), committed_at);
         }
         if changed.contains(CompositionGeometryChangedFields::TRIM_START) {
             let value = reader.read::<f32>();
             self.set_trim_start(host, value);
         }
         if changed.contains(CompositionGeometryChangedFields::TRIM_START_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `TrimStart` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_trim_start_property().base(),
-                ExpressionVariant::create(self.trim_start.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_trim_start_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.trim_start.get()), committed_at);
         }
         ServerCompositionGeometryHooks::on_fields_deserialized(host, changed);
     }

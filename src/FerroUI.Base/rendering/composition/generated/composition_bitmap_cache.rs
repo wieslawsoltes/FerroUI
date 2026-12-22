@@ -5,13 +5,13 @@
 //! Schema attributes: internal.
 
 use bitflags::bitflags;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::ServerPropertyValue;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -19,7 +19,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::CompositionCacheModeHooks;
 use super::CompositionCacheModeProps;
@@ -364,17 +363,7 @@ impl ServerCompositionBitmapCacheProps {
 
     /// The composition property of `RenderAtScale`.
     pub fn id_of_render_at_scale_property() -> &'static CompositionPropertyOf<f64> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f64>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionBitmapCacheProps, f64>(
-                "RenderAtScale",
-                "ServerCompositionBitmapCache",
-                |obj| props_of::<ServerCompositionBitmapCacheProps>(obj).render_at_scale.get(),
-                |obj, v| props_of::<ServerCompositionBitmapCacheProps>(obj).render_at_scale.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionBitmapCacheProps>(obj).render_at_scale.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionBitmapCacheProps>(obj).render_at_scale.set(v.cast_or_default::<f64>())),
-            )
-        })
+        server_property!(ServerCompositionBitmapCacheProps.render_at_scale: Cell<f64>, "RenderAtScale" of "ServerCompositionBitmapCache", readable, animated)
     }
 
     /// `RenderAtScale` (animated).
@@ -389,17 +378,7 @@ impl ServerCompositionBitmapCacheProps {
 
     /// The composition property of `SnapsToDevicePixels`.
     pub fn id_of_snaps_to_device_pixels_property() -> &'static CompositionPropertyOf<bool> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<bool>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionBitmapCacheProps, bool>(
-                "SnapsToDevicePixels",
-                "ServerCompositionBitmapCache",
-                |obj| props_of::<ServerCompositionBitmapCacheProps>(obj).snaps_to_device_pixels.get(),
-                |obj, v| props_of::<ServerCompositionBitmapCacheProps>(obj).snaps_to_device_pixels.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionBitmapCacheProps>(obj).snaps_to_device_pixels.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionBitmapCacheProps>(obj).snaps_to_device_pixels.set(v.cast_or_default::<bool>())),
-            )
-        })
+        server_property!(ServerCompositionBitmapCacheProps.snaps_to_device_pixels: Cell<bool>, "SnapsToDevicePixels" of "ServerCompositionBitmapCache", readable, animated)
     }
 
     /// `SnapsToDevicePixels` (animated).
@@ -414,17 +393,7 @@ impl ServerCompositionBitmapCacheProps {
 
     /// The composition property of `EnableClearType`.
     pub fn id_of_enable_clear_type_property() -> &'static CompositionPropertyOf<bool> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<bool>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionBitmapCacheProps, bool>(
-                "EnableClearType",
-                "ServerCompositionBitmapCache",
-                |obj| props_of::<ServerCompositionBitmapCacheProps>(obj).enable_clear_type.get(),
-                |obj, v| props_of::<ServerCompositionBitmapCacheProps>(obj).enable_clear_type.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionBitmapCacheProps>(obj).enable_clear_type.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionBitmapCacheProps>(obj).enable_clear_type.set(v.cast_or_default::<bool>())),
-            )
-        })
+        server_property!(ServerCompositionBitmapCacheProps.enable_clear_type: Cell<bool>, "EnableClearType" of "ServerCompositionBitmapCache", readable, animated)
     }
 
     /// `EnableClearType` (animated).
@@ -453,45 +422,24 @@ impl ServerCompositionBitmapCacheProps {
             self.set_render_at_scale(host, value);
         }
         if changed.contains(CompositionBitmapCacheChangedFields::RENDER_AT_SCALE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `RenderAtScale` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_render_at_scale_property().base(),
-                ExpressionVariant::create(self.render_at_scale.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_render_at_scale_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.render_at_scale.get()), committed_at);
         }
         if changed.contains(CompositionBitmapCacheChangedFields::SNAPS_TO_DEVICE_PIXELS) {
             let value = reader.read::<bool>();
             self.set_snaps_to_device_pixels(host, value);
         }
         if changed.contains(CompositionBitmapCacheChangedFields::SNAPS_TO_DEVICE_PIXELS_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `SnapsToDevicePixels` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_snaps_to_device_pixels_property().base(),
-                ExpressionVariant::create(self.snaps_to_device_pixels.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_snaps_to_device_pixels_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.snaps_to_device_pixels.get()), committed_at);
         }
         if changed.contains(CompositionBitmapCacheChangedFields::ENABLE_CLEAR_TYPE) {
             let value = reader.read::<bool>();
             self.set_enable_clear_type(host, value);
         }
         if changed.contains(CompositionBitmapCacheChangedFields::ENABLE_CLEAR_TYPE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `EnableClearType` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_enable_clear_type_property().base(),
-                ExpressionVariant::create(self.enable_clear_type.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_enable_clear_type_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.enable_clear_type.get()), committed_at);
         }
         ServerCompositionBitmapCacheHooks::on_fields_deserialized(host, changed);
     }

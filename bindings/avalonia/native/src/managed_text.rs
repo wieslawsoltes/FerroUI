@@ -8,7 +8,7 @@ use crate::managed_media::{brush_of, give, guarded, slice, FerroPaint};
 use ferroui_base::media::text_formatting::{
     DrawableTextRun, FormattedTextSource, GenericTextParagraphProperties, GenericTextRunProperties, ITextDrawingSink, ITextSource,
     InterWordJustification, ShapedBuffer, ShapedTextRun, TextCharacters, TextCollapsingProperties, TextEndOfLine, TextEndOfParagraph,
-    TextFormatter, TextLayout, TextLeadingPrefixCharacterEllipsis, TextLine, TextParagraphProperties, TextRun, TextRunProperties,
+    TextFormatter, TextLayout, TextLeadingPrefixCharacterEllipsis, TextLine, TextParagraphProperties, TextRun, TextRunCache, TextRunProperties,
     TextTrailingCharacterEllipsis, TextTrailingWordEllipsis,
 };
 use ferroui_base::media::{
@@ -421,7 +421,7 @@ fn describe(text: &FerroText, lists: Lists) -> Option<Described> {
 }
 
 /// Makes something of a text, by the number `what`:
-/// - 0: a line, and 1: a layout of lines.
+/// - 0: a line, whose shaped runs the cache `of` has from before or gets, and 1: a layout of lines.
 /// - 2: the line `of` cut to the width of the text with its trimming, and 3: the runs that would have, `0` where the line fits.
 /// - 4: the line `of` with the runs of the text in the place of its own, which a class of .NET cut it to.
 /// - 5: the runs of the first characters of the line `of`, as many as the length of the prefix, and those of the text after them.
@@ -472,9 +472,11 @@ fn make(text: &FerroText, described: Described, what: i32, of: FerroHandle) -> O
         (!Rc::ptr_eq(&line, &cut)).then(|| opaque::insert_rc_dyn::<dyn TextLine>(cut))
     };
     match what {
-        0 => <dyn TextFormatter>::current()
-            .format_line(&*described.source, text.first, text.max_width, &described.paragraph, None)
-            .map(opaque::insert_rc_dyn::<dyn TextLine>),
+        0 => opaque::optional_with::<TextRunCache, _>(of, |cache| {
+            let line = <dyn TextFormatter>::current().format_line_with_cache(&*described.source, text.first, text.max_width, &described.paragraph, None, cache);
+            Ok(line.map(opaque::insert_rc_dyn::<dyn TextLine>))
+        })
+        .ok()?,
         1 => Some(opaque::insert(TextLayout::from_text_source(
             described.source,
             described.paragraph,

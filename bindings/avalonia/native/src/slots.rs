@@ -728,7 +728,7 @@ pub(crate) fn holder(own: ManagedObject) -> Rc<dyn ICustomAnimator> {
 }
 
 /// Runs the steps of .NET between key frames. Its values are untyped, so there is one for all types: those that have a type are what .NET is
-/// given and what the property gets (docs/binary-size.md, section 4.39).
+/// given and what the property gets (docs/binary-size.md, section 4.40).
 struct Stepped {
     base: AnimatorBase,
     steps: Rc<Steps>,
