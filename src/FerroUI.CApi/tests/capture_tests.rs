@@ -26,7 +26,7 @@ fn later() -> Instant {
 /// The status and message of a failed capture.
 fn failure<T: std::fmt::Debug>(result: crate::error::Result<T>) -> (FerroStatus, String) {
     let error = result.expect_err("the capture failed");
-    (error.code, error.message.into_owned())
+    (error.code, error.message.clone().into_owned())
 }
 
 #[test]

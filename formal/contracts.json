@@ -27008,7 +27008,7 @@
       "id": "src.ferro_ui_c_api.error_error_type_contract",
       "file": "src/FerroUI.CApi/error.rs",
       "law": "FerroLean.Src.FerroUICApi.RootFiles.error_error_type_contract",
-      "pattern": "pub\\(crate\\)\\ struct\\ Error\\ \\{"
+      "pattern": "pub\\(crate\\)\\ struct\\ Error\\(NonNull<Failure>\\);"
     },
     {
       "id": "src.ferro_ui_c_api.event_data_lifecycle_close_fail_closed",

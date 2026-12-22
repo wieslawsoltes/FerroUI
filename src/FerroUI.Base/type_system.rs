@@ -1390,6 +1390,16 @@ impl<T: ObjectType> Ref<T> {
         Ref { ptr, _marker: PhantomData }
     }
 
+    /// The handle as one of class `U`.
+    ///
+    /// # Safety
+    /// The object is a `U`.
+    #[doc(hidden)]
+    #[inline(always)]
+    pub unsafe fn cast_unchecked<U: ObjectType>(self) -> Ref<U> {
+        Ref { ptr: self.ptr, _marker: PhantomData }
+    }
+
     /// Converts the handle to a handle of a base class.
     #[inline]
     pub fn upcast<U: ObjectType>(self) -> Ref<U>
