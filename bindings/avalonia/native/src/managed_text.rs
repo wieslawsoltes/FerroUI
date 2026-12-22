@@ -3,6 +3,7 @@
 
 use crate::custom_draw::with_context;
 use ferroui_capi_base::{opaque, FerroSlice};
+use crate::managed_fonts::FerroTypeface;
 use crate::managed_media::{brush_of, give, guarded, slice, FerroPaint};
 use ferroui_base::media::text_formatting::{
     DrawableTextRun, FormattedTextSource, GenericTextParagraphProperties, GenericTextRunProperties, ITextDrawingSink, ITextSource,
@@ -10,9 +11,8 @@ use ferroui_base::media::text_formatting::{
     TextParagraphProperties, TextRun, TextRunProperties,
 };
 use ferroui_base::media::{
-    DrawingContext, BaselineAlignment, FlowDirection, FontFamily, FontFeatureCollection, FontStretch, FontStyle, FontWeight,
-    TextAlignment, TextCollapsingCreateInfo, TextDecoration, TextDecorationCollection, TextTrimming, TextWrapping,
-    Typeface,
+    DrawingContext, BaselineAlignment, FlowDirection, FontFeatureCollection, TextAlignment, TextCollapsingCreateInfo, TextDecoration,
+    TextDecorationCollection, TextTrimming, TextWrapping,
 };
 use ferroui_base::utilities::{Locale, ReadOnlyMemory, ValueSpan};
 use ferroui_base::{Point, Rect, Size};
@@ -25,21 +25,17 @@ use std::rc::Rc;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FerroTextStyle {
-    /// The family, `0` for the one of the application.
-    pub family: FerroHandle,
+    pub typeface: FerroTypeface,
+    pub font_rendering_em_size: f64,
+    pub foreground_brush: FerroPaint,
+    pub background_brush: FerroPaint,
+    pub baseline_alignment: i32,
     pub culture: i32,
     pub culture_length: i32,
     pub features: i32,
     pub features_length: i32,
     pub decorations: i32,
     pub decoration_count: i32,
-    pub style: i32,
-    pub weight: i32,
-    pub stretch: i32,
-    pub alignment: i32,
-    pub size: f64,
-    pub foreground: FerroPaint,
-    pub background: FerroPaint,
 }
 
 /// Characters with one look (`kind` 0), the end of a line (1) or of a paragraph (2), or something .NET draws among the
@@ -56,26 +52,33 @@ pub struct FerroTextRun {
     pub baseline: f64,
 }
 
-/// A text to format, beside its [`Lists`].
+/// What the lines of a paragraph have in common.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FerroText {
-    /// The index of the first character.
-    pub first: i32,
-    /// The style of the paragraph.
-    pub style: i32,
-    pub flow: i32,
-    pub alignment: i32,
-    pub wrapping: i32,
-    pub is_first_line: i32,
-    pub is_collapsible: i32,
-    /// The number of a trimming (`trimming_of`), of the line that is shortened where there is one.
-    pub trimming: i32,
-    pub max_lines: i32,
+pub struct FerroTextParagraph {
+    pub flow_direction: i32,
+    pub text_alignment: i32,
+    pub text_wrapping: i32,
+    pub first_line_in_paragraph: i32,
+    pub always_collapsible: i32,
     pub line_height: f64,
     pub indent: f64,
     pub letter_spacing: f64,
     pub line_spacing: f64,
+}
+
+/// A text to format, beside its [`Lists`].
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FerroText {
+    pub paragraph: FerroTextParagraph,
+    /// The index of the first character.
+    pub first: i32,
+    /// The style of the paragraph.
+    pub style: i32,
+    /// The number of a trimming (`trimming_of`), of the line that is shortened where there is one.
+    pub trimming: i32,
+    pub max_lines: i32,
     pub max_width: f64,
     pub max_height: f64,
 }
@@ -124,34 +127,7 @@ fn part<T>(all: &[T], start: i32, length: i32) -> &[T] {
     all.get(start.max(0) as usize..).and_then(|rest| rest.get(..length.max(0) as usize)).unwrap_or_default()
 }
 
-fn stretch_of(number: i32) -> FontStretch {
-    match number {
-        1 => FontStretch::UltraCondensed,
-        2 => FontStretch::ExtraCondensed,
-        3 => FontStretch::Condensed,
-        4 => FontStretch::SemiCondensed,
-        6 => FontStretch::SemiExpanded,
-        7 => FontStretch::Expanded,
-        8 => FontStretch::ExtraExpanded,
-        9 => FontStretch::UltraExpanded,
-        _ => FontStretch::Normal,
-    }
-}
-
-fn font_style_of(number: i32) -> FontStyle {
-    match number {
-        1 => FontStyle::Italic,
-        2 => FontStyle::Oblique,
-        _ => FontStyle::Normal,
-    }
-}
-
 impl FerroTextStyle {
-    fn typeface(&self) -> Typeface {
-        let family = opaque::clone_value::<FontFamily>(self.family).unwrap_or_default();
-        Typeface::with_style(family, font_style_of(self.style), FontWeight(self.weight.max(1)), stretch_of(self.stretch))
-    }
-
     fn decorations(&self, all: &[FerroHandle]) -> Option<TextDecorationCollection> {
         let items = part(all, self.decorations, self.decoration_count);
         (!items.is_empty()).then(|| {
@@ -169,7 +145,7 @@ impl FerroTextStyle {
     }
 
     fn properties(&self, texts: &[u16], decorations: &[FerroHandle]) -> Rc<dyn TextRunProperties> {
-        let alignment = match self.alignment {
+        let alignment = match self.baseline_alignment {
             0 => BaselineAlignment::Top,
             1 => BaselineAlignment::Center,
             2 => BaselineAlignment::Bottom,
@@ -180,10 +156,10 @@ impl FerroTextStyle {
             _ => BaselineAlignment::Baseline,
         };
         // SAFETY: the brushes are a part of the style.
-        let (foreground, background) = unsafe { (brush_of(&self.foreground), brush_of(&self.background)) };
+        let (foreground, background) = unsafe { (brush_of(&self.foreground_brush), brush_of(&self.background_brush)) };
         Rc::new(GenericTextRunProperties::with_all(
-            self.typeface(),
-            self.size,
+            self.typeface.typeface(),
+            self.font_rendering_em_size,
             self.decorations(decorations),
             foreground,
             background,
@@ -339,23 +315,24 @@ fn describe(text: &FerroText, lists: Lists) -> Option<Described> {
         described.push((start, known));
         start += run.length;
     }
-    let wrapping = match text.wrapping {
+    let look = &text.paragraph;
+    let wrapping = match look.text_wrapping {
         1 => TextWrapping::Wrap,
         2 => TextWrapping::WrapWithOverflow,
         _ => TextWrapping::NoWrap,
     };
     let paragraph = GenericTextParagraphProperties::with_all(
-        flow_of(text.flow),
-        alignment_of(text.alignment),
-        text.is_first_line != 0,
-        text.is_collapsible != 0,
+        flow_of(look.flow_direction),
+        alignment_of(look.text_alignment),
+        look.first_line_in_paragraph != 0,
+        look.always_collapsible != 0,
         style(text.style)?,
         wrapping,
-        text.line_height,
-        text.indent,
-        text.letter_spacing,
+        look.line_height,
+        look.indent,
+        look.letter_spacing,
     );
-    paragraph.set_line_spacing(text.line_spacing);
+    paragraph.set_line_spacing(look.line_spacing);
     Some(Described {
         styles,
         source: Rc::new(ManagedSource { first: text.first, runs: described }),
@@ -523,7 +500,7 @@ pub unsafe extern "C" fn ferro_avalonia_text_runs(text: FerroHandle, out: *mut F
 
 /// A line cut to the width of `how` with its trimming, and the line itself where it fits.
 fn shorten(line: FerroHandle, how: &FerroText, described: Described) -> Option<FerroHandle> {
-    let create = TextCollapsingCreateInfo::new(how.max_width, described.styles.first()?.clone(), flow_of(how.flow));
+    let create = TextCollapsingCreateInfo::new(how.max_width, described.styles.first()?.clone(), flow_of(how.paragraph.flow_direction));
     let properties = described.trimming?.create_collapsing_properties(&create);
     Some(opaque::insert_rc_dyn::<dyn TextLine>(line_of(line)?.collapse(&[Some(properties)])))
 }
@@ -542,29 +519,21 @@ pub extern "C" fn ferro_avalonia_text_justify(text: FerroHandle, width: f64) -> 
 
 // ---- drawing ------------------------------------------------------------------------------------
 
-/// Draws a line or a layout at a point. Returns how many runs .NET has to draw itself (`ferro_avalonia_text_places`), or a negative
-/// status. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_text_draw(token: i64, text: FerroHandle, x: f64, y: f64) -> i32 {
-    PLACES.with(|places| places.borrow_mut().clear());
-    let mut is_known = false;
-    let status = guarded(FERRO_INVALID_VALUE, || with_context(token, |context| is_known = draw_text(text, context, Point::new(x, y))));
-    match status {
-        0.. if is_known => PLACES.with(|places| places.borrow().len() as i32),
-        0.. => FERRO_BAD_HANDLE,
-        _ => status,
-    }
-}
-
-/// The runs the last text drawn has that .NET draws: the number of each, and its place. The list is the caller's (`ferro_slice_release`).
-/// UI thread only.
+/// Draws a line or a layout at a point, and gives the runs in it .NET has to draw itself: the number of each, and its place. The list is
+/// the caller's (`ferro_slice_release`). UI thread only.
 ///
 /// # Safety
 /// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_places(out: *mut FerroSlice) -> FerroStatus {
-    // SAFETY: as the caller says.
-    unsafe { give(PLACES.with(|places| places.take()), out) }
+pub unsafe extern "C" fn ferro_avalonia_text_draw(token: i64, text: FerroHandle, x: f64, y: f64, out: *mut FerroSlice) -> FerroStatus {
+    PLACES.with(|places| places.borrow_mut().clear());
+    let mut is_known = false;
+    match guarded(FERRO_INVALID_VALUE, || with_context(token, |context| is_known = draw_text(text, context, Point::new(x, y)))) {
+        // SAFETY: as the caller says.
+        FERRO_OK if is_known => unsafe { give(PLACES.with(|places| places.take()), out) },
+        FERRO_OK => FERRO_BAD_HANDLE,
+        status => status,
+    }
 }
 
 /// The texts that are formatted, with the other values .NET owns by an opaque handle.

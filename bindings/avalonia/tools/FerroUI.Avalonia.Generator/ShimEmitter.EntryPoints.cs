@@ -11,7 +11,7 @@ namespace FerroUI.Avalonia.Generator;
 internal sealed partial class ShimEmitter
 {
     private const string EntryPointAttribute = "Avalonia.SourceGenerator.GetProcAddressAttribute";
-    private const BindingFlags Own = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+    private const BindingFlags EntryMembers = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly;
 
     /// <summary>A function of the table: the method, the names it is looked for by with the condition of each, and whether it may be missing.</summary>
     private sealed record EntryPoint(MethodInfo Method, (string Name, string? Condition)[] Names, bool IsOptional)
@@ -24,13 +24,13 @@ internal sealed partial class ShimEmitter
     private EntryPoint[] EntryPoints(Type t)
     {
         if (_entryPoints.TryGetValue(t, out var known)) return known;
-        var found = t.IsClass ? t.GetMethods(Own).Where(static m => HasAttr(m, EntryPointAttribute)).OrderBy(static m => m.MetadataToken).ToArray() : [];
+        var found = t.IsClass ? t.GetMethods(EntryMembers).Where(static m => HasAttr(m, EntryPointAttribute)).OrderBy(static m => m.MetadataToken).ToArray() : [];
         return _entryPoints[t] = [.. found.Select(m => Entry(m, Loader(t)!))];
     }
 
     /// <summary>The private method that fills the table: it takes what finds an address, and after it what is known of the context.</summary>
     private static MethodInfo? Loader(Type t)
-        => t.GetMethods(Own).FirstOrDefault(static m => m.IsPrivate && m.Name == "Initialize" && m.GetParameters() is [{ ParameterType.Name: "Func`2" }, ..]);
+        => t.GetMethods(EntryMembers).FirstOrDefault(static m => m.IsPrivate && m.Name == "Initialize" && m.GetParameters() is [{ ParameterType.Name: "Func`2" }, ..]);
 
     private EntryPoint Entry(MethodInfo m, MethodInfo loader)
     {
@@ -134,7 +134,7 @@ internal sealed partial class ShimEmitter
 
     /// <summary>
     /// What is said by a class whose work FerroUI does itself (<c>absent</c> of the table), where the metadata has no more than its members: it cannot
-    /// be made, and what it would do is not supported, with the reason. Without it a member would answer nothing, as if it had worked.
+    /// be made, or not with the constructor that is named, and what it would do is not supported, with the reason. Without it a member would answer nothing, as if it had worked.
     /// </summary>
-    private string? Absent(Type owner) => _table.Absent.GetValueOrDefault(owner.FullName ?? "") is { } why ? $"throw new global::System.NotSupportedException({FormatLiteral(why, typeof(string))})" : null;
+    private string? Absent(Type owner, ConstructorInfo? made = null) => (_table.Absent.GetValueOrDefault(owner.FullName ?? "") ?? (made is null ? null : _table.Absent.GetValueOrDefault($"{owner.FullName}.{Signature(made)}"))) is { } why ? $"throw new global::System.NotSupportedException({FormatLiteral(why, typeof(string))})" : null;
 }

@@ -23,7 +23,7 @@ namespace Avalonia.Controls
 
         static Control() => Templates.NativeContent.Start();
 
-        /// <summary>Builds a part of the control, as an adorner or the panel of its items: FerroUI writes the data context of one.</summary>
+        /// <summary>Builds a part of the control, as an adorner or the panel of its items.</summary>
         internal override ulong ElementBuildTemplate(object? template, long scope)
         {
             if ((template as Styling.ITemplate)?.Build() is not Control part) return 0;

@@ -173,9 +173,17 @@ public static unsafe partial class FerroNative
         // FerroUI refuses what an object cannot do now with a panic.
         const string Refused = "the framework panicked: ";
         if (status == (int)FerroStatus.Panic && message?.StartsWith(Refused, StringComparison.Ordinal) == true) (status, message) = ((int)FerroStatus.InvalidState, message[Refused.Length..]);
-        return status == (int)FerroStatus.InvalidState ? new InvalidOperationException(message) : status == (int)FerroStatus.InvalidArgument ? new ArgumentException(message) : status == (int)FerroStatus.NotSupported ? new NotSupportedException(message)
-            : status == (int)FerroStatus.Io ? new System.IO.IOException(message) : status == (int)FerroStatus.AccessDenied ? new UnauthorizedAccessException(message)
-            : new FerroInteropException(status, $"{message ?? "FerroUI C ABI error"} [status {status}]");
+        return (FerroStatus)status switch
+        {
+            FerroStatus.InvalidState => new InvalidOperationException(message),
+            FerroStatus.InvalidArgument when message?.EndsWith("is out of range", StringComparison.Ordinal) == true => new ArgumentOutOfRangeException(null, message),
+            FerroStatus.InvalidArgument => new ArgumentException(message),
+            FerroStatus.NotSupported => new NotSupportedException(message),
+            FerroStatus.Io => new System.IO.IOException(message),
+            FerroStatus.AccessDenied => new UnauthorizedAccessException(message),
+            FerroStatus.BadHandle => new ObjectDisposedException(null, message),
+            _ => new FerroInteropException(status, $"{message ?? "FerroUI C ABI error"} [status {status}]"),
+        };
     }
 
     /// <summary>Calls back with the time of the next frame of a window.</summary>

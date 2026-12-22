@@ -14,11 +14,7 @@ use crate::backend::{
     ferro_avalonia_window_show, FerroAvaloniaFramebuffer,
 };
 use crate::values::{ferro_avalonia_set_handle, ferro_avalonia_set_number, ferro_avalonia_set_text};
-use crate::custom_draw::{
-    ferro_avalonia_ctx_draw_custom,
-    ferro_avalonia_skia_api_table,
-    FerroCustomDrawDisposeFn, FerroCustomDrawHitTestFn, FerroCustomDrawRenderFn,
-};
+use crate::custom_draw::ferro_avalonia_skia_api_table;
 use crate::managed::*;
 use crate::managed_events::InputEvent;
 use crate::managed_input::*;
@@ -122,19 +118,8 @@ pub struct FerroAvaloniaApiTable {
     pub element_measure: extern "C" fn(FerroHandle, f64, f64) -> FerroStatus,
     pub element_arrange: extern "C" fn(FerroHandle, f64, f64, f64, f64) -> FerroStatus,
 
-    // v3: Unified Skia C ABI table & live Skia ICustomDrawOperation bridge
+    // v3: Unified Skia C ABI table
     pub skia_api_table: extern "C" fn() -> *const c_void,
-    pub ctx_draw_custom: unsafe extern "C" fn(
-        i64,
-        f64,
-        f64,
-        f64,
-        f64,
-        i64,
-        FerroCustomDrawRenderFn,
-        FerroCustomDrawHitTestFn,
-        FerroCustomDrawDisposeFn,
-    ) -> FerroStatus,
 
     // v4: Batched handle release (drains GC-finalized handles + transform caches in 1 call)
     pub batch_release: unsafe extern "C" fn(*const FerroHandle, *const *mut c_void, i64) -> i64,
@@ -226,7 +211,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     element_measure: ferro_avalonia_element_measure,
     element_arrange: ferro_avalonia_element_arrange,
     skia_api_table: ferro_avalonia_skia_api_table,
-    ctx_draw_custom: ferro_avalonia_ctx_draw_custom,
     batch_release: ferro_avalonia_batch_release,
     element_update_layout: ferro_avalonia_element_update_layout,
     managed_callbacks: ferro_avalonia_managed_callbacks,
