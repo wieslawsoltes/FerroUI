@@ -38,9 +38,3 @@ namespace Avalonia.Controls.Primitives
     [global::FerroUI.Avalonia.Interop.FerroHears("Template")] partial class TemplatedControl { }
     [global::FerroUI.Avalonia.Interop.FerroHears("IsChecked")] partial class ToggleButton { }
 }
-
-namespace Avalonia.Controls.Shapes
-{
-    [global::FerroUI.Avalonia.Interop.FerroHears("Points")] partial class Polygon { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("Points")] partial class Polyline { }
-}

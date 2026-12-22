@@ -333,6 +333,7 @@
     "Avalonia.Media.Typeface": "global::Avalonia.Media.FontManager.TypefaceOf({0})",
     "Avalonia.Visual": "global::Avalonia.FerroObjects.Take<global::Avalonia.Visual>({0})!",
     "Avalonia.Media.Geometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Geometry>({0})!",
+    "Avalonia.Media.Transform": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Transform>({0})!",
     "Avalonia.Media.StreamGeometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.StreamGeometry>({0})!",
     "Avalonia.Media.PathGeometry": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.PathGeometry>({0})!",
     "Avalonia.Styling.Selector": "({0} == 0 ? null! : new global::Avalonia.Styling.KnownSelector({0}))",

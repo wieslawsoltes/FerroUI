@@ -15,7 +15,7 @@ namespace Avalonia
         private FerroHooks Introduce(Type type)
         {
             var hooks = OverriddenMembers();
-            ReportProperties(type);
+            FindProperties(type);
             if ((hooks & FerroHooks.Defaults) != 0) FerroClasses.SetStyleKey(type, StyleKey);
             FerroClasses.SetHooks(type, hooks);
             return hooks;
@@ -39,17 +39,13 @@ namespace Avalonia
             if ((hooks & FerroHooks.Children) != 0) _ = LogicalChildren;
         }
 
-        /// <summary>Names the properties of a class whose values FerroUI has or changes itself (<c>bridge.json</c>), once for each class.</summary>
-        private void ReportProperties(Type type)
+        /// <summary>Has FerroUI know the properties of a class it has the values of, or changes itself (<c>bridge.json</c>), once for each class.</summary>
+        private static void FindProperties(Type type)
         {
-            for (var owner = type; owner != null && owner != typeof(Visual); owner = owner.BaseType)
-            {
-                if (!OwnAssemblies.Contains(owner)) continue;
-                // The properties of a class are registered when one is used first, which may be after this.
-                RuntimeHelpers.RunClassConstructor(owner.TypeHandle);
-                foreach (var name in ReportedProperties.Of(owner.Name)) AvaloniaPropertyRegistry.Instance.FindRegistered(type, name)?.Report(this, true);
-            }
             foreach (var property in AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(type)) _ = property.IsThere;
+            for (var owner = type; owner != null && owner != typeof(Visual); owner = owner.BaseType)
+                foreach (var name in OwnAssemblies.Contains(owner) ? ReportedProperties.Of(owner.Name) : [])
+                    if (AvaloniaPropertyRegistry.Instance.FindRegistered(type, name) is { IsDirect: false } property) _ = property.Slot;
         }
 
         private protected override void RequestHooks(FerroHooks hooks)
@@ -80,9 +76,6 @@ namespace Avalonia
 
     public partial class Visual
     {
-        /// <summary>FerroUI has shown or hidden the element itself, as a panel does with a container it keeps for later.</summary>
-        internal void AdoptVisibility(bool value) { if (IsVisible != value) Adopt(IsVisibleProperty, value); }
-
         /// <summary>The layout places an element: what an override of ArrangeCore sets is not kept.</summary>
         public Rect Bounds { get => RectOf(in FerroLayout.Bounds(Address)); protected set { } }
         internal static ref readonly Rect RectOf(in FerroRect rect) => ref Unsafe.As<FerroRect, Rect>(ref Unsafe.AsRef(in rect));

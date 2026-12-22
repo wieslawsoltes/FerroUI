@@ -21,9 +21,6 @@ public static unsafe class FerroChanges
     /// <summary>The objects whose changes FerroUI has not taken yet.</summary>
     public static int Waiting => s_list != null ? (int)s_list->Count : 0;
 
-    /// <summary>The number of the class of an object with a record, 0 without one.</summary>
-    public static int ClassOf(nint record) => record != 0 ? ((FerroRecord*)record)->Class : 0;
-
     /// <summary>Notes the effects of a write, and the number of a property of FerroUI above them (<c>Record::dirty</c>).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Note(FerroRecord* record, uint effects)

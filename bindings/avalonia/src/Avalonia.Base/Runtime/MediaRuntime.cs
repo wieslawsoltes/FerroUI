@@ -56,6 +56,7 @@ namespace Avalonia.Media
     {
         private static readonly ConditionalWeakTable<AvaloniaObject, List<MediaParts>> s_all = new();
         private readonly WeakReference<AvaloniaObject> _owner = new(owner);
+        private object? _taken;
 
         /// <summary>Gives an object its collection, or another one; false for a value that is none.</summary>
         internal static bool Give<T>(AvaloniaObject owner, AvaloniaProperty property, T old, T value)
@@ -70,6 +71,8 @@ namespace Avalonia.Media
         {
             var all = s_all.GetOrCreateValue(owner);
             if (all.Find(known => known.Property == property) is not { } own) all.Add(own = new(owner, property));
+            // One that is made for what FerroUI has is there already.
+            if (Interlocked.Exchange(ref own._taken, null) is { } taken && ReferenceEquals(taken, parts)) return true;
             if (before != null) before.CollectionChanged -= own.OnChanged;
             if (parts is INotifyCollectionChanged changing) changing.CollectionChanged += own.OnChanged;
             if (old is GeometryCollection { Parent: { } parent } left && parent == owner) left.Parent = null;
@@ -84,7 +87,7 @@ namespace Avalonia.Media
             var items = FerroImports.Parts<ulong>(owner.FerroHandle);
             if (into is ICollection<Point> points) foreach (var point in MemoryMarshal.Cast<ulong, Point>(items)) points.Add(point);
             else foreach (var part in items) into.Add(FerroObjects.Take<AvaloniaObject>(part));
-            var own = new MediaParts(owner, property);
+            var own = new MediaParts(owner, property) { _taken = into };
             s_all.GetOrCreateValue(owner).Add(own);
             into.CollectionChanged += own.OnChanged;
             if (into is GeometryCollection geometries) geometries.Parent = owner as GeometryGroup;

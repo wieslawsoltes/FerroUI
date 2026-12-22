@@ -40,7 +40,7 @@ namespace Avalonia.Controls
             static (args, ref input, ref text, ref root) => args is TextChangedEventArgs);
 
         private static InputArguments OfTextChangingEventArgs() => new(
-            static (routedEvent, source, in input) => new TextChangingEventArgs(routedEvent, TextBox.WithText(source)),
+            static (routedEvent, source, in input) => new TextChangingEventArgs(routedEvent, (source as Interactive)!),
             static (args, ref input, ref text, ref root) => args is TextChangingEventArgs);
 
         private static InputArguments OfRequestBringIntoViewEventArgs() => new(

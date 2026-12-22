@@ -316,6 +316,15 @@ internal static partial class Program
         }
     }
 
+    private sealed class LeftPanel : Panel
+    {
+        static LeftPanel()
+        {
+            HorizontalAlignmentProperty.OverrideDefaultValue<LeftPanel>(HorizontalAlignment.Left);
+            BackgroundProperty.OverrideDefaultValue<LeftPanel>(Brushes.Blue);
+        }
+    }
+
     /// <summary>Objects that inherit from the same one read a value together: each reads what a walk over its parents finds, and the default of
     /// its own class where that finds none, after values are set and cleared and elements moved at random.</summary>
     private static void TestInheritedValues()
@@ -330,6 +339,19 @@ internal static partial class Program
         }
         Assert(crowded.GetValue(LevelPanel.LevelProperty) == 2 && crowded.GetValue(LevelPanel.MarkProperty) == "two", $"The default of a class, got {crowded.GetValue(LevelPanel.LevelProperty)}");
         Assert(plain.GetValue(LevelPanel.LevelProperty) == 1 && plain.GetValue(LevelPanel.MarkProperty) == "one", $"The default of the property, got {plain.GetValue(LevelPanel.LevelProperty)}");
+
+        // The default of a class is none of the values an object has: a style gives another one.
+        var left = new LeftPanel { Width = 10 };
+        Assert(left is { HorizontalAlignment: HorizontalAlignment.Left, Background: ISolidColorBrush { Color: var blue } } && blue == Colors.Blue && !left.IsSet(Layoutable.HorizontalAlignmentProperty), $"The defaults of a class, got {left.HorizontalAlignment} and {left.Background}");
+        var around = new Window { Width = 100, Height = 50, Content = left };
+        around.Styles.Add(new Style(static x => x.OfType<LeftPanel>().Class("right")) { Setters = { new Setter(Layoutable.HorizontalAlignmentProperty, HorizontalAlignment.Right), new Setter(Panel.BackgroundProperty, Brushes.Red) } });
+        around.Show();
+        around.UpdateLayout();
+        Assert(left.Bounds.X == 0, $"The panel is at the left: {left.Bounds}");
+        left.Classes.Add("right");
+        around.UpdateLayout();
+        Assert(left.HorizontalAlignment == HorizontalAlignment.Right && left.Bounds.X == 90 && ((ISolidColorBrush)left.Background!).Color == Colors.Red, $"A style gives another value than the default of the class: {left.HorizontalAlignment} at {left.Bounds}, {left.Background}");
+        around.Close();
 
         var random = new Random(20261222);
         var panels = Enumerable.Range(0, 24).Select(static i => i % 3 == 0 ? new OtherLevelPanel() : new LevelPanel()).ToArray();

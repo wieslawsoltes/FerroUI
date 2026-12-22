@@ -551,33 +551,43 @@ pub unsafe extern "C" fn ferro_avalonia_own_object(element: FerroHandle, id: i64
 /// What a property of an element of FerroUI has, as .NET reads it (`NativeResources.Read`): a value both sides know, the number of a member of an
 /// enumeration, an object, or a text for a value that has one it can be read from. What `form` has the address of lives until the next call.
 /// False: there is nothing .NET can have.
-pub(crate) fn read_own(element: FerroHandle, id: i64, form: &mut ValueForm) -> bool {
+fn read_own(element: FerroHandle, id: i64, form: &mut ValueForm) -> bool {
+    // Its class may be one without the property.
+    let Some((object, property)) = object_of(element).and_then(|object| property_of(&object, id).map(|property| (object, property))) else { return false };
+    read_value(&object, property, form).unwrap_or_else(|| read_text(element, id, form))
+}
+
+/// [`read_own`] for a property that is known; `None` for a value that only has a text ([`read_text`]).
+pub(crate) fn read_value(object: &FerroObject, property: &'static FerroProperty, form: &mut ValueForm) -> Option<bool> {
     /// The kinds of the numbers of 64 and of 32 bits (`slots.rs`).
     const LONG: i32 = 12;
     const INT: i32 = 4;
-    // Its class may be one without the property.
-    let Some((object, property)) = object_of(element).and_then(|object| property_of(&object, id).map(|property| (object, property))) else { return false };
     let (value, kind) = (object.get_value_untyped(property), kind_of(property));
     if let Some(template) = (*value).as_any().downcast_ref::<Option<Rc<dyn IDataTemplate>>>() {
         if let Some(data) = template.as_ref().and_then(data_of_template) {
             (form.what, form.value) = (7, data as u64);
         }
-        return form.what != 0;
+        return Some(form.what != 0);
     }
     // SAFETY: four numbers have room for a value of every kind.
     if (kind == ENUMERATION || kind >= FLAGS) && unsafe { give(property, kind, (*value).as_any(), std::ptr::addr_of_mut!(form.value).cast()) } {
         (form.what, form.kind) = (1, if kind == ENUMERATION { LONG } else { INT });
-        return true;
+        return Some(true);
     }
     if crate::beside::kind_of_property(property.property_type()) != 0 {
-        return crate::beside::write((*value).as_any(), form) && form.what != 0;
+        return Some(crate::beside::write((*value).as_any(), form) && form.what != 0);
     }
     let value = ValueTypes::normalize(value);
     if write(&value, form) {
         let before = LAST.with(|last| last.replace(value));
         drop(before);
-        return true;
+        return Some(true);
     }
+    None
+}
+
+/// Writes the text a value has that has no other form: whether there is one.
+pub(crate) fn read_text(element: FerroHandle, id: i64, form: &mut ValueForm) -> bool {
     let mut text = FerroValue { kind: FERRO_VALUE_TEXT, reserved: 0, data: FerroValueData { integer: 0 } };
     // SAFETY: `text` is one value, and the kind names its member.
     unsafe {

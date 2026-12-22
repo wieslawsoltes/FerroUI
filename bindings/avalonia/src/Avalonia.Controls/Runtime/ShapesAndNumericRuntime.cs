@@ -9,14 +9,5 @@ namespace Avalonia.Controls.Shapes
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((Func<Geometry?>)CreateDefiningGeometry) ? FerroHooks.Template : 0);
 
         internal override ulong ElementBuildTemplate(object? template, long scope) => template is null ? CreateDefiningGeometry()?.FerroHandle ?? 0 : base.ElementBuildTemplate(template, scope);
-
-        /// <summary>FerroUI has a copy of the points, which it gets again when one changes.</summary>
-        private protected void OnPointsChanged(IList<Point>? before, IList<Point>? now)
-        {
-            if (before is INotifyCollectionChanged old) old.CollectionChanged -= SendPoints;
-            if (now is INotifyCollectionChanged points) points.CollectionChanged += SendPoints;
-        }
-
-        private void SendPoints(object? points, NotifyCollectionChangedEventArgs e) => SyncPropertyToFerro(this is Polygon ? Polygon.PointsProperty : Polyline.PointsProperty, null, points);
     }
 }

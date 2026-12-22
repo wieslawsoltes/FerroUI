@@ -178,7 +178,6 @@ namespace Avalonia.Controls
         internal override void ElementPrepareContainer(nint place, int index)
         {
             if (At(place) is not Control container) return;
-            if (container.IsRecycledContainer) container.AdoptVisibility(true);
             PreparingContainer?.Invoke(this, new(container, index));
             var item = ItemAt(index);
             if (item is not Control) container.DataContext = item;
@@ -214,8 +213,7 @@ namespace Avalonia.Controls
             if (At(place) is not Control container) return;
             if (!container.IsOwnContainer) ClearContainerForItemOverride(container);
             ContainerClearing?.Invoke(this, new(container));
-            if (container.IsRecycledContainer && ItemsPanelRoot is VirtualizingPanel) container.AdoptVisibility(false);
-            else LetGo(container);
+            if (!container.IsRecycledContainer || ItemsPanelRoot is not VirtualizingPanel) LetGo(container);
             FerroElements.Weigh();
         }
     }

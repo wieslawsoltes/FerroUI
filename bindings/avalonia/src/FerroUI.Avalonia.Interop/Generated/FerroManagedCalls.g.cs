@@ -221,7 +221,7 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int> Timer;
     public delegate* unmanaged[Cdecl]<void*, void> LetGo;
     public delegate* unmanaged[Cdecl]<void*, int, byte> MemberIs;
-    public delegate* unmanaged[Cdecl]<void*, int, void*, void> PropertyChanged;
+    public delegate* unmanaged[Cdecl]<void*, int, void*, int> GivenBack;
 }
 
 public static unsafe partial class FerroElementBridge
@@ -592,11 +592,6 @@ public static unsafe partial class FerroElementBridge
     /// longer valid; the object itself lives on while the framework holds it (a child in a panel, an open
     /// window). UI thread only.</summary>
     public static void Release(ulong @object) { FerroNative.Api->Release(@object); }
-
-    /// <summary>Has FerroUI tell .NET the changes of the property <c>id</c> under the number <c>number</c>:
-    /// of the elements of the class of <c>element</c> (<c>is_class</c>), or of this one alone, where a
-    /// control of FerroUI writes to it as a part of its template. UI thread only.</summary>
-    public static void Report(ulong element, long id, int number, bool isClass) { FerroNative.Api->Report(element, id, number, isClass ? (byte)1 : (byte)0); }
 
     /// <summary>Has FerroUI tell .NET an event: with <c>how</c> 1 at the elements that say they hear it
     /// (<c>ferro_avalonia_hears</c>), with 2 at every element of .NET, with 4 when its route is finished,
