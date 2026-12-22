@@ -683,3 +683,69 @@ fn ghost_item_test_scroll_to_management() {
     let visible = visible_children(&panel);
     assert_eq!(target.get_realized_containers().len(), visible.len());
 }
+
+// ---------------------------------------------------------------------------
+// The selected item is out of view when the items change
+// ---------------------------------------------------------------------------
+
+/// A list box of a hundred items that has scrolled to the selected one, number 20, and back.
+fn auto_scroll_target_with_out_of_view_selection() -> (Ref<ListBox>, Rc<FerroList<String>>, Ref<TestRoot>) {
+    let items = numbered_list(100);
+    let target = ListBox::new();
+    target.set_template(list_box_template());
+    target.set_items_source(Some(items.clone().into()));
+    target.set_item_template(Some(FuncDataTemplate::for_type::<String>(
+        |_, _| {
+            let border = Border::new();
+            border.set_height(10.0);
+            Some(border.upcast())
+        },
+        false,
+    )));
+    target.set_auto_scroll_to_selected_item(true);
+    let root = prepare(&target);
+
+    target.set_selected_index(20);
+    root.layout_manager().execute_layout_pass();
+    assert_realized_items(&target, (11..=20).map(|x| format!("Item {x}")));
+
+    target.scroll().and_then(|x| x.cast::<ScrollViewer>()).expect("no scroll viewer").set_offset(Vector::default());
+    root.layout_manager().execute_layout_pass();
+    assert_realized_items(&target, (0..10).map(|x| format!("Item {x}")));
+
+    (target, items, root)
+}
+
+fn assert_realized_items(target: &ListBox, expected: impl Iterator<Item = String>) {
+    let realized = realized_list_box_items(target);
+    let shown: Vec<_> = realized.iter().map(|x| content_string(x).unwrap()).collect();
+    assert_eq!(expected.collect::<Vec<_>>(), shown);
+    for container in &realized {
+        let item = target.items().get_at(target.index_from_container(container) as usize);
+        assert_eq!(item.as_ref().and_then(string_of), content_string(container));
+    }
+}
+
+#[test]
+fn removing_item_before_out_of_view_selection_with_auto_scroll_to_selected_item_keeps_containers_in_sync() {
+    let _app = start();
+    let (target, items, root) = auto_scroll_target_with_out_of_view_selection();
+
+    items.remove_at(0);
+    root.layout_manager().execute_layout_pass();
+
+    assert_eq!(19, target.selected_index());
+    assert_realized_items(&target, (11..=20).map(|x| format!("Item {x}")));
+}
+
+#[test]
+fn inserting_item_at_out_of_view_selection_with_auto_scroll_to_selected_item_keeps_containers_in_sync() {
+    let _app = start();
+    let (target, items, root) = auto_scroll_target_with_out_of_view_selection();
+
+    items.insert(20, "Inserted".to_string());
+    root.layout_manager().execute_layout_pass();
+
+    assert_eq!(21, target.selected_index());
+    assert_realized_items(&target, (12..20).map(|x| format!("Item {x}")).chain(["Inserted".to_string(), "Item 20".to_string()]));
+}
