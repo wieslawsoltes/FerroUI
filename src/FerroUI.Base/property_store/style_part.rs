@@ -790,9 +790,10 @@ impl ValueStore {
         let Some((to, edge)) = Self::own_classes(owner).and_then(|own| from.turn(own)) else { return false };
         debug_assert!(std::ptr::eq(&*engine::state(&from.set_rc(), owner, None, SmallVec::new()), to.as_ptr()), "the state its classes lead to");
         let Some(edge) = edge else { return true };
-        let effects = if edge.changes.is_empty() { 0 } else {
-            let Some(effects) = self.quiet_changes(owner, &edge).and_then(|quiet| quiet.all) else { return false };
-            effects
+        let quiet = if edge.changes.is_empty() { None } else {
+            let Some(quiet) = self.quiet_changes(owner, &edge) else { return false };
+            let Some(effects) = quiet.all else { return false };
+            Some((quiet, effects))
         };
         #[cfg(any(test, feature = "testing"))]
         {
@@ -805,7 +806,9 @@ impl ValueStore {
         self.bump_frame_generation();
         self.advance_value_generation();
         self.rebuild_bloom_mask();
-        crate::language_binding::apply_effects(owner, effects);
+        if let Some((quiet, effects)) = quiet {
+            quiet.give(owner, &edge.changes, effects);
+        }
         true
     }
 
@@ -934,11 +937,11 @@ impl ValueStore {
         #[cfg(feature = "language-binding")]
         let mut quiet = is_shared.then(|| self.quiet_changes(owner, &edge)).flatten();
         #[cfg(feature = "language-binding")]
-        if let Some(effects) = quiet.as_ref().and_then(|quiet| quiet.all) {
+        if let Some((quiet, effects)) = quiet.as_ref().and_then(|quiet| quiet.all.map(|effects| (quiet, effects))) {
             self.rebuild_bloom_mask();
             let set = self.style_now().filter(|_| !turned).map(StyleState::set).filter(|set| !set.is_met.replace(true));
             drop(set.map(SharedAreMet));
-            crate::language_binding::apply_effects(owner, effects);
+            quiet.give(owner, &edge.changes, effects);
             return;
         }
         #[cfg(feature = "language-binding")]
@@ -973,9 +976,10 @@ impl ValueStore {
                     };
                     next += 1;
                     #[cfg(feature = "language-binding")]
-                    if let Some(effects) = quiet.as_ref().map(|quiet| quiet.effects[next - 1]).filter(|effects| *effects != crate::language_binding::LOUD) {
+                    if let Some(quiet) = quiet.as_ref().filter(|quiet| quiet.effects[next - 1] != crate::language_binding::LOUD) {
                         going.told.set(next);
-                        waiting_effects |= effects;
+                        quiet.follow(owner, next - 1, change);
+                        waiting_effects |= quiet.effects[next - 1];
                         continue;
                     }
                     (change.place, next - 1)
