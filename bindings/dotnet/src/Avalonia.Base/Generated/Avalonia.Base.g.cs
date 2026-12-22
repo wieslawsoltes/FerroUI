@@ -10073,6 +10073,7 @@ namespace Avalonia.Rendering
         internal FerroRenderLoop(ulong ferro) { _ferro = new(ferro); }
         internal ulong FerroHandle => _ferro.Handle;
         ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        bool global::Avalonia.Rendering.IRenderLoop.RunsInBackground { get { byte __result; FerroAbi.Check(FerroAbi.ferro_i_render_loop_runs_in_background(FerroHandle, &__result)); global::System.GC.KeepAlive(this); return __result != 0; } }
     }
     [global::Avalonia.Metadata.PrivateApiAttribute()]
     public partial interface IRenderTimer

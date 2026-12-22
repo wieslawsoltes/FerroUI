@@ -7,7 +7,7 @@ namespace FerroUI.Abi.Avalonia_Controls_ColorPicker
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        internal const ulong Fingerprint = 13248231017942020432UL;
+        internal const ulong Fingerprint = 17230050532692180636UL;
         [global::System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition(FerroNative.LinkedSwitch)] internal static bool IsLinked => false;
         private static readonly nint* s_table = FerroBound.Table(Fingerprint);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
@@ -31,11 +31,11 @@ namespace FerroUI.Abi.Avalonia_Controls_ColorPicker
         internal static int ferro_i_color_palette_color_count(ulong @this, int* @out) => IsLinked ? Linked.ferro_i_color_palette_color_count(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[1131])(@this, @out);
         internal static int ferro_i_color_palette_get_color(ulong @this, int color_index, int shade_index, void* @out) => IsLinked ? Linked.ferro_i_color_palette_get_color(@this, color_index, shade_index, @out) : ((delegate* unmanaged[Cdecl]<ulong, int, int, void*, int>)s_table[1132])(@this, color_index, shade_index, @out);
         internal static int ferro_i_color_palette_shade_count(ulong @this, int* @out) => IsLinked ? Linked.ferro_i_color_palette_shade_count(@this, @out) : ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[1133])(@this, @out);
-        internal static int ferro_material_color_palette_init_color_chart(ulong @this) => IsLinked ? Linked.ferro_material_color_palette_init_color_chart(@this) : ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[1298])(@this);
-        internal static int ferro_material_color_palette_new(ulong* @out) => IsLinked ? Linked.ferro_material_color_palette_new(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[1299])(@out);
-        internal static int ferro_material_half_color_palette_init_color_chart(ulong @this) => IsLinked ? Linked.ferro_material_half_color_palette_init_color_chart(@this) : ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[1300])(@this);
-        internal static int ferro_material_half_color_palette_new(ulong* @out) => IsLinked ? Linked.ferro_material_half_color_palette_new(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[1301])(@out);
-        internal static int ferro_sixteen_color_palette_new(ulong* @out) => IsLinked ? Linked.ferro_sixteen_color_palette_new(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[1550])(@out);
+        internal static int ferro_material_color_palette_init_color_chart(ulong @this) => IsLinked ? Linked.ferro_material_color_palette_init_color_chart(@this) : ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[1299])(@this);
+        internal static int ferro_material_color_palette_new(ulong* @out) => IsLinked ? Linked.ferro_material_color_palette_new(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[1300])(@out);
+        internal static int ferro_material_half_color_palette_init_color_chart(ulong @this) => IsLinked ? Linked.ferro_material_half_color_palette_init_color_chart(@this) : ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[1301])(@this);
+        internal static int ferro_material_half_color_palette_new(ulong* @out) => IsLinked ? Linked.ferro_material_half_color_palette_new(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[1302])(@out);
+        internal static int ferro_sixteen_color_palette_new(ulong* @out) => IsLinked ? Linked.ferro_sixteen_color_palette_new(@out) : ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[1551])(@out);
 
         private static class Linked
         {

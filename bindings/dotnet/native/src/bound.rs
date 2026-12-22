@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1791] = [
+static TABLE: [Bound; 1792] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
@@ -2061,6 +2061,7 @@ static TABLE: [Bound; 1791] = [
     Bound(ferroui_capi_base::ferro_i_platform_typeface_stretch as *const ()),
     Bound(ferroui_capi_base::ferro_i_platform_typeface_style as *const ()),
     Bound(ferroui_capi_base::ferro_i_platform_typeface_weight as *const ()),
+    Bound(ferroui_capi_base::ferro_i_render_loop_runs_in_background as *const ()),
     Bound(ferroui_capi_controls::ferro_i_scroll_anchor_provider_current_anchor as *const ()),
     Bound(ferroui_capi_controls::ferro_i_scroll_anchor_provider_register_anchor_candidate as *const ()),
     Bound(ferroui_capi_controls::ferro_i_scroll_anchor_provider_unregister_anchor_candidate as *const ()),
@@ -3484,7 +3485,7 @@ mod absent {
 }
 
 /// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 13248231017942020432;
+pub const FINGERPRINT: u64 = 17230050532692180636;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
