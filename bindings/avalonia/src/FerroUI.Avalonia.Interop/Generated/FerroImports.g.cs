@@ -2726,12 +2726,6 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
-    /// <summary>The one window of an application that is shown in a frame buffer, with the input
-    /// <c>input</c> is the handle of (<c>members_framebuffer.rs</c>). The window is laid out and drawn from
-    /// now on. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_linux_framebuffer_top_level")]
-    public static partial int LinuxFramebufferTopLevel(ulong input, ulong* @out);
-
     /// <summary>The view of an application in an element of the page (<c>members_browser.rs</c>), which .NET
     /// keeps at the page under the number <c>element</c>
     /// (<c>ferroui_browser::interop::dom_helper::object_of_host</c>). The caller owns the view. UI thread

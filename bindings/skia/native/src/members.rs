@@ -35,7 +35,80 @@ use std::ffi::c_void;
 ))]
 mod ganesh {
     use super::sk;
-    pub use sk::gpu::{BackendTexture, DirectContext};
+    use sk::gpu::ganesh::surface_ganesh;
+    pub use sk::gpu::{BackendRenderTarget, BackendTexture, DirectContext};
+
+    fn origin(bottom_left: bool) -> sk::gpu::SurfaceOrigin {
+        if bottom_left {
+            sk::gpu::SurfaceOrigin::BottomLeft
+        } else {
+            sk::gpu::SurfaceOrigin::TopLeft
+        }
+    }
+
+    pub fn surface(
+        context: &mut DirectContext,
+        budgeted: bool,
+        info: &sk::ImageInfo,
+        samples: Option<usize>,
+        bottom_left: bool,
+        mipmapped: bool,
+        props: &sk::SurfaceProps,
+    ) -> Option<sk::Surface> {
+        let budgeted = if budgeted {
+            sk::gpu::Budgeted::Yes
+        } else {
+            sk::gpu::Budgeted::No
+        };
+        surface_ganesh::render_target(
+            context,
+            budgeted,
+            info,
+            samples,
+            origin(bottom_left),
+            Some(props),
+            mipmapped,
+            false,
+        )
+    }
+
+    pub fn surface_of_target(
+        context: &mut DirectContext,
+        target: &BackendRenderTarget,
+        bottom_left: bool,
+        color_type: sk::ColorType,
+        color_space: Option<sk::ColorSpace>,
+        props: &sk::SurfaceProps,
+    ) -> Option<sk::Surface> {
+        surface_ganesh::wrap_backend_render_target(
+            context,
+            target,
+            origin(bottom_left),
+            color_type,
+            color_space,
+            Some(props),
+        )
+    }
+
+    pub fn surface_of_texture(
+        context: &mut DirectContext,
+        texture: &BackendTexture,
+        bottom_left: bool,
+        samples: Option<usize>,
+        color_type: sk::ColorType,
+        color_space: Option<sk::ColorSpace>,
+        props: &sk::SurfaceProps,
+    ) -> Option<sk::Surface> {
+        surface_ganesh::wrap_backend_texture(
+            context,
+            texture,
+            origin(bottom_left),
+            samples,
+            color_type,
+            color_space,
+            Some(props),
+        )
+    }
 
     pub fn samples(context: &DirectContext, color_type: sk::ColorType) -> i32 {
         i32::try_from(context.max_surface_sample_count_for_color_type(color_type)).unwrap_or(0)
@@ -53,15 +126,10 @@ mod ganesh {
         alpha: sk::AlphaType,
         color_space: Option<sk::ColorSpace>,
     ) -> Option<sk::Image> {
-        let origin = if bottom_left {
-            sk::gpu::SurfaceOrigin::BottomLeft
-        } else {
-            sk::gpu::SurfaceOrigin::TopLeft
-        };
         sk::gpu::ganesh::images::adopt_texture_from(
             context,
             texture,
-            origin,
+            origin(bottom_left),
             color_type,
             alpha,
             color_space,
@@ -99,8 +167,44 @@ mod ganesh {
 mod ganesh {
     use super::sk;
 
+    pub enum BackendRenderTarget {}
     pub enum BackendTexture {}
     pub enum DirectContext {}
+
+    pub fn surface(
+        context: &mut DirectContext,
+        _: bool,
+        _: &sk::ImageInfo,
+        _: Option<usize>,
+        _: bool,
+        _: bool,
+        _: &sk::SurfaceProps,
+    ) -> Option<sk::Surface> {
+        match *context {}
+    }
+
+    pub fn surface_of_target(
+        context: &mut DirectContext,
+        _: &BackendRenderTarget,
+        _: bool,
+        _: sk::ColorType,
+        _: Option<sk::ColorSpace>,
+        _: &sk::SurfaceProps,
+    ) -> Option<sk::Surface> {
+        match *context {}
+    }
+
+    pub fn surface_of_texture(
+        context: &mut DirectContext,
+        _: &BackendTexture,
+        _: bool,
+        _: Option<usize>,
+        _: sk::ColorType,
+        _: Option<sk::ColorSpace>,
+        _: &sk::SurfaceProps,
+    ) -> Option<sk::Surface> {
+        match *context {}
+    }
 
     pub fn samples(context: &DirectContext, _: sk::ColorType) -> i32 {
         match *context {}
@@ -130,7 +234,83 @@ mod ganesh {
         match *context {}
     }
 }
-use ganesh::{BackendTexture, DirectContext};
+use ganesh::{BackendRenderTarget, BackendTexture, DirectContext};
+
+/// The objects of Graphite, and what the functions need of them.
+#[cfg(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+))]
+mod graphite {
+    use super::sk;
+    use sk::gpu::graphite::surfaces;
+    pub use sk::gpu::graphite::{BackendTexture as Texture, Recorder};
+
+    pub fn surface(
+        recorder: &mut Recorder,
+        info: &sk::ImageInfo,
+        mipmapped: bool,
+        props: &sk::SurfaceProps,
+    ) -> Option<sk::Surface> {
+        let mipmapped = if mipmapped {
+            sk::gpu::Mipmapped::Yes
+        } else {
+            sk::gpu::Mipmapped::No
+        };
+        surfaces::render_target(recorder, info, mipmapped, Some(props), None)
+    }
+
+    pub fn surface_of_texture(
+        recorder: &mut Recorder,
+        texture: &Texture,
+        color_type: sk::ColorType,
+        color_space: Option<sk::ColorSpace>,
+        props: &sk::SurfaceProps,
+    ) -> Option<sk::Surface> {
+        surfaces::wrap_backend_texture(recorder, texture, color_type, color_space, Some(props))
+    }
+}
+
+/// A library without Graphite: there is no object of it, so nothing here is called.
+#[cfg(not(any(
+    all(target_vendor = "apple", not(ferro_skia_apple_ganesh)),
+    feature = "graphite-vulkan",
+    feature = "graphite-dawn"
+)))]
+mod graphite {
+    use super::sk;
+
+    pub enum Texture {}
+    pub enum Recorder {}
+
+    pub fn surface(
+        recorder: &mut Recorder,
+        _: &sk::ImageInfo,
+        _: bool,
+        _: &sk::SurfaceProps,
+    ) -> Option<sk::Surface> {
+        match *recorder {}
+    }
+
+    pub fn surface_of_texture(
+        recorder: &mut Recorder,
+        _: &Texture,
+        _: sk::ColorType,
+        _: Option<sk::ColorSpace>,
+        _: &sk::SurfaceProps,
+    ) -> Option<sk::Surface> {
+        match *recorder {}
+    }
+}
+use graphite::{Recorder, Texture};
+
+// The colour functions of Skia, which `skia-bindings` has no names for.
+extern "C" {
+    fn skcms_TransferFunction_eval(function: *const TransferFn, x: f32) -> f32;
+    fn skcms_TransferFunction_invert(function: *const TransferFn, inverse: *mut TransferFn)
+        -> bool;
+}
 
 /// A codec over data that it owns.
 pub type Codec = sk::Codec<'static>;
@@ -741,6 +921,31 @@ fn codec_options(
     }
 }
 
+/// What the text and the pixels of a surface are made for: the bits of `SKSurfacePropsFlags`, and how the parts of a pixel lie.
+fn surface_props(flags: u32, pixel_geometry: i32) -> sk::SurfaceProps {
+    let geometry = match pixel_geometry {
+        1 => sk::PixelGeometry::RGBH,
+        2 => sk::PixelGeometry::BGRH,
+        3 => sk::PixelGeometry::RGBV,
+        4 => sk::PixelGeometry::BGRV,
+        _ => sk::PixelGeometry::Unknown,
+    };
+    sk::SurfaceProps::new(sk::SurfacePropsFlags::from_bits_truncate(flags), geometry)
+}
+
+fn path_direction(value: i32) -> sk::PathDirection {
+    if value == 1 {
+        sk::PathDirection::CCW
+    } else {
+        sk::PathDirection::CW
+    }
+}
+
+/// The number of samples of a surface; none for one that is not multisampled.
+fn samples_of(count: i32) -> Option<usize> {
+    usize::try_from(count).ok().filter(|count| *count > 0)
+}
+
 fn filter_mode_of(value: i32) -> sk::FilterMode {
     if value == 1 {
         sk::FilterMode::Linear
@@ -1339,6 +1544,32 @@ members! {
         codec_result(codec.start_incremental_decode(&info, pixels, dst_row_bytes, &options))
     }
 
+    /// Reads the picture, a part of it, or one of its frames.
+    fn codec_get_pixels(
+        this: Option<&mut Codec>,
+        info: Option<&FerroSkiaImageInfo>,
+        info_pixels: *mut c_void,
+        info_row_bytes: usize,
+        zero_initialized: i32,
+        subset: Option<&sk::IRect>,
+        frame_index: i32,
+        prior_frame: i32,
+    ) -> i32 {
+        let invalid = codec_result(sk::codec::Result::InvalidParameters);
+        let (Some(codec), Some(info)) = (this, info) else {
+            return invalid;
+        };
+        let info = image_info_from_c(info);
+        let Some(size) =
+            checked_pixel_bytes(&info, info_row_bytes).filter(|_| !info_pixels.is_null())
+        else {
+            return invalid;
+        };
+        let pixels = std::slice::from_raw_parts_mut(info_pixels.cast::<u8>(), size);
+        let options = codec_options(zero_initialized, subset, frame_index, prior_frame);
+        codec_result(codec.get_pixels_with_options(&info, pixels, info_row_bytes, Some(&options)))
+    }
+
     /// Reads on with the data that came since.
     fn codec_incremental_decode(this: Option<&mut Codec>, rows_decoded: Option<&mut i32>) -> i32 {
         let Some(codec) = this else {
@@ -1414,6 +1645,20 @@ members! {
             std::array::from_fn(|index| matrix.vals[index / 3][index % 3]),
         );
         found
+    }
+
+    /// The value that a transfer function gives.
+    fn color_space_transfer_fn_transform(this: Option<&TransferFn>, x: f32) -> f32 {
+        this.map_or(0.0, |function| skcms_TransferFunction_eval(function, x))
+    }
+
+    /// The transfer function that goes back; false when there is none.
+    fn color_space_transfer_fn_invert(
+        this: Option<&TransferFn>,
+        value: Option<&mut TransferFn>,
+    ) -> bool {
+        this.zip(value)
+            .is_some_and(|(function, inverse)| skcms_TransferFunction_invert(function, inverse))
     }
 
     /// The product of two matrices.
@@ -2471,6 +2716,35 @@ members! {
         true
     }
 
+    /// Adds a rectangle that begins at one of its corners, 0 to 3, clockwise from the upper left one.
+    fn path_add_rect(
+        this: Option<&mut sk::Path>,
+        rect: Option<&sk::Rect>,
+        direction: i32,
+        start_index: u32,
+    ) {
+        if let Some((path, rect)) = this.zip(rect) {
+            let mut builder = sk::PathBuilder::new_path(path);
+            builder.add_rect(rect, path_direction(direction), start_index as usize & 3);
+            *path = builder.detach();
+        }
+    }
+
+    /// Adds a rounded rectangle that begins at one of the eight points where a corner begins or ends.
+    fn path_add_round_rect(
+        this: Option<&mut sk::Path>,
+        rect: Option<&RoundRect>,
+        direction: i32,
+        start_index: u32,
+    ) {
+        if let Some((path, rect)) = this.zip(rect) {
+            let mut builder = sk::PathBuilder::new_path(path);
+            let start = start_index as usize & 7;
+            builder.add_rrect(round_rect(rect), path_direction(direction), start);
+            *path = builder.detach();
+        }
+    }
+
     /// The kinds of the segments, one bit for each.
     fn path_segment_masks(this: Option<&sk::Path>) -> i32 {
         this.map_or(0, |path| path.segment_masks().bits() as i32)
@@ -3002,15 +3276,7 @@ members! {
         pixel_geometry: i32,
     ) -> Option<Box<sk::Surface>> {
         let info = image_info_from_c(info?);
-        let geometry = match pixel_geometry {
-            1 => sk::PixelGeometry::RGBH,
-            2 => sk::PixelGeometry::BGRH,
-            3 => sk::PixelGeometry::RGBV,
-            4 => sk::PixelGeometry::BGRV,
-            _ => sk::PixelGeometry::Unknown,
-        };
-        let props =
-            sk::SurfaceProps::new(sk::SurfacePropsFlags::from_bits_truncate(flags), geometry);
+        let props = surface_props(flags, pixel_geometry);
         if info_pixels.is_null() {
             let row_bytes = (info_row_bytes != 0).then_some(info_row_bytes);
             return boxed(sk::surfaces::raster(&info, row_bytes, Some(&props)));
@@ -3019,6 +3285,104 @@ members! {
         let pixels = std::slice::from_raw_parts_mut(info_pixels.cast::<u8>(), size);
         sk::surfaces::wrap_pixels(&info, pixels, info_row_bytes, Some(&props))
             .map(|surface| Box::new(surface.release()))
+    }
+
+    /// A surface in memory of the GPU, with properties.
+    fn surface_create_budgeted(
+        context: Option<&mut DirectContext>,
+        budgeted: bool,
+        info: Option<&FerroSkiaImageInfo>,
+        sample_count: i32,
+        origin: i32,
+        mipmapped: bool,
+        flags: u32,
+        pixel_geometry: i32,
+    ) -> Option<Box<sk::Surface>> {
+        boxed(ganesh::surface(
+            context?,
+            budgeted,
+            &image_info_from_c(info?),
+            samples_of(sample_count),
+            origin == 1,
+            mipmapped,
+            &surface_props(flags, pixel_geometry),
+        ))
+    }
+
+    /// A surface over a render target of the caller, with properties.
+    fn surface_create_target(
+        context: Option<&mut DirectContext>,
+        target: Option<&BackendRenderTarget>,
+        origin: i32,
+        color_type: i32,
+        color_space: Option<&sk::ColorSpace>,
+        flags: u32,
+        pixel_geometry: i32,
+    ) -> Option<Box<sk::Surface>> {
+        boxed(ganesh::surface_of_target(
+            context?,
+            target?,
+            origin == 1,
+            color_type_from_i32(color_type),
+            color_space.cloned(),
+            &surface_props(flags, pixel_geometry),
+        ))
+    }
+
+    /// A surface over a texture of the caller, with properties.
+    fn surface_create_texture(
+        context: Option<&mut DirectContext>,
+        texture: Option<&BackendTexture>,
+        origin: i32,
+        sample_count: i32,
+        color_type: i32,
+        color_space: Option<&sk::ColorSpace>,
+        flags: u32,
+        pixel_geometry: i32,
+    ) -> Option<Box<sk::Surface>> {
+        boxed(ganesh::surface_of_texture(
+            context?,
+            texture?,
+            origin == 1,
+            samples_of(sample_count),
+            color_type_from_i32(color_type),
+            color_space.cloned(),
+            &surface_props(flags, pixel_geometry),
+        ))
+    }
+
+    /// A surface of a recorder of Graphite, with properties.
+    fn surface_create_graphite(
+        recorder: Option<&mut Recorder>,
+        info: Option<&FerroSkiaImageInfo>,
+        mipmapped: bool,
+        flags: u32,
+        pixel_geometry: i32,
+    ) -> Option<Box<sk::Surface>> {
+        boxed(graphite::surface(
+            recorder?,
+            &image_info_from_c(info?),
+            mipmapped,
+            &surface_props(flags, pixel_geometry),
+        ))
+    }
+
+    /// A surface of a recorder of Graphite over a texture of the caller, with properties.
+    fn surface_create_graphite_texture(
+        recorder: Option<&mut Recorder>,
+        texture: Option<&Texture>,
+        color_type: i32,
+        color_space: Option<&sk::ColorSpace>,
+        flags: u32,
+        pixel_geometry: i32,
+    ) -> Option<Box<sk::Surface>> {
+        boxed(graphite::surface_of_texture(
+            recorder?,
+            texture?,
+            color_type_from_i32(color_type),
+            color_space.cloned(),
+            &surface_props(flags, pixel_geometry),
+        ))
     }
 
     // ---- text blobs

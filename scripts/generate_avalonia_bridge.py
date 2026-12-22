@@ -1389,7 +1389,7 @@ def csharp_overrides(table: dict, crate: str) -> list:
         out += ["    }", "}", ""]
     if crate == "ferroui_base":
         out += csharp_extra([(f"System.EventHandler{f'<{args}>' if args else ''}", event)
-                             for name, events in table["subscribed"].items() if table["classes"][name][0].startswith("ferroui_base::") for event, (args, *_) in events.items()])
+                             for name, events in table["subscribed"].items() if table["classes"][name][0].split("::")[0] == "ferroui_base" for event, (args, *_) in events.items()])
     return out
 
 
@@ -1987,7 +1987,7 @@ def csharp_answers(entries: dict, lent_out: dict) -> str:
         source = (ROOT / path).read_text(encoding="utf-8")
         for struct, name in classes.items():
             body = re.search(rf"^pub struct {struct} \{{\n(.*?)^\}}", source, re.M | re.S)[1]
-            fields = re.findall(r"((?:^ *///[^\n]*\n)+) *pub (\w+): (unsafe extern[^;]*?),$", body, re.M | re.S)
+            fields = re.findall(r"((?:^ *///[^\n]*\n)+) *pub (\w+): (unsafe extern[^;]*?\)(?: -> [^;\n]*?)?),$", body, re.M | re.S)
             space, _, name = name.rpartition(".")
             out += [f"namespace {space}", "{", f"    internal static unsafe partial class {name}", "    {", f"        static {name}()", "        {",
                     f"            var calls = new {struct} {{ {', '.join(f'{pascal(field)} = &Call{pascal(field)}' for _, field, _ in fields)} }};",

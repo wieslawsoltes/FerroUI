@@ -255,7 +255,7 @@ namespace SkiaSharp
             DarkOliveGreen = new(0xFF556B2F); DarkOrange = new(0xFFFF8C00); DarkOrchid = new(0xFF9932CC); DarkRed = new(0xFF8B0000);
             DarkSalmon = new(0xFFE9967A); DarkSeaGreen = new(0xFF8FBC8B); DarkSlateBlue = new(0xFF483D8B); DarkSlateGray = new(0xFF2F4F4F);
             DarkTurquoise = new(0xFF00CED1); DarkViolet = new(0xFF9400D3); DeepPink = new(0xFFFF1493); DeepSkyBlue = new(0xFF00BFFF);
-            DimGray = new(0xFF696969); DodgerBlue = new(0xFF1E90FF); Empty = new(0x00000000); Firebrick = new(0xFFB22222);
+            DimGray = new(0xFF696969); DodgerBlue = new(0xFF1E90FF); Firebrick = new(0xFFB22222);
             FloralWhite = new(0xFFFFFAF0); ForestGreen = new(0xFF228B22); Fuchsia = new(0xFFFF00FF); Gainsboro = new(0xFFDCDCDC);
             GhostWhite = new(0xFFF8F8FF); Gold = new(0xFFFFD700); Goldenrod = new(0xFFDAA520); Gray = new(0xFF808080);
             Green = new(0xFF008000); GreenYellow = new(0xFFADFF2F); Honeydew = new(0xFFF0FFF0); HotPink = new(0xFFFF69B4);
