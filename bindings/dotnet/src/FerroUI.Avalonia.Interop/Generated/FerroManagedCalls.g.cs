@@ -127,9 +127,9 @@ public struct FerroInputEvent
     public int Route;
     /// <summary>1: handled; 2: what the event announces is stopped; 4: the new focus is a handle .NET wrote. Both sides write it.</summary>
     public int Handled;
-    /// <summary>The .NET object of the source, or of the nearest element around it.</summary>
+    /// <summary>Where the source is; its handle where .NET raises the event.</summary>
     public nint Source;
-    /// <summary>The .NET object of the root, null where it has none.</summary>
+    /// <summary>Where the root is, null for none.</summary>
     public nint Root;
     /// <summary>The position in the root.</summary>
     public double X;
@@ -193,9 +193,9 @@ public struct FerroInputEvent
     public nint Platform;
     /// <summary>The bytes of the name.</summary>
     public long PlatformLength;
-    /// <summary>The .NET object that had the focus; its handle where .NET raises the event.</summary>
+    /// <summary>Where the element is that had the focus; its handle where .NET raises the event.</summary>
     public nint OldFocus;
-    /// <summary>The .NET object that gets the focus, or is to be seen; its handle where .NET says it.</summary>
+    /// <summary>Where the element is that gets the focus, or is to be seen; its handle where .NET says it.</summary>
     public nint NewFocus;
     /// <summary>The content before and the one that came: two <c>ValueForm</c>, which live until the next event of the kind.</summary>
     public nint Contents;
