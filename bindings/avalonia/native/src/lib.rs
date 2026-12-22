@@ -120,6 +120,7 @@ pub mod members_windows;
 pub mod members_x11;
 mod records;
 mod net_metadata;
+mod object_parts;
 mod offered;
 mod options;
 pub mod ring;
