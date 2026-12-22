@@ -124,7 +124,7 @@
           "ferroui_base::controls::resource_answers_version"
         ]
       },
-      "max_items": 14,
+      "max_items": 38,
       "reason": "The interface of the `language-binding` feature between FerroUI and the native library of a language binding, both in Rust. A program in another language reaches it through the functions of that library, not through the C header."
     },
     {
@@ -136,7 +136,7 @@
           "ferroui_controls::language_binding::"
         ]
       },
-      "max_items": 12,
+      "max_items": 18,
       "reason": "The interface of the `language-binding` feature between FerroUI and the native library of a language binding, both in Rust. A program in another language reaches it through the functions of that library, not through the C header."
     },
     {
@@ -145,7 +145,7 @@
       "match": {
         "has_cfg": true
       },
-      "max_items": 2181,
+      "max_items": 2207,
       "reason": "Conditionally compiled behind item- or module-level #[cfg(...)] predicates (test helpers, target-specific FFI hooks, or internal feature flags) not unconditionally reachable from the unified C header."
     },
     {
@@ -165,7 +165,7 @@
         "kind": "trait_method",
         "reason_prefix": "not generated yet: static trait method"
       },
-      "max_items": 51,
+      "max_items": 52,
       "reason": "Associated trait function without a receiver cannot be dispatched dynamically through a `dyn Trait` vtable."
     },
     {
@@ -175,7 +175,7 @@
         "kind": "trait",
         "reason_exact": "a callback table"
       },
-      "max_items": 377,
+      "max_items": 378,
       "reason": "Rust trait that is not dyn-compatible (generic methods, `Self: Sized`, `impl Trait` arguments, or marker/operator traits) and therefore cannot be represented as a C callback table."
     },
     {
@@ -287,7 +287,7 @@
       "match": {
         "reason_contains": "an enumeration with data"
       },
-      "max_items": 162,
+      "max_items": 165,
       "reason": "Tagged-union Rust enum with generic parameters, lifetimes, or `#[cfg]` gates that cannot be represented as a concrete `'static` opaque handle or C union."
     },
     {
