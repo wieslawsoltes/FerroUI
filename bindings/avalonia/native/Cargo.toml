@@ -59,8 +59,8 @@ all-themes = ["themes-fluent", "themes-simple", "themes-winui", "themes-material
 color-picker = ["dep:ferroui-controls-color-picker", "dep:ferroui-capi-controls-extra"]
 # The messages of the remote protocol (Avalonia.Remote.Protocol): BSON, no transport.
 remote-protocol = ["dep:ferroui-remote-protocol"]
-# The page of the previewer (Avalonia.DesignerSupport): its server and its frames.
-designer-support = ["dep:ferroui-designer-support", "remote-protocol"]
+# The previewer (Avalonia.DesignerSupport): its window, and its page with the server.
+designer-support = ["dep:ferroui-designer-support", "ferroui-designer-support/previewer-platform", "remote-protocol"]
 # The dialogs FerroUI draws itself (Avalonia.Dialogs).
 dialogs = ["dep:ferroui-dialogs"]
 devtools = ["ferroui-capi/devtools"]

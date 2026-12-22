@@ -3076,7 +3076,14 @@
       "Avalonia.DesignerSupport.Remote.HtmlTransport.HtmlWebSocketTransport": [
         "managed_designer.rs",
         {
-          "Hear": "Hear(HtmlWebSocketTransport, bool, Guid*, byte*, int)"
+          "Hear": "Hear(HtmlWebSocketTransport, bool, message)"
+        }
+      ],
+      "Avalonia.DesignerSupport.Remote.RemoteDesignerEntryPoint": [
+        "managed_previewer.rs",
+        {
+          "Say": "Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection.Send(message)",
+          "Show": "Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection.Send(new Avalonia.Remote.Protocol.Viewport.FrameMessage { Format: Avalonia.Remote.Protocol.Viewport.PixelFormat })"
         }
       ]
     },
@@ -3330,6 +3337,7 @@
     "bindings/avalonia/native/src/managed_typefaces.rs": [],
     "bindings/avalonia/native/src/managed_platform.rs": [],
     "bindings/avalonia/native/src/managed_designer.rs": [],
+    "bindings/avalonia/native/src/managed_previewer.rs": [],
     "bindings/avalonia/native/src/managed_dialogs.rs": [],
     "bindings/avalonia/native/src/managed_remote.rs": [],
     "bindings/avalonia/native/src/managed_storage.rs": [],
@@ -4257,6 +4265,9 @@
       ],
       "prefix": "FERRO_WINDOWING_",
       "backend": "UseFerroWindowing",
+      "no_backend": [
+        "Previewer"
+      ],
       "offers": {
         "in": "FerroWindowings",
         "kind": "windowing",
