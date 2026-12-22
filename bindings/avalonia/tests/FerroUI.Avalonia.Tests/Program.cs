@@ -138,6 +138,7 @@ internal static partial class Program
         Run("99. What Gives an Element Its Values", TestFramesOfValues);
         Run("100. The Outline of a Glyph Is a Geometry", TestOutlines);
         Run("101. The Typefaces of the Platform", TestPlatformTypefaces);
+        Run("102. Access Keys Come to an Override", TestAccessKeys);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

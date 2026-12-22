@@ -1310,7 +1310,8 @@ public static unsafe partial class FerroImports
     /// <c>window</c> the event is one of the platform that window has in .NET: it takes the way of the
     /// events of its own platform, by the element at the place and the input manager; one that is closed
     /// takes none. <c>FERRO_NOT_SUPPORTED</c>(ferroui_capi::FERRO_NOT_SUPPORTED): FerroUI has no such event;
-    /// <c>FERRO_TYPE_MISMATCH</c>: it is none for the device. UI thread only.</summary>
+    /// <c>FERRO_TYPE_MISMATCH</c>: it is none for the device. The event of a drag has the effects that are
+    /// left in <c>button</c>, and the handle of its data is released. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_device_process")]
     public static partial int DeviceProcess(ulong device, FerroInputEvent* @event, ulong root, ulong focus, ulong window, [MarshalAs(UnmanagedType.U1)] bool asks);
 

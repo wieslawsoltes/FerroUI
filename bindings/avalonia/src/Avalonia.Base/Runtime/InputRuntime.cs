@@ -201,7 +201,7 @@ namespace Avalonia.Input
             FerroElementBridge.Leave();
             GC.KeepAlive(device);
             FerroNative.Check(status);
-            e.Handled = input.Handled != 0;
+            Interactivity.InputArguments.Changed(e, in input);
             return asks && input.Pointer >= 0 ? Pointer.Of(in input) : null;
         }
 
