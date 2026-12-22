@@ -96,7 +96,7 @@ namespace Avalonia.Controls
             2 => ObjectAt(&form->Object),
             3 => Encoding.UTF8.GetString(form->Text, (int)form->Length),
             4 => FerroObjects.Take<AvaloniaObject>(form->Value),
-            6 => new ImmutableSolidColorBrush(Color.FromUInt32((uint)form->Value), BitConverter.UInt64BitsToDouble(form->Second)),
+            6 => NativeMedia.Solid((uint)form->Value, BitConverter.UInt64BitsToDouble(form->Second)),
             7 => FerroElementBridge.ObjectOf((void*)form->Value),
             8 => (FerroElementBridge.ObjectOf((void*)form->Value) as AvaloniaObject)?.ItemAt((int)form->Second),
             11 => new ReadOnlySpan<Color>((void*)form->Value, (int)form->Length).ToArray(),

@@ -16,18 +16,16 @@ namespace Avalonia.Controls.Selection
     }
 
     /// <summary>The object of FerroUI with the selection of a model that belongs to no control.</summary>
-    internal sealed class SelectionPeer(ISelectionOwner owner) : AvaloniaObject
+    internal sealed class SelectionPeer(ISelectionOwner owner) : AvaloniaObject(New())
     {
         /// <summary>What a model says of its properties, by the number FerroUI has for each.</summary>
         internal static readonly PropertyChangedEventArgs[] Changes = Array.ConvertAll(Enum.GetNames<FerroSelected>(), static name => new PropertyChangedEventArgs(name));
 
-        protected override ulong CreateNativeFerroHandle()
+        private static ulong New()
         {
             FerroNative.EnsureUiInitialized();
             return FerroImports.SelectionNew();
         }
-
-        protected override void OnNativeHandleCreated(ulong handle) => FerroElementBridge.Attach(handle, Weak, 0);
 
         internal override void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags)
             => owner.Told((FerroSelected)what, MemoryMarshal.Cast<int, IndexRange>(joined), MemoryMarshal.Cast<int, IndexRange>(left), (FerroChange)flags);
@@ -352,7 +350,7 @@ namespace Avalonia.Controls.Selection
                     }
                     ResetLists();
                     bool isListed = _writableSelectedItems != null && (flags & FerroChange.Listed) != 0;
-                    if (_writableSelectedItems is null && Count > 1) _ = WritableSelectedItems;
+                    if (_writableSelectedItems is null && Count > 1) MakeList(joined);
                     // What came and went is described for those who want it.
                     bool isWanted = SelectingItemsControl.SelectionChangedEvent.ReachesAnybody;
                     var change = isListed || isWanted || IsHeard ? Describe(joined, left, flags) : null;
@@ -362,6 +360,23 @@ namespace Avalonia.Controls.Selection
                     return;
             }
             base.Told(what, joined, left, flags);
+        }
+
+        /// <summary>The list as one that was there before the change has it: behind what was selected already stands what joined.</summary>
+        private void MakeList(ReadOnlySpan<IndexRange> joined)
+        {
+            List<object?> now = [];
+            var list = new AvaloniaList<object?>();
+            foreach (int index in SelectedIndexes) (IsIn(joined, index) ? now : (IList<object?>)list).Add(GetItemAt(index));
+            list.AddRange(now);
+            _writableSelectedItems = list;
+            SubscribeToSelectedItems();
+
+            static bool IsIn(ReadOnlySpan<IndexRange> ranges, int index)
+            {
+                foreach (ref readonly var range in ranges) if (index >= range.Begin && index <= range.End) return true;
+                return false;
+            }
         }
 
         /// <summary>All items are others: those that are still there are selected again. The ones that were, for who is told that they are gone.</summary>

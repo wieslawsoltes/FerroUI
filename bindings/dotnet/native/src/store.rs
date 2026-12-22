@@ -1113,6 +1113,9 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
     }
     // FerroUI may have shown another value before, or shows one now.
     let mut sides = beside.filter(|_| !is_unheard && change.is_effective_value_change()).and_then(|own| Sides::of(this, change, own));
+    // Those below ask what an object showed before .NET gave FerroUI's property the value, also where nobody hears the object itself.
+    let is_giver = change.is_effective_value_change() && change.property().inherits() && !change.is_inherited_value_change();
+    let unheard = beside.filter(|_| is_unheard && is_giver && ferroui_base::language_binding::has_inheritance_children(this)).and_then(|own| Sides::of(this, change, own));
     // A write that gives both properties their value has not given the other one yet.
     let own = beside.filter(|_| written.is_none_or(|written| written.hearing != Hearing::Heard));
     let is_given = takes(this, change.property()) || own.is_some_and(|own| change.is_effective_value_change() && shown::silently(this, own, || has_same(this, own, change)));
@@ -1144,7 +1147,7 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
     // An element that was the value may be gone when the write is over. The new one is there: who writes it has it.
     let told = told.filter(|_| !is_direct && if kind == ELEMENT { numbers[1] == 0 && is_only_kept(this, change.property()) } else { ends_with_binding(this, change.property()) });
     match &mut sides {
-        Some(sides) if is_shown => flags |= sides.write(&mut numbers[1..], told.is_some()),
+        Some(sides) if is_shown => flags |= sides.write(this, &mut numbers[1..], told.is_some()),
         Some(_) => {
             // Only the property of FerroUI beside it has to follow.
             numbers.copy_within(5.., 1);
@@ -1158,7 +1161,7 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
         unsafe { *told.cast::<[u64; TOLD_NUMBERS]>() = numbers };
         return;
     }
-    let _telling = sides.as_ref().filter(|_| change.property().inherits() && !change.is_inherited_value_change()).map(|sides| sides.telling(this));
+    let _telling = sides.as_ref().or(unheard.as_ref()).filter(|_| is_giver).map(|sides| sides.telling(this));
     // SAFETY: .NET gave the function and the data; the numbers live through the call.
     unsafe { (calls.value_changed)(data, number, change.priority() as i32, flags, numbers[1..].as_ptr().cast()) };
 }

@@ -65,6 +65,8 @@
     "Avalonia.Platform.ScreenHelper.ScreenFromWindow(IWindowBaseImpl,IReadOnlyList`1)": "=> ScreenFromRect(new(window.Position, global::Avalonia.PixelSize.FromSize(window.FrameSize ?? window.ClientSize, window.DesktopScaling)), screens);",
     "Avalonia.Platform.ScreenHelper.ScreenFromPoint(PixelPoint,IReadOnlyList`1)": "=> ScreenFromRect(new(point, new global::Avalonia.PixelSize(1, 1)), screens);",
     "Avalonia.Controls.MenuFlyout.CreatePresenter()": "{ ulong __made; FerroAbi.Check(FerroAbi.ferro_avalonia_popup_flyout_base_create_presenter(FerroHandle, &__made)); var __presenter = FerroObjects.Take<global::Avalonia.Controls.MenuFlyoutPresenter>(__made)!; __presenter.ItemsSource = Items; return __presenter; }",
+    "Avalonia.StyledElement.new()": "{ Begin(); }",
+    "Avalonia.Controls.Primitives.FlyoutBase.new()": "{ if (FerroHandle != 0) Begin(); }",
     "Avalonia.Controls.MenuFlyout.new()": "{ Items = new global::Avalonia.Controls.ItemCollection(); }",
     "Avalonia.Controls.Primitives.PopupFlyoutBase.Hide()": "=> HideCore();",
     "Avalonia.Controls.Primitives.PopupFlyoutBase.ShowAt(Control,Boolean)": "=> ShowAtCore(placementTarget, showAtPointer);",
@@ -903,6 +905,7 @@
   },
   "defaults": {
     "Avalonia.Controls.AutoCompleteBox.TextFilterProperty": "FilterOf(global::Avalonia.Controls.AutoCompleteFilterMode.StartsWith)",
+    "Avalonia.Controls.MultiPage.PageTemplateProperty": "new global::Avalonia.Controls.DefaultPageDataTemplate()",
     "Avalonia.Controls.TransitioningContentControl.PageTransitionProperty": "new global::Avalonia.Animation.CrossFade(global::System.TimeSpan.FromMilliseconds(125))"
   },
   "mixed": [
@@ -1046,7 +1049,8 @@
   "brought": {
     "Avalonia.Animation.IPageTransition": "global::Avalonia.Animation.OwnTransitions.Bring",
     "System.Globalization.NumberFormatInfo": "global::Avalonia.AvaloniaObject.BringNumberFormats",
-    "Avalonia.Data.Converters.IValueConverter": "global::Avalonia.AvaloniaObject.BringConverters",
+    "Avalonia.Data.Converters.IValueConverter": "global::Avalonia.AvaloniaObject.BringBindings",
+    "Avalonia.Data.BindingBase": "global::Avalonia.AvaloniaObject.BringBindings",
     "Avalonia.Collections.AvaloniaList`1[System.Double]": "global::Avalonia.Media.MediaParts.Bring",
     "System.Collections.Generic.IList`1[Avalonia.Point]": "global::Avalonia.Media.MediaParts.Bring",
     "System.Collections.Generic.IEnumerable`1[Avalonia.Media.Color]": "global::Avalonia.Media.MediaParts.Bring",

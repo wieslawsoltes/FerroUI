@@ -944,6 +944,11 @@ pub fn told_from(object: &FerroObject) -> Option<Ref<FerroObject>> {
     std::iter::successors(object.inheritance_parent(), |above| above.inheritance_parent()).find(|above| std::ptr::eq(&**above, from))
 }
 
+/// Whether an object inherits from this one.
+pub fn has_inheritance_children(object: &FerroObject) -> bool {
+    object.has_inheritance_children()
+}
+
 /// Whether the change of state an object is told of gives `property` another value after the one that is told now. Where the values are told by looks that is not
 /// known before: then it may.
 pub fn is_to_come(object: &FerroObject, property: &FerroProperty) -> bool {

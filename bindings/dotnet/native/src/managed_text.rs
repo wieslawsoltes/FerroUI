@@ -4,6 +4,7 @@
 use crate::custom_draw::with_context;
 use ferroui_capi_base::{opaque, FerroSlice};
 use crate::managed_fonts::FerroTypeface;
+use crate::managed_resources::ValueForm;
 use crate::managed_media::{brush_of, give, guarded, slice, FerroPaint};
 use ferroui_base::media::text_formatting::{
     DrawableTextRun, FormattedTextSource, GenericTextParagraphProperties, GenericTextRunProperties, ITextDrawingSink, ITextSource,
@@ -12,12 +13,12 @@ use ferroui_base::media::text_formatting::{
     TextTrailingCharacterEllipsis, TextTrailingWordEllipsis,
 };
 use ferroui_base::media::{
-    DrawingContext, BaselineAlignment, FlowDirection, FontFeatureCollection, TextAlignment, TextCollapsingCreateInfo, TextDecoration,
+    DrawingContext, BaselineAlignment, FlowDirection, FontFeatureCollection, IBrush, TextAlignment, TextCollapsingCreateInfo, TextDecoration,
     TextDecorationCollection, TextPathSegmentEllipsis, TextTrimming, TextWrapping,
 };
 use ferroui_base::utilities::{Locale, ReadOnlyMemory, ValueSpan};
-use ferroui_base::{Point, Rect, Size};
-use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_VALUE, FERRO_OK};
+use ferroui_base::{BoxedValue, Point, Rect, Size};
+use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_VALUE, FERRO_OK};
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -642,6 +643,68 @@ impl FerroTextRun {
         }
         told
     }
+}
+
+/// The look of a run FerroUI made of its own, as the text of a control has them. What the addresses name lives until the next one is read.
+#[repr(C)]
+pub struct FerroTextLook {
+    pub foreground_brush: ValueForm,
+    pub background_brush: ValueForm,
+    /// The typeface, whose handle is the caller's.
+    pub typeface: FerroHandle,
+    pub font_rendering_em_size: f64,
+    pub baseline_alignment: i32,
+    /// The length of the name of the culture, which the features of the font follow in `words`.
+    pub culture_length: i32,
+    pub words: *const u8,
+    pub words_length: i64,
+    pub decorations: *const FerroHandle,
+    pub decoration_count: i64,
+}
+
+ferroui_base::ferro_thread_local! {
+    /// The words and the decorations of the look that was read last.
+    static LOOK: RefCell<(String, Vec<FerroHandle>)> = const { RefCell::new((String::new(), Vec::new())) };
+}
+
+/// Reads the look of shaped characters. UI thread only.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_text_look(run: FerroHandle, out: *mut FerroTextLook) -> FerroStatus {
+    let look = match opaque::with::<ShapedTextRun, _>(run, |run| Ok(run.properties().cloned())) {
+        Ok(Some(look)) => look,
+        _ => return FERRO_BAD_HANDLE,
+    };
+    let culture = look.culture_info().map(ToString::to_string).unwrap_or_default();
+    let features = look.font_features().map(|features| features.iter().map(|feature| feature.to_string()).collect::<Vec<_>>().join(",")).unwrap_or_default();
+    let decorations = look.text_decorations().map(|all| all.iter().filter_map(|one| handle_of(one.upcast())).collect()).unwrap_or_default();
+    let brush = |brush: Option<&Rc<dyn IBrush>>| {
+        let mut form = ValueForm::none();
+        crate::managed_resources::write(&brush.map(|brush| Rc::new(brush.clone()) as BoxedValue), &mut form);
+        form
+    };
+    let mut told = FerroTextLook {
+        foreground_brush: brush(look.foreground_brush()),
+        background_brush: brush(look.background_brush()),
+        typeface: opaque::insert(look.typeface().clone()),
+        font_rendering_em_size: look.font_rendering_em_size(),
+        baseline_alignment: look.baseline_alignment() as i32,
+        culture_length: culture.len() as i32,
+        words: std::ptr::null(),
+        words_length: (culture.len() + features.len()) as i64,
+        decorations: std::ptr::null(),
+        decoration_count: 0,
+    };
+    LOOK.with(|kept| {
+        let mut kept = kept.borrow_mut();
+        *kept = (culture + &features, decorations);
+        (told.words, told.decorations, told.decoration_count) = (kept.0.as_ptr(), kept.1.as_ptr(), kept.1.len() as i64);
+    });
+    // SAFETY: as the caller says.
+    unsafe { out.write(told) };
+    FERRO_OK
 }
 
 /// How a line ends: `-1` where the text does, else 1 for one that is split, plus 2 for one from the right, plus 4 where a run says the end. UI thread only.

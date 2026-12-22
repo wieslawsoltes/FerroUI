@@ -667,7 +667,11 @@ fn write_list(object: &FerroObject, source: &ItemsSource, form: &mut ValueForm) 
 }
 
 /// Writes a value a property had, or has, as [`read_own`]. What `form` has the address of lives until the next call.
-pub(crate) fn read_told(property: &'static FerroProperty, value: BoxedValue, form: &mut ValueForm) {
+pub(crate) fn read_told(object: Option<&FerroObject>, property: &'static FerroProperty, value: BoxedValue, form: &mut ValueForm) {
+    if let (Some(object), Some(Some(source))) = (object, (*value).as_any().downcast_ref::<Option<ItemsSource>>()) {
+        write_list(object, source, form);
+        return;
+    }
     let kept = match write_of(property, value.clone(), form) {
         Some((_, kept)) => kept,
         None => {

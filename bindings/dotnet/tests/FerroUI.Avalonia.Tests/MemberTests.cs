@@ -208,7 +208,10 @@ internal static partial class Program
         told = Told();
         Assert(told == "click, click" && ran == 2, $"an item was told {told}, and its command ran {ran} times");
 
-        var box = new ToldBox { Text = "one" };
+        // The member is called for the text of the part, so one without it is told nothing.
+        var box = new ToldBox { Template = new FuncControlTemplate<ToldBox>((_, scope) => new TextBox { Name = "PART_TextBox" }.RegisterInNameScope(scope)) };
+        box.ApplyTemplate();
+        box.Text = "one";
         told = Told();
         Assert(told == "text one", $"a box was told {told}");
 

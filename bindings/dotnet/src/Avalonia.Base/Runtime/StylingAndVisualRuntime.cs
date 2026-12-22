@@ -15,23 +15,29 @@ namespace Avalonia
 
         private FerroHooks Introduce(Type type)
         {
-            var hooks = OverriddenMembers();
+            var hooks = type.Assembly.IsDynamic ? OverriddenOf(type.BaseType!) : OverriddenMembers();
             FindProperties(type);
             if ((hooks & FerroHooks.Defaults) != 0) FerroClasses.SetStyleKey(type, StyleKey);
             FerroClasses.SetHooks(type, hooks);
             return hooks;
         }
 
+        /// <summary>What the class says of this object that another one stands in for, made at run time as a test does: that one answers for every member itself.</summary>
+        [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "A program without code made at run time has no such class.")]
+        private FerroHooks OverriddenOf(Type type)
+            => ((delegate*<StyledElement, FerroHooks>)type.GetMethod(nameof(OverriddenMembers), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.MethodHandle.GetFunctionPointer())(this);
+
         /// <summary>The element is the root of what is below it, wherever it is: FerroUI knows that of its own.</summary>
         private protected virtual bool IsRootItself => this is ILogicalRoot;
 
-        protected override void OnNativeHandleCreated(ulong handle)
+        /// <summary>The object is there: FerroUI learns what its class has of its own.</summary>
+        private void Begin()
         {
-            base.OnNativeHandleCreated(handle);
+            if (FerroHandle == 0) return;
             var hooks = IsMadeKnown ? (FerroHooks)((FerroRecord*)NativeRecord)->Hooks : (FerroHooks)s_classes.GetOrAdd(GetType(), static (type, first) => (object)first.Introduce(type), this);
             if ((hooks & FerroHooks.Defaults) != 0) AvaloniaProperty.SendDefaults(this, GetType());
             // One of FerroUI goes on as it was: .NET only hears of it.
-            RequestHooks(AvaloniaProperty.HeardOfAll | (IsMadeKnown ? 0 : _isOfFerro ? hooks & (FerroHooks.Signals | FerroHooks.Trees | FerroHooks.Places) : hooks));
+            Request(AvaloniaProperty.HeardOfAll | (IsMadeKnown ? 0 : _isOfFerro ? hooks & (FerroHooks.Signals | FerroHooks.Trees | FerroHooks.Places) : hooks));
             if ((hooks & FerroHooks.Children) != 0) HearChildren();
         }
 
@@ -46,7 +52,8 @@ namespace Avalonia
                     if (AvaloniaPropertyRegistry.Instance.FindRegistered(type, name) is { IsDirect: false } property) _ = property.Slot;
         }
 
-        private protected override void RequestHooks(FerroHooks hooks)
+        private protected override void RequestHooks(FerroHooks hooks) => Request(hooks);
+        private void Request(FerroHooks hooks)
         {
             var record = (FerroRecord*)NativeRecord;
             // Mostly FerroUI tells all of it already, and nobody looks what the element is.

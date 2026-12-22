@@ -3,6 +3,7 @@
   "unexplained": 0,
   "kept": {
     "Avalonia.Controls/taken/FuncDataTemplate": "The two templates an application finds in static fields: functions of .NET that make a text for any object, whose `ToString` says it.",
+    "Avalonia.Controls/Page/DefaultPageDataTemplate.cs": "The default value of a property of .NET: a template whose three methods the code of an application calls. FerroUI has its own for what it shows.",
     "Avalonia.Dialogs/Internal/ChildFitter.cs": "A decorator whose measure is a method of its own, which FerroUI calls as that of each class an application derives.",
     "Avalonia.Dialogs/Internal/ResourceSelectorConverter.cs": "A dictionary of resources whose markup an application writes, that is a converter of .NET itself: a binding of the application calls it with the key.",
     "Avalonia.Controls/taken/ClassicDesktopStyleApplicationLifetime": "Methods of `AppBuilder`, which calls the functions of the application, around a lifetime that is FerroUI's.",

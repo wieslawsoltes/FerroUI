@@ -63,7 +63,7 @@ namespace Avalonia.UnitTests
                 return;
             }
             if (!FerroNative.IsAvailable) return;
-            FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.None);
+            TestPlatform.Start();
             // FerroUI has an application for all tests: what the one of the test before had goes with this. A test with a dispatcher of its own thread has none.
             if (FerroNative.IsUiThread) _ = new Application();
         }
@@ -79,7 +79,7 @@ namespace Avalonia.UnitTests
             _scope.Dispose();
             // The dispatcher of the session is the UI one again, before any other thread asks for one.
             if (GetType().IsDefined(typeof(OwnDispatcherAttribute)) && FerroNative.IsAvailable)
-                FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.None);
+                TestPlatform.Start();
         }
     }
 
@@ -195,6 +195,20 @@ namespace Avalonia.UnitTests
         }
     }
 
+    /// <summary>The headless platform of the tests. A popup is a window of its own there, unless the platform of a test makes none.</summary>
+    internal static class TestPlatform
+    {
+        private static readonly AvaloniaHeadlessPlatformOptions s_options = new() { UseHeadlessDrawing = false, OverlayPopups = false };
+
+        internal static bool HasPopups { set => s_options.OverlayPopups = !value; }
+
+        internal static void Start()
+        {
+            if (FerroBackendHost.HeadlessOptions is null) AppBuilder.Configure<Application>().UseHeadless(s_options);
+            FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.None);
+        }
+    }
+
     public class UnitTestApplication : Application
     {
         private readonly TestServices _services;
@@ -206,7 +220,7 @@ namespace Avalonia.UnitTests
             _services = services ?? new TestServices();
             AvaloniaLocator.CurrentMutable.BindToSelf<Application>(this);
             if (FerroNative.IsAvailable)
-                FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.None);
+                TestPlatform.Start();
 
             var theme = _services.Theme?.Invoke();
             if (theme != null)
@@ -227,6 +241,7 @@ namespace Avalonia.UnitTests
             if (FerroNative.IsAvailable) FerroNative.Check(FerroImports.AnimationClockManual(MockGlobalClock.IsUsed = app.Services.GlobalClock is MockGlobalClock));
             // The keyboard is that of FerroUI, which the test before had, too.
             if (FerroNative.IsAvailable) KeyboardDevice.Instance?.SetFocusedElement(null, NavigationMethod.Unspecified, KeyModifiers.None, false);
+            if (FerroNative.IsAvailable) TestPlatform.HasPopups = app.Services.WindowingPlatform is not MockWindowingPlatform { HasPopups: false };
             if (app.Services.WindowingPlatform != null)
                 AvaloniaLocator.CurrentMutable.Bind<IWindowingPlatform>().ToConstant(app.Services.WindowingPlatform);
             return Disposable.Create(() =>
@@ -252,7 +267,7 @@ namespace Avalonia.UnitTests
             IsVisible = true;
             if (FerroNative.IsAvailable)
             {
-                FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.None);
+                TestPlatform.Start();
                 _host = FerroNative.Create(FerroIds.Types.Window);
                 // The window is none of a test: it has no template, whatever theme the application has.
                 FerroNative.SetHandle(_host, FerroIds.Properties.Theme, (s_noTheme ??= new(typeof(Avalonia.Controls.Window))).FerroHandle);
@@ -475,6 +490,16 @@ namespace Avalonia.UnitTests
             _trayIconImpl = trayIconImpl;
         }
 
+        /// <summary>Whether a window of this platform makes popups.</summary>
+        internal bool HasPopups
+        {
+            get
+            {
+                try { return (_popupImpl is null ? CreateWindow().CreatePopup() : _popupImpl(Mock.Of<IWindowImpl>())) is not null; }
+                catch (Exception) { return true; }
+            }
+        }
+
         public static Mock<IWindowImpl> CreateWindowMock(double initialWidth = 800, double initialHeight = 600, Compositor? compositor = null)
         {
             var windowImpl = new Mock<IWindowImpl>();
@@ -565,7 +590,7 @@ namespace Avalonia.UnitTests
             var scope = AvaloniaLocator.EnterScope();
             var oldCtx = SynchronizationContext.Current;
             if (FerroNative.IsAvailable)
-                FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.Skia, FerroThemeKind.None);
+                TestPlatform.Start();
             AppBuilder.Configure<HeadlessUnitTestApplication>()
                 .UseHeadless(options ?? new AvaloniaHeadlessPlatformOptions())
                 .SetupUnsafe();

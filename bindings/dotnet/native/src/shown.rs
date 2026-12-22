@@ -62,6 +62,7 @@ struct Note {
 /// A value .NET may read by its number.
 struct Told {
     number: u64,
+    object: WeakRef<FerroObject>,
     property: &'static FerroProperty,
     value: BoxedValue,
     /// It is in the answer of a write, not in a call of .NET that is under way.
@@ -372,7 +373,7 @@ fn tell_shown(this: &FerroObject, net: &'static StyledProperty<ManagedObject>, o
     let priority = this.value_priority(if matches!(after, Shown::OfFerro(_)) { own } else { net.as_property() });
     let mut sides = Sides { origin: None, net, own, before, is_noted: true, after: Some(after), told: [0; 2] };
     let mut room = Room::default();
-    let flags = 1 | GIVEN as i32 | sides.write(&mut room, false);
+    let flags = 1 | GIVEN as i32 | sides.write(this, &mut room, false);
     // SAFETY: .NET gave the function and the data; the room and what is in it live through the call.
     unsafe { (calls.value_changed)(data, number_of(net.as_property()), priority as i32, flags, room.as_ptr().cast()) };
 }
@@ -476,13 +477,13 @@ impl Sides {
 
     /// Writes what was shown before, and what is shown now where that is no new value of the property, to the room of `value_changed`: the flags that say so.
     /// `waits` says that the room is one of the answer of a write.
-    pub fn write(&mut self, room: &mut [u64], waits: bool) -> i32 {
+    pub fn write(&mut self, this: &FerroObject, room: &mut [u64], waits: bool) -> i32 {
         let (before, after) = room.split_at_mut(4);
         let mut flags = 2;
         for (side, (shown, half)) in [(Some(&self.before), before), (self.after.as_ref(), after)].into_iter().enumerate() {
             match shown {
                 Some(Shown::OfFerro(value)) => {
-                    half[0] = hold(self.own, value.clone(), waits);
+                    half[0] = hold(this, self.own, value.clone(), waits);
                     self.told[side] = if waits { 0 } else { half[0] };
                     flags |= NUMBERED << side;
                 }
@@ -498,11 +499,11 @@ impl Sides {
 // ---- the numbers -------------------------------------------------------------------------------------------------------
 
 /// Keeps a value .NET may read, which gets a number no other one ever has.
-fn hold(property: &'static FerroProperty, value: BoxedValue, waits: bool) -> u64 {
+fn hold(this: &FerroObject, property: &'static FerroProperty, value: BoxedValue, waits: bool) -> u64 {
     let (number, gone) = TOLD.with(|told| {
         let (last, all) = &mut *told.borrow_mut();
         *last += 1;
-        all.push(Told { number: *last, property, value, waits });
+        all.push(Told { number: *last, object: this.to_weak(), property, value, waits });
         // .NET reads what waits before it writes the next one.
         let is_full = waits && all.iter().filter(|told| told.waits).count() > WAITING;
         let gone = all.iter().position(|told| is_full && told.waits).map(|at| all.remove(at));
@@ -533,8 +534,8 @@ pub unsafe extern "C" fn ferro_avalonia_told_value(number: u64, form: *mut Value
     let known = TOLD.with(|told| {
         let all = &mut told.borrow_mut().1;
         let at = all.iter().rposition(|told| told.number == number)?;
-        Some(if all[at].waits { let told = all.remove(at); (told.property, told.value) } else { (all[at].property, all[at].value.clone()) })
+        Some(if all[at].waits { let told = all.remove(at); (told.object, told.property, told.value) } else { (all[at].object.clone(), all[at].property, all[at].value.clone()) })
     });
-    let Some((property, value)) = known else { return false };
-    status_of(|| crate::managed_content::read_told(property, value, form)) == FERRO_OK
+    let Some((object, property, value)) = known else { return false };
+    status_of(|| crate::managed_content::read_told(object.upgrade().as_deref(), property, value, form)) == FERRO_OK
 }

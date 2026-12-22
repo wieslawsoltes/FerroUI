@@ -4828,6 +4828,9 @@
       "in": "FerroCulture",
       "name": "OnAsked",
       "type": "FerroConventionsFn",
+      "as": {
+        "name": "Encoding.UTF8.GetString"
+      },
       "calls": "Give"
     },
     {

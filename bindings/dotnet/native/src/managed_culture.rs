@@ -1,9 +1,11 @@
 //! The culture of .NET: the conventions it has, which may be of a region FerroUI has no data for, or changed by the user.
 
-use ferroui_base::utilities::{set_current_ui_locale, CalendarWeekRule, CultureInfo, DateTimeFormatInfo, DayOfWeek, NumberFormatInfo};
+use ferroui_base::utilities::{set_current_ui_locale, CalendarWeekRule, CultureInfo, DateTimeFormatInfo, DayOfWeek, ICultureDataProvider, Locale, NumberFormatInfo};
+use ferroui_base::FerroLocator;
 use ferroui_capi::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT};
 use ferroui_capi_base::ferro_opaque_release;
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::ffi::c_char;
 use std::rc::Rc;
 use std::str::Split;
@@ -108,11 +110,54 @@ pub unsafe extern "C" fn ferro_avalonia_set_number_format(object: FerroHandle, p
     crate::values::give(object, property, Some(Rc::new(numbers_of(&mut Values(text.split(VALUES))))))
 }
 
-/// What gives the conventions of the culture of a thread (`ferro_avalonia_set_conventions`), called in that thread.
-pub type FerroConventionsFn = Option<unsafe extern "C" fn()>;
+/// What gives the conventions of the culture with the name `name` (UTF-8), or for an empty one those of the thread (`ferro_avalonia_set_conventions`), called in
+/// that thread. It gives none for a name .NET does not know.
+pub type FerroConventionsFn = Option<unsafe extern "C" fn(name: *const u8, length: i64)>;
+
+/// The conventions .NET gave for a culture: none for dates of another calendar.
+type Conventions = (Rc<NumberFormatInfo>, Option<Rc<DateTimeFormatInfo>>);
+
+/// The conventions of every culture of .NET but the one of the thread, each asked for once: a binding and a control may have a culture of their own.
+struct OfNet {
+    ask: unsafe extern "C" fn(name: *const u8, length: i64),
+    known: RefCell<HashMap<String, Option<Conventions>>>,
+}
+
+impl OfNet {
+    fn conventions(&self, locale: &Locale) -> Option<Conventions> {
+        let name = locale.to_string();
+        if let Some(known) = self.known.borrow().get(&name) {
+            return known.clone();
+        }
+        let before = ASKED.replace(Asked::ForName(None));
+        // SAFETY: the name has its length, and who gave the function says that it can be called.
+        unsafe { (self.ask)(name.as_ptr(), name.len() as i64) };
+        let Asked::ForName(given) = ASKED.replace(before) else { return None };
+        self.known.borrow_mut().insert(name, given.clone());
+        given
+    }
+}
+
+impl ICultureDataProvider for OfNet {
+    fn get_number_format_by_locale(&self, locale: &Locale) -> Option<Rc<NumberFormatInfo>> {
+        self.conventions(locale).map(|(numbers, _)| numbers)
+    }
+
+    fn get_date_time_format_by_locale(&self, locale: &Locale) -> Option<Rc<DateTimeFormatInfo>> {
+        self.conventions(locale)?.1
+    }
+}
+
+/// What the conventions .NET gives are for.
+enum Asked {
+    /// The culture of the thread.
+    ForThread,
+    /// Another one, with what was given.
+    ForName(Option<Conventions>),
+}
 
 /// Has FerroUI write and read numbers and dates in this thread as a culture of .NET does, and take the language of another: `text` (UTF-8) has the names of
-/// the two. `conventions` is called when something is first written or read, which may be never.
+/// the two. `conventions` is called when something is first written or read, which may be never, and for each other culture that is used.
 ///
 /// # Safety
 /// `text` has `length` bytes, and `conventions` can be called as long as the thread runs.
@@ -126,11 +171,15 @@ pub unsafe extern "C" fn ferro_avalonia_set_culture(text: *const c_char, length:
         return FERRO_INVALID_ARGUMENT;
     };
     ferroui_capi::call(|| {
+        if let Some(ask) = conventions.filter(|_| FerroLocator::current().get_service::<dyn ICultureDataProvider>().is_none()) {
+            let own: Rc<dyn ICultureDataProvider> = Rc::new(OfNet { ask, known: RefCell::default() });
+            FerroLocator::current_mutable().bind::<dyn ICultureDataProvider>().to_constant(own);
+        }
         let mut names = Values(text.split(VALUES));
         CultureInfo::set_current_formatting_with(CultureInfo::get_culture_info(names.text()), move || {
             if let Some(conventions) = conventions {
                 // SAFETY: the caller's.
-                unsafe { conventions() }
+                unsafe { conventions("".as_ptr(), 0) }
             }
         });
         set_current_ui_locale(CultureInfo::get_culture_info(names.text()).locale().clone());
@@ -140,7 +189,8 @@ pub unsafe extern "C" fn ferro_avalonia_set_culture(text: *const c_char, length:
     })
 }
 
-/// Gives the culture this thread writes and reads with the conventions in `text` (UTF-8): those for numbers and, for the Gregorian calendar, those for dates.
+/// Gives the culture that is asked for, which is mostly the one this thread writes and reads with, the conventions in `text` (UTF-8): those for numbers and, for
+/// the Gregorian calendar, those for dates.
 ///
 /// # Safety
 /// `text` has `length` bytes.
@@ -155,13 +205,26 @@ pub unsafe extern "C" fn ferro_avalonia_set_conventions(text: *const c_char, len
     };
     ferroui_capi::call(|| {
         let mut values = Values(text.split(VALUES));
-        let mut formatting = CultureInfo::current_formatting().with_number_format(numbers_of(&mut values));
-        if values.number() == 1 {
-            let mut dates = (*formatting.date_time_format()).clone();
+        let numbers = numbers_of(&mut values);
+        let dates = (values.number() == 1).then(|| {
+            let mut dates = (*DateTimeFormatInfo::invariant_info()).clone();
             dates_of(&mut values, &mut dates);
-            formatting = formatting.with_date_time_format(dates);
+            dates
+        });
+        let is_for_thread = ASKED.with_borrow_mut(|asked| match asked {
+            Asked::ForName(given) => {
+                *given = Some((Rc::new(numbers.clone()), dates.clone().map(Rc::new)));
+                false
+            }
+            Asked::ForThread => true,
+        });
+        if is_for_thread {
+            let formatting = CultureInfo::current_formatting().with_number_format(numbers);
+            CultureInfo::set_current_formatting(match dates {
+                Some(dates) => formatting.with_date_time_format(dates),
+                None => formatting,
+            });
         }
-        CultureInfo::set_current_formatting(formatting);
     })
 }
 
@@ -180,6 +243,7 @@ impl Drop for Last {
 
 ferroui_base::ferro_thread_local! {
     static LAST: RefCell<Option<Last>> = const { RefCell::new(None) };
+    static ASKED: RefCell<Asked> = const { RefCell::new(Asked::ForThread) };
 }
 
 /// The handle of the culture with the name `name` (UTF-8), of the current one for NULL, 0 for a name that is no text. It is the one of the call before where

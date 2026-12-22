@@ -282,12 +282,13 @@ internal static partial class Program
             bars.Add(bar);
             return new Border { Name = "own" };
         });
-        var window = new Window { Width = 200, Height = 200, Content = viewer, Styles = { new Style(static x => x.OfType<ScrollBar>()) { Setters = { new Setter(TemplatedControl.TemplateProperty, template) } } } };
+        // The theme gives a bar its template by the pseudo class of its orientation, which only a style with one stands above.
+        var window = new Window { Width = 200, Height = 200, Content = viewer, Styles = { new Style(static x => x.OfType<ScrollBar>().Class(":vertical")) { Setters = { new Setter(TemplatedControl.TemplateProperty, template) } } } };
         window.Show();
         Dispatcher.UIThread.RunJobs();
-        var shown = viewer.GetVisualDescendants().OfType<ScrollBar>().ToArray();
-        Assert(shown.Length > 0 && shown.All(bar => bars.Contains(bar) && ReferenceEquals(bar.Template, template) && bar.GetVisualChildren().SingleOrDefault() is Border { Name: "own" }),
-            $"The bars of the theme have the template of the style, got {shown.Length} bars and {bars.Count} built");
+        var shown = viewer.GetVisualDescendants().OfType<ScrollBar>().Single(static bar => bar.Orientation == global::Avalonia.Layout.Orientation.Vertical);
+        Assert(bars.SequenceEqual([shown]) && ReferenceEquals(shown.Template, template) && shown.GetVisualChildren().SingleOrDefault() is Border { Name: "own" },
+            $"The bar of the theme has the template of the style, got {bars.Count} built and {shown.Template}");
         window.Close();
 
         var decorations = new OwnDecorations();

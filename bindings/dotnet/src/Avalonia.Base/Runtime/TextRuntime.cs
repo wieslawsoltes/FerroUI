@@ -158,6 +158,10 @@ namespace Avalonia.Media.TextFormatting
         private IReadOnlyList<TextRun>? _runs;
         private TextLineBreak? _end;
 
+        /// <summary>The look of the paragraph; a line FerroUI made of its own has that of its first characters.</summary>
+        private TextRunProperties Look => _paragraph?.DefaultTextRunProperties ?? TextRuns.FirstOrDefault(static run => run.Properties != null)?.Properties ?? new GenericTextRunProperties(Typeface.Default);
+        private TextObjects Copies => _objects.Looks is null ? new([], []) : new([.. _objects.Looks], [.. _objects.Drawn]);
+
         internal NativeTextLine(ulong line, TextObjects objects, ITextSource source, TextParagraphProperties paragraph) : this(line) => (_objects, _source, _paragraph) = (objects, source, paragraph);
 
         public override IReadOnlyList<TextRun> TextRuns => _runs ??= Read(FerroHandle, _objects);
@@ -172,10 +176,22 @@ namespace Avalonia.Media.TextFormatting
                 return run.Kind switch
                 {
                     3 => objects.Drawn[run.Number],
+                    4 when run.Style < 0 || objects.Looks is null => new ShapedTextRun(run.Shaped, LookOf(run.Shaped), false),
                     4 => new ShapedTextRun(run.Shaped, objects.Looks.ElementAtOrDefault(run.Style) ?? _paragraph.DefaultTextRunProperties, run.Number != 0),
-                    _ => _source.GetTextRun(index - run.Length) as TextEndOfLine ?? (run.Kind == 2 ? new TextEndOfParagraph(run.Length) : new TextEndOfLine(run.Length)),
+                    _ => _source?.GetTextRun(index - run.Length) as TextEndOfLine ?? (run.Kind == 2 ? new TextEndOfParagraph(run.Length) : new TextEndOfLine(run.Length)),
                 };
             });
+        }
+
+        /// <summary>The look of a run FerroUI made of its own.</summary>
+        private static unsafe TextRunProperties LookOf(ulong run)
+        {
+            FerroTextLook look;
+            FerroNative.Check(FerroImports.TextLook(run, &look));
+            string words = Encoding.UTF8.GetString(look.Words, (int)look.WordsLength), culture = words[..look.CultureLength], features = words[look.CultureLength..];
+            var decorations = look.DecorationCount == 0 ? null : new TextDecorationCollection(new ReadOnlySpan<ulong>(look.Decorations, (int)look.DecorationCount).ToArray().Select(FerroObjects.Take<TextDecoration>)!);
+            return new GenericTextRunProperties(FontManager.TypefaceOf(look.Typeface), look.FontRenderingEmSize, decorations, Controls.NativeResources.Read(&look.ForegroundBrush) as IBrush, Controls.NativeResources.Read(&look.BackgroundBrush) as IBrush,
+                (BaselineAlignment)look.BaselineAlignment, culture.Length == 0 ? null : new System.Globalization.CultureInfo(culture), features.Length == 0 ? null : FontFeatureCollection.Parse(features));
         }
 
         public override void Draw(DrawingContext drawingContext, Point lineOrigin) => TextDescription.Draw(drawingContext, _ferro, lineOrigin, _objects.Drawn);
@@ -195,30 +211,30 @@ namespace Avalonia.Media.TextFormatting
         public override TextLine Collapse(params TextCollapsingProperties?[] collapsingPropertiesList)
         {
             if (collapsingPropertiesList.FirstOrDefault() is not { } how) return this;
-            var description = new TextDescription(new([.. _objects.Looks], [.. _objects.Drawn]));
+            var description = new TextDescription(Copies);
             ulong made;
             if (TextDescription.KindOf(how) != 0) made = Shorten(description, how, 2);
             else if (how.Collapse(this) is { } runs)
             {
-                foreach (var run in runs) description.Add(run, _paragraph.DefaultTextRunProperties);
-                made = description.Send(default, _paragraph, 4, FerroHandle);
+                foreach (var run in runs) description.Add(run, Look);
+                made = description.Send(default, _paragraph ?? new GenericTextParagraphProperties(Look), 4, FerroHandle);
             }
             else return this;
             return made == 0 ? this : new NativeTextLine(made, description.Objects, _source, _paragraph);
         }
 
         private ulong Shorten(TextDescription description, TextCollapsingProperties how, int what)
-            => description.Send(description.Shorten(new() { Paragraph = new() { FlowDirection = (int)how.FlowDirection }, MaxWidth = how.Width }, how, _paragraph.DefaultTextRunProperties), what, FerroHandle);
+            => description.Send(description.Shorten(new() { Paragraph = new() { FlowDirection = (int)how.FlowDirection }, MaxWidth = how.Width }, how, Look), what, FerroHandle);
 
         /// <summary>The runs a line is shortened to, null where it fits.</summary>
         internal TextRun[]? RunsBy(TextCollapsingProperties how) => Taken(description => Shorten(description, how, 3));
 
         /// <summary>The runs of the first characters of the line, and what stands for the others.</summary>
-        internal TextRun[]? RunsTo(int length, TextRun symbol) => Taken(description => description.Add(symbol, _paragraph.DefaultTextRunProperties).Send(new() { PrefixLength = length }, 5, FerroHandle));
+        internal TextRun[]? RunsTo(int length, TextRun symbol) => Taken(description => description.Add(symbol, Look).Send(new() { PrefixLength = length }, 5, FerroHandle));
 
         private TextRun[]? Taken(Func<TextDescription, ulong> make)
         {
-            var description = new TextDescription(new([.. _objects.Looks], [.. _objects.Drawn]));
+            var description = new TextDescription(Copies);
             using var made = new FerroBound.Temporary(make(description), this);
             return made.Handle == 0 ? null : Read(made.Handle, description.Objects);
         }

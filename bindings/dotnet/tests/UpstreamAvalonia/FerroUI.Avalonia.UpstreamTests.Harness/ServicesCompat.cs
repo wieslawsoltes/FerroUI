@@ -31,10 +31,20 @@ namespace Avalonia.UnitTests
         }
     }
 
-    /// <summary>A binding markup sets when its control is in a tree.</summary>
+    /// <summary>A binding markup sets when its control is initialized.</summary>
     public static class DelayedBinding
     {
-        public static void Add(StyledElement target, AvaloniaProperty property, BindingBase binding) => target.Bind(property, binding);
+        public static void Add(StyledElement target, AvaloniaProperty property, BindingBase binding)
+        {
+            if (target.IsInitialized) target.Bind(property, binding);
+            else target.Initialized += Apply;
+
+            void Apply(object? sender, EventArgs e)
+            {
+                target.Initialized -= Apply;
+                target.Bind(property, binding);
+            }
+        }
     }
 
     /// <summary>Internal members of upstream the tests use, by the public ones that say the same.</summary>

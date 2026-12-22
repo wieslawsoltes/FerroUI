@@ -18,10 +18,14 @@ public static unsafe partial class FerroCulture
         FerroImports.SetCulture(formatting.Name + "\u001f" + language.Name, &OnAsked);
     }
 
-    private static void Give()
+    /// <summary>Tells FerroUI the conventions of the culture with a name, or for none those of this thread.</summary>
+    private static void Give(string name)
     {
-        object[] dates = t_formatting!.DateTimeFormat is { Calendar: GregorianCalendar } known ? [1, .. ValuesOf(known)] : [0];
-        FerroImports.SetConventions(Text([.. ValuesOf(t_formatting.NumberFormat), .. dates]));
+        CultureInfo culture;
+        try { culture = name.Length == 0 ? t_formatting! : CultureInfo.GetCultureInfo(name); }
+        catch (CultureNotFoundException) { return; }
+        object[] dates = culture.DateTimeFormat is { Calendar: GregorianCalendar } known ? [1, .. ValuesOf(known)] : [0];
+        FerroImports.SetConventions(Text([.. ValuesOf(culture.NumberFormat), .. dates]));
     }
 
     /// <summary>Gives a property of an object the conventions for numbers.</summary>

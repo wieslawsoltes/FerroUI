@@ -62,6 +62,22 @@ namespace Avalonia.Media
             return argb;
         }
 
+        /// <summary>Brushes that crossed as their color, one for each place of a color: FerroUI gives a color back as the brush an application has for it.</summary>
+        private static readonly ImmutableSolidColorBrush?[] s_solid = new ImmutableSolidColorBrush?[64];
+        private static ref ImmutableSolidColorBrush? SolidAt(uint argb) => ref s_solid[argb * 0x9E3779B1u >> 26];
+
+        /// <summary>The color of a brush of an application, which is found again by it.</summary>
+        internal static uint Known(ISolidColorBrush solid)
+        {
+            uint argb = Argb(solid);
+            if (solid.GetType() == typeof(ImmutableSolidColorBrush) && SolidAt(argb) != solid) SolidAt(argb) = (ImmutableSolidColorBrush)solid;
+            return argb;
+        }
+
+        /// <summary>The brush for a color of FerroUI.</summary>
+        internal static ImmutableSolidColorBrush Solid(uint argb, double opacity)
+            => SolidAt(argb) is { Transform: null, RelativeTransform: null } brush && brush.Opacity == opacity && brush.Color.ToUInt32() == argb ? brush : SolidAt(argb) = new(Color.FromUInt32(argb), opacity);
+
         /// <summary>A pen for a drawing call: its color and thickness where they are all of it and stay it.</summary>
         internal static FerroStroke Stroke(IPen? pen, List<object?> kept)
         {
@@ -95,8 +111,11 @@ namespace Avalonia.Media
         {
             if (!AreNumbers(value) && (owner is StyledElement || (value ?? old) is not INotifyCollectionChanged or IFerroOwned)) return false;
             var own = Of(owner, property);
+            // Its parts came from FerroUI: given again they would be other ones there than those of who shares them.
+            if (value != null && ReferenceEquals(value, own._taken)) return true;
             if (old is INotifyCollectionChanged before) before.CollectionChanged -= own.OnChanged;
             if (old is GeometryCollection { Parent: { } parent } left && parent == owner) left.Parent = null;
+            own._taken = null;
             own.Follow(owner, value as INotifyCollectionChanged);
             own.Send(owner, 0, -1, value as IEnumerable, isChange: false);
             return true;
@@ -108,7 +127,9 @@ namespace Avalonia.Media
             var items = FerroImports.Parts<ulong>(owner.FerroHandle);
             if (into is ICollection<Point> points) foreach (var point in MemoryMarshal.Cast<ulong, Point>(items)) points.Add(point);
             else foreach (var part in items) into.Add(FerroObjects.Take<AvaloniaObject>(part));
-            Of(owner, property).Follow(owner, into);
+            var own = Of(owner, property);
+            own._taken = into;
+            own.Follow(owner, into);
             return into;
         }
 
