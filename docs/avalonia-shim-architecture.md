@@ -427,7 +427,7 @@ What a handler sees does not change: the values are told in the same order, afte
 
 **Changes nobody hears.** Where an element goes from one state to another, FerroUI knows for each class which of the changes nobody hears but the layout and the drawing (`KnownQuiet`). These are not told one by one: the element has the new values at once, and is made invalid once. The same goes for a property with a field of its own, such as `Parent`: where no class, handler or listener hears it, there is no change to raise. As soon as somebody listens, in .NET or in FerroUI, or the element has a value of its own for one of the properties, the changes are told in their order.
 
-The effects are the measure, the arrangement, the drawing, and what the compositor reads from the element: a change of the opacity is one of the last kind, and leaves the drawing as it is.
+One change alone goes the same way (`settle`): the class, the handlers and the listeners are asked once, and the effect is given in place of the event. A brush that keeps its color is one too, since the visual has nothing to listen to; it hears of a brush that may change, and of the next one, as before. The effects are the measure, the arrangement, the drawing, and what the compositor reads from the element: a change of the opacity is one of the last kind, and leaves the drawing as it is.
 
 **One class at a time.** `Classes` crosses as the numbers of all names. FerroUI compares them with what the element has, and makes no list for the usual change, one class that comes or goes. Several at once are one change for the styles, as before.
 

@@ -261,13 +261,21 @@ pub fn is_own(object: &FerroObject) -> bool {
 /// nor a handler of the property does anything else, and nobody listens to the object. Whether that was so. If not, the change
 /// has to be raised.
 ///
-/// Most changes a style makes are of this kind. A change that is raised goes through each class of the object and through the handlers
-/// of the property, each of which looks at the property to find that the change does not concern it. What they would find is the
-/// same for all objects of a class, so the property keeps it.
+/// Most changes a style makes are of this kind, and so is one to a brush that keeps its color. A change that is raised goes through each class
+/// of the object and through the handlers of the property, each of which looks at the property to find that the change does not concern it.
+/// What they would find is the same for all objects of a class, so the property keeps it. `value` is the new one.
 #[inline]
-pub(crate) fn settle(object: &FerroObject, property: &'static FerroProperty) -> bool {
+pub(crate) fn settle(object: &FerroObject, property: &'static FerroProperty, value: &dyn std::any::Any) -> bool {
     let Some(hooks) = HOOKS.with(Cell::get) else { return false };
-    let Some(effects) = property.changed().effects_on_class(object.get_type(), property, hooks.is_own) else { return false };
+    let Some(mut effects) = property.changed().all_effects_on_class(object.get_type(), property, hooks.is_own) else { return false };
+    if effects & TOLD_LATER != 0 {
+        // The handler listens to a value that may change itself, as a brush does. With neither that nor one it listens to already it only makes
+        // the drawing invalid.
+        if object.downcast_ref::<Visual>().is_none_or(|visual| visual.follows_value(property, value)) {
+            return false;
+        }
+        effects &= !TOLD_LATER;
+    }
     if object.is_listened_to(property) || starts_transitions(object) || (hooks.hears)(object, property) {
         return false;
     }
@@ -468,7 +476,8 @@ pub(crate) fn find_effects(class: &'static TypeInfo, plain: &'static FerroProper
     find_all_effects(class, plain, is_own).filter(|effects| effects & TOLD_LATER == 0)
 }
 
-fn find_all_effects(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
+/// [`find_effects`], with [`TOLD_LATER`] where a handler looks at the value too.
+pub(crate) fn find_all_effects(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
     if plain.inherits() || plain.notifying().is_some() {
         return None;
     }
