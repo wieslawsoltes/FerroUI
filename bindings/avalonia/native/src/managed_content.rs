@@ -6,7 +6,7 @@ use crate::managed::{managed_of, original_table, status_of, template_numbered, M
 use crate::managed_calls::HOOK_PRESENTERS;
 use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_popups::PlacementForm;
-use crate::managed_resources::{application_of, write, write_transform, ValueForm};
+use crate::managed_resources::{write, write_transform, ValueForm};
 use crate::managed_trees::{ferro_avalonia_owner_of, is_of_net};
 use crate::records::record_of;
 use crate::slots::{give, kind_of, ManagedProperties, ENUMERATION, FLAGS};
@@ -23,8 +23,7 @@ use ferroui_controls::language_binding::{Copied, CopiedFrom};
 use ferroui_controls::language_binding::content::{give_made, give_search, set_hooks, take_search, ContentHooks, DataOf, Search};
 use ferroui_controls::presenters::{as_content_presenter_host, ContentPresenter};
 use ferroui_controls::templates::{DataTemplates, IDataTemplate, IRecyclingDataTemplate, ITemplateWithParam, ITreeDataTemplate};
-use ferroui_controls::{Application, Control, IGlobalDataTemplates, ItemsControl};
-use std::any::TypeId;
+use ferroui_controls::{Application, Control, ItemsControl};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
 use std::rc::Rc;

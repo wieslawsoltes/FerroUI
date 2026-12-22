@@ -139,6 +139,7 @@ internal static partial class Program
         Run("98. A Cache of Shaped Runs, and Glyphs That Are Released", TestCacheOfRuns);
         Run("99. What Gives an Element Its Values", TestFramesOfValues);
         Run("110. Members That Did Nothing Before", TestMembersThatAnswer);
+        Run("111. A Class Makes and Draws the Layout of Its Text", TestLayoutsOfTexts);
         Run("100. The Outline of a Glyph Is a Geometry", TestOutlines);
         Run("101. The Typefaces of the Platform", TestPlatformTypefaces);
         Run("102. Access Keys Come to an Override", TestAccessKeys);
