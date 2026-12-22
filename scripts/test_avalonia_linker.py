@@ -94,6 +94,15 @@ class Exports(unittest.TestCase):
         self.assertIn("_ferro_avalonia_api_table", exports)
         self.assertNotIn("nobody", exports)
 
+    def test_the_library_without_a_list_is_an_error(self):
+        for out in (["-o", "/t/deps/libferroui_avalonia.dylib"], ["-o", "libferroui_avalonia.so"], ["/OUT:C:\\t\\ferroui_avalonia.dll"]):
+            with self.subTest(out=out):
+                done = subprocess.run([sys.executable, str(HERE / "avalonia_linker.py"), "-Wl,-dead_strip", *out], env=os.environ | {"FERROUI_LINKER": "true"}, capture_output=True, text=True)
+                self.assertEqual(done.returncode, 1)
+                self.assertIn("no list of the exports", done.stderr)
+        done = subprocess.run([sys.executable, str(HERE / "avalonia_linker.py"), "-o", "build_script_build"], env=os.environ | {"FERROUI_LINKER": "true"})
+        self.assertEqual(done.returncode, 0)
+
     def test_a_response_file_of_windows(self):
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / "linker-arguments"
