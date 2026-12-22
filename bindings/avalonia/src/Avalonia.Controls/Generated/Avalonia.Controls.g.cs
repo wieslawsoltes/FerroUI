@@ -2542,7 +2542,6 @@ namespace Avalonia.Controls
     {
         internal ItemsSourceView(global::System.Collections.Generic.IEnumerable<T> source) : base(source) { }
         internal ItemsSourceView(global::System.Collections.IEnumerable source) : base(source) { }
-        internal ItemsSourceView() { }
     }
     public partial class Label : global::Avalonia.Controls.ContentControl
     {
