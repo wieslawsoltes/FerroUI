@@ -60,6 +60,8 @@ const PLACED: i32 = 5;
 const CHILD: i32 = 8;
 pub(crate) const DATA_CONTEXT_BEGINS: i32 = 9;
 pub(crate) const DATA_CONTEXT_ENDS: i32 = 10;
+/// The updates of a selecting control are over, for which .NET waited (`Record::updates`).
+pub(crate) const UPDATED: i32 = 11;
 
 /// There is an element, and .NET has no object for it.
 const UNKNOWN: isize = 1;

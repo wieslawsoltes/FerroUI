@@ -66,10 +66,10 @@ public static unsafe partial class FerroElementBridge
         return handle;
     }
 
-    /// <summary>The items changed, or without arguments they are those of another list, of which one may be an element; with a count of -1 there are none to select
+    /// <summary>The items changed, or without arguments they are those of another list; with a count of -1 there are none to select
     /// from yet.</summary>
-    public static void ItemsChanged(ulong handle, System.Collections.Specialized.NotifyCollectionChangedEventArgs? e, int count, bool mayHaveElements = true)
-        => ItemsChanged(handle, (int?)e?.Action ?? (mayHaveElements ? 5 : 6), e?.NewStartingIndex ?? 0, e?.NewItems?.Count ?? -1, e?.OldStartingIndex ?? 0, e?.OldItems?.Count ?? -1, count);
+    public static void ItemsChanged(ulong handle, System.Collections.Specialized.NotifyCollectionChangedEventArgs? e, int count, FerroItemList list = FerroItemList.Another)
+        => ItemsChanged(handle, (int?)e?.Action ?? (int)list, e?.NewStartingIndex ?? 0, e?.NewItems?.Count ?? -1, e?.OldStartingIndex ?? 0, e?.OldItems?.Count ?? -1, count);
 
     /// <summary>Writes a text FerroUI asks for as UTF-8, where there is room for it, and returns how many bytes it has.</summary>
     public static int Write(string? text, Span<byte> reply) => Encoding.UTF8.TryGetBytes(text, reply, out int length) ? length : Encoding.UTF8.GetByteCount(text!);

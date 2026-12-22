@@ -61,6 +61,8 @@ namespace Avalonia
 
         /// <summary>The member of the FerroUI class.</summary>
         private protected void CallElementMember(int member) => FerroElementBridge.CallMember(FerroHandle, member);
+        /// <summary>Somebody hears an event FerroUI raises (<c>signal</c> in <c>bridge.json</c>) from now on.</summary>
+        private protected void HearSignal(int member) => FerroNative.Check(FerroImports.HearSignal(FerroHandle, member));
 
         /// <summary>The classes; the pseudo classes among them are those of FerroUI, told from the first time somebody asks.</summary>
         public Classes Classes => _classes ?? WatchClasses();

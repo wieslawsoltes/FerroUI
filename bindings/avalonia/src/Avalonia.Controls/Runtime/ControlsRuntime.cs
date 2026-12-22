@@ -91,14 +91,14 @@ namespace Avalonia.Controls
         {
             if (!_isSourceNew) return;
             (_isSourceNew, _isAhead, _told) = (false, false, _items.Count);
-            FerroElementBridge.ItemsChanged(FerroHandle, null, _items.TryGetInitializedSource() is null ? -1 : _told, MayHaveElements(ItemsSource));
+            FerroElementBridge.ItemsChanged(FerroHandle, null, _items.TryGetInitializedSource() is null ? -1 : _told, ItemsSource is null ? FerroItemList.OfControl : MayHaveElements(ItemsSource) ? FerroItemList.Another : FerroItemList.OfObjects);
         }
 
         /// <summary>Whether an item may be an element, by the type a list says its items have: where none is, FerroUI does not ask for each. It asks where a
         /// trimmed program says nothing of the type.</summary>
         [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "Without the interfaces each item is asked for.")]
-        private static bool MayHaveElements(IEnumerable? items)
-            => items?.GetType().GetInterfaces().Where(static known => known.IsGenericType && known.GetGenericTypeDefinition() == typeof(IEnumerable<>)).Select(static known => known.GetGenericArguments()[0]).ToArray() is not { Length: > 0 } kinds
+        private static bool MayHaveElements(IEnumerable items)
+            => items.GetType().GetInterfaces().Where(static known => known.IsGenericType && known.GetGenericTypeDefinition() == typeof(IEnumerable<>)).Select(static known => known.GetGenericArguments()[0]).ToArray() is not { Length: > 0 } kinds
                 || kinds.Any(static kind => kind.IsInterface || kind.IsAssignableFrom(typeof(Control)) || typeof(Control).IsAssignableFrom(kind));
 
         /// <summary>Who hears of a change of the items first may select one at once: FerroUI has to know of the items by then.</summary>

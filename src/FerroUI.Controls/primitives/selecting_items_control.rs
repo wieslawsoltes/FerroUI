@@ -971,11 +971,30 @@ impl SelectingItemsControl {
         self.selection.borrow().clone()
     }
 
-    /// Ends all updates, without the selection they waited for.
+    /// Ends the update a binding began. What waited for the last one is for the binding to select.
     #[cfg(feature = "language-binding")]
     pub(crate) fn forget_update(&self) {
-        drop(self.state.update_state.take());
+        let left = self.state.update_state.borrow_mut().as_mut().map_or(0, |state| {
+            state.update_count -= 1;
+            state.update_count
+        });
+        if left == 0 {
+            drop(self.state.update_state.take());
+        }
+        self.tell_updates(left);
     }
+
+    /// Tells a binding how many updates of the control there are now, those it began included.
+    #[cfg(feature = "language-binding")]
+    fn tell_updates(&self, count: i32) {
+        if let Some(hooks) = crate::language_binding::hooks_of(ferroui_base::Upcast::upcast(self)) {
+            (hooks.updates)(self, count);
+        }
+    }
+
+    #[cfg(not(feature = "language-binding"))]
+    #[inline(always)]
+    fn tell_updates(&self, _count: i32) {}
 
     pub(crate) fn get_anchor_index(&self) -> i32 {
         let selection = if self.state.update_state.borrow().is_some() {
@@ -1720,28 +1739,30 @@ impl SelectingItemsControl {
     }
 
     pub(crate) fn begin_updating(&self) {
-        let mut state = self.state.update_state.borrow_mut();
-        let state = state.get_or_insert_with(UpdateState::default);
-        state.update_count += 1;
+        let count = {
+            let mut state = self.state.update_state.borrow_mut();
+            let state = state.get_or_insert_with(UpdateState::default);
+            state.update_count += 1;
+            state.update_count
+        };
+        self.tell_updates(count);
     }
 
     fn end_updating(&self) {
-        let finished = {
+        let left = {
             let mut state = self.state.update_state.borrow_mut();
-            match state.as_mut() {
-                Some(update_state) => {
-                    update_state.update_count -= 1;
-                    update_state.update_count == 0
-                }
-                None => false,
-            }
+            let Some(state) = state.as_mut() else { return };
+            state.update_count -= 1;
+            state.update_count
         };
 
-        if !finished {
+        if left != 0 {
+            self.tell_updates(left);
             return;
         }
 
         let Some(mut state) = self.state.update_state.take() else { return };
+        self.tell_updates(0);
 
         if let Some(selection) = state.selection.take() {
             self.set_selection(Some(selection));

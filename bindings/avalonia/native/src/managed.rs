@@ -96,6 +96,8 @@ struct Subscriptions {
     viewport: Option<Subscription>,
     layout_updated: Option<Subscription>,
     peer: Option<Subscription>,
+    /// The events .NET hears, by their numbers in `members`.
+    signals: Vec<(i32, Option<Subscription>)>,
 }
 
 /// A hasher for the addresses of objects and tables: they are distinct and aligned already.
@@ -559,6 +561,8 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         }
         if hooks & HOOK_TREES != 0 {
             crate::managed_trees::patch(table, object);
+        } else if object.is::<SelectingItemsControl>() {
+            (*(table as *mut StyledTable)).on_initialized = crate::managed_selection::initialized_slot;
         }
         if hooks & HOOK_ROOT != 0 {
             crate::managed_trees::patch_root(table, object);
@@ -1032,8 +1036,36 @@ fn connect(object: &Ref<FerroObject>) {
     }
     crate::managed_popups::connect(object);
     if peer_of(object).is_some_and(|peer| peer.hooks & HOOK_SIGNALS != 0) {
-        crate::managed_events::connect_signals(object);
+        crate::managed_events::OVERRIDDEN_SIGNALS.iter().for_each(|member| hear_signal(object, *member));
     }
+}
+
+/// Has FerroUI tell .NET an event of an object from now on (`signal` in `members`), once however often it is asked, as long as .NET has the object.
+/// Nothing for an object without the event.
+fn hear_signal(object: &Ref<FerroObject>, member: i32) {
+    let signals = |change: &mut dyn FnMut(&mut Vec<(i32, Option<Subscription>)>)| {
+        SUBSCRIPTIONS.with(|all| change(&mut all.borrow_mut().entry(address_of(object)).or_default().signals));
+    };
+    let mut is_heard = false;
+    signals(&mut |known| is_heard = known.iter().any(|one| one.0 == member));
+    if is_heard {
+        return;
+    }
+    // Outside the borrow: a subscription calls the object.
+    let mut told = crate::managed_events::connect_signal(object, member);
+    if told.is_some() {
+        hold(object);
+        signals(&mut |known| known.push((member, told.take())));
+    }
+}
+
+/// Somebody in .NET hears an event of an object from now on, by its number in `members`. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_hear_signal(object: FerroHandle, member: i32) -> FerroStatus {
+    let Some(object) = object_of(object) else {
+        return FERRO_BAD_HANDLE;
+    };
+    status_of(|| hear_signal(&object, member))
 }
 
 /// Tells .NET when a window closes, whoever closes it.
@@ -1042,7 +1074,8 @@ fn connect_window(window: &Ref<Window>) {
     window
         .closing(move |args| {
             let Some(window) = weak.upgrade() else { return };
-            if let Some((peer, calls)) = managed(root(&window)) {
+            // Nobody in .NET keeps the others from closing.
+            if let Some((peer, calls)) = managed(root(&window)).filter(|(peer, _)| peer.hooks & HOOK_CLOSING != 0) {
                 // SAFETY: .NET gave the function and the data for this object.
                 if unsafe { (calls.closing)(peer.data, args.close_reason() as i32, args.is_programmatic()) } {
                     args.set_cancel(true);
@@ -1376,7 +1409,7 @@ impl ManagedItem {
 
     /// The element the item is. .NET is asked once for one after another, and not where its list says that none is an element.
     fn element(&self) -> Option<Ref<FerroObject>> {
-        if NO_ELEMENT.with(Cell::get) == self.id || !ITEMS.with(|items| items.borrow().get(&self.owner).is_some_and(|items| items.1)) {
+        if NO_ELEMENT.with(Cell::get) == self.id || !ITEMS.with(|items| items.borrow().get(&self.owner).is_some_and(|items| items.1 != LIST_OF_OBJECTS)) {
             return None;
         }
         let (peer, calls, index) = self.place().filter(|place| place.2 >= 0)?;
@@ -1450,7 +1483,7 @@ ferroui_base::ferro_thread_local! {
     /// The numbers of the records of those with items, as long as .NET holds them.
     static OWNERS: RefCell<Addresses<u32>> = RefCell::new(Addresses::default());
     /// The items by their owner, and whether one may be an element.
-    static ITEMS: RefCell<Addresses<(Rc<FerroList<ManagedItem>>, bool)>> = RefCell::new(Addresses::default());
+    static ITEMS: RefCell<Addresses<(Rc<FerroList<ManagedItem>>, i32)>> = RefCell::new(Addresses::default());
     /// The item that was asked for last and is no element: what an item is does not change.
     static NO_ELEMENT: Cell<i64> = const { Cell::new(-1) };
     /// The items that leave with the change .NET tells now, by their owner.
@@ -1510,10 +1543,13 @@ pub(crate) struct ItemsChange {
     pub(crate) count: i32,
 }
 
-/// The items are those of another list; with a count of -1 there are none to select from yet.
-const ANOTHER_LIST: i32 = 5;
-/// The same for a list whose items are of a type that no element has.
+// The items are those of another list (`FerroItemList` in .NET); with a count of -1 there are none to select from yet.
+/// One that may have elements among its items.
+const LIST_ANOTHER: i32 = 5;
+/// One whose items are of a type that no element has.
 const LIST_OF_OBJECTS: i32 = 6;
+/// The one of the control itself, which an application puts items into.
+const LIST_OF_CONTROL: i32 = 7;
 
 /// Tells an items control, a box that completes what is typed, or a selection of its own how the items of .NET changed (`ItemsChange`), of which there
 /// are `count` now. UI thread only.
@@ -1532,14 +1568,14 @@ pub extern "C" fn ferro_avalonia_items_changed(
         return FERRO_TYPE_MISMATCH;
     }
     let key = owner_of(&object);
-    if let Some(items) = items_of(key).filter(|_| action != ANOTHER_LIST && action != LIST_OF_OBJECTS) {
+    if let Some(items) = items_of(key).filter(|_| action < LIST_ANOTHER) {
         return change_list(key, &items, change);
     }
     status_of(|| {
         // Without a count there are no items to select from yet.
         let items = usize::try_from(count).ok().map(|count| Rc::new(FerroList::from_items(new_items(key, count))));
         ITEMS.with(|all| match &items {
-            Some(items) => drop(all.borrow_mut().insert(key, (items.clone(), action != LIST_OF_OBJECTS))),
+            Some(items) => drop(all.borrow_mut().insert(key, (items.clone(), action))),
             None => drop(all.borrow_mut().remove(&key)),
         });
         let source = items.map(ItemsSource::from);
@@ -1552,6 +1588,23 @@ pub extern "C" fn ferro_avalonia_items_changed(
             control.set_items_source(source);
         }
     })
+}
+
+/// The places of the items that are elements marked as selected, where an application put the items into the control itself: each of them is a logical
+/// child of it. .NET is asked for the place of a marked one only.
+pub(crate) fn marked_items(control: &SelectingItemsControl) -> Vec<i32> {
+    let key = address_of(control.upcast());
+    if ITEMS.with(|items| items.borrow().get(&key).is_none_or(|items| items.1 != LIST_OF_CONTROL || items.0.count() == 0)) {
+        return Vec::new();
+    }
+    let is_selected = SelectingItemsControl::is_selected_property();
+    let place = |child: &Ref<Control>| item_that_is(child)?.downcast_ref::<ManagedItem>()?.index();
+    let children = control.logical_children().snapshot();
+    let marked = children.iter().filter_map(|child| child.clone().cast::<Control>());
+    let marked = marked.filter(|child| child.is_set(is_selected.as_property()) && SelectingItemsControl::get_is_selected(child));
+    let mut places: Vec<i32> = marked.filter_map(|child| place(&child)).collect();
+    places.sort_unstable();
+    places
 }
 
 /// Which items a control is to select as soon as its selection has the items it gets next: their places, -1 for one that is none of them. UI

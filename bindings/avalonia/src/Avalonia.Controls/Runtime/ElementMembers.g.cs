@@ -134,8 +134,6 @@ namespace Avalonia.Controls.Primitives
     public partial class SelectingItemsControl
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
-            | (true ? FerroHooks.DataContext : 0)
-            | (true ? FerroHooks.Trees : 0)
             | (IsOfApplication((System.Func<Control, RoutedEventArgs, bool>)UpdateSelectionFromEvent) || IsOfApplication((System.Func<Visual, PointerEventArgs, bool>)ShouldTriggerSelection) || IsOfApplication((System.Func<Visual, KeyEventArgs, bool>)ShouldTriggerSelection) ? FerroHooks.Selecting : 0);
 
         internal override bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e) => (what, e) switch
@@ -145,6 +143,15 @@ namespace Avalonia.Controls.Primitives
             (FerroByEvent.Triggers, KeyEventArgs args) => ShouldTriggerSelection((Visual)of, args),
             _ => false,
         };
+
+        internal override void ElementTree(int what, nint one, nint other, nint source)
+        {
+            switch (what)
+            {
+                case 11: EndUpdating(); break;
+                default: base.ElementTree(what, one, other, source); break;
+            }
+        }
     }
 }
 
@@ -181,6 +188,20 @@ namespace Avalonia.Controls.Notifications
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
             | (true ? FerroHooks.Template : 0);
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class Window
+    {
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
+            | (IsOfApplication((System.Action<WindowClosingEventArgs>)OnClosing) ? FerroHooks.Closing : 0);
+
+        private System.EventHandler<WindowClosingEventArgs>? _closing;
+        public event System.EventHandler<WindowClosingEventArgs>? Closing { add { RequestHooks(FerroHooks.Closing); _closing += value; } remove => _closing -= value; }
+
+        protected virtual void OnClosing(WindowClosingEventArgs e) => _closing?.Invoke(this, e);
     }
 }
 
@@ -431,9 +452,15 @@ namespace Avalonia.Controls
     public partial class AutoCompleteBox
     {
         public void PopulateComplete() => CallElementMember(10);
+        private System.EventHandler? _dropDownOpenedHandlers;
+        public event System.EventHandler? DropDownOpened { add { if (_dropDownOpenedHandlers is null) HearSignal(67); _dropDownOpenedHandlers += value; } remove => _dropDownOpenedHandlers -= value; }
+        protected virtual void OnDropDownOpened(System.EventArgs e) => _dropDownOpenedHandlers?.Invoke(this, e);
+        private System.EventHandler? _dropDownClosedHandlers;
+        public event System.EventHandler? DropDownClosed { add { if (_dropDownClosedHandlers is null) HearSignal(68); _dropDownClosedHandlers += value; } remove => _dropDownClosedHandlers -= value; }
+        protected virtual void OnDropDownClosed(System.EventArgs e) => _dropDownClosedHandlers?.Invoke(this, e);
 
         private protected override FerroHooks OverriddenMembers() =>
-            base.OverriddenMembers() | FerroHooks.Signals;
+            base.OverriddenMembers() | (IsOfApplication((System.Action<System.EventArgs>)OnDropDownOpened) || IsOfApplication((System.Action<System.EventArgs>)OnDropDownClosed) ? FerroHooks.Signals : 0);
 
         internal override void ElementMember(int member)
         {
@@ -453,17 +480,18 @@ namespace Avalonia.Controls
     public partial class CalendarDatePicker
     {
         public void Clear() => CallElementMember(11);
-
-        private protected override FerroHooks OverriddenMembers() =>
-            base.OverriddenMembers() | FerroHooks.Signals;
+        private System.EventHandler? _calendarOpenedHandlers;
+        public event System.EventHandler? CalendarOpened { add { if (_calendarOpenedHandlers is null) HearSignal(53); _calendarOpenedHandlers += value; } remove => _calendarOpenedHandlers -= value; }
+        private System.EventHandler? _calendarClosedHandlers;
+        public event System.EventHandler? CalendarClosed { add { if (_calendarClosedHandlers is null) HearSignal(54); _calendarClosedHandlers += value; } remove => _calendarClosedHandlers -= value; }
 
         internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 53: CalendarOpened?.Invoke(this, System.EventArgs.Empty); break;
-                case 54: CalendarClosed?.Invoke(this, System.EventArgs.Empty); break;
+                case 53: _calendarOpenedHandlers?.Invoke(this, System.EventArgs.Empty); break;
+                case 54: _calendarClosedHandlers?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -564,18 +592,27 @@ namespace Avalonia.Controls
     public partial class WindowBase
     {
         public void Activate() => CallElementMember(38);
+        private System.EventHandler? _activatedHandlers;
+        public event System.EventHandler? Activated { add { if (_activatedHandlers is null) HearSignal(56); _activatedHandlers += value; } remove => _activatedHandlers -= value; }
+        private System.EventHandler? _deactivatedHandlers;
+        public event System.EventHandler? Deactivated { add { if (_deactivatedHandlers is null) HearSignal(57); _deactivatedHandlers += value; } remove => _deactivatedHandlers -= value; }
+        private System.EventHandler<PixelPointEventArgs>? _positionChangedHandlers;
+        public event System.EventHandler<PixelPointEventArgs>? PositionChanged { add { if (_positionChangedHandlers is null) HearSignal(65); _positionChangedHandlers += value; } remove => _positionChangedHandlers -= value; }
+        private System.EventHandler<WindowResizedEventArgs>? _resizedHandlers;
+        public event System.EventHandler<WindowResizedEventArgs>? Resized { add { if (_resizedHandlers is null) HearSignal(66); _resizedHandlers += value; } remove => _resizedHandlers -= value; }
+        protected virtual void OnResized(WindowResizedEventArgs e) => _resizedHandlers?.Invoke(this, e);
 
         private protected override FerroHooks OverriddenMembers() =>
-            base.OverriddenMembers() | FerroHooks.Signals;
+            base.OverriddenMembers() | (IsOfApplication((System.Action<WindowResizedEventArgs>)OnResized) ? FerroHooks.Signals : 0);
 
         internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 56: Activated?.Invoke(this, System.EventArgs.Empty); break;
-                case 57: Deactivated?.Invoke(this, System.EventArgs.Empty); break;
-                case 65: PositionChanged?.Invoke(this, new PixelPointEventArgs(((Window)this).Position)); break;
+                case 56: _activatedHandlers?.Invoke(this, System.EventArgs.Empty); break;
+                case 57: _deactivatedHandlers?.Invoke(this, System.EventArgs.Empty); break;
+                case 65: _positionChangedHandlers?.Invoke(this, new PixelPointEventArgs(((Window)this).Position)); break;
                 case 66: OnResized(new WindowResizedEventArgs(ClientSize, (WindowResizeReason)value)); break;
                 default: base.ElementMember(member); break;
             }
@@ -597,16 +634,15 @@ namespace Avalonia.Controls.Presenters
     {
         public void HideCaret() => CallElementMember(40);
         public void ShowCaret() => CallElementMember(41);
-
-        private protected override FerroHooks OverriddenMembers() =>
-            base.OverriddenMembers() | FerroHooks.Signals;
+        private System.EventHandler? _caretBoundsChangedHandlers;
+        public event System.EventHandler? CaretBoundsChanged { add { if (_caretBoundsChangedHandlers is null) HearSignal(58); _caretBoundsChangedHandlers += value; } remove => _caretBoundsChangedHandlers -= value; }
 
         internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 58: CaretBoundsChanged?.Invoke(this, System.EventArgs.Empty); break;
+                case 58: _caretBoundsChangedHandlers?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -628,16 +664,15 @@ namespace Avalonia.Controls.Primitives
         public void ScrollHere() => CallElementMember(50);
         public void ScrollToEnd() => CallElementMember(51);
         public void ScrollToHome() => CallElementMember(52);
-
-        private protected override FerroHooks OverriddenMembers() =>
-            base.OverriddenMembers() | FerroHooks.Signals;
+        private System.EventHandler<ScrollEventArgs>? _scrollHandlers;
+        public event System.EventHandler<ScrollEventArgs>? Scroll { add { if (_scrollHandlers is null) HearSignal(60); _scrollHandlers += value; } remove => _scrollHandlers -= value; }
 
         internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 60: Scroll?.Invoke(this, new ScrollEventArgs((ScrollEventType)value, Value)); break;
+                case 60: _scrollHandlers?.Invoke(this, new ScrollEventArgs((ScrollEventType)value, Value)); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -648,16 +683,15 @@ namespace Avalonia.Controls
 {
     public partial class MultiPage
     {
-
-        private protected override FerroHooks OverriddenMembers() =>
-            base.OverriddenMembers() | FerroHooks.Signals;
+        private System.EventHandler? _currentPageChangedHandlers;
+        public event System.EventHandler? CurrentPageChanged { add { if (_currentPageChangedHandlers is null) HearSignal(55); _currentPageChangedHandlers += value; } remove => _currentPageChangedHandlers -= value; }
 
         internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 55: CurrentPageChanged?.Invoke(this, System.EventArgs.Empty); break;
+                case 55: _currentPageChangedHandlers?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -668,16 +702,15 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class DateTimePickerPanel
     {
-
-        private protected override FerroHooks OverriddenMembers() =>
-            base.OverriddenMembers() | FerroHooks.Signals;
+        private System.EventHandler? _selectionChangedHandlers;
+        public event System.EventHandler? SelectionChanged { add { if (_selectionChangedHandlers is null) HearSignal(59); _selectionChangedHandlers += value; } remove => _selectionChangedHandlers -= value; }
 
         internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 59: SelectionChanged?.Invoke(this, System.EventArgs.Empty); break;
+                case 59: _selectionChangedHandlers?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -688,11 +721,15 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class PickerPresenterBase
     {
-        protected virtual void OnConfirmed() => Confirmed?.Invoke(this, System.EventArgs.Empty);
-        protected virtual void OnDismiss() => Dismissed?.Invoke(this, System.EventArgs.Empty);
+        private System.EventHandler? _confirmedHandlers;
+        public event System.EventHandler? Confirmed { add { if (_confirmedHandlers is null) HearSignal(61); _confirmedHandlers += value; } remove => _confirmedHandlers -= value; }
+        protected virtual void OnConfirmed() => _confirmedHandlers?.Invoke(this, System.EventArgs.Empty);
+        private System.EventHandler? _dismissedHandlers;
+        public event System.EventHandler? Dismissed { add { if (_dismissedHandlers is null) HearSignal(62); _dismissedHandlers += value; } remove => _dismissedHandlers -= value; }
+        protected virtual void OnDismiss() => _dismissedHandlers?.Invoke(this, System.EventArgs.Empty);
 
         private protected override FerroHooks OverriddenMembers() =>
-            base.OverriddenMembers() | FerroHooks.Signals;
+            base.OverriddenMembers() | (IsOfApplication((System.Action)OnConfirmed) || IsOfApplication((System.Action)OnDismiss) ? FerroHooks.Signals : 0);
 
         internal override void ElementMember(int member)
         {
@@ -711,9 +748,14 @@ namespace Avalonia.Controls
 {
     public partial class TopLevel
     {
+        private System.EventHandler? _openedHandlers;
+        public event System.EventHandler? Opened { add { if (_openedHandlers is null) HearSignal(63); _openedHandlers += value; } remove => _openedHandlers -= value; }
+        protected virtual void OnOpened(System.EventArgs e) => _openedHandlers?.Invoke(this, e);
+        private System.EventHandler? _scalingChangedHandlers;
+        public event System.EventHandler? ScalingChanged { add { if (_scalingChangedHandlers is null) HearSignal(64); _scalingChangedHandlers += value; } remove => _scalingChangedHandlers -= value; }
 
         private protected override FerroHooks OverriddenMembers() =>
-            base.OverriddenMembers() | FerroHooks.Signals;
+            base.OverriddenMembers() | (IsOfApplication((System.Action<System.EventArgs>)OnOpened) ? FerroHooks.Signals : 0);
 
         internal override void ElementMember(int member)
         {
@@ -721,7 +763,7 @@ namespace Avalonia.Controls
             switch (member & 0xFFFF)
             {
                 case 63: OnOpened(System.EventArgs.Empty); break;
-                case 64: ScalingChanged?.Invoke(this, System.EventArgs.Empty); break;
+                case 64: _scalingChangedHandlers?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -732,17 +774,18 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class Popup
     {
-
-        private protected override FerroHooks OverriddenMembers() =>
-            base.OverriddenMembers() | FerroHooks.Signals;
+        private System.EventHandler? _openedHandlers;
+        public event System.EventHandler? Opened { add { if (_openedHandlers is null) HearSignal(69); _openedHandlers += value; } remove => _openedHandlers -= value; }
+        private System.EventHandler? _closedHandlers;
+        public event System.EventHandler? Closed { add { if (_closedHandlers is null) HearSignal(70); _closedHandlers += value; } remove => _closedHandlers -= value; }
 
         internal override void ElementMember(int member)
         {
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
-                case 69: Opened?.Invoke(this, System.EventArgs.Empty); break;
-                case 70: Closed?.Invoke(this, System.EventArgs.Empty); break;
+                case 69: _openedHandlers?.Invoke(this, System.EventArgs.Empty); break;
+                case 70: _closedHandlers?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }

@@ -7,14 +7,16 @@
 //! items with each change and says what becomes of them. A control that is given one asks that object. A model of a class an application writes
 //! itself is one of .NET, which the control asks by the same numbers ([`ManagedModel`]).
 
-use crate::managed::{address_of, callbacks, item_that_is, items_of, leaf, owner_of, peer_data, status_of, wanted_items, wanted_places, ItemsChange, ManagedItem};
+use crate::managed::{address_of, callbacks, item_that_is, items_of, leaf, marked_items, original_table, owner_of, peer_data, status_of, wanted_items, wanted_places, ItemsChange, ManagedItem};
 use crate::managed_content::{copied, ItemBinding};
 use crate::managed_object::{Form, ManagedObject};
+use crate::managed_trees::{tell as tell_element, UPDATED};
+use crate::records::{record_of, Record};
 use ferroui_base::collections::NotifyCollectionChangedAction;
 use ferroui_base::data::model::{Event, INotifyPropertyChanged};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::utilities::HandlerList;
-use ferroui_base::{BoxedValue, FerroObject, FerroObjectImpl, FerroProperty, Ref, Upcast, WeakRef};
+use ferroui_base::{BoxedValue, FerroObject, FerroObjectImpl, FerroProperty, Ref, StyledElement, Upcast, WeakRef};
 use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
 use ferroui_controls::language_binding::{self as binding, Hooks, Selected, SelectionChange};
 use ferroui_controls::primitives::SelectingItemsControl;
@@ -90,6 +92,12 @@ const SELECTION_ON_SELECTION_REMOVED: i32 = 32;
 /// The first index that moved, after `SELECTION_ON_ITEMS_ADDED` was asked of .NET.
 const SELECTION_SHIFT_INDEX: i32 = 33;
 
+// Of the one of a control only.
+/// .NET has something to select when the updates that run end: it begins one of its own, and is told when the others are over (`UPDATED`).
+const SELECTION_WAIT: i32 = 34;
+/// Selects the items an application put into the control itself that are elements marked as selected, where none is selected.
+const SELECTION_SELECT_MARKED: i32 = 35;
+
 const OVERRIDES_RESET: i32 = 1;
 const OVERRIDES_REMOVED: i32 = 2;
 const OVERRIDES_ADDED: i32 = 4;
@@ -152,6 +160,11 @@ pub(crate) fn listen() {
             selection: |control, change| tell(control.upcast(), change),
             tree_selection: tell_tree,
             copied,
+            updates: |control, count| {
+                if record_of(control.upcast()).is_some_and(|record| record.updates(count)) {
+                    tell_element(control.upcast(), UPDATED, [std::ptr::null(); 3]);
+                }
+            },
             item: || Rc::new(ItemBinding),
         });
     }
@@ -343,6 +356,11 @@ pub extern "C" fn ferro_avalonia_selection_do(object: FerroHandle, what: i32, fi
         SELECTION_BEGIN_UPDATE => binding::begin_update(&control),
         SELECTION_END_UPDATE => binding::end_update(&control),
         SELECTION_SELECT_FIRST => binding::select_first(&control),
+        SELECTION_WAIT => {
+            binding::begin_update(&control);
+            record_of(control.upcast()).into_iter().for_each(Record::wait);
+        }
+        SELECTION_SELECT_MARKED => binding::select_marked(&control, &marked_items(&control)),
         SELECTION_TAKE_SOURCE => {
             select_wanted(&control);
             binding::take_source(&control);
@@ -358,6 +376,14 @@ pub extern "C" fn ferro_avalonia_selection_do(object: FerroHandle, what: i32, fi
         }
     };
     status_of(|| binding::told(&control, apply))
+}
+
+/// What a control does that is initialized, where .NET does nothing itself then: a class that does has it done by `SELECTION_SELECT_MARKED`.
+pub(crate) fn initialized_slot(this: &StyledElement) {
+    (original_table(this).on_initialized)(this);
+    if let Some(control) = control_of(this.upcast()) {
+        binding::select_marked(control, &marked_items(control));
+    }
 }
 
 /// Gives a control the model of an application: one of FerroUI (the object `model`), or one of .NET (`model` is the control itself). Null is a new
