@@ -9,7 +9,7 @@ namespace FerroUI.Avalonia.Generator;
 /// </summary>
 internal static class AttributeCheck
 {
-    /// <summary>Whether markup or a compiler reads the attribute.</summary>
+    /// <summary>Whether markup, a compiler or the library itself reads the attribute, as the number of a message.</summary>
     internal static bool IsCarried(string name) => IsChecked(name) && !IsIgnored(name);
 
     /// <summary>What is written beside that: what the compiler, an editor or the analyzers of an application read.</summary>
@@ -22,7 +22,8 @@ internal static class AttributeCheck
     private static bool IsChecked(string name)
         => name.StartsWith("Avalonia.Metadata.", StringComparison.Ordinal) || name.StartsWith("Avalonia.Controls.Metadata.", StringComparison.Ordinal)
             || name is "System.ComponentModel.TypeConverterAttribute" or "Avalonia.Data.AssignBindingAttribute" or "Avalonia.Controls.ResolveByNameAttribute"
-                or "System.Reflection.DefaultMemberAttribute" or "System.Diagnostics.CodeAnalysis.ExperimentalAttribute";
+                or "System.Reflection.DefaultMemberAttribute" or "System.Diagnostics.CodeAnalysis.ExperimentalAttribute"
+                or "Avalonia.Remote.Protocol.AvaloniaRemoteMessageGuidAttribute";
 
     private static bool IsIgnored(string name) => name is "Avalonia.Metadata.PrivateApiAttribute" or "Avalonia.Metadata.UnstableAttribute" or "Avalonia.Metadata.NotClientImplementableAttribute";
 

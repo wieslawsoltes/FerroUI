@@ -366,8 +366,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         var key = KeyOf(owner, m.Name, m.GetParameters());
         if (table.Net.TryGetValue(key, out var net)) return net;
         if (m.IsGenericMethod) return No("generic method");
-        if ((Keyed(owner, m) ?? Copied(owner, m)) is { } shaped) return shaped;
         if (Following(owner) is { } item) return Followed(owner, m, item);
+        if ((Keyed(owner, m) ?? Copied(owner, m)) is { } shaped) return shaped;
         if (m.Name == "GetEnumerator" && m.GetParameters().Length == 0 && ItemsOf(owner) is { } items) return $"=> ((global::System.Collections.Generic.IEnumerable<{format(items)}>)Items).GetEnumerator();";
         var snake = table.Members.GetValueOrDefault(key) ?? AbiModel.Snake(m.Name);
         if (m.Name == "Deconstruct" && m.GetParameters() is { Length: > 1 } parts && parts.All(p => p.IsOut && owner.GetProperties().Any(o => o.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase))))
@@ -1045,8 +1045,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             else return No($"{t.Name} from a handle");
             if (inner != null) value = $"({held} == 0 ? null : {value})";
         }
-        else if (IsNumerics(want, type)) { w.Before.Add($"{format(want)} {held};"); value = held; }
         else if (IsTurned(type, want)) { w.Before.Add($"FerroAbi.{type} {held};"); value = held + ".Value"; }
+        else if (IsNumerics(want, type)) { w.Before.Add($"{format(want)} {held};"); value = held; }
         else if (model.Structs.ContainsKey(type))
         {
             if (FormOf(want) is not (Form.Value or Form.Inline, { } found) || found.Struct != type || found.Struct != null && FormOf(want).Form == Form.Inline && !HasLayout(want)) return No($"{t.Name} from {type}");
