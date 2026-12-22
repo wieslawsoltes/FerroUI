@@ -38,7 +38,7 @@ def testsFile (test : String) : String := "bindings/avalonia/tests/FerroUI.Avalo
   if ["TestRefusedValues", "TestConverters", "TestManyChildren", "TestNotifications", "TestEventsOfControls", "TestSpans", "TestThreading",
     "TestOneQueue", "TestElementsThatLeft", "TestBuiltPartsLive", "TestLayers"].contains test then "ServiceTests.cs"
   else if test.startsWith "TestStyles" then "StyleTests.cs"
-  else if test ∈ ["TestQuietWrites", "TestInheritedValues", "TestWhoGivesAValue", "TestAChildIsOneValue", "TestShownStaysWithoutHolders"] then "StateTests.cs" else "Program.cs"
+  else if test ∈ ["TestQuietWrites", "TestInheritedValues", "TestWhoGivesAValue", "TestAChildIsOneValue", "TestShownStaysWithoutHolders", "TestWalksWhileTheTreeChanges"] then "StateTests.cs" else "Program.cs"
 def lawLink (n : Lean.Name) : String :=
   let parts := n.toString.splitOn "."
   link ("`" ++ parts.getLast! ++ "`") ("formal/" ++ String.intercalate "/" parts.dropLast ++ ".lean")

@@ -61054,10 +61054,22 @@
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
-      "id": "avalonia.tree.read_as_weak_handles",
-      "file": "bindings/avalonia/native/src/managed_trees.rs",
-      "pattern": "record_of\\(object\\)\\.map\\(\\|record\\| record\\.data\\.get\\(\\) as isize\\)",
-      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+      "id": "avalonia.tree.read_in_place",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs",
+      "pattern": "nint VisualParent\\(nint element\\) \\{ return \\*\\(nint\\*\\)\\(element \\+ \\(nint\\)s_places\\.VisualParent\\) is not 0 and var counts && \\*\\(nint\\*\\)counts != 0 \\? counts",
+      "law": "FerroLean.Bindings.Avalonia.TreesInPlace.an_old_address_finds_no_other"
+    },
+    {
+      "id": "avalonia.tree.shown_with_the_change",
+      "file": "src/FerroUI.Base/collections/ferro_list.rs",
+      "pattern": "self\\.show\\(items\\);\\s*#\\[cfg\\(feature = \\\"language-binding\\\"\\)\\]\\s*self\\.0\\.view\\.version\\.set\\(self\\.0\\.view\\.version\\.get\\(\\)\\.wrapping_add\\(1\\)\\);",
+      "law": "FerroLean.Bindings.Avalonia.TreesInPlace.the_view_is_the_list"
+    },
+    {
+      "id": "avalonia.tree.version_is_compared",
+      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TreesRuntime.cs",
+      "pattern": "if \\(at == 0\\) version = list->Version;\\s*else if \\(version != list->Version\\) throw new InvalidOperationException",
+      "law": "FerroLean.Bindings.Avalonia.TreesInPlace.the_same_version_is_the_same_list"
     },
     {
       "id": "avalonia.tree.changed_with_one_call",
@@ -61110,7 +61122,7 @@
     {
       "id": "avalonia.object_of_an_element.found_by_number",
       "file": "bindings/avalonia/native/src/records.rs",
-      "pattern": "let record: &'static Record = unsafe \\{ &\\(&\\*blocks\\.add\\(block\\)\\)\\[number as usize % BLOCK\\] \\};\\s*\\(!record\\.object\\.get\\(\\)\\.is_null\\(\\)\\)\\.then_some\\(record\\)",
+      "pattern": "let record = place_of\\(number as usize\\)\\?;\\s*\\(!record\\.object\\.get\\(\\)\\.is_null\\(\\)\\)\\.then_some\\(record\\)[\\s\\S]{0,400}?&\\*\\(\\*blocks\\.add\\(number / BLOCK\\)\\)\\.add\\(number % BLOCK\\)",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {

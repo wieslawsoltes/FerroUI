@@ -1205,6 +1205,12 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        if (Way(owner, m) is { } way)
+        {
+            sb.AppendLine($"{indent}{sig} {way}");
+            return;
+        }
+
         if (IsBound(owner) && (Walk(owner, m) ?? Binder!.Comparison(owner, m) ?? Binder.Method(owner, m)) is { } called)
         {
             sb.AppendLine($"{indent}{sig} {called}");

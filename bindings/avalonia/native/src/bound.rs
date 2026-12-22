@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 749] = [
+static TABLE: [Bound; 752] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_access_text_remove_access_key_marker as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
@@ -355,10 +355,6 @@ static TABLE: [Bound; 749] = [
     Bound(ferroui_capi_base::ferro_i_font_collection_try_match_character as *const ()),
     Bound(ferroui_capi_base::ferro_input_element_focus_with as *const ()),
     Bound(ferroui_capi_base::ferro_input_element_gesture_recognizers as *const ()),
-    Bound(ferroui_capi_base::ferro_input_element_is_effectively_enabled as *const ()),
-    Bound(ferroui_capi_base::ferro_input_element_is_focused as *const ()),
-    Bound(ferroui_capi_base::ferro_input_element_is_keyboard_focus_within as *const ()),
-    Bound(ferroui_capi_base::ferro_input_element_is_pointer_over as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_container_from_index as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_get_realized_containers as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_index_from_container as *const ()),
@@ -722,6 +718,13 @@ static TABLE: [Bound; 749] = [
     Bound(ferroui_capi_controls::ferro_virtualizing_stack_panel_first_realized_index as *const ()),
     Bound(ferroui_capi_controls::ferro_virtualizing_stack_panel_get_irregular_snap_points as *const ()),
     Bound(ferroui_capi_controls::ferro_virtualizing_stack_panel_last_realized_index as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_calculate_distance_from_ancestor as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_find_common_visual_ancestor as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_get_transformed_bounds as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_get_visual_at as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_get_visuals_at as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_is_attached_to_visual_tree as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_is_visual_ancestor_of as *const ()),
     Bound(ferroui_capi_controls::ferro_visual_layer_manager_enable_adorner_layer as *const ()),
     Bound(ferroui_capi_controls::ferro_visual_layer_manager_enable_overlay_layer as *const ()),
     Bound(ferroui_capi_controls::ferro_visual_layer_manager_enable_popup_overlay_layer as *const ()),
@@ -763,7 +766,7 @@ static TABLE: [Bound; 749] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 735712866969239933 {
+    if fingerprint == 3015555770486522579 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

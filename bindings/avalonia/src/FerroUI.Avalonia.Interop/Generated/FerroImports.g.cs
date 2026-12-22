@@ -235,6 +235,46 @@ public unsafe partial struct LayoutPlaces
     public uint ArrangeValid;
 }
 
+/// <summary>Where an element has what is above it, what is below it, and what holds for it and those above
+/// it, in bytes from its start: a binding reads the trees there, with no copy of them and no call for a step
+/// (docs/avalonia-shim-architecture.md, section 3.6). Only the thread of the interface may, as only that one
+/// changes them. What is above is a weak reference: the first word is 0 for none, else the address of the
+/// counts of the other object, the first of which is 0 where the object is gone; the object is <c>object</c>
+/// bytes after them. The list of what is below is made with the first child: the word is 0 until then, and
+/// has the list <c>object</c> bytes after the address in it, as a <c>ListView</c>. The items are references
+/// of <c>child</c> bytes, each of which begins with the address of the counts of an object that is
+/// there.</summary>
+public unsafe partial struct TreePlaces
+{
+    public uint Object;
+    public uint Child;
+    public uint Number;
+    public uint Parent;
+    public uint TemplatedParent;
+    public uint LogicalRoot;
+    public uint LogicalChildren;
+    public uint IsInitialized;
+    public uint VisualParent;
+    public uint PresentationSource;
+    public uint VisualChildren;
+    public uint HasMirrorTransform;
+    public uint IsEffectivelyVisible;
+    public uint IsEffectivelyEnabled;
+    public uint IsFocused;
+    public uint IsKeyboardFocusWithin;
+    public uint IsPointerOver;
+}
+
+/// <summary>Where the items of a list are now, for a language binding that reads them there: the first of
+/// them, how many there are, and a number that is another one after every change, by which who goes through
+/// the list finds that it is no more the one it began with.</summary>
+public unsafe partial struct ListView
+{
+    public byte* Items;
+    public uint Count;
+    public uint Version;
+}
+
 /// <summary>An element a hit test found.</summary>
 public unsafe partial struct FerroHit
 {
@@ -261,8 +301,7 @@ public unsafe partial struct Selecting
     public FerroObjectForm* Place;
 }
 
-/// <summary>A child for .NET: its object as <c>ferro_avalonia_data_at</c> gives it, and where it
-/// is.</summary>
+/// <summary>A child for .NET: its object, 1 without one, and where it is.</summary>
 public unsafe partial struct TreeChild
 {
     public nint Data;
@@ -564,6 +603,15 @@ public unsafe partial struct FerroRecord
     /// <summary>The properties somebody in .NET listens to: .NET writes their marks, from any thread.
     /// FerroUI tells it no others.</summary>
     public ulong Heard;
+}
+
+/// <summary>Where the records of a thread are: <c>count</c> blocks of <c>BLOCK</c>, in the order of the
+/// numbers. .NET reads the record of an object it has the address of there, by the number in the object
+/// (<c>ferroui_base::language_binding::TreePlaces::number</c>).</summary>
+public unsafe partial struct RecordBlocks
+{
+    public FerroRecord** First;
+    public nuint Count;
 }
 
 /// <summary>Where an object keeps the property values a language binding reads in its memory
@@ -1621,17 +1669,22 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_left")]
     public static partial int* Left();
 
-    /// <summary>The .NET object of what an element has above it: 0 where there is nothing, 1 where .NET has
-    /// no object for it. Of a root of .NET nothing is above but what .NET put it into. It reads, and calls
-    /// nobody; UI thread only.</summary>
+    /// <summary>Where .NET reads the trees in an element.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_places")]
+    public static partial TreePlaces TreePlaces();
+
+    /// <summary>The address of what an element has above it that is no word of the element, null for none: 3
+    /// whose values it inherits, 5 the root of its visual tree, 6 where its events go next, 7 and 8 what an
+    /// items control shows its items with. It reads, and calls nobody; UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_above")]
     [SuppressGCTransition]
-    public static partial nint Above(void* @object, int what);
+    public static partial void* Above(void* @object, int what);
 
-    /// <summary>The handle of what an element has above it, with one more reference. 0 for none; UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_above_handle")]
-    public static partial ulong AboveHandle(void* @object, int what);
+    /// <summary>The address of the first element of a class below another one, in the visual tree or in the
+    /// logical one, null for none: each element comes before those below it. It reads, and calls nobody; UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_find")]
+    public static partial void* TreeFind(void* @object, [MarshalAs(UnmanagedType.U1)] bool isVisual, void* @class);
 
     /// <summary>The .NET object of the element .NET made that is the nearest around one FerroUI made: that
     /// one keeps what .NET has for the other. 0 for none. It reads, and calls nobody; UI thread
@@ -1640,21 +1693,9 @@ public static unsafe partial class FerroImports
     [SuppressGCTransition]
     public static partial nint OwnerOf(void* @object);
 
-    /// <summary>The .NET object of the object at an address, 1 without one; 0 for none. It reads, and calls
-    /// nobody.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_data_at")]
-    [SuppressGCTransition]
-    public static partial nint DataAt(void* @object);
-
     /// <summary>The handle of the object at an address, with one more reference. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_handle_at")]
     public static partial ulong HandleAt(void* @object);
-
-    /// <summary>Whether an element is in a logical tree (1), in a visual tree (2), is initialized (4), and
-    /// is drawn mirrored (8). It reads, and calls nobody; UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_state")]
-    [SuppressGCTransition]
-    public static partial int TreeState(void* @object);
 
     /// <summary>Writes <c>room</c> children of an element from <c>from</c> on, of the list <c>which</c> (0
     /// logical, 1 visual, 2 those of a panel, 3 the columns and 4 the rows of a grid, 5 the inlines of a
@@ -2283,6 +2324,10 @@ public static unsafe partial class FerroImports
     /// <summary>Takes the list now. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_changes_take")]
     public static partial int ChangesTake();
+
+    /// <summary>The records of the thread of the interface, for the life of the process.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_record_blocks")]
+    public static partial RecordBlocks* RecordBlocks();
 
     /// <summary>Registers the property <c>name</c> of the class <c>owner</c> of .NET, null for one that is
     /// no object of FerroUI. <c>flags</c> are 1 for one that is inherited and 2 for the data context, whose

@@ -242,7 +242,6 @@
     <Linked Include="Avalonia.Base/Logging/StringLogSink.cs" />
     <Linked Include="Avalonia.Base/LogicalTree/ChildIndexChangedEventArgs.cs" />
     <Linked Include="Avalonia.Base/LogicalTree/ControlLocator.cs" />
-    <Linked Include="Avalonia.Base/LogicalTree/LogicalExtensions.cs" />
     <Linked Include="Avalonia.Base/LogicalTree/LogicalTreeAttachmentEventArgs.cs" />
     <Linked Include="Avalonia.Base/Matrix.cs" />
     <Linked Include="Avalonia.Base/Media/BrushConverter.cs" />
@@ -428,7 +427,6 @@
     <Linked Include="Avalonia.Base/Utilities/WeakEventHandlerManager.cs" />
     <Linked Include="Avalonia.Base/Utilities/WeakEvents.cs" />
     <Linked Include="Avalonia.Base/Vector.cs" />
-    <Linked Include="Avalonia.Base/VisualTree/VisualExtensions.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualLocator.cs" />
     <Linked Include="Avalonia.Base/VisualTreeAttachmentEventArgs.cs" />
   </ItemGroup>

@@ -1291,3 +1291,60 @@ public static unsafe class FerroLayout
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsArrangeValid(nint element) { FerroChanges.TakeIfPending(); return (*(byte*)(element + (nint)s_places.Flags) & s_places.ArrangeValid) != 0; }
 }
+
+/// <summary>Where an element has what is above it, what is below it, and what holds for it and those above
+/// it, in bytes from its start: a binding reads the trees there, with no copy of them and no call for a step
+/// (docs/avalonia-shim-architecture.md, section 3.6). Only the thread of the interface may, as only that one
+/// changes them. What is above is a weak reference: the first word is 0 for none, else the address of the
+/// counts of the other object, the first of which is 0 where the object is gone; the object is <c>object</c>
+/// bytes after them. The list of what is below is made with the first child: the word is 0 until then, and
+/// has the list <c>object</c> bytes after the address in it, as a <c>ListView</c>. The items are references
+/// of <c>child</c> bytes, each of which begins with the address of the counts of an object that is
+/// there.</summary>
+public static unsafe class FerroTrees
+{
+    private static readonly TreePlaces s_places = FerroImports.TreePlaces();
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static FerroRecord* Record(nint element) { return *(uint*)(element + (nint)s_places.Number) is var number && number >> 10 < Blocks.All->Count ? Blocks.All->First[number >> 10] + (number & 1023) : *Blocks.All->First; }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static nint Parent(nint element) { return *(nint*)(element + (nint)s_places.Parent) is not 0 and var counts && *(nint*)counts != 0 ? counts + (nint)s_places.Object : 0; }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static nint VisualParent(nint element) { return *(nint*)(element + (nint)s_places.VisualParent) is not 0 and var counts && *(nint*)counts != 0 ? counts + (nint)s_places.Object : 0; }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static nint TemplatedParent(nint element) { return *(nint*)(element + (nint)s_places.TemplatedParent) is not 0 and var counts && *(nint*)counts != 0 ? counts + (nint)s_places.Object : 0; }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static nint LogicalRoot(nint element) { return *(nint*)(element + (nint)s_places.LogicalRoot) is not 0 and var counts && *(nint*)counts != 0 ? counts + (nint)s_places.Object : 0; }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ListView* LogicalChildren(nint element) { return *(nint*)(element + (nint)s_places.LogicalChildren) is not 0 and var list ? (ListView*)(list + (nint)s_places.Object) : null; }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ListView* VisualChildren(nint element) { return *(nint*)(element + (nint)s_places.VisualChildren) is not 0 and var list ? (ListView*)(list + (nint)s_places.Object) : null; }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsInLogicalTree(nint element) { return *(nint*)(element + (nint)s_places.LogicalRoot) != 0; }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsInVisualTree(nint element) { return *(nint*)(element + (nint)s_places.PresentationSource) != 0; }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsInitialized(nint element) { return *(bool*)(element + (nint)s_places.IsInitialized); }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool HasMirrorTransform(nint element) { return *(bool*)(element + (nint)s_places.HasMirrorTransform); }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsEffectivelyVisible(nint element) { return *(bool*)(element + (nint)s_places.IsEffectivelyVisible); }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsEffectivelyEnabled(nint element) { FerroChanges.TakeIfPending(); return *(bool*)(element + (nint)s_places.IsEffectivelyEnabled); }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsFocused(nint element) { FerroChanges.TakeIfPending(); return *(bool*)(element + (nint)s_places.IsFocused); }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsKeyboardFocusWithin(nint element) { FerroChanges.TakeIfPending(); return *(bool*)(element + (nint)s_places.IsKeyboardFocusWithin); }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool IsPointerOver(nint element) { FerroChanges.TakeIfPending(); return *(bool*)(element + (nint)s_places.IsPointerOver); }
+
+    /// <summary>The address of the object at a place of a list.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static nint Child(ListView* list, uint index) => *(nint*)(list->Items + index * s_places.Child) + (nint)s_places.Object;
+
+    /// <summary>The records of the thread of the interface, which alone asks for one, once .NET has an object.</summary>
+    private static class Blocks
+    {
+        public static readonly RecordBlocks* All = FerroImports.RecordBlocks();
+    }
+}

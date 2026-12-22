@@ -289,7 +289,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         => m.IsGenericMethod || !m.IsStatic || m.GetParameters() is not [{ } self, .. var rest] || !table.Extends.TryGetValue(m.DeclaringType!.FullName!, out var of) || self.ParameterType.FullName != of ? No("no method for an object")
             : Bind(self.ParameterType, [AbiModel.Snake(m.Name)], false, rest.Select(static p => (p.Name!, Passed(p), p.IsOut)).ToArray(), m.ReturnType.FullName == "System.Void" ? null : m.ReturnType, ["_"], self: Escape(self.Name!)) is not { } body ? null
             // Nothing is found for no object.
-            : rest.FirstOrDefault(p => p.ParameterType.FullName == of) is { } other && (!m.ReturnType.IsValueType || Nullable(m.ReturnType) != null) ? $"{{ if ({Escape(self.Name!)} is null || {Escape(other.Name!)} is null) return null;{body[1..]}" : body;
+            : rest.FirstOrDefault(p => p.ParameterType.FullName == of) is { } other && (!m.ReturnType.IsValueType || Nullable(m.ReturnType) != null || m.ReturnType.FullName == "System.Boolean") ? $"{{ if ({Escape(self.Name!)} is null || {Escape(other.Name!)} is null) return default;{body[1..]}" : body;
 
     public string? Constructor(Type owner, ConstructorInfo c)
     {

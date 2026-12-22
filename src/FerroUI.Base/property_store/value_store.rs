@@ -2295,6 +2295,9 @@ impl ValueStore {
         value
     }
 
+    #[cfg(feature = "language-binding")]
+    pub(crate) const NUMBER_PLACE: usize = std::mem::offset_of!(ValueStore, record_number);
+
     /// The generation of the effective values of the store.
     #[inline]
     pub(crate) fn record_number(&self) -> u32 {

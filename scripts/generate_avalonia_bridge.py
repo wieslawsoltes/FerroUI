@@ -259,7 +259,8 @@ def csharp(table: dict, calls: list) -> str:
     for entry in table["parts"]:
         out += ["", f"unsafe partial class {entry['in']}", "{", *wrapped(entry["calls"], "" if entry.get("objects") else "static ")]
         out[-1] = "}"
-    out += csharp_places(table["places"])
+    for entry in table["places"]:
+        out += csharp_places(entry)
     return "\n".join(out) + "\n"
 
 
@@ -1231,15 +1232,28 @@ def csharp_backends(table: dict) -> str:
 
 def csharp_places(entry: dict) -> list:
     """What an object of FerroUI has of a member, read where it is: a struct of Rust says where (`places`). What .NET wrote comes first, unless the
-    member is `still` whatever that was."""
+    member is `still` whatever that was. After the place comes the type of what is there, or `bit X`, a bit of the byte; `any`, whether the word is
+    not 0; `object`, the address of the object a weak reference has, 0 for none and for one that is gone; `list`, where the items of a list are, null
+    without one, and `record`, the record with the number that is there (`records.rs`, which has 1024 in a block), that of nobody for one no block has."""
     source = (ROOT / next(path for path, names in entry["of"].items())).read_text(encoding="utf-8")
     struct = next(iter(entry["of"].values()))
     out = ["", *documentation(re.search(ITEM + rf"pub struct {struct} ", source, re.M)[1], ""), f"public static unsafe class {entry['in']}", "{", f"    private static readonly {struct} s_places = FerroImports.{struct}();", ""]
     for name, place, kind, *how in entry["members"]:
         at = f"(element + (nint)s_places.{pascal(place)})"
-        value = f"(*(byte*){at} & s_places.{pascal(kind[4:])}) != 0" if kind.startswith("bit ") else f"*({kind}*){at}"
+        returned, value = {
+            "bit": ("bool", f"(*(byte*){at} & s_places.{pascal(kind[4:])}) != 0"),
+            "any": ("bool", f"*(nint*){at} != 0"),
+            "object": ("nint", f"*(nint*){at} is not 0 and var counts && *(nint*)counts != 0 ? counts + (nint)s_places.Object : 0"),
+            "list": ("ListView*", f"*(nint*){at} is not 0 and var list ? (ListView*)(list + (nint)s_places.Object) : null"),
+            "record": ("FerroRecord*", f"*(uint*){at} is var number && number >> 10 < Blocks.All->Count ? Blocks.All->First[number >> 10] + (number & 1023) : *Blocks.All->First"),
+        }.get(kind.split()[0], (kind, f"*({kind}*){at}"))
         first = "" if "still" in how else "FerroChanges.TakeIfPending(); "
-        out += ["    [MethodImpl(MethodImplOptions.AggressiveInlining)]", f"    public static {'bool' if kind.startswith('bit ') else kind} {name}(nint element) {{ {first}return {value}; }}"]
+        out += ["    [MethodImpl(MethodImplOptions.AggressiveInlining)]", f"    public static {returned} {name}(nint element) {{ {first}return {value}; }}"]
+    kinds = {kind for _, _, kind, *_ in entry["members"]}
+    if "list" in kinds:
+        out += ["", "    /// <summary>The address of the object at a place of a list.</summary>", "    [MethodImpl(MethodImplOptions.AggressiveInlining)]", "    public static nint Child(ListView* list, uint index) => *(nint*)(list->Items + index * s_places.Child) + (nint)s_places.Object;"]
+    if "record" in kinds:
+        out += ["", "    /// <summary>The records of the thread of the interface, which alone asks for one, once .NET has an object.</summary>", "    private static class Blocks", "    {", "        public static readonly RecordBlocks* All = FerroImports.RecordBlocks();", "    }"]
     return [*out, "}"]
 
 

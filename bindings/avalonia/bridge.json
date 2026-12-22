@@ -358,7 +358,7 @@
     "frame_reuse", "capabilities", "active_windowing", "active_renderer",
     "element_bounds", "element_desired_size", "registered_type_count", "render_scaling",
     "skia_api_table", "managed_data", "layout_info", "scroll_info",
-    "above", "data_at", "owner_of", "tree_state", "tree_children", "selection_of", "selection_ranges", "variant_of", "resource_known", "slot_over", "unused_weak"
+    "above", "owner_of", "tree_children", "selection_of", "selection_ranges", "variant_of", "resource_known", "slot_over", "unused_weak"
   ],
   "receivers": {
     "Avalonia.Animation.NativeAnimations": ["managed_animations.rs", {
@@ -398,6 +398,8 @@
     "bindings/avalonia/native/src/managed_reports.rs": ["ferro_avalonia_report_of", "ferro_avalonia_own_value", "ferro_avalonia_classes_set"],
     "bindings/avalonia/native/src/managed.rs": ["Made", "ferro_avalonia_box_templated", "ferro_avalonia_template", "ferro_avalonia_scope_fill", "ferro_avalonia_selection_wants", "ferro_avalonia_layout_places", "ferro_avalonia_type", "ferro_avalonia_class", "ferro_avalonia_class_style_key", "ferro_avalonia_make", "ferro_avalonia_initialized", "ferro_avalonia_class_hooks"],
     "src/FerroUI.Base/layout/layoutable.rs": ["LayoutPlaces"],
+    "src/FerroUI.Base/language_binding.rs": ["TreePlaces"],
+    "src/FerroUI.Base/collections/ferro_list.rs": ["ListView"],
     "bindings/avalonia/native/src/managed_lists.rs": [],
     "bindings/avalonia/native/src/managed_hits.rs": [],
     "bindings/avalonia/native/src/managed_selection.rs": [],
@@ -418,7 +420,7 @@
     "src/FerroUI.CApi/transfer.rs": ["ferro_data_new", "ferro_data_release", "ferro_clipboard_set", "ferro_clipboard_clear"],
     "bindings/avalonia/native/src/store.rs": [],
     "bindings/avalonia/native/src/changes.rs": [],
-    "bindings/avalonia/native/src/records.rs": ["Record"],
+    "bindings/avalonia/native/src/records.rs": ["Record", "RecordBlocks", "ferro_avalonia_record_blocks"],
     "src/FerroUI.Base/property_store/value_store.rs": ["StoreLayout"],
     "bindings/avalonia/native/src/slots.rs": ["Counterpart", "SlotProperty", "ferro_avalonia_slot_write_both", "ferro_avalonia_counterpart_kind", "ferro_avalonia_inherited_version", "ferro_avalonia_slot_over", "ferro_avalonia_property", "ferro_avalonia_property_default", "ferro_avalonia_property_coerce", "ferro_avalonia_store_layout", "ferro_avalonia_object_address", "ferro_avalonia_slot_property", "ferro_avalonia_slot_write", "ferro_avalonia_slot_read", "ferro_avalonia_slot_clear"],
     "bindings/avalonia/native/src/managed_jobs.rs": [],
@@ -637,12 +639,32 @@
       ["Apply", "signals_apply", "plain"]
     ]}
   ],
-  "places": {"in": "FerroLayout", "of": {"src/FerroUI.Base/layout/layoutable.rs": "LayoutPlaces"}, "members": [
-    ["Bounds", "bounds", "FerroRect", "still"],
-    ["DesiredSize", "desired_size", "FerroSize"],
-    ["PreviousMeasure", "previous_measure", "FerroSize"],
-    ["PreviousArrange", "previous_arrange", "FerroRect"],
-    ["IsMeasureValid", "flags", "bit measure_valid"],
-    ["IsArrangeValid", "flags", "bit arrange_valid"]
-  ]}
+  "places": [
+    {"in": "FerroLayout", "of": {"src/FerroUI.Base/layout/layoutable.rs": "LayoutPlaces"}, "members": [
+      ["Bounds", "bounds", "FerroRect", "still"],
+      ["DesiredSize", "desired_size", "FerroSize"],
+      ["PreviousMeasure", "previous_measure", "FerroSize"],
+      ["PreviousArrange", "previous_arrange", "FerroRect"],
+      ["IsMeasureValid", "flags", "bit measure_valid"],
+      ["IsArrangeValid", "flags", "bit arrange_valid"]
+    ]},
+    {"in": "FerroTrees", "of": {"src/FerroUI.Base/language_binding.rs": "TreePlaces"}, "members": [
+      ["Record", "number", "record", "still"],
+      ["Parent", "parent", "object", "still"],
+      ["VisualParent", "visual_parent", "object", "still"],
+      ["TemplatedParent", "templated_parent", "object", "still"],
+      ["LogicalRoot", "logical_root", "object", "still"],
+      ["LogicalChildren", "logical_children", "list", "still"],
+      ["VisualChildren", "visual_children", "list", "still"],
+      ["IsInLogicalTree", "logical_root", "any", "still"],
+      ["IsInVisualTree", "presentation_source", "any", "still"],
+      ["IsInitialized", "is_initialized", "bool", "still"],
+      ["HasMirrorTransform", "has_mirror_transform", "bool", "still"],
+      ["IsEffectivelyVisible", "is_effectively_visible", "bool", "still"],
+      ["IsEffectivelyEnabled", "is_effectively_enabled", "bool"],
+      ["IsFocused", "is_focused", "bool"],
+      ["IsKeyboardFocusWithin", "is_keyboard_focus_within", "bool"],
+      ["IsPointerOver", "is_pointer_over", "bool"]
+    ]}
+  ]
 }

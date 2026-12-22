@@ -101,6 +101,7 @@ internal static partial class Program
         Run("54. Who Gives a Value Is the Same on Both Sides", TestWhoGivesAValue);
         Run("55. What Is Shown Stays Without Holders", TestShownStaysWithoutHolders);
         Run("56. Lengths, Weights, Points and States Are One Value on Both Sides", TestSmallValues);
+        Run("57. The Walks Through the Trees Are Those Over the Lists of the Children", TestWalksWhileTheTreeChanges);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

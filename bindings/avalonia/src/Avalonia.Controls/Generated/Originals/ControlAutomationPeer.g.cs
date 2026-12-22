@@ -218,13 +218,13 @@ namespace Avalonia.Automation.Peers
                 IsOffscreenBehavior.Onscreen => false,
                 IsOffscreenBehavior.Offscreen => true,
                 IsOffscreenBehavior.FromClip => Owner.GetTransformedBounds()is not { } bounds || MathUtilities.IsZero(bounds.Clip.Width) || MathUtilities.IsZero(bounds.Clip.Height),
-                _ => !Owner.IsEffectivelyVisible || !(Owner.GetVisualRoot()?.IsEffectivelyVisible ?? false),
+                _ => !Owner.IsEffectivelyVisible || !(Owner.VisualRoot?.IsEffectivelyVisible ?? false),
             };
         }
 
         private static Rect GetBounds(Control control)
         {
-            var root = control.GetVisualRoot();
+            var root = control.VisualRoot;
             if (root is not Visual rootVisual)
                 return default;
             var transform = control.TransformToVisual(rootVisual);

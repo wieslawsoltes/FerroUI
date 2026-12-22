@@ -215,6 +215,7 @@ mod tests {
             managed_trees::tests::a_window_is_the_top_and_its_host_is_nobody();
             managed_trees::tests::an_element_outlives_its_object_of_net();
             managed_trees::tests::elements_that_left_are_counted_once();
+            managed_trees::tests::the_trees_in_place_are_those_of_the_elements();
             managed_trees::tests::an_element_gets_a_second_object_of_net();
             assets_of_dotnet_are_read();
         }
