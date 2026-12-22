@@ -26,6 +26,7 @@ pub mod managed;
 pub mod managed_calls;
 pub mod managed_events;
 pub mod managed_animations;
+mod managed_automation;
 mod managed_binding;
 pub mod managed_content;
 mod managed_culture;
@@ -205,6 +206,7 @@ mod tests {
             a_child_of_another_parent_leaves_it_or_stays();
             an_element_never_comes_below_itself();
             a_root_of_net_in_a_host_knows_nobody_above();
+            a_way_through_a_tree_goes_on_where_it_stopped();
             the_owner_is_the_nearest_element_of_net_around();
             a_list_that_follows_is_the_one_of_ferroui();
         }

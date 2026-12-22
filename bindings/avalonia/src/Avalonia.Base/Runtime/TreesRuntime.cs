@@ -14,6 +14,9 @@ namespace Avalonia
     /// inlines of a text.</summary>
     internal enum FerroBelow { Logical, Visual, Panel, Columns, Rows, Inlines }
 
+    /// <summary>The ways through the trees, as <c>managed_trees.rs</c> numbers them.</summary>
+    internal enum FerroWalk { LogicalAncestors, VisualAncestors, LogicalDescendants, VisualDescendants }
+
     public partial class AvaloniaObject
     {
         /// <summary>What this object has above it. One that has no other reference does not live for those below it.</summary>
@@ -84,11 +87,74 @@ namespace Avalonia
             if (count <= 0) return [];
             var children = count <= 64 ? stackalloc TreeChild[count] : new TreeChild[count];
             fixed (TreeChild* first = children) FerroImports.TreeChildren((void*)_address, (int)which, from, first, count);
-            var found = new AvaloniaObject?[count];
-            for (int i = 0; i < count; i++)
+            return ObjectsOf(children);
+        }
+
+        private static unsafe AvaloniaObject?[] ObjectsOf(ReadOnlySpan<TreeChild> children)
+        {
+            var found = new AvaloniaObject?[children.Length];
+            for (int i = 0; i < found.Length; i++)
                 found[i] = FerroElementBridge.ElementOfData(children[i].Data) is AvaloniaObject known ? known : FerroObjects.Take<AvaloniaObject>(FerroImports.HandleAt(children[i].Place));
             return found;
         }
+
+        /// <summary>The next elements on a way through a tree after one of them, or the first: up to <paramref name="room"/>, 64 at most, of a class.</summary>
+        private unsafe AvaloniaObject?[] Next(AvaloniaObject? after, FerroWalk how, nint type, int room)
+        {
+            if (!FerroNative.IsUiThread) VerifyAccess();
+            if (_address == 0) return [];
+            FerroSharedRing.FlushIfPending();
+            var found = stackalloc TreeChild[room];
+            return ObjectsOf(new(found, FerroImports.TreeWalk((void*)_address, (void*)(after?._address ?? 0), (int)how, (void*)type, found, room)));
+        }
+
+        /// <summary>The elements on a way through a tree. Who reads them may change the tree meanwhile: the next one above, or the children of the one read
+        /// last, are asked for when it goes on, and the children asked for already are as they were.</summary>
+        internal static IEnumerable<T> Walk<T>(T from, FerroWalk how, bool andSelf) where T : class
+        {
+            if (andSelf) yield return from;
+            if (from is not AvaloniaObject start)
+            {
+                if (from is LogicalTree.ILogical other) foreach (var one in Beside(other, how).OfType<T>()) yield return one;
+                yield break;
+            }
+            if (how <= FerroWalk.VisualAncestors)
+            {
+                for (var at = start; start.Next(at, how, 0, 1) is [{ } next]; at = next) if (next is T known) yield return known;
+                yield break;
+            }
+            var which = how == FerroWalk.VisualDescendants ? FerroBelow.Visual : FerroBelow.Logical;
+            var way = new Stack<(AvaloniaObject?[] Children, int Next)>();
+            way.Push((start.Below(which), 0));
+            while (way.TryPop(out var level))
+            {
+                if (level.Next == level.Children.Length) continue;
+                way.Push((level.Children, level.Next + 1));
+                if (level.Children[level.Next] is not { } one) continue;
+                if (one is T known) yield return known;
+                way.Push((one.Below(which), 0));
+            }
+        }
+
+        /// <summary>The first of a type on a way through a tree that is wanted. FerroUI knows the classes: where one is looked for, no other element is seen here.</summary>
+        internal static T? Find<T>(object? from, FerroWalk how, bool andSelf, Predicate<T>? wanted = null) where T : class
+        {
+            if (andSelf && from is T self && wanted?.Invoke(self) != false) return self;
+            if (from is not AvaloniaObject start) return from is LogicalTree.ILogical other ? Beside(other, how).OfType<T>().FirstOrDefault() : null;
+            nint type = typeof(T).IsAssignableTo(typeof(AvaloniaObject)) ? FerroClasses.Of(typeof(T)) : 0;
+            AvaloniaObject?[] found;
+            for (var (last, room) = (default(AvaloniaObject), type != 0 && wanted is null ? 1 : 16); ;)
+            {
+                found = start.Next(last, how, type, room);
+                foreach (var one in found) if (one is T known && wanted?.Invoke(known) != false) return known;
+                if (found.Length < room || (last = Array.FindLast(found, static one => one is not null)) is null) return null;
+            }
+        }
+
+        /// <summary>The way of one that is no element of FerroUI: an application has classes of its own with a parent and children.</summary>
+        private static IEnumerable<LogicalTree.ILogical> Beside(LogicalTree.ILogical from, FerroWalk how) => how == FerroWalk.LogicalAncestors
+            ? from.LogicalParent is { } parent ? Beside(parent, how).Prepend(parent) : []
+            : from.LogicalChildren.SelectMany(child => Beside(child, how).Prepend(child));
 
         internal unsafe int CountBelow(FerroBelow which) => _address == 0 ? 0 : FerroImports.TreeChildren((void*)_address, (int)which, 0, null, 0);
         private protected unsafe int TreeState => _address == 0 ? 0 : FerroImports.TreeState((void*)_address);

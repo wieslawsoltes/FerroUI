@@ -1,6 +1,18 @@
 {
   "lines": 108924,
   "unexplained": 108924,
-  "kept": {},
+  "kept": {
+    "Avalonia.Base/Interactivity/EventRoute.cs": "The route applications build with BuildEventRoute and raise: it calls their delegates, by the .NET types of the arguments.",
+    "Avalonia.Base/Interactivity/InteractiveExtensions.cs": "GetObservable and AddDisposableHandler give observables and disposables over the handlers of an application.",
+    "Avalonia.Base/Interactivity/RoutedEventRegistry.cs": "The events applications register, found by the .NET type that owns them.",
+    "Avalonia.Base/taken/Interactive": "Keeps the delegates an application adds to an element and calls them in their order; FerroUI has the events it raises itself.",
+    "Avalonia.Base/taken/RoutedEvent": "Generic over the .NET type of the arguments, with the class handlers of an application, which are delegates.",
+    "Avalonia.Base/AvaloniaLocator.cs": "The services of an application by their .NET types, made by functions the application gives.",
+    "Avalonia.Base/Controls/NameScopeLocator.cs": "An observable over the asynchronous result of a name scope, which an application may implement.",
+    "Avalonia.Base/LogicalTree/ControlLocator.cs": "An observable of .NET, which bindings of an application subscribe to.",
+    "Avalonia.Base/VisualTree/VisualLocator.cs": "An observable of .NET, which bindings of an application subscribe to.",
+    "Avalonia.Base/LogicalTree/ChildIndexChangedEventArgs.cs": "A declaration whose two shared instances come from a private constructor, a form the generator does not write yet.",
+    "Avalonia.Base/LogicalTree/LogicalTreeAttachmentEventArgs.cs": "A declaration whose constructor refuses null arguments, a form the generator does not write yet."
+  },
   "more": []
 }

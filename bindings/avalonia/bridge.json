@@ -18,7 +18,8 @@
     ["Trees", "Somebody hears when the element comes into a tree, leaves it or is initialized."],
     ["Places", "Somebody hears the properties that say what is above the element."],
     ["Root", "The element is the root of the trees below it."],
-    ["Presenters", "The class overrides `RegisterContentPresenter`."]
+    ["Presenters", "The class overrides `RegisterContentPresenter`."],
+    ["Peer", "The object is an automation peer of a class of an application, or a control whose class makes its own."]
   ],
   "classes": {
     "Visual": ["ferroui_base", "Avalonia"], "Layoutable": ["ferroui_base::layout", "Avalonia.Layout"], "GestureRecognizer": ["ferroui_base::input::gesture_recognizers", "Avalonia.Input.GestureRecognizers"],
@@ -310,7 +311,7 @@
     "frame_reuse", "capabilities", "active_windowing", "active_renderer",
     "active_theme", "element_bounds", "element_desired_size", "registered_type_count", "render_scaling",
     "skia_api_table", "managed_data", "layout_info", "items_panel", "scroll_info",
-    "above", "data_at", "owner_of", "tree_state", "tree_children", "input_state", "selection_of", "selection_ranges", "variant_of", "resource_known"
+    "above", "data_at", "owner_of", "tree_state", "tree_children", "tree_walk", "input_state", "selection_of", "selection_ranges", "variant_of", "resource_known"
   ],
   "receivers": {
     "Avalonia.Animation.NativeAnimations": ["managed_animations.rs", {
@@ -353,6 +354,7 @@
     "bindings/avalonia/native/src/managed_trees.rs": [],
     "bindings/avalonia/native/src/managed_pages.rs": [],
     "bindings/avalonia/native/src/managed_markup.rs": [],
+    "bindings/avalonia/native/src/managed_automation.rs": [],
     "bindings/avalonia/native/src/managed_binding.rs": [],
     "bindings/avalonia/native/src/managed_theme.rs": [],
     "bindings/avalonia/native/src/managed_resources.rs": [],

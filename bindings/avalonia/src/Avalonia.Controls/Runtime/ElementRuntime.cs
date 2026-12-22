@@ -19,11 +19,15 @@ namespace Avalonia.Controls
         private ControlExtra MakeOfControl() => (ControlExtra)(Extra.OfControl ??= new ControlExtra());
 
         private CommandLink? _command { get => OfControl?.Command; set => MakeOfControl().Command = value; }
-        private Avalonia.Automation.Peers.AutomationPeer? _automationPeer { get => OfControl?.AutomationPeer; set => MakeOfControl().AutomationPeer = value; }
+
+        internal Avalonia.Automation.Peers.AutomationPeer? GetAutomationPeer() => OfControl?.AutomationPeer;
+        internal Avalonia.Automation.Peers.AutomationPeer GetOrCreateAutomationPeer() => GetAutomationPeer() ?? Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(this);
+        internal Avalonia.Automation.Peers.AutomationPeer MakeAutomationPeer() => MakeOfControl().AutomationPeer = OnCreateAutomationPeer();
 
         static Control() => Templates.NativeContent.Start();
 
-        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | OverriddenLoad() | (IsOfApplication((Action<SizeChangedEventArgs>)OnSizeChanged) ? FerroHooks.Bounds : 0);
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | OverriddenLoad() | (IsOfApplication((Action<SizeChangedEventArgs>)OnSizeChanged) ? FerroHooks.Bounds : 0)
+            | (IsOfApplication((Func<Avalonia.Automation.Peers.AutomationPeer>)OnCreateAutomationPeer) ? Avalonia.Automation.Peers.AutomationPeer.Hook : 0);
 
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {

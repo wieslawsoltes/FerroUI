@@ -855,6 +855,7 @@ def csharp_imports(table: dict) -> str:
 
 
 SLOTS = ROOT / "bindings/avalonia/native/src/slots.rs"
+PEERS = ROOT / "bindings/avalonia/native/src/managed_automation.rs"
 CSHARP_KINDS = ROOT / "bindings/avalonia/src/Avalonia.Base/Runtime/ValueKinds.g.cs"
 # The types of .NET for those of `kinds!`, and those .NET does not read where they lie: FerroUI has them in another form.
 KIND_TYPES = {
@@ -1340,6 +1341,104 @@ def csharp_receivers(table: dict) -> str:
     ])
 
 
+# How what a member of an automation peer takes and returns crosses in C#: what reads it from a value, and what writes what a call returned to it.
+PEER_TYPES = {
+    "bool": ("bool", "{0}.Flag", "{0}.Flag = {1}"), "i32": ("int", "(int){0}.Whole", "{0}.Whole = {1}"), "f64": ("double", "{0}.X", "{0}.X = {1}"),
+    "Rect": ("Rect", "{0}.Area", "{0}.Area = {1}"), "String": ("string", "{0}.Text!", "{0}.Text = {1}"), "Option<String>": ("string?", "{0}.Text", "{0}.Text = {1}"),
+    "Option<&str>": ("string?", "{0}.Text", ""), "Option<Ref<AutomationPeer>>": ("AutomationPeer?", "{0}.Peer", "{0}.Peer = {1}"),
+    "Option<Vec<Ref<AutomationPeer>>>": ("IReadOnlyList<AutomationPeer>?", "{0}.Peers", "{0}.Peers = {1}"),
+    "Vec<Ref<AutomationPeer>>": ("IReadOnlyList<AutomationPeer>", "{0}.Peers!", "{0}.Peers = {1}"),
+    "Rc<Vec<Ref<AutomationPeer>>>": ("IReadOnlyList<AutomationPeer>", "{0}.Peers!", "{0}.Peers = {1}"),
+}
+
+
+def peer_type(rust: str) -> tuple:
+    """The three of `PEER_TYPES` for a type: a pattern crosses as the peer that has it, and an enum as its number."""
+    if rust in PEER_TYPES:
+        return PEER_TYPES[rust]
+    if rust == "()" or rust.startswith("Result<()"):
+        return ("void", "{0}", "{1}")
+    if pattern := re.fullmatch(r"Option<Rc<dyn (\w+)>>", rust):
+        return (pattern[1] + "?", "{0}.Peer as " + pattern[1], "{0}.Peer = {1} as AutomationPeer")
+    if known := re.fullmatch(r"Option<(\w+)>", rust):
+        return (known[1] + "?", "{0} is {{ Whole: >= 0 and var known }} ? (" + known[1] + ")known : null", "{0}.Whole = (long?){1} ?? -1")
+    return (rust, "(" + rust + "){0}.Whole", "{0}.Whole = (long){1}")
+
+
+def csharp_peers() -> str:
+    """The members of the automation peers, the patterns, the classes and the properties under the numbers both sides know them by, from the tables in
+    `managed_automation.rs`: what calls the member FerroUI asks for."""
+    source = PEERS.read_text(encoding="utf-8")
+
+    def table(name: str) -> str:
+        start = source.index(f"\n{name}! {{\n")
+        return source[start:source.index("\n}\n", start)]
+
+    def members(text: str) -> list:
+        found = re.findall(r"^        (\d+) (\w+)\((.*?)\) -> (.*),$", text, re.M)
+        return [(int(number), pascal(name), [part.split(": ") for part in taken.split(", ") if part], returned) for number, name, taken, returned in found]
+
+    def given(taken: list, value: str) -> list:
+        """What is read from a value for the arguments: two of them are in two numbers."""
+        numbers = [f"{value}.X", f"{value}.Y"]
+        return [numbers[at] if kind == "f64" else f"({kind}){numbers[at]}" if kind == "ScrollAmount" else peer_type(kind)[1].format(value) for at, (_, kind) in enumerate(taken)]
+
+    def answer(name: str, call: str, taken: list, returned: str, is_property: bool) -> list:
+        arguments = given(taken, "value")
+        # What is read comes first: a call may have others cross.
+        before = f"var given = {arguments[0]}; " if len(arguments) == 1 else ""
+        called = call if is_property else f"{call}({'given' if before else ', '.join(arguments)})"
+        called = f"_children = {called}" if name.endswith("ChildrenCore") else called
+        said = f"{before}{peer_type(returned)[2].format('value', called)}; break;"
+        return [f"                case PeerMember.{name}: {{ {said} }}" if before else f"                case PeerMember.{name}: {said}"]
+
+    classes = [(name, members(text)) for name, text in re.findall(r"^    (\w+) \{\n(.*?)^    \}", table("members"), re.M | re.S)]
+    patterns = [(int(number), name, members(text)) for number, name, text in re.findall(r"^    (\d+) (\w+) \{\n(.*?)^    \}", table("providers"), re.M | re.S)]
+    kinds = re.findall(r"^    (\d+) (\w+)\((\w+)\),$", table("peers"), re.M)
+    values = [("1", "string", *peer_type("String")[1:]), *((number, *peer_type(rust)) for number, rust in re.findall(r"^    (\d+) (\w+),$", table("kinds"), re.M))]
+    properties = [f"{owner}.{pascal(name)}" for owner, name in re.findall(r"^    \d+ (\w+)::(\w+),$", table("properties"), re.M)]
+    asked = {pascal(name.lower()): number for name, number in re.findall(r"^const (HAS_PATTERN|CREATE_PEER): i32 = (\d+);", source, re.M)}
+    named = [(name, number) for _, all_of in classes for number, name, *_ in all_of] + list(asked.items())
+    named += [(pattern[1:] + name, number) for _, pattern, all_of in patterns for number, name, *_ in all_of]
+
+    def returns(name: str, returned: str) -> bool:
+        return not name.startswith("Get") and peer_type(returned)[0] != "void"
+
+    out = ["// <auto-generated/>", "// Generated by scripts/generate_avalonia_bridge.py from the tables in managed_automation.rs. Do not edit by hand.", "#nullable enable",
+           "using Avalonia.Automation.Provider;", "using Avalonia.Controls;", "", "namespace Avalonia.Automation.Peers", "{",
+           "    /// <summary>What FerroUI and .NET ask each other for of a peer.</summary>", "    internal enum PeerMember", "    {",
+           *(f"        {name} = {number}," for name, number in named), "    }", "",
+           "    /// <summary>The classes FerroUI makes a peer of, by their numbers. A class of the package names its own.</summary>", "    internal enum PeerKind", "    {",
+           "        AutomationPeer = 0,", "        UnrealizedElementAutomationPeer = 1,", *(f"        {name} = {number}," for number, name, _ in kinds), "    }", "",
+           "    internal partial struct FerroPeerValue", "    {", "        /// <summary>A value of any type that both sides have, or null.</summary>", "        public object? Any", "        {",
+           f"            readonly get => Crossed.Kind switch {{ {', '.join(f'{number} => {reads.format('this')}' for number, _, reads, _ in values)}, _ => null }};",
+           "            set", "            {", "                switch (value)", "                {",
+           *(f"                    case {kind} known: {writes.format('this', 'known')}; Crossed.Kind = {number}; break;" for number, kind, _, writes in values),
+           "                }", "            }", "        }", "    }"]
+    for at, (owner, all_of) in enumerate(classes):
+        out += ["", f"    partial class {owner}", "    {"]
+        if at == 0:
+            out += ["        /// <summary>The patterns by their numbers.</summary>", f"        private static readonly Type[] s_patterns = [{', '.join(f'typeof({name})' for _, name, _ in patterns)}];", "",
+                    "        /// <summary>The properties whose changes cross, by their numbers.</summary>", "        private static readonly AutomationProperty[] s_properties =", "        [",
+                    *(f"            {name}," for name in properties), "        ];", "", "        /// <summary>The number of the class of FerroUI an object of the class has.</summary>",
+                    "        private protected virtual PeerKind Kind => PeerKind.AutomationPeer;", "", "        /// <summary>Calls the member FerroUI asks for. False: the class has none with the number.</summary>"]
+        out += [f"        private protected {'virtual' if at == 0 else 'override'} bool Answer(PeerMember member, ref FerroPeerValue value)", "        {", "            switch (member)", "            {"]
+        for number, name, taken, returned in all_of:
+            out += answer(name, name, taken, returned, name == "Scroller")
+        if at == 0:
+            for _, pattern, others in patterns:
+                for number, name, taken, returned in others:
+                    out += answer(pattern[1:] + name, f"Pattern<{pattern}>().{name}", taken, returned, returns(name, returned))
+        out += [f"                default: return {'false' if at == 0 else 'base.Answer(member, ref value)'};", "            }", "            return true;", "        }", "    }"]
+    out += ["", "    /// <summary>A peer FerroUI made that is not the one of a control.</summary>", "    internal sealed class FerroAutomationPeer : UnrealizedElementAutomationPeer", "    {"]
+    for number, name, taken, returned in classes[0][1]:
+        kind, reads, _ = peer_type(returned)
+        parameters = ", ".join(f"{peer_type(rust)[0]} {argument}" for argument, rust in taken)
+        call = f"Core(PeerMember.{name}{', new() { Peer = ' + taken[0][0] + ' }' if taken else ''})"
+        out.append(f"        protected {'internal ' if name == 'TrySetParent' else ''}override {kind} {name}({parameters}) => {reads.format(call)};")
+    return "\n".join([*out, "    }", "}", ""])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="write nothing; exit 1 if a file is stale")
@@ -1356,6 +1455,7 @@ def main() -> int:
                        (CSHARP_CONTROL_ARGUMENTS, csharp_arguments(table, "Avalonia.Controls")), (CSHARP_TABLE, csharp_table(table)), (CSHARP_KINDS, csharp_kinds()),
                        (CSHARP_DRAWING, csharp_drawing()), (CSHARP_RECEIVERS, csharp_receivers(table)), (CSHARP_ANSWERS, csharp_answers(table)),
                        (CSHARP_SOURCES / "Avalonia.Base/Runtime/PlainValues.g.cs", csharp_plain(table)), (CSHARP_SOURCES / "Avalonia.Base/Runtime/Described.g.cs", csharp_described(table)),
+                       (CSHARP_SOURCES / "Avalonia.Controls/Runtime/Peers.g.cs", csharp_peers()),
                        (CSHARP_RESOURCES, csharp_resources(table, "Avalonia.Base")), (CSHARP_CONTROL_RESOURCES, csharp_resources(table, "Avalonia.Controls")),
                        *((CSHARP_SOURCES / path, csharp_themes(themes)) for path, themes in table["themes"].items())):
         if path.exists() and path.read_text() == text:

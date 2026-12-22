@@ -319,6 +319,22 @@ public unsafe partial struct MarkupCalls
     public delegate* unmanaged[Cdecl]<void*, void> Release;
 }
 
+/// <summary>What crosses for one member: the arguments on the way there, and what it returned on the way
+/// back. Numbers are in the first fields, two of them in two, and a rectangle in all four. An enum, a flag
+/// and the handle of a peer are in <c>whole</c>; so is the length of what lies at <c>data</c>, the bytes of
+/// a text or the handles of peers, where -1 stands for none. <c>kind</c> says what a value of any type is
+/// (<c>boxed</c>), or why a member refused.</summary>
+public unsafe partial struct PeerValue
+{
+    public double X;
+    public double Y;
+    public double Width;
+    public double Height;
+    public long Whole;
+    public void* Data;
+    public int Kind;
+}
+
 /// <summary>What .NET does for the bindings of FerroUI.</summary>
 public unsafe partial struct BindingCalls
 {
@@ -1571,6 +1587,15 @@ public static unsafe partial class FerroImports
     [SuppressGCTransition]
     public static partial int TreeChildren(void* @object, int which, int from, TreeChild* children, int room);
 
+    /// <summary>Writes up to <c>room</c> elements on a way through a tree from an element on, which is none
+    /// of them, and returns how many there were: with <c>how</c> 0 those above it in the logical tree, with
+    /// 1 those above it in the visual tree, with 2 and 3 those below it in these trees, each before what is
+    /// below it. With <c>after</c>, one of the elements of the way, it goes on after that. With <c>class</c>
+    /// it gives only the elements of that class. It reads, and calls nobody; UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_walk")]
+    [SuppressGCTransition]
+    public static partial int TreeWalk(void* from, void* after, int how, void* @class, TreeChild* found, int room);
+
     /// <summary>Has FerroUI tell .NET the changes of a list of the children of an element
     /// (<c>children_changed</c>), which has the list as it is now. A change is told by its place where it is
     /// the only one since the last that was told. Where a handler that heard of it first changed the list
@@ -1695,6 +1720,48 @@ public static unsafe partial class FerroImports
     /// number. On the thread the number is from.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_markup_free")]
     public static partial void MarkupFree(long id);
+
+    /// <summary>Gives FerroUI the functions of .NET that answer for its peers and hear their
+    /// changes.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_host")]
+    public static partial void PeerHost(delegate* unmanaged[Cdecl]<void*, int, PeerValue*, byte> answer, delegate* unmanaged[Cdecl]<void*, int, PeerValue*, PeerValue*, void> changed);
+
+    /// <summary>Makes a peer of a class (<c>peers!</c>) for a control, or for none: a new handle, or 0 where
+    /// the control is none of the class. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_new")]
+    public static partial ulong PeerNew(int kind, ulong owner);
+
+    /// <summary>The control of a peer: a new handle, or 0 where it has none, or none any more. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_owner")]
+    public static partial ulong PeerOwner(ulong handle);
+
+    /// <summary>Runs the member of a peer that FerroUI has, or one of its patterns, by its number: what a
+    /// class of .NET does not override. The value has the arguments, and gets what the member returns. UI
+    /// thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_base")]
+    public static partial int PeerBase(ulong handle, int member, PeerValue* value);
+
+    /// <summary>Whether the class of FerroUI has a pattern, by its number, which this peer does not have
+    /// now: a menu item without a menu does not expand. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_refuses")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool PeerRefuses(ulong handle, int pattern);
+
+    /// <summary>Keeps a text of <c>count</c> bytes, or as many handles of peers, for FerroUI, and writes
+    /// where it is: what .NET returns must last longer than its call. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_keep")]
+    public static partial void PeerKeep(PeerValue* value, void* data, int count, [MarshalAs(UnmanagedType.U1)] bool arePeers);
+
+    /// <summary>Has FerroUI tell .NET the changes of the properties of a peer from now on. Once for a peer;
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_listen")]
+    public static partial int PeerListen(ulong handle);
+
+    /// <summary>Raises the change of a property of a peer, by its number, which .NET tells: the platform
+    /// hears it, and .NET where it listens. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_peer_raise")]
+    public static partial int PeerRaise(ulong handle, int property, PeerValue* before, PeerValue* after);
 
     /// <summary>Gives FerroUI what .NET does for a binding. Once, before the first binding.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_binding_calls")]

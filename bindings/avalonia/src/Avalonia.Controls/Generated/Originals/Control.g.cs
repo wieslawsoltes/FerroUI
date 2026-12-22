@@ -45,24 +45,6 @@ namespace Avalonia.Controls
             return new NoneAutomationPeer(this);
         }
 
-        internal AutomationPeer? GetAutomationPeer()
-        {
-            VerifyAccess();
-            return _automationPeer;
-        }
-
-        internal AutomationPeer GetOrCreateAutomationPeer()
-        {
-            VerifyAccess();
-            if (_automationPeer is object)
-            {
-                return _automationPeer;
-            }
-
-            _automationPeer = OnCreateAutomationPeer();
-            return _automationPeer;
-        }
-
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);

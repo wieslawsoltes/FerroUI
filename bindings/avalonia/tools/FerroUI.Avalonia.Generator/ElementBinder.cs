@@ -21,7 +21,7 @@ internal static partial class ElementBinder
         foreach (var (name, through) in table.Through) types[name.Split('`')[0]] = assembly.GetType(name)!;
         // An element FerroUI gives back is the object it has, or one of its class.
         foreach (var of in types.Values.SelectMany(static t => t.GetMethods(Own)).Select(static m => m.ReturnType).Distinct().Where(t => binder.FormOf(t).Form == Form.Element))
-            table.Made.TryAdd(of.FullName!, $"FerroObjects.Take<{format(of)}>({{0}})!");
+            table.Made.TryAdd(of.FullName!, AbiBinder.IsPeer(of) ? $"({format(of)})global::Avalonia.Automation.Peers.AutomationPeer.Take({{0}})!" : $"FerroObjects.Take<{format(of)}>({{0}})!");
         string space = "";
         Type? type = null;
         for (int i = 0; i < lines.Length; i++)

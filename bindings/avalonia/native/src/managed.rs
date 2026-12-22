@@ -541,6 +541,9 @@ fn patched(original: *const FerroObjectVTable, size: usize, hooks: u32, class: *
         if hooks & HOOK_ROOT != 0 {
             crate::managed_trees::patch_root(table, object);
         }
+        if hooks & HOOK_PEER != 0 {
+            crate::managed_automation::patch(table, object);
+        }
         if object.is::<Visual>() && hooks & HOOK_RENDER != 0 {
             (*(table as *mut VisualTable)).render = render_slot;
         }

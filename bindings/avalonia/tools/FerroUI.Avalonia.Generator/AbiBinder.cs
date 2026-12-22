@@ -74,10 +74,10 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         return type.Kind is "struct" or "trait" && type.Handle != null || type.Kind == "enum" ? (Form.Owned, type) : (Form.None, type);
     }
 
-    /// <summary>Whether a class is a peer of a control: its object in FerroUI is the peer FerroUI has for the control.</summary>
+    /// <summary>Whether a class is an automation peer: each has its object in FerroUI.</summary>
     public static bool IsPeer(Type t)
     {
-        for (var b = t; b != null; b = b.BaseType) if (b.FullName == "Avalonia.Automation.Peers.ControlAutomationPeer") return true;
+        for (var b = t; b != null; b = b.BaseType) if (b.FullName == "Avalonia.Automation.Peers.AutomationPeer") return true;
         return false;
     }
 
@@ -286,7 +286,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         => m.IsGenericMethod || !m.IsStatic || m.GetParameters() is not [{ } self, .. var rest] || !table.Extends.TryGetValue(m.DeclaringType!.FullName!, out var of) || self.ParameterType.FullName != of ? No("no method for an object")
             : Bind(self.ParameterType, [AbiModel.Snake(m.Name)], false, rest.Select(static p => (p.Name!, Passed(p), p.IsOut)).ToArray(), m.ReturnType.FullName == "System.Void" ? null : m.ReturnType, ["_"], self: Escape(self.Name!)) is not { } body ? null
             // Nothing is found for no object.
-            : rest.FirstOrDefault(p => p.ParameterType.FullName == of) is { } other && (!m.ReturnType.IsValueType || Nullable(m.ReturnType) != null) ? $"{{ if ({Escape(self.Name!)} is null || {Escape(other.Name!)} is null) return null;{body[1..]}" : body;
+            : rest.FirstOrDefault(p => p.ParameterType.FullName == of) is { } other && (!m.ReturnType.IsValueType || Nullable(m.ReturnType) != null || m.ReturnType.FullName == "System.Boolean") ? $"{{ if ({Escape(self.Name!)} is null || {Escape(other.Name!)} is null) return default;{body[1..]}" : body;
 
     public string? Constructor(Type owner, ConstructorInfo c)
     {
@@ -492,7 +492,6 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (c.Count > 0) return No("rest " + c.Peek().Type);
         if (item.Receiver != null && form == Form.Owned && type.Kind == "struct" && taken.Length == 0 && !w.Text && type.Fields.Contains(item.Name) && declared.All(static p => p.Type is not "FerroHandle*")) _leaves.Add(item.Function!);
         var sb = new StringBuilder("{ ");
-        if (item.Output.Contains("ElementNotEnabledError", StringComparison.Ordinal) || item.Output.Contains("AutomationError", StringComparison.Ordinal)) sb.Append("if (!IsEnabled()) throw new global::Avalonia.Automation.ElementNotEnabledException(); ");
         foreach (var s in w.Before) sb.Append(s).Append(' ');
         if (w.Text) sb.Append("int __status; ");
         foreach (var s in w.Fixed) sb.Append(s).Append(' ');
