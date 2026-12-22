@@ -31,7 +31,7 @@ internal sealed class FerroApiModel
                 c.TryGetProperty("creatable", out var cr) && cr.GetBoolean(),
                 c.TryGetProperty("control", out var ct) && ct.GetBoolean(),
                 c.TryGetProperty("children", out var ch) && ch.ValueKind == JsonValueKind.String ? ch.GetString()! : "none",
-                c.GetProperty("entry").GetString()!);
+                c.GetProperty("entry").GetString());
             model.Classes[info.Name] = info;
         }
 
@@ -72,6 +72,6 @@ internal sealed class FerroApiModel
     }
 }
 
-internal sealed record FerroClassInfo(long Id, string Name, string? BaseName, bool Creatable, bool Control, string Children, string Entry);
+internal sealed record FerroClassInfo(long Id, string Name, string? BaseName, bool Creatable, bool Control, string Children, string? Entry);
 internal sealed record FerroPropertyInfo(long Id, string Name, string Kind);
 internal sealed record FerroEventInfo(long Id, string Name);

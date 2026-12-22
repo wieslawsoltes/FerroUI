@@ -14507,8 +14507,9 @@ public struct ListBoxAutomationPeer: ListBoxAutomationPeerProtocol, Hashable {
     public init(handle: UInt64) { self.handle = handle }
 }
 
-/// A vertical list of items (WinUI's `ListView`): a [`ListViewBase`] whose items panel is an
-/// [`ItemsStackPanel`] and whose containers are [`ListViewItem`]s.
+/// Where the items of a list are now, for a language binding that reads them there: the first of
+/// them, how many there are, and a number that is another one after every change, by which who goes
+/// through the list finds that it is no more the one it began with.
 public protocol ListViewProtocol: ListViewBaseProtocol {}
 
 public struct ListView: ListViewProtocol, Hashable {
