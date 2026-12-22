@@ -41,6 +41,16 @@ public partial class DispatcherOperation
         _executionContext = captureExecutionContext ? CulturePreservingExecutionContext.Capture() : null;
     }
 
+    internal string DebugDisplay
+    {
+        get
+        {
+            var method = (Callback as Delegate)?.Method;
+            var methodDisplay = method is null ? "???" : method.DeclaringType + "." + method.Name;
+            return $"{methodDisplay} [{Priority}]";
+        }
+    }
+
     public event EventHandler Aborted
     {
         add
