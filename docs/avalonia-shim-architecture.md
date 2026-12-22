@@ -550,6 +550,8 @@ If the same write makes a second change that has to be told, the one that waits 
 
 [`ToldWhenHeard.lean`](../formal/FerroLean/Bindings/Avalonia/ToldWhenHeard.lean) has the laws of the last two: for every history of handlers that come and go the same ones run in the same order (`told_from_the_first_handler`), and for every history of updates, reads and writes an application sees and leaves the same (`an_end_told_once_is_enough`).
 
+**The end of a dialog.** The task of `Window.ShowDialog` waits in FerroUI (`Window::when_dialog_ends`), after what FerroUI does itself when a dialog ends: .NET keeps no list of those that wait, and needs to hear neither `Closing` nor `Closed` for it. It ends the same way when the window closes, hides, or goes with its owner. [`DialogEnds.lean`](../formal/FerroLean/Bindings/Avalonia/DialogEnds.lean) has the law: everybody who asked is called once, in the order they asked, and who asks after the end at once.
+
 **What is still a callback.** What only .NET can answer or make: an override of an application (measure, arrange, coercion, the members of the input and of the items), a routed event with a handler, whose `Handled` FerroUI reads, whether a window may close, the .NET object of a new container or of a template, a data template of .NET, and a change that must be heard before the next thing FerroUI does (rules 1 to 3 above).
 
 ### 3.10 What Is Refused and What Is Thrown
