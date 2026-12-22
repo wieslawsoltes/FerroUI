@@ -1021,6 +1021,7 @@ public static unsafe partial class FerroImports
     public static partial int FontFeatures(byte* text, long length, FerroSlice* @out);
 
     /// <summary>The features of a font a text names, with commas between them. It calls nobody.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int FontFeatures(string? text, FerroSlice* @out)
     {
         long __length = 0;
@@ -1043,6 +1044,7 @@ public static unsafe partial class FerroImports
 
     /// <summary>The points of a text, two numbers for each with commas or spaces between them. It calls
     /// nobody.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int Points(string? text, FerroSlice* @out)
     {
         long __length = 0;
@@ -1184,6 +1186,7 @@ public static unsafe partial class FerroImports
 
     /// <summary>The number the objects of a class have that the model has not, by its name; 0 for a name
     /// that is none. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static long TypeBeside(string? name)
     {
         long __length = 0;
@@ -1199,6 +1202,7 @@ public static unsafe partial class FerroImports
     /// <summary>Loads the document FerroUI has for one of an official package, which an application includes
     /// by its address there: <c>out</c> gets the object it has, or 0 for an address without one. UI thread
     /// only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int Document(string? uri, ulong* @out)
     {
         long __length = 0;
@@ -1666,6 +1670,7 @@ public static unsafe partial class FerroImports
 
     /// <summary>Serves the page of the previewer at an address, and tells <c>hear</c> where once it does.
     /// Any thread.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int HtmlTransport(string? address, delegate* unmanaged[Cdecl]<void*, byte, byte*, byte*, long, void> hear, void* owner, ulong* @out)
     {
         long __length = 0;
@@ -1700,6 +1705,7 @@ public static unsafe partial class FerroImports
 
     /// <summary>The volumes of the dialogs: of each its label, its path and the number of its bytes, with a
     /// zero between. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int MountedVolumes(string? volumes)
     {
         long __length = 0;
@@ -1737,6 +1743,7 @@ public static unsafe partial class FerroImports
 
     /// <summary>Finds an item by what <c>by</c> says of the text (<c>FERRO_STORAGE_*</c>): a new handle, or
     /// 0 where there is none. Any thread.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static ulong StorageFind(int by, string? path)
     {
         long __pathLength = 0;
@@ -1845,6 +1852,7 @@ public static unsafe partial class FerroImports
     /// scroll bar, and <c>what</c> is 2 for an object of .NET. The <c>what</c> of the result is 8 for no
     /// value, 9 for one of those given, whose place is its <c>value</c>, and 10 for nothing to be done. What
     /// it has lies there until the next call. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int Convert(int converter, bool isBack, ReadOnlySpan<double> settings, ValueForm* values, int count, string? text, ValueForm* result)
     {
         long __textLength = 0;
@@ -2116,6 +2124,7 @@ public static unsafe partial class FerroImports
 
     /// <summary>Gives a property of FerroUI the conventions for numbers in <c>text</c> (UTF-8). UI thread
     /// only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int SetNumberFormat(ulong @object, long property, string? text)
     {
         long __length = 0;
@@ -2133,6 +2142,7 @@ public static unsafe partial class FerroImports
     /// language of another: <c>text</c> (UTF-8) has the names of the two, the conventions for numbers and,
     /// for the Gregorian calendar, those for dates. The thread that is or will be the UI thread only, best
     /// before it is: controls take the conventions when they are first used.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int SetCulture(string? text)
     {
         long __length = 0;
@@ -2148,6 +2158,7 @@ public static unsafe partial class FerroImports
     /// <summary>The handle of the culture with the name <c>name</c> (UTF-8), of the current one for NULL, 0
     /// for a name that is no text. It is the one of the call before where that was for the same culture, as
     /// it nearly always is, and valid until the next call of this thread. Any thread.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static ulong Culture(string? name)
     {
         long __length = 0;
@@ -2325,6 +2336,7 @@ public static unsafe partial class FerroImports
     /// namespace, its owner and the name. A text that is no path has the status of an invalid value, and the
     /// column and the message are there. The bytes are the caller's (<c>ferro_slice_release</c>). It calls
     /// nobody; any thread.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int Path(string? text, bool isProperty, FerroSlice* @out)
     {
         long __length = 0;
@@ -2424,6 +2436,7 @@ public static unsafe partial class FerroImports
     /// and the object it sets up, or nothing; the handles of all are this side's. The result is an object of
     /// .NET or a number, or the exception to throw when it fails. On the thread the handle is
     /// from.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int MarkupBuild(ulong content, string? texts, ManagedItem* given, int count, ManagedItem* result)
     {
         long __length = 0;
@@ -2466,6 +2479,7 @@ public static unsafe partial class FerroImports
 
     /// <summary>Keeps a text, or none for null, and gives the value for it, which holds until the next: what
     /// .NET returns must last longer than its call. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static PeerValue* PeerText(string? text)
     {
         long __length = 0;
@@ -2691,6 +2705,7 @@ public static unsafe partial class FerroImports
     /// <summary>Gives an animation its time, whose spans are ticks of 100 nanoseconds, and its curve by its
     /// name. Less than no iterations are iterations without an end. The key frames it had go: those it has
     /// now follow (<c>ferro_avalonia_animation_frame</c>). UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int AnimationSet(ulong animation, long duration, long delay, long between, long iterations, int direction, int behavior, int fill, double speed, string? easing)
     {
         long __easingLength = 0;
@@ -2726,6 +2741,7 @@ public static unsafe partial class FerroImports
     /// handle <c>value</c>, with 6 the text. <c>animator</c> is the one of .NET for the values, if there is
     /// one. Beside another property it is what the one of .NET has as long as that is animated: .NET reads
     /// the value of FerroUI in its place. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int AnimationSetter(ulong animation, ulong target, SetterForm* setter, FerroObjectForm* animator, string? text)
     {
         long __textLength = 0;
@@ -2763,6 +2779,7 @@ public static unsafe partial class FerroImports
 
     /// <summary>The effect a text names (<c>blur(2)</c>, <c>drop-shadow(1 2 3 red)</c>), as numbers; none
     /// for a text that names no effect. It calls nobody.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int EffectParse(string? text, FerroSlice* @out)
     {
         long __length = 0;
@@ -2815,6 +2832,7 @@ public static unsafe partial class FerroImports
     /// which has its values itself: a number that another value moves
     /// (<c>ferro_avalonia_direct_changed</c>), for the selectors and what a change has an effect on
     /// (<c>managed_drawn</c>). Null where there are too many properties. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static void* DirectProperty(string? name, int number)
     {
         long __length = 0;
@@ -2937,6 +2955,7 @@ public static unsafe partial class FerroImports
     /// that one. From now on .NET is told its changes by its number, for the classes the answers say hear
     /// them. False for a direct property FerroUI has no values for, and where there are too many. UI thread
     /// only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static bool Property(string? owner, string? name, PropertyForm* form, PropertyPlace* place)
     {
         long __ownerLength = 0;
@@ -2978,6 +2997,7 @@ public static unsafe partial class FerroImports
     /// <summary>The number the functions of the C ABI take for a property the model does not have, by its
     /// name with that of its class: one FerroUI keeps to itself, and that .NET declares as well. Any
     /// thread.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static long PropertyNumber(string? name)
     {
         long __length = 0;
@@ -3170,6 +3190,7 @@ public static unsafe partial class FerroImports
     /// or of data by its number. <c>given</c> has what the member takes: texts with a zero between them, and
     /// one with the character 1 alone for null. The answer goes to <c>ended</c> with the token, as
     /// <c>Ended</c> says. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static void Ask(int asked, ulong of, string? given, delegate* unmanaged[Cdecl]<long, int, long, byte*, long, void> ended, long token)
     {
         long __givenLength = 0;
@@ -3207,6 +3228,7 @@ public static unsafe partial class FerroImports
     /// position of the press is in. The number of the answer is what was done with the data
     /// (<c>DragDropEffects</c>), and it goes to <c>ended</c> as that of <c>ferro_avalonia_ask</c>. UI thread
     /// only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static void Drag(ulong element, FerroInputEvent* @event, ulong root, string? given, int effects, delegate* unmanaged[Cdecl]<long, int, long, byte*, long, void> ended, long token)
     {
         long __givenLength = 0;
@@ -3222,6 +3244,7 @@ public static unsafe partial class FerroImports
     /// <summary>Data an application gives (<c>given</c>, as <c>Given</c> reads it) as what the functions of
     /// the C ABI take for an <c>IDataTransfer</c>: an event with it has the object of .NET. The caller
     /// releases the handle. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static int TransferHandle(string? given, ulong* @out)
     {
         long __givenLength = 0;
@@ -3235,6 +3258,7 @@ public static unsafe class FerroCalls
     /// <summary>Loads the document FerroUI has for one of an official package, which an application includes
     /// by its address there: <c>out</c> gets the object it has, or 0 for an address without one. UI thread
     /// only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static void Document(string? uri, ulong* @out)
     {
         long __length = 0;
@@ -3769,6 +3793,7 @@ public static unsafe class FerroCalls
     /// <summary>Gives an animation its time, whose spans are ticks of 100 nanoseconds, and its curve by its
     /// name. Less than no iterations are iterations without an end. The key frames it had go: those it has
     /// now follow (<c>ferro_avalonia_animation_frame</c>). UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static void AnimationSet(ulong animation, long duration, long delay, long between, long iterations, int direction, int behavior, int fill, double speed, string? easing)
     {
         long __easingLength = 0;
@@ -3797,6 +3822,7 @@ public static unsafe class FerroCalls
     /// handle <c>value</c>, with 6 the text. <c>animator</c> is the one of .NET for the values, if there is
     /// one. Beside another property it is what the one of .NET has as long as that is animated: .NET reads
     /// the value of FerroUI in its place. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static void AnimationSetter(ulong animation, ulong target, SetterForm* setter, FerroObjectForm* animator, string? text)
     {
         long __textLength = 0;

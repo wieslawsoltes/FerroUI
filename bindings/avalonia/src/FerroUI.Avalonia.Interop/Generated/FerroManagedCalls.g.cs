@@ -550,6 +550,7 @@ public static unsafe partial class FerroElementBridge
 
     /// <summary>Presses or releases a key in a headless window; <c>key</c> 0 with a <c>physical_key</c>: the
     /// one a keyboard of the United States has there. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static void HeadlessKey(ulong window, bool down, int key, int physicalKey, int modifiers, string? symbol)
     {
         long __length = 0;
@@ -562,6 +563,7 @@ public static unsafe partial class FerroElementBridge
 
     /// <summary>Injects headless UTF-8 text input into a <c>Window</c>/<c>TopLevel</c> handle. UI thread
     /// only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static void HeadlessText(ulong window, string? text)
     {
         long __length = 0;
@@ -662,6 +664,7 @@ unsafe partial class FerroNative
     /// nothing is written to <c>buffer</c> and <c>FERRO_BUFFER_TOO_SMALL</c> is returned, with the length
     /// written: a caller can ask for the length first with a <c>NULL</c> buffer and a capacity of <c>0</c>.
     /// UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static string GetString(ulong @object, long property)
     {
         byte* room = stackalloc byte[256];
@@ -674,6 +677,7 @@ unsafe partial class FerroNative
     /// class owns, attached properties included): a positive ID. The ID is the name: it is checked against a
     /// class when it is first used with an object of that class (<c>FERRO_NOT_FOUND</c> then). <c>length</c>
     /// as for <c>ferro_type_id</c>. Any thread.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static long ResolvePropertyId(string? name)
     {
         long __length = 0;
@@ -683,6 +687,7 @@ unsafe partial class FerroNative
     /// <summary>Resolves a FerroUI type by UTF-8 name (<c>length</c> bytes, negative for NUL-terminated) and
     /// creates a reference-counted instance handle, or returns <c>0</c> on failure. UI thread
     /// only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static ulong CreateByName(string? name)
     {
         long __length = 0;
@@ -741,6 +746,7 @@ unsafe partial class FerroNative
     /// theme variant root, where the variant takes effect for what it holds: a window, a
     /// <c>ThemeVariantScope</c> (<c>FERRO_NOT_FOUND</c> for an object without the property). UI thread
     /// only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static void SetThemeVariant(ulong target, string? variant)
     {
         long __length = 0;
@@ -752,6 +758,7 @@ unsafe partial class FerroNative
     /// NUL-terminated text. <c>0</c> on a failure: <c>FERRO_INVALID_VALUE</c> for markup that does not load
     /// (the message of the loader, with its line and position, is the last error),
     /// <c>FERRO_NOT_SUPPORTED</c> in a library without the feature <c>markup</c>. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public static ulong LoadMarkup(string? text)
     {
         long __length = 0;

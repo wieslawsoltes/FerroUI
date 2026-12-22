@@ -1093,6 +1093,11 @@ def spans_of(rust: str, arguments: list, has_pointers: bool) -> tuple:
     return taken, passed, pins, before
 
 
+def uncleared(steps: list) -> list:
+    """What stands above a member whose buffer for a text need not be cleared: it is written before it is read."""
+    return ["    [System.Runtime.CompilerServices.SkipLocalsInit]"] if any("stackalloc byte[256]" in step for step in steps) else []
+
+
 def with_spans(name: str, returned: str, rust: str, arguments: list, doc: list) -> list:
     """A function that takes memory and its length takes a span too, and one that takes a text and its length a string, so that who calls it
     needs no pointer. No span at all is null, an empty one is not."""
@@ -1100,7 +1105,7 @@ def with_spans(name: str, returned: str, rust: str, arguments: list, doc: list) 
         return []
     taken, passed, pins, before = spans_of(rust, arguments, False)
     call = f"{'' if returned == 'void' else 'return '}{name}({', '.join(passed)});"
-    return ["", *doc, f"    public static {returned} {name}({', '.join(taken)})", "    {", *(f"        {one}" for one in before), f"        {''.join(pins)}{call}", "    }"] if pins else []
+    return ["", *doc, *uncleared(pins), f"    public static {returned} {name}({', '.join(taken)})", "    {", *(f"        {one}" for one in before), f"        {''.join(pins)}{call}", "    }"] if pins else []
 
 
 def without_answer(name: str, returned: str, arguments: list) -> list:
@@ -1135,7 +1140,7 @@ def guarded(name: str, returned: str, rust: str, arguments: list, doc: list, how
     kind, after = returned, "return result;" if returned != "void" else ""
     if rust.endswith("FerroStatus") and how != "status":
         returned, after = "void", "FerroNative.Check(result);" if not how else "if (result != 0) FerroBound.ThrowOperation(result);"
-    return ["", *doc, f"    public static {returned} {name}({', '.join(taken)})", "    {", *(f"        {one}" for one in before), "        FerroElementBridge.Enter();",
+    return ["", *doc, *uncleared(pins), f"    public static {returned} {name}({', '.join(taken)})", "    {", *(f"        {one}" for one in before), "        FerroElementBridge.Enter();",
             *([f"        {kind} result;"] if after and pins else []), f"        {''.join(pins)}{'result = ' if after and pins else f'{kind} result = ' if after else ''}{call};", "        FerroElementBridge.Leave();", *([f"        {after}"] if after else []), "    }"]
 
 
@@ -1845,6 +1850,7 @@ def wrapped(table: list, static: str = "static ") -> list:
             out += [f"    public {static}{kind} {name}({', '.join(taken)}) {{ {body} }}", ""]
             continue
         inside = [f"        {body}"] if "plain" in how or "reads" in how else [f"        {step}" for step in guarded_steps]
+        out += uncleared([*pins, *before])
         out += [f"    public {static}{kind} {name}({', '.join(taken)})", "    {", *(f"        {step}" for step in before), *inside, "    }", ""]
     return out
 
