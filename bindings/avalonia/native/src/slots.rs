@@ -13,6 +13,7 @@ use crate::managed_object::{Form, ManagedObject};
 use crate::store::{call, number_of, Source, Takes};
 use ferroui_base::animation::{ICustomAnimator, InterpolatingAnimator};
 use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
+use ferroui_base::input::XYFocusNavigationModes;
 use ferroui_base::media::{Color, FontWeight, IBrush};
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject};
@@ -21,7 +22,7 @@ use ferroui_base::EnumMembers;
 use ferroui_capi::{object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate};
-use ferroui_controls::{Control, GridLength, GridUnitType};
+use ferroui_controls::{Control, GridLength, GridUnitType, SelectionMode};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::{c_char, c_void};
@@ -32,6 +33,8 @@ use std::sync::atomic::AtomicU64;
 
 /// An enumeration: its number, in 64 bits.
 const ENUMERATION: u32 = 1;
+/// The first kind of flags (`flags!`), which come last: .NET has their types from the property.
+const FLAGS: u32 = 21;
 
 // .NET declares the same structs.
 const _: () = {
@@ -135,6 +138,25 @@ macro_rules! plain {
 }
 
 plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color i64);
+
+/// Flags: .NET has the same bits, and reads and writes them as the number of an enumeration, in 64 bits. Above them the word of a slot has zeros.
+macro_rules! flags {
+    ($($type:ty)*) => {
+        $(impl Shared for $type {
+            type Form = i64;
+            #[inline(always)]
+            fn of(form: i64) -> Self {
+                Self::from_bits_retain(form as i32)
+            }
+            #[inline(always)]
+            fn form(&self) -> i64 {
+                i64::from(self.bits())
+            }
+        })*
+    };
+}
+
+flags!(SelectionMode XYFocusNavigationModes);
 
 impl Shared for FontWeight {
     type Form = i32;
@@ -572,10 +594,10 @@ macro_rules! kinds {
             }
         }
 
-        /// The kind of a value, or 0 for one without a form both sides know.
+        /// The kind of a value, or 0 for one without a form both sides know apart from a property.
         pub(crate) fn kind_of_value(value: &dyn ferroui_base::AnyValue) -> u32 {
             let type_ = value.value_type_id();
-            $(if type_ == TypeId::of::<$type>() { return $number; })*
+            $(if $number < FLAGS && type_ == TypeId::of::<$type>() { return $number; })*
             0
         }
 
@@ -654,6 +676,8 @@ kinds! {
     18 => GridLength,
     19 => RelativePoint,
     20 => Option<bool>,
+    21 => SelectionMode,
+    22 => XYFocusNavigationModes,
 }
 
 /// The values of a source for an enumeration, which the store takes as members: each replaces the one before at the priority.
@@ -780,6 +804,17 @@ pub unsafe extern "C" fn ferro_avalonia_property(
 pub unsafe extern "C" fn ferro_avalonia_property_default(property: *const FerroProperty, class: *const TypeInfo, kind: u32, default: *const c_void) -> bool {
     // SAFETY: the caller's.
     unsafe { give_default(&*property, &*class, kind, default) }
+}
+
+/// Makes a change of a property make the measure (1), the arrangement (2) or the drawing (4) of the objects of a class invalid. .NET need not
+/// hear the change for that, and writes the value itself. UI thread only.
+///
+/// # Safety
+/// The addresses are those of a property and a type of FerroUI.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_property_affects(property: *const FerroProperty, class: *const TypeInfo, effects: i32) {
+    // SAFETY: the caller's; both live as long as the program.
+    unsafe { ferroui_base::language_binding::affects(&*property, &*class, effects as u8) }
 }
 
 /// Has .NET coerce the values of the property `number` for the objects of a class. UI thread only.

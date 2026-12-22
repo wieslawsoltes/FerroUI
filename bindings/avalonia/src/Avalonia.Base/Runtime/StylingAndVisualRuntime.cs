@@ -213,14 +213,12 @@ namespace Avalonia
         protected static void AffectsRender<T>(params AvaloniaProperty[] properties) where T : Visual
         {
             static ulong HandleOf(object? value) => (value as AvaloniaObject)?.FerroHandle ?? 0;
+            AvaloniaProperty.Affects<T>(properties, 4);
             var observer = new Avalonia.Reactive.AnonymousObserver<AvaloniaPropertyChangedEventArgs>(static e =>
             {
-                if (e.Sender is not T visual) return;
-                if (!e.Property.PropertyType.IsValueType && (HandleOf(e.OldValue), HandleOf(e.NewValue)) is var (before, now) && (before | now) != 0)
-                    FerroNative.Check(FerroImports.DrawsWith(visual.FerroHandle, before, now));
-                visual.InvalidateVisual();
+                if (e.Sender is T visual && (HandleOf(e.OldValue), HandleOf(e.NewValue)) is var (before, now) && (before | now) != 0) FerroNative.Check(FerroImports.DrawsWith(visual.FerroHandle, before, now));
             });
-            foreach (var property in properties) property.Changed.Subscribe(observer);
+            foreach (var property in properties) if (!property.PropertyType.IsValueType) property.Changed.Subscribe(observer);
         }
 
         public void InvalidateVisual() => FerroNative.Invalidate(FerroHandle, 0);

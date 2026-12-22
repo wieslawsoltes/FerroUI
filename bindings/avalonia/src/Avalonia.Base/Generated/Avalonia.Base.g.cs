@@ -2130,6 +2130,33 @@ namespace Avalonia.Input
         public int Id { get; }
         public global::Avalonia.Vector Inertia { get; }
     }
+    public enum StandardCursorType : int
+    {
+        Arrow = unchecked((int)0),
+        Ibeam = unchecked((int)1),
+        Wait = unchecked((int)2),
+        Cross = unchecked((int)3),
+        UpArrow = unchecked((int)4),
+        SizeWestEast = unchecked((int)5),
+        SizeNorthSouth = unchecked((int)6),
+        SizeAll = unchecked((int)7),
+        No = unchecked((int)8),
+        Hand = unchecked((int)9),
+        AppStarting = unchecked((int)10),
+        Help = unchecked((int)11),
+        TopSide = unchecked((int)12),
+        BottomSide = unchecked((int)13),
+        LeftSide = unchecked((int)14),
+        RightSide = unchecked((int)15),
+        TopLeftCorner = unchecked((int)16),
+        TopRightCorner = unchecked((int)17),
+        BottomLeftCorner = unchecked((int)18),
+        BottomRightCorner = unchecked((int)19),
+        DragMove = unchecked((int)20),
+        DragCopy = unchecked((int)21),
+        DragLink = unchecked((int)22),
+        None = unchecked((int)23),
+    }
     public enum SwipeDirection : int
     {
         Left = unchecked((int)0),
@@ -2440,6 +2467,13 @@ namespace Avalonia.Layout
         protected internal EffectiveViewportChangedEventArgs() { }
         public global::Avalonia.Rect EffectiveViewport { get; }
     }
+    public enum HorizontalAlignment : int
+    {
+        Stretch = unchecked((int)0),
+        Left = unchecked((int)1),
+        Center = unchecked((int)2),
+        Right = unchecked((int)3),
+    }
     public partial interface ILayoutManager : global::System.IDisposable
     {
          event global::System.EventHandler LayoutUpdated;
@@ -2462,6 +2496,7 @@ namespace Avalonia.Layout
     }
     public static unsafe partial class LayoutHelper
     {
+        public static double LayoutEpsilon { get; } = 1.53E-06d;
         public static global::Avalonia.Size ApplyLayoutConstraints(global::Avalonia.Layout.Layoutable control, global::Avalonia.Size constraints) { ulong __object0 = control.FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); global::Avalonia.Size __result; FerroAbi.Check(FerroAbi.ferro_layout_helper_apply_layout_constraints(__object0, constraints, &__result)); global::System.GC.KeepAlive(control); return __result; }
         public static global::Avalonia.Size ArrangeChild(global::Avalonia.Layout.Layoutable child, global::Avalonia.Size availableSize, global::Avalonia.Thickness padding) { ulong __object0 = child?.FerroHandle ?? 0; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); global::Avalonia.Size __result; FerroAbi.Check(FerroAbi.ferro_layout_helper_arrange_child(__object0, availableSize, padding, &__result)); global::System.GC.KeepAlive(child); return __result; }
         public static global::Avalonia.Size ArrangeChild(global::Avalonia.Layout.Layoutable child, global::Avalonia.Size availableSize, global::Avalonia.Thickness padding, global::Avalonia.Thickness borderThickness) { ulong __object0 = child?.FerroHandle ?? 0; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); global::Avalonia.Size __result; FerroAbi.Check(FerroAbi.ferro_layout_helper_arrange_child_with_border(__object0, availableSize, padding, borderThickness, &__result)); global::System.GC.KeepAlive(child); return __result; }
@@ -2515,6 +2550,13 @@ namespace Avalonia.Layout
     {
         Horizontal = unchecked((int)0),
         Vertical = unchecked((int)1),
+    }
+    public enum VerticalAlignment : int
+    {
+        Stretch = unchecked((int)0),
+        Top = unchecked((int)1),
+        Center = unchecked((int)2),
+        Bottom = unchecked((int)3),
     }
 }
 

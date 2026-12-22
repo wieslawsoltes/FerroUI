@@ -72,6 +72,11 @@ internal sealed class OriginalSource
         public override SyntaxNode? VisitRecordDeclaration(RecordDeclarationSyntax node) => Type(node, (TypeDeclarationSyntax)base.VisitRecordDeclaration(node)!);
         public override SyntaxNode? VisitInterfaceDeclaration(InterfaceDeclarationSyntax node) => Type(node, (TypeDeclarationSyntax)base.VisitInterfaceDeclaration(node)!);
 
+        // Beside a class only some members are taken of, what is only declared comes from the metadata.
+        private bool IsLeft(MemberDeclarationSyntax node) => _only != null && node.Parent is BaseNamespaceDeclarationSyntax;
+        public override SyntaxNode? VisitEnumDeclaration(EnumDeclarationSyntax node) => IsLeft(node) ? null : base.VisitEnumDeclaration(node);
+        public override SyntaxNode? VisitDelegateDeclaration(DelegateDeclarationSyntax node) => IsLeft(node) ? null : base.VisitDelegateDeclaration(node);
+
         private static string Named(TypeDeclarationSyntax type) => type.TypeParameterList?.Parameters.Count is { } arity ? $"{type.Identifier.Text}`{arity}" : type.Identifier.Text;
 
         private static string Full(TypeDeclarationSyntax type) => type.Parent switch

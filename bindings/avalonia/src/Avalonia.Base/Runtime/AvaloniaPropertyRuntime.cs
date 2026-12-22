@@ -28,7 +28,8 @@ namespace Avalonia
 
         private long _ferroId = -1;
         private protected FerroSlotProperty _slot;
-        private static AvaloniaProperty?[] s_byNumber = new AvaloniaProperty?[1024];
+        /// <summary>Every property of .NET that has a number, at that number.</summary>
+        internal static AvaloniaProperty?[] Numbered { get; private set; } = new AvaloniaProperty?[1024];
 
         /// <summary>The number of the property of FerroUI of this name, 0 for none. That one an application or a library registers has the name of
         /// one means nothing.</summary>
@@ -68,9 +69,8 @@ namespace Avalonia
         /// <summary>The value is an element FerroUI has as the value of its property, too: there is no other one to keep in step.</summary>
         internal bool IsElement { get; private set; }
 
-        internal static AvaloniaProperty OfNumber(int number) => s_byNumber[number]!;
+        internal static AvaloniaProperty OfNumber(int number) => Numbered[number]!;
 
-        internal static ReadOnlySpan<AvaloniaProperty?> Numbered => s_byNumber;
         private int _number;
         /// <summary>The number of this object: the <c>Id</c>, or another one where a property with another owner has that.</summary>
         internal int Number => _number != 0 ? _number : TakeNumber();
@@ -80,9 +80,9 @@ namespace Avalonia
             lock (s_ownDefaults)
             {
                 if (_number != 0) return _number;
-                int number = Id < s_byNumber.Length && s_byNumber[Id] != null ? System.Threading.Interlocked.Increment(ref s_nextId) : Id;
-                if (number >= s_byNumber.Length) Array.Resize(ref s_byNumber, number * 2);
-                s_byNumber[number] = this;
+                int number = Id < Numbered.Length && Numbered[Id] != null ? System.Threading.Interlocked.Increment(ref s_nextId) : Id;
+                if (number >= Numbered.Length) Numbered = [.. Numbered, .. new AvaloniaProperty?[number]];
+                Numbered[number] = this;
                 return _number = number;
             }
         }
@@ -113,6 +113,21 @@ namespace Avalonia
             IsElement = slot.Kind == ValueKind<object>.Element;
             FerroImports.StoreName(slot.Address, Number, slot.Answers);
             foreach (var type in _metadata.Keys) TellClass(type);
+            foreach (var (type, effects) in _effects ?? []) FerroImports.PropertyAffects(slot.Address, (void*)FerroClasses.Of(type), effects);
+        }
+
+        private List<(Type Type, int Effects)>? _effects;
+
+        /// <summary>Has FerroUI make the measure (1), the arrangement (2) or the drawing (4) of the objects of a class invalid when they have another
+        /// value of one of these properties. The values of a direct property are of .NET.</summary>
+        internal static void Affects<T>(AvaloniaProperty[] properties, int effects) where T : Visual
+        {
+            foreach (var property in properties)
+            {
+                if (property.IsDirect) property.Changed.Subscribe(new Reactive.AnonymousObserver<AvaloniaPropertyChangedEventArgs>(e => { if (e.Sender is T element) FerroNative.Invalidate(element.FerroHandle, effects & 3); }));
+                else (property._effects ??= []).Add((typeof(T), effects));
+                if (property._slot.Address != null && !property.IsDirect) FerroImports.PropertyAffects(property._slot.Address, (void*)FerroClasses.Of(typeof(T)), effects);
+            }
         }
 
         private protected virtual FerroSlotProperty RegisterSlot() => default;
@@ -136,9 +151,6 @@ namespace Avalonia
             return FerroSlots.Object;
         }
 
-        /// <summary>Gives FerroUI a value that changed without being replaced.</summary>
-        internal void SyncTo(AvaloniaObject target, object? value) => target.SyncPropertyToFerro(this, null, value);
-
         /// <summary>What selectors watch in place of a property .NET keeps: a number that another value moves. One with another owner is the same property.</summary>
         private void* _watched;
         private static int s_changes;
@@ -158,7 +170,7 @@ namespace Avalonia
 
         internal void TellSelectors(nint target)
         {
-            if (target == 0 || Id >= s_byNumber.Length || s_byNumber[Id] is not { } first || first._watched == null) return;
+            if (target == 0 || Id >= Numbered.Length || Numbered[Id] is not { } first || first._watched == null) return;
             int change = ++s_changes;
             FerroNative.Check(FerroImports.SlotWrite((void*)target, first._watched, ValueKind<int>.Of, &change, false));
         }
@@ -194,11 +206,9 @@ namespace Avalonia
         private void Overridden(Type type, AvaloniaPropertyMetadata before)
         {
             if (IsDirect) return;
-            if (!OwnAssemblies.Contains(type) && HasOtherDefault(type, before)) s_defaults.GetOrAdd(type, static _ => new()).Add(this);
+            if (!OwnAssemblies.Contains(type) && !Equals(GetDefaultValueUntyped(type), ((IStyledPropertyMetadata)before).DefaultValue)) s_defaults.GetOrAdd(type, static _ => new()).Add(this);
             if (_slot.Address != null) TellClass(type);
         }
-
-        private protected virtual bool HasOtherDefault(Type type, AvaloniaPropertyMetadata before) => false;
 
         /// <summary>Gives a new element the defaults of its class of .NET that FerroUI has not for the class: those of a property beside one of .NET, and members of enumerations.</summary>
         internal static void SendDefaults(AvaloniaObject element, Type type)
@@ -207,7 +217,7 @@ namespace Avalonia
             SendDefaults(element, type.BaseType!);
             if (!s_defaults.TryGetValue(type, out var properties)) return;
             foreach (var property in properties)
-                if ((property.Slot.Kind is 0 or 1 || property.NeedsSync) && !element.IsSet(property)) property.SyncTo(element, property.GetDefaultValueUntyped(type));
+                if ((property.Slot.Kind is 0 or 1 || property.NeedsSync) && !element.IsSet(property)) element.SyncPropertyToFerro(property, null, property.GetDefaultValueUntyped(type));
         }
 
         internal object? GetDefaultValueUntyped(Type type) => this is IStyledPropertyAccessor styled ? styled.GetDefaultValue(type) : ((IDirectPropertyAccessor)this).GetUnsetValue(type);
@@ -310,7 +320,7 @@ namespace Avalonia
         private protected override uint About => (ValidateValue is not null ? 2u : 0) | (HasObjects && (IsElement || Inherits) && Own == null ? 4u : 0);
 
         // .NET keeps the elements of these as children. Another property with an element would have to keep it alive.
-        private protected override bool IsSlotKind(uint kind) => kind == ValueKind<TValue>.Of || kind == 1 && typeof(TValue).IsEnum && FerroEnums.AreSame(typeof(TValue).FullName!)
+        private protected override bool IsSlotKind(uint kind) => kind == ValueKind<TValue>.Of || kind is 1 or >= ValueKind<TValue>.Flags && typeof(TValue).IsEnum && FerroEnums.AreSame(typeof(TValue).FullName!)
             || kind == ValueKind<TValue>.Element && Name == "Child" && OwnerType.Name is "Decorator" or "Popup";
 
         private protected override FerroSlotProperty RegisterSlot()
@@ -339,7 +349,6 @@ namespace Avalonia
         }
 
         private protected override AvaloniaPropertyMetadata MetadataOf(object? defaultValue) => new StyledPropertyMetadata<TValue>(new Optional<TValue>((TValue)defaultValue!));
-        private protected override bool HasOtherDefault(Type type, AvaloniaPropertyMetadata before) => !EqualityComparer<TValue>.Default.Equals(GetMetadata(type).DefaultValue, CastMetadata(before).DefaultValue);
 
         internal override void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)
         {

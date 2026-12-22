@@ -2291,6 +2291,12 @@ public static unsafe partial class FerroImports
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool PropertyDefault(void* property, void* @class, uint kind, void* @default);
 
+    /// <summary>Makes a change of a property make the measure (1), the arrangement (2) or the drawing (4) of
+    /// the objects of a class invalid. .NET need not hear the change for that, and writes the value itself.
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_property_affects")]
+    public static partial void PropertyAffects(void* property, void* @class, int effects);
+
     /// <summary>Has .NET coerce the values of the property <c>number</c> for the objects of a class. UI
     /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_property_coerce")]

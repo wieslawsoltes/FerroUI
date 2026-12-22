@@ -448,8 +448,9 @@ A function of a value type such as `Rect::right` takes less time than a call fro
 `bindings/model/ferroui-api.json` therefore has the bodies of these functions as data, in its field `pure`, and a binding can
 write them in place. FerroUI's Rust code stays the only source: the bodies are read from it with each run of `extract`.
 
-A function is in the table when it belongs to a struct that crosses as a C struct (section 8), the ABI has a generated function
-for it or another function of the table calls it, and its body has nothing but
+A function is in the table when the ABI has a generated function for it or another function of the table calls it, its parameters
+and its result are numbers, truth values, members of enumerations without data, structs that cross as C structs (section 8) or
+an `Option` of one of these, and its body has nothing but
 
 - its parameters, locals, literals, fields and constants;
 - constructors of such structs, members of enumerations without data;

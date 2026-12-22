@@ -17,7 +17,7 @@ namespace Avalonia.Controls.Shapes
             if (now is INotifyCollectionChanged points) points.CollectionChanged += SendPoints;
         }
 
-        private void SendPoints(object? points, NotifyCollectionChangedEventArgs e) => (this is Polygon ? (AvaloniaProperty)Polygon.PointsProperty : Polyline.PointsProperty).SyncTo(this, points);
+        private void SendPoints(object? points, NotifyCollectionChangedEventArgs e) => SyncPropertyToFerro(this is Polygon ? Polygon.PointsProperty : Polyline.PointsProperty, null, points);
     }
 }
 

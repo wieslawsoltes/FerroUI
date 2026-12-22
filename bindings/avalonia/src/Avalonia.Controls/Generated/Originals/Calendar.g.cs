@@ -15,21 +15,6 @@ using Avalonia.Media;
 
 namespace Avalonia.Controls
 {
-    public enum CalendarMode
-    {
-        Month = 0,
-        Year = 1,
-        Decade = 2,
-    }
-
-    public enum CalendarSelectionMode
-    {
-        SingleDate = 0,
-        SingleRange = 1,
-        MultipleRange = 2,
-        None = 3,
-    }
-
     public partial class CalendarDateChangedEventArgs
     {
         internal CalendarDateChangedEventArgs(DateTime? removedDate, DateTime? addedDate)

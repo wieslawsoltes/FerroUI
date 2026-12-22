@@ -10,6 +10,7 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
+using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -431,6 +432,100 @@ internal static partial class Program
         text.RenderTransformOrigin = new RelativePoint(3, 4, RelativeUnit.Absolute);
         Assert(text.RenderTransformOrigin == new RelativePoint(3, 4, RelativeUnit.Absolute), "a point in pixels");
         window.Close();
+
+        // Flags have the same bits on both sides, with any of them.
+        var list = new ListBox { ItemsSource = new[] { "one", "two", "three" }, SelectionMode = SelectionMode.Multiple };
+        var modes = new List<SelectionMode>();
+        list.PropertyChanged += (_, e) => { if (e.Property == ListBox.SelectionModeProperty) modes.Add((SelectionMode)e.NewValue!); };
+        list.SelectionMode = SelectionMode.Multiple | SelectionMode.Toggle;
+        list.SelectedItems!.Add("one");
+        list.SelectedItems.Add("three");
+        Assert(list.SelectedItems.Count == 2 && list.SelectionMode == (SelectionMode.Multiple | SelectionMode.Toggle), "several are selected at once with the flags .NET wrote");
+        list.ClearValue(ListBox.SelectionModeProperty);
+        Assert(modes.SequenceEqual([SelectionMode.Multiple | SelectionMode.Toggle, SelectionMode.Single]) && list.SelectionMode == SelectionMode.Single, "the default is back");
+    }
+
+    private sealed class Sided : Control
+    {
+        public static readonly StyledProperty<double> SideProperty = AvaloniaProperty.Register<Sided, double>("Side", 10);
+        public static readonly StyledProperty<Color> InkProperty = AvaloniaProperty.Register<Sided, Color>("Ink");
+        public static readonly DirectProperty<Sided, double> ExtraProperty = AvaloniaProperty.RegisterDirect<Sided, double>("Extra", static o => o.Extra, static (o, value) => o.Extra = value);
+        private double _extra;
+
+        static Sided()
+        {
+            AffectsMeasure<Sided>(SideProperty, ExtraProperty);
+            AffectsRender<Sided>(InkProperty);
+        }
+
+        public int Measured, Drawn;
+        public double Extra { get => _extra; set => SetAndRaise(ExtraProperty, ref _extra, value); }
+
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            Measured++;
+            return new Size(GetValue(SideProperty) + Extra, GetValue(SideProperty));
+        }
+
+        public override void Render(DrawingContext context)
+        {
+            Drawn++;
+            context.DrawRectangle(new SolidColorBrush(GetValue(InkProperty)), null, new Rect(Bounds.Size));
+        }
+    }
+
+    /// <summary>What a class of an application says of its properties, FerroUI does: a value of one makes the measure or the drawing invalid,
+    /// whoever gives it, and that of another class does not.</summary>
+    private static void TestWhatPropertiesAffect()
+    {
+        var sided = new Sided { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        var other = new Border();
+        var window = new Window { Width = 200, Height = 200, Content = new StackPanel { Children = { sided, other } } };
+        window.Show();
+        window.CaptureRenderedFrame()?.Dispose();
+        var (measured, drawn) = (sided.Measured, sided.Drawn);
+        Assert(sided.Bounds.Size == new Size(10, 10) && measured > 0 && drawn > 0, $"it is measured and drawn, {sided.Bounds}");
+        sided.SetValue(Sided.SideProperty, 20);
+        Assert(!sided.IsMeasureValid, "its measure is invalid at once");
+        window.CaptureRenderedFrame()?.Dispose();
+        Assert(sided.Bounds.Size == new Size(20, 20) && sided.Measured == measured + 1, $"it is measured again, once, {sided.Bounds}");
+        sided.Extra = 5;
+        Assert(!sided.IsMeasureValid, "a direct property does the same");
+        window.CaptureRenderedFrame()?.Dispose();
+        Assert(sided.Bounds.Size == new Size(25, 20), $"with that value too, {sided.Bounds}");
+        (measured, drawn) = (sided.Measured, sided.Drawn);
+        sided.SetValue(Sided.InkProperty, Colors.Red);
+        Assert(sided.IsMeasureValid, "a color does not change the size");
+        window.CaptureRenderedFrame()?.Dispose();
+        Assert(sided.Drawn > drawn && sided.Measured == measured, "it is drawn again and not measured");
+        other.SetValue(Sided.SideProperty, 30);
+        Assert(other.IsMeasureValid, "an object of another class is not affected");
+        window.Styles.Add(new Style(static x => x.OfType<Sided>().Class("wide")) { Setters = { new Setter(Sided.SideProperty, 40d) } });
+        sided.ClearValue(Sided.SideProperty);
+        sided.Classes.Add("wide");
+        window.CaptureRenderedFrame()?.Dispose();
+        Assert(sided.Bounds.Size == new Size(45, 40), $"a value of a style does it as well, {sided.Bounds}");
+        window.Close();
+    }
+
+    private sealed class Others
+    {
+        private Others() { }
+    }
+
+    /// <summary>A value FerroUI gave an element it made is found whatever else .NET gave the element: 64 properties have every bit of what says
+    /// that an object may have a value, and most of them have no slot.</summary>
+    private static void TestWhatFerroGaveIsFound()
+    {
+        var panel = new DateTimePickerPanel { MinimumValue = 1, MaximumValue = 3, ItemHeight = 20 };
+        panel.Measure(new Size(100, 100));
+        panel.Arrange(new Rect(0, 0, 100, 100));
+        var item = panel.Children.OfType<ListBoxItem>().First();
+        Assert(item.Tag is 1, $"the item has the number of its value, not {item.Tag ?? "none"}");
+        for (int i = 0; i < 64; i++) item.SetValue(AvaloniaProperty.RegisterAttached<Others, Control, int>($"Other{i}"), i + 1);
+        Assert(item.Tag is 1, $"it has it beside other values, too, not {item.Tag ?? "none"}");
+        item.Tag = null;
+        Assert(item.Tag is null, "a value .NET takes away is not there");
     }
 
     /// <summary>A window that is shown and what is open in it stay as they are when no code holds them and the collector runs.</summary>

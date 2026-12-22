@@ -16,12 +16,6 @@ using Avalonia.VisualTree;
 
 namespace Avalonia.Controls
 {
-    public enum ClickMode
-    {
-        Release,
-        Press,
-    }
-
     public partial class Button
     {
         internal void PerformClick() => OnClick();

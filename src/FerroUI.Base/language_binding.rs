@@ -281,6 +281,14 @@ pub fn has_default(object: &FerroObject, property: &'static FerroProperty) -> bo
     object.values().get_priority(property) == BindingPriority::Unset
 }
 
+/// Makes a change of a property have an effect on the objects of a class, as long as the property lives: what
+/// [`Layoutable::affects_measure`], [`Layoutable::affects_arrange`] and [`Visual::affects_render`] do for a class with a type of Rust.
+pub fn affects(property: &'static FerroProperty, class: &'static TypeInfo, effects: u8) {
+    if let Some(identity) = class.identity() {
+        property.changed().add_effect(identity, effects).detach();
+    }
+}
+
 /// Does what changes with `effects` have an effect on.
 pub fn apply_effects(object: &FerroObject, effects: u8) {
     if let Some(element) = object.downcast_ref::<Layoutable>() {
