@@ -1240,7 +1240,11 @@ internal static partial class Program
         var n1 = new TreeViewItem { Header = "Root" };
         tv.Items.Add(n1);
         tv.SelectedItem = n1;
+        Assert(ReferenceEquals(tv.SelectedItem, n1) && !n1.IsSelected, "TreeView SelectedItem marks no row before there is one");
+        var treeWindow = new Window { Width = 200, Height = 200, Content = tv };
+        treeWindow.Show();
         Assert(ReferenceEquals(tv.SelectedItem, n1) && n1.IsSelected, "TreeView SelectedItem sets TreeViewItem.IsSelected");
+        treeWindow.Close();
 
         var hostCtrl = new Border();
         hostCtrl.DataTemplates.Add(new FuncDataTemplate<int>((x, _) => new TextBlock { Text = $"#{x}" }));
