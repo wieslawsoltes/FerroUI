@@ -212,9 +212,9 @@ def render_sizes(model: dict) -> str:
 def added_functions(model: dict) -> list:
     """The classes the crates of the elements keep to themselves that add functions to their virtual table: the library takes the size
     of the class above for these, so there may be none."""
-    known = {c["rust_path"].rsplit("::", 1)[-1] for c in model["classes"] if c["rust_path"]}
+    known = {c["rust_path"].rsplit("::", 1)[-1] for c in model["classes"] + added_classes() if c["rust_path"]}
     found = []
-    for crate in ("src/FerroUI.Base", "src/FerroUI.Controls"):
+    for crate in ("src/FerroUI.Base", "src/FerroUI.Controls", "src/FerroUI.Controls.ColorPicker"):
         for file in (ROOT / crate).rglob("*.rs"):
             if "tests" in file.name or "tests" in file.parent.name:
                 continue

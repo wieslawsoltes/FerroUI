@@ -1880,7 +1880,7 @@ def csharp_peers() -> str:
     kinds = re.findall(r"^    (\d+) (\w+)\((\w+)\),$", table("peers"), re.M)
     values = [("1", "string", *peer_type("String")[1:]), *((number, *peer_type(rust)) for number, rust in re.findall(r"^    (\d+) (\w+),$", table("kinds"), re.M))]
     properties = [f"{owner}.{pascal(name)}" for owner, name in re.findall(r"^    \d+ (\w+)::(\w+),$", table("properties"), re.M)]
-    refusals = re.findall(r"^    (\d+) (\w+),$", table("refusals"), re.M)
+    refusals = re.findall(r"^    (\d+) (\w+),$", table("refusals"), re.M) + [(re.search(r"^const FORMAT: i32 = (\d+);", source, re.M)[1], "Format")]
     has_pattern = re.search(r"^const HAS_PATTERN: i32 = (\d+);", source, re.M)[1]
     named = [(name, number) for _, all_of in classes for number, name, *_ in all_of] + [("HasPattern", has_pattern)]
     named += [(pattern[1:] + name, number) for _, pattern, all_of in patterns for number, name, *_ in all_of]

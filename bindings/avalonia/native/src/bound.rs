@@ -14,7 +14,7 @@ extern "C" fn not_here() -> ferroui_capi::FerroStatus {
     crate::managed::not_supported("this library was built without it")
 }
 
-static TABLE: [Bound; 1091] = [
+static TABLE: [Bound; 1094] = [
     #[cfg(feature = "color-picker")]
     Bound(ferroui_capi_controls_extra::color_picker::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(not(feature = "color-picker"))]
@@ -622,6 +622,18 @@ static TABLE: [Bound; 1091] = [
     Bound(ferroui_capi_base::ferro_color_parse as *const ()),
     Bound(ferroui_capi_base::ferro_color_rgb_to_hsl as *const ()),
     Bound(ferroui_capi_base::ferro_color_rgb_to_hsv as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_color_spectrum_automation_peer_is_read_only as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_color_spectrum_automation_peer_set_value as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
+    #[cfg(feature = "color-picker")]
+    Bound(ferroui_capi_controls_extra::color_picker::ferro_color_spectrum_automation_peer_value as *const ()),
+    #[cfg(not(feature = "color-picker"))]
+    Bound(not_here as *const ()),
     #[cfg(feature = "color-picker")]
     Bound(ferroui_capi_controls_extra::color_picker::ferro_color_spectrum_third_component as *const ()),
     #[cfg(not(feature = "color-picker"))]
@@ -1546,7 +1558,7 @@ static TABLE: [Bound; 1091] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 11135266530754618630 {
+    if fingerprint == 914010030966513922 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

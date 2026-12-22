@@ -9,6 +9,17 @@ using GC = global::System.GC;
 
 namespace Avalonia.Automation.Peers
 {
+    public unsafe partial class ColorSpectrumAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer, global::Avalonia.Automation.Provider.IValueProvider
+    {
+        public ColorSpectrumAutomationPeer(global::Avalonia.Controls.Primitives.ColorSpectrum owner) : base(owner) { }
+        protected internal ColorSpectrumAutomationPeer() : base((global::Avalonia.Controls.Control)default!) { }
+        unsafe public bool IsReadOnly { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_color_spectrum_automation_peer_is_read_only(__object0, &__result)); return __result != 0; } }
+        public global::Avalonia.Controls.Primitives.ColorSpectrum Owner { get => (global::Avalonia.Controls.Primitives.ColorSpectrum)base.Owner; }
+        public string? Value { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); byte __present = 1; int __status; do __status = FerroAbi.ferro_color_spectrum_automation_peer_value(__object0, __text.Room, __text.Size, __text.Count, &__present); while (__text.Grow(__status)); FerroAbi.Check(__status); return __present == 0 ? null! : __text.TakeText(); } }
+        protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => (global::Avalonia.Automation.Peers.AutomationControlType)27;
+        protected override string GetClassNameCore() => "ColorSpectrum";
+        unsafe public void SetValue(string? value) { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); try { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); fixed (byte* value_0 = FerroBound.Utf8(value, stackalloc byte[256], out long value_0_length)) FerroAbi.CheckFormat(FerroAbi.ferro_color_spectrum_automation_peer_set_value(__object0, (byte)(value != null ? 1 : 0), value_0, value_0_length)); } finally { global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); } }
+    }
 }
 
 namespace Avalonia.Controls

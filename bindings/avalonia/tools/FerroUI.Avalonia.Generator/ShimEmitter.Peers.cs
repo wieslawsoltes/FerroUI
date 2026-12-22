@@ -11,10 +11,13 @@ internal sealed partial class ShimEmitter
 {
     private const string Peers = "Avalonia.Automation.Peers", Patterns = "Avalonia.Automation.Provider";
 
+    /// <summary>The peers of FerroUI and their members, by their names in <c>PeerKind</c> and <c>PeerMember</c>.</summary>
+    public RuntimeKernelIndex PeerNumbers { get; init; } = new();
+
     /// <summary>The class of FerroUI an object of a class of peers has, and what it hears of its control.</summary>
     private void EmitPeerKind(StringBuilder sb, Type t, string indent)
     {
-        if (t.Name == "AutomationPeer" || !AbiBinder.IsPeer(t) || !_kernel.ExplicitMembers.Contains($"{Peers}.PeerKind::V:{t.Name}")) return;
+        if (t.Name == "AutomationPeer" || !AbiBinder.IsPeer(t) || !PeerNumbers.ExplicitMembers.Contains($"{Peers}.PeerKind::V:{t.Name}")) return;
         sb.AppendLine($"{indent}private protected override global::{Peers}.PeerKind Kind => global::{Peers}.PeerKind.{t.Name};");
         if (!t.IsAbstract) sb.AppendLine($"{indent}private protected override bool IsOfApplication => GetType() != typeof({FormatType(t)});");
         // A member that hears the control, which a class of an application overrides.
@@ -33,7 +36,7 @@ internal sealed partial class ShimEmitter
     {
         if (!AbiBinder.IsPeer(owner)) return null;
         var patterns = member.DeclaringType is { IsInterface: true } own ? [own] : owner.GetInterfaces().Where(i => i.Namespace == Patterns && i.GetMember(member.Name).Length > 0);
-        var number = patterns.Select(pattern => pattern.Name[1..] + member.Name).Prepend(member.Name).FirstOrDefault(name => _kernel.ExplicitMembers.Contains($"{Peers}.PeerMember::V:{name}"));
+        var number = patterns.Select(pattern => pattern.Name[1..] + member.Name).Prepend(member.Name).FirstOrDefault(name => PeerNumbers.ExplicitMembers.Contains($"{Peers}.PeerMember::V:{name}"));
         if (number is null) return null;
         // One text, one peer, or up to two numbers.
         var given = taken is [{ ParameterType.FullName: "System.String" } text] ? $", Of({Esc(text.Name!)})"

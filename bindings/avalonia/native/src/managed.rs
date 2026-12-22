@@ -491,8 +491,8 @@ fn table_size(class: &'static TypeInfo) -> Option<usize> {
         crate::graphics::stood_in(class)
     };
     let size_of = |class: &TypeInfo| crate::table_sizes::SIZES.iter().find(|(known, _)| std::ptr::eq(*known, class)).map(|(_, size)| *size);
-    // A class these two crates keep to themselves adds none either (`generate_avalonia_ids.py` looks for that).
-    let is_kept = |class: &TypeInfo| matches!(class.module_path().split("::").next(), Some("ferroui_base" | "ferroui_controls"));
+    // A class these crates have beside the ones in the table adds none either (`generate_avalonia_ids.py` looks for that).
+    let is_kept = |class: &TypeInfo| matches!(class.module_path().split("::").next(), Some("ferroui_base" | "ferroui_controls" | "ferroui_controls_color_picker"));
     let mut above = Some(class);
     while let Some(class) = above {
         if let Some(size) = size_of(class) {
@@ -1410,6 +1410,19 @@ impl ManagedItem {
             None => self.index(),
         }
     }
+}
+
+/// The item a control is itself, among the items of the control above it: also one that is not shown yet. An item that is a control is a
+/// logical child of the control with the items, at the same place where all of them are controls, which is looked at first.
+pub(crate) fn item_that_is(control: &Ref<Control>) -> Option<BoxedValue> {
+    let owner = control.parent()?;
+    let items = items_of(address_of((*owner).upcast()))?.snapshot();
+    let (peer, calls) = managed((*owner).upcast())?;
+    let place = owner.logical_children().index_of(&control.clone().upcast());
+    // SAFETY: .NET gave the function and the data.
+    let is_here = |at: &usize| control_of(unsafe { (calls.item_control)(peer.data, *at as i32) }).is_some_and(|item| item.ptr_eq(control));
+    let at = place.into_iter().chain(0..items.len()).find(|at| *at < items.len() && is_here(at))?;
+    Some(Rc::new(items[at].clone()))
 }
 
 /// The text of the item, where FerroUI shows one itself (the box of a combo box, the search by typing).

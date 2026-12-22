@@ -166,17 +166,23 @@ fn tell_tree(tree: &TreeView, removed: &[Option<BoxedValue>], added: &[Option<Bo
     unsafe { (calls.tree_selection_changed)(data, owners.as_ptr().cast(), owners.len() as i32, places.as_ptr(), added.len() as i32, removed.len() as i32) };
 }
 
-/// Selects rows of a tree, instead of all others or beside them: one change, of which .NET is told once. A row that is not in the tree yet joins
-/// when it comes. UI thread only.
+/// Selects rows of a tree: one change, of which .NET is told once. The first `others` of them are selected no more; with -1, all that are
+/// selected are not. A row that is not shown yet is one of its owner's items ([`item_that_is`]). UI thread only.
 ///
 /// # Safety
 /// `rows` has `count` handles.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_tree_select(tree: FerroHandle, rows: *const FerroHandle, count: i32, is_instead: bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_tree_select(tree: FerroHandle, rows: *const FerroHandle, count: i32, others: i32) -> FerroStatus {
     let Some(tree) = object_of(tree).and_then(|object| object.cast::<TreeView>()) else { return FERRO_BAD_HANDLE };
     // SAFETY: the caller's.
     let rows = if count > 0 { unsafe { std::slice::from_raw_parts(rows, count as usize) } } else { &[] };
-    status_of(|| tree.select_rows(&rows.iter().filter_map(|row| object_of(*row)?.cast()).collect::<Vec<_>>(), is_instead))
+    let controls = |rows: &[FerroHandle]| rows.iter().filter_map(|row| object_of(*row)?.cast()).collect::<Vec<_>>();
+    let (others, rows) = match usize::try_from(others) {
+        Ok(others) if others <= rows.len() => (Some(controls(&rows[..others])), controls(&rows[others..])),
+        Ok(_) => return FERRO_INVALID_ARGUMENT,
+        Err(_) => (None, controls(rows)),
+    };
+    status_of(|| tree.select_rows(&rows, others.as_deref(), item_that_is))
 }
 
 fn control_of(object: &FerroObject) -> Option<&SelectingItemsControl> {
