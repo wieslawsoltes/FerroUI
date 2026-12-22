@@ -91,6 +91,8 @@ pub struct TextBox {
     scroll_viewer: RefCell<Option<Ref<ScrollViewer>>>,
 }
 
+ferroui_base::ferro_cells!(TextBox {} state: TextBoxState { can_copy, can_cut, can_paste, can_redo, can_undo });
+
 /// What a text box keeps beside its parts: the undo history, the input method client, the
 /// password privacy, the selection and touch state and the flags of its commands
 /// (`TextBox::state`).
@@ -157,7 +159,17 @@ impl ControlImpl for TextBox {
     }
 }
 
-impl FerroObjectImpl for TextBox {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBox {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "Text" | "IsReadOnly" | "PasswordChar" | "RevealPassword" | "IsSpellCheckEnabled" | "CaretIndex"
+                | "SelectionStart" | "SelectionEnd" | "MaxLines" | "MinLines" | "UndoLimit" | "IsUndoEnabled"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         // The static constructor runs before the instance constructors.
         Self::parent_constructed(this);
@@ -300,7 +312,7 @@ impl FerroObjectImpl for TextBox {
             this.clear_undo_redo();
         }
     }
-}
+} }
 
 impl VisualImpl for TextBox {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

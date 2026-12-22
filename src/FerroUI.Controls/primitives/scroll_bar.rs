@@ -80,6 +80,8 @@ pub struct ScrollBar {
     is_dragging: Cell<bool>,
 }
 
+ferroui_base::ferro_cells!(ScrollBar { is_expanded });
+
 ferro_class!(ScrollBar: RangeBase);
 // The `markup:` part is declared here and not generated: the public methods of the class are
 // declared for markup, the commands of the context menu of the scroll bar in the control themes
@@ -138,7 +140,17 @@ impl VisualImpl for ScrollBar {
     }
 }
 
-impl FerroObjectImpl for ScrollBar {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ScrollBar {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "Orientation" | "AllowAutoHide" | "Value" | "Minimum" | "Maximum" | "ViewportSize"
+                | "Visibility"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         this.update_pseudo_classes(this.orientation());
@@ -184,7 +196,7 @@ impl FerroObjectImpl for ScrollBar {
             this.update_is_visible();
         }
     }
-}
+} }
 
 impl InputElementImpl for ScrollBar {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {

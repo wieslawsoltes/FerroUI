@@ -219,6 +219,8 @@ namespace Avalonia.UnitTests
             var locatorScope = AvaloniaLocator.EnterScope();
             var app = new UnitTestApplication(services);
             if (FerroNative.IsAvailable) FerroNative.Check(FerroImports.AnimationClockManual(MockGlobalClock.IsUsed = app.Services.GlobalClock is MockGlobalClock));
+            // The keyboard is that of FerroUI, which the test before had, too.
+            if (FerroNative.IsAvailable) KeyboardDevice.Instance?.SetFocusedElement(null, NavigationMethod.Unspecified, KeyModifiers.None, false);
             if (app.Services.WindowingPlatform != null)
                 AvaloniaLocator.CurrentMutable.Bind<IWindowingPlatform>().ToConstant(app.Services.WindowingPlatform);
             return Disposable.Create(() =>
@@ -233,8 +235,6 @@ namespace Avalonia.UnitTests
 
     public class TestRoot : Decorator, IFocusScope, ILayoutRoot, IStyleHost, ILogicalRoot, IInputRoot
     {
-        private FocusManager? _focusManager;
-
         public TestRoot() : this(false, null) { }
 
         public TestRoot(Control? child) : this(false, child) { }
@@ -352,7 +352,7 @@ namespace Avalonia.UnitTests
         public ILayoutManager LayoutManager { get; set; }
         Layoutable ILayoutRoot.RootVisual => this;
         ILayoutManager ILayoutRoot.LayoutManager => LayoutManager;
-        public IFocusManager FocusManager => _focusManager ??= new FocusManager();
+        public IFocusManager FocusManager => global::Avalonia.Input.FocusManager.GetFocusManager(this)!;
         public IPlatformSettings? PlatformSettings => AvaloniaLocator.Current.GetService<IPlatformSettings>();
         public IInputElement? PointerOverElement { get; set; }
         public IInputElement? CursorElement { get; set; }

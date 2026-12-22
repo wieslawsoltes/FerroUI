@@ -71,6 +71,8 @@ pub struct Slider {
     template_subscriptions: OptionCell<Box<[Subscription]>>,
 }
 
+ferroui_base::ferro_cells!(Slider { is_dragging, track });
+
 ferro_class! {
     Slider: RangeBase, virtuals SliderImpl: TemplatedControlImpl {
         /// Called when the user starts dragging the thumb.
@@ -99,7 +101,10 @@ impl ControlImpl for Slider {
     }
 }
 
-impl FerroObjectImpl for Slider {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for Slider {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "Orientation").into();
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         this.update_pseudo_classes(this.orientation());
@@ -112,7 +117,7 @@ impl FerroObjectImpl for Slider {
             this.update_pseudo_classes(change.get_new_value::<Orientation>());
         }
     }
-}
+} }
 
 impl TemplatedControlImpl for Slider {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {

@@ -7,7 +7,7 @@ namespace Avalonia.Controls.Templates
     {
         /// <summary>FerroUI can show objects of .NET from now on. It writes these, whether somebody in .NET has done so or not.</summary>
         internal static void Start() => _ = (StyledElement.DataContextProperty.Slot, StyledElement.ThemeProperty.Slot, ContentControl.ContentProperty.Slot, ContentControl.ContentTemplateProperty.Slot,
-            HeaderedContentControl.HeaderProperty.Slot, HeaderedContentControl.HeaderTemplateProperty.Slot, ItemsControl.ItemTemplateProperty.Slot, ItemsControl.ItemContainerThemeProperty.Slot);
+            HeaderedContentControl.HeaderProperty.Slot, HeaderedContentControl.HeaderTemplateProperty.Slot, ItemsControl.ItemTemplateProperty.Slot, ItemsControl.ItemContainerThemeProperty.Slot, Visual.IsVisibleProperty.Slot);
 
         private static int Show(object? template, ShownForm* form)
         {
@@ -28,35 +28,17 @@ namespace Avalonia.Controls.Templates
             form->Built = (void*)(built?.NativeAddress ?? 0);
             if (FerroElementBridge.ElementOfData((nint)form->Keeper) is not AvaloniaObject keeper) return answer;
             if (built != null && !ReferenceEquals(built, before)) form->Kept = keeper.KeepValue(built);
+            // What the keeper showed before may be in no tree any more.
+            FerroElements.Weigh();
             if (form->Data.What is not (0 or 2)) form->Object = keeper.KeepValue(data);
             return answer;
         }
 
-        private static int Text(FerroObjectForm* value, byte* room, int capacity)
-            => FerroElementBridge.Write(default(FerroHeld).Read(in *value, 0)?.ToString() ?? "", new Span<byte>(room, capacity));
+        private static int Text(object? value, bool isText, byte* room, int capacity)
+            => isText && value is not string ? -1 : FerroElementBridge.Write(value?.ToString() ?? "", new Span<byte>(room, capacity));
 
         /// <summary>FerroUI has the templates of <paramref name="owner"/>, a control or the application, as they are in the list.</summary>
-        internal static DataTemplates Tie(AvaloniaObject owner, DataTemplates templates)
-        {
-            templates.CollectionChanged += (_, _) => Give(owner, templates);
-            if (owner is IGlobalDataTemplates all) AvaloniaLocator.CurrentMutable.Bind<IGlobalDataTemplates>().ToConstant(all);
-            if (templates.Count > 0) Give(owner, templates);
-            return templates;
-        }
-
-        private static void Give(AvaloniaObject owner, DataTemplates templates)
-        {
-            fixed (long* first = templates.Select(FerroElementBridge.TemplateId).ToArray()) FerroCalls.DataTemplates((void*)owner.NativeAddress, first, templates.Count);
-        }
-
-        /// <summary>The text of inlines, whether they are in a control or not (managed_content.rs).</summary>
-        internal static string? TextOf(Documents.InlineCollection all)
-        {
-            ValueForm form;
-            FerroChanges.TakeIfPending();
-            fixed (ulong* inlines = all.Select(static one => one.FerroHandle).ToArray()) FerroNative.Check(FerroImports.InlinesText(inlines, all.Count, &form));
-            return NativeResources.Read(&form) as string;
-        }
+        internal static DataTemplates Tie(AvaloniaObject owner, DataTemplates templates) => NativeResources.Told(owner, templates, static one => (ulong)FerroElementBridge.TemplateId(one));
 
         /// <summary>Converts with a converter of FerroUI (managed_convert.rs), or back. A value that comes back is the same object.</summary>
         internal static object? Convert(int converter, IList<object?>? values, object? parameter, ReadOnlySpan<double> settings, bool isBack = false)

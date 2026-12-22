@@ -56,9 +56,9 @@ namespace Avalonia.Input
         protected virtual void OnDoubleTapped(TappedEventArgs e) => CallElementMember(FerroInput.DoubleTapped, e);
         protected virtual void OnHolding(HoldingRoutedEventArgs e) => CallElementMember(FerroInput.Holding, e);
 
-        protected virtual bool IsEnabledCore => FerroElementBridge.AskMember(FerroHandle, 86);
+        protected virtual bool IsEnabledCore => FerroElementBridge.AskMember(FerroHandle, 44);
 
-        internal override bool ElementMemberIs(int member) => member switch { 86 => IsEnabledCore, _ => base.ElementMemberIs(member) };
+        internal override bool ElementMemberIs(int member) => member switch { 44 => IsEnabledCore, _ => base.ElementMemberIs(member) };
     }
 }
 
@@ -302,14 +302,14 @@ namespace Avalonia
     {
         /// <summary>The classes, each with its properties: a text, which a program need not compile.</summary>
         private const string Known =
-            "|ScrollViewer=Offset|ScrollContentPresenter=Offset|TabControl=SelectedContent,SelectedContentTemplate|Page=IsInNavigationPage,CurrentPage|NotificationCard=IsClosed" +
-            "|CalendarDayButton=Content|CalendarButton=Content|ToggleButton=IsChecked|ToggleSplitButton=IsChecked|RangeBase=Value,Minimum,Maximum,SmallChange,LargeChange" +
-            "|TextBox=Text,CaretIndex,SelectionStart,SelectionEnd|SelectableTextBlock=SelectionStart,SelectionEnd|AutoCompleteBox=Text,IsDropDownOpen,FilterMode|NumericUpDown=Value,Text|ListBox=Scroll" +
-            "|ListBoxItem=IsSelected|TabItem=IsSelected|TreeViewItem=IsSelected,IsExpanded|TableViewCell=Column|TableViewColumn=ActualWidth,CanUserEffectivelyResize" +
-            "|TableViewColumnHeader=Column|MenuItem=IsSelected,IsChecked,IsSubMenuOpen|ComboBox=IsDropDownOpen,Text,SelectionBoxItem|Expander=IsExpanded|SplitView=IsPaneOpen,DisplayMode" +
-            "|Popup=IsOpen|ToolTip=IsOpen|Calendar=SelectedDate,DisplayDate,DisplayMode|CalendarDatePicker=SelectedDate,Text,IsDropDownOpen|DatePicker=SelectedDate" +
-            "|TimePicker=SelectedTime|PipsPager=SelectedPageIndex,NumberOfPages|DrawerPage=IsOpen,DisplayMode|CommandBar=IsOpen|CommandBarButton=IsCompact,IsInOverflow,LabelPosition" +
-            "|CommandBarToggleButton=IsCompact,IsInOverflow,LabelPosition|CommandBarSeparator=IsCompact,IsInOverflow|ScrollBar=Visibility,ViewportSize,AllowAutoHide,IsVisible|ColorView=PaletteColors" +
+            "|Control=DataContext|ScrollViewer=Offset|ScrollContentPresenter=Offset|TabControl=SelectedContent,SelectedContentTemplate|Page=IsInNavigationPage,CurrentPage" +
+            "|NotificationCard=IsClosed|CalendarDayButton=Content|CalendarButton=Content|ToggleButton=IsChecked|ToggleSplitButton=IsChecked" +
+            "|RangeBase=Value,Minimum,Maximum,SmallChange,LargeChange|TextBox=Text,CaretIndex,SelectionStart,SelectionEnd|SelectableTextBlock=SelectionStart,SelectionEnd|AutoCompleteBox=Text,IsDropDownOpen,FilterMode|NumericUpDown=Value,Text" +
+            "|ListBox=Scroll|ListBoxItem=IsSelected|TabItem=IsSelected|TreeViewItem=IsSelected,IsExpanded|TableViewCell=Column" +
+            "|TableViewColumn=ActualWidth,CanUserEffectivelyResize|TableViewColumnHeader=Column|MenuItem=IsSelected,IsChecked,IsSubMenuOpen|ComboBox=IsDropDownOpen,Text,SelectionBoxItem|Expander=IsExpanded" +
+            "|SplitView=IsPaneOpen,DisplayMode|Popup=IsOpen|ToolTip=IsOpen|Calendar=SelectedDate,DisplayDate,DisplayMode|CalendarDatePicker=SelectedDate,Text,IsDropDownOpen" +
+            "|DatePicker=SelectedDate|TimePicker=SelectedTime|PipsPager=SelectedPageIndex,NumberOfPages|DrawerPage=IsOpen,DisplayMode|CommandBar=IsOpen" +
+            "|CommandBarButton=IsCompact,IsInOverflow,LabelPosition|CommandBarToggleButton=IsCompact,IsInOverflow,LabelPosition|CommandBarSeparator=IsCompact,IsInOverflow|ScrollBar=Visibility,ViewportSize,AllowAutoHide,IsVisible|ColorView=PaletteColors" +
             "|";
 
         public static string[] Of(string type)

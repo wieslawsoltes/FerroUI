@@ -7,15 +7,19 @@
 //! in bulk ([`apply_effects`]), before anything looks ([`set_hooks`]).
 
 use crate::data::BindingPriority;
+use crate::ferro_property::Settled;
 use crate::input::{input_extensions, InputElement, KeyEventArgs};
 use crate::layout::Layoutable;
+use crate::styling::engine::Change;
 use crate::type_system::ChangeHandlerLayer;
-use crate::{FerroObject, FerroProperty, Ref, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
+#[cfg(doc)]
+use crate::type_system::InheritedReaction;
+use crate::{AnyValue, FerroObject, FerroProperty, Ref, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
 use ferroui_system::task::{self, FirstPoll, JoinHandle};
 use std::cell::{Cell, RefCell};
 use std::future::Future;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 /// What is different in the classes a host language has for an element (`Classes::change_to`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,9 +39,13 @@ pub const MEASURE: u8 = 1;
 pub const ARRANGE: u8 = 2;
 /// It makes the drawing invalid.
 pub const RENDER: u8 = 4;
-/// Beside the others: the handler looks at the value as well, to hear when that changes itself. It has to be told, but not at once: the last of
-/// several values is enough.
-pub(crate) const TOLD_LATER: u8 = 0x80;
+/// It makes what the compositor reads from the element invalid (the opacity), and leaves its drawing.
+pub const COMPOSE: u8 = 8;
+/// Beside the others: the handler looks at the value as well, to hear when that changes itself ([`follow`]). The last of several values is enough,
+/// and it need not be told at once.
+pub(crate) const FOLLOWED: u8 = 0x80;
+/// A visual takes note of its new bounds, which are the value ([`Visual::is_placed`]).
+pub(crate) const PLACED: u8 = 16;
 
 /// Properties by their numbers, as two marks each: one of 64 for the lower part of the number and one of 32 for the upper part. A property
 /// is one of them where both its marks are set, so that the listener of one property does not make another one heard. With several, one
@@ -76,6 +84,19 @@ impl Marks {
         let one = Self::of(id);
         self.low & one.low != 0 && self.high & one.high != 0
     }
+}
+
+/// Reads the text a value of the binding is.
+static TEXT_OF: OnceLock<fn(&dyn AnyValue) -> Option<String>> = OnceLock::new();
+
+/// Sets what reads the text a value of the binding is, `None` for one that is no text ([`ValueTypes::text_of`](crate::data::core::ValueTypes::text_of)).
+pub fn set_text_of(text_of: fn(&dyn AnyValue) -> Option<String>) {
+    let _ = TEXT_OF.set(text_of);
+}
+
+/// The text a value of the binding is.
+pub(crate) fn text_of(value: &dyn AnyValue) -> Option<String> {
+    TEXT_OF.get().and_then(|text_of| text_of(value))
 }
 
 static HEARING: AtomicU32 = AtomicU32::new(1);
@@ -137,6 +158,56 @@ impl TreePlaces {
 /// The two counts before an object that is shared.
 pub(crate) const COUNTS: usize = 2 * std::mem::size_of::<usize>();
 
+/// Where the objects of a class have what a member gives, where that is one cell of the object (`ferro_cells!`): a binding reads it there.
+#[derive(Clone, Copy)]
+pub struct CellPlace {
+    /// The member in Rust.
+    pub member: &'static str,
+    /// The bytes from the start of the object to the cell, or to the box the cell is in.
+    pub place: u32,
+    /// The bytes from the start of what is in the box, 0 where there is none.
+    pub inner: u32,
+}
+
+impl CellPlace {
+    /// The cell of a member of a class. A name the class has no cell for ends the build.
+    pub const fn of(cells: &[Self], member: &str) -> Self {
+        let (mut at, member) = (0, member.as_bytes());
+        while at < cells.len() {
+            let one = cells[at].member.as_bytes();
+            let mut same = 0;
+            while same < one.len() && same < member.len() && one[same] == member[same] {
+                same += 1;
+            }
+            if same == one.len() && same == member.len() {
+                return cells[at];
+            }
+            at += 1;
+        }
+        panic!("the class has no cell for this member")
+    }
+}
+
+/// What a binding reads without a call: a cell with a plain value, and one with an object or none.
+pub trait ReadInPlace {
+    /// What the member gives.
+    type Given;
+}
+
+impl<T: Copy> ReadInPlace for Cell<T> {
+    type Given = T;
+}
+
+impl<T: crate::ObjectType> ReadInPlace for crate::utilities::OptionCell<crate::Ref<T>> {
+    type Given = Option<crate::Ref<T>>;
+}
+
+/// Compiles only where a member gives what is in the cell (`ferro_cells!`).
+pub const fn gives_its_cell<O, C: ReadInPlace>(_member: fn(&O) -> C::Given, _cell: fn(&O) -> &C) {}
+
+/// Compiles only where a field is a box, which is one word with the address of what is in it (`ferro_cells!`).
+pub const fn is_in_a_box<O, T>(_field: fn(&O) -> &Box<T>) {}
+
 /// What a reference is made of, on which the reading in place rests; which of its words is the address, the tests see
 /// (`the_trees_are_read_where_they_are`).
 #[cfg(not(feature = "tagged-weak-references"))]
@@ -146,6 +217,7 @@ const _: () = {
     use std::mem::size_of;
     assert!(size_of::<Ref<Visual>>() == 2 * size_of::<usize>() && size_of::<OptionCell<WeakRef<Visual>>>() == 2 * size_of::<usize>());
     assert!(size_of::<std::cell::OnceCell<crate::collections::FerroList<Ref<Visual>>>>() == size_of::<usize>());
+    assert!(size_of::<OptionCell<Ref<Visual>>>() == 2 * size_of::<usize>());
 };
 
 /// The functions of a binding FerroUI calls.
@@ -165,7 +237,13 @@ pub struct Hooks {
     pub hearer: fn(&FerroObject) -> Option<(u64, Marks)>,
     /// [`hears`](Self::hears) for all objects with the same number, but for the properties that are heard on the object itself. An answer may only
     /// become no while the number and [`hearing_version`] stay.
-    pub hears_on: fn(u64, &'static FerroProperty) -> bool,
+    pub hears_on: fn(u64, &'static FerroProperty) -> Hears,
+    /// What the classes of the binding state as their condition for a change of an inherited property ([`InheritedReaction::While`]): whether the binding
+    /// has to be told that an object inherits another value.
+    pub hears_inherited: fn(&FerroObject, &'static FerroProperty) -> bool,
+    /// Whether an object with a number of `hearer` has to be asked [`hears_inherited`](Self::hears_inherited): where not, it is `false` for all of them, but
+    /// for the properties that are heard on the object itself. An answer may only become no while the number and [`hearing_version`] stay.
+    pub asks_inherited: fn(u64, &'static FerroProperty) -> bool,
     /// The bytes of an asset of the binding, by its address; with `true` the addresses of the assets in and below a folder, one on
     /// each line. None for what it does not have. It is asked for the scheme [`ASSET_SCHEME`] and for embedded resources (`resm:`),
     /// before the assets of the crates.
@@ -173,6 +251,17 @@ pub struct Hooks {
     /// A key goes down: the binding runs the key bindings it has on the element with the focus and around it, before those of FerroUI and before
     /// the event. One that takes the key marks the event as handled.
     pub keys: fn(&Ref<InputElement>, &KeyEventArgs),
+}
+
+/// Whether the binding has to be told a change ([`Hooks::hears_on`]).
+#[derive(Clone, Copy)]
+pub enum Hears {
+    No,
+    Yes,
+    /// The binding has two properties for one thing, and gives the one here what the other one gets. It hears nothing where that has the value
+    /// already: the function says whether a value of the first one stands for the one of the other, `None` for one that has no value of its own
+    /// any more.
+    Unless(&'static FerroProperty, fn(&dyn AnyValue, Option<&dyn AnyValue>) -> bool),
 }
 
 /// The scheme of the assets of a binding.
@@ -251,21 +340,47 @@ pub fn is_own(object: &FerroObject) -> bool {
 /// nor a handler of the property does anything else, and nobody listens to the object. Whether that was so. If not, the change
 /// has to be raised.
 ///
-/// Most changes a style makes are of this kind. A change that is raised goes through each class of the object and through the handlers
-/// of the property, each of which looks at the property to find that the change does not concern it. What they would find is the
-/// same for all objects of a class, so the property keeps it.
+/// Most changes a style makes are of this kind, and so is another brush ([`follow`]). A change that is raised goes through each class
+/// of the object and through the handlers of the property, each of which looks at the property to find that the change does not concern it.
+/// What they would find is the same for all objects of a class, so the property keeps it; a class that reacts for some of its objects only
+/// states a question, which the object is asked. `old` and `value` are the one before and the new one.
 #[inline]
-pub(crate) fn settle(object: &FerroObject, property: &'static FerroProperty) -> bool {
+pub(crate) fn settle(object: &FerroObject, property: &'static FerroProperty, old: Option<&dyn std::any::Any>, value: &dyn std::any::Any) -> bool {
     let Some(hooks) = HOOKS.with(Cell::get) else { return false };
-    let Some(effects) = property.changed().effects_on_class(object.get_type(), property, hooks.is_own) else { return false };
-    if object.is_listened_to(property) || starts_transitions(object) || (hooks.hears)(object, property) {
+    let Some(Settled { effects, unless }) = property.changed().settled_on_class(object.get_type(), property, hooks.is_own) else { return false };
+    if unless.is_some_and(|reacts| reacts(object, property)) || object.is_listened_to(property) || starts_transitions(object) || (hooks.hears)(object, property) {
         return false;
     }
     crate::perf_count!(PropertyChangesSettled);
+    if effects & (FOLLOWED | PLACED) != 0 {
+        look_at_value(object, property, effects, old, value);
+    }
     if effects != 0 {
         apply_effects(object, effects);
     }
     true
+}
+
+/// Does what the handlers do that look at the value.
+#[inline(never)]
+fn look_at_value(object: &FerroObject, property: &'static FerroProperty, effects: u8, old: Option<&dyn std::any::Any>, value: &dyn std::any::Any) {
+    if effects & FOLLOWED != 0 {
+        follow(object, property, value);
+    }
+    if effects & PLACED != 0 {
+        if let Some((visual, bounds)) = object.downcast_ref::<Visual>().zip(value.downcast_ref::<crate::Rect>()) {
+            visual.is_placed(old.and_then(|old| old.downcast_ref()).copied(), *bounds);
+        }
+    }
+}
+
+/// Has a visual listen to the new value of a property it draws, where that can change itself, and no more to the one before: what the handler of
+/// [`Visual::affects_render`] does before it makes the drawing invalid.
+#[inline(never)]
+fn follow(object: &FerroObject, property: &'static FerroProperty, value: &dyn std::any::Any) {
+    if let Some(visual) = object.downcast_ref::<Visual>() {
+        visual.follow_value(property, value);
+    }
 }
 
 /// Whether the binding is the last one that hears of a change of `property` on an object, and nothing is done about it after that: what
@@ -274,6 +389,44 @@ pub fn ends_with_binding(object: &FerroObject, property: &'static FerroProperty)
     HOOKS.with(Cell::get).is_some_and(|hooks| property.changed().effects_on_class(object.get_type(), property, hooks.is_own) == Some(0))
         && !object.is_listened_to(property)
         && !starts_transitions(object)
+}
+
+/// What the answers for all objects of a class go by ([`InheritedHearing::of`]).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct InheritedHearing {
+    class: *const TypeInfo,
+    /// The number of the binding, 0 without one.
+    number: u64,
+    version: u32,
+}
+
+impl InheritedHearing {
+    /// That of an object, with the properties that are heard on the object itself. `None` where it has to be asked for each property.
+    #[inline]
+    pub fn of(object: &FerroObject) -> Option<(Self, Marks)> {
+        let (number, mut own) = match HOOKS.with(Cell::get) {
+            Some(hooks) => (hooks.hearer)(object)?,
+            None => (0, Marks::default()),
+        };
+        if object.has_listeners() {
+            own = own.and(object.listened_properties());
+        }
+        Some((Self { class: object.get_type(), number, version: HEARING.load(Ordering::Relaxed) }, own))
+    }
+
+    /// Whether both are for the same class, whatever is known of it.
+    pub fn is_same_class(&self, other: &Self) -> bool {
+        std::ptr::eq(self.class, other.class) && self.number as u32 == other.number as u32
+    }
+
+    /// Whether an object like `object`, whose class it is, may hear that it inherits another value of a property: it is asked then
+    /// (`FerroObject::hears_inherited`).
+    pub fn may_hear(&self, object: &FerroObject, property: &'static FerroProperty) -> bool {
+        let hooks = HOOKS.with(Cell::get);
+        property.changed().may_hear_inherited(object.get_type(), property, |question| {
+            hooks.is_none_or(|hooks| !std::ptr::fn_addr_eq(question, hooks.hears_inherited) || (hooks.asks_inherited)(self.number, property))
+        })
+    }
 }
 
 /// The changes of an edge of the style engine (`styling::engine`) that nobody hears on the objects of a class but the layout and the drawing.
@@ -301,8 +454,7 @@ pub(crate) struct KnownQuiet {
 
 impl KnownQuiet {
     /// Which of the changes nobody hears on `object`, whose class is `class`: `None` for none of them, or where the object hears one itself.
-    /// `changes` gives the property of each, and whether it is another value: `None` for one that is told in another way.
-    pub fn on(&self, object: &FerroObject, class: &'static TypeInfo, changes: impl Iterator<Item = (&'static FerroProperty, Option<bool>)>) -> Option<std::rc::Rc<Quiet>> {
+    pub fn on(&self, object: &FerroObject, class: &'static TypeInfo, changes: &[Change]) -> Option<std::rc::Rc<Quiet>> {
         let hooks = HOOKS.with(Cell::get)?;
         let (number, heard) = (hooks.hearer)(object)?;
         let of = (number, HEARING.load(Ordering::Relaxed));
@@ -313,23 +465,39 @@ impl KnownQuiet {
     }
 
     #[cold]
-    fn find(&self, hooks: &Hooks, of: (u64, u32), class: &'static TypeInfo, changes: impl Iterator<Item = (&'static FerroProperty, Option<bool>)>) -> std::rc::Rc<Quiet> {
+    fn find(&self, hooks: &Hooks, of: (u64, u32), class: &'static TypeInfo, changes: &[Change]) -> std::rc::Rc<Quiet> {
         let mut is_asked_again = false;
         let mut marks = Marks::default();
-        let effects: Box<[u8]> = changes
-            .map(|(property, is_other)| {
-                let Some(is_other) = is_other else { return LOUD };
-                // Nobody is told of a value that is the same.
-                let effects = if is_other { property.changed().effects_on_class(class, property, hooks.is_own) } else { Some(0) };
-                let Some(effects) = effects else { return LOUD };
-                if is_other && (hooks.hears_on)(of.0, property) {
-                    is_asked_again = true;
-                    return LOUD;
+        let effects_of = |(at, change): (usize, &Change)| {
+            let property = change.property;
+            // One with an effective value is told in another way.
+            if change.is_kept {
+                return LOUD;
+            }
+            let mut effects = 0;
+            // Nobody is told of a value that is the same.
+            if change.is_other {
+                // An edge is for all objects of the class: one is not asked.
+                let settled = property.changed().settled_on_class(class, property, hooks.is_own).filter(|settled| settled.unless.is_none());
+                let Some(settled) = settled else { return LOUD };
+                effects = settled.effects;
+                if effects & FOLLOWED != 0 && !Visual::is_followed(change.old_value().as_any()) && !Visual::is_followed(change.new_value().as_any()) {
+                    effects &= !FOLLOWED;
                 }
-                marks = marks.and(Marks::of(property.id()));
-                effects
-            })
-            .collect();
+                match (hooks.hears_on)(of.0, property) {
+                    Hears::No => {}
+                    // The other one is looked for on the element, too (`ValueStore::quiet_changes`).
+                    Hears::Unless(other, stands_for) if is_given(&changes[..at], change, other, stands_for) => marks = marks.and(Marks::of(other.id())),
+                    _ => {
+                        is_asked_again = true;
+                        return LOUD;
+                    }
+                }
+            }
+            marks = marks.and(Marks::of(property.id()));
+            effects
+        };
+        let effects: Box<[u8]> = changes.iter().enumerate().map(effects_of).collect();
         let all = effects.iter().try_fold(0, |all, one| (*one != LOUD).then_some(all | one));
         let quiet = std::rc::Rc::new(Quiet { of, effects, all, marks });
         if !is_asked_again || self.tries.replace(self.tries.get().saturating_add(1)) >= 8 {
@@ -339,7 +507,30 @@ impl KnownQuiet {
     }
 }
 
+/// Whether an element without values of its own has the value a change gives in the property `other` already ([`Hears::Unless`]): a change before
+/// this one gave it, or this one takes a value away, which the other does not mind.
+fn is_given(before: &[Change], change: &Change, other: &'static FerroProperty, stands_for: fn(&dyn AnyValue, Option<&dyn AnyValue>) -> bool) -> bool {
+    let Some(new) = &change.new else { return stands_for(change.new_value(), None) };
+    let beside = before.iter().find(|one| std::ptr::eq(one.property, other) && !one.is_kept).and_then(|one| one.new.as_ref());
+    beside.is_some_and(|beside| beside.priority <= new.priority && stands_for(&*new.value, Some(&*beside.value)))
+}
+
 impl Quiet {
+    /// Gives the effects of all changes, none of which is loud: `all` are theirs together.
+    pub fn give(&self, object: &FerroObject, changes: &[Change], all: u8) {
+        if all & FOLLOWED != 0 {
+            changes.iter().enumerate().for_each(|(at, change)| self.follow(object, at, change));
+        }
+        apply_effects(object, all);
+    }
+
+    /// Has an object [`follow`] the value of the change at a place, where that or the one before can change itself.
+    pub fn follow(&self, object: &FerroObject, at: usize, change: &Change) {
+        if self.effects[at] != LOUD && self.effects[at] & FOLLOWED != 0 {
+            follow(object, change.property, change.new_value().as_any());
+        }
+    }
+
     /// Whether one of the changes that are not loud may be of the property with a number.
     #[inline]
     pub fn has(&self, id: u32) -> bool {
@@ -408,7 +599,7 @@ pub fn effects_on<T: StyledValue>(object: &FerroObject, property: &'static Style
 /// Whether a change of `property` on an object of the class of `object` may be told later than it was asked for, with the last of several values: it has
 /// effects only, as for [`effects_on`], or a handler that hears when the value changes itself.
 pub fn may_wait<T: StyledValue>(object: &FerroObject, property: &'static StyledProperty<T>, is_own: fn(&TypeInfo) -> bool) -> bool {
-    !property.has_any_coercion() && find_all_effects(object.get_type(), property.as_property(), is_own).is_some()
+    !property.has_any_coercion() && find_settled(object.get_type(), property.as_property(), is_own).is_some_and(|settled| settled.unless.is_none())
 }
 
 fn effects_of(object: &FerroObject, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
@@ -417,26 +608,34 @@ fn effects_of(object: &FerroObject, plain: &'static FerroProperty, is_own: fn(&T
 
 /// [`effects_on`] for the objects of a class, whatever the values are.
 pub(crate) fn find_effects(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
-    find_all_effects(class, plain, is_own).filter(|effects| effects & TOLD_LATER == 0)
+    find_settled(class, plain, is_own).and_then(Settled::plain_effects)
 }
 
-fn find_all_effects(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
-    if plain.is_direct() || plain.inherits() || plain.notifying().is_some() {
+/// [`find_effects`], also where a handler looks at the value, or a class at the object.
+pub(crate) fn find_settled(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<Settled> {
+    if plain.inherits() || plain.notifying().is_some() {
         return None;
     }
     let effects = plain.changed().effects_on(class)?;
     // No class of FerroUI knows a property of the binding ([`concerns_classes`]).
     let mut layer = (!plain.is_foreign()).then_some(class);
+    let mut unless = None;
     while let Some(current) = layer {
         match current.change_handler_layer() {
             ChangeHandlerLayer::Absent => {}
             _ if is_own(current) => {}
-            ChangeHandlerLayer::Stated(reactions) if reactions.never_reacts_to(plain) => {}
-            _ => return None,
+            ChangeHandlerLayer::Stated(reactions) => match reactions.reaction_to_any(plain) {
+                InheritedReaction::Never => {}
+                // The transitions: every object is asked for them (`starts_transitions`).
+                InheritedReaction::While(_) if current.identity().is_some_and(|identity| std::ptr::eq(identity, <crate::animation::Animatable as crate::ObjectType>::IDENTITY)) => {}
+                InheritedReaction::While(question) if unless.is_none() => unless = Some(question),
+                _ => return None,
+            },
+            ChangeHandlerLayer::Unknown => return None,
         }
         layer = current.base_type();
     }
-    Some(effects)
+    Some(Settled { effects, unless })
 }
 
 /// A value of the type of a property as an untyped one; `None`: it is not of that type.
@@ -453,7 +652,7 @@ pub fn put_over<T: StyledValue>(object: &FerroObject, property: &'static StyledP
         return None;
     }
     let value = value.into_storage();
-    let before = object.values().put_local_over(property.as_property(), value.clone(), || Some(property.get_default_value_for(object).into_storage()))?;
+    let before = object.values().put_local_over(property.as_property(), value.clone(), || Some(property.stored().get_default_value_for(object)))?;
     let is_other = !crate::ferro_property::value_equals(&before, &value);
     // SAFETY: the store has values of the property in its storage type.
     Some((unsafe { T::from_storage_trusted(before) }, is_other))
@@ -461,6 +660,8 @@ pub fn put_over<T: StyledValue>(object: &FerroObject, property: &'static StyledP
 
 /// [`put_over`] for a property [`member_slot`] has an answer for, with the numbers of its members.
 pub fn put_member_over(object: &FerroObject, property: &'static FerroProperty, number: i64) -> Option<(i64, bool)> {
+    // The store has numbers of members only.
+    property.members()?.index_of(number)?;
     let default = || property.styled_codec().enum_storage((*default_value(property, object.get_type())).as_any());
     let before = object.values().put_local_over(property, crate::EnumValue::new(number), default)?.value();
     Some((before, before != number))
@@ -500,7 +701,7 @@ pub struct MemberSlot {
 pub fn member_slot(object: &FerroObject, property: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<MemberSlot> {
     let members = property.members()?;
     let count = members.count_in_order()?;
-    if property.is_direct() || property.styled_codec().is_coerced() || property.validates_values() {
+    if property.is_direct() || property.styled_codec().has_coercion() || property.validates_values() {
         return None;
     }
     // Only what the store keeps as a number.
@@ -534,9 +735,14 @@ pub fn apply_effects(object: &FerroObject, effects: u8) {
             element.invalidate_arrange();
         }
     }
-    if effects & RENDER != 0 {
+    if effects & (RENDER | COMPOSE) != 0 {
         if let Some(visual) = object.downcast_ref::<Visual>() {
-            visual.invalidate_visual();
+            if effects & RENDER != 0 {
+                visual.invalidate_visual();
+            }
+            if effects & COMPOSE != 0 {
+                visual.invalidate_composition_properties();
+            }
         }
     }
 }

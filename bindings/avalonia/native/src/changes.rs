@@ -12,7 +12,7 @@ use crate::store::own_beside;
 use ferroui_base::language_binding::{apply_effects, hearing_version, may_wait, set_hooks, Hooks, Marks};
 use ferroui_base::media::IBrush;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::{FerroObject, FerroProperty, ObjectType, Ref, TypeInfo};
+use ferroui_base::{FerroObject, FerroProperty, Ref, TypeInfo};
 use ferroui_capi::{call, FerroStatus};
 use ferroui_controls::TextBlock;
 use std::cell::{Cell, RefCell};
@@ -37,17 +37,17 @@ pub struct Changes {
     pub text_room: u32,
     /// Changes when the texts are taken: one of another time is none any more.
     pub text_time: Cell<u32>,
+    /// 1 while a job that takes the list waits for its turn: .NET asks for none then ([`ferro_avalonia_changes_wait`]).
+    pub is_awaited: Cell<u32>,
     records: [Cell<*const Record>; CAPACITY],
     /// Objects whose record went with something that is not given yet. .NET does not know of them.
     left: RefCell<Vec<(Ref<FerroObject>, u32)>>,
 }
 
-const _: () = assert!(offset_of!(Changes, records) == 32);
+const _: () = assert!(offset_of!(Changes, records) == 32 && offset_of!(Changes, is_awaited) == 28);
 
 ferroui_base::ferro_thread_local! {
     static CHANGES: Cell<Option<&'static Changes>> = const { Cell::new(None) };
-    /// A job that takes the list waits for its turn.
-    static IS_POSTED: Cell<bool> = const { Cell::new(false) };
 }
 
 /// The list of this thread, for the life of the process. UI thread only.
@@ -63,6 +63,7 @@ pub extern "C" fn ferro_avalonia_changes() -> *const Changes {
                 text_count: Cell::new(0),
                 text_room: TEXTS as u32,
                 text_time: Cell::new(0),
+                is_awaited: Cell::new(0),
                 records: [const { Cell::new(std::ptr::null()) }; CAPACITY],
                 left: RefCell::default(),
             }))
@@ -80,7 +81,7 @@ pub extern "C" fn ferro_avalonia_hearing_version() -> *const u32 {
 
 /// Has FerroUI tell this thread of listeners and before it looks at a layout.
 pub(crate) fn listen() {
-    set_hooks(&Hooks { watch, look: take, is_own: is_managed, hears: crate::store::hears, hearer: crate::store::hearer, hears_on: crate::store::hears_on, assets: crate::managed_fonts::asset, keys: crate::managed_input::run_key_bindings });
+    set_hooks(&Hooks { watch, look: take, is_own: is_managed, hears: crate::store::hears, hearer: crate::store::hearer, hears_on: crate::store::hears_on, hears_inherited: crate::store::hears_inherited, asks_inherited: crate::store::asks_inherited, assets: crate::managed_fonts::asset, keys: crate::managed_input::run_key_bindings });
 }
 
 /// An object hears more than it did.
@@ -251,14 +252,16 @@ pub(crate) fn write_text(text: &str) -> u64 {
     u64::from(changes.text_time.get() & TEXT_TIME) << 34 | u64::from(end - place) << 16 | u64::from(place)
 }
 
-/// The list is not empty any more: FerroUI takes it with its next job at the latest. UI thread only.
+/// The list is not empty any more: FerroUI takes it with its next job at the latest. Once is enough for as long as that job waits (`is_awaited`),
+/// however often the list is taken before. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_changes_wait() -> FerroStatus {
     call(|| {
-        if !IS_POSTED.with(|posted| posted.replace(true)) {
+        let Some(changes) = CHANGES.with(Cell::get) else { return };
+        if changes.is_awaited.replace(1) == 0 {
             Dispatcher::ui_thread().post(
                 || {
-                    IS_POSTED.with(|posted| posted.set(false));
+                    CHANGES.with(Cell::get).inspect(|changes| changes.is_awaited.set(0));
                     take();
                 },
                 DispatcherPriority::SEND,

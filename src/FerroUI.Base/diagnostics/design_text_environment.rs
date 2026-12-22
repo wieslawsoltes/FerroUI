@@ -18,7 +18,7 @@ pub struct DesignTextEnvironment {
     scale: f64,
 }
 
-crate::styled_value!(DesignTextEnvironment);
+crate::styled_value!(shared DesignTextEnvironment);
 
 impl DesignTextEnvironment {
     /// Constructs a nonempty override for a preview subtree.

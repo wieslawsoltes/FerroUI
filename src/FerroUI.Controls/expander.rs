@@ -78,7 +78,10 @@ impl ControlImpl for Expander {
     }
 }
 
-impl FerroObjectImpl for Expander {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for Expander {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "ExpandDirection" | "IsExpanded").into();
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         this.update_pseudo_classes();
@@ -100,7 +103,7 @@ impl FerroObjectImpl for Expander {
             this.update_pseudo_classes();
         }
     }
-}
+} }
 
 impl ExpanderImpl for Expander {
     fn on_collapsed(this: &Self, event_args: &RoutedEventArgs) {

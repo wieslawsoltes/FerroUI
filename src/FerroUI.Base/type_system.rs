@@ -207,10 +207,23 @@ impl InheritedReactions {
         }
     }
 
-    /// Whether the handlers do nothing with a change of `property` on an object no question is `true` for.
+    /// What the handlers of a class react to among all properties, stated for a language binding only (`binding_reactions` in
+    /// [`ferro_overrides!`](crate::ferro_overrides)): without one there is no statement, and nothing of it is in the executable.
+    #[doc(hidden)]
+    pub const fn for_binding(property: fn(&'static FerroProperty) -> InheritedReaction) -> Option<Self> {
+        #[cfg(feature = "language-binding")]
+        return Some(Self { property, every: true });
+        #[cfg(not(feature = "language-binding"))]
+        {
+            let _ = property;
+            None
+        }
+    }
+
+    /// The reaction to a change of `property`, wherever it comes from.
     #[cfg(feature = "language-binding")]
-    pub(crate) fn never_reacts_to(&self, property: &'static FerroProperty) -> bool {
-        self.every && !matches!((self.property)(property), InheritedReaction::Always)
+    pub(crate) fn reaction_to_any(&self, property: &'static FerroProperty) -> InheritedReaction {
+        if self.every { (self.property)(property) } else { InheritedReaction::Always }
     }
 
     #[inline]
@@ -1732,6 +1745,38 @@ pub unsafe fn instantiate_in<T: ObjectType>(construct_in: impl FnOnce(*mut T)) -
     result
 }
 
+/// Names the members of a class that give what is in one cell of the object, and nothing else: `ferro_cells!(ScrollViewer { extent, viewport })`,
+/// with `state: ScrollViewerState { is_expanded }` after it for those whose cell is in a box of the object. The field has the name of the
+/// member. A binding of another language reads them where they are (`language_binding::CellPlace`), which is nothing without the feature
+/// `language-binding` of the crate. It does not compile where a member gives another type than its cell has.
+///
+/// Whoever changes such a member so that it does more than read the cell takes its name out.
+#[macro_export]
+macro_rules! ferro_cells {
+    ($class:ident { $($member:ident),* $(,)? } $($boxed:ident : $inner:ident { $($within:ident),+ $(,)? })?) => {
+        #[cfg(feature = "language-binding")]
+        impl $class {
+            /// Where the objects of the class have what its members give.
+            #[doc(hidden)]
+            pub const CELLS: &'static [$crate::language_binding::CellPlace] = &[
+                $($crate::language_binding::CellPlace { member: stringify!($member), place: ::std::mem::offset_of!($class, $member) as u32, inner: 0 },)*
+                $($($crate::language_binding::CellPlace {
+                    member: stringify!($within),
+                    place: ::std::mem::offset_of!($class, $boxed) as u32,
+                    inner: ::std::mem::offset_of!($inner, $within) as u32,
+                },)+)?
+            ];
+        }
+
+        #[cfg(feature = "language-binding")]
+        const _: () = {
+            $($crate::language_binding::gives_its_cell::<$class, _>(<$class>::$member, |object| &object.$member);)*
+            $($($crate::language_binding::gives_its_cell::<$class, _>(<$class>::$within, |object| &object.$boxed.$within);)+
+            $crate::language_binding::is_in_a_box::<$class, $inner>(|object| &object.$boxed);)?
+        };
+    };
+}
+
 /// Declares a class.
 ///
 /// ```ignore
@@ -2419,12 +2464,14 @@ macro_rules! ferro_impl_classes {
 /// documentation, as the members of an `Impl` trait are. Before them, the block of a
 /// `FerroObjectImpl` may state what its change handlers react to among inherited values
 /// (`inherited_reactions: <InheritedReactions>;`, see
-/// [`InheritedReactions`](crate::InheritedReactions)).
+/// [`InheritedReactions`](crate::InheritedReactions)), or to what they react among all properties, for a language binding only
+/// (`binding_reactions: |property| <InheritedReaction>;`).
 #[macro_export]
 macro_rules! ferro_overrides {
     (
         impl $trait_:ident for $name:ident {
             $(inherited_reactions: $reactions:expr;)?
+            $(binding_reactions: $for_binding:expr;)?
             $(
                 $(#[$meta:meta])*
                 fn $method:ident ( $($params:tt)* ) $(-> $ret:ty)? $body:block
@@ -2437,6 +2484,10 @@ macro_rules! ferro_overrides {
             $(
                 const __INHERITED_REACTIONS: ::std::option::Option<$crate::InheritedReactions> =
                     ::std::option::Option::Some($reactions);
+            )?
+            $(
+                const __INHERITED_REACTIONS: ::std::option::Option<$crate::InheritedReactions> =
+                    $crate::InheritedReactions::for_binding($for_binding);
             )?
 
             $(

@@ -1,3 +1,4 @@
+use ferroui_base::utilities::SharedSort;
 use crate::platform::{IWindowBaseImpl, IWindowImpl, IWindowingPlatform, PlatformAllowedWindowActions, PlatformManager, Screen};
 use crate::primitives::{TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt};
 use crate::window_icon::WindowIcon;
@@ -67,6 +68,8 @@ pub struct Window {
     closing: HandlerList<dyn Fn(&WindowClosingEventArgs)>,
     allowed_window_actions_changed: HandlerList<dyn Fn(PlatformAllowedWindowActions)>,
 }
+
+ferroui_base::ferro_cells!(Window { is_extended_into_window_decorations, off_screen_margin, window_decoration_margin });
 
 ferro_class! {
     Window: WindowBase, virtuals WindowImpl: WindowBaseImpl {
@@ -1666,7 +1669,7 @@ impl Window {
         platform.get_windows_z_order(&window_impls, &mut z_order);
 
         let mut keyed: Vec<(i64, Ref<Window>)> = z_order.into_iter().zip(windows.iter().cloned()).collect();
-        keyed.sort_by_key(|(z, _)| *z);
+        keyed.sort_shared_by_key(|(z, _)| *z);
         for (slot, (_, window)) in windows.iter_mut().zip(keyed) {
             *slot = window;
         }

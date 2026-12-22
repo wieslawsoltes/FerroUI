@@ -20,6 +20,8 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Input.Raw;
+using Avalonia.Input.TextInput;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Controls.Templates;
 using Avalonia.Media;
@@ -236,6 +238,44 @@ internal static partial class Program
             Dispatcher.UIThread.MainLoop(stop.Token);
             Assert(ran, "The loop runs until it is cancelled");
         }
+        TestJobsInOrder();
+    }
+
+    /// <summary>Jobs that post others, at random priorities, run as those of a plain list do, and jobs of several threads all run, each thread's in its order.</summary>
+    private static void TestJobsInOrder()
+    {
+        DispatcherPriority[] all = [DispatcherPriority.Background, DispatcherPriority.Input, DispatcherPriority.Default, DispatcherPriority.Normal, DispatcherPriority.Send];
+        var random = new Random(5);
+        for (int round = 0; round < 50; round++)
+        {
+            // What each job posts is known before, so that the list knows it as well.
+            var jobs = Enumerable.Range(0, 200).Select(_ => all[random.Next(round % 2 == 0 ? 2 : all.Length)]).ToArray();
+            var posts = Enumerable.Range(0, jobs.Length).Select(_ => random.Next(3)).ToArray();
+            int posted = 0, placed = 0;
+            var ran = new List<int>();
+            var expected = new List<int>();
+            var waiting = new List<int>();
+            void Post(int count) { for (; count > 0 && posted < jobs.Length; count--) { int job = posted++; Dispatcher.UIThread.Post(() => { ran.Add(job); Post(posts[job]); }, jobs[job]); } }
+            void Place(int count) { for (; count > 0 && placed < jobs.Length; count--) waiting.Add(placed++); }
+            Post(20);
+            Place(20);
+            Dispatcher.UIThread.RunJobs();
+            while (waiting.Count != 0)
+            {
+                int job = waiting.OrderByDescending(one => (int)jobs[one]).ThenBy(one => one).First();
+                waiting.Remove(job);
+                expected.Add(job);
+                Place(posts[job]);
+            }
+            Assert(ran.SequenceEqual(expected), $"Jobs run by their priority and then as they came, round {round}: {string.Join(" ", ran)}, not {string.Join(" ", expected)}");
+        }
+
+        var seen = Enumerable.Range(0, 4).Select(_ => new List<int>()).ToArray();
+        var threads = seen.Select(list => new Thread(() => { for (int i = 0; i < 5000; i++) { int job = i; Dispatcher.UIThread.Post(() => list.Add(job), DispatcherPriority.Normal); } })).ToArray();
+        foreach (var thread in threads) thread.Start();
+        while (threads.Any(static thread => thread.IsAlive)) Dispatcher.UIThread.RunJobs();
+        Dispatcher.UIThread.RunJobs();
+        Assert(seen.All(static list => list.SequenceEqual(Enumerable.Range(0, 5000))), $"All jobs of all threads run, in their order: {string.Join(" ", seen.Select(static list => list.Count))}");
     }
 
     private static void TestNotifications()
@@ -785,10 +825,16 @@ internal static partial class Program
         public override double Ease(double progress) { Steps++; return progress < 1 ? 0 : 1; }
     }
 
-    /// <summary>An object with a number FerroUI has no property of.</summary>
+    /// <summary>An object with a property of each type of numbers.</summary>
     private sealed class Gauge : Control
     {
         public static readonly StyledProperty<float> LevelProperty = AvaloniaProperty.Register<Gauge, float>(nameof(Level));
+        public static readonly StyledProperty<byte> ByteProperty = AvaloniaProperty.Register<Gauge, byte>("Byte", 1);
+        public static readonly StyledProperty<short> ShortProperty = AvaloniaProperty.Register<Gauge, short>("Short", 1);
+        public static readonly StyledProperty<ushort> UShortProperty = AvaloniaProperty.Register<Gauge, ushort>("UShort", 1);
+        public static readonly StyledProperty<uint> UIntProperty = AvaloniaProperty.Register<Gauge, uint>("UInt", 1);
+        public static readonly StyledProperty<ulong> ULongProperty = AvaloniaProperty.Register<Gauge, ulong>("ULong", 1);
+        public static readonly StyledProperty<decimal> DecimalProperty = AvaloniaProperty.Register<Gauge, decimal>("Decimal", 1);
         public float Level { get => GetValue(LevelProperty); set => SetValue(LevelProperty, value); }
     }
 
@@ -836,6 +882,22 @@ internal static partial class Program
         Play(Of(Border.BackgroundProperty, Brushes.Red, new SolidColorBrush(Colors.Blue)).RunAsync(target));
         Play(Of(Gauge.LevelProperty, 1f, 3f).RunAsync(gauge));
         Assert(gauge.Level == 3f, $"A property of an application is animated: {gauge.Level}");
+        void Numbers<T>(StyledProperty<T> property, T low, T high) where T : struct, IComparable<T>
+        {
+            Assert(gauge.GetValue(property).Equals(property.GetDefaultValue(typeof(Gauge))), $"{property.Name} has its default value: {gauge.GetValue(property)}");
+            gauge.SetValue(property, high);
+            Assert(gauge.GetValue(property).Equals(high), $"{property.Name} is what it was set to: {gauge.GetValue(property)}");
+            var steps = new List<T>();
+            gauge.PropertyChanged += (_, e) => { if (e.Property == property) steps.Add((T)e.NewValue!); };
+            Play(Of(property, low, high, FillMode.None).RunAsync(gauge));
+            Assert(gauge.GetValue(property).Equals(high) && steps.Count > 1 && steps.TrueForAll(step => step.CompareTo(low) >= 0 && step.CompareTo(high) <= 0), $"{property.Name} grows from {low} to {high}: {string.Join(", ", steps)}");
+        }
+        Numbers(Gauge.ByteProperty, (byte)10, (byte)250);
+        Numbers(Gauge.ShortProperty, (short)-3000, (short)3000);
+        Numbers(Gauge.UShortProperty, (ushort)10, (ushort)60000);
+        Numbers(Gauge.UIntProperty, 10u, 4000000000u);
+        Numbers(Gauge.ULongProperty, 10ul, 1000000000000ul);
+        Numbers(Gauge.DecimalProperty, -1.5m, 2.25m);
 
         var custom = Of(Layoutable.HeightProperty, 1.0, 50.0);
         foreach (var frame in custom.Children) Animation.SetAnimator(frame.Setters[0], new StepAnimator());
@@ -872,6 +934,7 @@ internal static partial class Program
     {
         public List<string> Told { get; } = [];
         public InputElement? On => Target as InputElement;
+        public void Take(IPointer pointer) => Capture(pointer);
         protected override void PointerPressed(PointerPressedEventArgs e) => Told.Add($"down {e.GetPosition(null).X}");
         protected override void PointerMoved(PointerEventArgs e) { Told.Add($"move {e.GetPosition(null).X}"); Capture(e.Pointer); }
         protected override void PointerReleased(PointerReleasedEventArgs e) => Told.Add("up");
@@ -1135,6 +1198,147 @@ internal static partial class Program
         pointer.Capture(other);
         pointer.Capture(null);
         Assert(pointer.Captured is null && pointer.Given.SequenceEqual([inner, other, null]), $"The platform hears each change once, got {pointer.Given.Count}");
+        window.Close();
+    }
+
+    private sealed class OwnPointer : IPointer
+    {
+        public int Id => 82;
+        public PointerType Type => PointerType.Pen;
+        public bool IsPrimary => true;
+        public IInputElement? Captured { get; private set; }
+        public void Capture(IInputElement? control) => Captured = control;
+    }
+
+    /// <summary>A pointer is FerroUI's, whoever made it: the arguments of its events have the object the application made or was told, one of a class of the
+    /// application too. A focus manager gives the focus to an element and takes it.</summary>
+    private sealed class TellingPointer() : Pointer(GetNextFreeId(), PointerType.Mouse, true)
+    {
+        public readonly List<IInputElement?> Told = [];
+        protected override void PlatformCapture(IInputElement? element) => Told.Add(element);
+    }
+
+    private static void TestPointersAndFocus()
+    {
+        var target = new Button { Width = 40, Height = 20 };
+        var window = new Window { Width = 100, Height = 100, Content = target };
+        window.Show();
+        var told = new List<IPointer>();
+        target.AddHandler(InputElement.PointerMovedEvent, (_, e) => told.Add(e.Pointer), handledEventsToo: true);
+        var (made, own) = (new Pointer(Pointer.GetNextFreeId(), PointerType.Pen, false), new OwnPointer());
+        foreach (var pointer in (IPointer[])[made, own])
+            target.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, target, pointer, window, new Point(50, 50), 0, PointerPointProperties.None, KeyModifiers.None));
+        window.MouseMove(new Point(50, 50));
+        window.MouseMove(new Point(51, 50));
+        Assert(told is [_, _, Pointer { Type: PointerType.Mouse, IsPrimary: true } mouse, _] && told[0] == made && told[1] == own && told[3] == mouse, $"An event has the pointer it is of, got {told.Count}");
+        Assert(made is { Type: PointerType.Pen, IsPrimary: false, IsGestureRecognitionSkipped: false } && made.Id != told[2].Id, "A pointer has what it was made with, and a number of its own");
+        made.IsGestureRecognitionSkipped = true;
+        made.Capture(target);
+        Assert(made.IsGestureRecognitionSkipped && made.Captured == target, "A pointer has what it was given");
+        made.Dispose();
+        Assert(made.Captured is null && !made.IsGestureRecognitionSkipped, "A pointer that is gone has nothing");
+
+        var (telling, taker) = (new TellingPointer(), new DragRecognizer());
+        window.GestureRecognizers.Add(taker);
+        telling.Capture(target);
+        telling.Capture(target);
+        taker.Take(telling);
+        Assert(telling.Captured is null && telling.Told.SequenceEqual([target, window]), $"A pointer of an application is told who has it for the platform, a recognizer too, got {telling.Told.Count}");
+        telling.Capture(null);
+        Assert(telling.Told is [_, _, null], "And that nobody has it");
+
+        var focus = window.FocusManager!;
+        Assert(focus.Focus(target) && target.IsFocused && focus.GetFocusedElement() == target, "The element gets the focus");
+        Assert(!focus.Focus(null) && !target.IsFocused, "No element has it");
+        window.Close();
+    }
+
+    private sealed class OwnKeyboard : KeyboardDevice
+    {
+        public void Say(string name) => RaisePropertyChanged(name);
+    }
+
+    private static void TestInputDevices()
+    {
+        var (first, second) = (new Button(), new Button());
+        var window = new Window { Width = 100, Height = 100, Content = new StackPanel { Children = { first, second } } };
+        window.Show();
+        var keyboard = new OwnKeyboard();
+        keyboard.Say("Nobody");
+        var told = new List<string?>();
+        System.ComponentModel.PropertyChangedEventHandler hears = (sender, e) => told.Add(sender == keyboard ? e.PropertyName : null);
+        keyboard.PropertyChanged += hears;
+        keyboard.SetFocusedElement(first, NavigationMethod.Tab, KeyModifiers.None);
+        Assert(keyboard.FocusedElement == first && first.IsFocused, "A keyboard has the element that got its focus");
+        second.GettingFocus += (_, e) => e.TryCancel();
+        keyboard.SetFocusedElement(second, NavigationMethod.Tab, KeyModifiers.None);
+        Assert(keyboard.FocusedElement == first && !second.IsFocused, "A handler stops the change");
+        keyboard.SetFocusedElement(null, NavigationMethod.Unspecified, KeyModifiers.None);
+        Assert(keyboard.FocusedElement is null && !first.IsFocused, "No element has the focus");
+        keyboard.Say("Own");
+        Assert(told.SequenceEqual(["FocusedElement", "FocusedElement", "Own"]), $"The names of what changed, got {string.Join(", ", told)}");
+        keyboard.PropertyChanged -= hears;
+        keyboard.Say("Nobody");
+        Assert(told.Count == 3, "A handler that went hears nothing");
+        using (new MouseDevice(new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, true))) { }
+        using (new TouchDevice()) { }
+        using (new PenDevice(releasePointerOnPenUp: true)) { }
+        window.Close();
+    }
+
+    /// <summary>A client of an application, as a text control of its own has one.</summary>
+    private sealed class OwnTextClient(Visual view) : TextInputMethodClient
+    {
+        public readonly List<string> Told = [];
+        public override Visual TextViewVisual => view;
+        public override bool SupportsPreedit => true;
+        public override bool SupportsSurroundingText => true;
+        public override string SurroundingText => "one two";
+        public override Rect CursorRectangle => new(1, 2, 0, 16);
+        public override TextSelection Selection { get; set; } = new(4, 7);
+        public override void SetPreeditText(string? preeditText) => Told.Add(preeditText ?? "none");
+    }
+
+    /// <summary>A text control of an application.</summary>
+    private sealed class OwnTextControl : Control
+    {
+        public readonly OwnTextClient Client;
+        static OwnTextControl() => TextInputMethodClientRequestedEvent.AddClassHandler<OwnTextControl>((control, e) => e.Client = control.Client);
+        public OwnTextControl() => Client = new(this);
+    }
+
+    private static void TestTextInputClients()
+    {
+        var (box, control) = (new TextBox { Text = "abcdef", CaretIndex = 2 }, new OwnTextControl());
+        var panel = new StackPanel { Children = { box, control } };
+        var window = new Window { Width = 200, Height = 100, Content = panel };
+        window.Show();
+        TextInputMethodClient? Ask(Interactive of, TextInputMethodClient? before = null)
+        {
+            var e = new TextInputMethodClientRequestedEventArgs { RoutedEvent = InputElement.TextInputMethodClientRequestedEvent, Client = before };
+            of.RaiseEvent(e);
+            return e.Client;
+        }
+
+        Assert(Ask(control) == control.Client && Ask(control) == control.Client, "The client of a control of an application is its object");
+        Assert(Ask(panel) is null, "A panel has no text");
+        Assert(Ask(panel, control.Client) == control.Client, "A client nobody changes stays");
+        var client = Ask(box)!;
+        Assert(client is { SupportsPreedit: true, SupportsSurroundingText: true, SurroundingText: "abcdef", TextViewVisual: TextPresenter } && client.Selection == new TextSelection(2, 2), $"The client of a text box, got {client.SurroundingText}, {client.Selection}, {client.TextViewVisual}");
+        var told = new List<string>();
+        client.SelectionChanged += (sender, _) => told.Add(sender == client ? $"{client.Selection.Start} {client.Selection.End}" : "another");
+        client.Selection = new(1, 3);
+        Assert(box.SelectionStart == 1 && box.SelectionEnd == 3 && told.SequenceEqual(["1 3"]), $"The input method selects and hears it once, got {box.SelectionStart}, {box.SelectionEnd}: {string.Join(", ", told)}");
+        client.SetPreeditText("か", 1);
+        Assert(client.TextViewVisual is TextPresenter { PreeditText: "か" }, "A text that is not there yet is shown");
+        client.SetPreeditText(null);
+        client.ExecuteContextMenuAction(ContextMenuAction.SelectAll);
+        Assert(box.SelectedText == "abcdef", $"The menu of the input method selects all, got {box.SelectedText}");
+        void None(object? sender, TextInputMethodClientRequestedEventArgs e) => e.Client = null;
+        box.TextInputMethodClientRequested += None;
+        Assert(Ask(box) is null, "A handler takes the client away");
+        box.TextInputMethodClientRequested -= None;
+        window.RaiseEvent(new TextInputMethodClientRequeryRequestedEventArgs { RoutedEvent = InputMethod.TextInputMethodClientRequeryRequestedEvent });
         window.Close();
     }
 

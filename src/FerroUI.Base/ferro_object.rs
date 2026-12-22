@@ -4,6 +4,7 @@ use crate::reactive::{Disposable, IDisposable, IObservable};
 use crate::threading::Dispatcher;
 use crate::type_system::{__forwards_to_parent, cast_this, parent_vtable};
 use crate::utilities::{HandlerList, OptionCell};
+use crate::styled_property::StoredProperty;
 use crate::{
     AnyValue, BoxedValue, DirectPropertyBase, FerroProperty, FerroPropertyChangedEventArgs, FerroPropertyRegistry,
     Nullable, ObjectType, PropertyValue, Ref, StaticType, StyledProperty, Subclassable, TypeIdentity, TypeInfo, Upcast, WeakRef,
@@ -677,6 +678,9 @@ impl FerroObject {
         {
             crate::controls::element_answers_changed();
             self.place_changed();
+            if let Some(element) = self.downcast_ref::<crate::StyledElement>() {
+                element.styling_parent_changed();
+            }
         }
         if let Some(new) = value {
             let mut children = new.inheritance_children.get_or_init(Default::default).borrow_mut();
@@ -690,10 +694,16 @@ impl FerroObject {
         self.values.set_inheritance_parent(self, value);
     }
 
+    /// Whether an object inherits from this one, or did when it was dropped.
+    #[inline]
+    pub(crate) fn has_inheritance_children(&self) -> bool {
+        self.inheritance_children.get().is_some_and(|children| !children.borrow().is_empty())
+    }
+
     /// The object has another one above it than before, which matters to the elements below.
     #[cfg(feature = "language-binding")]
     pub(crate) fn place_changed(&self) {
-        if self.inheritance_children.get().is_some_and(|children| !children.borrow().is_empty()) {
+        if self.has_inheritance_children() {
             crate::controls::shared_lookups::places_changed();
         }
     }
@@ -723,7 +733,16 @@ impl FerroObject {
     /// of the children for every object a change propagates through. A child
     /// that was dropped without being detached is skipped.
     pub(crate) fn for_each_inheritance_child(&self, mut f: impl FnMut(&Ref<FerroObject>)) {
-        let Some(children) = self.inheritance_children.get() else { return };
+        self.all_inheritance_children(|child| {
+            f(child);
+            true
+        });
+    }
+
+    /// Whether `f` is true for all inheritance children, asked as in [`for_each_inheritance_child`](Self::for_each_inheritance_child) up to the first it
+    /// is false for.
+    pub(crate) fn all_inheritance_children(&self, mut f: impl FnMut(&Ref<FerroObject>) -> bool) -> bool {
+        let Some(children) = self.inheritance_children.get() else { return true };
         let count = children.borrow().len();
         for index in 0..count {
             // Deviation (DEVIATIONS.md, Property system): upstream's
@@ -734,10 +753,11 @@ impl FerroObject {
                 Some(child) => child.upgrade(),
                 None => break,
             };
-            if let Some(child) = child {
-                f(&child);
+            if child.is_some_and(|child| !f(&child)) {
+                return false;
             }
         }
+        true
     }
 
     /// The number of entries of the list of inheritance children, children dropped and not yet
@@ -783,7 +803,7 @@ impl FerroObject {
     }
 
     /// Clears a property's local value.
-    pub fn clear_value<T: PropertyValue>(&self, property: &'static StyledProperty<T>) {
+    pub fn clear_value<T: crate::StyledValue>(&self, property: &'static StyledProperty<T>) {
         self.values.clear_value(self, property);
     }
 
@@ -914,11 +934,12 @@ impl FerroObject {
     /// Sets a property value with local value priority.
     #[inline]
     pub fn set_value<T: crate::StyledValue>(&self, property: &'static StyledProperty<T>, value: T) {
+        let (property, value) = (property.stored(), value.into_storage());
         match value_marker(&value) {
-            Some(ValueMarker::Unset) => self.clear_value(property),
+            Some(ValueMarker::Unset) => self.values.clear_value(self, property.as_property()),
             Some(ValueMarker::DoNothing) => {}
             None => {
-                self.values.set_value(self, property, value, BindingPriority::LocalValue);
+                self.values.set_stored_value(self, property, value, BindingPriority::LocalValue);
             }
         }
     }
@@ -931,16 +952,27 @@ impl FerroObject {
         value: T,
         priority: BindingPriority,
     ) -> Option<Rc<dyn IDisposable>> {
+        self.set_stored_value_with_priority(property.stored(), value.into_storage(), priority)
+    }
+
+    /// [`set_value_with_priority`](Self::set_value_with_priority) with the value as the store
+    /// keeps it: compiled once for each storage type.
+    pub(crate) fn set_stored_value_with_priority<S: crate::StyledValue>(
+        &self,
+        property: &'static StoredProperty<S>,
+        value: S,
+        priority: BindingPriority,
+    ) -> Option<Rc<dyn IDisposable>> {
         crate::unless_refused!(Self::validate_priority(priority), return None);
         match value_marker(&value) {
             Some(ValueMarker::Unset) => {
                 if priority == BindingPriority::LocalValue {
-                    self.clear_value(property);
+                    self.values.clear_value(self, property.as_property());
                 }
                 None
             }
             Some(ValueMarker::DoNothing) => None,
-            None => self.values.set_value(self, property, value, priority),
+            None => self.values.set_stored_value(self, property, value, priority),
         }
     }
 
@@ -952,10 +984,16 @@ impl FerroObject {
     /// bindings and styles continue to work. The new value has the
     /// property's current priority.
     pub fn set_current_value<T: crate::StyledValue>(&self, property: &'static StyledProperty<T>, value: T) {
+        self.set_current_stored_value(property.stored(), value.into_storage());
+    }
+
+    /// [`set_current_value`](Self::set_current_value) with the value as the store keeps it.
+    pub(crate) fn set_current_stored_value<S: crate::StyledValue>(&self, property: &'static StoredProperty<S>, value: S) {
+        let property = property.as_property();
         match value_marker(&value) {
-            Some(ValueMarker::Unset) => self.clear_value(property),
+            Some(ValueMarker::Unset) => self.values.clear_value(self, property),
             Some(ValueMarker::DoNothing) => {}
-            None => self.values.set_current_value(self, property, value),
+            None => self.values.set_current_stored_value(self, property, value),
         }
     }
 
@@ -1070,7 +1108,7 @@ impl FerroObject {
     }
 
     /// Binds a property to an observable of untyped values.
-    pub fn bind_untyped<T: PropertyValue>(
+    pub fn bind_untyped<T: crate::StyledValue>(
         &self,
         property: &'static StyledProperty<T>,
         source: Rc<dyn IObservable<BoxedValue>>,
@@ -1481,7 +1519,7 @@ impl FerroObject {
         if is_effective_value {
             if property.inherits() {
                 crate::property_store::inherited_value_changes();
-            } else if crate::language_binding::settle(self, property) {
+            } else if crate::language_binding::settle(self, property, old_value, new_value) {
                 return;
             }
         }

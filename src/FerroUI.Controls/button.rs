@@ -66,6 +66,8 @@ pub struct Button {
     is_pressed: Cell<bool>,
 }
 
+ferroui_base::ferro_cells!(Button { is_pressed });
+
 /// What few buttons keep (`Button::rare`).
 #[derive(Default)]
 struct ButtonRare {
@@ -107,7 +109,17 @@ impl ControlImpl for Button {
     }
 }
 
-impl FerroObjectImpl for Button {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for Button {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "Command" | "CommandParameter" | "IsCancel" | "IsDefault" | "IsPressed" | "Flyout"
+                | "IsEffectivelyEnabled"
+        )
+        .into()
+    };
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
@@ -205,7 +217,7 @@ impl FerroObjectImpl for Button {
             this.update_is_effectively_enabled();
         }
     }
-}
+} }
 
 impl StyledElementImpl for Button {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {

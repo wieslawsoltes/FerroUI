@@ -17910,7 +17910,7 @@
       "id": "src.ferro_ui_base.ferro_property_registry_property_slot_precedence",
       "file": "src/FerroUI.Base/ferro_property_registry.rs",
       "law": "FerroLean.Src.FerroUIBase.RootFilesPart01.ferro_property_registry_property_slot_precedence",
-      "pattern": "impl<T:\\ PropertyValue>\\ Registrable\\ for\\ crate::StyledProperty<T>\\ \\{"
+      "pattern": "impl<T:\\ crate::StyledValue>\\ Registrable\\ for\\ crate::StyledProperty<T>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.i_data_context_provider_idata_context_provider_type_contract",
@@ -18030,13 +18030,13 @@
       "id": "src.ferro_ui_base.styled_property_property_slot_precedence",
       "file": "src/FerroUI.Base/styled_property.rs",
       "law": "FerroLean.Src.FerroUIBase.RootFilesPart02.styled_property_property_slot_precedence",
-      "pattern": "pub\\ struct\\ StyledProperty<T:\\ PropertyValue>\\ \\{"
+      "pattern": "pub\\ struct\\ StyledProperty<T:\\ StyledValue>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.styled_value_property_slot_precedence",
       "file": "src/FerroUI.Base/styled_value.rs",
       "law": "FerroLean.Src.FerroUIBase.RootFilesPart02.styled_value_property_slot_precedence",
-      "pattern": "crate::interactivity::RoutedEvent,\\ crate::data::core::ValueType,\\ crate::numerics::Quaternion,"
+      "pattern": "crate::interactivity::RoutedEvent,\\ crate::data::core::ValueType,"
     },
     {
       "id": "src.ferro_ui_geometry.thickness_rect_extents_nonneg",
@@ -18324,7 +18324,7 @@
       "id": "src.ferro_ui_base.animation_dispose_animation_instance_subject_lifecycle_close_fail_closed",
       "file": "src/FerroUI.Base/animation/dispose_animation_instance_subject.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_dispose_animation_instance_subject_lifecycle_close_fail_closed",
-      "pattern": "pub\\(crate\\)\\ struct\\ DisposeAnimationInstanceSubject<A:\\ Animator>\\ \\{"
+      "pattern": "pub\\(crate\\)\\ struct\\ DisposeAnimationInstanceSubject\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_back_ease_in_back_ease_in_type_contract",
@@ -25754,7 +25754,7 @@
       "id": "src.ferro_ui_base.styling_selectors_property_slot_precedence",
       "file": "src/FerroUI.Base/styling/selectors.rs",
       "law": "FerroLean.Src.FerroUIBase.StylingFilesPart02.styling_selectors_property_slot_precedence",
-      "pattern": "BoxedValue,\\ FerroProperty,\\ ObjectType,\\ PropertyValue,\\ StyledElement,\\ StyledProperty,\\ TypeIdentity,\\ TypeInfo,\\ U"
+      "pattern": "BoxedValue,\\ FerroProperty,\\ ObjectType,\\ StyledElement,\\ StyledProperty,\\ StyledValue,\\ TypeIdentity,\\ TypeInfo,\\ U"
     },
     {
       "id": "src.ferro_ui_base.styling_setter_setter_value_discriminants_valid",
@@ -54578,10 +54578,10 @@
     {
       "id": "src.ferro_ui_base.value_store_reparent_clears_inherited_lookups",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
-      "pattern": "inheritance_generation::advance\\(\\);\\s*if\\ let\\ Some\\(rare\\)\\ =\\ self\\.rare\\.get\\(\\)\\ \\{\\s*rare\\.inherited_lookups\\.borrow_mut\\(\\)\\.clear\\(\\);",
+      "pattern": "self\\.inheritance_ancestor\\.set\\(ancestor\\.map\\(Ref::downgrade\\)\\);\\s*if let Some\\(rare\\) = self\\.rare\\.get\\(\\) \\{\\s*rare\\.inherited_lookups\\.borrow_mut\\(\\)\\.clear\\(\\);",
       "dotall": true,
       "law": "FerroLean.Performance.LayoutStyleMemoryInvariants.value_store_reparent_clears_inherited_lookups",
-      "description": "ValueStore::set_inheritance_parent clears inherited_lookups to release stale ancestor Rc refs."
+      "description": "ValueStore::on_inheritance_ancestor_changed clears inherited_lookups of every store that gets another ancestor, to release stale ancestor Rc refs."
     },
     {
       "id": "src.ferro_ui_controls.grid_choose_zero_star_returns_some_true",
@@ -61020,7 +61020,7 @@
     {
       "id": "avalonia.values.both_before_the_event",
       "file": "bindings/avalonia/native/src/slots.rs",
-      "pattern": "crate::values::give_counterpart\\(object, own, given\\) \\};\\s*drop\\(before\\);",
+      "pattern": "second_half\\(object, property, told, \\|\\| unsafe \\{ crate::values::give_counterpart\\(object, own, given\\) \\}\\);\\s*drop\\(before\\);",
       "law": "FerroLean.Bindings.Avalonia.AnswerRecords.a_write_makes_no_callback"
     },
     {
@@ -61028,6 +61028,48 @@
       "file": "src/FerroUI.Base/language_binding.rs",
       "pattern": "== Some\\(0\\)\\)\\s*&& !object\\.is_listened_to\\(property\\)\\s*&& !starts_transitions\\(object\\)",
       "law": "FerroLean.Bindings.Avalonia.AnswerRecords.a_value_after_the_event_is_seen"
+    },
+    {
+      "id": "avalonia.events.once_for_the_first_handler",
+      "file": "bindings/avalonia/native/src/managed.rs",
+      "pattern": "let told = if is_heard \\{ None \\} else \\{ crate::managed_events::connect_signal\\(object, member\\) \\};",
+      "law": "FerroLean.Bindings.Avalonia.ToldWhenHeard.told_from_the_first_handler"
+    },
+    {
+      "id": "avalonia.events.connected_where_a_class_overrides",
+      "file": "bindings/avalonia/native/src/managed.rs",
+      "pattern": "peer\\.hooks & HOOK_SIGNALS != 0\\) \\{\\s*crate::managed_events::OVERRIDDEN_SIGNALS",
+      "law": "FerroLean.Bindings.Avalonia.ToldWhenHeard.nobody_is_called"
+    },
+    {
+      "id": "avalonia.selection.told_at_the_outermost_end",
+      "file": "bindings/avalonia/native/src/records.rs",
+      "pattern": "let is_over = count == 1 && hooks & WAITS != 0;",
+      "law": "FerroLean.Bindings.Avalonia.ToldWhenHeard.an_end_told_once_is_enough"
+    },
+    {
+      "id": "avalonia.selection.told_where_something_waits",
+      "file": "bindings/avalonia/native/src/records.rs",
+      "pattern": "let left = hooks & !HOOK_UPDATING & if is_over \\{ !WAITS \\} else \\{ !0 \\};",
+      "law": "FerroLean.Bindings.Avalonia.ToldWhenHeard.an_update_nobody_asks_about_is_not_told"
+    },
+    {
+      "id": "avalonia.jobs.closed_by_what_comes_after",
+      "file": "src/FerroUI.Base/threading/dispatcher_priority_queue.rs",
+      "pattern": "item must not already be queued\"\\);\\s*#\\[cfg\\(feature = \"language-binding\"\\)\\]\\s*self\\.close_turns\\(\\);",
+      "law": "FerroLean.Bindings.Avalonia.JoinedTurns.the_same_jobs_run"
+    },
+    {
+      "id": "avalonia.jobs.joined_at_the_same_priority",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
+      "pattern": "seen >> 24 == \\(uint\\)\\(priority - places\\.First \\+ 1\\)",
+      "law": "FerroLean.Bindings.Avalonia.JoinedTurns.the_same_jobs_run"
+    },
+    {
+      "id": "avalonia.jobs.one_more_is_written",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
+      "pattern": "Interlocked\\.CompareExchange\\(ref last, seen \\+ 1, seen\\);\\s*if \\(now == seen\\) return;",
+      "law": "FerroLean.Bindings.Avalonia.JoinedTurns.one_call_for_a_row"
     },
     {
       "id": "avalonia.values.told_back",
@@ -61038,7 +61080,7 @@
     {
       "id": "avalonia.values.write_is_a_call",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "if \\(!isBoth\\) Answered\\(property, FerroImports\\.SlotWrite\\(There, slot\\.Address, slot\\.Kind, room, isCurrent, told\\), told\\);",
+      "pattern": "if \\(!isBoth\\) Answered\\(property, FerroImports\\.SlotWrite\\(There, slot\\.Address, slot\\.Kind, room, how, told\\), told\\);",
       "law": "FerroLean.Bindings.Avalonia.OperationLaws.unheard_change_never_crosses"
     },
     {
@@ -61074,13 +61116,25 @@
     {
       "id": "avalonia.sources.given_at_a_priority",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "_number = FerroImports\\.StoreSet\\(owner\\.There, property\\.Slot\\.Address, property\\.Slot\\.Kind, room, \\(int\\)priority\\);",
+      "pattern": "_number = number != 0 \\? number : FerroImports\\.StoreOpen\\(owner\\.There, property\\.Slot\\.Address, property\\.Slot\\.Kind, \\(int\\)priority\\);",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
+    },
+    {
+      "id": "avalonia.values.member_only_reads_its_cell",
+      "file": "scripts/generate_avalonia_bridge.py",
+      "pattern": "if not re\\.search\\(rf\"fn \\{member\\}[^\\n]*, source\\):\\s*raise SystemExit\\([^\\n]*does more than read its cell",
+      "law": "FerroLean.Bindings.Avalonia.CellsInPlace.a_member_of_two_cells_has_no_place"
+    },
+    {
+      "id": "avalonia.values.box_is_read_each_time",
+      "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroCells.g.cs",
+      "pattern": "nint TextBoxCanUndo\\(nint element\\) => \\*\\(nint\\*\\)\\(element \\+ \\(nint\\)s_places\\[\\d+\\]\\) \\+ \\(nint\\)s_places\\[\\d+\\];",
+      "law": "FerroLean.Bindings.Avalonia.CellsInPlace.a_remembered_box_is_old"
     },
     {
       "id": "avalonia.tree.read_in_place",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs",
-      "pattern": "nint VisualParent\\(nint element\\) \\{ return \\*\\(nint\\*\\)\\(element \\+ \\(nint\\)s_places\\.VisualParent\\) is not 0 and var counts && \\*\\(nint\\*\\)counts != 0 \\? counts",
+      "pattern": "nint VisualParent\\(nint element\\) \\{ return \\*\\(nint\\*\\)\\(element \\+ s_visualParent\\) is not 0 and var counts && \\*\\(nint\\*\\)counts != 0 \\? counts",
       "law": "FerroLean.Bindings.Avalonia.TreesInPlace.an_old_address_finds_no_other"
     },
     {
@@ -61182,8 +61236,44 @@
     {
       "id": "base.resources.hearers_mark_all_above",
       "file": "src/FerroUI.Base/styled_element.rs",
-      "pattern": "self\\.hears_resources\\.replace\\(true\\) \\{\\s*return;\\s*\\}\\s*if let Some\\(parent\\) = self\\.parent\\(\\) \\{\\s*parent\\.hear_resources\\(\\)",
+      "pattern": "self\\.place\\.hear_resources\\(\\) \\{\\s*return;\\s*\\}\\s*if let Some\\(parent\\) = self\\.parent\\(\\) \\{\\s*parent\\.hear_resources\\(\\)",
       "law": "FerroLean.Src.FerroUIBase.HearersBelow.whoever_hears_is_told"
+    },
+    {
+      "id": "base.styles.ways_go_by_the_classes_alone",
+      "file": "src/FerroUI.Base/styling/engine/set.rs",
+      "pattern": "goes_by_own: own != 0 && parent == 0 && high\\.is_empty\\(\\) && open\\.is_empty\\(\\) && uncertain\\.is_empty\\(\\) && !animated,",
+      "law": "FerroLean.Src.FerroUIBase.StyleWays.a_known_way_leads_where_the_classes_do"
+    },
+    {
+      "id": "base.styles.a_way_is_noted_for_the_classes_asked_for",
+      "file": "src/FerroUI.Base/styling/engine/set.rs",
+      "pattern": "!std::ptr::eq\\(self\\.set, to\\.set\\)[\\s\\S]*?turns\\.push\\(\\(own & self\\.set\\(\\)\\.own, to\\.0, edge\\)\\);",
+      "law": "FerroLean.Src.FerroUIBase.StyleWays.a_known_way_leads_where_the_classes_do"
+    },
+    {
+      "id": "base.surroundings.those_below_forget",
+      "file": "src/FerroUI.Base/styled_element.rs",
+      "pattern": "match child\\.place\\.forget\\(\\) \\{[\\s\\S]*?Asked::Nobody => true,\\s*surroundings::Asked::Below => child\\.forget_below\\(count\\),\\s*surroundings::Asked::Apart => false,",
+      "law": "FerroLean.Src.FerroUIBase.Surroundings.what_is_shared_is_what_a_walk_finds"
+    },
+    {
+      "id": "base.surroundings.who_has_one_was_asked_through",
+      "file": "src/FerroUI.Base/styled_element.rs",
+      "pattern": "let above = self\\.number_above\\(\\);\\s*self\\.place\\.asked\\(inherits\\);",
+      "law": "FerroLean.Src.FerroUIBase.Surroundings.above_is_kept"
+    },
+    {
+      "id": "base.inherited_record.same_holders_with_the_same_values",
+      "file": "src/FerroUI.Base/property_store/inherited_record.rs",
+      "pattern": "!known\\.points_at\\(&holder\\) \\|\\| store\\.value_generation\\(\\) != \\*generation[\\s\\S]*?if at\\.is_some\\(\\) \\{\\s*return false;\\s*\\}\\s*self\\.seen\\.set\\(now\\);",
+      "law": "FerroLean.Src.FerroUIBase.InheritedRecord.what_is_told_is_what_a_walk_finds"
+    },
+    {
+      "id": "base.inherited_record.asked_for_what_it_may_hear",
+      "file": "src/FerroUI.Base/property_store/inherited_record.rs",
+      "pattern": "if self\\.marks\\.meet\\(own\\) \\{\\s*asked \\|=",
+      "law": "FerroLean.Src.FerroUIBase.InheritedRecord.who_is_asked_is_enough"
     },
     {
       "id": "base.resources.a_shared_state_has_its_version",
@@ -61195,12 +61285,6 @@
       "id": "avalonia.object_values.last_copy_frees",
       "file": "bindings/avalonia/native/src/managed_object.rs",
       "pattern": "place\\.count\\.set\\(left\\);\\s*if left == 0 \\{\\s*let form = place\\.form\\.get\\(\\);",
-      "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.a_copy_finds_its_object"
-    },
-    {
-      "id": "avalonia.object_values.a_text_keeps_its_object",
-      "file": "bindings/avalonia/native/src/values.rs",
-      "pattern": "text_value\\(object_there\\(\\)\\.unwrap_or_default\\(\\), text_of\\(units\\(\\)\\)\\)",
       "law": "FerroLean.Bindings.Avalonia.ObjectPlaceResults.a_copy_finds_its_object"
     },
     {
@@ -61218,13 +61302,13 @@
     {
       "id": "avalonia.object_values.second_property",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaPropertyRuntime.cs",
-      "pattern": "NeedsSync = FerroPropertyId > 0;",
+      "pattern": "internal bool NeedsSync => _place\\.Beside != 0;",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
       "id": "avalonia.direct_properties.second_store",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "internal ref T Kept<T>\\(AvaloniaProperty property, T initial = default!\\)",
+      "file": "bindings/avalonia/tools/FerroUI.Avalonia.Generator/ElementBinder.cs",
+      "pattern": "SetAndRaise\\(\\{name\\}Property, ref field, value\\)",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
@@ -61404,7 +61488,7 @@
     {
       "id": "avalonia.values.number_below_unused",
       "file": "bindings/avalonia/native/src/slots.rs",
-      "pattern": "property\\.is_direct\\(\\) != is_direct \\|\\| property\\.id\\(\\) >= u32::from\\(u16::MAX\\)",
+      "pattern": "let has_room = \\|property: &&'static FerroProperty\\| property\\.id\\(\\) < u32::from\\(u16::MAX\\);",
       "law": "FerroLean.Bindings.Avalonia.SlotReading.number_of_unused_lanes_is_found"
     },
     {
@@ -61506,8 +61590,14 @@
     {
       "id": "base.language_binding.class_that_reacts_is_heard",
       "file": "src/FerroUI.Base/language_binding.rs",
-      "pattern": "ChangeHandlerLayer::Stated\\(reactions\\) if reactions\\.never_reacts_to\\(plain\\) => \\{\\}\\s*_ => return None,",
+      "pattern": "ChangeHandlerLayer::Unknown => return None,\\s*\\}\\s*layer = current\\.base_type\\(\\);",
       "law": "FerroLean.Src.FerroUIBase.LanguageBinding.a_class_that_reacts_gives_no_answer"
+    },
+    {
+      "id": "base.language_binding.one_question_for_all_classes",
+      "file": "src/FerroUI.Base/language_binding.rs",
+      "pattern": "InheritedReaction::While\\(question\\) if unless\\.is_none\\(\\) => unless = Some\\(question\\),\\s*_ => return None,",
+      "law": "FerroLean.Src.FerroUIBase.LanguageBinding.the_question_speaks_for_every_class"
     },
     {
       "id": "avalonia.sets_of_changes.room_then_marked",

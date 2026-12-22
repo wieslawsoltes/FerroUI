@@ -3,7 +3,7 @@
 (`bindings/model/ferroui-api.json`) and writes `FerroIds.g.cs`, the types, properties and events with
 the numbers the native library knows them by, and the fingerprint of that list. It also writes
 `added_types.rs`: the classes of the crates that are a feature of the library, which the model does not
-have, by their numbers.
+have, by their numbers, and the properties whose values .NET has itself (`properties_of_net` of `bridge.json`).
 
 The numbers belong to the model, so this file changes with it. A stale list does not fail to compile
 and reports no error while it runs: values go to other properties. Two checks guard against it. CI
@@ -16,7 +16,6 @@ loaded library before its first call.
 
 import argparse
 import json
-import re
 import sys
 
 from pathlib import Path
@@ -27,10 +26,6 @@ OUT = ROOT / "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroIds.
 ADDED = ROOT / "bindings/avalonia/native/src/added_types.rs"
 BRIDGE = ROOT / "bindings/avalonia/bridge.json"
 
-KINDS = {
-    "bool": "Bool", "number": "Number", "integer": "Integer", "string": "String", "enum": "Enum",
-    "content": "Content", "object": "Object", "parsed": "Parsed",
-}
 # Names a nested class of constants cannot use.
 RESERVED = {"Object", "String", "Event", "Delegate", "Type"}
 
@@ -43,28 +38,11 @@ def identifier(name: str) -> str:
     return "_" + text if text in RESERVED else text
 
 
-def kind(entry: dict) -> str:
-    """The kind of the values of a property, as its first declaration has it."""
-    declarations = entry.get("declarations") or [{}]
-    return KINDS.get(declarations[0].get("value", {}).get("kind", "parsed"), "Unsupported")
-
-
 def added_classes() -> list:
     """The classes of the crates that are a feature of the library (`classes` of `bridge.json`): the model does not have them, so their numbers
     are below 0. Each with its path, its feature and the class above it, which stands for it in a library without the feature."""
     classes = {name: words for name, words in json.loads(BRIDGE.read_text(encoding="utf-8"))["classes"].items() if len(words) > 2}
     return [{"name": name, "id": -at, "rust_path": f"{words[0]}::{name}", "feature": words[2], "above": words[4]} for at, (name, words) in enumerate(classes.items(), 1)]
-
-
-def kept_properties(model: dict) -> list:
-    """The styled properties the crates of the elements keep to themselves, which .NET may declare as well: the model does not have them, so their
-    number here is 0, and .NET asks the library for it."""
-    known = {p["name"] for p in model["properties"]}
-    kinds = {"bool": "bool", "f64": "number", "i32": "integer", "Option<String>": "string", "Option<BoxedValue>": "content"}
-    form = re.compile(r"pub\(crate\) fn \w+_property\(\)\s*->\s*StyledProperty<([^{]*)> \{\s*FerroProperty::register\w*::<(\w+), _>\(\s*\"(\w+)\"")
-    found = {f"{of}.{name}": kinds.get(value, "parsed") for crate in ("src/FerroUI.Base", "src/FerroUI.Controls") for file in sorted((ROOT / crate).rglob("*.rs"))
-             if "tests" not in str(file.relative_to(ROOT)) for value, of, name in form.findall(file.read_text(encoding="utf-8")) if name not in known}
-    return [{"id": 0, "name": name, "declarations": [{"value": {"kind": value}}]} for name, value in found.items()]
 
 
 def constants(title: str, entries: list) -> list:
@@ -84,7 +62,7 @@ def hashed(name: str) -> int:
     return number
 
 
-def lookup(title: str, entries: list, kinds: bool) -> list:
+def lookup(title: str, entries: list) -> list:
     """The names, their numbers and the places of a hash table, all as data of the assembly: the program makes nothing of it at its start,
     and looks a name up without an object."""
     rows = sorted(entries, key=lambda e: e["name"].encode("utf-16-be"))
@@ -112,43 +90,26 @@ def lookup(title: str, entries: list, kinds: bool) -> list:
         f"    private static ReadOnlySpan<byte> {title}Names =>",
         *(f'        "{text[at:at + 150]}"u8{";" if at + 150 >= len(text) else " +"}' for at in range(0, len(text), 150)),
         *data("ushort", "Starts", starts), *data("ushort", "Places", places), *data("int", "Numbers", [row["id"] for row in rows]),
-        *(data("byte", "Kinds", [0 if "is_of_net" in row else list(KINDS.values()).index(kind(row)) + 1 if kind(row) in KINDS.values() else 9 for row in rows]) if kinds else []),
     ]
 
 
 LOOK = """    /// <summary>The number of the class of this name, below 0 for one of a crate that is a feature of the library.</summary>
     public static bool TryGetType(ReadOnlySpan<char> name, out long id)
     {
-        int at = Find([], name, TypeNames, TypeStarts, TypePlaces);
-        id = at < 0 ? 0 : TypeNumbers[at];
-        return at >= 0;
-    }
-
-    /// <summary>The number and the kind of the property of this name, or of this one of a class: 0 for one .NET has the values of.</summary>
-    public static bool TryGetProperty(ReadOnlySpan<char> owner, ReadOnlySpan<char> name, out long id, out FerroPropKind kind)
-    {
-        int at = Find(owner, name, PropertyNames, PropertyStarts, PropertyPlaces);
-        (id, kind) = at < 0 ? (0, default) : (PropertyNumbers[at], (FerroPropKind)PropertyKinds[at]);
-        return at >= 0;
-    }
-
-    private static int Find(ReadOnlySpan<char> owner, ReadOnlySpan<char> name, ReadOnlySpan<byte> names, ReadOnlySpan<ushort> starts, ReadOnlySpan<ushort> places)
-    {
         uint hash = 2166136261;
-        foreach (char c in owner) hash = (hash ^ c) * 16777619;
-        int before = owner.Length == 0 ? 0 : owner.Length + 1;
-        if (before != 0) hash = (hash ^ '.') * 16777619;
         foreach (char c in name) hash = (hash ^ c) * 16777619;
-        for (int place = (int)hash & places.Length - 1; places[place] is not 0 and var at; place = place + 1 & places.Length - 1)
+        for (int place = (int)hash & TypePlaces.Length - 1; TypePlaces[place] is not 0 and var at; place = place + 1 & TypePlaces.Length - 1)
         {
-            var known = names[starts[at - 1]..starts[at]];
-            if (known.Length == before + name.Length && Ascii.Equals(known[before..], name) && (before == 0 || known[before - 1] == '.' && Ascii.Equals(known[..(before - 1)], owner))) return at - 1;
+            if (!Ascii.Equals(TypeNames[TypeStarts[at - 1]..TypeStarts[at]], name)) continue;
+            id = TypeNumbers[at - 1];
+            return true;
         }
-        return -1;
+        id = 0;
+        return false;
     }"""
 
 
-def render(model: dict, kept: list) -> str:
+def render(model: dict) -> str:
     types, properties, events = model["classes"], model["properties"], model["events"]
     lines = [
         "// <auto-generated>",
@@ -159,8 +120,6 @@ def render(model: dict, kept: list) -> str:
         "",
         "namespace FerroUI.Avalonia.Interop;",
         "",
-        "public enum FerroPropKind : byte { Bool = 1, Number = 2, Integer = 3, String = 4, Enum = 5, Content = 6, Object = 7, Parsed = 8, Unsupported = 9 }",
-        "",
         "public static class FerroIds",
         "{",
         f"    public const int AbiVersion = {model['abi_version']};",
@@ -170,29 +129,50 @@ def render(model: dict, kept: list) -> str:
         *constants("Properties", properties),
         *constants("Events", events),
         LOOK, "",
-        *lookup("Type", types + added_classes(), False), "",
-        *lookup("Property", [*properties, *(one for one in kept_properties(model) if one["name"] not in kept), *({"name": name, "id": 0, "is_of_net": True} for name in kept)], True),
+        *lookup("Type", types + added_classes()),
         "}",
     ]
     return "\n".join(lines) + "\n"
 
 
-def render_added() -> str:
-    """The classes with a number below 0, for the library."""
+def render_added(model: dict) -> str:
+    """The classes with a number below 0, for the library, the entries of all others, and the properties whose values .NET has itself."""
+    entries, added = sorted(c["entry"] for c in model["classes"] if c.get("entry")), added_classes()
+    kept = json.loads(BRIDGE.read_text(encoding="utf-8"))["properties_of_net"]
     return "\n".join([
         "// Generated by scripts/generate_avalonia_ids.py from bindings/avalonia/bridge.json.",
         "",
-        "use ferroui_base::{StaticType, TypeInfo};",
+        "use ferroui_base::TypeInfo;",
         "",
-        "/// The class of a crate that is a feature of the library, by its number: the class above it where the feature is not on.",
-        "pub(crate) fn added_type(id: i64) -> Option<&'static TypeInfo> {",
+        "/// How many classes there are that the crates of these features have: their numbers are those from -1 down.",
+        f"pub(crate) const COUNT: i64 = {len(added)};",
+        *(line for feature in dict.fromkeys(c["feature"] for c in added) for line in (
+            "", f"/// The class with this number of the feature `{feature}`.", f"#[cfg(feature = \"{feature}\")]",
+            f"pub(crate) fn {feature.replace('-', '_')}(id: i64) -> Option<&'static TypeInfo> {{", "    Some(match id {",
+            *(f"        {c['id']} => {c['rust_path']}::TYPE," for c in added if c["feature"] == feature), "        _ => return None,", "    })", "}")),
+        "",
+        "/// The class above the one with this number, which stands for it where its crate is not there.",
+        "pub(crate) fn above(id: i64) -> Option<&'static TypeInfo> {",
         "    Some(match id {",
-        *(line for c in added_classes() for line in (
-            f"        #[cfg(feature = \"{c['feature']}\")]", f"        {c['id']} => {c['rust_path']}::TYPE,",
-            f"        #[cfg(not(feature = \"{c['feature']}\"))]", f"        {c['id']} => {c['above']}::TYPE,")),
+        *(f"        {c['id']} => {c['above']}::TYPE," for c in added),
         "        _ => return None,",
         "    })",
         "}",
+        "",
+        "/// Enters every class of the model, for a program that asks this library for them by their numbers: without the feature `all-types` a class",
+        "/// is there only when its entry was called. One the library is linked into calls the entries of its classes itself.",
+        "#[cfg(not(feature = \"all-types\"))]",
+        "pub(crate) fn every_class() {",
+        f"    static ENTRIES: [extern \"C\" fn() -> i64; {len(entries)}] = [",
+        *(f"        ferroui_capi::{entry}," for entry in entries),
+        "    ];",
+        "    ENTRIES.iter().for_each(|enter| {",
+        "        enter();",
+        "    });",
+        "}",
+        "",
+        "/// The properties whose values .NET has itself, whatever FerroUI has of the name.",
+        f"pub(crate) const OF_NET: [&str; {len(kept)}] = [", *(f"    \"{name}\"," for name in kept), "];",
     ]) + "\n"
 
 
@@ -202,7 +182,7 @@ def main() -> int:
     options = parser.parse_args()
     model = json.loads(MODEL.read_text(encoding="utf-8"))
     stale = 0
-    for out, text in ((OUT, render(model, json.loads(BRIDGE.read_text(encoding="utf-8"))["properties_of_net"])), (ADDED, render_added())):
+    for out, text in ((OUT, render(model)), (ADDED, render_added(model))):
         if out.exists() and out.read_bytes().replace(b"\r\n", b"\n") == text.encode("utf-8"):
             continue
         if options.check:

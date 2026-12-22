@@ -1,3 +1,4 @@
+use ferroui_base::utilities::SharedSort;
 use crate::generators::{ItemContainerGenerator, RecycleKey};
 use crate::items_source::ItemsChangedEventArgs;
 use crate::primitives::{register_logical_scrollable, ILogicalScrollable};
@@ -475,7 +476,7 @@ impl Drop for ClearSourceOnExit {
 
 ferroui_base::ferro_properties! { impl VirtualizingCarouselPanel {
     ferro_property!(
-        fn recycle_key_property() -> AttachedProperty<Option<RecycleKey>> {
+        pub(crate) fn recycle_key_property() -> AttachedProperty<Option<RecycleKey>> {
             FerroProperty::register_attached::<VirtualizingCarouselPanel, Control, _>("RecycleKey", None)
         }
     );
@@ -853,7 +854,7 @@ impl VirtualizingCarouselPanel {
             }
         }
 
-        best_slots.sort_by_key(|slot| slot.0);
+        best_slots.sort_shared_by_key(|slot| slot.0);
         best_slots
     }
 

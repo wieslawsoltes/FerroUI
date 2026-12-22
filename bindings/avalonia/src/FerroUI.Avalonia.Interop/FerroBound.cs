@@ -137,7 +137,7 @@ public unsafe partial struct FerroSlice : IDisposable
     }
 
     public readonly string TakeText() => Encoding.UTF8.GetString(Take<byte>());
-    public readonly void Dispose() => FerroAbi.Check(FerroAbi.ferro_slice_release(Token));
+    public readonly void Dispose() { if (Token != 0) FerroAbi.Check(FerroAbi.ferro_slice_release(Token)); }
 }
 
 /// <summary>Owns a handle of FerroUI for an object or a value of .NET. It is an object of its own because a finalizer keeps
@@ -145,7 +145,7 @@ public unsafe partial struct FerroSlice : IDisposable
 public sealed class FerroOwned(ulong handle)
 {
     private object?[]? _kept;
-    public ulong Handle { get; } = handle;
+    public ulong Handle { get; private set; } = handle;
 
     /// <summary>What was made of a value FerroUI keeps and does not change.</summary>
     public object? Kept(int place) => _kept is { } kept && place < kept.Length ? kept[place] : null;
@@ -157,11 +157,12 @@ public sealed class FerroOwned(ulong handle)
         return value;
     }
 
-    /// <summary>Releases the handle now. It is not used after this.</summary>
+    /// <summary>Releases the handle now; FerroUI knows none after this.</summary>
     public void Release()
     {
         GC.SuppressFinalize(this);
         FerroHandleRegistry.ScheduleRelease(Handle);
+        Handle = 0;
     }
 
     ~FerroOwned() => FerroHandleRegistry.ScheduleRelease(Handle);

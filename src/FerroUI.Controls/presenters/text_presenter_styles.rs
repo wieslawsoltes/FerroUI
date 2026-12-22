@@ -2,6 +2,7 @@
 //! disjoint run partition so the formatter, hit testing and caret see identical
 //! fonts, features and advances. This is presentation only: caller ranges never
 //! change when preedit is inserted or its provisional selection is removed.
+use ferroui_base::utilities::SharedSort;
 use super::TextStyleOverrides;
 use ferroui_base::media::text_formatting::{GenericTextRunProperties, TextRunProperties};
 use ferroui_base::media::{IBrush, TextDecorationCollection, TextDecorationLocation, TextDecorations};
@@ -32,7 +33,7 @@ fn partition(defaults: &Rc<dyn TextRunProperties>, styles: Option<&TextStyleOver
             let end = span.start().saturating_add(span.length()).clamp(0, length);
             (end > start).then(|| Span::new(start, end - start, span.value().clone()))
         }).collect();
-    ranges.sort_by_key(Span::start);
+    ranges.sort_shared_by_key(Span::start);
     let mut events = vec![(0, false, usize::MAX), (length, false, usize::MAX)];
     for (index, span) in ranges.iter().enumerate() {
         events.push((span.start(), true, index));
@@ -109,7 +110,7 @@ pub(super) fn compose(
             append(&mut inserted, start.max(caret) + preedit_length, end + preedit_length, span.value().clone());
         }
         inserted.push(Span::new(caret, preedit_length, overlay(&inherited, None, true)));
-        inserted.sort_by_key(Span::start);
+        inserted.sort_shared_by_key(Span::start);
         return Some(Rc::from(inserted));
     }
     if let Some((start, length, brush)) = selection {

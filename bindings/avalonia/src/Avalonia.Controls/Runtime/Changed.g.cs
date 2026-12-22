@@ -164,16 +164,34 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls
 {
+    public partial class TreeView
+    {
+        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnOwnPropertyChanged(change);
+            if (change.Property == SelectedItemProperty)
+            {
+                var (before, now) = change.ValuesOf(SelectedItemProperty);
+                Select(now is { } item ? new[] { item } : [], null);
+            }
+            if (change.Property == SelectedItemsProperty)
+            {
+                var (before, now) = change.ValuesOf(SelectedItemsProperty);
+                if (before is System.Collections.Specialized.INotifyCollectionChanged old) old.CollectionChanged -= OnSelectedItemsChanged;
+                if (now is System.Collections.Specialized.INotifyCollectionChanged from) from.CollectionChanged += OnSelectedItemsChanged;
+                Select(now, null);
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
     public partial class Window
     {
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == IsVisibleProperty)
-            {
-                var (before, now) = change.ValuesOf(IsVisibleProperty);
-                OnIsVisibleChanged(before, now);
-            }
             if (change.Property == OwnerProperty)
             {
                 var (before, now) = change.ValuesOf(OwnerProperty);
@@ -215,33 +233,17 @@ namespace Avalonia.Controls.Primitives
     }
 }
 
-namespace Avalonia.Controls.Shapes
+namespace Avalonia.Controls.Presenters
 {
-    public partial class Polygon
+    public partial class ItemsPresenter
     {
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == PointsProperty)
+            if (change.Property == TemplatedParentProperty)
             {
-                var (before, now) = change.ValuesOf(PointsProperty);
-                OnPointsChanged(before, now);
-            }
-        }
-    }
-}
-
-namespace Avalonia.Controls.Shapes
-{
-    public partial class Polyline
-    {
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == PointsProperty)
-            {
-                var (before, now) = change.ValuesOf(PointsProperty);
-                OnPointsChanged(before, now);
+                var (before, now) = change.ValuesOf(TemplatedParentProperty);
+                (now as ItemsControl)?.OnPresenterChanged();
             }
         }
     }

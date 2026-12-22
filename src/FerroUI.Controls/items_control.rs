@@ -31,7 +31,7 @@ use ferroui_base::styling::ControlTheme;
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, AnyValue, AttachedProperty, BoxedValue,
-    DirectProperty, FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs,
+    DirectProperty, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs,
     ObjectType, Ref, StyledElement, StyledElementImpl, StyledProperty, Upcast, Visual, VisualImpl,
     WeakRef,
 };
@@ -146,7 +146,17 @@ impl ControlImpl for ItemsControl {
     }
 }
 
-impl FerroObjectImpl for ItemsControl {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ItemsControl {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "ItemContainerTheme" | "ItemsSource" | "ItemTemplate" | "ItemTemplateSelector"
+                | "DisplayMemberBinding"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -186,7 +196,7 @@ impl FerroObjectImpl for ItemsControl {
             this.refresh_containers();
         }
     }
-}
+} }
 
 impl StyledElementImpl for ItemsControl {
     fn child_index_provider(this: &Self) -> Option<Rc<dyn IChildIndexProvider>> {

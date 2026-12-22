@@ -31,18 +31,9 @@ namespace Avalonia
         /// <summary>Every property of .NET that has a number, at that number.</summary>
         internal static AvaloniaProperty?[] Numbered { get; private set; } = new AvaloniaProperty?[1024];
 
-        /// <summary>The number of the property of FerroUI of this name, 0 for none. That one an application or a library registers has the name of
-        /// one means nothing. The table has no names of a class that is in a crate beside the others: FerroUI is asked.</summary>
-        internal long FerroPropertyId => _ferroId >= 0 ? _ferroId : FindFerroId();
-        internal FerroPropKind FerroKind { get; private set; }
-
-        private long FindFerroId()
-        {
-            if (!OwnAssemblies.Contains(OwnerType)) return _ferroId = 0;
-            if (!FerroIds.TryGetProperty(OwnerType.Name, Name, out long id, out var kind) && !FerroIds.TryGetProperty([], Name, out id, out kind)) return _ferroId = FerroImports.TypeBeside(OwnerType.Name) > 0 ? FerroNative.ResolvePropertyId(Name) : 0;
-            FerroKind = kind;
-            return _ferroId = id != 0 || kind == 0 ? id : FerroImports.PropertyNumber($"{OwnerType.Name}.{Name}");
-        }
+        /// <summary>The number of the property FerroUI has of this name for the class, 0 for none. That one an application or a library registers has the name of one
+        /// means nothing.</summary>
+        internal long FerroPropertyId => _ferroId >= 0 ? _ferroId : _ferroId = OwnAssemblies.Contains(OwnerType) ? FerroImports.PropertyNumber(OwnerType.Name, Name) : 0;
 
         /// <summary>The property of FerroUI that has the values: the one of the same name where its values have a form both sides know, else one
         /// of its own.</summary>
@@ -58,8 +49,6 @@ namespace Avalonia
 
         /// <summary>FerroUI has another property of this name, which gets each value too.</summary>
         internal bool NeedsSync => _place.Beside != 0;
-        /// <summary>Whether FerroUI has a property beside this one, with a slot in its store.</summary>
-        private bool IsInStore => Slot.Address != null && NeedsSync;
         internal ref readonly PropertyPlace Place => ref _place;
         /// <summary>The value is an element FerroUI has as the value of its property, too: there is no other one to keep in step.</summary>
         internal bool IsElement => _place.Slot.Kind == ValueKind<object>.Element;
@@ -154,7 +143,13 @@ namespace Avalonia
             SendDefaults(element, type.BaseType!);
             if (!s_defaults.TryGetValue(type, out var properties)) return;
             foreach (var property in properties)
-                if ((property.Slot.Kind is 0 or 1 || property.NeedsSync) && !element.IsSet(property)) element.SyncPropertyToFerro(property, null, property.GetDefaultValueUntyped(type));
+            {
+                if (property.Slot.Kind is not (0 or 1) && !property.NeedsSync || element.IsSet(property)) continue;
+                var value = property.GetDefaultValueUntyped(type);
+                if (property.NeedsSync) element.SyncPropertyToFerro(property, null, value);
+                // It has this one until somebody gives it another, a style too: a local value would hide that of a style.
+                else property.RouteSetCurrentValue(element, value);
+            }
         }
 
         internal object? GetDefaultValueUntyped(Type type) => this is IStyledPropertyAccessor styled ? styled.GetDefaultValue(type) : ((IDirectPropertyAccessor)this).GetUnsetValue(type);
@@ -171,8 +166,8 @@ namespace Avalonia
 
         /// <summary>Whether anything observes the changes of this property on every object.</summary>
         internal abstract bool HasChangedObservers { get; }
-        /// <summary>Somebody asked once for where all elements are: a new element looks only then whether he still listens.</summary>
-        internal static bool IsPlaceHeard { get; private set; }
+        /// <summary>What somebody hears of all elements: where they are. Few ask for it, and they go on for as long as the program.</summary>
+        internal static FerroHooks HeardOfAll { get; private set; }
         /// <summary>What FerroUI has to know for an answer (<see cref="FerroImports.Quiet"/>).</summary>
         private protected virtual uint About => 0;
 
@@ -182,7 +177,7 @@ namespace Avalonia
         {
             if (_isHeard) return;
             _isHeard = true;
-            IsPlaceHeard |= Name is "Parent" or "TemplatedParent" or "VisualParent" or "Bounds";
+            HeardOfAll |= Name switch { "Bounds" => FerroHooks.Bounds, "Parent" or "TemplatedParent" or "VisualParent" => FerroHooks.Places, _ => 0 };
             Interlocked.MemoryBarrier();
             var answers = _answers != null ? _answers : _place.Slot.Answers;
             if (answers != null) FerroImports.Heard(answers);
@@ -210,18 +205,7 @@ namespace Avalonia
         }
 
         /// <summary>Whether the class of an object reacts to a change itself: one of an application does when it overrides the member for that.</summary>
-        private bool IsHeardBy(AvaloniaObject target)
-        {
-            if (target.HearsInApplication || target.OverridesMemberFor(this)) return true;
-            for (var type = target.GetType(); type != null && type != typeof(AvaloniaObject); type = type.BaseType)
-                if (OwnAssemblies.Contains(type))
-                {
-                    if (FerroHearsOfAttribute.Hears(type, Name)) return true;
-                    foreach (var own in type.GetCustomAttributes(typeof(FerroHearsAttribute), false))
-                        if (((FerroHearsAttribute)own).Hears(Name)) return true;
-                }
-            return false;
-        }
+        private bool IsHeardBy(AvaloniaObject target) => target.HearsInApplication || target.OverridesMemberFor(this) || target.ReactsTo(Name);
     }
 
     public abstract partial class AvaloniaProperty<TValue>
@@ -300,7 +284,7 @@ namespace Avalonia
 
         /// <summary>Gives an object the value of a binding as its local one.</summary>
         internal override void RouteSetDirectValueUnchecked(AvaloniaObject target, PropertyStore.IValueEntry entry)
-            => target.GetValueStore().SetLocalValue(this, PropertyStore.IValueEntry.TryGetValue<TValue>(entry, out var value) ? Allowed(target, value) : GetDefaultValue(target));
+            => target.SetValue(this, PropertyStore.IValueEntry.TryGetValue<TValue>(entry, out var value) ? Allowed(target, value) : GetDefaultValue(target));
 
         internal override void Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, long number, Followed* answer) => target.Follow(this, expression, priority, number, answer);
 

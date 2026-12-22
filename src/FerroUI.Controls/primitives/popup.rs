@@ -38,7 +38,7 @@ use std::rc::Rc;
 #[derive(Clone)]
 pub struct CustomPopupPlacementCallbackValue(pub CustomPopupPlacementCallback);
 
-ferroui_base::styled_value!(CustomPopupPlacementCallbackValue);
+ferroui_base::styled_value!(shared CustomPopupPlacementCallbackValue);
 
 impl PartialEq for CustomPopupPlacementCallbackValue {
     fn eq(&self, other: &Self) -> bool {
@@ -83,6 +83,8 @@ pub struct Popup {
     /// was last positioned for a change of a render transform.
     last_placement_target_rect: Cell<Option<Rect>>,
 }
+
+ferroui_base::ferro_cells!(Popup { is_using_overlay_layer });
 
 ferro_class!(Popup: Control);
 ferroui_base::ferro_class_info!(Popup { new: Popup::new });

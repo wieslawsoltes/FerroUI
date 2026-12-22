@@ -159,16 +159,17 @@ namespace Avalonia.Controls
         }
 
         /// <summary>A list of .NET whose changes are made in the one FerroUI has for an object.</summary>
-        internal static AvaloniaList<T> ListOf<T>(AvaloniaObject owner) where T : class
+        internal static AvaloniaList<T> ListOf<T>(AvaloniaObject owner) where T : class => Told(owner, new AvaloniaList<T> { ResetBehavior = ResetBehavior.Remove }, HandleOf);
+
+        internal static TList Told<TList>(AvaloniaObject owner, TList list, Func<object, ulong> handleOf) where TList : IList, INotifyCollectionChanged
         {
-            AvaloniaList<T> list = new() { ResetBehavior = ResetBehavior.Remove };
-            list.CollectionChanged += (_, e) => Change(owner, e, list.Count);
+            list.CollectionChanged += (_, e) => Change(owner, e, list.Count, handleOf);
             return list;
         }
 
         /// <summary>Makes a change of a list of .NET in the one FerroUI has, with how many it has now: a theme has styles of its own before those.</summary>
-        internal static void Change(AvaloniaObject owner, NotifyCollectionChangedEventArgs e, int count)
-            => FerroCalls.ListChange((void*)owner.NativeAddress, count, e.OldStartingIndex, e.OldItems?.Count ?? 0, e.NewStartingIndex, e.NewItems?.Cast<object>().Select(HandleOf).ToArray());
+        internal static void Change(AvaloniaObject owner, NotifyCollectionChangedEventArgs e, int count, Func<object, ulong>? handleOf = null)
+            => FerroCalls.ListChange((void*)owner.NativeAddress, count, e.OldStartingIndex, e.OldItems?.Count ?? 0, e.NewStartingIndex, e.NewItems?.Cast<object>().Select(handleOf ?? HandleOf).ToArray());
 
         /// <summary>A dictionary with something for each variant, whose changes are made in FerroUI: with nothing for a variant that has none any more.</summary>
         internal static AvaloniaDictionary<ThemeVariant, T> ByVariant<T>(AvaloniaObject owner) where T : class, IResourceProvider
@@ -226,14 +227,19 @@ namespace Avalonia.Controls
             if (value is ControlTheme && FerroHeld.HolderOf(in *resource) is AvaloniaObject holder) native->Object = ((holder as IResourceProvider)?.Owner as AvaloniaObject ?? holder).KeepValue(value);
         }
 
-        private static int Adapt(int property, ValueForm* form)
+        private static int Adapt(int property, ValueForm* form) => Adapt(null, property, form);
+
+        /// <summary>Makes a value of FerroUI one of a property: a resource, or what a class of FerroUI gave the property beside it of <paramref name="owner"/>, which keeps it then.</summary>
+        internal static int Adapt(AvaloniaObject? owner, int property, ValueForm* form)
         {
             var target = AvaloniaProperty.OfNumber(property);
             var value = Read(form);
             var made = value is Color color && target.PropertyType == typeof(IBrush) ? new ImmutableSolidColorBrush(color) : value;
-            if (!target.IsValidValue(made) && !Utilities.TypeUtilities.TryConvertImplicit(target.PropertyType, made, out made)) return 0;
-            if (form->What == 2 && ReferenceEquals(made, value)) return 1;
-            form->Object = made is null ? default : NativeStyles.Keep(made);
+            bool isOne = target.IsValidValue(made) || (owner is null ? Utilities.TypeUtilities.TryConvertImplicit(target.PropertyType, made, out made)
+                : Utilities.TypeUtilities.TryConvert(target.PropertyType, made, CultureInfo.InvariantCulture, out made));
+            if (!isOne || owner != null && Equals(owner.GetValue(target), made)) return 0;
+            if (owner is null && form->What == 2 && ReferenceEquals(made, value)) return 1;
+            form->Object = owner != null ? owner.KeepValue(made) : made is null ? default : NativeStyles.Keep(made);
             return 2;
         }
     }

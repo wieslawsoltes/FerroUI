@@ -27,6 +27,8 @@ pub struct Carousel {
     is_swiping: Cell<bool>,
 }
 
+ferroui_base::ferro_cells!(Carousel { is_swiping });
+
 ferro_class!(Carousel: SelectingItemsControl);
 ferroui_base::ferro_class_info!(Carousel { new: Carousel::new });
 ferro_impl_classes!(

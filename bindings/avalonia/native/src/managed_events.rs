@@ -6,12 +6,13 @@ use crate::managed_input::{asked_member, overridden, overridden_member};
 use ferroui_base::input::{FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, KeyEventArgs, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, TappedEventArgs, TextInputEventArgs, InputElement};
 use ferroui_base::interactivity::{IRoutedEventArgs, RoutedEvent, RoutedEventArgs};
 use ferroui_capi_base::FerroBasePointerPointProperties;
+use ferroui_base::reactive::Subscription;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::Visual;
 use ferroui_base::input::DragDrop;
-use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, ContextMenu, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitButton, SplitView, TextBox, TimePicker, ToolTip, TopLevel, TransitioningContentControl, TreeViewItem, WindowBase, SizeChangedEventArgs};
+use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, CommandBar, ContextMenu, Control, DrawerPage, Expander, MultiPage, NotificationCard, Spinner, SplitButton, SplitView, TextBox, ToolTip, TopLevel, TransitioningContentControl, TreeViewItem, WindowBase, SizeChangedEventArgs};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
-use ferroui_controls::presenters::{ContentPresenter, TextPresenter};
+use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, TextPresenter};
 use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton};
 #[cfg(feature = "color-picker")]
 use ferroui_controls_color_picker::ColorView;
@@ -27,6 +28,8 @@ use std::ffi::c_void;
 pub struct InputEvent {
     /// Which event (`FerroInput`); from 64 on, 64 and the number of an event without arguments of its own.
     pub kind: i32,
+    /// The event itself in .NET, null where .NET did not ask for it yet.
+    pub routed_event: *mut c_void,
     /// The same for all calls of one event; negative where .NET raised it.
     pub sequence: i64,
     /// The strategy of this part of the route.
@@ -45,10 +48,10 @@ pub struct InputEvent {
     pub timestamp: u64,
     /// The number of the pointer.
     pub pointer: i32,
+    /// The weak handle of the .NET object of the pointer, null where there is none yet.
+    pub pointer_object: *mut c_void,
     /// Mouse, touch or pen.
     pub pointer_type: i32,
-    /// Whether the pointer is the primary one.
-    pub is_primary: i32,
     /// The button a release began with.
     pub button: i32,
     /// The clicks, the method of a navigation or the state of a holding.
@@ -77,12 +80,36 @@ pub struct InputEvent {
     pub text: *const u8,
     /// The bytes of the text.
     pub text_length: i64,
+    /// The text the key types, as UTF-8; null where there is none. The texts live as long as the arguments.
+    pub key_text: *const u8,
+    /// The bytes of that text.
+    pub key_text_length: i64,
+    /// The text the key has without the modifiers the layout takes for others; null where there is none.
+    pub alternate_text: *const u8,
+    /// The bytes of that text.
+    pub alternate_text_length: i64,
+    /// The modifiers the layout used for the text, −1 where the platform does not say it.
+    pub consumed: i32,
+    /// What the platform says of the key: 1 its name, 2 the scan code, 4 its own number of the key, 8 the modifiers; 0: nothing.
+    pub reported: i32,
+    /// The scan code.
+    pub scan_code: u32,
+    /// The number the platform has for the key.
+    pub virtual_key: u32,
+    /// The modifiers as the platform has them.
+    pub platform_modifiers: u64,
+    /// The name of the platform, as UTF-8.
+    pub platform: *const u8,
+    /// The bytes of the name.
+    pub platform_length: i64,
     /// The .NET object that had the focus; its handle where .NET raises the event.
     pub old_focus: *mut c_void,
     /// The .NET object that gets the focus, or is to be seen; its handle where .NET says it.
     pub new_focus: *mut c_void,
     /// The content before and the one that came: two `ValueForm`, which live until the next event of the kind.
     pub contents: *mut c_void,
+    /// The client of a text control for the input method: an object of .NET, or with the serial 0 the handle of one of FerroUI. Both sides write it.
+    pub client: crate::managed_object::Form,
     /// Whether a handler of .NET threw, which ends the route for .NET.
     pub threw: i32,
     /// 0: the handlers of an element; 1: its overridden member; 2: the route is finished; 3: the member, for an event without a route; 4: the key bindings, before the event of a key.
@@ -123,6 +150,13 @@ pub const TRANSITION_COMPLETED: i32 = 28;
 pub const LOADED: i32 = 29;
 pub const UNLOADED: i32 = 30;
 pub const SIZE_CHANGED: i32 = 31;
+
+// The classes of the raw events of .NET.
+pub const RAW_KEY_EVENT_ARGS: i32 = 1;
+pub const RAW_TEXT_INPUT_EVENT_ARGS: i32 = 2;
+pub const RAW_MOUSE_WHEEL_EVENT_ARGS: i32 = 3;
+pub const RAW_POINTER_GESTURE_EVENT_ARGS: i32 = 4;
+pub const RAW_POINTER_EVENT_ARGS: i32 = 5;
 
 /// An event of the input by its number.
 pub(crate) fn input_event(kind: i32) -> Option<RoutedEvent> {
@@ -510,84 +544,42 @@ pub const MEMBER_SPLIT_BUTTON_ON_CLICK_PRIMARY: i32 = 6;
 pub const MEMBER_SPLIT_BUTTON_ON_CLICK_SECONDARY: i32 = 7;
 pub const MEMBER_SPLIT_BUTTON_ON_FLYOUT_OPENED: i32 = 8;
 pub const MEMBER_SPLIT_BUTTON_ON_FLYOUT_CLOSED: i32 = 9;
-pub const MEMBER_AUTO_COMPLETE_BOX_POPULATE_COMPLETE: i32 = 10;
-pub const MEMBER_CALENDAR_DATE_PICKER_CLEAR: i32 = 11;
-pub const MEMBER_COMBO_BOX_CLEAR: i32 = 12;
-pub const MEMBER_DATE_PICKER_CLEAR: i32 = 13;
-pub const MEMBER_MENU_ITEM_CLOSE: i32 = 14;
-pub const MEMBER_MENU_ITEM_OPEN: i32 = 15;
-pub const MEMBER_REFRESH_CONTAINER_REQUEST_REFRESH: i32 = 16;
-pub const MEMBER_REFRESH_VISUALIZER_REQUEST_REFRESH: i32 = 17;
-pub const MEMBER_SCROLL_VIEWER_LINE_DOWN: i32 = 18;
-pub const MEMBER_SCROLL_VIEWER_LINE_LEFT: i32 = 19;
-pub const MEMBER_SCROLL_VIEWER_LINE_RIGHT: i32 = 20;
-pub const MEMBER_SCROLL_VIEWER_LINE_UP: i32 = 21;
-pub const MEMBER_SCROLL_VIEWER_PAGE_DOWN: i32 = 22;
-pub const MEMBER_SCROLL_VIEWER_PAGE_LEFT: i32 = 23;
-pub const MEMBER_SCROLL_VIEWER_PAGE_RIGHT: i32 = 24;
-pub const MEMBER_SCROLL_VIEWER_PAGE_UP: i32 = 25;
-pub const MEMBER_SELECTABLE_TEXT_BLOCK_CLEAR_SELECTION: i32 = 26;
-pub const MEMBER_SELECTABLE_TEXT_BLOCK_COPY: i32 = 27;
-pub const MEMBER_SELECTABLE_TEXT_BLOCK_SELECT_ALL: i32 = 28;
-pub const MEMBER_TEXT_BOX_CLEAR: i32 = 29;
-pub const MEMBER_TEXT_BOX_CLEAR_SELECTION: i32 = 30;
-pub const MEMBER_TEXT_BOX_COPY: i32 = 31;
-pub const MEMBER_TEXT_BOX_CUT: i32 = 32;
-pub const MEMBER_TEXT_BOX_PASTE: i32 = 33;
-pub const MEMBER_TEXT_BOX_REDO: i32 = 34;
-pub const MEMBER_TEXT_BOX_SELECT_ALL: i32 = 35;
-pub const MEMBER_TEXT_BOX_UNDO: i32 = 36;
-pub const MEMBER_TIME_PICKER_CLEAR: i32 = 37;
-pub const MEMBER_WINDOW_BASE_ACTIVATE: i32 = 38;
-pub const MEMBER_NOTIFICATION_CARD_CLOSE: i32 = 39;
-pub const MEMBER_TEXT_PRESENTER_HIDE_CARET: i32 = 40;
-pub const MEMBER_TEXT_PRESENTER_SHOW_CARET: i32 = 41;
-pub const MEMBER_SCROLL_BAR_LINE_DOWN: i32 = 42;
-pub const MEMBER_SCROLL_BAR_LINE_LEFT: i32 = 43;
-pub const MEMBER_SCROLL_BAR_LINE_RIGHT: i32 = 44;
-pub const MEMBER_SCROLL_BAR_LINE_UP: i32 = 45;
-pub const MEMBER_SCROLL_BAR_PAGE_DOWN: i32 = 46;
-pub const MEMBER_SCROLL_BAR_PAGE_LEFT: i32 = 47;
-pub const MEMBER_SCROLL_BAR_PAGE_RIGHT: i32 = 48;
-pub const MEMBER_SCROLL_BAR_PAGE_UP: i32 = 49;
-pub const MEMBER_SCROLL_BAR_SCROLL_HERE: i32 = 50;
-pub const MEMBER_SCROLL_BAR_SCROLL_TO_END: i32 = 51;
-pub const MEMBER_SCROLL_BAR_SCROLL_TO_HOME: i32 = 52;
-pub const MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED: i32 = 53;
-pub const MEMBER_CALENDAR_DATE_PICKER_CALENDAR_CLOSED: i32 = 54;
-pub const MEMBER_MULTI_PAGE_CURRENT_PAGE_CHANGED: i32 = 55;
-pub const MEMBER_WINDOW_BASE_ACTIVATED: i32 = 56;
-pub const MEMBER_WINDOW_BASE_DEACTIVATED: i32 = 57;
-pub const MEMBER_TEXT_PRESENTER_CARET_BOUNDS_CHANGED: i32 = 58;
-pub const MEMBER_DATE_TIME_PICKER_PANEL_SELECTION_CHANGED: i32 = 59;
-pub const MEMBER_SCROLL_BAR_SCROLL: i32 = 60;
-pub const MEMBER_PICKER_PRESENTER_BASE_CONFIRMED: i32 = 61;
-pub const MEMBER_PICKER_PRESENTER_BASE_DISMISSED: i32 = 62;
-pub const MEMBER_TOP_LEVEL_OPENED: i32 = 63;
-pub const MEMBER_TOP_LEVEL_SCALING_CHANGED: i32 = 64;
-pub const MEMBER_WINDOW_BASE_POSITION_CHANGED: i32 = 65;
-pub const MEMBER_WINDOW_BASE_RESIZED: i32 = 66;
-pub const MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED: i32 = 67;
-pub const MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED: i32 = 68;
-pub const MEMBER_POPUP_OPENED: i32 = 69;
-pub const MEMBER_POPUP_CLOSED: i32 = 70;
-pub const MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE: i32 = 71;
-pub const MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE: i32 = 72;
-pub const MEMBER_CONTEXT_MENU_CLOSE: i32 = 73;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_INIT: i32 = 74;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_DEINIT: i32 = 75;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST: i32 = 76;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_RENDER: i32 = 77;
-pub const MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING: i32 = 78;
-pub const MEMBER_COLOR_VIEW_ON_COERCE_COLOR: i32 = 79;
-pub const MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR: i32 = 80;
-pub const MEMBER_COLOR_VIEW_COLOR_CHANGED: i32 = 81;
-pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 82;
-pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 83;
-pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 84;
-pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 85;
-pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 86;
-pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 87;
+pub const MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED: i32 = 10;
+pub const MEMBER_CALENDAR_DATE_PICKER_CALENDAR_CLOSED: i32 = 11;
+pub const MEMBER_MULTI_PAGE_CURRENT_PAGE_CHANGED: i32 = 12;
+pub const MEMBER_WINDOW_BASE_ACTIVATED: i32 = 13;
+pub const MEMBER_WINDOW_BASE_DEACTIVATED: i32 = 14;
+pub const MEMBER_TEXT_PRESENTER_CARET_BOUNDS_CHANGED: i32 = 15;
+pub const MEMBER_DATE_TIME_PICKER_PANEL_SELECTION_CHANGED: i32 = 16;
+pub const MEMBER_SCROLL_BAR_SCROLL: i32 = 17;
+pub const MEMBER_PICKER_PRESENTER_BASE_CONFIRMED: i32 = 18;
+pub const MEMBER_PICKER_PRESENTER_BASE_DISMISSED: i32 = 19;
+pub const MEMBER_TOP_LEVEL_OPENED: i32 = 20;
+pub const MEMBER_TOP_LEVEL_SCALING_CHANGED: i32 = 21;
+pub const MEMBER_WINDOW_BASE_POSITION_CHANGED: i32 = 22;
+pub const MEMBER_WINDOW_BASE_RESIZED: i32 = 23;
+pub const MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED: i32 = 24;
+pub const MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED: i32 = 25;
+pub const MEMBER_POPUP_OPENED: i32 = 26;
+pub const MEMBER_POPUP_CLOSED: i32 = 27;
+pub const MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE: i32 = 28;
+pub const MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE: i32 = 29;
+pub const MEMBER_ITEMS_PRESENTER_APPLY_TEMPLATE: i32 = 30;
+pub const MEMBER_CONTEXT_MENU_CLOSE: i32 = 31;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_INIT: i32 = 32;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_DEINIT: i32 = 33;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST: i32 = 34;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_RENDER: i32 = 35;
+pub const MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING: i32 = 36;
+pub const MEMBER_COLOR_VIEW_ON_COERCE_COLOR: i32 = 37;
+pub const MEMBER_COLOR_VIEW_ON_COERCE_HSV_COLOR: i32 = 38;
+pub const MEMBER_COLOR_VIEW_COLOR_CHANGED: i32 = 39;
+pub const MEMBER_COLOR_PREVIEWER_COLOR_CHANGED: i32 = 40;
+pub const MEMBER_COLOR_SLIDER_COLOR_CHANGED: i32 = 41;
+pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 42;
+pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 43;
+pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 44;
+pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 45;
 
 fn button_on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -790,51 +782,9 @@ pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {
         MEMBER_SPLIT_BUTTON_ON_CLICK_SECONDARY => object.downcast_ref::<SplitButton>().map(|this| (original(this).on_click_secondary)(this, None)).is_some(),
         MEMBER_SPLIT_BUTTON_ON_FLYOUT_OPENED => object.downcast_ref::<SplitButton>().map(|this| (original(this).on_flyout_opened)(this)).is_some(),
         MEMBER_SPLIT_BUTTON_ON_FLYOUT_CLOSED => object.downcast_ref::<SplitButton>().map(|this| (original(this).on_flyout_closed)(this)).is_some(),
-        MEMBER_AUTO_COMPLETE_BOX_POPULATE_COMPLETE => object.downcast_ref::<AutoCompleteBox>().map(|this| this.populate_complete()).is_some(),
-        MEMBER_CALENDAR_DATE_PICKER_CLEAR => object.downcast_ref::<CalendarDatePicker>().map(|this| this.clear()).is_some(),
-        MEMBER_COMBO_BOX_CLEAR => object.downcast_ref::<ComboBox>().map(|this| this.clear()).is_some(),
-        MEMBER_DATE_PICKER_CLEAR => object.downcast_ref::<DatePicker>().map(|this| this.clear()).is_some(),
-        MEMBER_MENU_ITEM_CLOSE => object.downcast_ref::<MenuItem>().map(|this| this.close()).is_some(),
-        MEMBER_MENU_ITEM_OPEN => object.downcast_ref::<MenuItem>().map(|this| this.open()).is_some(),
-        MEMBER_REFRESH_CONTAINER_REQUEST_REFRESH => object.downcast_ref::<RefreshContainer>().map(|this| this.request_refresh()).is_some(),
-        MEMBER_REFRESH_VISUALIZER_REQUEST_REFRESH => object.downcast_ref::<RefreshVisualizer>().map(|this| this.request_refresh()).is_some(),
-        MEMBER_SCROLL_VIEWER_LINE_DOWN => object.downcast_ref::<ScrollViewer>().map(|this| this.line_down()).is_some(),
-        MEMBER_SCROLL_VIEWER_LINE_LEFT => object.downcast_ref::<ScrollViewer>().map(|this| this.line_left()).is_some(),
-        MEMBER_SCROLL_VIEWER_LINE_RIGHT => object.downcast_ref::<ScrollViewer>().map(|this| this.line_right()).is_some(),
-        MEMBER_SCROLL_VIEWER_LINE_UP => object.downcast_ref::<ScrollViewer>().map(|this| this.line_up()).is_some(),
-        MEMBER_SCROLL_VIEWER_PAGE_DOWN => object.downcast_ref::<ScrollViewer>().map(|this| this.page_down()).is_some(),
-        MEMBER_SCROLL_VIEWER_PAGE_LEFT => object.downcast_ref::<ScrollViewer>().map(|this| this.page_left()).is_some(),
-        MEMBER_SCROLL_VIEWER_PAGE_RIGHT => object.downcast_ref::<ScrollViewer>().map(|this| this.page_right()).is_some(),
-        MEMBER_SCROLL_VIEWER_PAGE_UP => object.downcast_ref::<ScrollViewer>().map(|this| this.page_up()).is_some(),
-        MEMBER_SELECTABLE_TEXT_BLOCK_CLEAR_SELECTION => object.downcast_ref::<SelectableTextBlock>().map(|this| this.clear_selection()).is_some(),
-        MEMBER_SELECTABLE_TEXT_BLOCK_COPY => object.downcast_ref::<SelectableTextBlock>().map(|this| this.copy()).is_some(),
-        MEMBER_SELECTABLE_TEXT_BLOCK_SELECT_ALL => object.downcast_ref::<SelectableTextBlock>().map(|this| this.select_all()).is_some(),
-        MEMBER_TEXT_BOX_CLEAR => object.downcast_ref::<TextBox>().map(|this| this.clear()).is_some(),
-        MEMBER_TEXT_BOX_CLEAR_SELECTION => object.downcast_ref::<TextBox>().map(|this| this.clear_selection()).is_some(),
-        MEMBER_TEXT_BOX_COPY => object.downcast_ref::<TextBox>().map(|this| this.copy()).is_some(),
-        MEMBER_TEXT_BOX_CUT => object.downcast_ref::<TextBox>().map(|this| this.cut()).is_some(),
-        MEMBER_TEXT_BOX_PASTE => object.downcast_ref::<TextBox>().map(|this| this.paste()).is_some(),
-        MEMBER_TEXT_BOX_REDO => object.downcast_ref::<TextBox>().map(|this| this.redo()).is_some(),
-        MEMBER_TEXT_BOX_SELECT_ALL => object.downcast_ref::<TextBox>().map(|this| this.select_all()).is_some(),
-        MEMBER_TEXT_BOX_UNDO => object.downcast_ref::<TextBox>().map(|this| this.undo()).is_some(),
-        MEMBER_TIME_PICKER_CLEAR => object.downcast_ref::<TimePicker>().map(|this| this.clear()).is_some(),
-        MEMBER_WINDOW_BASE_ACTIVATE => object.downcast_ref::<WindowBase>().map(|this| this.activate()).is_some(),
-        MEMBER_NOTIFICATION_CARD_CLOSE => object.downcast_ref::<NotificationCard>().map(|this| this.close()).is_some(),
-        MEMBER_TEXT_PRESENTER_HIDE_CARET => object.downcast_ref::<TextPresenter>().map(|this| this.hide_caret()).is_some(),
-        MEMBER_TEXT_PRESENTER_SHOW_CARET => object.downcast_ref::<TextPresenter>().map(|this| this.show_caret()).is_some(),
-        MEMBER_SCROLL_BAR_LINE_DOWN => object.downcast_ref::<ScrollBar>().map(|this| this.line_down()).is_some(),
-        MEMBER_SCROLL_BAR_LINE_LEFT => object.downcast_ref::<ScrollBar>().map(|this| this.line_left()).is_some(),
-        MEMBER_SCROLL_BAR_LINE_RIGHT => object.downcast_ref::<ScrollBar>().map(|this| this.line_right()).is_some(),
-        MEMBER_SCROLL_BAR_LINE_UP => object.downcast_ref::<ScrollBar>().map(|this| this.line_up()).is_some(),
-        MEMBER_SCROLL_BAR_PAGE_DOWN => object.downcast_ref::<ScrollBar>().map(|this| this.page_down()).is_some(),
-        MEMBER_SCROLL_BAR_PAGE_LEFT => object.downcast_ref::<ScrollBar>().map(|this| this.page_left()).is_some(),
-        MEMBER_SCROLL_BAR_PAGE_RIGHT => object.downcast_ref::<ScrollBar>().map(|this| this.page_right()).is_some(),
-        MEMBER_SCROLL_BAR_PAGE_UP => object.downcast_ref::<ScrollBar>().map(|this| this.page_up()).is_some(),
-        MEMBER_SCROLL_BAR_SCROLL_HERE => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_here()).is_some(),
-        MEMBER_SCROLL_BAR_SCROLL_TO_END => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_to_end()).is_some(),
-        MEMBER_SCROLL_BAR_SCROLL_TO_HOME => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_to_home()).is_some(),
         MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE => object.downcast_ref::<ContentPresenter>().map(|this| this.apply_template()).is_some(),
         MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE => object.downcast_ref::<TemplatedControl>().map(|this| this.apply_template()).is_some(),
+        MEMBER_ITEMS_PRESENTER_APPLY_TEMPLATE => object.downcast_ref::<ItemsPresenter>().map(|this| this.apply_template()).is_some(),
         MEMBER_CONTEXT_MENU_CLOSE => object.downcast_ref::<ContextMenu>().map(|this| this.close()).is_some(),
         #[cfg(feature = "opengl")]
         MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING => object.downcast_ref::<OpenGlControlBase>().map(|this| this.request_next_frame_rendering()).is_some(),
@@ -866,60 +816,39 @@ pub(crate) unsafe fn call_member_with(_object: &FerroObject, member: i32, _value
     }
 }
 
-/// Has FerroUI tell .NET the events of an object that have no arguments, or values (`signal` in `members`).
-pub(crate) fn connect_signals(object: &Ref<FerroObject>) {
-    if let Some(this) = object.downcast_ref::<CalendarDatePicker>() {
-        this.calendar_opened(crate::managed_input::signal(object, MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED)).detach();
-        this.calendar_closed(crate::managed_input::signal(object, MEMBER_CALENDAR_DATE_PICKER_CALENDAR_CLOSED)).detach();
-    }
-    if let Some(this) = object.downcast_ref::<MultiPage>() {
-        this.current_page_changed(crate::managed_input::signal(object, MEMBER_MULTI_PAGE_CURRENT_PAGE_CHANGED)).detach();
-    }
-    if let Some(this) = object.downcast_ref::<WindowBase>() {
-        this.activated(crate::managed_input::signal(object, MEMBER_WINDOW_BASE_ACTIVATED)).detach();
-        this.deactivated(crate::managed_input::signal(object, MEMBER_WINDOW_BASE_DEACTIVATED)).detach();
-        this.position_changed({ let tell = crate::managed_input::signal_with(object, MEMBER_WINDOW_BASE_POSITION_CHANGED); move |_| tell(0) }).detach();
-        this.resized({ let tell = crate::managed_input::signal_with(object, MEMBER_WINDOW_BASE_RESIZED); move |e| tell(e.reason() as i32) }).detach();
-    }
-    if let Some(this) = object.downcast_ref::<TextPresenter>() {
-        this.caret_bounds_changed(crate::managed_input::signal(object, MEMBER_TEXT_PRESENTER_CARET_BOUNDS_CHANGED)).detach();
-    }
-    if let Some(this) = object.downcast_ref::<DateTimePickerPanel>() {
-        this.selection_changed(crate::managed_input::signal(object, MEMBER_DATE_TIME_PICKER_PANEL_SELECTION_CHANGED)).detach();
-    }
-    if let Some(this) = object.downcast_ref::<ScrollBar>() {
-        this.scroll({ let tell = crate::managed_input::signal_with(object, MEMBER_SCROLL_BAR_SCROLL); move |e| tell(e.scroll_event_type() as i32) }).detach();
-    }
-    if let Some(this) = object.downcast_ref::<PickerPresenterBase>() {
-        this.confirmed(crate::managed_input::signal(object, MEMBER_PICKER_PRESENTER_BASE_CONFIRMED)).detach();
-        this.dismissed(crate::managed_input::signal(object, MEMBER_PICKER_PRESENTER_BASE_DISMISSED)).detach();
-    }
-    if let Some(this) = object.downcast_ref::<TopLevel>() {
-        this.opened(crate::managed_input::signal(object, MEMBER_TOP_LEVEL_OPENED)).detach();
-        this.scaling_changed(crate::managed_input::signal(object, MEMBER_TOP_LEVEL_SCALING_CHANGED)).detach();
-    }
-    if let Some(this) = object.downcast_ref::<AutoCompleteBox>() {
-        this.drop_down_opened(crate::managed_input::signal(object, MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED)).detach();
-        this.drop_down_closed(crate::managed_input::signal(object, MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED)).detach();
-    }
-    if let Some(this) = object.downcast_ref::<Popup>() {
-        this.opened(crate::managed_input::signal(object, MEMBER_POPUP_OPENED)).detach();
-        this.closed(crate::managed_input::signal(object, MEMBER_POPUP_CLOSED)).detach();
-    }
-    #[cfg(feature = "color-picker")]
-    if let Some(this) = object.downcast_ref::<ColorView>() {
-        let _ = this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_VIEW_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) });
-    }
-    #[cfg(feature = "color-picker")]
-    if let Some(this) = object.downcast_ref::<ColorPreviewer>() {
-        let _ = this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_PREVIEWER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) });
-    }
-    #[cfg(feature = "color-picker")]
-    if let Some(this) = object.downcast_ref::<ColorSlider>() {
-        let _ = this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SLIDER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) });
-    }
-    #[cfg(feature = "color-picker")]
-    if let Some(this) = object.downcast_ref::<ColorSpectrum>() {
-        let _ = this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SPECTRUM_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) });
+/// The events that call a member a class of .NET can override (`signal` in `members` with a name).
+pub(crate) const OVERRIDDEN_SIGNALS: &[i32] = &[MEMBER_PICKER_PRESENTER_BASE_CONFIRMED, MEMBER_PICKER_PRESENTER_BASE_DISMISSED, MEMBER_TOP_LEVEL_OPENED, MEMBER_WINDOW_BASE_RESIZED, MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED, MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED, MEMBER_COLOR_VIEW_COLOR_CHANGED, MEMBER_COLOR_PREVIEWER_COLOR_CHANGED, MEMBER_COLOR_SLIDER_COLOR_CHANGED];
+
+/// Has FerroUI tell .NET one of the events of an object that have no arguments, or values (`signal` in `members`), until the subscription ends.
+/// `None` for an object without the event.
+pub(crate) fn connect_signal(object: &Ref<FerroObject>, member: i32) -> Option<Subscription> {
+    match member {
+        MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED => object.downcast_ref::<CalendarDatePicker>().map(|this| this.calendar_opened(crate::managed_input::signal(object, MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED))),
+        MEMBER_CALENDAR_DATE_PICKER_CALENDAR_CLOSED => object.downcast_ref::<CalendarDatePicker>().map(|this| this.calendar_closed(crate::managed_input::signal(object, MEMBER_CALENDAR_DATE_PICKER_CALENDAR_CLOSED))),
+        MEMBER_MULTI_PAGE_CURRENT_PAGE_CHANGED => object.downcast_ref::<MultiPage>().map(|this| this.current_page_changed(crate::managed_input::signal(object, MEMBER_MULTI_PAGE_CURRENT_PAGE_CHANGED))),
+        MEMBER_WINDOW_BASE_ACTIVATED => object.downcast_ref::<WindowBase>().map(|this| this.activated(crate::managed_input::signal(object, MEMBER_WINDOW_BASE_ACTIVATED))),
+        MEMBER_WINDOW_BASE_DEACTIVATED => object.downcast_ref::<WindowBase>().map(|this| this.deactivated(crate::managed_input::signal(object, MEMBER_WINDOW_BASE_DEACTIVATED))),
+        MEMBER_TEXT_PRESENTER_CARET_BOUNDS_CHANGED => object.downcast_ref::<TextPresenter>().map(|this| this.caret_bounds_changed(crate::managed_input::signal(object, MEMBER_TEXT_PRESENTER_CARET_BOUNDS_CHANGED))),
+        MEMBER_DATE_TIME_PICKER_PANEL_SELECTION_CHANGED => object.downcast_ref::<DateTimePickerPanel>().map(|this| this.selection_changed(crate::managed_input::signal(object, MEMBER_DATE_TIME_PICKER_PANEL_SELECTION_CHANGED))),
+        MEMBER_SCROLL_BAR_SCROLL => object.downcast_ref::<ScrollBar>().map(|this| this.scroll({ let tell = crate::managed_input::signal_with(object, MEMBER_SCROLL_BAR_SCROLL); move |e| tell(e.scroll_event_type() as i32) })),
+        MEMBER_PICKER_PRESENTER_BASE_CONFIRMED => object.downcast_ref::<PickerPresenterBase>().map(|this| this.confirmed(crate::managed_input::signal(object, MEMBER_PICKER_PRESENTER_BASE_CONFIRMED))),
+        MEMBER_PICKER_PRESENTER_BASE_DISMISSED => object.downcast_ref::<PickerPresenterBase>().map(|this| this.dismissed(crate::managed_input::signal(object, MEMBER_PICKER_PRESENTER_BASE_DISMISSED))),
+        MEMBER_TOP_LEVEL_OPENED => object.downcast_ref::<TopLevel>().map(|this| this.opened(crate::managed_input::signal(object, MEMBER_TOP_LEVEL_OPENED))),
+        MEMBER_TOP_LEVEL_SCALING_CHANGED => object.downcast_ref::<TopLevel>().map(|this| this.scaling_changed(crate::managed_input::signal(object, MEMBER_TOP_LEVEL_SCALING_CHANGED))),
+        MEMBER_WINDOW_BASE_POSITION_CHANGED => object.downcast_ref::<WindowBase>().map(|this| this.position_changed({ let tell = crate::managed_input::signal_with(object, MEMBER_WINDOW_BASE_POSITION_CHANGED); move |_| tell(0) })),
+        MEMBER_WINDOW_BASE_RESIZED => object.downcast_ref::<WindowBase>().map(|this| this.resized({ let tell = crate::managed_input::signal_with(object, MEMBER_WINDOW_BASE_RESIZED); move |e| tell(e.reason() as i32) })),
+        MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED => object.downcast_ref::<AutoCompleteBox>().map(|this| this.drop_down_opened(crate::managed_input::signal(object, MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED))),
+        MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED => object.downcast_ref::<AutoCompleteBox>().map(|this| this.drop_down_closed(crate::managed_input::signal(object, MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED))),
+        MEMBER_POPUP_OPENED => object.downcast_ref::<Popup>().map(|this| this.opened(crate::managed_input::signal(object, MEMBER_POPUP_OPENED))),
+        MEMBER_POPUP_CLOSED => object.downcast_ref::<Popup>().map(|this| this.closed(crate::managed_input::signal(object, MEMBER_POPUP_CLOSED))),
+        #[cfg(feature = "color-picker")]
+        MEMBER_COLOR_VIEW_COLOR_CHANGED => object.downcast_ref::<ColorView>().map(|this| Subscription::from(this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_VIEW_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }))),
+        #[cfg(feature = "color-picker")]
+        MEMBER_COLOR_PREVIEWER_COLOR_CHANGED => object.downcast_ref::<ColorPreviewer>().map(|this| Subscription::from(this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_PREVIEWER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }))),
+        #[cfg(feature = "color-picker")]
+        MEMBER_COLOR_SLIDER_COLOR_CHANGED => object.downcast_ref::<ColorSlider>().map(|this| Subscription::from(this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SLIDER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }))),
+        #[cfg(feature = "color-picker")]
+        MEMBER_COLOR_SPECTRUM_COLOR_CHANGED => object.downcast_ref::<ColorSpectrum>().map(|this| Subscription::from(this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SPECTRUM_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }))),
+        _ => None,
     }
 }

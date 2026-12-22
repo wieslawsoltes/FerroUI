@@ -17,6 +17,7 @@ use ferroui_base::animation::{
 use ferroui_base::reactive::{Disposable, IDisposable, IObservable, Observable};
 use ferroui_base::styling::{Setter, SetterValue};
 use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority};
+use ferroui_base::utilities::Decimal;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, Upcast};
 use ferroui_capi::{object_of, on_ui_thread, property_of, value_of_object, value_of_text, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_TYPE_MISMATCH};
 use ferroui_capi_base::opaque;
@@ -46,6 +47,20 @@ ferroui_base::ferro_thread_local! {
     static RUNS: RefCell<HashMap<i64, Rc<dyn IDisposable>>> = RefCell::new(HashMap::new());
 }
 
+/// The steps between two decimals, which only .NET has properties of.
+#[derive(Default)]
+struct DecimalSteps;
+
+impl InterpolatingAnimator for DecimalSteps {
+    type Value = Decimal;
+
+    fn interpolate(&self, progress: f64, old_value: &Decimal, new_value: &Decimal) -> Decimal {
+        let step = (*new_value - *old_value).checked_mul(Decimal::from_f64(progress));
+        // One that is too large for a decimal: the value it goes to.
+        step.and_then(|step| step.checked_add(*old_value)).unwrap_or(*new_value)
+    }
+}
+
 /// Sets what .NET does for its animations. Once, before the first animation. UI thread only.
 ///
 /// # Safety
@@ -54,6 +69,7 @@ ferroui_base::ferro_thread_local! {
 pub unsafe extern "C" fn ferro_avalonia_animation_calls(calls: *const AnimationCalls) {
     // SAFETY: the caller's.
     CALLS.with(|slot| slot.set(Some(unsafe { *calls })));
+    Animation::register_custom_animator::<DecimalSteps>();
 }
 
 /// Asks an animator of .NET for a step: whether it wrote a value to `out`.

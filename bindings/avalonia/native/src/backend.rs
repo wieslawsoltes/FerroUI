@@ -10,10 +10,10 @@ use crate::managed::NO_HEADLESS;
 use ferroui_base::layout::Layoutable;
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::IBrush;
-use ferroui_base::platform::PixelFormat;
+use ferroui_base::platform::{IPlatformRenderInterface, PixelFormat};
 use ferroui_base::styling::{IStyle, Styles};
 use ferroui_base::threading::Dispatcher;
-use ferroui_base::{Rect, Ref, Size, TypeInfo, Visual};
+use ferroui_base::{FerroLocator, LocatorExtensions, Rect, Ref, Size, TypeInfo, Visual};
 use ferroui_capi::{
     call, ferro_init, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
@@ -27,6 +27,7 @@ use std::collections::HashMap;
 use std::ffi::c_char;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
+use std::sync::OnceLock;
 
 // Windowing backend identifiers
 pub const FERRO_WINDOWING_AUTO: i32 = 0;
@@ -272,6 +273,18 @@ pub extern "C" fn ferro_avalonia_active_renderer() -> i32 {
     ACTIVE_RENDERER.load(Ordering::Relaxed)
 }
 
+/// Makes the renderer the application draws with for another thread; empty until one is chosen.
+pub(crate) static ON_THREAD: OnceLock<fn() -> Rc<dyn IPlatformRenderInterface>> = OnceLock::new();
+
+/// Gives this thread the renderer the application draws with, where it has none: a bitmap is made and read on any thread, and each thread has
+/// services of its own. Nothing happens while the application has no renderer.
+pub(crate) fn with_renderer() {
+    let has_one = FerroLocator::current().get_service::<dyn IPlatformRenderInterface>().is_some();
+    if let (false, Some(on_thread)) = (has_one, ON_THREAD.get()) {
+        FerroLocator::current_mutable().bind::<dyn IPlatformRenderInterface>().to_constant(on_thread());
+    }
+}
+
 /// The class of a theme of FerroUI, which is a list of styles; none where it was not offered.
 fn theme_class(theme: i32) -> Option<&'static TypeInfo> {
     THEMES.find(|one| one.number == theme).map(Theme::class)
@@ -285,7 +298,7 @@ fn theme_class(theme: i32) -> Option<&'static TypeInfo> {
 pub unsafe extern "C" fn ferro_avalonia_theme_type(name: *const u8, length: i32) -> *const TypeInfo {
     // SAFETY: the caller's.
     let name = unsafe { std::slice::from_raw_parts(name, length as usize) };
-    THEMES.all().into_iter().find_map(|theme| theme.class_named(name)).map_or(std::ptr::null(), |class| class as *const TypeInfo)
+    THEMES.iter().find_map(|theme| theme.class_named(name)).map_or(std::ptr::null(), |class| class as *const TypeInfo)
 }
 
 /// The theme that is asked first of those in a list of styles: the last one.
@@ -318,7 +331,7 @@ fn give_theme(app: &Application, theme: i32) {
         return;
     }
     let made = theme_class(theme).and_then(TypeInfo::default_constructor).and_then(|make| crate::managed_styles::style_in(&make()));
-    let made: Vec<Rc<dyn IStyle>> = made.into_iter().chain((theme == FERRO_THEME_FLUENT).then(crate::beside::fluent_styles).flatten()).collect();
+    let made: Vec<Rc<dyn IStyle>> = made.into_iter().chain((theme == FERRO_THEME_FLUENT).then(crate::beside::fluent_styles).into_iter().flatten()).collect();
     let (_, before) = GIVEN.with(|given| given.replace((theme, made.clone())));
     let styles = app.styles();
     for style in before {
@@ -424,7 +437,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
     }
 
     let mut builder = AppBuilder::configure::<Application>();
-    for fonts in FONTS.all() {
+    for fonts in FONTS.iter() {
         builder = (fonts.used_by)(builder);
     }
 
@@ -452,6 +465,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
             return not_supported("this program does not have the renderer");
         };
         builder = (renderer.used_by)(builder);
+        ON_THREAD.get_or_init(|| renderer.on_thread);
         number
     };
 
@@ -592,11 +606,11 @@ pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle, owner: FerroHa
     };
     let owner = object_of(owner).and_then(|object| object.cast::<Window>());
     crate::managed::status_of(|| {
-        match &owner {
+        crate::managed::shown_by_dotnet(&win, || match &owner {
             Some(owner) if is_modal => drop(win.show_dialog(owner)),
             Some(owner) => win.show_with_owner(owner),
             None => WindowBaseImpl::show(&*win),
-        }
+        });
         #[cfg(feature = "headless")]
         if owner.is_none() && ferroui_headless::is_headless_window(&win) {
             run_jobs();
@@ -606,13 +620,10 @@ pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle, owner: FerroHa
     })
 }
 
-/// Runs native `Layoutable::measure(Size::new(width, height))` on any `Layoutable` handle.
+/// Runs native `Layoutable::measure(Size::new(width, height))` on any `Layoutable` handle, which refuses a size that is not a number.
 /// UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_element_measure(handle: FerroHandle, width: f64, height: f64) -> FerroStatus {
-    if width.is_nan() || height.is_nan() {
-        return FERRO_INVALID_ARGUMENT;
-    }
     let Some(obj) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };
@@ -622,7 +633,7 @@ pub extern "C" fn ferro_avalonia_element_measure(handle: FerroHandle, width: f64
     crate::managed::status_of(|| lay.measure(Size::new(width, height)))
 }
 
-/// Runs native `Layoutable::arrange(Rect::new(x, y, width, height))` on any `Layoutable` handle.
+/// Runs native `Layoutable::arrange(Rect::new(x, y, width, height))` on any `Layoutable` handle, which refuses what is no place.
 /// UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_element_arrange(
@@ -632,9 +643,6 @@ pub extern "C" fn ferro_avalonia_element_arrange(
     width: f64,
     height: f64,
 ) -> FerroStatus {
-    if !x.is_finite() || !y.is_finite() || !width.is_finite() || !height.is_finite() {
-        return FERRO_INVALID_ARGUMENT;
-    }
     let Some(obj) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };

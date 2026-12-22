@@ -4,6 +4,7 @@
 //! (`FerroObject::record_number`), so that no object of FerroUI is larger for it, and none is looked up in a map. Records lie in
 //! blocks that never move and are never given back: .NET keeps the address of one as long as it holds its object.
 
+use crate::managed_calls::HOOK_UPDATING;
 use ferroui_base::language_binding::{watched_by, watched_when_made, Marks};
 use ferroui_base::{FerroObject, Ref};
 use std::cell::{Cell, RefCell};
@@ -16,6 +17,10 @@ const BLOCK: usize = 1024;
 
 /// Something is in a table by the address of the object: in a bit of `hooks` no member has.
 const HELD: u32 = 1 << 31;
+/// Another mark beside them: .NET waits for the end of the updates that run ([`Record::updates`]).
+const WAITS: u32 = 1 << 30;
+/// What a record keeps with the members, which no class overrides.
+const OWN: u32 = HELD | WAITS | HOOK_UPDATING;
 
 /// The .NET object of an object, and what the two sides tell each other of it. .NET has the same struct (`FerroRecord`).
 #[repr(C, align(64))]
@@ -82,11 +87,25 @@ impl Record {
     /// The members the class of .NET overrides.
     #[inline]
     pub(crate) fn hooks(&self) -> u32 {
-        self.hooks.get() & !HELD
+        self.hooks.get() & !OWN
     }
 
     pub(crate) fn set_hooks(&self, hooks: u32) {
-        self.hooks.set(hooks | self.hooks.get() & HELD);
+        self.hooks.set(hooks | self.hooks.get() & OWN);
+    }
+
+    /// So many updates run now, of which .NET reads that there are some. Whether it waited for all to end but the one it began itself.
+    pub(crate) fn updates(&self, count: i32) -> bool {
+        let hooks = self.hooks.get();
+        let is_over = count == 1 && hooks & WAITS != 0;
+        let left = hooks & !HOOK_UPDATING & if is_over { !WAITS } else { !0 };
+        self.hooks.set(if count > 0 { left | HOOK_UPDATING } else { left });
+        is_over
+    }
+
+    /// .NET waits for the end of the updates that run.
+    pub(crate) fn wait(&self) {
+        self.hooks.set(self.hooks.get() | WAITS);
     }
 
     /// The element is in no tree any more, and counts among those that may wait for the collector.
@@ -267,7 +286,8 @@ pub(crate) fn take_record(object: &FerroObject) {
 
 /// The objects that have a record.
 pub(crate) fn all() -> Vec<Ref<FerroObject>> {
-    RECORDS.with(|records| records.borrow().iter().flat_map(|block| block.iter()).filter_map(Record::object).collect())
+    // SAFETY: a block has `BLOCK` records, and lives as long as the program.
+    RECORDS.with(|records| records.borrow().iter().flat_map(|block| unsafe { std::slice::from_raw_parts(*block, BLOCK) }).filter_map(Record::object).collect())
 }
 
 /// The records objects have now.
@@ -302,6 +322,52 @@ pub(crate) mod tests {
         other.set_record_number(8);
         assert!(give_record(&other).data.get().is_null());
         assert_eq!(alive(), objects.len());
+    }
+
+    /// Who waits for the end of the updates is told it once and then, as if .NET had been told each that began and ended (`ToldWhenHeard.lean`).
+    #[test]
+    fn the_end_of_updates_is_told_to_who_waits() {
+        let mut chance = 7_u64;
+        let mut next = |below: u64| {
+            chance = chance.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F);
+            (chance >> 33) % below
+        };
+        let (mut told, mut each) = (0, 0);
+        for _ in 0..200 {
+            let record = Record::new();
+            // How many FerroUI counts, with the one .NET began to wait; how many .NET would have counted, and whether it would wait.
+            let (mut count, mut depth, mut waits) = (0, 0, false);
+            for _ in 0..200 {
+                match next(8) {
+                    0..=2 => {
+                        (count, depth) = (count + 1, depth + 1);
+                        assert!(!record.updates(count));
+                    }
+                    3..=5 if depth > 0 => {
+                        (count, depth, each) = (count - 1, depth - 1, each + 1);
+                        let is_over = depth == 0 && std::mem::take(&mut waits);
+                        assert_eq!(record.updates(count), is_over);
+                        if is_over {
+                            // .NET ends its own, and is not told that.
+                            (count, told) = (count - 1, told + 1);
+                            assert!(!record.updates(count));
+                        }
+                    }
+                    6 => {
+                        assert_eq!(record.hooks.get() & HOOK_UPDATING != 0, depth > 0, "what .NET reads before it waits");
+                        if depth > 0 && !std::mem::replace(&mut waits, true) {
+                            count += 1;
+                            assert!(!record.updates(count));
+                            record.wait();
+                        }
+                    }
+                    // The class says what it overrides at any time.
+                    _ => record.set_hooks(next(64) as u32),
+                }
+                assert_eq!(count, depth + i32::from(waits));
+            }
+        }
+        assert!(told > 0 && each > 4 * told, "{told} calls of .NET in place of {each}");
     }
 
     /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.

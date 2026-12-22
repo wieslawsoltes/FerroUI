@@ -180,7 +180,7 @@ impl Drop for InLayoutGuard<'_> {
     }
 }
 
-impl FerroObjectImpl for VirtualizingStackPanel {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for VirtualizingStackPanel {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -193,7 +193,7 @@ impl FerroObjectImpl for VirtualizingStackPanel {
             }
         }).detach();
     }
-}
+} }
 
 impl LayoutableImpl for VirtualizingStackPanel {
     fn measure_override(this: &Self, available_size: Size) -> Size {
@@ -802,7 +802,7 @@ impl VirtualizingStackPanel {
     );
 
     ferro_property!(for VirtualizingStackPanel;
-        fn recycle_key_property() -> AttachedProperty<Option<RecycleKey>> {
+        pub(crate) fn recycle_key_property() -> AttachedProperty<Option<RecycleKey>> {
             FerroProperty::register_attached::<VirtualizingStackPanel, Control, _>("RecycleKey", None)
         }
     );

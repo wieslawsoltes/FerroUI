@@ -36,7 +36,7 @@ impl ControlImpl for AccessText {
     }
 }
 
-impl FerroObjectImpl for AccessText {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for AccessText {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -47,7 +47,7 @@ impl FerroObjectImpl for AccessText {
             }
         });
     }
-}
+} }
 
 impl VisualImpl for AccessText {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

@@ -49,6 +49,8 @@ pub struct ScrollContentPresenter {
     zoom: Cell<f64>,
 }
 
+ferroui_base::ferro_cells!(ScrollContentPresenter { extent, viewport });
+
 /// What a scroll content presenter keeps beside its extent, viewport and zoom: the logical
 /// scrolling, the gestures, the scroll anchor, the snap points and the owner
 /// (`ScrollContentPresenter::state`).
@@ -85,7 +87,17 @@ ferro_class!(ScrollContentPresenter: ContentPresenter);
 ferroui_base::ferro_class_info!(ScrollContentPresenter { new: ScrollContentPresenter::new });
 ferro_impl_classes!(ScrollContentPresenter: StyledElementImpl, InteractiveImpl, ControlImpl);
 
-impl FerroObjectImpl for ScrollContentPresenter {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ScrollContentPresenter {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "Offset" | "Child" | "HorizontalSnapPointsAlignment" | "VerticalSnapPointsAlignment" | "Extent"
+                | "Viewport"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -167,7 +179,7 @@ impl FerroObjectImpl for ScrollContentPresenter {
 
         Self::parent_on_property_changed(this, change);
     }
-}
+} }
 
 impl VisualImpl for ScrollContentPresenter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -900,6 +912,8 @@ impl ScrollContentPresenter {
                 FerroObjectExtensions::get_binding_observable(fo(&owner), ContentPresenter::content_property()),
                 BindingPriority::Template,
             ));
+            #[cfg(feature = "language-binding")]
+            subscription_disposables.extend(crate::language_binding::bind_beside(fo(self), ContentPresenter::content_property().as_property(), fo(&owner)));
         }
 
         *self.state.owner_subscriptions.borrow_mut() =

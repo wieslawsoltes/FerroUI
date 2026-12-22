@@ -18,6 +18,7 @@ use crate::diagnostics::{
 };
 use crate::ferro_property_metadata::{DefaultCoercionOperations, DefaultEffectiveValueFactory};
 use crate::reactive::{IDisposable, IObservable};
+use crate::styled_property::StoredProperty;
 use crate::utilities::OptionCell;
 use crate::{
     BoxedValue, DirectPropertyBase, FerroObject, FerroProperty, PropertyValue, Ref, StyledProperty,
@@ -28,12 +29,17 @@ use smallvec::SmallVec;
 use std::cell::{Cell, OnceCell, RefCell, UnsafeCell};
 use std::rc::{Rc, Weak};
 
+#[cfg(feature = "language-binding")]
+#[path = "inherited_record.rs"]
+mod inherited_record;
 #[path = "side_cell.rs"]
 mod side_cell;
 #[path = "style_part.rs"]
 mod style_part;
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use style_part::{frames_and_rules, take_going_counts};
+#[cfg(all(feature = "language-binding", test))]
+pub(crate) use style_part::take_turns;
 
 type EffectiveValueRef = Rc<dyn EffectiveValueDyn>;
 
@@ -121,6 +127,9 @@ struct ValueStoreRareExt {
     /// Cached inherited property lookups keyed by process-wide inheritance generation.
     inherited_lookups: RefCell<Vec<(u32, Option<EffectiveValueRef>)>>,
     inherited_lookups_generation: Cell<u64>,
+    /// What the objects below inherit, for a holder of inherited values that some came below or left.
+    #[cfg(feature = "language-binding")]
+    below: OptionCell<Rc<inherited_record::InheritedRecord>>,
     /// Moves when a frame is added or removed.
     frames_changed: Cell<u32>,
     /// What the element keeps beside its state, when its styles need it.
@@ -1243,21 +1252,23 @@ impl ValueStore {
         self.clear_local_value(owner, property);
     }
 
-    pub fn set_value<T: StyledValue>(
+    /// Gives a property a value, as the store keeps it, at a priority.
+    #[inline]
+    pub(crate) fn set_stored_value<S: StyledValue>(
         &self,
         owner: &FerroObject,
-        property: &'static StyledProperty<T>,
-        value: T,
+        property: &'static StoredProperty<S>,
+        value: S,
         priority: BindingPriority,
     ) -> Option<Rc<dyn IDisposable>> {
         if !property.is_valid(&value) {
-            property.value_not_valid();
+            property.as_property().value_not_valid();
             return None;
         }
         if priority != BindingPriority::LocalValue {
-            self.set_frame_value(owner, property.as_property(), value.into_storage(), priority)
+            self.set_frame_value(owner, property.as_property(), value, priority)
         } else {
-            self.set_local_value(owner, property, value);
+            self.set_local_stored_value(owner, property, value);
             None
         }
     }
@@ -1285,12 +1296,8 @@ impl ValueStore {
         Some(result)
     }
 
-    pub fn set_current_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>, value: T) {
-        self.set_current_stored_value(owner, property.as_property(), value.into_storage());
-    }
-
     #[inline(never)]
-    fn set_current_stored_value<S: StyledValue>(
+    pub(crate) fn set_current_stored_value<S: StyledValue>(
         &self,
         owner: &FerroObject,
         property: &'static FerroProperty,
@@ -1303,22 +1310,9 @@ impl ValueStore {
         cast_effective_value::<S>(&*effective).set_current_value_and_raise(owner, value);
     }
 
-    fn read_default_storage<T: StyledValue>(prop_ptr: *const (), owner: &FerroObject) -> T::Storage {
-        // SAFETY: `prop_ptr` comes from `&'static StyledProperty<T>` in `set_local_value`.
-        let prop = unsafe { &*(prop_ptr as *const StyledProperty<T>) };
-        prop.get_default_value_for(owner).into_storage()
-    }
-
     #[inline]
     pub fn set_local_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>, value: T) {
-        self.set_local_stored_value_compact(
-            owner,
-            property.as_property(),
-            property.has_any_coercion(),
-            property as *const StyledProperty<T> as *const (),
-            Self::read_default_storage::<T>,
-            value.into_storage(),
-        );
+        self.set_local_stored_value(owner, property.stored(), value.into_storage());
     }
 
     /// Fast local write path targeting [`InlinePropertySlot`] when eligible (zero heap blocks for
@@ -1327,17 +1321,15 @@ impl ValueStore {
     ///
     /// Parameterized on `S = T::Storage` (not `T`) and marked `#[inline(never)]` so all enum/Ref
     /// types sharing a storage representation reuse one compiled body instead of duplicating it
-    /// across hundreds of `StyledProperty<T>` wrappers and `set_local_boxed` adapters.
+    /// across hundreds of `StyledProperty<T>` wrappers.
     #[inline(never)]
-    fn set_local_stored_value_compact<S: StyledValue>(
+    pub(crate) fn set_local_stored_value<S: StyledValue>(
         &self,
         owner: &FerroObject,
-        prop: &'static FerroProperty,
-        has_coercion: bool,
-        prop_ptr: *const (),
-        get_default: fn(*const (), &FerroObject) -> S,
+        property: &'static StoredProperty<S>,
         value: S,
     ) {
+        let prop = property.as_property();
         #[cfg(all(debug_assertions, feature = "hot-reload"))]
         self.record_local_write(prop);
 
@@ -1384,21 +1376,21 @@ impl ValueStore {
             && len < INLINE_SLOTS
             && id < u16::MAX as u32
             && !self.has_higher_than_local_frames()
-            && !has_coercion
+            && !property.has_any_coercion()
         {
             let old_value = if let Some(styled) = self.style_stored::<S>(id) {
                 styled
             } else if prop.inherits() {
                 match self.try_get_inherited_value(prop) {
                     Some(inherited) => cast_effective_value::<S>(&*inherited).value(),
-                    None => get_default(prop_ptr, owner),
+                    None => property.get_default_value_for(owner),
                 }
             } else {
-                get_default(prop_ptr, owner)
+                property.get_default_value_for(owner)
             };
             let changed = !crate::ferro_property::value_equals(&old_value, &value);
             let new_for_notify = changed.then(|| value.clone());
-            // Re-check `inline_len` in case `get_default` / `try_get_inherited_value` re-entered.
+            // Re-check `inline_len` in case the default value / `try_get_inherited_value` re-entered.
             let insert_idx = self.inline_len();
             if insert_idx < INLINE_SLOTS && self.find_inline_index(id).is_none() && !self.has_rare_value_for(id) {
                 self.append_inline_slot(insert_idx, prop, value);
@@ -1505,8 +1497,7 @@ impl ValueStore {
         }
     }
 
-    /// Shared storage-keyed lookup for `get_value_outlined` so cold untyped `StyledCodec`
-    /// adapters compile once per `Storage` type instead of once per `StyledProperty<T>`.
+    /// The value of a property as the store keeps it, `None` for the default one.
     #[inline(never)]
     fn try_get_stored_value<S: StyledValue>(&self, prop: &'static FerroProperty) -> Option<S> {
         let id = prop.id();
@@ -1530,13 +1521,12 @@ impl ValueStore {
         }
     }
 
-    /// Out-of-line read for cold untyped vtable adapters (`StyledCodec::get_value_boxed`) so
-    /// every styled property type does not duplicate the inlined `get_value` body.
+    /// The value of a property as the store keeps it: the read of the untyped access
+    /// (`StyledCodec::get_value_boxed`), compiled once for each storage type.
     #[inline(never)]
-    pub(crate) fn get_value_outlined<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>) -> T {
-        match self.try_get_stored_value::<T::Storage>(property.as_property()) {
-            // SAFETY: stored value was written exclusively for `StyledProperty<T>`.
-            Some(val) => unsafe { T::from_storage_trusted(val) },
+    pub(crate) fn get_stored_value<S: StyledValue>(&self, owner: &FerroObject, property: &'static StoredProperty<S>) -> S {
+        match self.try_get_stored_value::<S>(property.as_property()) {
+            Some(value) => value,
             None => property.get_default_value_for(owner),
         }
     }
@@ -1595,7 +1585,8 @@ impl ValueStore {
             // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
             Some(value) => cast_effective_value::<T::Storage>(&*value)
                 .with_value(|value| unsafe { T::with_storage_trusted(value, read) }),
-            None => read(property.get_metadata_for(owner).default_value()),
+            // SAFETY: the metadata of the property has values made for `StyledProperty<T>`.
+            None => unsafe { T::with_storage_trusted(property.stored().get_metadata_for(owner).default_value(), read) },
         }
     }
 
@@ -1705,8 +1696,15 @@ impl ValueStore {
         }
     }
 
+    /// [`coerce_stored_default`](Self::coerce_stored_default) of the typed view of a property.
+    #[cfg(test)]
+    pub(crate) fn coerce_default_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>) {
+        self.coerce_stored_default(owner, property.stored());
+    }
+
+    /// Coerces the default value of a property.
     #[inline]
-    pub fn coerce_default_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>) {
+    pub(crate) fn coerce_stored_default<S: StyledValue>(&self, owner: &FerroObject, property: &'static StoredProperty<S>) {
         if !property.has_any_coercion() {
             return;
         }
@@ -1714,7 +1712,7 @@ impl ValueStore {
         if metadata.coercion().is_none() {
             return;
         }
-        self.coerce_default_stored_value(owner, property.as_property(), &metadata.for_storage());
+        self.coerce_default_stored_value(owner, property.as_property(), &metadata);
     }
 
     #[cold]
@@ -1836,16 +1834,19 @@ impl ValueStore {
         (None, hops)
     }
 
-    pub fn create_effective_value<T: StyledValue>(
+    /// [`create_stored_effective_value`](Self::create_stored_effective_value) of the typed view
+    /// of a property.
+    #[cfg(test)]
+    pub(crate) fn create_effective_value<T: StyledValue>(
         &self,
         owner: &FerroObject,
         property: &'static StyledProperty<T>,
     ) -> Rc<EffectiveValue<T::Storage>> {
-        let metadata = property.get_metadata_for(owner).for_storage();
-        self.create_stored_effective_value(property.as_property(), metadata)
+        self.create_stored_effective_value(property.as_property(), property.stored().get_metadata_for(owner))
     }
 
-    fn create_stored_effective_value<S: StyledValue>(
+    /// A new effective value of a property with its `metadata` for the class of the object.
+    pub(crate) fn create_stored_effective_value<S: StyledValue>(
         &self,
         property: &'static FerroProperty,
         metadata: Rc<StyledPropertyMetadata<S>>,
@@ -1880,42 +1881,31 @@ impl ValueStore {
             return;
         }
         crate::perf_count!(InheritanceAncestorChanges);
-        inheritance_generation::advance();
-        if let Some(rare) = self.rare.get() {
-            rare.inherited_lookups.borrow_mut().clear();
+
+        // Beside a holder there is nobody: what differs is all that is inherited from it, which it knows.
+        #[cfg(feature = "language-binding")]
+        if let (Some(holder), None) | (None, Some(holder)) = (&old_ancestor, &new_ancestor) {
+            if let Some(record) = inherited_record::InheritedRecord::below(holder) {
+                self.on_inheritance_ancestor_changed(owner, new_ancestor.as_ref());
+                record.tell(owner, new_ancestor.is_some());
+                return;
+            }
         }
 
         let mut values: Vec<OldNewValue> =
             OLD_NEW_VALUES_POOL.try_with(|pool| pool.borrow_mut().pop()).ok().flatten().unwrap_or_default();
 
-        fn collect(
-            start: Option<Ref<FerroObject>>,
-            mut visit: impl FnMut(&'static FerroProperty, &EffectiveValueRef),
-        ) {
-            let mut current = start;
-            while let Some(ancestor) = current {
-                let store = ancestor.values();
-                if store.inherited_value_count() > 0 && store.inline_len() > 0 {
-                    store.promote_inheriting_inline_slots(&ancestor);
-                }
-                if let Some(rare) = store.rare.get() {
-                    for (_, value) in rare.effective_values.borrow().iter() {
-                        if value.property().inherits() {
-                            visit(value.property(), value);
-                        }
-                    }
-                }
-                current = store.parent_ancestor_of(&ancestor);
-            }
-        }
+        let collect = |start: Option<Ref<FerroObject>>, visit: &mut dyn FnMut(&'static FerroProperty, &EffectiveValueRef)| {
+            Self::for_each_holder(start, |holder, store| store.for_each_inherited_value(holder, &mut *visit));
+        };
 
-        collect(old_ancestor, |property, value| {
+        collect(old_ancestor, &mut |property, value| {
             if !values.iter().any(|v| v.property.id() == property.id()) {
                 values.push(OldNewValue { property, old: Some(value.clone()), new: None });
             }
         });
 
-        collect(new_ancestor.clone(), |property, value| {
+        collect(new_ancestor.clone(), &mut |property, value| {
             match values.iter_mut().find(|v| v.property.id() == property.id()) {
                 Some(existing) => {
                     if existing.new.is_none() {
@@ -1950,6 +1940,30 @@ impl ValueStore {
                 pool.push(values);
             }
         });
+    }
+
+    /// Calls `visit` for each holder of inherited values from `start` on, the nearest first.
+    fn for_each_holder(start: Option<Ref<FerroObject>>, mut visit: impl FnMut(&Ref<FerroObject>, &ValueStore)) {
+        let mut current = start;
+        while let Some(ancestor) = current {
+            let store = ancestor.values();
+            visit(&ancestor, store);
+            current = store.parent_ancestor_of(&ancestor);
+        }
+    }
+
+    /// Calls `visit` for each value the store holds that others inherit.
+    fn for_each_inherited_value(&self, owner: &FerroObject, mut visit: impl FnMut(&'static FerroProperty, &EffectiveValueRef)) {
+        if self.inherited_value_count() > 0 && self.inline_len() > 0 {
+            self.promote_inheriting_inline_slots(owner);
+        }
+        if let Some(rare) = self.rare.get() {
+            for (_, value) in rare.effective_values.borrow().iter() {
+                if value.property().inherits() {
+                    visit(value.property(), value);
+                }
+            }
+        }
     }
 
     fn parent_ancestor_of(&self, this_object: &Ref<FerroObject>) -> Option<Ref<FerroObject>> {
@@ -2038,7 +2052,11 @@ impl ValueStore {
                 rare.inherited_lookups.borrow_mut().clear();
             }
             if self.inherited_value_count() > 0 {
-                // What is below this holder has the same nearest one, which inherits from another one itself.
+                // What is below this holder has the same nearest one, which inherits from another one itself. For all others below the one that
+                // moved, the lookups they keep are dropped here, one by one: those of everybody else are as good as before.
+                if owner.has_inheritance_children() {
+                    inheritance_generation::advance();
+                }
                 #[cfg(feature = "language-binding")]
                 inherited_value_changes();
                 return;
@@ -2323,6 +2341,7 @@ impl ValueStore {
     }
 
     fn on_inherited_value_added(&self, owner: &FerroObject, property: &FerroProperty) {
+        self.advance_value_generation();
         property.add_holder();
         inheritance_generation::advance();
         #[cfg(feature = "language-binding")]
@@ -2335,6 +2354,7 @@ impl ValueStore {
     }
 
     fn on_inherited_value_removed(&self, owner: &FerroObject, property: &FerroProperty) {
+        self.advance_value_generation();
         property.remove_holder();
         inheritance_generation::advance();
         #[cfg(feature = "language-binding")]

@@ -559,6 +559,17 @@ pub(crate) fn the_trees_in_place_are_those_of_the_elements() {
             // SAFETY: an element has a flag at the place.
             assert_eq!(unsafe { *at.cast::<bool>().add(AT.is_effectively_visible as usize) }, visual.is_effectively_visible());
         }
+        // What is above two elements, and how far: as the ways up say it.
+        let address = |visual: &Ref<Visual>| std::ptr::from_ref::<FerroObject>((**visual).upcast());
+        let way = |from: &Ref<Visual>| std::iter::successors(Some(from.clone()), |at| at.visual_parent()).map(|at| address(&at)).collect::<Vec<_>>();
+        let (left, right) = (way(one), way(other));
+        // SAFETY: the addresses are those of objects.
+        let (far, top, common) = unsafe {
+            let (left, right) = (address(one), address(other));
+            (ferro_avalonia_tree_distance(left, right, true), ferro_avalonia_tree_distance(left, std::ptr::null(), true), ferro_avalonia_tree_common(left, right))
+        };
+        assert_eq!(far, left.iter().position(|at| *at == right[0]).map_or(-1, |steps| steps as i32), "step {step}");
+        assert_eq!((top as usize, common), (left.len() - 1, left.iter().copied().find(|at| right.contains(at)).unwrap_or(std::ptr::null())), "step {step}");
         let top = window.at();
         for name in ["Border", "Panel", "TextBlock"] {
             let (class, below) = (type_of(name), all_below(top, AT.visual_children, type_of(name)));
@@ -577,6 +588,12 @@ pub(crate) fn an_element_gets_a_second_object_of_net() {
     start();
     let (border, first, second) = (Border::new(), Border::new(), Border::new());
     let object: &FerroObject = (*border).upcast();
+    let mut taken = 0;
+    // SAFETY: the addresses are those of an object and of a number.
+    let class = unsafe { ferro_avalonia_take_at(object, &mut taken) };
+    let named = unsafe { ferroui_capi::ferro_type_id(c"Border".as_ptr(), -1) };
+    assert!(class == named && ferroui_capi::object_of(taken).is_some_and(|found| std::ptr::eq(&*found, object)));
+    ferro_release(taken);
     for data in 1_usize..4 {
         let handle = handle_of(object.to_ref()).unwrap();
         assert_eq!(crate::managed::ferro_avalonia_managed_attach(handle, data as *mut c_void, HOOK_PLACES | HOOK_TREES), FERRO_OK);

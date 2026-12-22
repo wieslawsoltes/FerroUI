@@ -2,7 +2,6 @@
 using System;
 using System.Threading.Tasks;
 using Avalonia.Media;
-using Avalonia.Skia;
 using FerroUI.Avalonia.Interop;
 using FerroUI.SkiaSharp.Interop;
 using SkiaSharp;
@@ -18,25 +17,21 @@ namespace Avalonia.Skia
     public partial interface ISkiaSharpApiLeaseFeature;
 
     /// <summary>The canvas of FerroUI for the time an operation draws: none can use it after that.</summary>
-    internal sealed unsafe class SkiaLease : CanvasFeature, ISkiaSharpApiLeaseFeature, ISkiaSharpApiLease
+    internal sealed unsafe class SkiaLease(ImmediateDrawingContext context) : IDisposable, ISkiaSharpApiLeaseFeature, ISkiaSharpApiLease
     {
-        private nint _canvas;
         private SKCanvas? _lent;
         private bool _isLent;
 
-        internal override void Begin(nint canvas, double opacity) => (_canvas, CurrentOpacity) = (canvas, opacity);
-        internal override void End() { Dispose(); _canvas = 0; }
-
         public ISkiaSharpApiLease Lease()
         {
-            ObjectDisposedException.ThrowIf(_canvas == 0, typeof(ISkiaSharpApiLeaseFeature));
-            if (_lent is null) _lent = SKCanvas.CreateBorrowed(_canvas); else _lent.RebindBorrowed(_canvas);
+            ObjectDisposedException.ThrowIf(context.Canvas == 0, typeof(ISkiaSharpApiLeaseFeature));
+            if (_lent is null) _lent = SKCanvas.CreateBorrowed(context.Canvas); else _lent.RebindBorrowed(context.Canvas);
             _isLent = true;
             return this;
         }
 
         public SKCanvas SkCanvas => _isLent ? _lent! : throw new ObjectDisposedException(nameof(ISkiaSharpApiLease));
-        public double CurrentOpacity { get; private set; }
+        public double CurrentOpacity => context.Opacity;
         public GRContext? GrContext => null;
         public SKSurface? SkSurface => null;
         public ISkiaSharpPlatformGraphicsApiLease? TryLeasePlatformGraphicsApi() => null;
@@ -45,7 +40,7 @@ namespace Avalonia.Skia
         {
             if (!_isLent) return;
             _isLent = false;
-            FerroSkiaRing.FlushCurrentIfCanvas((void*)_canvas);
+            FerroSkiaRing.FlushCurrentIfCanvas((void*)context.Canvas);
             _lent!.InvalidateBorrowed();
         }
     }

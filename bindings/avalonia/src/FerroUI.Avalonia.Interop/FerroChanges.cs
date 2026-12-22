@@ -13,16 +13,15 @@ public partial struct FerroRecord
 public static unsafe class FerroChanges
 {
     private static Changes* s_list;
-    private static readonly uint* s_version = FerroImports.HearingVersion();
+
+    /// <summary>Apart, so that no call of the others has to look whether this class has started.</summary>
+    private static class Hearing { internal static readonly uint* Version = FerroImports.HearingVersion(); }
 
     /// <summary>Changes with every answer of <see cref="FerroImports.Quiet"/>.</summary>
-    public static uint Version => *s_version;
+    public static uint Version => *Hearing.Version;
 
     /// <summary>The objects whose changes FerroUI has not taken yet.</summary>
     public static int Waiting => s_list != null ? (int)s_list->Count : 0;
-
-    /// <summary>The number of the class of an object with a record, 0 without one.</summary>
-    public static int ClassOf(nint record) => record != 0 ? ((FerroRecord*)record)->Class : 0;
 
     /// <summary>Notes the effects of a write, and the number of a property of FerroUI above them (<c>Record::dirty</c>).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -42,7 +41,7 @@ public static unsafe class FerroChanges
         record->Dirty = before | effects;
         if (before != 0) return;
         ((FerroRecord**)(list + 1))[list->Count++] = record;
-        if (list->Count == 1) FerroNative.Check(FerroImports.ChangesWait());
+        if (list->IsAwaited == 0) FerroNative.Check(FerroImports.ChangesWait());
     }
 
     /// <summary>Whether a text has room among those that wait; where not, FerroUI takes them, and this one goes with a call.</summary>
