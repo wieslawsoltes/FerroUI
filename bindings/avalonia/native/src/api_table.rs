@@ -7,11 +7,10 @@ use crate::backend::{
     ferro_avalonia_capabilities, ferro_avalonia_element_arrange,
     ferro_avalonia_element_bounds, ferro_avalonia_element_measure,
     ferro_avalonia_element_update_layout,
-    ferro_avalonia_headless_key, ferro_avalonia_headless_mouse, ferro_avalonia_headless_touch, ferro_avalonia_headless_wheel, ferro_avalonia_headless_text_input, ferro_avalonia_headless_tick, ferro_avalonia_init_backend, ferro_avalonia_invalidate,
+    ferro_avalonia_init_backend, ferro_avalonia_invalidate,
     ferro_avalonia_render_scaling,
     ferro_avalonia_set_theme,
-    ferro_avalonia_textblock_set_inlines, ferro_avalonia_window_render_capture,
-    ferro_avalonia_window_show, FerroAvaloniaFramebuffer,
+    ferro_avalonia_textblock_set_inlines, ferro_avalonia_window_show,
 };
 use crate::values::{ferro_avalonia_set_handle, ferro_avalonia_set_number, ferro_avalonia_set_text};
 use crate::custom_draw::ferro_avalonia_skia_api_table;
@@ -29,7 +28,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 24;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 25;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -91,7 +90,7 @@ pub struct FerroAvaloniaApiTable {
     pub ring_init: extern "C" fn(u32) -> *const FerroAvaloniaRing,
     pub ring_flush: extern "C" fn() -> i64,
 
-    // Avalonia multi-backend router & headless shared-memory framebuffer
+    // Avalonia multi-backend router
     pub capabilities: extern "C" fn() -> u64,
     pub active_windowing: extern "C" fn() -> i32,
     pub active_renderer: extern "C" fn() -> i32,
@@ -100,10 +99,6 @@ pub struct FerroAvaloniaApiTable {
     pub set_theme: extern "C" fn(i32) -> FerroStatus,
     pub window_show: extern "C" fn(FerroHandle, FerroHandle, bool) -> FerroStatus,
     pub element_bounds: unsafe extern "C" fn(FerroHandle, *mut f64, *mut f64, *mut f64, *mut f64) -> FerroStatus,
-    pub window_render_capture: unsafe extern "C" fn(FerroHandle, *mut FerroAvaloniaFramebuffer) -> FerroStatus,
-    pub headless_mouse: extern "C" fn(FerroHandle, i32, f64, f64, i32, u32) -> FerroStatus,
-    pub headless_text_input: unsafe extern "C" fn(FerroHandle, *const c_char, i64) -> FerroStatus,
-    pub headless_tick: extern "C" fn(i32) -> FerroStatus,
 
     // Batch creation & crate metadata
     pub batch_create: unsafe extern "C" fn(*const i64, i64, *mut FerroHandle) -> i64,
@@ -142,9 +137,6 @@ pub struct FerroAvaloniaApiTable {
     pub input_raise: unsafe extern "C" fn(FerroHandle, *mut InputEvent, FerroHandle) -> FerroStatus,
     pub member: extern "C" fn(FerroHandle, i32) -> FerroStatus,
     pub watch_classes: extern "C" fn(FerroHandle) -> FerroStatus,
-    pub headless_wheel: extern "C" fn(FerroHandle, f64, f64, f64, f64, u32) -> FerroStatus,
-    pub headless_touch: extern "C" fn(FerroHandle, i32, i32, f64, f64, u32) -> FerroStatus,
-    pub headless_key: unsafe extern "C" fn(FerroHandle, bool, i32, i32, u32, *const c_char, i64) -> FerroStatus,
 }
 
 static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
@@ -193,10 +185,6 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     set_theme: ferro_avalonia_set_theme,
     window_show: ferro_avalonia_window_show,
     element_bounds: ferro_avalonia_element_bounds,
-    window_render_capture: ferro_avalonia_window_render_capture,
-    headless_mouse: ferro_avalonia_headless_mouse,
-    headless_text_input: ferro_avalonia_headless_text_input,
-    headless_tick: ferro_avalonia_headless_tick,
     batch_create: ferro_avalonia_batch_create,
     create_by_name: ferro_avalonia_create_by_name,
     registered_type_count: ferro_avalonia_registered_type_count,
@@ -223,19 +211,19 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     input_raise: ferro_avalonia_input_raise,
     member: ferro_avalonia_member,
     watch_classes: ferro_avalonia_watch_classes,
-    headless_wheel: ferro_avalonia_headless_wheel,
-    headless_touch: ferro_avalonia_headless_touch,
-    headless_key: ferro_avalonia_headless_key,
 };
 
 /// Returns the static versioned function-pointer table owned by the library for the
 /// lifetime of the process. Who calls over it has all the library has: every window system, renderer
-/// and theme is offered, and every class is entered. Never fails. Any thread.
+/// and theme is offered, and the classes .NET has are entered. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_api_table() -> *const FerroAvaloniaApiTable {
     crate::offered::all();
     #[cfg(not(feature = "all-types"))]
-    crate::added_types::every_class();
+    {
+        crate::added_types::classes_of_net();
+        crate::offered::ferro_avalonia_classes_entered();
+    }
     &API_TABLE
 }
 
@@ -246,4 +234,19 @@ pub extern "C" fn ferro_avalonia_api_table() -> *const FerroAvaloniaApiTable {
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_linked(version: u32, numbers: i64, functions: u64) -> bool {
     version == FERRO_AVALONIA_API_TABLE_VERSION && numbers == ferro_api_fingerprint() && functions == crate::bound::FINGERPRINT
+}
+
+#[cfg(all(test, not(feature = "all-types"), feature = "themes-fluent"))]
+mod tests {
+    use ferroui_markup_xaml::xaml_il::runtime::compiled::registered_theme_parts;
+    use ferroui_themes_fluent::compiled_xaml::{AMBIENT_THEME_UNITS, THEME_CLASS, THEME_UNITS};
+
+    /// A library .NET loads that has its classes by use: those of .NET are there, one of FerroUI alone is not, and the theme has the units of the first.
+    #[test]
+    fn a_loaded_library_has_the_classes_of_net_and_their_units() {
+        super::ferro_avalonia_api_table();
+        assert!(ferroui_capi::is_entered(ferroui_capi::ferro_type_button()));
+        let units = registered_theme_parts(THEME_CLASS).expect("the units of the theme").len();
+        assert!(units > AMBIENT_THEME_UNITS.len() && units < THEME_UNITS.len(), "{units} units");
+    }
 }

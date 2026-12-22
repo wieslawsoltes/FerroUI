@@ -144,7 +144,7 @@ namespace Avalonia.Media.TextFormatting
         private TextRun[] Read(ulong text, TextObjects objects)
         {
             int index = FirstTextSourceIndex;
-            return Array.ConvertAll(FerroImports.TextRuns<FerroTextRun>(text), run =>
+            return Array.ConvertAll<FerroTextRun, TextRun>(FerroImports.TextRuns<FerroTextRun>(text), run =>
             {
                 index += run.Length;
                 return run.Kind switch

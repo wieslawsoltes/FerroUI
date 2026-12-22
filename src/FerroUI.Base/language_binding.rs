@@ -11,9 +11,7 @@ use crate::ferro_property::Settled;
 use crate::input::{input_extensions, InputElement, KeyEventArgs};
 use crate::layout::Layoutable;
 use crate::styling::engine::Change;
-use crate::type_system::ChangeHandlerLayer;
-#[cfg(doc)]
-use crate::type_system::InheritedReaction;
+use crate::type_system::{ChangeHandlerLayer, InheritedReaction};
 use crate::{AnyValue, FerroObject, FerroProperty, Ref, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
 use ferroui_system::task::{self, FirstPoll, JoinHandle};
 use std::cell::{Cell, RefCell};

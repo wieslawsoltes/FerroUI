@@ -357,7 +357,11 @@
         "Visual": "Render(DrawingContext) IsAttachedToVisualTree"
       }
     },
-    "Avalonia.Base/Threading/Dispatcher.Queue.cs": {},
+    "Avalonia.Base/Threading/Dispatcher.Queue.cs": {
+      "replace": {
+        "            if (job.Priority < priority.Value)\n                return;\n": "            if (job.Priority < priority.Value)\n                return;\n            if (job is FerroTurns turns && !cancellationToken.CanBeCanceled)\n                turns.Least = priority.Value.Value;\n"
+      }
+    },
     "Avalonia.Base/Threading/DispatcherOperation.cs": {},
     "Avalonia.Base/Threading/DispatcherPriorityQueue.cs": {
       "replace": {
@@ -706,16 +710,17 @@
   "Avalonia.Controls": {
     "Avalonia.Controls/AppBuilder.cs": {
       "replace": {
-        "ToConstant(options);": "ToConstant(options);\n                (options as IRendererOptions)?.Give();",
-        "ToFunc(options);": "ToFunc(options);\n                if (typeof(T).IsAssignableTo(typeof(IRendererOptions))) (options() as IRendererOptions)?.Give();"
+        "ToConstant(options);": "ToConstant(options);\n                (options as IFerroOptions)?.Give();",
+        "ToFunc(options);": "ToFunc(options);\n                if (typeof(T).IsAssignableTo(typeof(IFerroOptions))) (options() as IFerroOptions)?.Give();"
       }
     },
     "Avalonia.Controls/Application.cs": {
       "replace": {
-        "_dataTemplates ?? (_dataTemplates = new DataTemplates())": "_dataTemplates ??= NativeContent.Tie(this, new DataTemplates())"
+        "_dataTemplates ?? (_dataTemplates = new DataTemplates())": "_dataTemplates ??= NativeContent.Tie(this, new DataTemplates())",
+        "return AvaloniaLocator.Current.GetService<IPlatformSettings>();": "return DefaultPlatformSettings.Current;"
       },
       "only": {
-        "Application": "_resources _styles _dataTemplates Current DataTemplates IDataTemplateHost.IsDataTemplatesInitialized IStyleHost.IsStylesInitialized IStyleHost.StylingParent _stylesAdded _stylesRemoved IGlobalStyles.GlobalStylesAdded IGlobalStyles.GlobalStylesRemoved IStyleHost.StylesAdded(IReadOnlyList<IStyle>) IStyleHost.StylesRemoved(IReadOnlyList<IStyle>) RequestedThemeVariant _name Name"
+        "Application": "_resources _styles _dataTemplates PlatformSettings TryGetFeature(Type) Current DataTemplates IDataTemplateHost.IsDataTemplatesInitialized IStyleHost.IsStylesInitialized IStyleHost.StylingParent _stylesAdded _stylesRemoved IGlobalStyles.GlobalStylesAdded IGlobalStyles.GlobalStylesRemoved IStyleHost.StylesAdded(IReadOnlyList<IStyle>) IStyleHost.StylesRemoved(IReadOnlyList<IStyle>) RequestedThemeVariant"
       }
     },
     "Avalonia.Controls/AutoCompleteBox/AutoCompleteBox.cs": {
@@ -790,6 +795,11 @@
         "Span": "new() IAddChild<Inline>.AddChild(Inline) IAddChild<Control>.AddChild(Control) IAddChild<string>.AddChild(string)"
       }
     },
+    "Avalonia.Controls/Embedding/Offscreen/OffscreenTopLevelImpl.cs": {
+      "only": {
+        "OffscreenTopLevelImplBase": "new() InputRoot IsDisposed Dispose _scaling _clientSize Compositor DesktopScaling ClientSize RenderScaling AcrylicCompensationLevels SetInputRoot"
+      }
+    },
     "Avalonia.Controls/Flyouts/Flyout.cs": {
       "only": {
         "Flyout": "CreatePresenter() OnOpening(CancelEventArgs)"
@@ -811,7 +821,7 @@
       },
       "replace": {
         "private readonly ItemCollection _items": "private protected readonly ItemCollection _items",
-        "add => _childIndexChanged += value;": "add { HearContainers(); _childIndexChanged += value; }",
+        "add => _childIndexChanged += value;": "add { RequestHooks(FerroHooks.Prepared); _childIndexChanged += value; }",
         "ContainerPrepared?.Invoke": "_containerPrepared?.Invoke",
         "ContainerIndexChanged?.Invoke": "_containerIndexChanged?.Invoke"
       }
@@ -896,9 +906,11 @@
     },
     "Avalonia.Controls/TopLevel.cs": {
       "only": {
-        "TopLevel": "_storageProvider _screens StorageProvider InsetsManager InputPane Launcher RequestPlatformInhibition(PlatformInhibitionType,string)"
+        "TopLevel": "_storageProvider _screens _clipboards Clipboard TryGetClipboard(ClipboardType) StorageProvider InsetsManager InputPane Launcher RequestPlatformInhibition(PlatformInhibitionType,string)"
       },
       "replace": {
+        "private Screens? _screens;": "private Screens? _screens;\n        private readonly IClipboard?[] _clipboards = new IClipboard?[2];",
+        "return type == ClipboardType.Default ? PlatformImpl?.TryGetFeature<IClipboard>() : null;": "return PlatformImpl is null ? (_clipboards[(int)type] ??= FerroClipboards.Of(this, type)) : type == ClipboardType.Default ? PlatformImpl.TryGetFeature<IClipboard>() : null;",
         "new NoopStorageProvider()": "new BclStorageProvider(() => FerroHandle)",
         "new NoopLauncher()": "new FerroLauncher(() => FerroHandle)"
       }
@@ -1030,6 +1042,11 @@
       "replace": {
         "new SelectedItems<T>.Untyped(DeselectedItems)": "DeselectedItems.Cast<object?>().ToArray()",
         "new SelectedItems<T>.Untyped(SelectedItems)": "SelectedItems.Cast<object?>().ToArray()"
+      }
+    },
+    "Avalonia.Controls/VirtualizingPanel.cs": {
+      "only": {
+        "VirtualizingPanel": "EnsureItemsControl ThrowNotAttached"
       }
     }
   },
@@ -1227,6 +1244,13 @@
     "Avalonia.Dialogs/AboutAvaloniaDialog.xaml.cs": {
       "replace": {
         "AvaloniaXamlLoader.Load(this);": "Markup.Xaml.OwnMarkup.Load(this);"
+      }
+    }
+  },
+  "Avalonia.Headless": {
+    "Headless/Avalonia.Headless/HeadlessUnitTestSession.cs": {
+      "replace": {
+        "                ((ToolTipService?)AvaloniaLocator.Current.GetService<IToolTipService>())?.Dispose();\n": ""
       }
     }
   },

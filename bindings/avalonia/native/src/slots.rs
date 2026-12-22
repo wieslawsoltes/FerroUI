@@ -681,6 +681,20 @@ kinds! {
     30 => XYFocusNavigationModes,
 }
 
+/// The value of a property at a progress between two others, as .NET finds it (`own`): the old one where that failed.
+pub(crate) fn stepped(property: &'static FerroProperty, own: &ManagedObject, progress: f64, old_value: &BoxedValue, new_value: &BoxedValue) -> BoxedValue {
+    let kind = kind_of(property);
+    let (mut old, mut new, mut room): (Room, Room, Room) = ([0; 8], [0; 8], [0; 8]);
+    let out: *mut c_void = room.as_mut_ptr().cast();
+    // SAFETY: the rooms take a value of every kind, and .NET writes one of the property.
+    let made = unsafe {
+        let are_given = give(property, kind, (**old_value).as_any(), old.as_mut_ptr().cast()) && give(property, kind, (**new_value).as_any(), new.as_mut_ptr().cast());
+        let is_made = are_given && crate::managed_animations::step(own, number_of(property), progress, old.as_ptr().cast(), new.as_ptr().cast(), out);
+        is_made.then(|| take(property, kind, out)).flatten()
+    };
+    made.unwrap_or_else(|| old_value.clone())
+}
+
 /// The values of a source for an enumeration, which the store takes as members: each replaces the one before at the priority.
 struct EnumerationValues {
     object: WeakRef<FerroObject>,

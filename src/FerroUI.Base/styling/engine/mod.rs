@@ -25,6 +25,8 @@ mod compile;
 pub(crate) mod found;
 #[cfg(all(test, feature = "language-binding"))]
 mod found_tests;
+#[cfg(all(test, feature = "language-binding"))]
+mod known_set_tests;
 mod names;
 mod set;
 
@@ -182,6 +184,14 @@ impl Asks {
         Some(Self { facts, theme, parent_theme, count: above.len() as u32, hosts })
     }
 
+    /// [`new`](Self::new) with the numbers of the lists of the hosts.
+    #[inline]
+    fn of_lists(facts: Facts, theme: u32, parent_theme: u32, lists: &[u32]) -> Option<Self> {
+        let mut hosts = [0; 5];
+        hosts.get_mut(..lists.len())?.copy_from_slice(lists);
+        Some(Self { facts, theme, parent_theme, count: lists.len() as u32, hosts })
+    }
+
     #[inline]
     fn place(&self) -> usize {
         let near = self.hosts[(self.count as usize).saturating_sub(1)] ^ self.theme.rotate_left(7) ^ self.parent_theme.rotate_left(13);
@@ -302,9 +312,7 @@ pub(crate) fn has_nothing_in(element: &StyledElement, scope: u32) -> Option<bool
 /// Whether an element without a theme, a templated parent and styles of its own has no rule at all, where the hosts above it have the lists with these
 /// numbers: what the last of its kind found says so. `None` where that is not known.
 pub(crate) fn has_nothing(element: &StyledElement, lists: &[u32]) -> Option<bool> {
-    let mut hosts = [0; 5];
-    hosts.get_mut(..lists.len())?.copy_from_slice(lists);
-    let list = last_found(&Asks { facts: facts(element), theme: 0, parent_theme: 0, count: lists.len() as u32, hosts })?;
+    let list = last_found(&Asks::of_lists(facts(element), 0, 0, lists)?)?;
     if list.items.is_empty() {
         return Some(true);
     }
@@ -329,6 +337,24 @@ pub(crate) fn has_nothing(element: &StyledElement, lists: &[u32]) -> Option<bool
         });
     }
     Some(nothing)
+}
+
+/// The rules of an element without styles of its own, where another one like it asked for the same lists and no style has to be matched at each element:
+/// what [`find`] gives then, in one step. `Some(None)` where they have none, `None` where that is not known.
+#[cfg(feature = "language-binding")]
+pub(crate) fn known_set(element: &StyledElement, theme: Option<&Ref<ControlTheme>>, parent_theme: Option<&Ref<ControlTheme>>, lists: &[u32]) -> Option<Option<Rc<StyleSet>>> {
+    let number = |theme: Option<&Ref<ControlTheme>>| theme.map_or(0, |theme| theme.known().number());
+    let list = last_found(&Asks::of_lists(facts(element), number(theme), number(parent_theme), lists)?)?;
+    if list.items.is_empty() {
+        return Some(None);
+    }
+    if !list.open.is_empty() {
+        return None;
+    }
+    // Without open styles there is one set, made for the first element.
+    let sets = list.sets.borrow();
+    let (_, (set, _)) = sets.first()?;
+    Some(set.clone())
 }
 
 /// What `has_nothing` resolved for an element that has rules.
@@ -411,6 +437,12 @@ crate::ferro_thread_local! {
 #[cfg(any(test, feature = "testing"))]
 crate::ferro_thread_local! {
     static ENABLED: Cell<bool> = const { Cell::new(true) };
+}
+
+#[cfg(all(test, feature = "language-binding"))]
+crate::ferro_thread_local! {
+    /// No element gets the rules of another one in one step.
+    pub(crate) static ONE_BY_ONE: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Whether states are shared. Off, every style of an element has a frame: the engine of the original, which the tests

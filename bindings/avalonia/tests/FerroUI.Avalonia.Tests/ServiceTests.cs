@@ -270,6 +270,19 @@ internal static partial class Program
             Assert(ran.SequenceEqual(expected), $"Jobs run by their priority and then as they came, round {round}: {string.Join(" ", ran)}, not {string.Join(" ", expected)}");
         }
 
+        // One that fails ends it at once: the others wait for the next call, whatever their priority is.
+        var done = new List<string>();
+        Dispatcher.UIThread.Post(() => done.Add("low"), DispatcherPriority.Background);
+        Dispatcher.UIThread.Post(() => done.Add("first"), DispatcherPriority.Normal);
+        Dispatcher.UIThread.Post(() => throw new InvalidOperationException("a job"), DispatcherPriority.Normal);
+        Dispatcher.UIThread.Post(() => done.Add("last"), DispatcherPriority.Normal);
+        string? failure = null;
+        try { Dispatcher.UIThread.RunJobs(); }
+        catch (InvalidOperationException e) { failure = e.Message; }
+        Assert(failure == "a job" && done is ["first"], $"The jobs end with one that fails: {failure}, {string.Join(" ", done)}");
+        Dispatcher.UIThread.RunJobs();
+        Assert(done is ["first", "last", "low"], $"The jobs after it run with the next call: {string.Join(" ", done)}");
+
         var seen = Enumerable.Range(0, 4).Select(_ => new List<int>()).ToArray();
         var threads = seen.Select(list => new Thread(() => { for (int i = 0; i < 5000; i++) { int job = i; Dispatcher.UIThread.Post(() => list.Add(job), DispatcherPriority.Normal); } })).ToArray();
         foreach (var thread in threads) thread.Start();
@@ -825,9 +838,15 @@ internal static partial class Program
         public override double Ease(double progress) { Steps++; return progress < 1 ? 0 : 1; }
     }
 
-    /// <summary>An object with a property of each type of numbers.</summary>
+    private sealed class JumpTransition : InterpolatingTransitionBase<double>
+    {
+        protected override double Interpolate(double progress, double from, double to) => progress < 1 ? 7 : to;
+    }
+
+    /// <summary>An object with a brush and a property of each type of numbers.</summary>
     private sealed class Gauge : Control
     {
+        public static readonly StyledProperty<IBrush?> FillProperty = AvaloniaProperty.Register<Gauge, IBrush?>("Fill", Brushes.Red);
         public static readonly StyledProperty<float> LevelProperty = AvaloniaProperty.Register<Gauge, float>(nameof(Level));
         public static readonly StyledProperty<byte> ByteProperty = AvaloniaProperty.Register<Gauge, byte>("Byte", 1);
         public static readonly StyledProperty<short> ShortProperty = AvaloniaProperty.Register<Gauge, short>("Short", 1);
@@ -882,6 +901,12 @@ internal static partial class Program
         Play(Of(Border.BackgroundProperty, Brushes.Red, new SolidColorBrush(Colors.Blue)).RunAsync(target));
         Play(Of(Gauge.LevelProperty, 1f, 3f).RunAsync(gauge));
         Assert(gauge.Level == 3f, $"A property of an application is animated: {gauge.Level}");
+        var filled = Of(Gauge.FillProperty, Brushes.Red, new SolidColorBrush(Colors.Blue));
+        int colors = 0;
+        gauge.PropertyChanged += (_, e) => { if (e.Property == Gauge.FillProperty && e.NewValue is ISolidColorBrush { Color: var now } && now != Colors.Red && now != Colors.Blue) colors++; };
+        Play(filled.RunAsync(gauge));
+        Assert(colors > 0 && gauge.GetValue(Gauge.FillProperty) is ISolidColorBrush { Color: var last } && last == Colors.Blue, $"So is a brush of an application, {colors} times between the two");
+        gauge.ClearValue(Gauge.FillProperty);
         void Numbers<T>(StyledProperty<T> property, T low, T high) where T : struct, IComparable<T>
         {
             Assert(gauge.GetValue(property).Equals(property.GetDefaultValue(typeof(Gauge))), $"{property.Name} has its default value: {gauge.GetValue(property)}");
@@ -926,6 +951,30 @@ internal static partial class Program
         Assert(Until(() => target.MinWidth > 20), $"The animation of a style runs, from the value of the binding: {target.MinWidth}");
         target.Classes.Remove("wide");
         Assert(target.MinWidth == 0, $"It ends with the style: {target.MinWidth}");
+
+        static T Moves<T>(AvaloniaProperty property) where T : TransitionBase, new() => new() { Property = property, Duration = TimeSpan.FromMilliseconds(200) };
+        var moved = new Border
+        {
+            Width = 10, Height = 5, Background = Brushes.Red,
+            Transitions = [Moves<DoubleTransition>(Layoutable.WidthProperty), Moves<BrushTransition>(Border.BackgroundProperty), Moves<JumpTransition>(Layoutable.HeightProperty)],
+        };
+        window.Styles.Add(new Style(x => x.OfType<Gauge>()) { Setters = { new Setter(Animatable.TransitionsProperty, new Transitions { Moves<DoubleTransition>(Visual.OpacityProperty), Moves<BrushTransition>(Gauge.FillProperty) }) } });
+        ((StackPanel)window.Content).Children.Add(moved);
+        Assert(Until(() => moved.IsLoaded) && gauge.Transitions?.Count == 2, "A style sets transitions");
+        double[] Drawn() => FerroImports.Describe<double>(moved.FerroHandle, FerroIds.Properties.Background).ToArray();
+        var before = Drawn();
+        (moved.Width, moved.Height, moved.Background) = (50, 20, Brushes.Blue);
+        Assert(Until(() => moved.Width is > 10 and < 50 && moved.Height == 7), $"A transition moves the value: {moved.Width}, and one of the application: {moved.Height}");
+        var between = Drawn();
+        Assert(Until(() => moved.Width == 50 && moved.Height == 20), $"It ends at the new value: {moved.Width}, {moved.Height}");
+        Assert(!between.SequenceEqual(before) && Until(() => !Drawn().SequenceEqual(between)) && moved.Background == Brushes.Blue, "FerroUI draws the colors on the way");
+        (gauge.Opacity, var fill) = (0, gauge.GetValue(Gauge.FillProperty));
+        gauge.SetValue(Gauge.FillProperty, Brushes.Blue);
+        Assert(fill == Brushes.Red && Until(() => gauge.Opacity is > 0 and < 1 && gauge.GetValue(Gauge.FillProperty) is ISolidColorBrush { Color: var now } && now != Colors.Red && now != Colors.Blue), $"Those of the style run, for a brush of the application too: {gauge.Opacity}, {gauge.GetValue(Gauge.FillProperty)}");
+        Assert(Until(() => gauge.Opacity == 0 && gauge.GetValue(Gauge.FillProperty) == Brushes.Blue), $"They end: {gauge.Opacity}, {gauge.GetValue(Gauge.FillProperty)}");
+        moved.Transitions.RemoveAt(0);
+        moved.Width = 90;
+        Assert(moved.Width == 90, $"One that is taken from the list moves nothing: {moved.Width}");
         window.Close();
     }
 

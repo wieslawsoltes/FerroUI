@@ -6,7 +6,7 @@ use ferroui_base::{FerroObject, ObjectType, Ref};
 use ferroui_capi::shim::{self, FerroReleaseFn};
 use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus};
 use ferroui_capi_base::opaque;
-use ferroui_controls::{Application, Control, Design, NativeMenu, NativeMenuItem, NativeMenuItemBase, RefreshCompletionDeferral, TrayIcon, TrayIcons};
+use ferroui_controls::{Application, Design, NativeMenu, NativeMenuItem, NativeMenuItemBase, RefreshCompletionDeferral, TrayIcon, TrayIcons};
 use std::ffi::{c_char, c_void};
 use ferroui_controls::documents::Inline;
 
@@ -30,6 +30,40 @@ unsafe fn hear<T: ObjectType>(
         // SAFETY: the function takes the data it came with.
         let heard = subscribe(&object, Box::new(move || unsafe { handler.function()(handler.user_data()) }));
         out.set(opaque::insert::<Subscription>(heard));
+        Ok(())
+    })
+}
+
+/// Makes the styles of an application of .NET, which come after those of a theme FerroUI is configured with. Once for each application. UI thread only.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_application_styles(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out) }?;
+        let own = shim::object::<Application>(object)?;
+        let application = crate::managed_resources::application_of((*own).upcast()).unwrap_or_else(|| own.clone());
+        out.set(shim::handle(&crate::managed_resources::make_styles((*own).upcast(), &application))?);
+        Ok(())
+    })
+}
+
+/// Gives an application of .NET a name, and the one of FerroUI that runs for it, whose name the menu of the system shows. UI thread only.
+///
+/// # Safety
+/// `value` is a text of `value_length` bytes, where there is one.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_application_set_name(object: FerroHandle, has_value: bool, value: *const c_char, value_length: i64) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let name = if has_value { Some(unsafe { shim::text(value, value_length) }?.to_string()) } else { None };
+        let own = shim::object::<Application>(object)?;
+        if let Some(application) = crate::managed_resources::application_of((*own).upcast()).filter(|application| !application.ptr_eq(&own)) {
+            application.set_name(name.clone());
+        }
+        own.set_name(name);
         Ok(())
     })
 }

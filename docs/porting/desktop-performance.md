@@ -2345,11 +2345,8 @@ that is in the list when the invalidation starts, once.
 it after each (`PaintWrapper::dispose`), which is a destruction and a construction of a
 `SkPaint`. A solid colour fill sets two things on the paint, the anti-aliasing and the colour,
 and every fill sets both before anything else. So the paint of a solid fill goes back
-unreset (`PaintWrapper::release_fill`) and the next fill starts from it. The wrapper knows
-that it is still such a paint because its paint is private: `paint_mut`, the only way to
-configure it further, clears the mark, and a fill with a shader, a stroke, a blend mode or
-anything else is reset as before. The one other user of the kept paint, the acrylic material
-rectangle, resets what it takes. No Skia behaviour is replaced and no Skia call is made that
+unreset and the next fill starts from it; a fill with a shader, a stroke, a blend mode or
+anything else is reset as before (since section 9.115 such a fill has a paint of its own). No Skia behaviour is replaced and no Skia call is made that
 was not made before; one call is left out where its result is already there.
 
 What it measures (M3 Pro, gauntlet at tier 16, Graphite stage on its own threads, the same
@@ -8986,5 +8983,60 @@ number says all of it: how many items after its own its clip cuts.
 What is observable is what section 9.42 says for an element that draws: the composition tree has no
 visual for it until it is asked for. The scenes `wall`, `moves`, `recolor` and `grow` of the frame
 benchmarks and the start `tiles` have tiles that clip.
+
+Not measured yet.
+
+### 9.115 The paints of solid draws stay where they are
+
+The Skia drawing context keeps one paint for solid fills and one for solid strokes and sets only the
+values that differ from the draw before (section 9.31). Each draw still took the paint out of the
+context, put it into a wrapper with room for three things to release, and brought it back: about 200
+bytes moved twice and three optional closures looked at, for a rectangle of one colour. In a profile
+of the patchwork (tier 20, Rust) that was 7.5 % of the render thread's own time (`create_paint` 3.6,
+`release_fill` 2.4, the wrapper's end 1.5), a third of what the thread spends in the drawing context.
+
+A solid draw now sets the values on the kept paint where it is (`KeptPaint`) and draws with a
+reference to it. Only a draw with a shader or dashes has a paint of its own (`DrawPaint::Own`), from
+the cache of paints and back to it, reset. A kept paint never has anything but the values of a solid
+draw, so nothing has to be reset or remembered as unknown between two of them.
+
+No call of Skia is added; the values and their order are the same. Tests: those of section 9.31 and
+`kept_paints_draw_what_fresh_paints_draw_through_solid_gradient_dashed_and_option_changes`.
+
+Not measured yet.
+
+### 9.116 The bounds and the transform of a drawing item
+
+After section 9.114 a page of tiles is one composition visual with an item for each drawing, so what
+the render walk does for one item it does tens of thousands of times a frame. In the profile of
+section 9.115 the bounds of the items and the test of them against the clip and the dirty area were
+7 % of the render thread's own time. Three of the costs were for numbers that were known:
+
+- **The bounds of an item that did not change.** The update pass tells the dirty region the bounds of
+  each changed item and keeps them (`announced`); the walk made them again from the drawing, the
+  offset, the clip and the clips around it. An item that is not marked changed now answers with the
+  kept ones. The mark is the one the dirty region already goes by: an item whose bounds change without
+  it would not be drawn again either. Builds with debug assertions compare both on every question.
+- **Bounds under a transform that only scales and moves** (`LtrbRect::transform_to_aabb`): two corners
+  instead of four, without the products with zero. The rest of the compositor asks the same function.
+- **The transform of an item** is a translation before that of its holder, which changes the last row
+  of the matrix alone: six products instead of 27.
+
+Each gives the number it gave before, bit for bit.
+
+Tests: `a_transform_that_scales_and_moves_gives_the_bounds_of_the_corners` (seven scales, six
+translations and six rectangles, with infinities and edges that are not numbers, against the four
+corners), `a_moved_transform_is_the_product_with_the_translation`, and the assertion in
+`ServerDrawItem::bounds` in every test of the compositor.
+
+**Considered and left out:**
+
+- *The transform folded into the coordinates of a draw*, so that a rectangle at another place needs
+  no `setMatrix`. The device coordinates are the same where the numbers are exact, but the GPU
+  computes the edge of a rounded rectangle from the local coordinates in single precision, and larger
+  ones leave fewer bits for it: some pixels of the edges would be another level.
+- *Rectangles in a list of our own, drawn by the bands without a picture.* It would spare the render
+  thread the recorder for them, by estimate a tenth of its time, and would be a second recorder beside
+  the one of Skia, with its own rules for clips and order.
 
 Not measured yet.

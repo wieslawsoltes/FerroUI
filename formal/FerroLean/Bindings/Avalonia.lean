@@ -13,6 +13,7 @@ import FerroLean.Bindings.Avalonia.ChangeTakes
 import FerroLean.Bindings.Avalonia.CommandRing
 import FerroLean.Bindings.Avalonia.CellsInPlace
 import FerroLean.Bindings.Avalonia.CostModel
+import FerroLean.Bindings.Avalonia.DialogEnds
 import FerroLean.Bindings.Avalonia.DirectWrite
 import FerroLean.Bindings.Avalonia.ElementsThatLeft
 import FerroLean.Bindings.Avalonia.FinalizerOwner
@@ -21,6 +22,7 @@ import FerroLean.Bindings.Avalonia.Givers
 import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.LifetimeRules
 import FerroLean.Bindings.Avalonia.Lifetimes
+import FerroLean.Bindings.Avalonia.ListsFollowed
 import FerroLean.Bindings.Avalonia.LoadsAndWeights
 import FerroLean.Bindings.Avalonia.ObjectPlaceInvariant
 import FerroLean.Bindings.Avalonia.ObjectPlaceLaws

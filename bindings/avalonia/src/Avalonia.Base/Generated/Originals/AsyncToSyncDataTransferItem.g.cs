@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Avalonia.Input;
-internal sealed class AsyncToSyncDataTransferItem(IAsyncDataTransferItem asyncDataTransferItem) : IDataTransferItem, IAsyncDataTransferItem
+internal sealed partial class AsyncToSyncDataTransferItem(IAsyncDataTransferItem asyncDataTransferItem) : IDataTransferItem, IAsyncDataTransferItem
 {
     private readonly IAsyncDataTransferItem _asyncDataTransferItem = asyncDataTransferItem;
     public IReadOnlyList<DataFormat> Formats => _asyncDataTransferItem.Formats;

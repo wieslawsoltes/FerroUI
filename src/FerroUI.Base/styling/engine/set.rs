@@ -143,6 +143,10 @@ pub(crate) struct StyleSet {
     /// change of them leads is the same for every element in a state ([`StyleState::turn`]).
     #[cfg(feature = "language-binding")]
     pub goes_by_own: bool,
+    /// The classes of the element alone decide which rules are on, and an element keeps nothing beside its state: no entries of its own, no
+    /// animations, and nobody who tells it of a rule.
+    #[cfg(feature = "language-binding")]
+    pub is_plain: bool,
     told_order: Option<Box<[u32]>>,
     /// The sets with the same rules in other batches.
     batched: RefCell<SmallVec<[Rc<StyleSet>; 1]>>,
@@ -332,6 +336,8 @@ impl StyleSet {
         let animated = rules.iter().any(|rule| rule.animations.is_some());
         Rc::new(Self {
             #[cfg(feature = "language-binding")]
+            is_plain: parent == 0 && high.is_empty() && open.is_empty() && own_entries.is_empty() && !animated,
+            #[cfg(feature = "language-binding")]
             goes_by_own: own != 0 && parent == 0 && high.is_empty() && open.is_empty() && uncertain.is_empty() && !animated,
             kinds: rules.iter().fold(0, |kinds, rule| kinds | 1 << rule.type_ as u8),
             batches,
@@ -438,6 +444,13 @@ impl StyleSet {
         let state = self.state_where(&key.open, &has);
         self.states.borrow_mut().push((key, state));
         StateRef::new(self, state)
+    }
+
+    /// The state of an element with these classes, whose set is plain, with the resources it finds.
+    #[cfg(feature = "language-binding")]
+    pub fn plain_state(self: &Rc<Self>, own: Mask, owner: &crate::FerroObject) -> StateRef {
+        debug_assert!(self.is_plain);
+        super::found::complete(self.state(Key { own: own & self.own, ..Key::default() }), owner)
     }
 
     /// The state where `has` tells of the classes, one test after the other: for lists that have a class twice.

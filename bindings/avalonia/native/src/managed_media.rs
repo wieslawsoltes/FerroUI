@@ -231,9 +231,9 @@ fn transition_of(line: &str) -> Option<Rc<dyn IPageTransition>> {
 ///
 /// # Safety
 /// `text` has `length` bytes.
-pub(crate) unsafe fn transition_from(text: *const u8, length: i64) -> Option<Rc<dyn IPageTransition>> {
+pub(crate) unsafe fn transition_from(text: *const std::ffi::c_char, length: i64) -> Option<Rc<dyn IPageTransition>> {
     // SAFETY: the caller's.
-    std::str::from_utf8(unsafe { slice(text, length) }).ok().and_then(transitions_of)
+    std::str::from_utf8(unsafe { slice(text.cast(), length) }).ok().and_then(transitions_of)
 }
 
 // ---- geometries ---------------------------------------------------------------------------------

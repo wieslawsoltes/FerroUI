@@ -10,7 +10,7 @@ namespace Avalonia.Media
         private readonly Dictionary<Typeface, GlyphTypeface?> _typefaces = new();
 
         public static FontManager Current { get; } = new(null!);
-        public IFontCollection SystemFonts => field ??= new FontsOfSystem(FerroImports.SystemFonts());
+        public IFontCollection SystemFonts => field ??= new SystemFontCollection(FerroImports.SystemFonts());
 
         /// <summary>The fonts of FerroUI now: an application that starts has others.</summary>
         private static FerroBound.Temporary Native() => new(FerroImports.FontManager(), null);
@@ -80,7 +80,7 @@ namespace Avalonia.Media.Fonts
         public IEnumerator<FontFamily> GetEnumerator() { for (int i = 0; i < Count; i++) yield return this[i]; }
     }
 
-    internal sealed class FontsOfSystem(ulong collection) : FontCollectionBase(collection)
+    internal sealed class SystemFontCollection(ulong collection) : FontCollectionBase(collection)
     {
         public override Uri Key { get; } = new("fonts:SystemFonts");
     }

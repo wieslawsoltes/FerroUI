@@ -25,21 +25,28 @@ public unsafe struct FerroHeld
 {
     private static ulong s_serial;
     /// <summary>The objects with their serials; 0 for a free place.</summary>
-    private (object? Value, ulong Serial)[]? _places;
+    private Place[]? _places;
+
+    /// <summary>A type of its own: the code of tuples and of the generic methods of arrays would be compiled at every start.</summary>
+    private struct Place(object? value, ulong serial)
+    {
+        public readonly object? Value = value;
+        public readonly ulong Serial = serial;
+    }
 
     /// <summary>Keeps an object until FerroUI has no copy of it. <paramref name="holder"/> is the weak handle of the one that keeps it.</summary>
     public FerroObjectForm Keep(object? value, nint holder)
     {
         FerroFreed.Take();
-        var places = _places ??= new (object?, ulong)[2];
+        var places = _places ??= new Place[2];
         int at = 0;
         while (at < places.Length && places[at].Serial != 0) at++;
         if (at == places.Length)
         {
             if (at >= ushort.MaxValue / 2) throw new InvalidOperationException("An object has too many values that are objects.");
-            Array.Resize(ref _places, at * 2);
+            Array.Copy(places, _places = new Place[at * 2], at);
         }
-        _places[at] = (value, ++s_serial);
+        _places[at] = new(value, ++s_serial);
         return FerroObjectForm.Of(holder, at + 1, s_serial);
     }
 
@@ -48,7 +55,7 @@ public unsafe struct FerroHeld
     public readonly bool Replace(FerroObjectForm* form, object value, nint self, ulong beside)
     {
         if (form->Holder != self || _places is not { } places || form->Place > places.Length || places[form->Place - 1].Serial != form->Serial) return false;
-        places[form->Place - 1] = (value, ++s_serial);
+        places[form->Place - 1] = new(value, ++s_serial);
         *form = new(form->Number, s_serial);
         ((ulong*)form)[3] = beside;
         return true;
@@ -62,14 +69,14 @@ public unsafe struct FerroHeld
     /// <summary>The one that keeps the object of a form.</summary>
     public static object? HolderOf(in FerroObjectForm form) => form.Number == 0 ? null : GCHandle.FromIntPtr(form.Holder).Target;
 
-    private readonly object? At(in FerroObjectForm form) => _places is { } places && form.Place <= places.Length && places[form.Place - 1] is var (value, serial) && serial == form.Serial ? value : null;
+    private readonly object? At(in FerroObjectForm form) => _places is { } places && form.Place <= places.Length && places[form.Place - 1].Serial == form.Serial ? places[form.Place - 1].Value : null;
 
     /// <summary>The object of a type that came last among those <paramref name="wanted"/> takes.</summary>
     public readonly T? Last<T>(Func<T, bool> wanted) where T : class
     {
         T? last = null;
         ulong serial = 0;
-        foreach (var place in _places ?? [])
+        foreach (var place in _places ?? new Place[0])
             if (place.Serial > serial && place.Value is T known && wanted(known)) (last, serial) = (known, place.Serial);
         return last;
     }

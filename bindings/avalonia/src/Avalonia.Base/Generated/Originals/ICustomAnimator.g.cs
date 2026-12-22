@@ -10,7 +10,7 @@ public abstract partial class InterpolatingAnimator<T> : ICustomAnimator
     Type ICustomAnimator.WrapperType => typeof(AnimatorWrapper);
 
     IAnimator ICustomAnimator.CreateWrapper() => new AnimatorWrapper(this);
-    internal class AnimatorWrapper : Animator<T>
+    internal partial class AnimatorWrapper : Animator<T>
     {
         private readonly InterpolatingAnimator<T> _parent;
         public AnimatorWrapper(InterpolatingAnimator<T> parent)

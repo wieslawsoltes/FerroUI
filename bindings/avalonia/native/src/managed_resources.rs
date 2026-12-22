@@ -637,19 +637,6 @@ fn variant_in(application: &Application) -> Option<ThemeVariant> {
     application.actual_theme_variant()
 }
 
-/// The variant of the application, which it takes from the platform with the first question where it has none. UI thread only.
-///
-/// # Safety
-/// `object` is the address of the application.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_application_variant(object: *const FerroObject) -> i32 {
-    // SAFETY: the caller's.
-    let Some(application) = application_of(unsafe { &*object }) else { return 0 };
-    let mut number = 0;
-    call(|| number = number_of(variant_in(&application).as_ref()));
-    number
-}
-
 /// Asks for a variant for an element and what is in it, or for the application; 0 for the one around it. UI thread only.
 ///
 /// # Safety
@@ -701,28 +688,26 @@ pub(crate) fn share_templates(object: &FerroObject) {
     }
 }
 
-/// Takes an object of .NET as the application; what the one before it had goes. UI thread only.
-///
-/// # Safety
-/// `object` is the address of an object.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_application(object: *const FerroObject) -> FerroStatus {
-    // SAFETY: the caller's.
-    let object = unsafe { &*object };
-    call(|| begin(object))
-}
-
 fn is_own(object: &FerroObject) -> bool {
     OWN.with(|own| own.borrow().object.as_ref().and_then(WeakRef::upgrade).is_some_and(|known| std::ptr::eq(&*known, object)))
 }
 
-fn begin(object: &FerroObject) {
+/// The name an application of .NET has until somebody gives it another one.
+const NAME: &str = "Avalonia Application";
+
+/// Takes an object .NET made as the application; what the one before it had goes. It has a variant and a name from then on.
+pub(crate) fn begin(object: &FerroObject) {
     forget_answers();
     let before = OWN.with(|own| own.replace(Own { object: Some(object.to_weak()), ..Own::default() }));
+    let own = object.downcast_ref::<Application>();
+    if let Some(own) = own {
+        own.set_name(Some(NAME.to_string()));
+    }
     let Some(application) = Application::current() else {
         // The templates of the application before go with it, where its host stands for all of them.
-        if let Some(own) = object.downcast_ref::<Application>() {
+        if let Some(own) = own {
             FerroLocator::current_mutable().bind::<dyn IGlobalDataTemplates>().to_constant(own.as_global_data_templates());
+            variant_in(own);
         }
         return;
     };
@@ -734,10 +719,22 @@ fn begin(object: &FerroObject) {
         application.styles().remove(styles);
     }
     application.set_requested_theme_variant(Some(ThemeVariant::default()));
+    application.set_name(Some(NAME.to_string()));
     drop(before.subscriptions);
+    variant_in(&application);
     if let Some(application) = application_of(object) {
         watch_application(object, &application, 0);
     }
+}
+
+/// Makes the styles of an application of .NET, which come after those of a theme FerroUI is configured with. Once for each application.
+pub(crate) fn make_styles(object: &FerroObject, application: &Application) -> Ref<Styles> {
+    let styles = Styles::new();
+    if is_own(object) {
+        OWN.with(|own| own.borrow_mut().styles = Some(styles.clone()));
+    }
+    application.styles().add(styles.clone());
+    styles
 }
 
 /// Gives the application of FerroUI that runs now what the one of .NET has: it began after that, or its styles were cleared for another
@@ -767,34 +764,15 @@ pub(crate) fn adopt() {
             application.styles().add(styles);
         }
     }
+    if let Some(own) = object.as_ref().and_then(|object| object.cast::<Application>()).filter(|own| !own.ptr_eq(&application)) {
+        application.set_name(own.name());
+    }
     if let Some(wanted) = object.as_ref().and_then(|object| object.cast::<Application>()).and_then(|own| own.requested_theme_variant()).filter(|wanted| *wanted != ThemeVariant::default()) {
         application.set_requested_theme_variant(Some(wanted));
     }
     if let Some(object) = object {
         watch_application(&object, &application, watched);
     }
-}
-
-/// Makes the styles of an application of .NET, which come after those of a theme FerroUI is configured with: a handle of them, 0 for a
-/// failure. Once for each application. UI thread only.
-///
-/// # Safety
-/// `object` is the address of an application.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_application_styles(object: *const FerroObject) -> FerroHandle {
-    // SAFETY: the caller's.
-    let object = unsafe { &*object };
-    let Some(application) = application_of(object) else { return 0 };
-    let mut handle = 0;
-    call(|| {
-        let styles = Styles::new();
-        if is_own(object) {
-            OWN.with(|own| own.borrow_mut().styles = Some(styles.clone()));
-        }
-        application.styles().add(styles.clone());
-        handle = handle_of(styles.upcast()).unwrap_or_default();
-    });
-    handle
 }
 
 /// Gives an element, a style, a list of styles or the application its dictionary. UI thread only.

@@ -11,6 +11,7 @@ namespace Avalonia.Headless
 {
     public static unsafe partial class AvaloniaHeadlessPlatform
     {
+        public static void ForceRenderTimerTick(int count = 1) { FerroAbi.Check(FerroAbi.ferro_avalonia_ferro_headless_platform_force_render_timer_tick(count)); }
     }
     public static unsafe partial class AvaloniaHeadlessPlatformExtensions
     {
@@ -53,12 +54,14 @@ namespace Avalonia.Headless
     }
     public sealed partial class HeadlessUnitTestSession : global::System.IDisposable, global::System.IAsyncDisposable
     {
-        internal const global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes DynamicallyAccessed = 25;
+        public global::System.Threading.Tasks.Task<TResult> Dispatch<TResult>(global::System.Func<global::System.Threading.Tasks.Task<TResult>> action, global::System.Threading.CancellationToken cancellationToken) => this.DispatchCore<TResult>(action, true, cancellationToken);
         public static global::Avalonia.Headless.HeadlessUnitTestSession StartNew([global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembersAttribute((global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes)25)] global::System.Type entryPointType) => global::Avalonia.Headless.HeadlessUnitTestSession.StartNew(entryPointType, (global::Avalonia.Headless.AvaloniaTestIsolationLevel)1);
     }
     public static unsafe partial class HeadlessWindowExtensions
     {
+        public static global::Avalonia.Media.Imaging.WriteableBitmap? CaptureRenderedFrame(this global::Avalonia.Controls.TopLevel topLevel) { ulong __object0 = FerroBound.NotNull(topLevel).FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_headless_window_extensions_capture_rendered_frame(__object0, &__result)); return (__result == 0 ? default(global::Avalonia.Media.Imaging.WriteableBitmap) : new global::Avalonia.Media.Imaging.WriteableBitmap(__result)); }
         public static void DragDrop(this global::Avalonia.Controls.TopLevel topLevel, global::Avalonia.Point point, global::Avalonia.Input.Raw.RawDragEventType type, global::Avalonia.Input.IDataTransfer data, global::Avalonia.Input.DragDropEffects effects, global::Avalonia.Input.RawInputModifiers modifiers = (global::Avalonia.Input.RawInputModifiers)0) { ulong __object0 = FerroBound.NotNull(topLevel).FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong data_0_made = 0; global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.TransferHandle(global::Avalonia.Input.FerroData.Given(data), &data_0_made)); using var data_0 = new FerroBound.Temporary(data_0_made, data); FerroAbi.Check(FerroAbi.ferro_headless_window_extensions_drag_drop(__object0, point, (int)type, data_0.Handle, (int)effects, (int)modifiers)); }
+        public static global::Avalonia.Media.Imaging.WriteableBitmap? GetLastRenderedFrame(this global::Avalonia.Controls.TopLevel topLevel) { ulong __object0 = FerroBound.NotNull(topLevel).FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_headless_window_extensions_get_last_rendered_frame(__object0, &__result)); return (__result == 0 ? default(global::Avalonia.Media.Imaging.WriteableBitmap) : new global::Avalonia.Media.Imaging.WriteableBitmap(__result)); }
         [global::System.Runtime.CompilerServices.SkipLocalsInit] public static void KeyPress(this global::Avalonia.Controls.TopLevel topLevel, global::Avalonia.Input.Key key, global::Avalonia.Input.RawInputModifiers modifiers, global::Avalonia.Input.PhysicalKey physicalKey, string? keySymbol) { ulong __object0 = FerroBound.NotNull(topLevel).FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); fixed (byte* keySymbol_0 = FerroBound.Utf8(keySymbol, stackalloc byte[256], out long keySymbol_0_length)) FerroAbi.Check(FerroAbi.ferro_headless_window_extensions_key_press(__object0, (int)key, (int)modifiers, (int)physicalKey, (byte)(keySymbol != null ? 1 : 0), keySymbol_0, keySymbol_0_length)); }
         public static void KeyPressQwerty(this global::Avalonia.Controls.TopLevel topLevel, global::Avalonia.Input.PhysicalKey physicalKey, global::Avalonia.Input.RawInputModifiers modifiers) { ulong __object0 = FerroBound.NotNull(topLevel).FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); FerroAbi.Check(FerroAbi.ferro_headless_window_extensions_key_press_qwerty(__object0, (int)physicalKey, (int)modifiers)); }
         [global::System.Runtime.CompilerServices.SkipLocalsInit] public static void KeyRelease(this global::Avalonia.Controls.TopLevel topLevel, global::Avalonia.Input.Key key, global::Avalonia.Input.RawInputModifiers modifiers, global::Avalonia.Input.PhysicalKey physicalKey, string? keySymbol) { ulong __object0 = FerroBound.NotNull(topLevel).FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); fixed (byte* keySymbol_0 = FerroBound.Utf8(keySymbol, stackalloc byte[256], out long keySymbol_0_length)) FerroAbi.Check(FerroAbi.ferro_headless_window_extensions_key_release(__object0, (int)key, (int)modifiers, (int)physicalKey, (byte)(keySymbol != null ? 1 : 0), keySymbol_0, keySymbol_0_length)); }
@@ -80,10 +83,7 @@ namespace Avalonia.Headless
     internal sealed unsafe partial class FerroTouchPointer : global::Avalonia.Headless.IHeadlessTouchPointer, global::FerroUI.Avalonia.Interop.IFerroOwned
     {
         internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
-        internal FerroTouchPointer(ulong ferro)
-        {
-            _ferro = new(ferro);
-        }
+        internal FerroTouchPointer(ulong ferro) { _ferro = new(ferro); }
         internal ulong FerroHandle => _ferro.Handle;
         ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
         public void Dispose() { FerroAbi.Check(FerroAbi.ferro_avalonia_i_headless_touch_pointer_dispose(FerroHandle)); global::System.GC.KeepAlive(this); }
