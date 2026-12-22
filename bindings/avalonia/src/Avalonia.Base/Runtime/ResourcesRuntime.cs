@@ -81,9 +81,8 @@ namespace Avalonia.Controls
         /// <summary>A resource as FerroUI has it: the place of the object, which <paramref name="holder"/> keeps, with its value where that is a number or a struct.</summary>
         private static ValueForm FormOf(AvaloniaObject holder, object? value)
         {
-            ValueForm form = default;
-            if (value is null) return form;
-            form.Object = holder.KeepValue(value);
+            if (value is null) return default;
+            ValueForm form = new() { Object = holder.KeepValue(value) };
             form.Kind = PlainValues.Write(value, &form.Value);
             form.What = form.Kind != 0 ? 1 : 2;
             return form;
