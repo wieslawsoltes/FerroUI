@@ -18324,7 +18324,7 @@
       "id": "src.ferro_ui_base.animation_dispose_animation_instance_subject_lifecycle_close_fail_closed",
       "file": "src/FerroUI.Base/animation/dispose_animation_instance_subject.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_dispose_animation_instance_subject_lifecycle_close_fail_closed",
-      "pattern": "pub\\(crate\\)\\ struct\\ DisposeAnimationInstanceSubject<A:\\ Animator>\\ \\{"
+      "pattern": "pub\\(crate\\)\\ struct\\ DisposeAnimationInstanceSubject\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_back_ease_in_back_ease_in_type_contract",
