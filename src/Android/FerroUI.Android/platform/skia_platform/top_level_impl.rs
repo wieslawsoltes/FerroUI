@@ -31,6 +31,7 @@ use crate::platform::android_platform_dialog::{AndroidPlatformDialog, ViewAlertH
 #[cfg(feature = "alerts")]
 use ferroui_controls::platform::IPlatformDialogImpl;
 use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
+use crate::platform::android_drag_drop::AndroidDragDrop;
 #[cfg(feature = "autofill")]
 use crate::platform::android_autofill::{AndroidAutofill, ViewAutofill};
 use crate::platform::android_platform_menu::{AndroidPlatformMenu, ViewMenuHost};
@@ -173,6 +174,8 @@ pub struct TopLevelImpl {
     /// The magnifier of the system over dragged text handles, from API 28 (#1794).
     text_magnifier: Option<Rc<AndroidTextMagnifier>>,
     clipboard: Rc<Clipboard>,
+    /// The drags over the surface view and the drags it starts.
+    drag_drop: RefCell<Option<Rc<AndroidDragDrop>>>,
     storage_provider: Option<Rc<dyn IStorageProvider>>,
     launcher: Option<Rc<AndroidLauncher>>,
     pointer_helper: AndroidMotionEventsHelper,
@@ -328,6 +331,7 @@ impl TopLevelImpl {
                 autofill: std::cell::OnceCell::new(),
                 text_magnifier,
                 clipboard,
+                drag_drop: RefCell::new(None),
                 storage_provider,
                 launcher,
                 pointer_helper: AndroidMotionEventsHelper::new(motion_top_level),
@@ -361,7 +365,15 @@ impl TopLevelImpl {
             }
         });
         TOP_LEVELS.with(|top_levels| top_levels.borrow_mut().insert(id, Rc::downgrade(&this)));
+        if let Some(view) = this.view() {
+            *this.drag_drop.borrow_mut() = Some(AndroidDragDrop::new(Rc::downgrade(&this), id, &view, context));
+        }
         this
+    }
+
+    /// The drag and drop of the surface view; `None` once disposed.
+    pub(crate) fn drag_drop(&self) -> Option<Rc<AndroidDragDrop>> {
+        self.drag_drop.borrow().clone()
     }
 
     /// The top-level whose surface view calls back with `handle`.
@@ -657,6 +669,10 @@ impl IDisposable for TopLevelImpl {
         }
         self.system_navigation_manager.dispose();
         self.pointer_helper.dispose();
+        let drag_drop = self.drag_drop.borrow_mut().take();
+        if let Some(drag_drop) = drag_drop {
+            drag_drop.dispose();
+        }
         // The keyboard helper ignores the key events that still arrive after the top level is gone.
         self.keyboard_helper.dispose();
         #[cfg(feature = "system-pickers")]
