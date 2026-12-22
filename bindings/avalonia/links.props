@@ -3,13 +3,6 @@
        Directory.Build.targets adds them to the compilation, and the generator writes nothing for the types they declare
        (docs/avalonia-shim-architecture.md, section 4.5). -->
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Base'">
-    <Linked Include="Avalonia.Base/Animation/Animators/ByteAnimator.cs" />
-    <Linked Include="Avalonia.Base/Animation/Animators/DecimalAnimator.cs" />
-    <Linked Include="Avalonia.Base/Animation/Animators/FloatAnimator.cs" />
-    <Linked Include="Avalonia.Base/Animation/Animators/Int16Animator.cs" />
-    <Linked Include="Avalonia.Base/Animation/Animators/UInt16Animator.cs" />
-    <Linked Include="Avalonia.Base/Animation/Animators/UInt32Animator.cs" />
-    <Linked Include="Avalonia.Base/Animation/Animators/UInt64Animator.cs" />
     <Linked Include="Avalonia.Base/Animation/ICustomAnimator.cs" />
     <Linked Include="Avalonia.Base/AttachedProperty.cs" />
     <Linked Include="Avalonia.Base/AvaloniaLocator.cs" />

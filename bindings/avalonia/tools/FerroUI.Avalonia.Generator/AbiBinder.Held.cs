@@ -64,6 +64,8 @@ internal sealed partial class AbiBinder
     /// <summary>Several values a function gives, as the object that has them: by its constructor with parameters of their names, or by its properties.</summary>
     private string? Together(Writer w, Queue<AbiParameter> c, Type t)
     {
+        // An interface has a class of its name.
+        if (t.IsInterface && t.Assembly.GetType($"{t.Namespace}.{t.Name[1..]}") is { IsPublic: true, IsAbstract: false } known && t.IsAssignableFrom(known)) t = known;
         var names = c.Select(static p => p.Name).Where(static n => !n.EndsWith("_capacity", StringComparison.Ordinal) && !n.EndsWith("_length", StringComparison.Ordinal)).ToArray();
         if (names.Any(static n => n.StartsWith("immutable_", StringComparison.Ordinal))) return OneOf(w, c, t, names);
         if (names.Length == 0 || t.IsPrimitive || names.Length == 1 && (!t.IsClass || c.Peek().Type == "FerroHandle*")) return null;

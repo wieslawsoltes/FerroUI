@@ -39,11 +39,7 @@ public static partial class FerroBackendAppBuilderExtensions
     public static FerroRenderingBackend ActiveRenderer => FerroBackendHost.ActiveRenderer;
     public static FerroThemeKind ActiveTheme => FerroBackendHost.ActiveTheme;
 
-    private static AppBuilder SetRenderer(AppBuilder builder, FerroRenderingBackend renderer)
-    {
-        FerroBackendHost.ConfiguredRenderer = renderer;
-        return builder.UseRenderingSubsystem(() => FerroBackendHost.Initialize(renderer: renderer), $"FerroUI.{renderer}");
-    }
+    private static AppBuilder SetRenderer(AppBuilder builder, FerroRenderingBackend renderer) => builder.UseFerroRendering(renderer, $"FerroUI.{renderer}");
 
     private static AppBuilder SetWindowing(AppBuilder builder, FerroWindowingBackend windowing) => builder.UseFerroWindowing(windowing, $"FerroUI.{windowing}");
 }

@@ -112,13 +112,6 @@ namespace Avalonia.Media
 
         protected abstract void DrawEllipseCore(IBrush? brush, IPen? pen, Rect rect);
         public abstract void Custom(ICustomDrawOperation custom);
-        public virtual void DrawText(FormattedText text, Point origin)
-        {
-            _ = text ?? throw new ArgumentNullException(nameof(text));
-            ((FerroDrawingContext)this).DrawText(text.FerroHandle, origin);
-            GC.KeepAlive(text);
-        }
-
         public abstract void DrawGlyphRun(IBrush? foreground, GlyphRun glyphRun);
         public record struct PushedState : IDisposable
         {

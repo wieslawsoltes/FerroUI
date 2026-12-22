@@ -2,7 +2,7 @@ using System.Text;
 
 namespace FerroUI.Avalonia.Generator;
 
-/// <summary>Writes the methods that have an application run on a platform, from the table <c>windowing</c>. The platform is an option of FerroUI, so they need
+/// <summary>Writes the methods that have an application run on a platform, or draw with a renderer, from the table <c>windowing</c>. Both are options of FerroUI, so they need
 /// nothing of the official package.</summary>
 internal static class WindowingEmitter
 {
@@ -12,7 +12,8 @@ internal static class WindowingEmitter
         foreach (var (method, option) in methods.OrderBy(static one => one.Key, StringComparer.Ordinal))
         {
             var (space, type, name) = method.Split('.') is [.. var spaces, var owner, var last] ? (string.Join('.', spaces), owner, last) : throw new InvalidDataException(method);
-            var (platform, known) = option.Split(':') is [var one, var other] ? (one, other) : (option, option);
+            bool isRenderer = option.StartsWith("renderer ", StringComparison.Ordinal);
+            var (platform, known) = isRenderer ? (option["renderer ".Length..], option["renderer ".Length..]) : option.Split(':') is [var one, var other] ? (one, other) : (option, option);
             code.Append($$"""
 
                 namespace {{space}}
@@ -20,7 +21,7 @@ internal static class WindowingEmitter
                     public static partial class {{type}}
                     {
                         public static global::Avalonia.AppBuilder {{name}}(this global::Avalonia.AppBuilder builder)
-                            => global::Avalonia.FerroPlatform.UseFerroWindowing(builder, global::FerroUI.Avalonia.Interop.FerroWindowingBackend.{{platform}}, "FerroUI.{{known}}");
+                            => global::Avalonia.FerroPlatform.UseFerro{{(isRenderer ? "Rendering" : "Windowing")}}(builder, global::FerroUI.Avalonia.Interop.Ferro{{(isRenderer ? "Rendering" : "Windowing")}}Backend.{{platform}}, "{{(isRenderer ? "" : "FerroUI.")}}{{known}}");
                     }
                 }
 

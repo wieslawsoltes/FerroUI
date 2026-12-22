@@ -9,10 +9,10 @@ use crate::managed::NO_HEADLESS;
 use ferroui_base::layout::Layoutable;
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::IBrush;
-use ferroui_base::platform::PixelFormat;
+use ferroui_base::platform::{IPlatformRenderInterface, PixelFormat};
 use ferroui_base::styling::{IStyle, Styles};
 use ferroui_base::threading::Dispatcher;
-use ferroui_base::{Rect, Ref, Size, TypeInfo, Visual};
+use ferroui_base::{FerroLocator, LocatorExtensions, Rect, Ref, Size, TypeInfo, Visual};
 use ferroui_capi::{
     call, ferro_init, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
@@ -268,6 +268,35 @@ pub extern "C" fn ferro_avalonia_active_windowing() -> i32 {
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_active_renderer() -> i32 {
     ACTIVE_RENDERER.load(Ordering::Relaxed)
+}
+
+/// Gives this thread the renderer the application draws with, where it has none: a bitmap is made and read on any thread, and each thread has
+/// services of its own. Nothing happens while the application has no renderer.
+pub(crate) fn with_renderer() {
+    let has_one = FerroLocator::current().get_service::<dyn IPlatformRenderInterface>().is_some();
+    if has_one {
+        return;
+    }
+    let renderer: Rc<dyn IPlatformRenderInterface> = match ACTIVE_RENDERER.load(Ordering::Relaxed) {
+        #[cfg(feature = "skia")]
+        FERRO_RENDERER_SKIA => ferroui_skia::SkiaPlatform::create_standalone(ferroui_skia::SkiaPlatform::options().unwrap_or_default()).0,
+        #[cfg(feature = "vello")]
+        FERRO_RENDERER_VELLO_CPU | FERRO_RENDERER_VELLO_HYBRID | FERRO_RENDERER_VELLO_GPU => {
+            ferroui_vello::VelloPlatform::create_standalone(ferroui_vello::VelloPlatform::options().unwrap_or_default()).0
+        }
+        #[cfg(feature = "progpu")]
+        FERRO_RENDERER_PROGPU => ferroui_progpu::create_standalone().0,
+        #[cfg(feature = "progpu-rust")]
+        FERRO_RENDERER_PROGPU_RUST => ferroui_progpu_rust::create_standalone().0,
+        #[cfg(all(any(target_os = "macos", target_os = "ios"), feature = "quartz"))]
+        FERRO_RENDERER_QUARTZ => ferroui_quartz::QuartzRenderInterface::create_standalone().0,
+        #[cfg(all(windows, feature = "direct2d"))]
+        FERRO_RENDERER_DIRECT2D => ferroui_direct2d::Direct2DRenderInterface::create_standalone().0,
+        #[cfg(feature = "headless")]
+        FERRO_RENDERER_HEADLESS_STUB => ferroui_headless::headless_render_interface(),
+        _ => return,
+    };
+    FerroLocator::current_mutable().bind::<dyn IPlatformRenderInterface>().to_constant(renderer);
 }
 
 /// The class of a theme of FerroUI, which is a list of styles; none where the library has none.

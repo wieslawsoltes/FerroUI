@@ -39,7 +39,7 @@ namespace Avalonia.Platform
         {
             string text => Encoding.UTF8.GetBytes(text),
             IStorageItem file => file.TryGetLocalPath() is { } path ? Encoding.UTF8.GetBytes(path) : null,
-            Bitmap picture => FerroImports.BitmapSave<byte>(picture.FerroHandle, -1),
+            Bitmap picture => FerroImports.BitmapSave<byte>(picture.FerroHandle, false, 0),
             _ => value as byte[],
         };
 

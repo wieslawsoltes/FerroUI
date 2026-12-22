@@ -25,6 +25,8 @@ internal sealed partial class AbiBinder
             yield break;
         }
         if (IsStatic(owner)) yield break;
+        // The class above it has the handle.
+        if (owner.BaseType is { } above && IsOwned(above)) { yield return $"internal {name}(ulong ferro) : base(ferro) {{ }}"; yield break; }
         yield return $"internal {(owner.IsValueType ? "readonly " : "")}global::FerroUI.Avalonia.Interop.FerroOwned _ferro;";
         yield return $"internal {name}(ulong ferro) {{ _ferro = new(ferro); }}";
         yield return "ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;";
@@ -80,7 +82,8 @@ internal sealed partial class AbiBinder
     public List<string> KeptMembers(Type owner, PropertyInfo p, ref string read)
     {
         if (p.GetIndexParameters().Length > 0 || read.Length == 0) return [];
-        var type = format(p.PropertyType);
+        // A span is over an array.
+        var type = ListOf(p.PropertyType) is { IsSpan: true } list ? format(list.Item) + "[]" : format(p.PropertyType);
         if (p.GetMethod!.IsStatic)
         {
             if (p.SetMethod != null || !IsOwned(p.PropertyType) || p.PropertyType.IsValueType) return [];
@@ -124,6 +127,7 @@ internal sealed partial class AbiBinder
             made += (isOwn ? "global::FerroUI.Avalonia.Interop.FerroNative.Check(" : "FerroAbi.Check(FerroAbi.") + string.Format(System.Globalization.CultureInfo.InvariantCulture, parts[0], e, $"&{name}_made") + ");";
             if (!isOwn) Used.Add(parts[0][..parts[0].IndexOf('(')]);
             if (parts.Length > 1) kept = string.Format(System.Globalization.CultureInfo.InvariantCulture, parts[1], e);
+            foreach (var other in parts.Skip(2)) w.After.Add($"global::System.GC.KeepAlive({string.Format(System.Globalization.CultureInfo.InvariantCulture, other, e)});");
         }
         else if (table.Texts.TryGetValue(t.FullName ?? "", out var text))
         {
@@ -181,6 +185,8 @@ internal sealed partial class AbiBinder
     {
         // What is read to its end first, as a stream.
         if (table.Handles.TryGetValue(t.FullName ?? "", out var read)) (e, t) = (string.Format(System.Globalization.CultureInfo.InvariantCulture, read, e), typeof(byte[]));
+        // Bytes that have a name are those of a file.
+        else if (t.FullName == "System.String" && p.Type == "const uint8_t*") (e, t) = ($"global::System.IO.File.ReadAllBytes({e})", typeof(byte[]));
         if (ListOf(t) is not { } list) return Fail($"list from {t.Name}");
         c.Dequeue();
         if (!p.Type.StartsWith("const ", StringComparison.Ordinal) && t.Name != "Span`1") return Fail($"a list to write from {t.Name}");

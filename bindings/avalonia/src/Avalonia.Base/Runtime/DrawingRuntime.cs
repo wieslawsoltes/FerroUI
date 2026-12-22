@@ -15,19 +15,16 @@ namespace Avalonia.Media
             if ((known | fill.Object | stroke.Object | stroke.Paint.Object) != 0) ring.Flush();
         }
 
-        /// <summary>Draws a line or a layout, and says how many runs in it an application draws itself.</summary>
-        internal int DrawText(ulong text, Point origin)
-        {
-            FerroSharedRing.FlushIfPending();
-            int own = FerroImports.TextDraw(drawing, text, origin.X, origin.Y);
-            FerroNative.Check(Math.Min(own, 0));
-            return own;
-        }
+        internal long Drawing => drawing;
 
+        /// <summary>FerroUI has the operation until it disposes it (<c>custom_draw.rs</c>).</summary>
         public override void Custom(ICustomDrawOperation custom)
         {
             FerroSharedRing.FlushIfPending();
-            ImmediateDrawingContext.Draw(drawing, custom);
+            var (bounds, held) = (custom.Bounds, GCHandle.Alloc(custom));
+            int status = FerroImports.CustomDraw(drawing, (void*)GCHandle.ToIntPtr(held), bounds.X, bounds.Y, bounds.Width, bounds.Height);
+            if (status != 0) held.Free();
+            FerroNative.Check(status);
         }
 
         protected override void DisposeCore()
@@ -37,57 +34,27 @@ namespace Avalonia.Media
         }
     }
 
-    /// <summary>What a backend lends an operation of an application while it draws.</summary>
-    internal abstract class CanvasFeature
-    {
-        internal static readonly Dictionary<Type, Func<CanvasFeature>> All = new();
-        internal abstract void Begin(nint canvas, double opacity);
-        internal abstract void End();
-    }
-
     public sealed unsafe partial class ImmediateDrawingContext
     {
+        /// <summary>What a backend lends an operation of an application while it draws, until it is disposed.</summary>
+        internal static readonly Dictionary<Type, Func<ImmediateDrawingContext, IDisposable>> Features = new();
         [ThreadStatic] private static ImmediateDrawingContext? t_free;
-        private nint _canvas;
-        private double _opacity;
-        private CanvasFeature? _feature;
+        private IDisposable? _feature;
+        internal nint Canvas;
+        internal double Opacity;
 
-        public object? TryGetFeature(Type type)
-        {
-            if (_canvas == 0 || !CanvasFeature.All.TryGetValue(type, out var make)) return null;
-            (_feature ??= make()).Begin(_canvas, _opacity);
-            return _feature;
-        }
-
-        /// <summary>Adds an operation to a drawing, which FerroUI has until it drops it (`custom_draw.rs`).</summary>
-        internal static void Draw(long drawing, ICustomDrawOperation operation)
-        {
-            var (bounds, held) = (operation.Bounds, GCHandle.Alloc(operation));
-            int status = FerroNative.Api->CtxDrawCustom(drawing, bounds.X, bounds.Y, bounds.Width, bounds.Height, GCHandle.ToIntPtr(held), (void*)(delegate* unmanaged[Cdecl]<long, void*, double, void>)&RenderCalled,
-                (void*)(delegate* unmanaged[Cdecl]<long, double, double, byte>)&HitTestCalled, (void*)(delegate* unmanaged[Cdecl]<long, void>)&DropCalled);
-            if (status < 0) held.Free();
-            FerroNative.Check(status);
-        }
+        public object? TryGetFeature(Type type) => Canvas != 0 && Features.TryGetValue(type, out var make) ? _feature ??= make(this) : null;
 
         private static void Render(ICustomDrawOperation operation, nint canvas, double opacity)
         {
             var context = t_free ?? new();
-            (t_free, context._canvas, context._opacity) = (null, canvas, opacity);
+            (t_free, context.Canvas, context.Opacity) = (null, canvas, opacity);
             try { operation.Render(context); }
             finally
             {
-                context._feature?.End();
-                (t_free, context._canvas) = (context, 0);
+                context._feature?.Dispose();
+                (t_free, context.Canvas) = (context, 0);
             }
-        }
-
-        private static bool HitTest(ICustomDrawOperation operation, double x, double y) => operation.HitTest(new Point(x, y));
-
-        private static void Drop(long operation)
-        {
-            var held = GCHandle.FromIntPtr((nint)operation);
-            try { ((ICustomDrawOperation)held.Target!).Dispose(); }
-            finally { held.Free(); }
         }
     }
 }

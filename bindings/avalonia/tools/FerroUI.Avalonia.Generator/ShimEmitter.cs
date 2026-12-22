@@ -101,7 +101,8 @@ internal sealed partial class ShimEmitter
     private string? Plain(Type owner, MethodBase m)
     {
         // The classes of the property system do their work in FerroUI: what their official code says goes for the peers they make only.
-        if (IsBound(owner) || IsAvaloniaObject(owner) && m.Name != "OnCreateAutomationPeer" && !IsAsked(owner) && !IsSaid(owner, m) || _plain.Body(m) is not { } body) return null;
+        // A bound one has a function for each member but those that call another one of the same name with more.
+        if (_plain.Body(m) is not { } body || IsBound(owner) && !body.StartsWith($"=> this.{m.Name}(", StringComparison.Ordinal) || IsAvaloniaObject(owner) && m.Name != "OnCreateAutomationPeer" && !IsAsked(owner) && !IsSaid(owner, m)) return null;
         PlainMembers++;
         return body;
     }
@@ -354,6 +355,7 @@ internal sealed partial class ShimEmitter
                 bases.Add(FormatType(iface));
         }
         if (Binder!.IsOwned(t) && !AbiBinder.IsStatic(t) && Binder.FormOf(t).Form != Form.Inline) bases.Add("global::FerroUI.Avalonia.Interop.IFerroOwned");
+        if (Binder.WordsBase(t) is { } words) bases.Add(words);
         var baseList = bases.Count > 0 ? " : " + string.Join(", ", bases) : "";
         var constraintClause = genConstraints;
 
@@ -368,6 +370,8 @@ internal sealed partial class ShimEmitter
         else if (bound)
             foreach (var field in Binder!.Fields(t))
                 sb.AppendLine($"{mIndent}{(AbiBinder.PublicField(t, field.Snake) != null ? "public" : "internal")} {(isReadOnlyStruct ? "readonly " : "")}{field.Type} {field.Name};");
+
+        foreach (var member in Binder!.SentMembers(t)) sb.AppendLine(mIndent + member);
 
         EmitTable(sb, t, mIndent);
 
@@ -749,7 +753,8 @@ internal sealed partial class ShimEmitter
         }
         if (IsBound(owner) && Binder!.Constructor(owner, c) is { } called)
         {
-            sb.AppendLine($"{indent}{vis} {name}({pars}) {called}");
+            // The class above it owns the same object, which this one makes.
+            sb.AppendLine($"{indent}{vis} {name}({pars}){(called[0] == '{' && owner.BaseType is { } above && Binder.IsOwned(above) ? " : base(0ul)" : "")} {called}");
             return;
         }
         if (IsBound(owner) && !isStruct) Missing(owner, Signature(c), "");
@@ -1029,6 +1034,7 @@ internal sealed partial class ShimEmitter
     {
         if (baseType == null || baseType.FullName == "System.Object")
             return "";
+        if (Binder?.IsOwned(baseType) == true) return " : base(0ul)";
         const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly;
         var ctors = baseType.GetConstructors(flags)
             .Where(c => c.IsPublic || c.IsFamily || c.IsFamilyOrAssembly)
@@ -1137,7 +1143,7 @@ internal sealed partial class ShimEmitter
         // A collection that is no property itself: FerroUI has the parts, and gets the changes from the first time it is asked for.
         if (_table.Parts.GetValueOrDefault(owner.FullName ?? "") == p.Name && !avaloniaPropFields.ContainsKey(p.Name))
         {
-            sb.AppendLine($"{indent}{header} {{ get => _parts ??= global::Avalonia.Media.MediaParts.Take(this, null, new global::Avalonia.Collections.AvaloniaList<{FormatType(p.PropertyType.GetGenericArguments()[0])}> {{ ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove }}); }}");
+            sb.AppendLine($"{indent}{header} {{ get => _parts ??= global::Avalonia.Media.MediaParts.Take(this, null, new global::Avalonia.Collections.AvaloniaList<{FormatType(p.PropertyType.GetGenericArguments()[0])}> {{ ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove, Validator = new global::Avalonia.Media.MediaParts.Check<{FormatType(p.PropertyType.GetGenericArguments()[0])}>(this) }}); }}");
             sb.AppendLine($"{indent}private {propType} _parts;");
             return;
         }

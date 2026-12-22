@@ -38,7 +38,7 @@ const NUMBER: u32 = 4;
 /// The number of a direct property nobody has given another value.
 static NO_CHANGE: i32 = 0;
 /// The first kind of flags (`flags!`), which come last: .NET has their types from the property.
-const FLAGS: u32 = 23;
+const FLAGS: u32 = 29;
 /// The kind of an element, as the child of a decorator.
 pub(crate) const ELEMENT: u32 = 16;
 
@@ -145,7 +145,7 @@ macro_rules! plain {
     };
 }
 
-plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color HsvColor HslColor i64);
+plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color HsvColor HslColor i64 f32 u8 i16 u16 u32 u64);
 
 /// Flags: .NET has the same bits, and reads and writes them as the number of an enumeration, in 64 bits. Above them the word of a slot has zeros.
 macro_rules! flags {
@@ -686,8 +686,14 @@ kinds! {
     20 => Option<bool>,
     21 => HsvColor,
     22 => HslColor,
-    23 => SelectionMode,
-    24 => XYFocusNavigationModes,
+    23 => f32,
+    24 => u8,
+    25 => i16,
+    26 => u16,
+    27 => u32,
+    28 => u64,
+    29 => SelectionMode,
+    30 => XYFocusNavigationModes,
 }
 
 /// The values of a source for an enumeration, which the store takes as members: each replaces the one before at the priority.

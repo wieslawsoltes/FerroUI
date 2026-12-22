@@ -16,6 +16,12 @@ internal sealed class BindTable
 
     /// <summary>Types of which each instance owns a handle of FerroUI.</summary>
     public HashSet<string> Owned { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The struct of the library an object is given to FerroUI as: its fields have the names of the properties.</summary>
+    public Dictionary<string, string> Sent { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>The words an object is given to FerroUI as, where the name of a property stands for its value; none are the name of its class.</summary>
+    public Dictionary<string, string> Words { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Classes whose objects are the library's of this package, and those derived from them: only its own functions take one.</summary>
+    public HashSet<string> Ours { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes whose instances have a small struct of FerroUI in them.</summary>
     public HashSet<string> Inline { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Abstract classes FerroUI has the objects of, with the name of the class that asks them.</summary>
@@ -170,6 +176,7 @@ internal sealed class BindTable
             Measured = Read("measured"),
             Members = Read("members"),
             Net = Read("net"),
+            Ours = [.. Names("ours")],
             Owned = [.. Names("owned")],
             Parts = Read("parts"),
             Ranges = Read("ranges"),
@@ -177,6 +184,7 @@ internal sealed class BindTable
             Refusals = Read("refusals"),
             Refused = [.. Names("refused")],
             Says = [.. Names("says")],
+            Sent = Read("sent"),
             Served = Read("served"),
             Tables = Read("tables"),
             Temporary = Read("temporary"),
@@ -190,6 +198,7 @@ internal sealed class BindTable
             Views = Read("views"),
             Walks = Read("walks"),
             Windowing = Table("windowing").EnumerateObject().ToDictionary(static p => p.Name, p => Texts(p.Value), StringComparer.Ordinal),
+            Words = Read("words"),
         };
         return unread.Count == 0 ? table : throw new InvalidDataException($"bind.json has tables nobody reads: {string.Join(", ", unread)}.");
     }

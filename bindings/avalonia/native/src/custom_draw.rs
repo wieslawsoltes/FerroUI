@@ -16,9 +16,9 @@ use ferroui_base::media::{DrawingContext, IPen, ImmediateDrawingContext, PushedS
 use ferroui_base::rendering::scene_graph::ICustomDrawOperation;
 use ferroui_base::{Point, Rect};
 use ferroui_capi::{FerroStatus, FERRO_INVALID_STATE, FERRO_OK};
+use crate::managed_media::guarded;
 #[cfg(feature = "skia")]
 use {
-    crate::managed_media::guarded,
     ferroui_base::media::PlatformDrawingContext,
     ferroui_base::platform::IDrawingContextImpl,
     ferroui_base::rendering::ImmediateRenderer,
@@ -32,18 +32,31 @@ use std::collections::HashMap;
 use std::ffi::c_void;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
-/// Invoked when FerroUI renders a managed `ICustomDrawOperation`.
-/// `sk_canvas_ptr` is FerroUI's live `*mut skia_safe::Canvas` (or null on non-Skia backends).
-pub type FerroCustomDrawRenderFn =
-    Option<unsafe extern "C" fn(op_id: i64, sk_canvas_ptr: *mut c_void, current_opacity: f64)>;
+/// What .NET does with the operations of an application, each by its handle. Any thread that draws.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CustomDrawCalls {
+    /// Draws an operation on a canvas of Skia, null where the renderer has none, under an opacity.
+    pub render: unsafe extern "C" fn(*mut c_void, *mut c_void, f64),
+    /// Whether an operation is under a point.
+    pub hit_test: unsafe extern "C" fn(*mut c_void, f64, f64) -> bool,
+    /// FerroUI has no use for an operation any more, whose handle goes with this.
+    pub dispose: unsafe extern "C" fn(*mut c_void),
+}
 
-/// Invoked for `ICustomDrawOperation::hit_test(point)`.
-pub type FerroCustomDrawHitTestFn = Option<unsafe extern "C" fn(op_id: i64, x: f64, y: f64) -> bool>;
+static CALLS: OnceLock<CustomDrawCalls> = OnceLock::new();
 
-/// Invoked once when `ICustomDrawOperation` is disposed or dropped.
-pub type FerroCustomDrawDisposeFn = Option<unsafe extern "C" fn(op_id: i64)>;
+/// Sets what .NET does with the operations of an application. Once, before the first is drawn.
+///
+/// # Safety
+/// `calls` points to a table of functions that live as long as the process.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_custom_draw_calls(calls: *const CustomDrawCalls) {
+    // SAFETY: the caller's.
+    let _ = CALLS.set(unsafe { *calls });
+}
 
 /// A drawing that .NET gives its calls to by its token.
 struct ActiveDrawFrame {
@@ -183,56 +196,38 @@ pub(crate) fn run_managed_render(context: &mut DrawingContext<'_>, draw: impl Fn
     draw(token);
 }
 
-/// Native FerroUI `ICustomDrawOperation` bridging directly into a managed C#
-/// `Avalonia.Rendering.SceneGraph.ICustomDrawOperation` with live Skia canvas lease.
-struct FerroManagedCustomDrawOp {
+/// An operation of an application, which draws on a live canvas of Skia.
+struct ManagedOperation {
     bounds: Rect,
-    op_id: i64,
-    render_cb: FerroCustomDrawRenderFn,
-    hit_test_cb: FerroCustomDrawHitTestFn,
-    dispose_cb: FerroCustomDrawDisposeFn,
-    disposed: AtomicBool,
+    /// The handle .NET keeps the operation by until it is disposed.
+    own: usize,
+    calls: CustomDrawCalls,
+    is_disposed: AtomicBool,
 }
 
-// SAFETY: `op_id` is an integer key into a thread-safe managed table; function pointers
-// are static `[UnmanagedCallersOnly]` entry points valid for the process lifetime.
-unsafe impl Send for FerroManagedCustomDrawOp {}
-unsafe impl Sync for FerroManagedCustomDrawOp {}
-
-impl FerroManagedCustomDrawOp {
-    #[inline]
-    fn dispose_once(&self) {
-        if !self.disposed.swap(true, Ordering::AcqRel) {
-            if let Some(cb) = self.dispose_cb {
-                unsafe { cb(self.op_id) };
-            }
-        }
+impl ManagedOperation {
+    fn own(&self) -> *mut c_void {
+        self.own as *mut c_void
     }
 }
 
-impl Drop for FerroManagedCustomDrawOp {
+impl Drop for ManagedOperation {
     fn drop(&mut self) {
-        self.dispose_once();
+        ICustomDrawOperation::dispose(self);
     }
 }
 
-impl ICustomDrawOperation for FerroManagedCustomDrawOp {
+impl ICustomDrawOperation for ManagedOperation {
     fn bounds(&self) -> Rect {
         self.bounds
     }
 
     fn hit_test(&self, p: Point) -> bool {
-        if let Some(cb) = self.hit_test_cb {
-            unsafe { cb(self.op_id, p.x, p.y) }
-        } else {
-            self.bounds.contains(p)
-        }
+        // SAFETY: .NET gave the function and the handle, which it keeps until the operation is disposed.
+        unsafe { (self.calls.hit_test)(self.own(), p.x, p.y) }
     }
 
     fn render(&self, context: &mut ImmediateDrawingContext<'_>) {
-        let Some(cb) = self.render_cb else {
-            return;
-        };
         #[cfg(not(feature = "skia"))]
         let _ = context;
 
@@ -259,14 +254,16 @@ impl ICustomDrawOperation for FerroManagedCustomDrawOp {
                     }
                     let _save_guard = CanvasSaveGuard(sk_canvas, saved);
                     let canvas_ptr = sk_canvas as *const skia_safe::Canvas as *mut c_void;
-                    unsafe { cb(self.op_id, canvas_ptr, opacity) };
+                    // SAFETY: as in `hit_test`; the canvas lives through the call.
+                    unsafe { (self.calls.render)(self.own(), canvas_ptr, opacity) };
                 });
                 return;
             }
         }
 
         // Fallback when backend has no ISkiaApiLeaseFeature (e.g. Vello or Headless stub).
-        unsafe { cb(self.op_id, std::ptr::null_mut(), 1.0) };
+        // SAFETY: as in `hit_test`.
+        unsafe { (self.calls.render)(self.own(), std::ptr::null_mut(), 1.0) };
     }
 
     fn equals(&self, other: &dyn ICustomDrawOperation) -> bool {
@@ -277,41 +274,27 @@ impl ICustomDrawOperation for FerroManagedCustomDrawOp {
     }
 
     fn dispose(&self) {
-        self.dispose_once();
+        if !self.is_disposed.swap(true, Ordering::AcqRel) {
+            // SAFETY: as in `hit_test`; the handle is not used after this.
+            unsafe { (self.calls.dispose)(self.own()) };
+        }
     }
 }
 
-// ================================================================================================
-// C ABI Exports (wired into FerroAvaloniaApiTable v3+)
-// ================================================================================================
-
-/// Pushes a managed `ICustomDrawOperation` onto the active `DrawingContext`.
+/// Adds an operation of an application to a drawing, by a handle that is FerroUI's until it gives it to `dispose` of [`CustomDrawCalls`], and
+/// stays the caller's where this fails.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_ctx_draw_custom(
-    ctx_token: i64,
-    x: f64,
-    y: f64,
-    w: f64,
-    h: f64,
-    op_id: i64,
-    render_cb: FerroCustomDrawRenderFn,
-    hit_test_cb: FerroCustomDrawHitTestFn,
-    dispose_cb: FerroCustomDrawDisposeFn,
-) -> FerroStatus {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        with_context(ctx_token, |ctx| {
-            let op: Arc<dyn ICustomDrawOperation> = Arc::new(FerroManagedCustomDrawOp {
-                bounds: Rect::new(x, y, w, h),
-                op_id,
-                render_cb,
-                hit_test_cb,
-                dispose_cb,
-                disposed: AtomicBool::new(false),
-            });
-            ctx.custom(&op);
-        })
-    }))
-    .unwrap_or(FERRO_INVALID_STATE)
+pub extern "C" fn ferro_avalonia_custom_draw(drawing: i64, operation: *mut c_void, x: f64, y: f64, width: f64, height: f64) -> FerroStatus {
+    let Some(calls) = CALLS.get().copied() else { return FERRO_INVALID_STATE };
+    if context_of(drawing).is_none() {
+        return FERRO_INVALID_STATE;
+    }
+    // What fails from here on has the operation, and disposes it.
+    guarded(FERRO_OK, || {
+        let operation: Arc<dyn ICustomDrawOperation> =
+            Arc::new(ManagedOperation { bounds: Rect::new(x, y, width, height), own: operation as usize, calls, is_disposed: AtomicBool::new(false) });
+        with_context(drawing, |context| context.custom(&operation))
+    })
 }
 
 /// Draws the part of a visual inside a rectangle (`x, y, width, height`) into a canvas of Skia a caller has, as that of a document. The

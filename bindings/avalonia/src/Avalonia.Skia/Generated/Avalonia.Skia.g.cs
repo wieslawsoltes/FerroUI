@@ -72,6 +72,7 @@ namespace Avalonia.Skia
     public static unsafe partial class SkiaPlatform
     {
         public static void Initialize() { global::Avalonia.Skia.SkiaPlatform.Initialize(new global::Avalonia.SkiaOptions()); }
+        public static void Initialize(global::Avalonia.SkiaOptions options) { }
     }
 }
 

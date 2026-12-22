@@ -30,6 +30,13 @@ namespace Avalonia
             return builder.UseStandardRuntimePlatformSubsystem().UseWindowingSubsystem(() => Start(windowing), name);
         }
 
+        /// <summary>A renderer of FerroUI for an application, whatever it runs on.</summary>
+        public static AppBuilder UseFerroRendering(this AppBuilder builder, FerroRenderingBackend renderer, string name)
+        {
+            FerroBackendHost.ConfiguredRenderer = renderer;
+            return builder.UseRenderingSubsystem(() => FerroBackendHost.Initialize(renderer: renderer), name);
+        }
+
         private static void Start(FerroWindowingBackend windowing)
         {
             FerroBackendHost.Initialize(windowing);

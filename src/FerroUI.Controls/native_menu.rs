@@ -150,6 +150,13 @@ impl NativeMenu {
         })
     }
 
+    /// Panics for an item that is in another menu, as adding it does.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn check_item(&self, item: &Ref<NativeMenuItemBase>) {
+        Self::validate(&self.to_ref().downgrade(), item);
+    }
+
     fn validate(this: &WeakRef<NativeMenu>, item: &Ref<NativeMenuItemBase>) {
         if let Some(parent) = item.parent() {
             panic!(

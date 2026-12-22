@@ -13,7 +13,6 @@
     "Avalonia.Base/taken/TextFormatter": "Applications derive from TextFormatter; Current is the object of .NET that answers for FerroUI.",
     "Avalonia.Base/taken/TextLayout": "The constructors take the text source of an application, which .NET asks for its runs once; FerroUI makes and holds the layout.",
     "Avalonia.Controls/taken/Poly*": "The list of points an application changes in place is an object of .NET made for each shape.",
-    "Avalonia.Base/Animation/Animators/*Animator.cs": "The step of a property whose type FerroUI has no property of: FerroUI asks .NET for each step, and the value is computed there; a call back would be a second one for each.",
     "Avalonia.Base/Animation/ICustomAnimator.cs": "Applications derive from InterpolatingAnimator and are asked for the value of each step.",
     "Avalonia.Base/Platform/PathGeometryContext.cs": "A public context that adds figures and segments of .NET to the path of an application, which changes them later; what only draws goes to FerroUI in one call.",
     "Avalonia.Base/taken/Animation*": "The animators an application registers for its types are functions of .NET, and a run is a Task that a CancellationToken of .NET ends; FerroUI runs the animation.",
