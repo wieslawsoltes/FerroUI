@@ -393,11 +393,16 @@
     },
     "Avalonia.Base/Threading/DispatcherTimer.cs": {
       "without": [
-        "DispatcherTimer.Promote"
+        "DispatcherTimer.Restart",
+        "DispatcherTimer.Promote",
+        "DispatcherTimer.DueTimeInMs"
       ],
       "replace": {
+        "DueTimeInMs = _dispatcher.Now + (long)_interval.TotalMilliseconds;\n                    updateOSTimer": "updateOSTimer",
         "_dispatcher.RescheduleTimers();": "Arm();",
-        "_dispatcher.RemoveTimer(this);": "Arm();"
+        "ActiveTimersCount++;\n\n                Restart();": "ActiveTimersCount++;\n                _operation ??= new(_dispatcher, _priority, FireTick, false);\n                Arm();",
+        "_dispatcher.RemoveTimer(this);": "Arm();",
+        "        if (_isEnabled)\n        {\n            Restart();": "        if (_isEnabled)\n        {\n            _operation ??= new(_dispatcher, _priority, FireTick, false);"
       }
     },
     "Avalonia.Base/Controls/ResourceNodeExtensions.cs": {

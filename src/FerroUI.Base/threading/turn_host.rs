@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Weak};
 
 use super::dispatcher::DispatcherLocal;
-use super::{Dispatcher, DispatcherPriority, IDispatcherImpl};
+use super::{Dispatcher, DispatcherPriority, DispatcherTimer, IDispatcherImpl};
 
 /// Who has turns in the queue of a dispatcher ([`Dispatcher::post_turn`]).
 pub trait TurnHost: Send + Sync {
@@ -72,6 +72,20 @@ impl Dispatcher {
     }
 }
 
+impl DispatcherTimer {
+    /// The milliseconds until the next tick, below zero for one that waits in the queue; none where the timer does not run.
+    pub fn time_left(&self) -> Option<i64> {
+        self.is_enabled().then(|| self.due_time_in_ms().wrapping_sub(self.dispatcher().now()))
+    }
+
+    /// Starts the timer with another time until its first tick than its interval.
+    pub fn start_after(&self, time_in_ms: i64) {
+        self.start();
+        self.shift_due_time(time_in_ms.wrapping_sub(self.interval().as_millis() as i64));
+        self.dispatcher().update_timer_due_time(self);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::i_dispatcher_impl::DetachedDispatcherImpl;
@@ -91,6 +105,19 @@ mod tests {
         fn turn(&self, priority: DispatcherPriority) {
             self.0.lock().unwrap().push(priority);
         }
+    }
+
+    #[test]
+    fn a_timer_starts_with_the_time_another_one_has_left() {
+        let _scope = Dispatcher::unit_test_scope();
+        let dispatcher = Dispatcher::of_this_thread();
+        let timer = DispatcherTimer::with_priority_and_dispatcher(DispatcherPriority::NORMAL, &dispatcher);
+        assert_eq!(timer.time_left(), None);
+        timer.set_interval(std::time::Duration::from_secs(1000));
+        timer.start_after(5_000);
+        assert!(timer.time_left().is_some_and(|left| (4_000..=5_000).contains(&left)));
+        timer.stop();
+        assert_eq!(timer.time_left(), None);
     }
 
     #[test]
