@@ -2126,8 +2126,8 @@ mod styled_property_options_tests {
     #[test]
     fn registration_transfers_the_original_coercer() {
         let options = StyledPropertyOptions::new(0_i32).coerce(|_, n| n.max(0));
-        let registered = options.coerce.as_ref().unwrap().callback().clone();
-        let (metadata, _, _, _) = options.into_parts();
+        let registered = options.stored.coerce.as_ref().unwrap().callback().clone();
+        let (metadata, _, _, _) = options.stored.into_parts();
         assert!(Rc::ptr_eq(&registered, metadata.coerce_value().unwrap()));
     }
 }
