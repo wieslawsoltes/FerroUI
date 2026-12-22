@@ -37,6 +37,7 @@ the winner of its state.
 | Rules that ask for classes above the element | `styling/engine/above.rs` |
 | The state of one element, going from state to state | `src/FerroUI.Base/property_store/style_part.rs` |
 | Values a setter looks up by key, kept by the element | `property_store/resource_entry.rs` |
+| The same as values of the states (feature `language-binding`) | `styling/engine/found.rs` |
 | A local value that ends over a style | `property_store/value_store.rs` (`clear_value`), `property_store/style_part.rs` (`style_under_local`) |
 | What a change of a property has an effect on, applied at once (feature `language-binding`) | `src/FerroUI.Base/language_binding.rs` (`settle`), `ferro_property.rs` (`effects_on_class`) |
 | Class tests by bits for activators | `styling/activators/style_class_activator.rs` (`ClassMatch`) |
@@ -189,6 +190,11 @@ animated rules, and the values it looked up by key.
   with the lookup and the conversion of the expression it replaces, and keeps where the value was
   found, as the expression does. The element tells its store when its resources or theme variant
   change (`style_resources_changed`); no expression and no handler per setter.
+- **Values looked up by key, shared** (`engine/found.rs`, feature `language-binding`): elements with the
+  same rules that find the same resources have the state of a set with those resources, where such a
+  setter is a value like any other, without an entry or an effective value of the element. A change of
+  the resources or of the theme variant is an edge between two such states. A state remembers what
+  elements at a place found for a theme variant, until a resource changes, so that most look up nothing.
 - **Animations of rules** (`RuleAnimations`): a trigger per animated rule, told whether the rule is on
   when the element gets its rules and when the rule turns.
 

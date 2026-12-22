@@ -408,8 +408,8 @@ impl MathUtilities {
 
 #[cold]
 #[inline(never)]
-fn throw_cannot_be_greater_than<T: std::fmt::Display>(min: T, max: T) -> ! {
-    panic!("{min} cannot be greater than {max}.");
+fn throw_cannot_be_greater_than<T: std::fmt::Display>(min: T, max: T) {
+    crate::refuse!(Argument, (), "{min} cannot be greater than {max}.");
 }
 
 #[cfg(test)]

@@ -410,7 +410,7 @@ impl FontManager {
         let mut key = font_collection.key();
 
         if !UriExtensions::is_font_collection(&key) {
-            panic!("Font collection Key should follow the fonts: scheme.");
+            crate::refuse!(Argument, return, "Font collection Key should follow the fonts: scheme.");
         }
 
         key.set_fragment(None);
@@ -707,7 +707,7 @@ impl FontManager {
         }
 
         if default_font_family_name.is_empty() {
-            panic!("Default font family name can't be null or empty.");
+            crate::refuse!(State, (), "Default font family name can't be null or empty.");
         }
 
         if default_font_family_name == FontFamily::DEFAULT_FONT_FAMILY_NAME {

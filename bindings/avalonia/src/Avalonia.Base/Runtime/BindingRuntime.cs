@@ -24,8 +24,8 @@ namespace Avalonia.Data
         BindingPriority? Followed(AvaloniaProperty property, FollowedForm* form);
     }
 
-    /// <summary>The expression of such a binding: FerroUI has its value.</summary>
-    internal sealed unsafe class FollowedExpression(IFollowedBinding binding, BindingPriority priority) : UntypedBindingExpressionBase(priority)
+    /// <summary>The expression of such a binding: FerroUI has its value. One without a binding stands for that of a setter.</summary>
+    internal sealed unsafe class FollowedExpression(IFollowedBinding? binding, BindingPriority priority) : UntypedBindingExpressionBase(priority)
     {
         private long _number;
 
@@ -36,7 +36,7 @@ namespace Avalonia.Data
             if (!TryGetTarget(out var target)) return;
             FollowedForm form = default;
             var kept = target.KeepValue(this);
-            binding.Followed(TargetProperty!, &form);
+            binding!.Followed(TargetProperty!, &form);
             _number = FerroCalls.Follow((void*)target.NativeAddress, (void*)TargetProperty!.Slot.Address, &form, (int)DefaultPriority, &kept);
         }
 

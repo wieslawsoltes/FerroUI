@@ -197,7 +197,7 @@ impl<'a, T: ?Sized> PooledInlineListEnumerator<'a, T> {
 
     /// Not supported: panics.
     pub fn reset(&mut self) {
-        panic!("Specified method is not supported.");
+        crate::refuse!(Argument, return, "Specified method is not supported.");
     }
 
     /// The current item.

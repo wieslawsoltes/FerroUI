@@ -4,7 +4,7 @@
 //! An object of .NET in a dictionary is a [`ManagedResource`]: .NET gets the object back, and FerroUI sees what it is there, for which
 //! .NET is asked once, when FerroUI first uses the resource.
 
-use crate::managed::{managed_of, Addresses, ManagedItem};
+use crate::managed::{leaf, managed_of, Addresses, ManagedItem};
 use crate::managed_binding::{FollowedForm, Reference};
 use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_styles::are_equal;
@@ -639,6 +639,7 @@ pub unsafe extern "C" fn ferro_avalonia_variant_key(number: i32, key: *mut KeyFo
 /// `object` is the address of an object.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_variant_of(object: *const FerroObject) -> i32 {
+    let _leaf = leaf();
     // SAFETY: the caller's.
     let object = unsafe { &*object };
     let own = application_of(object);
@@ -914,6 +915,7 @@ pub(crate) fn provider_of(object: &FerroObject) -> Option<Rc<dyn IResourceProvid
 /// `provider` is the address of one of them, and `owner` takes the owner.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_provider_owner(provider: *const FerroObject, owner: *mut ValueForm) {
+    let _leaf = leaf();
     // SAFETY: the caller's.
     let known = provider_of(unsafe { &*provider }).and_then(|provider| provider.owner());
     // SAFETY: the caller's.
@@ -1155,7 +1157,7 @@ pub unsafe extern "C" fn ferro_avalonia_theme_dictionary(owner: *const FerroObje
             let palettes = theme.palettes();
             palettes.remove(&variant);
             if let Some(palette) = given.and_then(|given| given.cast()) {
-                palettes.try_add(variant, palette).unwrap_or_else(|refusal| panic!("{refusal}"));
+                palettes.try_add(variant, palette).unwrap_or_else(|refusal| ferroui_base::refuse!(Argument, (), "{refusal}"));
             }
         });
     }
@@ -1231,6 +1233,7 @@ fn walk<T>(element: &StyledElement, is_around: bool, mut ask: impl FnMut(usize, 
 /// `object` is the address of an element or the application, and `found` takes the resource.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_resource_known(object: *const FerroObject, what: i32, key: i32, variant: i32, found: *mut ValueForm) -> i32 {
+    let _leaf = leaf();
     // SAFETY: the caller's.
     let (object, found) = unsafe { (&*object, &mut *found) };
     let Some(version) = version() else { return UNKNOWN };

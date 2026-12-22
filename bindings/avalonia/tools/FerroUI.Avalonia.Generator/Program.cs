@@ -199,6 +199,9 @@ internal static class Program
         var originals = new OriginalSource(Path.Combine(avaloniaRoot, "originals.json"), Path.Combine(repoRoot, "third_party", "Avalonia", "src"));
         var words = links.Words(avaloniaRoot, originals.Files);
         var linked = new List<string>();
+        // The numbers of the peers and of their members, which the packages with peers of their own need too.
+        var peers = new RuntimeKernelIndex();
+        peers.Add(Path.Combine(avaloniaRoot, "src", "Avalonia.Controls", "Runtime", "Peers.g.cs"));
         int totalTypes = 0, totalMembers = 0, totalAssemblies = 0;
 
         foreach (var asmName in TargetAssemblies)
@@ -221,7 +224,7 @@ internal static class Program
             var named = asm.GetTypes().Where(t => t.IsVisible || bindTable.Internals.Contains(t.FullName ?? "")).ToArray();
             ShimEmitter Emitter(RuntimeKernelIndex of)
             {
-                var made = new ShimEmitter(asmName, ferroModel, of, facts, bindTable) { Library = Path.Combine(avaloniaRoot, "native", "src"), Named = words };
+                var made = new ShimEmitter(asmName, ferroModel, of, facts, bindTable) { Library = Path.Combine(avaloniaRoot, "native", "src"), Named = words, PeerNumbers = peers };
                 if (abi != null) made.Bind(new AbiBinder(abi, made.FormatType, bindTable));
                 return made;
             }

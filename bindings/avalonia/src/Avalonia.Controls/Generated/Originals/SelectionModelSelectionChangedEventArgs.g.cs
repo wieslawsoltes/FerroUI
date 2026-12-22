@@ -8,12 +8,6 @@ using Avalonia.Controls.Selection;
 
 namespace Avalonia.Controls.Selection
 {
-    public abstract partial class SelectionModelSelectionChangedEventArgs
-    {
-        protected abstract IReadOnlyList<object?> GetUntypedDeselectedItems();
-        protected abstract IReadOnlyList<object?> GetUntypedSelectedItems();
-    }
-
     public partial class SelectionModelSelectionChangedEventArgs<T>
     {
         private IReadOnlyList<object?>? _deselectedItems;

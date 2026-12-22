@@ -47,7 +47,7 @@ namespace Avalonia
                 if (!OwnAssemblies.Contains(owner)) continue;
                 // The properties of a class are registered when one is used first, which may be after this.
                 RuntimeHelpers.RunClassConstructor(owner.TypeHandle);
-                foreach (var name in ReportedProperties.Of(owner.Name)) AvaloniaPropertyRegistry.Instance.FindRegistered(type, name)?.Report(this, owner);
+                foreach (var name in ReportedProperties.Of(owner.Name)) AvaloniaPropertyRegistry.Instance.FindRegistered(type, name)?.Report(this, true);
             }
             foreach (var property in AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(type)) _ = property.IsThere;
         }

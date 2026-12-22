@@ -41,6 +41,7 @@ namespace Avalonia.Media
     internal abstract class CanvasFeature
     {
         internal static readonly Dictionary<Type, Func<CanvasFeature>> All = new();
+        internal static CanvasFeature? Of(Type type) => FerroNative.IsLinked ? FerroClassMap.Named(type.FullName) as CanvasFeature : All.GetValueOrDefault(type)?.Invoke();
         internal abstract void Begin(nint canvas, double opacity);
         internal abstract void End();
     }
@@ -54,9 +55,9 @@ namespace Avalonia.Media
 
         public object? TryGetFeature(Type type)
         {
-            if (_canvas == 0 || !CanvasFeature.All.TryGetValue(type, out var make)) return null;
-            (_feature ??= make()).Begin(_canvas, _opacity);
-            return _feature;
+            if (_canvas == 0 || (_feature ??= CanvasFeature.Of(type)) is not { } feature || !type.IsInstanceOfType(feature)) return null;
+            feature.Begin(_canvas, _opacity);
+            return feature;
         }
 
         /// <summary>Adds an operation to a drawing, which FerroUI has until it drops it (`custom_draw.rs`).</summary>

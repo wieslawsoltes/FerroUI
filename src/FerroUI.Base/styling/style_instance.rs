@@ -121,7 +121,7 @@ impl StyleInstance {
     #[allow(dead_code)]
     pub(crate) fn add(&self, instance: SetterInstance) {
         if let Err(error) = self.try_add(instance) {
-            panic!("{error}");
+            crate::refuse!(State, return, "{error}");
         }
     }
 

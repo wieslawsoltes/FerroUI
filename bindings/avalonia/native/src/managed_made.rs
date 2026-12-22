@@ -1,6 +1,6 @@
 //! What FerroUI makes for a control of .NET: the parts of a template, and the pages of a pager.
 
-use crate::managed::{callbacks, peer_data};
+use crate::managed::{callbacks, leaf, peer_data};
 use ferroui_base::{FerroObject, Ref, Visual};
 use ferroui_capi::{handle_of, object_of, FerroHandle};
 use ferroui_controls::PipsPagerTemplateSettings;
@@ -24,6 +24,7 @@ pub(crate) fn tell(object: &FerroObject, what: i32) {
 /// `settings` is the address of the settings.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_pips(settings: *const FerroObject) -> i32 {
+    let _leaf = leaf();
     // SAFETY: the caller's.
     unsafe { &*settings }.downcast_ref::<PipsPagerTemplateSettings>().map_or(0, |settings| settings.pips().count() as i32)
 }

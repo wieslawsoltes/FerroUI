@@ -56,8 +56,8 @@ impl ClipboardHelper {
 
     /// Raises a clipboard failure nothing handles: a panic whose message
     /// names the kind of the failure and its message.
-    pub(crate) fn throw(error: ClipboardError) -> ! {
-        panic!("{}", Self::unhandled_message(&error))
+    pub(crate) fn throw(error: ClipboardError) {
+        ferroui_base::refuse!(State, (), "{}", Self::unhandled_message(&error))
     }
 
     /// The message of the panic [`throw`](Self::throw) raises for `error`.

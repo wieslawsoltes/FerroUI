@@ -126,7 +126,7 @@ impl FontVariationSettings {
             // Infinite values are usable - they clamp to the axis range like any other
             // out-of-range value when the settings are applied. NaN has no such meaning.
             if variation.value.is_nan() {
-                panic!("Value for axis '{}' must not be NaN.", variation.tag);
+                crate::refuse!(Argument, continue, "Value for axis '{}' must not be NaN.", variation.tag);
             }
 
             // Last-wins for duplicate tags, matching CSS font-variation-settings.

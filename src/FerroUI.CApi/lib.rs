@@ -306,7 +306,7 @@ pub use transitions::*;
 pub use automation::*;
 #[cfg(feature = "buffers")]
 pub use buffers::*;
-pub use error::{call, ferro_clear_error, ferro_last_error, ferro_last_error_code};
+pub use error::{call, ferro_clear_error, ferro_last_error, ferro_last_error_code, guard};
 pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_event_y, ferro_focus, handling};
 #[cfg(feature = "input")]
 pub use events::ferro_subscribe_routes;
@@ -332,7 +332,7 @@ pub use lifetimes::{
 pub use images::*;
 #[cfg(feature = "input")]
 pub use input::*;
-pub use ids::{base_type_of, ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id, property_named, property_of, routed_event_of, type_of};
+pub use ids::{base_type_of, ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id, is_entered, property_named, property_of, routed_event_of, type_of};
 pub use markup::{ferro_markup_find, ferro_markup_load};
 #[cfg(feature = "operations")]
 pub use operation::{
@@ -395,6 +395,7 @@ pub use transfer::{
 };
 pub use tree::{ferro_add_child, ferro_remove_child};
 pub use api_types::*;
+pub use types::register_theme_units;
 pub use values::{
     ferro_clear, ferro_get_bool, ferro_get_bool_or, ferro_get_cstr, ferro_get_cstr_or, ferro_get_f64, ferro_get_f64_or,
     ferro_get_handle, ferro_get_i64, ferro_get_i64_or, ferro_get_str, ferro_set_bool, ferro_set_f64, ferro_set_handle,

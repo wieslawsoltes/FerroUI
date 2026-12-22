@@ -32,7 +32,7 @@ impl SourceNode for TemplatedParentNode {
         anchor: Option<&Ref<FerroObject>>,
     ) -> Option<BoxedValue> {
         if source.is_some() {
-            panic!("TemplatedParentNode is invalid in conjunction with a binding source.");
+            crate::refuse!(NotSupported, return None, "TemplatedParentNode is invalid in conjunction with a binding source.");
         }
         if target.is::<StyledElement>() {
             return Some(Rc::new(target.clone()));
@@ -42,7 +42,7 @@ impl SourceNode for TemplatedParentNode {
                 return Some(Rc::new(anchor.clone()));
             }
         }
-        panic!("Cannot find a StyledElement to get a TemplatedParent.");
+        crate::refuse!(State, return None, "Cannot find a StyledElement to get a TemplatedParent.");
     }
 }
 
