@@ -22,7 +22,10 @@ namespace Avalonia
         private static Func<AvaloniaObject>? MakerOf(long type) => s_classes.GetOrAdd(type, static type =>
         {
             for (long at = type; at != 0; at = FerroImports.BaseType(at))
+            {
+                if (FerroNative.IsLinked && FerroClassMap.MakerOf(at) is { } known) return () => (AvaloniaObject)known()!;
                 foreach (var maker in s_makers) if (maker(at) is { } make) return make;
+            }
             return null;
         });
 

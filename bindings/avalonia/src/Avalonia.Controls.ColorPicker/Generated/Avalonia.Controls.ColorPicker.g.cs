@@ -9,6 +9,19 @@ using GC = global::System.GC;
 
 namespace Avalonia.Automation.Peers
 {
+    public unsafe partial class ColorSpectrumAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer, global::Avalonia.Automation.Provider.IValueProvider
+    {
+        public ColorSpectrumAutomationPeer(global::Avalonia.Controls.Primitives.ColorSpectrum owner) : base(owner) { }
+        protected internal ColorSpectrumAutomationPeer() : base((global::Avalonia.Controls.Control)default!) { }
+        unsafe public bool IsReadOnly { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte __result; FerroAbi.Check(FerroAbi.ferro_color_spectrum_automation_peer_is_read_only(__object0, &__result)); return __result != 0; } }
+        public global::Avalonia.Controls.Primitives.ColorSpectrum Owner { get => (global::Avalonia.Controls.Primitives.ColorSpectrum)base.Owner; }
+        public string? Value { get => TextOf(Core(global::Avalonia.Automation.Peers.PeerMember.ValueProviderValue))!; }
+        private protected override global::Avalonia.Automation.Peers.PeerKind Kind => global::Avalonia.Automation.Peers.PeerKind.ColorSpectrumAutomationPeer;
+        private protected override bool IsOfApplication => GetType() != typeof(global::Avalonia.Automation.Peers.ColorSpectrumAutomationPeer);
+        protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => (global::Avalonia.Automation.Peers.AutomationControlType)27;
+        protected override string GetClassNameCore() => "ColorSpectrum";
+        public void SetValue(string? value) => Core(global::Avalonia.Automation.Peers.PeerMember.ValueProviderSetValue, Of(value));
+    }
 }
 
 namespace Avalonia.Controls

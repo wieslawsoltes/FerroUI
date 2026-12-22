@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 189,
-  "total_public_types": 12572,
-  "total_public_functions": 73016,
+  "total_public_types": 12576,
+  "total_public_functions": 73027,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -757,10 +757,10 @@
         "type-tables",
         "ui-profiling"
       ],
-      "rs_files": 1779,
-      "source_lines": 489897,
-      "public_type_count": 2494,
-      "public_fn_count": 5336,
+      "rs_files": 1782,
+      "source_lines": 491339,
+      "public_type_count": 2498,
+      "public_fn_count": 5344,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1158,15 +1158,16 @@
         "shim",
         "system",
         "text-menu",
+        "theme-units",
         "theming",
         "transitions",
         "type-tables",
         "values"
       ],
       "rs_files": 55,
-      "source_lines": 30123,
+      "source_lines": 30187,
       "public_type_count": 56,
-      "public_fn_count": 956,
+      "public_fn_count": 959,
       "sample_types": [
         "Callback",
         "Fault",
@@ -2037,7 +2038,7 @@
         "text-menu"
       ],
       "rs_files": 1245,
-      "source_lines": 444758,
+      "source_lines": 444853,
       "public_type_count": 1148,
       "public_fn_count": 4955,
       "sample_types": [
@@ -6016,7 +6017,7 @@
         "source-overlays"
       ],
       "rs_files": 108,
-      "source_lines": 28923,
+      "source_lines": 28924,
       "public_type_count": 157,
       "public_fn_count": 424,
       "sample_types": [
@@ -6102,12 +6103,13 @@
         "emitter",
         "foreign",
         "hot-reload",
+        "loader",
         "runtime",
         "source-overlays",
         "testing"
       ],
       "rs_files": 159,
-      "source_lines": 68115,
+      "source_lines": 68116,
       "public_type_count": 322,
       "public_fn_count": 348,
       "sample_types": [
@@ -11632,5 +11634,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "3e18c14d8cf5940f"
+  "catalog_fingerprint": "875772461ef9dc89"
 }

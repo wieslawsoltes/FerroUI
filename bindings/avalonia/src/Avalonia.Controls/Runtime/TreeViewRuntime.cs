@@ -40,7 +40,7 @@ namespace Avalonia.Controls
             else if (e.Action != NotifyCollectionChangedAction.Move) Select(e.NewItems ?? Array.Empty<object>(), e.OldItems ?? Array.Empty<object>());
         }
 
-        /// <summary>Selects items instead of <paramref name="others"/>, or of all that are selected. An item without a container is selected when it gets one.</summary>
+        /// <summary>Selects items instead of <paramref name="others"/>, or of all that are selected. An item without a row is selected when it gets one.</summary>
         private void Select(IList items, IList? others)
         {
             if (_isFollowing) return;
@@ -48,16 +48,17 @@ namespace Avalonia.Controls
             try
             {
                 var wanted = items.Cast<object?>().ToArray();
-                foreach (var item in others ?? Array.Empty<object>()) if (ContainerOf(item) is { } container) container.IsSelected = false;
-                FerroCalls.TreeSelect(FerroHandle, wanted.Select(ContainerOf).OfType<TreeViewItem>().Select(static row => row.FerroHandle).ToArray(), others is null);
+                var left = RowsOf(others ?? Array.Empty<object>());
+                FerroCalls.TreeSelect(FerroHandle, [.. left, .. RowsOf(wanted)], others is null ? -1 : left.Length);
                 foreach (var item in wanted) if (!SelectedItems.Contains(item)) SelectedItems.Add(item);
                 ShowSelectedItem();
             }
             finally { _isFollowing = false; }
         }
 
-        /// <summary>An item may be its own container, also one FerroUI has not shown yet.</summary>
-        private TreeViewItem? ContainerOf(object? item) => item as TreeViewItem ?? (item is null ? null : TreeContainerFromItem(item) as TreeViewItem);
+        /// <summary>The rows of items. An item may be its own row, also one FerroUI has not shown yet.</summary>
+        private ulong[] RowsOf(IList items) => items.Cast<object?>().Select(item => item as TreeViewItem ?? (item is null ? null : TreeContainerFromItem(item) as TreeViewItem))
+            .OfType<TreeViewItem>().Select(static row => row.FerroHandle).ToArray();
 
         protected internal override void ContainerForItemPreparedOverride(Control container, object? item, int index)
         {

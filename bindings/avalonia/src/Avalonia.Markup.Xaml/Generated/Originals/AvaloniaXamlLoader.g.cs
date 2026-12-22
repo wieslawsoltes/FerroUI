@@ -25,7 +25,7 @@ namespace Avalonia.Markup.Xaml
         }
 
         [RequiresUnreferencedCode(TrimmingMessages.AvaloniaXamlLoaderRequiresUnreferenceCodeMessage)]
-        public static object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)
+        public static unsafe object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)
         {
             if (uri is null)
                 throw new ArgumentNullException(nameof(uri));
@@ -36,6 +36,10 @@ namespace Avalonia.Markup.Xaml
             }
 
             var absoluteUri = uri.IsAbsoluteUri ? uri : new Uri(baseUri ?? throw new InvalidOperationException("Cannot load relative Uri when BaseUri is null"), uri);
+            ulong known;
+            FerroUI.Avalonia.Interop.FerroCalls.Document(absoluteUri.ToString(), &known);
+            if (FerroObjects.Take<object>(known)is { } own)
+                return own;
             var compiledLoader = assetLocator.GetAssembly(uri, baseUri)?.GetType("CompiledAvaloniaXaml.!XamlLoader")?.GetMethod("TryLoad", new[] { typeof(IServiceProvider), typeof(string) });
             if (compiledLoader != null)
             {

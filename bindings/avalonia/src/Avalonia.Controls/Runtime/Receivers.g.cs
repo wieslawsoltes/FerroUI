@@ -24,7 +24,9 @@ namespace Avalonia.Automation.Peers
         {
             var calls = new PeerCalls { Answer = &AnswerCalled, Changed = &ChangedCalled };
             FerroImports.PeerCalls(&calls);
+            Started();
         }
+        static partial void Started();
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static byte AnswerCalled(void* p0, int p1, PeerValue* p2)
         {

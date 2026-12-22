@@ -329,7 +329,7 @@ impl LayoutHelper {
     /// one to exactly one. Panics on invalid values.
     pub fn validate_scaling(scaling: f64) -> f64 {
         if MathUtilities::is_negative_or_non_finite(scaling) || MathUtilities::is_zero(scaling) {
-            panic!("Invalid render scaling value {scaling}");
+            crate::refuse!(Argument, return 1.0, "Invalid render scaling value {scaling}");
         }
         if MathUtilities::is_one(scaling) {
             // Ensure we've got exactly 1.0 and not an approximation, so that

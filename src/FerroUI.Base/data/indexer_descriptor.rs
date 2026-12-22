@@ -62,10 +62,10 @@ impl IObservable<BoxedValue> for IndexerDescriptor {
     /// source object and property.
     fn subscribe(&self, observer: Rc<dyn IObserver<BoxedValue>>) -> Rc<dyn IDisposable> {
         if self.source_observable.is_none() && self.source.is_none() {
-            panic!("Cannot subscribe to IndexerDescriptor.");
+            crate::refuse!(State, return crate::reactive::Disposable::empty(), "Cannot subscribe to IndexerDescriptor.");
         }
         let Some(property) = self.property else {
-            panic!("Cannot subscribe to IndexerDescriptor.");
+            crate::refuse!(State, return crate::reactive::Disposable::empty(), "Cannot subscribe to IndexerDescriptor.");
         };
         match (&self.source_observable, &self.source) {
             (Some(observable), _) => observable.subscribe(observer),

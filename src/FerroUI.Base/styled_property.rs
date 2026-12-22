@@ -567,7 +567,7 @@ impl StyledRoutes {
     /// the property) and copied into a box of its own: the temporary of the conversion is released
     /// before the value is validated, coerced or published, as the typed routes released it.
     /// Panics as they did for a value that does not convert.
-    fn converted(&self, value: &dyn Any) -> BoxedValue {
+    fn converted(&self, value: &dyn Any) -> Option<BoxedValue> {
         converted_value(self.property(), self.codec(), value)
     }
 }
@@ -616,7 +616,7 @@ impl PropertyRoutes for StyledRoutes {
             if type_id == TypeId::of::<DoNothingType>() {
                 return;
             }
-            let converted = self.converted(value);
+            let Some(converted) = self.converted(value) else { return };
             return self.route_set_current_value(o, converted.as_any());
         }
         if !self.codec().set_current_value(o, value) {
@@ -625,7 +625,7 @@ impl PropertyRoutes for StyledRoutes {
     }
 
     fn route_set_direct_value_unchecked(&'static self, _o: &FerroObject, _entry: &dyn IValueEntry) {
-        panic!("not supported for styled properties");
+        crate::refuse!(NotSupported, return, "not supported for styled properties");
     }
 
     fn route_bind(
@@ -634,7 +634,7 @@ impl PropertyRoutes for StyledRoutes {
         source: Rc<dyn IObservable<BoxedValue>>,
         priority: BindingPriority,
     ) -> Rc<dyn IDisposable> {
-        FerroObject::validate_priority(priority);
+        crate::unless_refused!(FerroObject::validate_priority(priority), return crate::reactive::Disposable::empty());
         o.values().add_boxed_binding(o, self.property(), source, priority)
     }
 
@@ -705,19 +705,19 @@ fn set_other_styled_value(
     if type_id == TypeId::of::<DoNothingType>() {
         return None;
     }
-    let converted = converted_value(property, codec, value);
+    let converted = converted_value(property, codec, value)?;
     codec.set_value(o, converted.as_any(), priority)
 }
 
 /// [`StyledRoutes::converted`] of `property`.
-fn converted_value(property: &'static FerroProperty, codec: &'static dyn StyledCodec, value: &dyn Any) -> BoxedValue {
+fn converted_value(property: &'static FerroProperty, codec: &'static dyn StyledCodec, value: &dyn Any) -> Option<BoxedValue> {
     let converted = crate::data::core::ValueTypes::try_convert_implicit(value, property.property_type());
     let copy = converted.as_ref().and_then(|converted| codec.box_value(converted.as_any()));
     drop(converted);
-    match copy {
-        Some(copy) => copy,
-        None => property.invalid_value_type(),
+    if copy.is_none() {
+        property.invalid_value_type();
     }
+    copy
 }
 
 /// An attached property: a styled property that is defined by one class and

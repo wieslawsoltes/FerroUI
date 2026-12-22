@@ -31,7 +31,7 @@ use ferroui_base::styling::ControlTheme;
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, AnyValue, AttachedProperty, BoxedValue,
-    DirectProperty, FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs,
+    DirectProperty, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs,
     ObjectType, Ref, StyledElement, StyledElementImpl, StyledProperty, Upcast, Visual, VisualImpl,
     WeakRef,
 };
@@ -173,14 +173,14 @@ impl FerroObjectImpl for ItemsControl {
             if change.get_new_value::<Option<Rc<dyn IDataTemplate>>>().is_some()
                 && this.display_member_binding().is_some()
             {
-                panic!("Cannot set both DisplayMemberBinding and ItemTemplate.");
+                ferroui_base::refuse!(State, return, "Cannot set both DisplayMemberBinding and ItemTemplate.");
             }
             this.refresh_containers();
         } else if change.property() == Self::item_template_selector_property().as_property() {
             this.refresh_containers();
         } else if change.property() == Self::display_member_binding_property().as_property() {
             if change.get_new_value::<Option<AssignedBinding>>().is_some() && this.item_template().is_some() {
-                panic!("Cannot set both DisplayMemberBinding and ItemTemplate.");
+                ferroui_base::refuse!(State, return, "Cannot set both DisplayMemberBinding and ItemTemplate.");
             }
             *this.extras.display_member_item_template.borrow_mut() = None;
             this.refresh_containers();

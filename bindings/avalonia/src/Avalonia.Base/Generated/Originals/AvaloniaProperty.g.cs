@@ -41,7 +41,7 @@ namespace Avalonia
             _metadata.Add(hostType, metadata);
             _defaultMetadata = metadata.GenerateTypeSafeMetadata();
             _singleHostType = hostType;
-            _singleMetadata = HasOwnDefaults ? null : metadata;
+            _singleMetadata = metadata;
         }
 
         private protected AvaloniaProperty(AvaloniaProperty source, Type ownerType, AvaloniaPropertyMetadata? metadata)
@@ -258,7 +258,7 @@ namespace Avalonia
             var currentType = type;
             while (currentType is not null)
             {
-                if (FindMetadata(currentType, out var result))
+                if (_metadata.TryGetValue(currentType, out var result))
                 {
                     return result;
                 }

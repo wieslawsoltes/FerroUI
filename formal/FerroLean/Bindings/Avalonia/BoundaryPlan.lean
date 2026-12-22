@@ -24,7 +24,7 @@ def changed : List Boundary := [
     form := "a block of birth records for the elements, with type, parent and values", ways := [.writeInPlace, .call],
     reason := .batch, alive := .process },
   { area := .tree, state := "Parents and children", owners := [.rust], writers := [.rust],
-    form := "a table for a window: rows linked by their numbers", ways := [.readInPlace, .call], reason := .batch, alive := .owner },
+    form := "the same, and the lists of .NET are views of those of FerroUI", ways := [.readInPlace, .call], reason := .batch, alive := .owner },
   { area := .selection, state := "Selected items", owners := [.rust], writers := [.rust, .net],
     form := "ranges of indexes, read as a span", ways := [.readInPlace, .call, .callBack], reason := .applicationCode,
     alive := .owner },

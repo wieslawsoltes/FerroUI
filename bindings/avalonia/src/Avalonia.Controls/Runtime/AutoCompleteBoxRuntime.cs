@@ -36,7 +36,7 @@ namespace Avalonia.Controls
         private static AutoCompleteFilterPredicate<string?>? FilterOf(AutoCompleteFilterMode mode) => mode is AutoCompleteFilterMode.None or AutoCompleteFilterMode.Custom ? null
             : s_filters[(int)mode] ??= (search, text) => search != null && text != null && FerroImports.SearchMatches((int)mode, Encoding.UTF8.GetBytes(search), Encoding.UTF8.GetBytes(text));
 
-        private void Use(FerroSearch function, Delegate? value) => FerroElementBridge.Call(() => FerroImports.SearchFunction(FerroHandle, (int)function, value != null));
+        private void Use(FerroSearch function, Delegate? value) => FerroCalls.SearchFunction(FerroHandle, (int)function, value != null);
 
         private void ShowItems()
         {
@@ -55,7 +55,7 @@ namespace Avalonia.Controls
             if (_isFollowing) return;
             // One that is not among the items is selected too.
             int index = item is null ? -1 : _itemsView?.IndexOf(item) is >= 0 and var found ? found : -2;
-            FerroElementBridge.Call(() => FerroImports.SearchSelect(FerroHandle, index));
+            FerroCalls.SearchSelect(FerroHandle, index);
         }
 
         internal override void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags)
@@ -120,6 +120,6 @@ namespace Avalonia.Controls
         private void OnAdapterSelectionChanged(object? sender, SelectionChangedEventArgs e) => TellList(0);
         private void OnAdapterSelectionComplete(object? sender, RoutedEventArgs e) => TellList(1);
         private void OnAdapterSelectionCanceled(object? sender, RoutedEventArgs e) => TellList(2);
-        private void TellList(int what) => FerroElementBridge.Call(() => FerroImports.SearchListEvent(FerroHandle, what));
+        private void TellList(int what) => FerroCalls.SearchListEvent(FerroHandle, what);
     }
 }

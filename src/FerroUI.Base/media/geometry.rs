@@ -50,7 +50,7 @@ impl GeometryImpl for Geometry {
     }
 
     fn create_defining_geometry(_this: &Self) -> Option<Arc<dyn IGeometryImpl>> {
-        panic!("Geometry is abstract: 'create_defining_geometry' must be implemented by the deriving class")
+        crate::refuse!(NotSupported, return None, "Geometry is abstract: 'create_defining_geometry' must be implemented by the deriving class")
     }
 }
 
