@@ -7,7 +7,7 @@ namespace FerroUI.Abi.FerroUI_Avalonia_Interop
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        private static readonly nint* s_table = FerroBound.Table(10879988852326719010UL);
+        private static readonly nint* s_table = FerroBound.Table(16758748329525591881UL);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
         internal static void CheckFormat(int status) { if (status != 0) FerroBound.ThrowFormat(status); }
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
@@ -20,8 +20,8 @@ namespace FerroUI.Abi.FerroUI_Avalonia_Interop
         internal static int ferro_dispatcher_run_jobs(ulong @this, ulong priority) => ((delegate* unmanaged[Cdecl]<ulong, ulong, int>)s_table[210])(@this, priority);
         internal static int ferro_dispatcher_supports_run_loops(ulong @this, byte* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, int>)s_table[211])(@this, @out);
         internal static int ferro_dispatcher_ui_thread(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[212])(@out);
-        internal static int ferro_opaque_release(ulong handle) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[563])(handle);
-        internal static int ferro_slice_release(long token) => ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long, int>)s_table[742])(token);
-        internal static int ferro_uri_ref_to_string(ulong @this, byte* buffer, long capacity, long* length) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[892])(@this, buffer, capacity, length);
+        internal static int ferro_opaque_release(ulong handle) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[564])(handle);
+        internal static int ferro_slice_release(long token) => ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long, int>)s_table[743])(token);
+        internal static int ferro_uri_ref_to_string(ulong @this, byte* buffer, long capacity, long* length) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[893])(@this, buffer, capacity, length);
     }
 }

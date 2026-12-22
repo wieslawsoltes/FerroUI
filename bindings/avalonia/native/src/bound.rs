@@ -14,7 +14,7 @@ extern "C" fn not_here() -> ferroui_capi::FerroStatus {
     crate::managed::not_supported("this library was built without it")
 }
 
-static TABLE: [Bound; 947] = [
+static TABLE: [Bound; 948] = [
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_access_text_remove_access_key_marker as *const ()),
     Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
@@ -713,6 +713,7 @@ static TABLE: [Bound; 947] = [
     Bound(ferroui_capi_base::ferro_ltrb_rect_contains as *const ()),
     Bound(ferroui_capi_base::ferro_ltrb_rect_to_string as *const ()),
     Bound(ferroui_capi_base::ferro_ltrb_rect_union as *const ()),
+    Bound(ferroui_capi_controls::ferro_managed_popup_positioner_place_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_masked_text_box_mask_completed as *const ()),
     Bound(ferroui_capi_controls::ferro_masked_text_box_mask_full as *const ()),
     Bound(ferroui_capi_base::ferro_matrix_parse as *const ()),
@@ -1129,7 +1130,7 @@ static TABLE: [Bound; 947] = [
 /// The table, or NULL for code generated for another one.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_bound(fingerprint: u64) -> *const Bound {
-    if fingerprint == 10879988852326719010 {
+    if fingerprint == 16758748329525591881 {
         TABLE.as_ptr()
     } else {
         std::ptr::null()

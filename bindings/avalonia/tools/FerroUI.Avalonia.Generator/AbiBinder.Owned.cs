@@ -106,6 +106,32 @@ internal sealed partial class AbiBinder
         return IsOwned(t) ? $"({handle} == 0 ? default({format(t)}) : new {format(t)}({handle}))" : null;
     }
 
+    /// <summary>The body of a member that is one function of FerroUI (<c>fed</c>).</summary>
+    public string? Fed(Type owner, MethodInfo m)
+    {
+        if (!table.Fed.TryGetValue(KeyOf(owner, m.Name, m.GetParameters()), out var text)) return null;
+        var (name, use) = (text[..text.IndexOf('|')], text[(text.IndexOf('|') + 1)..]);
+        var (form, type) = FormOf(owner);
+        var says = m.GetParameters().Select(static p => (Name: Escape(p.Name!), Type: p.ParameterType))
+            .Concat(owner.GetFields(BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(static f => (f.Name, Type: f.FieldType))).ToArray();
+        foreach (var item in type is null ? [] : (model.Members.GetValueOrDefault(type.Path) ?? []).Where(i => i.Name == name && i.Receiver == null && i.Function != null))
+        {
+            var taken = item.Parameters.Select(i => says.SelectMany(static one => one.Type.GetProperties(), static (one, p) => (one, p)).Where(pair => AbiModel.Snake(pair.p.Name) == i.Name)
+                .Select(static pair => ($"{pair.one.Name}.{pair.p.Name}", pair.p.PropertyType, false)).FirstOrDefault()).ToArray();
+            if (taken.Any(static one => one.PropertyType is null)) continue;
+            foreach (var way in new[] { item.ByValue != null ? item with { Function = item.ByValue } : null, item }.OfType<AbiItem>())
+            {
+                // The answer is of the type one of the values has.
+                var answers = model.Functions.TryGetValue(way.Function!, out var declared) ? taken.Select(static one => one.PropertyType).FirstOrDefault(t => FormOf(t).Type?.Struct + "*" == declared[^1].Type) : null;
+                if (answers is null || Call(owner, form, type!, way, taken, answers, false, null) is not { } body) continue;
+                int at = body.LastIndexOf("return ", StringComparison.Ordinal);
+                Used.Add(way.Function!);
+                return $"{body[..at]}{string.Format(System.Globalization.CultureInfo.InvariantCulture, use, body[(at + "return ".Length)..^"; }".Length])}; }}";
+            }
+        }
+        throw new InvalidOperationException($"{owner.FullName}.{m.Name} is no function of FerroUI: {Why}");
+    }
+
     // ---- Lists -------------------------------------------------------------------------------------------------------------
 
     /// <summary>What a list, an array or a span is of.</summary>
@@ -191,6 +217,13 @@ internal sealed partial class AbiBinder
             w.Before.Add($"global::System.{(t.Name == "Span`1" ? "Span" : "ReadOnlySpan")}<{same}> {name} = {(t.Name == "ReadOnlyMemory`1" ? e + ".Span" : list.IsSpan ? e : $"FerroBound.Items({e})")};");
             w.Fixed.Add($"fixed ({same}* {name}_first = {name})");
             w.Arguments.Add(same == "char" ? $"(ushort*){name}_first" : $"{name}_first"); w.Arguments.Add($"{name}.Length");
+            return true;
+        }
+        if (FormOf(list.Item) is (Form.Inline, { } inline) && inline.Struct == bare && HasLayout(list.Item))
+        {
+            w.Before.Add($"var {name} = global::System.Array.ConvertAll(FerroBound.Items({e}).ToArray(), static item => item._held);");
+            w.Fixed.Add($"fixed ({LayoutOf(list.Item)}* {name}_first = {name})");
+            w.Arguments.Add($"{name}_first"); w.Arguments.Add($"{name}.Length");
             return true;
         }
         if (bare != "FerroHandle" || !IsOwned(list.Item) || list.IsSpan && !t.IsArray) return Fail($"list of {list.Item.Name}");
