@@ -41,13 +41,13 @@ namespace Avalonia.Data
         internal static void Start() { }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void Follow(FerroObjectForm* binding, void* target, int property, long number, FerroObjectForm* kept)
+        private static void Follow(FerroObjectForm* binding, void* target, int property, long number, Followed* answer)
         {
             try
             {
                 if (default(FerroHeld).Read(in *binding, 0) is not BindingBase known || FerroElementBridge.ElementOfData((nint)target) is not AvaloniaObject element) return;
                 var followed = AvaloniaProperty.OfNumber(property);
-                *kept = followed.Follow(element, known.CreateInstance(element, followed, null), BindingPriority.Style, number);
+                followed.Follow(element, known.CreateInstance(element, followed, null), BindingPriority.Style, number, answer);
             }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }

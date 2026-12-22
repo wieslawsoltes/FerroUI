@@ -42,7 +42,7 @@ public static unsafe class FerroElements
     {
         lock (s_lock)
             foreach (ref readonly var made in all)
-                s_young.Add(new Element { Handle = made.Handle, Weak = (nint)((FerroRecord*)made.Record)->Data, Record = (FerroRecord*)made.Record });
+                s_young.Add(new Element { Handle = made.Handle, Weak = (nint)made.Record->Data, Record = made.Record });
     }
 
     /// <summary>Nobody refers to one, so its finalizer runs after each collection that looked at its generation.</summary>

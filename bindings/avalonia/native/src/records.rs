@@ -26,7 +26,8 @@ pub struct Record {
     /// The properties whose changes must be heard at once by somebody in FerroUI: their lower marks
     /// (`ferroui_base::language_binding::Marks`).
     pub watch: AtomicU64,
-    /// What the values .NET wrote since the last look have an effect on.
+    /// What the values .NET wrote since the last look have an effect on, and from bit 16 the ID of a property of FerroUI that gets one of them,
+    /// which lies beside that of .NET (`changes::give`).
     pub dirty: Cell<u32>,
     /// The members the class of .NET overrides, and [`HELD`].
     pub hooks: Cell<u32>,
@@ -218,10 +219,10 @@ pub(crate) fn take_record(object: &FerroObject) {
     record.data.set(std::ptr::null_mut());
     record.watch.store(0, Ordering::Relaxed);
     record.watch_high.store(0, Ordering::Relaxed);
-    let effects = record.dirty.replace(0);
-    if effects != 0 {
+    let noted = record.dirty.replace(0);
+    if noted != 0 {
         // .NET wrote a value and let go of the object before anything looked. The object may be shown on.
-        crate::changes::leave(object, effects as u8);
+        crate::changes::leave(object, noted);
     }
     record.hooks.set(0);
     record.interest.set(0);

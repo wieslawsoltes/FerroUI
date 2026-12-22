@@ -32,7 +32,7 @@ use ferroui_capi::{
 use ferroui_controls::generators::RecycleKey;
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, ScrollContentPresenter};
-use ferroui_controls::primitives::{AdornerLayer, CalendarItem, PopupFlyoutBase, RangeBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
+use ferroui_controls::primitives::{AdornerLayer, CalendarItem, Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
 use ferroui_controls::{AutoCompleteBox, ComboBox, Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
 use std::cell::{Cell, RefCell};
@@ -771,16 +771,16 @@ fn make_first(made_as: &'static TypeInfo, managed: Option<&'static ManagedClass>
     object
 }
 
-/// An object made for .NET: where it is, its record, and its handle. .NET declares the same struct (`FerroMade`).
+/// An object made for .NET: where it is, its record, and its handle.
 #[repr(C)]
 pub struct Made {
-    object: *const FerroObject,
-    record: *const Record,
-    handle: FerroHandle,
+    pub object: *const FerroObject,
+    pub record: *const Record,
+    pub handle: FerroHandle,
 }
 
 /// Makes `count` objects of FerroUI for objects of .NET whose class is `class`, and writes where they are to `made`: how many there
-/// are, fewer for a failure. .NET writes the weak `GCHandle` of its object into the record when it takes one. The object of a class
+/// are, fewer for a failure, and one of what may not wait until .NET asks for it. .NET writes the weak `GCHandle` of its object into the record when it takes one. The object of a class
 /// that can not be made is one of the nearest class above it that can. UI thread only.
 ///
 /// # Safety
@@ -790,6 +790,9 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
     let managed = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied());
     // SAFETY: the caller's.
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
+    // What is no part of a tree, a window or a popup does something when it is made.
+    let can_wait = Visual::TYPE.is_assignable_from(made_as) && !TopLevel::TYPE.is_assignable_from(made_as) && !Popup::TYPE.is_assignable_from(made_as);
+    let count = if can_wait { count } else { count.min(1) };
     let mut ready = 0;
     let is_style = ferroui_base::styling::StyleBase::TYPE.is_assignable_from(made_as);
     let connects = needs_connection(made_as) || managed.and_then(|class| class.hooks.get()).unwrap_or(0) & HOOK_SIGNALS != 0;
