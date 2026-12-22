@@ -293,7 +293,7 @@ def csharp_calls(calls: list) -> str:
     received = [call for call in calls if not call.to]
     out += ["", "    /// <summary>The functions FerroUI calls for an object of .NET: the data is the weak handle it got with the object.</summary>",
             "    internal static unsafe class ElementReceivers", "    {", "#pragma warning disable CA2255 // FerroUI gets them before the first object",
-            "        /// <summary>What a class is known by has to know the classes of this package before the first property has a place: that of a class is asked for in its static constructor.</summary>",
+            "        /// <summary>FerroUI is asked for the type of a class before that class has an object, where a property gets its place in a static constructor: it has to be known by then whether the class is one of this package.</summary>",
             "        [ModuleInitializer]", "        internal static void Give()", "        {", "            FerroClasses.IsOwn = OwnAssemblies.Contains;", "            Elements = &Fill;", "        }",
             "#pragma warning restore CA2255", "",
             "        private static void Fill(FerroManagedCallbacks* calls)", "        {",
