@@ -214,6 +214,7 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
 /// and theme is offered, and the classes .NET has are entered. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_api_table() -> *const FerroAvaloniaApiTable {
+    ferroui_base::diagnostics::start_times::begin();
     crate::offered::all();
     #[cfg(not(feature = "all-types"))]
     {
@@ -229,6 +230,7 @@ pub extern "C" fn ferro_avalonia_api_table() -> *const FerroAvaloniaApiTable {
 /// out what the program does not call. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_linked(version: u32, numbers: i64, functions: u64) -> bool {
+    ferroui_base::diagnostics::start_times::begin();
     version == FERRO_AVALONIA_API_TABLE_VERSION && numbers == ferro_api_fingerprint() && functions == crate::bound::FINGERPRINT
 }
 

@@ -938,6 +938,7 @@ impl CompositingRenderer {
     }
 
     fn update_core(&self) {
+        crate::start_time!(Record);
         self.queued_update.set(false);
         // Before anything is synchronized: a visual that is still out of the tree lets go of
         // its composition visual here, and its former parent is synchronized below.

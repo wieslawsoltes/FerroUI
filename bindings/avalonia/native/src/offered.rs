@@ -12,6 +12,7 @@ use ferroui_base::TypeInfo;
 use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_controls::{AppBuilder, Application};
 use ferroui_markup_xaml::xaml_il::runtime::compiled::register_theme_parts_if_absent;
+use std::ffi::c_void;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicPtr, Ordering};
 
@@ -23,10 +24,15 @@ pub(crate) struct Wanted {
     pub headless_options: FerroHandle,
 }
 
+/// What a renderer makes of a device and its queue of commands, which are alive for the time of the call.
+pub(crate) type DeviceMade = Box<dyn FnOnce(*mut c_void, *mut c_void) + Send>;
+
 /// A window system (`FERRO_WINDOWING_*`).
 pub(crate) struct Windowing {
     pub number: i32,
     pub used_by: fn(AppBuilder, &Wanted) -> Result<AppBuilder, FerroStatus>,
+    /// For one with a screen: begins what its windows are drawn with, on threads of its own, before it is used (`start_ahead.rs`).
+    pub ahead: Option<fn(Option<DeviceMade>)>,
 }
 
 /// A renderer (`FERRO_RENDERER_*`), with what shapes text for it.
@@ -36,6 +42,8 @@ pub(crate) struct Renderer {
     pub used_by: fn(AppBuilder) -> AppBuilder,
     /// Makes one for another thread, which makes and reads bitmaps with it.
     pub on_thread: fn() -> Rc<dyn IPlatformRenderInterface>,
+    /// Begins what it needs of the system for the first window, and says what it makes of the device.
+    pub ahead: Option<fn() -> Option<DeviceMade>>,
 }
 
 /// A theme (`FERRO_THEME_*`).
@@ -161,12 +169,13 @@ fn macos_native(builder: AppBuilder, _: &Wanted) -> Result<AppBuilder, FerroStat
 offers! {
     /// The platform without a screen.
     #[cfg(feature = "headless")]
-    ferro_avalonia_offer_windowing_headless: system = Windowing { number: FERRO_WINDOWING_HEADLESS, used_by: headless };
+    ferro_avalonia_offer_windowing_headless: system = Windowing { number: FERRO_WINDOWING_HEADLESS, used_by: headless, ahead: None };
     /// The windows of X11.
     #[cfg(all(target_os = "linux", feature = "x11"))]
     ferro_avalonia_offer_windowing_x11: system = Windowing {
         number: FERRO_WINDOWING_X11,
         used_by: |builder, _| Ok(ferroui_x11::FerroX11PlatformExtensions::use_x11(&builder)),
+        ahead: Some(|_| {}),
     };
     /// The windows of Wayland, or what was chosen before where there is no compositor.
     #[cfg(all(target_os = "linux", feature = "wayland"))]
@@ -176,42 +185,49 @@ offers! {
             use ferroui_wayland::FerroWaylandPlatformExtensions;
             Ok(if builder.windowing_subsystem_initializer().is_some() { builder.use_wayland_with_fallback() } else { builder.use_wayland() })
         },
+        ahead: Some(|_| {}),
     };
     /// The windows of Windows.
     #[cfg(all(windows, feature = "win32"))]
     ferro_avalonia_offer_windowing_win32: system = Windowing {
         number: FERRO_WINDOWING_WIN32,
         used_by: |builder, _| Ok(ferroui_win32::Win32ApplicationExtensions::use_win32(&builder)),
+        ahead: Some(|_| {}),
     };
     /// The windows of macOS.
     #[cfg(all(target_os = "macos", feature = "macos-native"))]
     ferro_avalonia_offer_windowing_macos_native: system = Windowing {
         number: FERRO_WINDOWING_MACOS_NATIVE,
         used_by: macos_native,
+        ahead: Some(ferroui_native::ahead::begin),
     };
     /// The views of Android.
     #[cfg(all(target_os = "android", feature = "android"))]
     ferro_avalonia_offer_windowing_android: system = Windowing {
         number: FERRO_WINDOWING_ANDROID,
         used_by: |builder, _| Ok(ferroui_android::AndroidApplicationExtensions::use_android(&builder)),
+        ahead: Some(|_| {}),
     };
     /// The views of iOS.
     #[cfg(all(target_os = "ios", feature = "ios"))]
     ferro_avalonia_offer_windowing_ios: system = Windowing {
         number: FERRO_WINDOWING_IOS,
         used_by: |builder, _| Ok(ferroui_ios::IosApplicationExtensions::use_ios(&builder)),
+        ahead: Some(|_| {}),
     };
     /// The canvas of a page.
     #[cfg(all(target_arch = "wasm32", feature = "browser"))]
     ferro_avalonia_offer_windowing_browser: system = Windowing {
         number: FERRO_WINDOWING_BROWSER,
         used_by: |builder, _| Ok(ferroui_browser::pre_setup_browser(&builder, None)),
+        ahead: Some(|_| {}),
     };
     /// The frame buffer of Linux.
     #[cfg(all(target_os = "linux", feature = "linuxfb"))]
     ferro_avalonia_offer_windowing_linux_framebuffer: system = Windowing {
         number: FERRO_WINDOWING_LINUX_FRAMEBUFFER,
         used_by: linux_framebuffer,
+        ahead: Some(|_| {}),
     };
     /// Skia, on the GPU where there is one, with HarfBuzz.
     #[cfg(feature = "skia")]
@@ -219,6 +235,10 @@ offers! {
         numbers: &[FERRO_RENDERER_SKIA],
         used_by: |builder| shaped(ferroui_skia::SkiaApplicationExtensions::use_skia(&builder)),
         on_thread: || ferroui_skia::SkiaPlatform::create_standalone(ferroui_skia::SkiaPlatform::options().unwrap_or_default()).0,
+        ahead: Some(|| {
+            ferroui_skia::start_ahead::read_system_fonts();
+            ferroui_skia::start_ahead::metal_context()
+        }),
     };
     /// Vello, with HarfBuzz.
     #[cfg(feature = "vello")]
@@ -226,6 +246,7 @@ offers! {
         numbers: &[FERRO_RENDERER_VELLO_CPU, FERRO_RENDERER_VELLO_HYBRID, FERRO_RENDERER_VELLO_GPU],
         used_by: |builder| shaped(ferroui_vello::VelloApplicationExtensions::use_vello(&builder)),
         on_thread: || ferroui_vello::VelloPlatform::create_standalone(ferroui_vello::VelloPlatform::options().unwrap_or_default()).0,
+        ahead: None,
     };
     /// ProGPU, with HarfBuzz.
     #[cfg(feature = "progpu")]
@@ -233,6 +254,7 @@ offers! {
         numbers: &[FERRO_RENDERER_PROGPU],
         used_by: |builder| shaped(ferroui_progpu::ProGpuApplicationExtensions::use_progpu(&builder)),
         on_thread: || ferroui_progpu::create_standalone().0,
+        ahead: None,
     };
     /// ProGPU in Rust, with HarfBuzz.
     #[cfg(feature = "progpu-rust")]
@@ -240,6 +262,7 @@ offers! {
         numbers: &[FERRO_RENDERER_PROGPU_RUST],
         used_by: |builder| shaped(ferroui_progpu_rust::ProGpuRustApplicationExtensions::use_progpu_rust(&builder)),
         on_thread: || ferroui_progpu_rust::create_standalone().0,
+        ahead: None,
     };
     /// Core Graphics, with the text of the system.
     #[cfg(all(any(target_os = "macos", target_os = "ios"), feature = "quartz"))]
@@ -247,6 +270,7 @@ offers! {
         numbers: &[FERRO_RENDERER_QUARTZ],
         used_by: |builder| ferroui_quartz::QuartzApplicationExtensions::use_quartz(&builder),
         on_thread: || ferroui_quartz::QuartzRenderInterface::create_standalone().0,
+        ahead: None,
     };
     /// Direct2D, with the text of the system.
     #[cfg(all(windows, feature = "direct2d"))]
@@ -254,6 +278,7 @@ offers! {
         numbers: &[FERRO_RENDERER_DIRECT2D],
         used_by: |builder| ferroui_direct2d::Direct2DApplicationExtensions::use_direct2d(&builder),
         on_thread: || ferroui_direct2d::Direct2DRenderInterface::create_standalone().0,
+        ahead: None,
     };
     /// The Fluent theme, with its palettes. In a library without the tables of types it has the units of the classes that were named before it is
     /// made (`ferro_type_<class>`).

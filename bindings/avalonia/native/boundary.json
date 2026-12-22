@@ -21,7 +21,7 @@
     "registry": {
       "what": "the properties and the classes",
       "functions": [
-        "ferro_avalonia_affects", "ferro_avalonia_alive", "ferro_avalonia_api_table", "ferro_avalonia_apply_template", "ferro_avalonia_base_arrange",
+        "ferro_avalonia_activity", "ferro_avalonia_affects", "ferro_avalonia_alive", "ferro_avalonia_api_table", "ferro_avalonia_apply_template", "ferro_avalonia_base_arrange",
         "ferro_avalonia_base_measure", "ferro_avalonia_batch_create", "ferro_avalonia_batch_release", "ferro_avalonia_cells", "ferro_avalonia_class",
         "ferro_avalonia_class_hooks", "ferro_avalonia_class_style_key", "ferro_avalonia_create_by_name", "ferro_avalonia_elements_add",
         "ferro_avalonia_elements_look", "ferro_avalonia_elements_looked", "ferro_avalonia_elements_made", "ferro_avalonia_freed",
@@ -296,7 +296,7 @@
       "ferro_avalonia_composition_options", "ferro_avalonia_dispatcher_options", "ferro_avalonia_font_manager_options", "ferro_avalonia_init_backend",
       "ferro_avalonia_linux_framebuffer_platform_options", "ferro_avalonia_macos_platform_options", "ferro_avalonia_native_platform_options",
       "ferro_avalonia_offer_controls_color_picker", "ferro_avalonia_offer_renderer_auto", "ferro_avalonia_offer_windowing_auto",
-      "ferro_avalonia_skia_options", "ferro_avalonia_vulkan_options", "ferro_avalonia_wayland_platform_options",
+      "ferro_avalonia_skia_options", "ferro_avalonia_start_ahead", "ferro_avalonia_vulkan_options", "ferro_avalonia_wayland_platform_options",
       "ferro_avalonia_win32_platform_options", "ferro_avalonia_x11_platform_options"
     ],
     "takes a function of the other side, in which nothing but null can be wrong": [

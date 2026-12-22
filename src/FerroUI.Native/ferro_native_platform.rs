@@ -396,7 +396,13 @@ impl FerroNativePlatform {
         // records of pipelines makes them while the application builds its first screen
         // (desktop-performance.md, section 9.83).
         use ferroui_base::rendering::FirstFramePipelines;
-        if FirstFramePipelines::current() == FirstFramePipelines::Prewarm {
+        // Where a thread has been at that since the first call into the library, this one does not
+        // wait for it here, but with the first window.
+        #[cfg(feature = "language-binding")]
+        let is_made_ahead = crate::metal::ahead::goes_on();
+        #[cfg(not(feature = "language-binding"))]
+        let is_made_ahead = false;
+        if FirstFramePipelines::current() == FirstFramePipelines::Prewarm && !is_made_ahead {
             compositor.prepare_render_interface();
         }
         COMPOSITOR.with(|slot| *slot.borrow_mut() = Some(compositor.clone()));

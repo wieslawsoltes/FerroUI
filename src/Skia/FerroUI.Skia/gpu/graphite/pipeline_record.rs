@@ -246,6 +246,7 @@ pub(crate) fn precompile(
     std::thread::Builder::new()
         .name("ferroui-graphite-precompile".to_owned())
         .spawn(move || {
+            ferroui_base::start_time!(Pipelines);
             let _pool = super::AutoReleasePool::new();
             let precompile = precompile;
             let mut taken = 0;

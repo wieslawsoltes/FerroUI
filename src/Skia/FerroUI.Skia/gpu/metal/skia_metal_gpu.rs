@@ -65,24 +65,29 @@ impl SkiaMetalGpu {
     /// Panics when Skia cannot create a context for the device.
     #[cfg(not(ferro_skia_apple_ganesh))]
     pub fn new(device: Rc<dyn IMetalDevice>, max_resource_bytes: Option<i64>, _use_stencil_buffers: Option<bool>) -> Rc<Self> {
-        // SAFETY: the device contract hands out valid `id<MTLDevice>` and
-        // `id<MTLCommandQueue>` handles; Skia retains both for the lifetime
-        // of the backend context.
-        // Shader libraries made ahead, before the device compiles its first text.
-        super::shader_libraries::install(device.device());
-        let backend_context = unsafe { BackendContext::new(device.device(), device.command_queue()) };
-
         let gpu_budget = crate::gpu::graphite::default_graphite_gpu_budget(max_resource_bytes);
-        let context = context_factory::make_metal(&backend_context, &ordered_recordings_options(gpu_budget))
-            .map(|mut context| {
-                // The pipelines of the records are asked for now, on the pipeline pool, while the
-                // application goes on starting (`pipeline_record.rs`).
-                let records = crate::gpu::graphite::pipeline_record::records_to_make_ahead();
-                drop(crate::gpu::graphite::pipeline_record::precompile(&mut context, records));
-                context
-            })
-            .and_then(|context| GraphiteGrContext::new_with_budget(context, gpu_budget))
+        #[cfg(feature = "language-binding")]
+        let made_ahead = super::context_ahead::take(device.device(), device.command_queue());
+        #[cfg(not(feature = "language-binding"))]
+        let made_ahead = None;
+        // SAFETY: the device contract hands out valid `id<MTLDevice>` and
+        // `id<MTLCommandQueue>` handles.
+        let context = made_ahead
+            .or_else(|| unsafe { make_context(device.device(), device.command_queue(), gpu_budget) })
             .unwrap_or_else(|| panic!("Unable to create a Skia GPU context from the Metal device."));
+        Self::with_context(device, context, max_resource_bytes)
+    }
+
+    /// The GPU of a context that was made for the device ([`make_context`]).
+    #[cfg(not(ferro_skia_apple_ganesh))]
+    pub(super) fn with_context(
+        device: Rc<dyn IMetalDevice>,
+        context: skia_safe::gpu::graphite::Context,
+        max_resource_bytes: Option<i64>,
+    ) -> Rc<Self> {
+        let gpu_budget = crate::gpu::graphite::default_graphite_gpu_budget(max_resource_bytes);
+        let context = GraphiteGrContext::new_with_budget(context, gpu_budget)
+            .unwrap_or_else(|| panic!("Unable to create a recorder of the Skia GPU context."));
 
         let queue = device.command_queue() as usize;
         context.set_frame_completion_handler(Box::new(move |completion| {
@@ -195,6 +200,7 @@ impl ISkiaGpu for SkiaMetalGpu {
     ) -> Option<Rc<dyn ISkiaGpuRenderTarget>> {
         for surface in surfaces {
             if let Some(metal_surface) = try_get_metal_surface(&**surface) {
+                ferroui_base::start_time!(Surface);
                 let target = metal_surface.create_metal_render_target(self.device.clone());
                 return Some(Rc::new(SkiaMetalRenderTarget::new(self.context.clone(), target)));
             }
@@ -507,6 +513,33 @@ impl ISkiaGpuRenderSession for SkiaMetalRenderSession {
 
         self.auto_release_pool.dispose();
     }
+}
+
+/// Makes the Graphite context of a Metal device, and has the pipeline pool make the pipelines of the
+/// records (`pipeline_record.rs`) while the application goes on starting. `None` when Skia refuses.
+///
+/// # Safety
+///
+/// `device` is a live `id<MTLDevice>` and `queue` a live `id<MTLCommandQueue>` of it; Skia retains
+/// both for the lifetime of the context.
+#[cfg(not(ferro_skia_apple_ganesh))]
+pub(super) unsafe fn make_context(
+    device: *mut std::ffi::c_void,
+    queue: *mut std::ffi::c_void,
+    gpu_budget: usize,
+) -> Option<skia_safe::gpu::graphite::Context> {
+    {
+        ferroui_base::start_time!(ShaderLibraries);
+        // Shader libraries made ahead, before the device compiles its first text.
+        super::shader_libraries::install(device);
+    }
+    ferroui_base::start_time!(Context);
+    // SAFETY: the caller's.
+    let backend_context = unsafe { BackendContext::new(device, queue) };
+    let mut context = context_factory::make_metal(&backend_context, &ordered_recordings_options(gpu_budget))?;
+    let records = crate::gpu::graphite::pipeline_record::records_to_make_ahead();
+    drop(crate::gpu::graphite::pipeline_record::precompile(&mut context, records));
+    Some(context)
 }
 
 /// The options of the window's Graphite context: recordings are inserted in the order they were

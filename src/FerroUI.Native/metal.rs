@@ -73,6 +73,8 @@ impl MetalPlatformGraphics {
     pub fn new(factory: &IFerroNativeFactory) -> Result<MetalPlatformGraphics, HResult> {
         let display = factory.obtain_metal_display()?.ok_or(HResult::POINTER)?;
         let memory_helper = factory.create_memory_management_helper()?.ok_or(HResult::POINTER)?;
+        #[cfg(feature = "language-binding")]
+        ahead::time_first_frame();
         Ok(MetalPlatformGraphics { display, memory_helper, probed_device: Mutex::new(None) })
     }
 
@@ -80,16 +82,28 @@ impl MetalPlatformGraphics {
     /// [`try_create_context`](Self::try_create_context) call instead of discarding
     /// and recreating a 4096-slot command queue during startup.
     pub fn probe(&self) -> Result<(), HResult> {
-        let native = self.display.create_device()?.ok_or(HResult::POINTER)?;
+        #[cfg(feature = "language-binding")]
+        let made_ahead = ahead::take_device();
+        #[cfg(not(feature = "language-binding"))]
+        let made_ahead = None;
+        let native = match made_ahead {
+            Some(native) => native,
+            None => self.create_device()?,
+        };
         *self.probed_device.lock().unwrap_or_else(|e| e.into_inner()) = Some(native);
         Ok(())
+    }
+
+    fn create_device(&self) -> Result<ComPtr<IFrnMetalDevice>, HResult> {
+        ferroui_base::start_time!(Device);
+        self.display.create_device()?.ok_or(HResult::POINTER)
     }
 
     /// Creates a Metal device; fails when the system has none.
     pub fn try_create_context(&self) -> Result<Rc<MetalDevice>, HResult> {
         let native = match self.probed_device.lock().unwrap_or_else(|e| e.into_inner()).take() {
             Some(probed) => probed,
-            None => self.display.create_device()?.ok_or(HResult::POINTER)?,
+            None => self.create_device()?,
         };
         Ok(MetalDevice::new(self.memory_helper.clone(), native))
     }
@@ -111,6 +125,96 @@ impl IPlatformGraphics for MetalPlatformGraphics {
 
     fn get_shared_context(&self) -> Rc<dyn IPlatformGraphicsContext> {
         panic!("Specified method is not supported.");
+    }
+}
+
+/// The device of the first window, made while the application is still starting
+/// (docs/porting/desktop-performance.md, section 9.120): it needs the main thread as little as
+/// anything of the application. Not from upstream.
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub mod ahead {
+    use super::*;
+    use crate::{FerroNativePlatformOptions, FerroNativeRenderingMode};
+    use ferroui_base::utilities::MadeAhead;
+    use ferroui_base::{FerroLocator, LocatorExtensions};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::time::Duration;
+
+    /// A device on its way to the thread that takes it.
+    struct Made(ComPtr<IFrnMetalDevice>);
+
+    // SAFETY: a device belongs to the thread that asked for it (see `MetalPlatformGraphics`), and is
+    // handed over whole: the reference count of a native object is atomic, and the thread that made
+    // the device is done with it when its work with it returns.
+    unsafe impl Send for Made {}
+
+    static DEVICE: MadeAhead<Made> = MadeAhead::new();
+    static IS_ASKED: AtomicBool = AtomicBool::new(false);
+
+    extern "C" {
+        /// A new device with a reference of the caller's, or null (`metal.mm`).
+        fn CreateFerroNativeMetalDevice() -> *mut IFrnMetalDevice;
+        /// Who hears how many seconds ago the first frame of the process came to the screen (`metal.mm`).
+        fn SetFerroNativeFirstFrameHandler(handler: extern "C" fn(f64));
+    }
+
+    /// Has a thread of its own make the device of the first window, and go on with it: `with` has the
+    /// device and its queue (`id<MTLDevice>`, `id<MTLCommandQueue>`), alive for the time of the call. The
+    /// first platform graphics take the device and wait for it alone, not for what is done with it.
+    ///
+    /// The thread ends with its work, and nobody waits for it when the process ends. Does nothing when
+    /// it was called before, when the platform has a device already, or when the options of the platform
+    /// (`FerroNativePlatformOptions`, in the locator of this thread) ask for no such device.
+    pub fn begin(with: Option<Box<dyn FnOnce(*mut c_void, *mut c_void) + Send>>) {
+        let options = FerroLocator::current().get_service::<FerroNativePlatformOptions>();
+        let is_wanted = |options: &FerroNativePlatformOptions| {
+            // Another native library makes the devices its windows take.
+            options.ferro_native_library_path.is_none()
+                && options.rendering_mode.contains(&FerroNativeRenderingMode::Metal)
+        };
+        if !options.as_deref().is_none_or(is_wanted) {
+            return;
+        }
+        let Some(promise) = DEVICE.promise() else { return };
+        IS_ASKED.store(with.is_some(), Ordering::Relaxed);
+        // Where there is no thread, both are dropped, and the platform makes its own.
+        let _ = std::thread::Builder::new().name("ferroui-start".into()).spawn(move || {
+            let device = {
+                ferroui_base::start_time!(Device);
+                // SAFETY: the function gives a reference of the caller's, or null.
+                unsafe { ComPtr::from_raw(CreateFerroNativeMetalDevice()) }
+            };
+            let Some(device) = device else { return };
+            // A reference of this thread's keeps both alive until it is done.
+            let own = device.clone();
+            promise.keep(Made(device));
+            if let Some(with) = with {
+                with(own.get_device(), own.get_queue());
+            }
+        });
+    }
+
+    /// Whether the thread that makes the device goes on with it: what the renderer needs of the device comes
+    /// from there, and the platform has nothing to prepare.
+    pub(crate) fn goes_on() -> bool {
+        IS_ASKED.load(Ordering::Relaxed)
+    }
+
+    /// The device, waited for while it is being made; `None` where the platform makes its own.
+    pub(super) fn take_device() -> Option<ComPtr<IFrnMetalDevice>> {
+        DEVICE.take().map(|made| made.0)
+    }
+
+    /// The counters of the start end with the first frame that is on the screen.
+    pub(super) fn time_first_frame() {
+        extern "C" fn on_screen(seconds_ago: f64) {
+            let ago = Duration::try_from_secs_f64(seconds_ago).unwrap_or_default();
+            ferroui_base::diagnostics::start_times::on_screen(ago);
+        }
+        static IS_HEARD: std::sync::Once = std::sync::Once::new();
+        // SAFETY: the native side calls it once, with a number, on a thread of the system.
+        IS_HEARD.call_once(|| unsafe { SetFerroNativeFirstFrameHandler(on_screen) });
     }
 }
 
@@ -590,6 +694,7 @@ impl IPlatformRenderSurfaceRenderTarget for MetalRenderTarget {
 
 impl IMetalPlatformSurfaceRenderTarget for MetalRenderTarget {
     fn begin_rendering(&self) -> Rc<dyn IMetalPlatformSurfaceRenderingSession> {
+        ferroui_base::start_time!(Drawable);
         let session = self.native().begin_drawing().check();
         Rc::new(MetalDrawingSession { session: RefCell::new(session) })
     }
@@ -641,6 +746,7 @@ impl IMetalPlatformSurfaceRenderingSession for MetalDrawingSession {
     }
 
     fn dispose(&self) {
+        ferroui_base::start_time!(Present);
         let session = self.session.borrow_mut().take();
         drop(session);
     }
@@ -655,6 +761,28 @@ mod tests {
     use ferroui_base::platform::PlatformHandle;
 
     type Log = Rc<RefCell<Vec<String>>>;
+
+    /// The thread that makes the device goes on with it, and the platform graphics take that one: not a
+    /// second device. Only the first graphics do.
+    #[cfg(feature = "language-binding")]
+    #[test]
+    fn the_first_graphics_take_the_device_that_was_made_ahead() {
+        let factory = create_ferro_native().expect("the native factory");
+        let (sender, receiver) = std::sync::mpsc::channel();
+        ahead::begin(Some(Box::new(move |device, queue| {
+            let _ = sender.send((device as usize, queue as usize));
+        })));
+        let graphics = MetalPlatformGraphics::new(&factory).expect("the display");
+        let is_there = graphics.probe().is_ok();
+        // A machine without Metal has no device, ahead or not.
+        let made = receiver.recv().ok();
+        assert_eq!(is_there, made.is_some());
+        let Some(made) = made else { return };
+        let device = graphics.try_create_context().expect("the device made ahead");
+        assert_eq!((device.device() as usize, device.command_queue() as usize), made);
+        let next = graphics.try_create_context().expect("a device of its own");
+        assert_ne!(next.command_queue() as usize, made.1);
+    }
 
     struct FakeNativeDevice {
         log: Log,

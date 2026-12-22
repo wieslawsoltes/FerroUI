@@ -1102,6 +1102,7 @@ impl ServerCompositor {
     ///
     /// Panics on reentrancy.
     pub fn render(&self) -> bool {
+        crate::start_time!(Frame);
         crate::rendering::native_render_scope::run(|| self.render_in_native_scope())
     }
 
@@ -1187,6 +1188,11 @@ impl ServerCompositor {
         // does not close it.
         if !drew_scene && !self.applied_batches_in_tick.get() && self.batches.note_idle_tick() {
             self.late_batch_tick_wanted.set(true);
+        }
+
+        #[cfg(any(feature = "language-binding", feature = "perf-counters"))]
+        if drew_scene || presented_held_frame {
+            crate::diagnostics::start_times::frame_drawn();
         }
 
         self.visual_readback_update_pass();

@@ -346,9 +346,38 @@ public:
     }
 };
 
+#ifdef FRN_START
+// Who hears how many seconds ago the first frame of the process came to the screen; null once it was asked for.
+static std::atomic<void (*)(double)> FirstFrameHandler{nullptr};
+
+extern "C" void SetFerroNativeFirstFrameHandler(void (*handler)(double secondsAgo))
+{
+    FirstFrameHandler.store(handler);
+}
+
+static void TellFirstFrame(id<CAMetalDrawable> drawable)
+{
+    if (drawable == nil || FirstFrameHandler.load(std::memory_order_relaxed) == nullptr)
+        return;
+    auto handler = FirstFrameHandler.exchange(nullptr);
+    if (handler == nullptr)
+        return;
+    if (@available(macOS 10.15.4, *)) {
+        [drawable addPresentedHandler:^(id<MTLDrawable> shown) {
+            // 0: it was not shown, as where the window is covered.
+            double at = shown.presentedTime;
+            handler(at > 0 ? CACurrentMediaTime() - at : 0);
+        }];
+    }
+}
+#endif
+
 FrnMetalRenderSession::~FrnMetalRenderSession()
 {
     START_ARP_CALL;
+#ifdef FRN_START
+    TellFirstFrame(_drawable);
+#endif
     auto buffer = [_queue commandBuffer];
     if(_presentWithTransaction)
     {
@@ -437,6 +466,10 @@ class FrnMetalDisplay : public ComSingleObject<IFrnMetalDisplay, &IID_IFrnMetalD
 public:
     FORWARD_IUNKNOWN()
     HRESULT CreateDevice(ComPtr<IFrnMetalDevice>& ret) override {
+        return MakeDevice(ret);
+    }
+
+    static HRESULT MakeDevice(ComPtr<IFrnMetalDevice>& ret) {
         auto device = MTLCreateSystemDefaultDevice();
         if(device == nil) {
             ret = nullptr;
@@ -450,6 +483,17 @@ public:
         return S_OK;
     }
 };
+
+#ifdef FRN_START
+// A device without the factory of the application, which belongs to the main thread: for the thread
+// that makes the device ahead of the first window. The caller owns the reference; null: there is none.
+extern "C" IFrnMetalDevice* CreateFerroNativeMetalDevice()
+{
+    START_ARP_CALL;
+    ComPtr<IFrnMetalDevice> device;
+    return FrnMetalDisplay::MakeDevice(device) == S_OK ? device.getRetainedReference() : nullptr;
+}
+#endif
 
 static ComStaticPtr<FrnMetalDisplay> _display(comnew<FrnMetalDisplay>());
 

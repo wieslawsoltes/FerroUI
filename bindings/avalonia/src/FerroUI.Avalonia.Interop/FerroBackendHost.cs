@@ -17,7 +17,7 @@ public static partial class FerroBackendHost
     {
         (ConfiguredWindowing, ConfiguredRenderer, ConfiguredTheme) = (windowing ?? ConfiguredWindowing, renderer ?? ConfiguredRenderer, theme ?? ConfiguredTheme);
         if (!FerroNative.IsAvailable || s_isInitialized && !FerroNative.IsUiThread) return;
-        if (ConfiguredWindowing != FerroWindowingBackend.Headless) FerroStart.Hold();
+        if (FerroImports.StartAhead((int)ConfiguredWindowing, (int)ConfiguredRenderer)) FerroStart.Hold();
         FerroCulture.Send();
         FerroNative.InitBackend((int)ConfiguredWindowing, (int)ConfiguredRenderer, (int)ConfiguredTheme, HeadlessOptions?.Handle ?? 0);
         s_isInitialized = true;

@@ -60,6 +60,9 @@ mod skia_region_impl;
 mod skia_typeface;
 mod simple_geometry_impl;
 pub mod skia_sharp_extensions;
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub mod start_ahead;
 mod stream_geometry_builder;
 mod surface_render_target;
 mod text_rendering_override;
