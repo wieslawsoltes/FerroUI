@@ -45,10 +45,10 @@ namespace Avalonia
         internal virtual bool ElementNeedsContainer(int index, out long recycleKey) { recycleKey = default; return default; }
 
         /// <summary>Makes the container of item <c>index</c>.</summary>
-        internal virtual ulong ElementCreateContainer(int index, long recycleKey) { return default; }
+        internal virtual ulong ElementCreateContainer(int index) { return default; }
 
-        /// <summary>Gives a container what it shows of item <c>index</c>.</summary>
-        internal virtual void ElementPrepareContainer(nint container, int index) { }
+        /// <summary>What a container shows of item <c>index</c>, which it keeps from now on: the length of a text, -1 for another object and -2 for none. An item with the number 0 is the data context the container has. -3: the container has got it here.</summary>
+        internal virtual int ElementPrepareContainer(nint container, int index, ref FerroObjectForm item, Span<byte> text) { return default; }
 
         /// <summary>A container is prepared and in the panel.</summary>
         internal virtual void ElementContainerPrepared(nint container, int index) { }
@@ -59,8 +59,8 @@ namespace Avalonia
         /// <summary>The item of a container has another index.</summary>
         internal virtual void ElementContainerIndexChanged(nint container, int oldIndex, int newIndex) { }
 
-        /// <summary>A container shows its item no longer.</summary>
-        internal virtual void ElementClearContainer(nint container) { }
+        /// <summary>A container shows its item no longer; <c>is_reused</c> where its panel has it for another one.</summary>
+        internal virtual void ElementClearContainer(nint container, bool isReused) { }
 
         /// <summary>Another part of the element can be seen.</summary>
         internal virtual void ElementEffectiveViewportChanged(in FerroRect viewport) { }
@@ -317,17 +317,17 @@ namespace Avalonia
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static ulong OnCreateContainer(void* data, int index, long recycleKey)
+        private static ulong OnCreateContainer(void* data, int index)
         {
-            try { return Of(data)?.ElementCreateContainer(index, recycleKey) ?? 0; }
+            try { return Of(data)?.ElementCreateContainer(index) ?? 0; }
             catch (Exception e) { Failed(e); return 0; }
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void OnPrepareContainer(void* data, void* container, int index)
+        private static int OnPrepareContainer(void* data, void* container, int index, FerroObjectForm* item, byte* text, int capacity)
         {
-            try { Of(data)?.ElementPrepareContainer((nint)container, index); }
-            catch (Exception e) { Failed(e); }
+            try { return Of(data)?.ElementPrepareContainer((nint)container, index, ref *item, new Span<byte>(text, Math.Max(capacity, 0))) ?? 0; }
+            catch (Exception e) { Failed(e); return 0; }
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -352,9 +352,9 @@ namespace Avalonia
         }
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void OnClearContainer(void* data, void* container)
+        private static void OnClearContainer(void* data, void* container, byte isReused)
         {
-            try { Of(data)?.ElementClearContainer((nint)container); }
+            try { Of(data)?.ElementClearContainer((nint)container, isReused != 0); }
             catch (Exception e) { Failed(e); }
         }
 

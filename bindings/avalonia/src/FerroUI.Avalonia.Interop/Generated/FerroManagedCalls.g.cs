@@ -57,6 +57,10 @@ public enum FerroHooks : uint
     Enabled = 1 << 21,
     /// <summary>The class overrides <c>BypassFlowDirectionPolicies</c>.</summary>
     Mirror = 1 << 22,
+    /// <summary>The class says itself which containers its items have, or what one shows of its item.</summary>
+    Containers = 1 << 23,
+    /// <summary>Somebody hears when a container has its item, gets another index or is cleared.</summary>
+    Prepared = 1 << 24,
 }
 
 /// <summary>The events of the input .NET takes part in.</summary>
@@ -177,12 +181,12 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, void*, byte> RegisterPresenter;
     public delegate* unmanaged[Cdecl]<void*, ulong> CreatePeer;
     public delegate* unmanaged[Cdecl]<void*, int, long*, byte> NeedsContainer;
-    public delegate* unmanaged[Cdecl]<void*, int, long, ulong> CreateContainer;
-    public delegate* unmanaged[Cdecl]<void*, void*, int, void> PrepareContainer;
+    public delegate* unmanaged[Cdecl]<void*, int, ulong> CreateContainer;
+    public delegate* unmanaged[Cdecl]<void*, void*, int, FerroObjectForm*, byte*, int, int> PrepareContainer;
     public delegate* unmanaged[Cdecl]<void*, void*, int, void> ContainerPrepared;
     public delegate* unmanaged[Cdecl]<void*, void*, void> PanelHosted;
     public delegate* unmanaged[Cdecl]<void*, void*, int, int, void> ContainerIndexChanged;
-    public delegate* unmanaged[Cdecl]<void*, void*, void> ClearContainer;
+    public delegate* unmanaged[Cdecl]<void*, void*, byte, void> ClearContainer;
     public delegate* unmanaged[Cdecl]<void*, FerroRect*, void> EffectiveViewportChanged;
     public delegate* unmanaged[Cdecl]<void*, void> LayoutUpdated;
     public delegate* unmanaged[Cdecl]<void*, double, double, double, double, double, double, void> ScrollChanged;

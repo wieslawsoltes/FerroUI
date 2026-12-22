@@ -13,7 +13,7 @@ namespace Avalonia
         private IResourceDictionary? _resources { get => _extra?.Resources; set => Extra.Resources = value; }
         private Styles? _styles { get => _extra?.Styles; set => Extra.Styles = value; }
         private bool _classesWatched;
-        private FerroHooks _hooks;
+        private protected FerroHooks _hooks;
         private bool _isElementKnown;
 
         /// <summary>What there is to know of a class: what FerroUI calls it for, whether it hears its logical children itself, and whether it is one of this
@@ -151,13 +151,6 @@ namespace Avalonia
 
     public partial class Visual
     {
-        /// <summary>FerroUI has shown or hidden the element itself, as a panel does with a container it keeps for later.</summary>
-        internal void AdoptVisibility(bool value)
-        {
-            if (IsVisible == value) return;
-            Adopt(IsVisibleProperty, value);
-        }
-
         private protected override void OnBoundsRequested() => RequestHooks(FerroHandle, FerroHooks.Bounds);
 
         internal override void ElementRender(long drawingContext)

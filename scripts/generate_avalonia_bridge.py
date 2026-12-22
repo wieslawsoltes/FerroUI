@@ -68,6 +68,7 @@ TYPES = {
     "in_out f64": ("*mut f64", "double*", "Span<double>", "new Span<double>({0}, 4)"),
     "input": ("*mut InputEvent", "FerroInputEvent*", "ref FerroInputEvent", "ref *{0}"),
     "value": ("*const FerroValue", "FerroValue*", "in FerroValue", "in *{0}"),
+    "form": ("*mut crate::managed_object::Form", "FerroObjectForm*", "ref FerroObjectForm", "ref *{0}"),
     "memory": ("*const c_void", "void*", "nint", "(nint){0}"),
 }
 # Memory with its length, `ints(count)`: Rust, C# pointer, C# span. A length that is an argument itself crosses beside it only.
@@ -771,6 +772,12 @@ def csharp_overrides(table: dict, crate: str) -> list:
                     *(f"            (FerroByEvent.{what}, {args} args) => {member}(({element})of, args)," for what, member, element, args in asked), "            _ => false,", "        };"]
             out += csharp_asks(table, name)
         for event, (args, asks, *ends) in table["subscribed"].get(name, {}).items():
+            if crate != "ferroui_base":
+                # The handlers of a control are in a field of its own.
+                kind, field = f"System.EventHandler{f'<{args}>' if args else ''}?", f"_{event[0].lower()}{event[1:]}"
+                out += ["", f"        private {kind} {field};",
+                        f"        public event {kind} {event} {{ add {{ {asks}; {field} += value; }} remove => {field} -= value; }}"]
+                continue
             add = f"if (_extra?.{event} is null) {asks};" if ends else f"{asks};"
             remove = f"if (_extra?.{event} is null) return;" if ends else "if (_extra is null) return;"
             out += ["", f"        public event System.EventHandler{f'<{args}>' if args else ''}? {event}", "        {", "            add", "            {", f"                {add}",

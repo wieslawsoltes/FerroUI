@@ -14,6 +14,7 @@
 pub use crate::managed_calls::*;
 use crate::custom_draw::run_managed_render;
 use crate::managed_gestures::{GestureTable, ManagedRecognizer};
+use crate::managed_object::Form;
 use crate::managed_panels::ManagedPanel;
 use crate::managed_range::ManagedRange;
 use crate::managed_selection::ManagedSelection;
@@ -33,6 +34,7 @@ use ferroui_capi::{
 };
 use ferroui_controls::automation::peers::AutomationPeer;
 use ferroui_controls::generators::RecycleKey;
+use ferroui_controls::language_binding::is_reused;
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::primitives::{Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
@@ -398,16 +400,21 @@ fn place_of(container: &Ref<Control>) -> *const c_void {
     std::ptr::from_ref::<FerroObject>((**container).upcast()).cast()
 }
 
+/// .NET is asked only for a class of an application that says it itself (`HOOK_CONTAINERS`).
 fn needs_container_slot(this: &ItemsControl, item: &Option<BoxedValue>, index: i32) -> (bool, Option<RecycleKey>) {
-    if let Some((peer, calls)) = managed(this.upcast()) {
-        let mut key = 0_i64;
-        // SAFETY: as in `measure_slot`.
-        let needs = unsafe { (calls.needs_container)(peer.data, index, &mut key) };
-        // An item that is its own container is created by `create_container_slot` as well: the list of the
-        // items holds tokens, not elements. It has no key, so it is never given to another item.
-        return (true, (needs && key != 0).then_some(RecycleKey::Id(key as u64)));
-    }
-    (original_table(this).needs_container_override)(this, item, index)
+    let own = managed(this.upcast()).filter(|(peer, _)| peer.hooks & HOOK_CONTAINERS != 0);
+    let (needs, key) = match own {
+        Some((peer, calls)) => {
+            let mut key = 0_i64;
+            // SAFETY: as in `measure_slot`.
+            let needs = unsafe { (calls.needs_container)(peer.data, index, &mut key) };
+            (needs, (key != 0).then_some(RecycleKey::Id(key as u64)))
+        }
+        None => (original_table(this).needs_container_override)(this, item, index),
+    };
+    // An item that is its own container is created by `create_container_slot` as well: the list of the
+    // items holds tokens, not elements. It has no key, so it is never given to another item.
+    (true, key.filter(|_| needs))
 }
 
 fn create_container_slot(
@@ -417,9 +424,8 @@ fn create_container_slot(
     recycle_key: Option<RecycleKey>,
 ) -> Ref<Control> {
     if let Some((peer, calls)) = managed(this.upcast()) {
-        let key = if let Some(RecycleKey::Id(key)) = recycle_key { key as i64 } else { 0 };
         // SAFETY: as in `measure_slot`.
-        if let Some(control) = control_of(unsafe { (calls.create_container)(peer.data, index, key) }) {
+        if let Some(control) = control_of(unsafe { (calls.create_container)(peer.data, index) }) {
             return control;
         }
         return ContentPresenter::new().upcast();
@@ -427,13 +433,31 @@ fn create_container_slot(
     (original_table(this).create_container_for_item_override)(this, item, index, recycle_key)
 }
 
-/// .NET calls the class of FerroUI, where no class of an application does something else (`ferro_avalonia_prepare_container`).
+/// What .NET answers for an item: the length of the text it is, or one of these.
+const IS_OBJECT: i32 = -1;
+/// There is none.
+const IS_NONE: i32 = -2;
+/// .NET has given the container what it shows, as a class of an application does it, or for an element.
+const IS_GIVEN: i32 = -3;
+
+/// .NET keeps the item for the container and says what it is, and FerroUI gives it to the container (`managed_content::give_item`). A class of an
+/// application that does it itself calls the one of FerroUI from there (`ferro_avalonia_prepare_container`).
 fn prepare_container_slot(this: &ItemsControl, container: &Ref<Control>, item: &Option<BoxedValue>, index: i32) {
-    match managed(this.upcast()) {
-        // SAFETY: as in `measure_slot`.
-        Some((peer, calls)) => unsafe { (calls.prepare_container)(peer.data, place_of(container), index) },
-        None => (original_table(this).prepare_container_for_item_override)(this, container, item, index),
+    let Some((peer, calls)) = managed(this.upcast()) else {
+        return (original_table(this).prepare_container_for_item_override)(this, container, item, index);
+    };
+    if is_reused(container) {
+        crate::managed_content::show_container(container, true);
     }
+    let (mut form, mut text) = (Form::default(), [0_u8; 256]);
+    // SAFETY: as in `measure_slot`; .NET writes no more than the bytes it is told of.
+    let answer = unsafe { (calls.prepare_container)(peer.data, place_of(container), index, &mut form, text.as_mut_ptr(), text.len() as i32) };
+    let text = match answer {
+        IS_GIVEN => return,
+        IS_OBJECT | IS_NONE => None,
+        length => Some(text.get(..length as usize)),
+    };
+    crate::managed_content::give_item(this, container, (answer != IS_NONE).then_some(form), text, index);
 }
 
 fn container_prepared_slot(this: &ItemsControl, container: &Ref<Control>, item: &Option<BoxedValue>, index: i32) {
@@ -442,7 +466,7 @@ fn container_prepared_slot(this: &ItemsControl, container: &Ref<Control>, item: 
     if !object.is::<TreeViewItem>() {
         (original_table(this).container_for_item_prepared_override)(this, container, item, index);
     }
-    if let Some((peer, calls)) = managed(this.upcast()) {
+    if let Some((peer, calls)) = managed(this.upcast()).filter(|(peer, _)| peer.hooks & HOOK_PREPARED != 0) {
         // SAFETY: as in `measure_slot`.
         unsafe { (calls.container_prepared)(peer.data, place_of(container), index) };
     }
@@ -460,18 +484,22 @@ fn panel_hosted_slot(this: &VirtualizingPanel, before: Option<&Ref<ItemsControl>
 
 fn container_index_changed_slot(this: &ItemsControl, container: &Ref<Control>, old_index: i32, new_index: i32) {
     (original_table(this).container_index_changed_override)(this, container, old_index, new_index);
-    if let Some((peer, calls)) = managed(this.upcast()) {
+    if let Some((peer, calls)) = managed(this.upcast()).filter(|(peer, _)| peer.hooks & HOOK_PREPARED != 0) {
         // SAFETY: as in `measure_slot`.
         unsafe { (calls.container_index_changed)(peer.data, place_of(container), old_index, new_index) };
     }
 }
 
-/// As [`prepare_container_slot`].
+/// .NET hears of a container that is not used again, which it keeps no longer, and of others where somebody there does something with them.
 fn clear_container_slot(this: &ItemsControl, container: &Ref<Control>) {
-    match managed(this.upcast()) {
+    let is_reused = is_reused(container);
+    match managed(this.upcast()).filter(|(peer, _)| !is_reused || peer.hooks & (HOOK_CONTAINERS | HOOK_PREPARED) != 0) {
         // SAFETY: as in `measure_slot`.
-        Some((peer, calls)) => unsafe { (calls.clear_container)(peer.data, place_of(container)) },
+        Some((peer, calls)) => unsafe { (calls.clear_container)(peer.data, place_of(container), is_reused) },
         None => (original_table(this).clear_container_for_item_override)(this, container),
+    }
+    if is_reused {
+        crate::managed_content::show_container(container, false);
     }
 }
 
@@ -1342,11 +1370,18 @@ impl ManagedItem {
         Some((self.owner_peer()?, callbacks()?, self.index().unwrap_or(-1)))
     }
 
-    /// The element the item is.
+    /// The element the item is. .NET is asked once for one after another, and not where its list says that none is an element.
     fn element(&self) -> Option<Ref<FerroObject>> {
+        if NO_ELEMENT.with(Cell::get) == self.id || !ITEMS.with(|items| items.borrow().get(&self.owner).is_some_and(|items| items.1)) {
+            return None;
+        }
         let (peer, calls, index) = self.place().filter(|place| place.2 >= 0)?;
         // SAFETY: .NET gave the function and the data.
-        control_of(unsafe { (calls.item_control)(peer.data, index) }).map(Ref::upcast)
+        let element = control_of(unsafe { (calls.item_control)(peer.data, index) }).map(Ref::upcast);
+        if element.is_none() {
+            NO_ELEMENT.with(|last| last.set(self.id));
+        }
+        element
     }
 
     /// The index of the item now. Items are asked for one after another, so it is looked for beside the last one first.
@@ -1397,7 +1432,10 @@ impl std::fmt::Display for ManagedItem {
 ferroui_base::ferro_thread_local! {
     /// The numbers of the records of those with items, as long as .NET holds them.
     static OWNERS: RefCell<Addresses<u32>> = RefCell::new(Addresses::default());
-    static ITEMS: RefCell<Addresses<Rc<FerroList<ManagedItem>>>> = RefCell::new(Addresses::default());
+    /// The items by their owner, and whether one may be an element.
+    static ITEMS: RefCell<Addresses<(Rc<FerroList<ManagedItem>>, bool)>> = RefCell::new(Addresses::default());
+    /// The item that was asked for last and is no element: what an item is does not change.
+    static NO_ELEMENT: Cell<i64> = const { Cell::new(-1) };
     /// The items that leave with the change .NET tells now, by their owner.
     static LEAVING: RefCell<Addresses<Vec<ManagedItem>>> = RefCell::new(Addresses::default());
     static NEXT_ITEM: Cell<i64> = const { Cell::new(0) };
@@ -1417,7 +1455,7 @@ pub(crate) fn owner_of(object: &FerroObject) -> usize {
 
 /// The items of a control, by its address.
 pub(crate) fn items_of(owner: usize) -> Option<Rc<FerroList<ManagedItem>>> {
-    ITEMS.with(|items| items.borrow().get(&owner).cloned())
+    ITEMS.with(|items| items.borrow().get(&owner).map(|items| items.0.clone()))
 }
 
 fn while_leaving(owner: usize, leaving: Vec<ManagedItem>, change: impl FnOnce()) {
@@ -1445,7 +1483,7 @@ pub(crate) fn new_items(owner: usize, count: usize) -> Vec<ManagedItem> {
 /// How the items of .NET changed, as the arguments of the event of a collection have it: a list that is not there has a count of -1.
 #[derive(Clone, Copy)]
 pub(crate) struct ItemsChange {
-    /// `NotifyCollectionChangedAction` of .NET, or [`ANOTHER_LIST`].
+    /// `NotifyCollectionChangedAction` of .NET, [`ANOTHER_LIST`] or [`LIST_OF_OBJECTS`].
     pub(crate) action: i32,
     pub(crate) new_index: i32,
     pub(crate) new_count: i32,
@@ -1457,6 +1495,8 @@ pub(crate) struct ItemsChange {
 
 /// The items are those of another list; with a count of -1 there are none to select from yet.
 const ANOTHER_LIST: i32 = 5;
+/// The same for a list whose items are of a type that no element has.
+const LIST_OF_OBJECTS: i32 = 6;
 
 /// Tells an items control, a box that completes what is typed, or a selection of its own how the items of .NET changed (`ItemsChange`), of which there
 /// are `count` now. UI thread only.
@@ -1475,14 +1515,14 @@ pub extern "C" fn ferro_avalonia_items_changed(
         return FERRO_TYPE_MISMATCH;
     }
     let key = owner_of(&object);
-    if let Some(items) = items_of(key).filter(|_| action != ANOTHER_LIST) {
+    if let Some(items) = items_of(key).filter(|_| action != ANOTHER_LIST && action != LIST_OF_OBJECTS) {
         return change_list(key, &items, change);
     }
     status_of(|| {
         // Without a count there are no items to select from yet.
         let items = usize::try_from(count).ok().map(|count| Rc::new(FerroList::from_items(new_items(key, count))));
         ITEMS.with(|all| match &items {
-            Some(items) => drop(all.borrow_mut().insert(key, items.clone())),
+            Some(items) => drop(all.borrow_mut().insert(key, (items.clone(), action != LIST_OF_OBJECTS))),
             None => drop(all.borrow_mut().remove(&key)),
         });
         let source = items.map(ItemsSource::from);

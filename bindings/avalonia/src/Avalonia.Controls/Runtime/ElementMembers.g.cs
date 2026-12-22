@@ -85,7 +85,28 @@ namespace Avalonia.Controls
     public partial class ItemsControl
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
-            | (true ? FerroHooks.Items : 0);
+            | (true ? FerroHooks.Items : 0)
+            | (HasOwnContainers ? FerroHooks.Containers : 0)
+            | (IsOfApplication((System.Action<Control, object, int>)ContainerForItemPreparedOverride) || IsOfApplication((System.Action<Control, int, int>)ContainerIndexChangedOverride) ? FerroHooks.Prepared : 0);
+
+        private System.EventHandler<ContainerPreparedEventArgs>? _containerPrepared;
+        public event System.EventHandler<ContainerPreparedEventArgs>? ContainerPrepared { add { HearContainers(); _containerPrepared += value; } remove => _containerPrepared -= value; }
+
+        private System.EventHandler<ContainerIndexChangedEventArgs>? _containerIndexChanged;
+        public event System.EventHandler<ContainerIndexChangedEventArgs>? ContainerIndexChanged { add { HearContainers(); _containerIndexChanged += value; } remove => _containerIndexChanged -= value; }
+
+        private System.EventHandler<ContainerClearingEventArgs>? _containerClearing;
+        public event System.EventHandler<ContainerClearingEventArgs>? ContainerClearing { add { HearContainers(); _containerClearing += value; } remove => _containerClearing -= value; }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class TreeViewItem
+    {
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
+            | (true ? FerroHooks.Containers : 0)
+            | (true ? FerroHooks.Prepared : 0);
     }
 }
 
@@ -132,6 +153,7 @@ namespace Avalonia.Controls
     public partial class TreeView
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
+            | (true ? FerroHooks.Prepared : 0)
             | (IsOfApplication((System.Func<Control, RoutedEventArgs, bool>)UpdateSelectionFromEvent) || IsOfApplication((System.Func<Visual, PointerEventArgs, bool>)ShouldTriggerSelection) || IsOfApplication((System.Func<Visual, KeyEventArgs, bool>)ShouldTriggerSelection) ? FerroHooks.Selecting : 0);
 
         internal override bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e) => (what, e) switch

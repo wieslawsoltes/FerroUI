@@ -12,7 +12,7 @@ pub mod content;
 
 use crate::primitives::SelectingItemsControl;
 use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};
-use crate::{ContentControl, Control, ItemsSource, TextBlock, TreeView};
+use crate::{ContentControl, Control, ItemsSource, TextBlock, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
 use ferroui_base::data::model::INotifyPropertyChanged;
 use ferroui_base::data::BindingBase;
 use ferroui_base::language_binding::is_own;
@@ -140,6 +140,12 @@ pub(crate) fn copy_values(target: &FerroObject, values: &[Copied<'_>], write: im
             write();
         }
     });
+}
+
+/// Whether the panel of a container gives it to another item after this one, and only hides it until then. An item of the binding that is its own
+/// container has no key.
+pub fn is_reused(container: &Control) -> bool {
+    [VirtualizingStackPanel::recycle_key_property(), VirtualizingCarouselPanel::recycle_key_property()].into_iter().any(|key| container.get_value(key).is_some())
 }
 
 /// Takes the theme, the template and the content away from a control an application gets from another one, with `write`.

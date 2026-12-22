@@ -117,6 +117,14 @@
     [
       "Mirror",
       "The class overrides `BypassFlowDirectionPolicies`."
+    ],
+    [
+      "Containers",
+      "The class says itself which containers its items have, or what one shows of its item."
+    ],
+    [
+      "Prepared",
+      "Somebody hears when a container has its item, gets another index or is cleared."
     ]
   ],
   "properties_of_net": [
@@ -1831,7 +1839,13 @@
       "Presenters": "RegisterContentPresenter(ContentPresenter):bool"
     },
     "ItemsControl": {
-      "Items": "true"
+      "Items": "true",
+      "Containers": "HasOwnContainers",
+      "Prepared": "ContainerForItemPreparedOverride(Control,object,int) ContainerIndexChangedOverride(Control,int,int)"
+    },
+    "TreeViewItem": {
+      "Containers": "true",
+      "Prepared": "true"
     },
     "ItemsPresenter": {
       "Places": "true"
@@ -1846,6 +1860,7 @@
       "Selecting": "UpdateSelectionFromEvent(Control,RoutedEventArgs):bool ShouldTriggerSelection(Visual,PointerEventArgs):bool ShouldTriggerSelection(Visual,KeyEventArgs):bool"
     },
     "TreeView": {
+      "Prepared": "true",
       "Selecting": "UpdateSelectionFromEvent(Control,RoutedEventArgs):bool ShouldTriggerSelection(Visual,PointerEventArgs):bool ShouldTriggerSelection(Visual,KeyEventArgs):bool"
     },
     "TemplatedControl": {
@@ -1897,6 +1912,20 @@
         "",
         "FerroElementBridge.LayoutEvents(FerroHandle, 2, true)",
         "FerroElementBridge.LayoutEvents(FerroHandle, 2, false)"
+      ]
+    },
+    "ItemsControl": {
+      "ContainerPrepared": [
+        "ContainerPreparedEventArgs",
+        "HearContainers()"
+      ],
+      "ContainerIndexChanged": [
+        "ContainerIndexChangedEventArgs",
+        "HearContainers()"
+      ],
+      "ContainerClearing": [
+        "ContainerClearingEventArgs",
+        "HearContainers()"
       ]
     }
   },
@@ -2785,8 +2814,7 @@
     {
       "name": "create_container",
       "args": [
-        "index i32",
-        "recycle_key i64"
+        "index i32"
       ],
       "returns": "handle",
       "doc": "Makes the container of item `index`."
@@ -2795,9 +2823,13 @@
       "name": "prepare_container",
       "args": [
         "container memory",
-        "index i32"
+        "index i32",
+        "item form",
+        "text out u8(capacity)",
+        "capacity i32"
       ],
-      "doc": "Gives a container what it shows of item `index`."
+      "returns": "i32",
+      "doc": "What a container shows of item `index`, which it keeps from now on: the length of a text, -1 for another object and -2 for none. An item with the number 0 is the data context the container has. -3: the container has got it here."
     },
     {
       "name": "container_prepared",
@@ -2826,9 +2858,10 @@
     {
       "name": "clear_container",
       "args": [
-        "container memory"
+        "container memory",
+        "is_reused bool"
       ],
-      "doc": "A container shows its item no longer."
+      "doc": "A container shows its item no longer; `is_reused` where its panel has it for another one."
     },
     {
       "name": "effective_viewport_changed",

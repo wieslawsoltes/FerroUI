@@ -51,6 +51,10 @@ pub const HOOK_PEER: u32 = 1 << 20;
 pub const HOOK_ENABLED: u32 = 1 << 21;
 /// The class overrides `BypassFlowDirectionPolicies`.
 pub const HOOK_MIRROR: u32 = 1 << 22;
+/// The class says itself which containers its items have, or what one shows of its item.
+pub const HOOK_CONTAINERS: u32 = 1 << 23;
+/// Somebody hears when a container has its item, gets another index or is cleared.
+pub const HOOK_PREPARED: u32 = 1 << 24;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]
@@ -82,17 +86,19 @@ pub struct ManagedCallbacks {
     /// Whether item `index` needs a container of its own, and the key it is recycled under (0: never).
     pub needs_container: unsafe extern "C" fn(*mut c_void, index: i32, recycle_key: *mut i64) -> bool,
     /// Makes the container of item `index`.
-    pub create_container: unsafe extern "C" fn(*mut c_void, index: i32, recycle_key: i64) -> FerroHandle,
-    /// Gives a container what it shows of item `index`.
-    pub prepare_container: unsafe extern "C" fn(*mut c_void, container: *const c_void, index: i32),
+    pub create_container: unsafe extern "C" fn(*mut c_void, index: i32) -> FerroHandle,
+    /// What a container shows of item `index`, which it keeps from now on: the length of a text, -1 for
+    /// another object and -2 for none. An item with the number 0 is the data context the container has. -3:
+    /// the container has got it here.
+    pub prepare_container: unsafe extern "C" fn(*mut c_void, container: *const c_void, index: i32, item: *mut crate::managed_object::Form, text: *mut u8, capacity: i32) -> i32,
     /// A container is prepared and in the panel.
     pub container_prepared: unsafe extern "C" fn(*mut c_void, container: *const c_void, index: i32),
     /// A panel that virtualizes shows the items of another control, or of none.
     pub panel_hosted: unsafe extern "C" fn(*mut c_void, control: *const c_void),
     /// The item of a container has another index.
     pub container_index_changed: unsafe extern "C" fn(*mut c_void, container: *const c_void, old_index: i32, new_index: i32),
-    /// A container shows its item no longer.
-    pub clear_container: unsafe extern "C" fn(*mut c_void, container: *const c_void),
+    /// A container shows its item no longer; `is_reused` where its panel has it for another one.
+    pub clear_container: unsafe extern "C" fn(*mut c_void, container: *const c_void, is_reused: bool),
     /// Another part of the element can be seen.
     pub effective_viewport_changed: unsafe extern "C" fn(*mut c_void, viewport: *const f64),
     /// A layout pass is complete.
@@ -204,14 +210,16 @@ impl ManagedCallbacks {
         unsafe extern "C" fn needs_container(_: *mut c_void, _: i32, _: *mut i64) -> bool {
             false
         }
-        unsafe extern "C" fn create_container(_: *mut c_void, _: i32, _: i64) -> FerroHandle {
+        unsafe extern "C" fn create_container(_: *mut c_void, _: i32) -> FerroHandle {
             0
         }
-        unsafe extern "C" fn prepare_container(_: *mut c_void, _: *const c_void, _: i32) {}
+        unsafe extern "C" fn prepare_container(_: *mut c_void, _: *const c_void, _: i32, _: *mut crate::managed_object::Form, _: *mut u8, _: i32) -> i32 {
+            0
+        }
         unsafe extern "C" fn container_prepared(_: *mut c_void, _: *const c_void, _: i32) {}
         unsafe extern "C" fn panel_hosted(_: *mut c_void, _: *const c_void) {}
         unsafe extern "C" fn container_index_changed(_: *mut c_void, _: *const c_void, _: i32, _: i32) {}
-        unsafe extern "C" fn clear_container(_: *mut c_void, _: *const c_void) {}
+        unsafe extern "C" fn clear_container(_: *mut c_void, _: *const c_void, _: bool) {}
         unsafe extern "C" fn effective_viewport_changed(_: *mut c_void, _: *const f64) {}
         unsafe extern "C" fn layout_updated(_: *mut c_void) {}
         unsafe extern "C" fn scroll_changed(_: *mut c_void, _: f64, _: f64, _: f64, _: f64, _: f64, _: f64) {}

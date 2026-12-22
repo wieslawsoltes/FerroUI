@@ -9,11 +9,11 @@ use crate::managed_resources::{application_of, write, ValueForm};
 use crate::managed_trees::{ferro_avalonia_owner_of, is_of_net};
 use crate::records::record_of;
 use crate::slots::ManagedProperties;
-use crate::store::{both, call, give_untold, net_beside, tell_given};
+use crate::store::{both, call, give_untold, net_beside, taking, tell_given};
 use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueTypes};
 use ferroui_base::data::{BindingBase, BindingExpressionBase, BindingPriority, CompiledBinding};
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::{BoxedValue, FerroLocator, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast};
+use ferroui_base::{BoxedValue, FerroLocator, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast, Visual};
 use ferroui_capi::{object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_TYPE_MISMATCH};
 use ferroui_controls::language_binding::{Copied, CopiedFrom};
 use ferroui_controls::documents::Inline;
@@ -376,10 +376,48 @@ pub unsafe extern "C" fn ferro_avalonia_prepare_container(
         None if !text.is_null() => Some(Rc::new(crate::values::text_of(unsafe { std::slice::from_raw_parts(text, length.max(0) as usize) }))),
         None => (known.form().number != 0).then(|| Rc::new(known.clone()) as BoxedValue),
     };
-    let above = PREPARED.with(|prepared| prepared.replace(known));
-    let status = call(|| (original_table(control).prepare_container_for_item_override)(control, &container, &own, index));
-    PREPARED.with(|prepared| prepared.replace(above));
-    status
+    call(|| prepare(control, &container, known, &own, index))
+}
+
+/// Has the class of FerroUI prepare a container with an item as .NET has it (`known`) and as FerroUI has it.
+fn prepare(control: &ItemsControl, container: &Ref<Control>, known: ManagedObject, own: &Option<BoxedValue>, index: i32) {
+    /// The item of the container around this one, also when a handler panics.
+    struct Above(ManagedObject);
+    impl Drop for Above {
+        fn drop(&mut self) {
+            PREPARED.with(|prepared| prepared.replace(std::mem::take(&mut self.0)));
+        }
+    }
+    let _above = Above(PREPARED.with(|prepared| prepared.replace(known)));
+    (original_table(control).prepare_container_for_item_override)(control, container, own, index);
+}
+
+/// Gives a container an item .NET keeps for it: its data context, and what it shows, as the class of FerroUI does. `item` is none where there is no
+/// item, and has the number 0 for the one that is the data context of the container already. `text` is there for an item that is one: with no bytes the
+/// text is longer than there was room for.
+pub(crate) fn give_item(control: &ItemsControl, container: &Ref<Control>, item: Option<Form>, text: Option<Option<&[u8]>>, index: i32) {
+    let context = beside(StyledElement::data_context_property().as_property());
+    let known = match (item, context) {
+        (Some(form), Some(context)) if form.number == 0 => container.get_value(context),
+        (item, _) => ManagedObject::new(item.unwrap_or_default()),
+    };
+    if let Some(context) = context {
+        container.set_value(context, known.clone());
+    }
+    let own: Option<BoxedValue> = match text {
+        Some(text) => Some(Rc::new(text.map_or_else(|| known.to_string(), |text| String::from_utf8_lossy(text).into_owned()))),
+        None => (known.form().number != 0).then(|| Rc::new(known.clone()) as BoxedValue),
+    };
+    prepare(control, container, known, &own, index);
+}
+
+/// Gives the property of .NET whether a container is seen, when its panel hides it for later or shows it again: the property of FerroUI beside it is
+/// the panel's to set.
+pub(crate) fn show_container(container: &Control, is_visible: bool) {
+    let object: &FerroObject = container.upcast();
+    let Some(property) = net_beside(Visual::is_visible_property().as_property()) else { return };
+    let Some(net) = property.as_styled::<bool>().filter(|net| object.get_value(*net) != is_visible) else { return };
+    taking(object, property, || object.set_current_value(net, is_visible));
 }
 
 /// Takes away from a container what it shows of an item, as the class of FerroUI does. UI thread only.
