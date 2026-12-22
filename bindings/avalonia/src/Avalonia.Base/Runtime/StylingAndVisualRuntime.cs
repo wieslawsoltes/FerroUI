@@ -132,7 +132,6 @@ namespace Avalonia
         }
         IStyleHost? IStyleHost.StylingParent => GetStylingParentCore();
         internal virtual IStyleHost? GetStylingParentCore() => InheritanceParent as IStyleHost ?? Parent ?? (this as Visual)?.VisualParent as IStyleHost;
-        public ThemeVariant ActualThemeVariant => NativeResources.VariantOf(this);
 
         private protected override void OnChangedForHearers(AvaloniaProperty property)
         {
@@ -148,8 +147,6 @@ namespace Avalonia
         }
 
         internal unsafe void AttachStyleForTest(Style style) => FerroCalls.StyleAttach((void*)style.NativeAddress, (void*)NativeAddress);
-
-        void ILogical.NotifyResourcesChanged(ResourcesChangedEventArgs e) => NativeResources.Notify(this);
     }
 
     public partial class Visual
