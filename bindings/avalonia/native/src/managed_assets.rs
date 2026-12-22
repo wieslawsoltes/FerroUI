@@ -39,6 +39,8 @@ static CALLS: OnceLock<AssemblyCalls> = OnceLock::new();
 /// `calls` points to a table of functions that live as long as the process.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_assembly_calls(calls: *const AssemblyCalls) {
+    // A program may read an asset before it has an interface.
+    ferroui_base::language_binding::set_asset_scheme("avares");
     // SAFETY: the caller's.
     let _ = CALLS.set(unsafe { *calls });
 }

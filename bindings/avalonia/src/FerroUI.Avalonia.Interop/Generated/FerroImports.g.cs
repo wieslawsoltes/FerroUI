@@ -1224,6 +1224,12 @@ public unsafe partial struct ClipboardCalls
 /// <summary>What .NET calls of FerroUI beside the table of functions.</summary>
 public static unsafe partial class FerroImports
 {
+    /// <summary>Tells a function the address of the nearest element of a class above one, 0 for none: now,
+    /// and whenever it is another one, for as long as there is the subscription in <c>out</c>. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_ancestor_follow")]
+    public static partial int AncestorFollow(ulong @object, void* ancestor, delegate* unmanaged[Cdecl]<void*, ulong, long, long> handler, void* data, delegate* unmanaged[Cdecl]<void*, void> release, ulong* @out);
+
     /// <summary>Gives FerroUI the <c>FontManagerOptions</c> of an application, which are read when the part
     /// they are for starts; a library without it has no use for them. A negative number is a truth value
     /// that is null, the smallest number and no number are null, too. UI thread only.</summary>
@@ -2272,9 +2278,9 @@ public static unsafe partial class FerroImports
 
     /// <summary>Has a change of a property make the objects of a class invalid, for all that are made: their
     /// measurement (1), their arrangement (2), what they draw (4), and that also when the value changes
-    /// itself (32), or the measurement (8) or the arrangement (16) of their visual parents of that class. No
-    /// change is told to .NET for it; an object that is drawn with is asked for by the <c>number</c> of the
-    /// property. UI thread only.</summary>
+    /// itself (32), or the measurement (8) or the arrangement (16) of their visual parents of that class,
+    /// which for a row or a column is the grid that has it. No change is told to .NET for it; an object that
+    /// is drawn with is asked for by the <c>number</c> of the property. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_affects")]
     public static partial int Affects(void* @class, void* property, int number, uint what);
 
@@ -4165,8 +4171,9 @@ public static unsafe partial class FerroImports
     public static partial bool JobsHasLoops(void* jobs);
 
     /// <summary>Runs what <c>how</c> says, one of <c>FERRO_RUN_*</c>: the jobs of both sides down to the
-    /// priority <c>least</c>, a loop, or what the platform was asked for. All of it ends with a job that
-    /// fails or is the last one, and a loop with nothing else. The thread of the dispatcher only.</summary>
+    /// priority <c>least</c>, a loop, or what the platform was asked for, which is the jobs of FerroUI on
+    /// this thread too. All of it ends with a job that fails or is the last one, and a loop with nothing
+    /// else. The thread of the dispatcher only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_run")]
     public static partial int JobsRun(void* jobs, int how, int least);
 
@@ -5104,8 +5111,9 @@ public static unsafe class FerroCalls
     }
 
     /// <summary>Runs what <c>how</c> says, one of <c>FERRO_RUN_*</c>: the jobs of both sides down to the
-    /// priority <c>least</c>, a loop, or what the platform was asked for. All of it ends with a job that
-    /// fails or is the last one, and a loop with nothing else. The thread of the dispatcher only.</summary>
+    /// priority <c>least</c>, a loop, or what the platform was asked for, which is the jobs of FerroUI on
+    /// this thread too. All of it ends with a job that fails or is the last one, and a loop with nothing
+    /// else. The thread of the dispatcher only.</summary>
     public static void JobsRun(void* jobs, int how, int least)
     {
         FerroElementBridge.Enter();
