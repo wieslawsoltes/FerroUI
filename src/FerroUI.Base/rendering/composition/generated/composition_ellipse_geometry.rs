@@ -6,13 +6,13 @@
 
 use bitflags::bitflags;
 use crate::Vector;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::ServerPropertyValue;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -20,7 +20,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::CompositionGeometryHooks;
 use super::CompositionGeometryProps;
@@ -294,17 +293,7 @@ impl ServerCompositionEllipseGeometryProps {
 
     /// The composition property of `Center`.
     pub fn id_of_center_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionEllipseGeometryProps, Vector>(
-                "Center",
-                "ServerCompositionEllipseGeometry",
-                |obj| props_of::<ServerCompositionEllipseGeometryProps>(obj).center.get(),
-                |obj, v| props_of::<ServerCompositionEllipseGeometryProps>(obj).center.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionEllipseGeometryProps>(obj).center.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionEllipseGeometryProps>(obj).center.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerCompositionEllipseGeometryProps.center: Cell<Vector>, "Center" of "ServerCompositionEllipseGeometry", readable, animated)
     }
 
     /// `Center` (animated).
@@ -319,17 +308,7 @@ impl ServerCompositionEllipseGeometryProps {
 
     /// The composition property of `Radius`.
     pub fn id_of_radius_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionEllipseGeometryProps, Vector>(
-                "Radius",
-                "ServerCompositionEllipseGeometry",
-                |obj| props_of::<ServerCompositionEllipseGeometryProps>(obj).radius.get(),
-                |obj, v| props_of::<ServerCompositionEllipseGeometryProps>(obj).radius.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionEllipseGeometryProps>(obj).radius.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionEllipseGeometryProps>(obj).radius.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerCompositionEllipseGeometryProps.radius: Cell<Vector>, "Radius" of "ServerCompositionEllipseGeometry", readable, animated)
     }
 
     /// `Radius` (animated).
@@ -358,30 +337,16 @@ impl ServerCompositionEllipseGeometryProps {
             self.set_center(host, value);
         }
         if changed.contains(CompositionEllipseGeometryChangedFields::CENTER_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Center` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_center_property().base(),
-                ExpressionVariant::create(self.center.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_center_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.center.get()), committed_at);
         }
         if changed.contains(CompositionEllipseGeometryChangedFields::RADIUS) {
             let value = reader.read::<Vector>();
             self.set_radius(host, value);
         }
         if changed.contains(CompositionEllipseGeometryChangedFields::RADIUS_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Radius` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_radius_property().base(),
-                ExpressionVariant::create(self.radius.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_radius_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.radius.get()), committed_at);
         }
         ServerCompositionEllipseGeometryHooks::on_fields_deserialized(host, changed);
     }

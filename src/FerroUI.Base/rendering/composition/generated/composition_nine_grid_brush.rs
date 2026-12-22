@@ -6,7 +6,6 @@
 
 use bitflags::bitflags;
 use crate::rendering::composition::ICompositionObject;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::AsServerRenderResource;
@@ -15,8 +14,9 @@ use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerObject;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
 use crate::rendering::composition::server::read_server_object;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -26,7 +26,6 @@ use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
 use std::rc::Rc;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::CompositionBrushHooks;
 use super::CompositionBrushProps;
@@ -792,17 +791,7 @@ impl ServerCompositionNineGridBrushProps {
 
     /// The composition property of `Source`.
     pub fn id_of_source_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionNineGridBrushProps, Option<Rc<dyn IServerObject>>>(
-                "Source",
-                "ServerCompositionNineGridBrush",
-                |obj| props_of::<ServerCompositionNineGridBrushProps>(obj).source.get(),
-                |obj, v| props_of::<ServerCompositionNineGridBrushProps>(obj).source.set(v),
-                None,
-                None,
-            )
-        })
+        server_property!(ServerCompositionNineGridBrushProps.source: OptionCell<Rc<dyn IServerObject>>, "Source" of "ServerCompositionNineGridBrush")
     }
 
     /// `Source`.
@@ -833,17 +822,7 @@ impl ServerCompositionNineGridBrushProps {
 
     /// The composition property of `LeftInset`.
     pub fn id_of_left_inset_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionNineGridBrushProps, f32>(
-                "LeftInset",
-                "ServerCompositionNineGridBrush",
-                |obj| props_of::<ServerCompositionNineGridBrushProps>(obj).left_inset.get(),
-                |obj, v| props_of::<ServerCompositionNineGridBrushProps>(obj).left_inset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionNineGridBrushProps>(obj).left_inset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionNineGridBrushProps>(obj).left_inset.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionNineGridBrushProps.left_inset: Cell<f32>, "LeftInset" of "ServerCompositionNineGridBrush", readable, animated)
     }
 
     /// `LeftInset` (animated).
@@ -858,17 +837,7 @@ impl ServerCompositionNineGridBrushProps {
 
     /// The composition property of `TopInset`.
     pub fn id_of_top_inset_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionNineGridBrushProps, f32>(
-                "TopInset",
-                "ServerCompositionNineGridBrush",
-                |obj| props_of::<ServerCompositionNineGridBrushProps>(obj).top_inset.get(),
-                |obj, v| props_of::<ServerCompositionNineGridBrushProps>(obj).top_inset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionNineGridBrushProps>(obj).top_inset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionNineGridBrushProps>(obj).top_inset.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionNineGridBrushProps.top_inset: Cell<f32>, "TopInset" of "ServerCompositionNineGridBrush", readable, animated)
     }
 
     /// `TopInset` (animated).
@@ -883,17 +852,7 @@ impl ServerCompositionNineGridBrushProps {
 
     /// The composition property of `RightInset`.
     pub fn id_of_right_inset_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionNineGridBrushProps, f32>(
-                "RightInset",
-                "ServerCompositionNineGridBrush",
-                |obj| props_of::<ServerCompositionNineGridBrushProps>(obj).right_inset.get(),
-                |obj, v| props_of::<ServerCompositionNineGridBrushProps>(obj).right_inset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionNineGridBrushProps>(obj).right_inset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionNineGridBrushProps>(obj).right_inset.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionNineGridBrushProps.right_inset: Cell<f32>, "RightInset" of "ServerCompositionNineGridBrush", readable, animated)
     }
 
     /// `RightInset` (animated).
@@ -908,17 +867,7 @@ impl ServerCompositionNineGridBrushProps {
 
     /// The composition property of `BottomInset`.
     pub fn id_of_bottom_inset_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionNineGridBrushProps, f32>(
-                "BottomInset",
-                "ServerCompositionNineGridBrush",
-                |obj| props_of::<ServerCompositionNineGridBrushProps>(obj).bottom_inset.get(),
-                |obj, v| props_of::<ServerCompositionNineGridBrushProps>(obj).bottom_inset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionNineGridBrushProps>(obj).bottom_inset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionNineGridBrushProps>(obj).bottom_inset.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionNineGridBrushProps.bottom_inset: Cell<f32>, "BottomInset" of "ServerCompositionNineGridBrush", readable, animated)
     }
 
     /// `BottomInset` (animated).
@@ -933,17 +882,7 @@ impl ServerCompositionNineGridBrushProps {
 
     /// The composition property of `LeftInsetScale`.
     pub fn id_of_left_inset_scale_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionNineGridBrushProps, f32>(
-                "LeftInsetScale",
-                "ServerCompositionNineGridBrush",
-                |obj| props_of::<ServerCompositionNineGridBrushProps>(obj).left_inset_scale.get(),
-                |obj, v| props_of::<ServerCompositionNineGridBrushProps>(obj).left_inset_scale.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionNineGridBrushProps>(obj).left_inset_scale.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionNineGridBrushProps>(obj).left_inset_scale.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionNineGridBrushProps.left_inset_scale: Cell<f32>, "LeftInsetScale" of "ServerCompositionNineGridBrush", readable, animated)
     }
 
     /// `LeftInsetScale` (animated).
@@ -958,17 +897,7 @@ impl ServerCompositionNineGridBrushProps {
 
     /// The composition property of `TopInsetScale`.
     pub fn id_of_top_inset_scale_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionNineGridBrushProps, f32>(
-                "TopInsetScale",
-                "ServerCompositionNineGridBrush",
-                |obj| props_of::<ServerCompositionNineGridBrushProps>(obj).top_inset_scale.get(),
-                |obj, v| props_of::<ServerCompositionNineGridBrushProps>(obj).top_inset_scale.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionNineGridBrushProps>(obj).top_inset_scale.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionNineGridBrushProps>(obj).top_inset_scale.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionNineGridBrushProps.top_inset_scale: Cell<f32>, "TopInsetScale" of "ServerCompositionNineGridBrush", readable, animated)
     }
 
     /// `TopInsetScale` (animated).
@@ -983,17 +912,7 @@ impl ServerCompositionNineGridBrushProps {
 
     /// The composition property of `RightInsetScale`.
     pub fn id_of_right_inset_scale_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionNineGridBrushProps, f32>(
-                "RightInsetScale",
-                "ServerCompositionNineGridBrush",
-                |obj| props_of::<ServerCompositionNineGridBrushProps>(obj).right_inset_scale.get(),
-                |obj, v| props_of::<ServerCompositionNineGridBrushProps>(obj).right_inset_scale.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionNineGridBrushProps>(obj).right_inset_scale.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionNineGridBrushProps>(obj).right_inset_scale.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionNineGridBrushProps.right_inset_scale: Cell<f32>, "RightInsetScale" of "ServerCompositionNineGridBrush", readable, animated)
     }
 
     /// `RightInsetScale` (animated).
@@ -1008,17 +927,7 @@ impl ServerCompositionNineGridBrushProps {
 
     /// The composition property of `BottomInsetScale`.
     pub fn id_of_bottom_inset_scale_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionNineGridBrushProps, f32>(
-                "BottomInsetScale",
-                "ServerCompositionNineGridBrush",
-                |obj| props_of::<ServerCompositionNineGridBrushProps>(obj).bottom_inset_scale.get(),
-                |obj, v| props_of::<ServerCompositionNineGridBrushProps>(obj).bottom_inset_scale.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionNineGridBrushProps>(obj).bottom_inset_scale.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionNineGridBrushProps>(obj).bottom_inset_scale.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerCompositionNineGridBrushProps.bottom_inset_scale: Cell<f32>, "BottomInsetScale" of "ServerCompositionNineGridBrush", readable, animated)
     }
 
     /// `BottomInsetScale` (animated).
@@ -1033,17 +942,7 @@ impl ServerCompositionNineGridBrushProps {
 
     /// The composition property of `IsCenterHollow`.
     pub fn id_of_is_center_hollow_property() -> &'static CompositionPropertyOf<bool> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<bool>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionNineGridBrushProps, bool>(
-                "IsCenterHollow",
-                "ServerCompositionNineGridBrush",
-                |obj| props_of::<ServerCompositionNineGridBrushProps>(obj).is_center_hollow.get(),
-                |obj, v| props_of::<ServerCompositionNineGridBrushProps>(obj).is_center_hollow.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionNineGridBrushProps>(obj).is_center_hollow.get())),
-                None,
-            )
-        })
+        server_property!(ServerCompositionNineGridBrushProps.is_center_hollow: Cell<bool>, "IsCenterHollow" of "ServerCompositionNineGridBrush", readable)
     }
 
     /// `IsCenterHollow`.
@@ -1093,120 +992,64 @@ impl ServerCompositionNineGridBrushProps {
             self.set_left_inset(host, value);
         }
         if changed.contains(CompositionNineGridBrushChangedFields::LEFT_INSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `LeftInset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_left_inset_property().base(),
-                ExpressionVariant::create(self.left_inset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_left_inset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.left_inset.get()), committed_at);
         }
         if changed.contains(CompositionNineGridBrushChangedFields::TOP_INSET) {
             let value = reader.read::<f32>();
             self.set_top_inset(host, value);
         }
         if changed.contains(CompositionNineGridBrushChangedFields::TOP_INSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `TopInset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_top_inset_property().base(),
-                ExpressionVariant::create(self.top_inset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_top_inset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.top_inset.get()), committed_at);
         }
         if changed.contains(CompositionNineGridBrushChangedFields::RIGHT_INSET) {
             let value = reader.read::<f32>();
             self.set_right_inset(host, value);
         }
         if changed.contains(CompositionNineGridBrushChangedFields::RIGHT_INSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `RightInset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_right_inset_property().base(),
-                ExpressionVariant::create(self.right_inset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_right_inset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.right_inset.get()), committed_at);
         }
         if changed.contains(CompositionNineGridBrushChangedFields::BOTTOM_INSET) {
             let value = reader.read::<f32>();
             self.set_bottom_inset(host, value);
         }
         if changed.contains(CompositionNineGridBrushChangedFields::BOTTOM_INSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `BottomInset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_bottom_inset_property().base(),
-                ExpressionVariant::create(self.bottom_inset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_bottom_inset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.bottom_inset.get()), committed_at);
         }
         if changed.contains(CompositionNineGridBrushChangedFields::LEFT_INSET_SCALE) {
             let value = reader.read::<f32>();
             self.set_left_inset_scale(host, value);
         }
         if changed.contains(CompositionNineGridBrushChangedFields::LEFT_INSET_SCALE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `LeftInsetScale` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_left_inset_scale_property().base(),
-                ExpressionVariant::create(self.left_inset_scale.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_left_inset_scale_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.left_inset_scale.get()), committed_at);
         }
         if changed.contains(CompositionNineGridBrushChangedFields::TOP_INSET_SCALE) {
             let value = reader.read::<f32>();
             self.set_top_inset_scale(host, value);
         }
         if changed.contains(CompositionNineGridBrushChangedFields::TOP_INSET_SCALE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `TopInsetScale` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_top_inset_scale_property().base(),
-                ExpressionVariant::create(self.top_inset_scale.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_top_inset_scale_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.top_inset_scale.get()), committed_at);
         }
         if changed.contains(CompositionNineGridBrushChangedFields::RIGHT_INSET_SCALE) {
             let value = reader.read::<f32>();
             self.set_right_inset_scale(host, value);
         }
         if changed.contains(CompositionNineGridBrushChangedFields::RIGHT_INSET_SCALE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `RightInsetScale` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_right_inset_scale_property().base(),
-                ExpressionVariant::create(self.right_inset_scale.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_right_inset_scale_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.right_inset_scale.get()), committed_at);
         }
         if changed.contains(CompositionNineGridBrushChangedFields::BOTTOM_INSET_SCALE) {
             let value = reader.read::<f32>();
             self.set_bottom_inset_scale(host, value);
         }
         if changed.contains(CompositionNineGridBrushChangedFields::BOTTOM_INSET_SCALE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `BottomInsetScale` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_bottom_inset_scale_property().base(),
-                ExpressionVariant::create(self.bottom_inset_scale.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_bottom_inset_scale_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.bottom_inset_scale.get()), committed_at);
         }
         if changed.contains(CompositionNineGridBrushChangedFields::IS_CENTER_HOLLOW) {
             let value = reader.read::<bool>();
