@@ -67,6 +67,11 @@ def kept_properties(model: dict) -> list:
     return [{"id": 0, "name": name, "declarations": [{"value": {"kind": value}}]} for name, value in found.items()]
 
 
+def managed_properties() -> list:
+    """The properties of controls whose values only .NET knows, though FerroUI has a property of the name (`managed` of `bridge.json`)."""
+    return [{"id": -1, "name": name} for name in json.loads(BRIDGE.read_text(encoding="utf-8"))["managed"]]
+
+
 def constants(title: str, entries: list) -> list:
     rows = sorted(entries, key=lambda e: e["id"])
     return [
@@ -124,7 +129,7 @@ LOOK = """    /// <summary>The number of the class of this name, below 0 for one
         return at >= 0;
     }
 
-    /// <summary>The number and the kind of the property of this name, or of this one of a class.</summary>
+    /// <summary>The number and the kind of the property of this name, or of this one of a class: -1 for one whose values only .NET knows.</summary>
     public static bool TryGetProperty(ReadOnlySpan<char> owner, ReadOnlySpan<char> name, out long id, out FerroPropKind kind)
     {
         int at = Find(owner, name, PropertyNames, PropertyStarts, PropertyPlaces);
@@ -171,7 +176,7 @@ def render(model: dict) -> str:
         *constants("Events", events),
         LOOK, "",
         *lookup("Type", types + added_classes(), False), "",
-        *lookup("Property", properties + kept_properties(model), True),
+        *lookup("Property", properties + kept_properties(model) + managed_properties(), True),
         "}",
     ]
     return "\n".join(lines) + "\n"

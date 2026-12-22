@@ -222,6 +222,7 @@ enum SavedKind {
     ColorMatrix,
     /// A source of a pixel operation: the scene of the device it is
     /// recorded into.
+    #[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl"))]
     PixelSource,
     /// An explicitly isolated blend group, including saved multiplied opacity.
     CompositingLayer,
@@ -690,6 +691,7 @@ impl DrawingContextImpl {
             SavedKind::Nothing => {}
             SavedKind::Effect => self.end_effect(),
             SavedKind::ColorMatrix => self.end_color_matrix(),
+            #[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl"))]
             SavedKind::PixelSource => self.end_pixel_source(),
             SavedKind::CompositingLayer => {
                 self.sink().pop_layer();

@@ -339,14 +339,14 @@ namespace Avalonia
     {
         /// <summary>The value of an element FerroUI made: what FerroUI gave it, where .NET gave it none.</summary>
         internal TValue OfFerro(AvaloniaObject target)
-            => OwnKind >= 8 ? NativeResources.Own(target, FerroPropertyId) is TValue own ? own : GetDefaultValue(target)
+            => _place.OwnKind >= 8 ? NativeResources.Own(target, FerroPropertyId) is TValue own ? own : GetDefaultValue(target)
                 : FerroPropertyId > 0 && FerroElementBridge.OwnValue(target.FerroHandle, FerroPropertyId) is { Kind: not FerroValueKind.Null } value
                 && TryRead<TValue>(in value, out var known) ? known : GetDefaultValue(target);
 
         internal override void Adopt(AvaloniaObject target, in FerroValue value)
         {
             // An object FerroUI has is read with the property itself.
-            var result = OwnKind > 9 ? OfFerro(target) : TryRead<TValue>(in value, out var read) ? read : target.GetValue(this);
+            var result = _place.OwnKind > 9 ? OfFerro(target) : TryRead<TValue>(in value, out var read) ? read : target.GetValue(this);
             if (!EqualityComparer<TValue>.Default.Equals(target.GetValue(this), result)) target.Adopt(this, result);
         }
     }

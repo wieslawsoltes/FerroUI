@@ -8,31 +8,31 @@ using Avalonia.Collections;
 
 namespace Avalonia
 {
-    public partial class AvaloniaObject
+    public unsafe partial class AvaloniaObject
     {
         /// <summary>The object of one FerroUI tells of, none for 0. An element FerroUI made gets its object when somebody comes to it.</summary>
-        private static unsafe AvaloniaObject? Known(nint data, void* place)
+        private static AvaloniaObject? Known(nint data, void* place)
             => data == 0 ? null : FerroElementBridge.ElementOfData(data) is AvaloniaObject known ? known : FerroObjects.Take<AvaloniaObject>(FerroImports.HandleAt(place));
 
         /// <summary>The object at an address FerroUI gave.</summary>
-        internal static unsafe AvaloniaObject? At(nint place) => Known(FerroImports.DataAt((void*)place), (void*)place);
+        internal static AvaloniaObject? At(nint place) => Known(FerroImports.DataAt((void*)place), (void*)place);
 
         /// <summary>What this object has above it. One that has no other reference does not live for those below it.</summary>
-        private protected unsafe AvaloniaObject? Above(FerroTree what)
+        private protected AvaloniaObject? Above(FerroTree what)
         {
             if (!FerroNative.IsUiThread) VerifyAccess();
             if (_address == 0 || FerroImports.Above((void*)_address, (int)what) is not (not 0 and var data)) return null;
             return FerroElementBridge.ElementOfData(data) is AvaloniaObject known ? known : FerroObjects.Take<AvaloniaObject>(FerroImports.AboveHandle((void*)_address, (int)what));
         }
 
-        private protected unsafe void PutBelow(FerroTree what, AvaloniaObject? parent)
+        private protected void PutBelow(FerroTree what, AvaloniaObject? parent)
         {
             FerroCalls.TreeParent((void*)Address, (int)what, (void*)(parent?._address ?? 0));
             GC.KeepAlive(parent);
         }
 
         /// <summary>Makes a change of a list in FerroUI, at a place some go and then others come.</summary>
-        internal unsafe void ChangeBelow(FerroBelow which, int at, IList? gone, IList? came)
+        internal void ChangeBelow(FerroBelow which, int at, IList? gone, IList? came)
         {
             int count = (gone?.Count ?? 0) + (came?.Count ?? 0);
             Span<nint> places = count <= 64 ? stackalloc nint[count] : new nint[count];
@@ -49,10 +49,10 @@ namespace Avalonia
             }
         }
 
-        internal unsafe void MoveBelow(FerroBelow which, int from, int count, int to) => FerroCalls.TreeMove((void*)Address, (int)which, from, count, to);
+        internal void MoveBelow(FerroBelow which, int from, int count, int to) => FerroCalls.TreeMove((void*)Address, (int)which, from, count, to);
 
         /// <summary>The objects of what is below this one, from a place in the list on.</summary>
-        internal unsafe AvaloniaObject?[] Below(FerroBelow which, int from = 0, int count = int.MaxValue)
+        internal AvaloniaObject?[] Below(FerroBelow which, int from = 0, int count = int.MaxValue)
         {
             if (!FerroNative.IsUiThread) VerifyAccess();
             FerroChanges.TakeIfPending();
@@ -94,7 +94,7 @@ namespace Avalonia
         }
 
         /// <summary>The first of a type on a way through a tree that is wanted. FerroUI finds one of its classes itself: no other element is seen here.</summary>
-        internal static unsafe T? Find<T>(object? from, FerroWalk how, bool andSelf, Predicate<T>? wanted = null) where T : class
+        internal static T? Find<T>(object? from, FerroWalk how, bool andSelf, Predicate<T>? wanted = null) where T : class
         {
             if (andSelf && from is T self && wanted?.Invoke(self) != false) return self;
             if (wanted is null && from is AvaloniaObject { _address: not 0 and var start } element && typeof(T).IsAssignableTo(typeof(AvaloniaObject)) && FerroClasses.Of(typeof(T)) is not 0 and var type)
@@ -107,8 +107,8 @@ namespace Avalonia
             return from is null ? null : Walk(from, how, false).OfType<T>().FirstOrDefault(one => wanted?.Invoke(one) != false);
         }
 
-        internal unsafe int CountBelow(FerroBelow which) => _address == 0 ? 0 : FerroImports.TreeChildren((void*)_address, (int)which, 0, null, 0);
-        private protected unsafe int TreeState => _address == 0 ? 0 : FerroImports.TreeState((void*)_address);
+        internal int CountBelow(FerroBelow which) => _address == 0 ? 0 : FerroImports.TreeChildren((void*)_address, (int)which, 0, null, 0);
+        private protected int TreeState => _address == 0 ? 0 : FerroImports.TreeState((void*)_address);
     }
 
     /// <summary>Ties a list of .NET to what is below an element of FerroUI. A change of the list is made there; one FerroUI makes is taken from there where the
@@ -234,7 +234,7 @@ namespace Avalonia
         private int PlaceOf(int index) => typeof(Visual).IsAssignableFrom(typeof(T)) ? index : index - List.Take(index).Count(static one => one is not AvaloniaObject);
     }
 
-    public partial class StyledElement
+    public unsafe partial class StyledElement
     {
         private bool IsInLogicalTree => (TreeState & 1) != 0;
         /// <summary>FerroUI made this element, or a template of its control, whose parts it writes to.</summary>
@@ -256,7 +256,7 @@ namespace Avalonia
         void ISetLogicalParent.SetParent(ILogical? parent) => SetLogicalParent(parent as StyledElement);
         void ILogical.NotifyAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e) => Notify(true, e);
         void ILogical.NotifyDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e) => Notify(false, e);
-        private unsafe void Notify(bool isAttached, LogicalTreeAttachmentEventArgs e)
+        private void Notify(bool isAttached, LogicalTreeAttachmentEventArgs e)
             => FerroCalls.TreeNotify((void*)Address, isAttached, (void*)((AvaloniaObject)e.Root).NativeAddress, (void*)((e.Parent as AvaloniaObject)?.NativeAddress ?? 0));
 
         // ---- who is below it ----
@@ -265,7 +265,7 @@ namespace Avalonia
         private object? _kept;
 
         /// <summary>The element that .NET made around this one, which keeps it where FerroUI made it: what it has of .NET, as handlers and children, is there as long.</summary>
-        private unsafe StyledElement? Around => FerroElementBridge.ElementOfData(FerroImports.OwnerOf((void*)NativeAddress)) as StyledElement;
+        private StyledElement? Around => FerroElementBridge.ElementOfData(FerroImports.OwnerOf((void*)NativeAddress)) as StyledElement;
 
         /// <summary>Whether another element is around this one by now, which keeps it from then on, or none: its template is gone. That it is in no tree does not
         /// say so, as its owner may be in none either.</summary>
@@ -328,7 +328,7 @@ namespace Avalonia
         private protected override void OnPlacesRequested() => RequestHooks(FerroHandle, FerroHooks.Places);
 
         /// <summary>FerroUI gives an element its theme and its styles when it comes into the tree, and again before a layout.</summary>
-        public unsafe bool ApplyStyling()
+        public bool ApplyStyling()
         {
             if (InitCount > 0) return false;
             bool applied;
@@ -347,7 +347,7 @@ namespace Avalonia
             InitializeIfNeeded();
         }
 
-        protected unsafe void InitializeIfNeeded()
+        protected void InitializeIfNeeded()
         {
             if (InitCount == 0 && !IsInitialized) FerroCalls.Initialized((void*)Address);
         }

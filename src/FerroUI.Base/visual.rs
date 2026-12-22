@@ -2830,6 +2830,7 @@ impl Visual {
 
     /// The number of visuals attached to a rooted visual tree (on this
     /// thread; visuals are UI-thread-affine).
+    #[cfg(test)]
     pub(crate) fn rooted_visual_children_count() -> i32 {
         ROOTED_VISUAL_CHILDREN_COUNT.with(Cell::get)
     }

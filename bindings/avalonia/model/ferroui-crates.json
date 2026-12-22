@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 189,
-  "total_public_types": 12570,
-  "total_public_functions": 73008,
+  "total_public_types": 12571,
+  "total_public_functions": 73014,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -758,9 +758,9 @@
         "ui-profiling"
       ],
       "rs_files": 1779,
-      "source_lines": 489173,
-      "public_type_count": 2493,
-      "public_fn_count": 5329,
+      "source_lines": 489614,
+      "public_type_count": 2494,
+      "public_fn_count": 5333,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1164,9 +1164,9 @@
         "values"
       ],
       "rs_files": 55,
-      "source_lines": 30084,
+      "source_lines": 30123,
       "public_type_count": 56,
-      "public_fn_count": 955,
+      "public_fn_count": 956,
       "sample_types": [
         "Callback",
         "Fault",
@@ -2037,9 +2037,9 @@
         "text-menu"
       ],
       "rs_files": 1245,
-      "source_lines": 444500,
+      "source_lines": 444506,
       "public_type_count": 1146,
-      "public_fn_count": 4953,
+      "public_fn_count": 4954,
       "sample_types": [
         "AccessText",
         "AccessibilityView",
@@ -9867,10 +9867,11 @@
       "nuget_package": "FerroUI.Avalonia.Themes.Fluent",
       "features": [
         "default",
-        "dialogs"
+        "dialogs",
+        "language-binding"
       ],
       "rs_files": 12,
-      "source_lines": 45141,
+      "source_lines": 45144,
       "public_type_count": 5,
       "public_fn_count": 95,
       "sample_types": [
@@ -11631,5 +11632,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "af452c9503ecc149"
+  "catalog_fingerprint": "5456497d87540176"
 }

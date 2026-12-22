@@ -228,11 +228,6 @@ namespace Avalonia.Controls.Primitives
         private IList<object?> _selectedItemsSnapshot = Array.Empty<object?>();
         private bool _isGiven, _isReplaced;
 
-        static SelectingItemsControl()
-        {
-            foreach (var property in new AvaloniaProperty[] { SelectedIndexProperty, SelectedItemProperty, SelectedValueProperty }) property.KeepManaged();
-        }
-
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.DataContext | FerroHooks.Trees;
 
         /// <summary>Reads something of the selection of FerroUI.</summary>

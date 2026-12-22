@@ -15,13 +15,6 @@ namespace Avalonia.Controls
         private object? _selected;
         private bool _isFollowing;
 
-        static AutoCompleteBox()
-        {
-            foreach (var property in new AvaloniaProperty[] { ItemsSourceProperty, SelectedItemProperty, ItemTemplateProperty, ValueMemberBindingProperty, TextFilterProperty, ItemFilterProperty, TextSelectorProperty, ItemSelectorProperty, AsyncPopulatorProperty })
-                property.KeepManaged();
-            TextChangedEvent.AddClassHandler<AutoCompleteBox>(static (box, e) => box.OnTextChanged(e));
-        }
-
         protected override void OnNativeHandleCreated(ulong handle)
         {
             base.OnNativeHandleCreated(handle);

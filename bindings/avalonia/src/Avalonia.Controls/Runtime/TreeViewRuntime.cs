@@ -7,12 +7,6 @@ namespace Avalonia.Controls
         /// <summary>What changes here follows FerroUI, or is being told to it.</summary>
         private bool _isFollowing;
 
-        static TreeView()
-        {
-            SelectedItemProperty.KeepManaged();
-            SelectedItemsProperty.KeepManaged();
-        }
-
         internal override void ElementTreeSelectionChanged(ReadOnlySpan<nint> owners, ReadOnlySpan<int> places, int added, int removed)
         {
             var items = new object?[added + removed];
