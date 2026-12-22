@@ -165,6 +165,12 @@ internal sealed class BindTable
     public Dictionary<string, string> Above { get; private init; } = [];
     /// <summary>Properties that are what FerroUI has above an element in one of its trees, by its number (<c>FerroTree</c>).</summary>
     public Dictionary<string, string> Trees { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Classes whose properties FerroUI has at places in the object, with the class of the runtime that reads them (<c>places</c> of <c>bridge.json</c>).</summary>
+    public Dictionary<string, string> Placed { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>What such a class reads, as `FerroLayout.DesiredSize`, with its type.</summary>
+    public Dictionary<string, string> Places { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Methods that have nothing to do where all of these properties hold, or are what they are given (<c>PreviousMeasure=availableSize</c>), with spaces between.</summary>
+    public Dictionary<string, string> Needless { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The interface of the platform a window may have in .NET, by the class of the window: FerroUI's window hears what it says.</summary>
     public Dictionary<string, string> Heard { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Attached properties the platform of a window is told each value of, which may be one of .NET, by the class that has them: the name, the interface
@@ -199,6 +205,9 @@ internal sealed class BindTable
         var cells = Regex.Matches(File.ReadAllText(Path.Combine(Path.GetDirectoryName(path)!, "src", "FerroUI.Avalonia.Interop", "Generated", "FerroCells.g.cs")), @"<c>(ferro_\w+)</c>[^\n]*\n[^\n]*\n    public static nint (\w+)\(");
         var shared = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(Path.GetDirectoryName(path)!, "src", "FerroUI.Avalonia.Interop", "Generated", "FerroShared.g.cs")));
         var numbers = shared.GetCompilationUnitRoot().DescendantNodes().OfType<EnumDeclarationSyntax>().ToDictionary(static e => e.Identifier.Text, static e => e.Members.Select(static m => m.Identifier.Text).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
+        var calls = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(Path.GetDirectoryName(path)!, "src", "FerroUI.Avalonia.Interop", "Generated", "FerroManagedCalls.g.cs")));
+        var places = calls.GetCompilationUnitRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().Where(static m => m.Parent is ClassDeclarationSyntax && m.ParameterList.Parameters is [{ Identifier.Text: "element" }])
+            .ToDictionary(static m => $"{((ClassDeclarationSyntax)m.Parent!).Identifier.Text}.{m.Identifier.Text}", static m => (m.ReturnType is RefTypeSyntax by ? by.Type : m.ReturnType).ToString(), StringComparer.Ordinal);
         // One on a line: branches add to it at the same time.
         var table = new BindTable
         {
@@ -235,12 +244,15 @@ internal sealed class BindTable
             Measured = Read("measured"),
             Members = Read("members"),
             Mixed = [.. Names("mixed")],
+            Needless = Read("needless"),
             Net = Read("net"),
             Ours = [.. Names("ours")],
             Numbered = Read("numbered"),
             Numbers = numbers,
             Owned = [.. Names("owned")],
             Parts = Read("parts"),
+            Placed = Read("placed"),
+            Places = places,
             Ranges = Read("ranges"),
             Recorded = Read("recorded"),
             Refusals = Read("refusals"),

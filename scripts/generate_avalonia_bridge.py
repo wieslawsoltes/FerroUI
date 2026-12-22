@@ -1308,21 +1308,36 @@ def csharp_raised(members: dict, is_base: bool) -> list:
 
 
 def csharp_elements(members: dict, calls: list) -> list:
-    """What an element does when FerroUI calls it (`elements`), by the name of the call: a method that takes what the call has, which is a drawing context by
-    its number; or after `=` a property whose value was the first of the two the call has and is the other, and their type, which lies there as it is."""
-    out = []
+    """What an element does when FerroUI calls it (`elements`), by the name of the call: a member with what it takes, which is made of all the call has, where a
+    drawing context is known by its number. `Event?(XEventArgs Y)` raises an event of the rare ones with arguments made of a `Y`, which lies there as it is. What a
+    member answers goes to the places the call has for it; after `>` is the wrapper FerroUI's own member is called with, which is what the member does by itself, as
+    `MeasureOverride(Size availableSize): Size > BaseMeasure`. After `=` is a property whose value was the first of the two the call has and is the other, and
+    their type."""
+    out, bases = [], []
     for call in calls:
         if call.name not in members:
             continue
-        member, taken = re.fullmatch(r"(=?\w+)[( ](\w+)\)?", members[call.name]).groups()
-        given = [camel(name) for name, _ in call.told]
+        member, words, answer, base = re.fullmatch(r"(=?\w+\??)[( ]([\w ]*)\)?(?:: (\w+))?(?: > (\w+))?", members[call.name]).groups()
+        given = [camel(name) for name, kind in call.told if not kind[2].startswith("out ")]
+        answers = [camel(name) for name, kind in call.told if kind[2].startswith("out ")]
+        taken, _, named = words.partition(" ")
         if member.startswith("="):
             body = [f"RaisePropertyChanged({member[1:]}Property, {', '.join(f'Unsafe.BitCast<{kind[2].split()[-1]}, {taken}>({camel(name)})' for name, kind in call.told)});"]
-        else:
+        elif member.endswith("?"):
+            body = [f"_extra?.{member}.Invoke(this, new {taken}(Unsafe.BitCast<{call.told[0][1][2].split()[-1]}, {named}>({given[0]})));"]
+        elif answer:
+            body = [f"var answer = {member}(new {taken}({', '.join(given)}));", f"({', '.join(answers)}) = answer;"]
+        elif taken:
             body = [f"using var made = new Ferro{taken}({given[0]});", f"{member}(made);"]
+        else:
+            body = [f"{member}();"]
+        if base:
+            parts = [f"{named}.{pascal(name)}" for name, kind in call.told if not kind[2].startswith("out ")]
+            bases += ["", f"        protected virtual {answer} {member}({taken} {named})", "        {",
+                      f"            var answer = FerroElementBridge.{base}(FerroHandle, {', '.join(parts)});", f"            return new {answer}(answer.X, answer.Y);", "        }"]
         args = ", ".join(f"{kind[2]} {camel(name)}" for name, kind in call.told)
         out += ["", f"        internal override void Element{pascal(call.name)}({args})", "        {", *(f"            {line}" for line in body), "        }"]
-    return out
+    return bases + out
 
 
 def csharp_overrides(table: dict, crate: str) -> list:

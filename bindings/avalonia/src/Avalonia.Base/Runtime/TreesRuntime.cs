@@ -261,12 +261,9 @@ namespace Avalonia
         private bool IsInLogicalTree => _address != 0 && FerroTrees.IsInLogicalTree(_address);
         /// <summary>FerroUI made this element, or a template of its control, whose parts it writes to.</summary>
         internal virtual bool IsOfTemplate => _isOfFerro || TemplatedParent != null;
-        public bool IsInitialized => _address != 0 && FerroTrees.IsInitialized(_address);
         bool ILogical.IsAttachedToLogicalTree => IsInLogicalTree;
 
-        public StyledElement? Parent => Unsafe.As<StyledElement>(Above(FerroTree.Parent));
         ILogical? ILogical.LogicalParent => Parent;
-        public AvaloniaObject? TemplatedParent { get => Above(FerroTree.TemplatedParent); internal set => PutBelow(FerroTree.TemplatedParent, value); }
 
         /// <summary>Gives the element a logical parent, or none.</summary>
         internal void SetLogicalParent(StyledElement? parent)
@@ -387,17 +384,6 @@ namespace Avalonia
 
     public partial class Visual
     {
-        internal Visual? VisualParent => Unsafe.As<Visual>(Above(FerroTree.VisualParent));
-        protected internal Visual? VisualRoot => Unsafe.As<Visual>(Above(FerroTree.VisualRoot));
-        public bool IsEffectivelyVisible => FerroTrees.IsEffectivelyVisible(Address);
-
-        /// <summary>Whether FerroUI draws the element from the right, as its parent does not or the other way round.</summary>
-        public bool HasMirrorTransform
-        {
-            get => FerroTrees.HasMirrorTransform(Address);
-            protected set => FerroAbi.Check(FerroAbi.ferro_visual_set_has_mirror_transform(FerroHandle, (byte)(value ? 1 : 0)));
-        }
-
         /// <summary>The direction of the element or of its parent is another one, which FerroUI draws it with.</summary>
         protected internal virtual unsafe void InvalidateMirrorTransform()
         {

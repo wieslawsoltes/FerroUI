@@ -105,9 +105,10 @@ pub mod managed_scroll;
 pub mod members_controls;
 mod members_input;
 pub mod members_items;
+pub mod members_layout;
+pub mod members_menus;
 #[cfg(feature = "opengl")]
 pub mod members_opengl;
-pub mod members_menus;
 #[cfg(feature = "designer-support")]
 pub mod members_designer;
 #[cfg(all(target_os = "linux", feature = "linuxfb"))]
@@ -314,6 +315,7 @@ mod tests {
         managed_animations::tests::a_list_has_the_transitions_it_is_given();
         managed_jobs::tests::a_platform_of_dotnet_is_asked_and_calls();
         managed_jobs::tests::a_platform_of_dotnet_calls_for_the_jobs_of_ferroui_too();
+        members_layout::tests::a_layout_manager_is_heard_until_its_subscription_ends();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
         managed_mixins::tests::a_class_of_dotnet_is_selectable();
         managed_frames::tests::the_frames_of_an_object_are_one_block();
