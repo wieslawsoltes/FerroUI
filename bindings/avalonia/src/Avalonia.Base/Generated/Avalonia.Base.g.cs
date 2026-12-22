@@ -1646,7 +1646,6 @@ namespace Avalonia.Controls
         unsafe public void EnsureCapacity(int capacity) { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_resource_dictionary_ensure_capacity(__object0, (long)capacity); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } }
         protected sealed override void OnAddOwner(global::Avalonia.Controls.IResourceHost owner) { base.OnAddOwner(owner); }
         protected sealed override void OnRemoveOwner(global::Avalonia.Controls.IResourceHost owner) { base.OnRemoveOwner(owner); }
-        global::Avalonia.Styling.ThemeVariant? global::Avalonia.Controls.IThemeVariantProvider.Key { get => default!; set { } }
     }
     public static unsafe partial class ResourceNodeExtensions
     {
@@ -10516,11 +10515,8 @@ namespace Avalonia.Styling
     }
     public partial class ContainerQuery : global::Avalonia.Styling.StyleBase
     {
-        public ContainerQuery() { }
-        public ContainerQuery(global::System.Func<global::Avalonia.Styling.StyleQuery?, global::Avalonia.Styling.StyleQuery> query, string? containerName = null) { }
         unsafe public string? Name { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); byte __present = 1; int __status; do __status = FerroAbi.ferro_container_query_name(__object0, __text.Room, __text.Size, __text.Count, &__present); while (__text.Grow(__status)); FerroAbi.Check(__status); return __present == 0 ? null! : __text.TakeText(); } set { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); fixed (byte* value_0 = FerroBound.Utf8(value, stackalloc byte[256], out long value_0_length)) FerroAbi.Check(FerroAbi.ferro_container_query_set_name(__object0, (byte)(value != null ? 1 : 0), value_0, value_0_length)); } }
-        public global::Avalonia.Styling.StyleQuery? Query { get; set; }
-        public override string ToString() { return base.ToString(); }
+        unsafe public global::Avalonia.Styling.StyleQuery? Query { get { if (field is { } __kept) return __kept; ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_container_query_query(__object0, &__result)); return field = (__result == 0 ? null! : new global::Avalonia.Styling.KnownStyleQuery(__result)); } set { ulong __object0 = FerroHandle; { global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); int __status = FerroAbi.ferro_container_query_set_query(__object0, (value?.FerroHandle ?? 0)); global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); FerroAbi.Check(__status); } global::System.GC.KeepAlive(value); field = value; } }
     }
     public enum ContainerSizing : int
     {
@@ -10628,18 +10624,27 @@ namespace Avalonia.Styling
     }
     public static unsafe partial class StyleQueries
     {
-        public static global::Avalonia.Styling.StyleQuery And(params global::Avalonia.Styling.StyleQuery[] queries) { return default!; }
-        public static global::Avalonia.Styling.StyleQuery And(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Styling.StyleQuery> query) { return default!; }
-        public static global::Avalonia.Styling.StyleQuery Height(this global::Avalonia.Styling.StyleQuery? previous, global::Avalonia.Styling.StyleQueryComparisonOperator @operator, double value) { return default!; }
-        public static global::Avalonia.Styling.StyleQuery Or(params global::Avalonia.Styling.StyleQuery[] queries) { return default!; }
-        public static global::Avalonia.Styling.StyleQuery Or(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Styling.StyleQuery> query) { return default!; }
-        public static global::Avalonia.Styling.StyleQuery Width(this global::Avalonia.Styling.StyleQuery? previous, global::Avalonia.Styling.StyleQueryComparisonOperator @operator, double value) { return default!; }
+        public static global::Avalonia.Styling.StyleQuery And(params global::Avalonia.Styling.StyleQuery[] queries) { var queries_0_items = FerroBound.Items(queries).ToArray(); var queries_0 = global::System.Array.ConvertAll(queries_0_items, static item => item.FerroHandle); ulong __result; fixed (ulong* queries_0_first = queries_0) FerroAbi.Check(FerroAbi.ferro_style_queries_and(queries_0_first, queries_0.Length, &__result)); global::System.GC.KeepAlive(queries_0_items); return (__result == 0 ? null! : new global::Avalonia.Styling.KnownStyleQuery(__result)); }
+        public static global::Avalonia.Styling.StyleQuery And(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Styling.StyleQuery> query) { var query_0_items = FerroBound.Items(query).ToArray(); var query_0 = global::System.Array.ConvertAll(query_0_items, static item => item.FerroHandle); ulong __result; fixed (ulong* query_0_first = query_0) FerroAbi.Check(FerroAbi.ferro_style_queries_and(query_0_first, query_0.Length, &__result)); global::System.GC.KeepAlive(query_0_items); return (__result == 0 ? null! : new global::Avalonia.Styling.KnownStyleQuery(__result)); }
+        public static global::Avalonia.Styling.StyleQuery Height(this global::Avalonia.Styling.StyleQuery? previous, global::Avalonia.Styling.StyleQueryComparisonOperator @operator, double value) { ulong __result; FerroAbi.Check(FerroAbi.ferro_style_queries_height((previous?.FerroHandle ?? 0), (int)@operator, value, &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same((__result == 0 ? null! : new global::Avalonia.Styling.KnownStyleQuery(__result)), previous); }
+        public static global::Avalonia.Styling.StyleQuery Or(params global::Avalonia.Styling.StyleQuery[] queries) { var queries_0_items = FerroBound.Items(queries).ToArray(); var queries_0 = global::System.Array.ConvertAll(queries_0_items, static item => item.FerroHandle); ulong __result; fixed (ulong* queries_0_first = queries_0) FerroAbi.Check(FerroAbi.ferro_style_queries_or(queries_0_first, queries_0.Length, &__result)); global::System.GC.KeepAlive(queries_0_items); return (__result == 0 ? null! : new global::Avalonia.Styling.KnownStyleQuery(__result)); }
+        public static global::Avalonia.Styling.StyleQuery Or(global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Styling.StyleQuery> query) { var query_0_items = FerroBound.Items(query).ToArray(); var query_0 = global::System.Array.ConvertAll(query_0_items, static item => item.FerroHandle); ulong __result; fixed (ulong* query_0_first = query_0) FerroAbi.Check(FerroAbi.ferro_style_queries_or(query_0_first, query_0.Length, &__result)); global::System.GC.KeepAlive(query_0_items); return (__result == 0 ? null! : new global::Avalonia.Styling.KnownStyleQuery(__result)); }
+        public static global::Avalonia.Styling.StyleQuery Width(this global::Avalonia.Styling.StyleQuery? previous, global::Avalonia.Styling.StyleQueryComparisonOperator @operator, double value) { ulong __result; FerroAbi.Check(FerroAbi.ferro_style_queries_width((previous?.FerroHandle ?? 0), (int)@operator, value, &__result)); global::System.GC.KeepAlive(previous); return FerroBound.Same((__result == 0 ? null! : new global::Avalonia.Styling.KnownStyleQuery(__result)), previous); }
     }
-    public abstract partial class StyleQuery
+    public abstract unsafe partial class StyleQuery : global::FerroUI.Avalonia.Interop.IFerroOwned
     {
+        internal global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal StyleQuery(ulong ferro) { _ferro = new(ferro); }
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        internal ulong FerroHandle => _ferro.Handle;
         protected internal StyleQuery() { }
-        public override string ToString() => this.ToString(null);
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] public override string ToString() { byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_style_query_to_string(FerroHandle, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(_ferro); return __text.TakeText(); }
         public abstract string ToString(global::Avalonia.Styling.ContainerQuery? owner);
+    }
+    internal sealed unsafe partial class KnownStyleQuery : global::Avalonia.Styling.StyleQuery
+    {
+        internal KnownStyleQuery(ulong ferro) : base(ferro) { }
+        [global::System.Runtime.CompilerServices.SkipLocalsInit] public override string ToString(global::Avalonia.Styling.ContainerQuery? owner) { ulong __object0 = owner?.FerroHandle ?? 0; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); byte* __room = stackalloc byte[256]; var __text = new FerroBound.List<byte>(__room, 256); int __status; do __status = FerroAbi.ferro_style_query_to_string_with_owner(FerroHandle, __object0, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); global::System.GC.KeepAlive(owner); global::System.GC.KeepAlive(_ferro); return __text.TakeText(); }
     }
     public enum StyleQueryComparisonOperator : int
     {

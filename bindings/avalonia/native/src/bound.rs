@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1050] = [
+static TABLE: [Bound; 1058] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
@@ -679,7 +679,9 @@ static TABLE: [Bound; 1050] = [
     Bound(ferroui_capi_controls::ferro_column_definition_actual_width as *const ()),
     Bound(ferroui_capi_controls::ferro_combo_box_automation_peer_shows_menu as *const ()),
     Bound(ferroui_capi_base::ferro_container_query_name as *const ()),
+    Bound(ferroui_capi_base::ferro_container_query_query as *const ()),
     Bound(ferroui_capi_base::ferro_container_query_set_name as *const ()),
+    Bound(ferroui_capi_base::ferro_container_query_set_query as *const ()),
     Bound(ferroui_capi_controls::ferro_content_presenter_child as *const ()),
     Bound(ferroui_capi_controls::ferro_content_presenter_update_child as *const ()),
     Bound(ferroui_capi_controls::ferro_control_automation_peer_create_peer_for_element as *const ()),
@@ -1329,6 +1331,12 @@ static TABLE: [Bound; 1050] = [
     Bound(ferroui_capi_controls::ferro_stack_panel_get_irregular_snap_points as *const ()),
     Bound(ferroui_capi_base::ferro_stream_geometry_parse as *const ()),
     Bound(ferroui_capi_base::ferro_style_base_parent as *const ()),
+    Bound(ferroui_capi_base::ferro_style_queries_and as *const ()),
+    Bound(ferroui_capi_base::ferro_style_queries_height as *const ()),
+    Bound(ferroui_capi_base::ferro_style_queries_or as *const ()),
+    Bound(ferroui_capi_base::ferro_style_queries_width as *const ()),
+    Bound(ferroui_capi_base::ferro_style_query_to_string as *const ()),
+    Bound(ferroui_capi_base::ferro_style_query_to_string_with_owner as *const ()),
     Bound(ferroui_capi_base::ferro_style_selector as *const ()),
     Bound(ferroui_capi_base::ferro_style_set_selector as *const ()),
     Bound(ferroui_capi_base::ferro_styled_element_apply_styling as *const ()),
@@ -1808,7 +1816,7 @@ mod absent {
 }
 
 /// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 395862799290347233;
+pub const FINGERPRINT: u64 = 9475958195127667960;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]

@@ -6369,6 +6369,7 @@ namespace Avalonia.Controls.Primitives
         public static readonly global::Avalonia.StyledProperty<bool> WindowManagerAddShadowHintProperty = global::Avalonia.Controls.Primitives.Popup.WindowManagerAddShadowHintProperty.AddOwner<global::Avalonia.Controls.Primitives.PopupRoot>();
         public PopupRoot(global::Avalonia.Controls.TopLevel parent, global::Avalonia.Platform.IPopupImpl impl) : base(impl) { }
         public PopupRoot(global::Avalonia.Controls.TopLevel parent, global::Avalonia.Platform.IPopupImpl impl, global::Avalonia.IAvaloniaDependencyResolver? dependencyResolver) : base(impl, dependencyResolver) { }
+        internal PopupRoot() : base((global::Avalonia.Platform.IWindowBaseImpl)default!) { }
         public override global::System.Collections.Generic.IReadOnlyList<global::Avalonia.Controls.Primitives.Popup> OpenedPopups { get => base.OpenedPopups; }
         unsafe public global::Avalonia.Controls.TopLevel ParentTopLevel { get { ulong __object0 = FerroHandle; global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending(); ulong __result; FerroAbi.Check(FerroAbi.ferro_popup_root_parent_top_level(__object0, &__result)); return FerroObjects.Take<global::Avalonia.Controls.TopLevel>(__result)!; } }
         public global::Avalonia.Platform.IPopupImpl? PlatformImpl { get => (global::Avalonia.Platform.IPopupImpl)base.PlatformImpl; }

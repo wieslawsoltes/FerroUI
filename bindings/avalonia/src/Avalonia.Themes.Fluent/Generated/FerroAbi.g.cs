@@ -7,7 +7,7 @@ namespace FerroUI.Abi.Avalonia_Themes_Fluent
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        internal const ulong Fingerprint = 395862799290347233UL;
+        internal const ulong Fingerprint = 9475958195127667960UL;
         [global::System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition(FerroNative.LinkedSwitch)] internal static bool IsLinked => false;
         private static readonly nint* s_table = FerroBound.Table(Fingerprint);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
@@ -71,8 +71,8 @@ namespace FerroUI.Abi.Avalonia_Themes_Fluent
         internal static int ferro_color_palette_resources_set_list_low(ulong @object, global::Avalonia.Media.Color value) => IsLinked ? Linked.ferro_color_palette_resources_set_list_low(@object, value) : ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.Media.Color, int>)s_table[300])(@object, value);
         internal static int ferro_color_palette_resources_set_list_medium(ulong @object, global::Avalonia.Media.Color value) => IsLinked ? Linked.ferro_color_palette_resources_set_list_medium(@object, value) : ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.Media.Color, int>)s_table[301])(@object, value);
         internal static int ferro_color_palette_resources_set_region_color(ulong @object, global::Avalonia.Media.Color value) => IsLinked ? Linked.ferro_color_palette_resources_set_region_color(@object, value) : ((delegate* unmanaged[Cdecl]<ulong, global::Avalonia.Media.Color, int>)s_table[302])(@object, value);
-        internal static int ferro_fluent_theme_density_style(ulong @object, int* @out) => IsLinked ? Linked.ferro_fluent_theme_density_style(@object, @out) : ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[406])(@object, @out);
-        internal static int ferro_fluent_theme_set_density_style(ulong @object, int value) => IsLinked ? Linked.ferro_fluent_theme_set_density_style(@object, value) : ((delegate* unmanaged[Cdecl]<ulong, int, int>)s_table[407])(@object, value);
+        internal static int ferro_fluent_theme_density_style(ulong @object, int* @out) => IsLinked ? Linked.ferro_fluent_theme_density_style(@object, @out) : ((delegate* unmanaged[Cdecl]<ulong, int*, int>)s_table[408])(@object, @out);
+        internal static int ferro_fluent_theme_set_density_style(ulong @object, int value) => IsLinked ? Linked.ferro_fluent_theme_set_density_style(@object, value) : ((delegate* unmanaged[Cdecl]<ulong, int, int>)s_table[409])(@object, value);
 
         private static class Linked
         {
