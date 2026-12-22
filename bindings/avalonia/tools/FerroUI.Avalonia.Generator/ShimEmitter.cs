@@ -935,7 +935,6 @@ internal sealed partial class ShimEmitter
         if (m.Name is "op_Equality" or "op_Inequality" && ps.Length == 2 && ps.All(p => p.ParameterType == owner))
             return $"=> {(m.Name == "op_Inequality" ? "!" : "")}object.Equals({Esc(ps[0].Name!)}, {Esc(ps[1].Name!)});";
         if (FieldComparison(owner, m) is { } fields) return fields;
-        if (!m.IsStatic) Guess(owner, Signature(m));
         if (m.IsStatic || !(IsEqualsOf(owner, m) || m.Name == "Equals" && ps is [{ ParameterType.FullName: "System.Object" }])) 
             return !m.IsStatic && m.Name == "GetHashCode" && ps.Length == 0 ? "=> base.GetHashCode();" : null;
         return owner.IsValueType ? $"=> base.Equals((object){Esc(ps[0].Name!)});" : $"=> ReferenceEquals(this, {Esc(ps[0].Name!)});";
