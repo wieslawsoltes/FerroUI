@@ -2290,6 +2290,24 @@ fn tapped_should_not_be_raised_on_double_tapped_release() {
 }
 
 #[test]
+fn tapped_should_not_be_raised_after_double_tapped_when_the_pointer_moves() {
+    let mouse = MouseTestHelper::new();
+    let tree = gesture_tree();
+    let result = log();
+    add_gesture_handlers(&tree, &result, false);
+    let place = |x| Point::new(x, 50.0);
+
+    mouse.down_at(&tree.border, MouseButton::Left, place(50.0), 1);
+    mouse.up(&tree.border, MouseButton::Left, Some(place(50.0)));
+    mouse.down_at(&tree.border, MouseButton::Left, place(56.0), 2);
+    // Farther than a hold allows, and still where a tap may end.
+    mouse.move_to(&tree.border, place(57.0));
+    mouse.up(&tree.border, MouseButton::Left, Some(place(52.0)));
+
+    assert_eq!(*result.borrow(), ["bp", "dp", "br", "dr", "bt", "dt", "bp", "dp", "bdt", "ddt", "br", "dr"]);
+}
+
+#[test]
 fn double_tapped_should_be_raised_after_control_changes() {
     let mouse = MouseTestHelper::new();
     let border1 = TestControl::new("border1").at(0.0, 0.0, 100.0, 100.0);

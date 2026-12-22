@@ -126,6 +126,13 @@ impl DispatcherTimer {
         &self.dispatcher
     }
 
+    /// Gets the priority at which the timer ticks. For tests that want to
+    /// know the timers of a control from those that draw.
+    #[doc(hidden)]
+    pub fn priority(&self) -> DispatcherPriority {
+        self.priority
+    }
+
     /// Gets whether the timer is running.
     pub fn is_enabled(&self) -> bool {
         self.is_enabled.get()

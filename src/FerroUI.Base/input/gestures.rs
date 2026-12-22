@@ -325,7 +325,10 @@ impl Gestures {
         let Some(_target) = Self::last_press() else { return };
         let Some(state) = Self::gesture_state() else { return };
 
-        if !std::ptr::addr_eq(Rc::as_ptr(e.pointer()), Rc::as_ptr(&state.pointer)) {
+        // A double tap stays one until the pointer is released, so that no tap follows it.
+        if state.type_ == GestureStateType::DoubleTapped
+            || !std::ptr::addr_eq(Rc::as_ptr(e.pointer()), Rc::as_ptr(&state.pointer))
+        {
             return;
         }
 
