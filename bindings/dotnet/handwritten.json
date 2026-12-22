@@ -1,24 +1,24 @@
 {
   "total": {
-    "lines": 7714,
+    "lines": 8241,
     "imports": 0,
-    "unsafe": 79
+    "unsafe": 82
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4189,
+      "lines": 4808,
       "imports": 0,
-      "unsafe": 45
+      "unsafe": 48
     },
     "Avalonia.Controls": {
-      "lines": 1343,
+      "lines": 1324,
       "imports": 0,
-      "unsafe": 8
+      "unsafe": 10
     },
     "Avalonia.DesignerSupport": {
-      "lines": 20,
+      "lines": 19,
       "imports": 0,
-      "unsafe": 1
+      "unsafe": 0
     },
     "Avalonia.Dialogs": {
       "lines": 26,
@@ -26,9 +26,9 @@
       "unsafe": 0
     },
     "Avalonia.Markup.Xaml": {
-      "lines": 296,
+      "lines": 340,
       "imports": 0,
-      "unsafe": 2
+      "unsafe": 3
     },
     "Avalonia.Remote.Protocol": {
       "lines": 107,
@@ -36,7 +36,7 @@
       "unsafe": 0
     },
     "Avalonia.Skia": {
-      "lines": 63,
+      "lines": 64,
       "imports": 0,
       "unsafe": 3
     },
@@ -51,9 +51,9 @@
       "unsafe": 0
     },
     "FerroUI.Avalonia.Interop": {
-      "lines": 1561,
+      "lines": 1444,
       "imports": 0,
-      "unsafe": 20
+      "unsafe": 18
     }
   },
   "reasons": [
@@ -134,6 +134,19 @@
         "unsafe": 101
       },
       "because": "storage, BSON, the previewer's transport and dialogs are glue for functions of FerroUI instead of linked classes"
+    },
+    {
+      "was": {
+        "lines": 7714,
+        "imports": 0,
+        "unsafe": 79
+      },
+      "is": {
+        "lines": 8241,
+        "imports": 0,
+        "unsafe": 82
+      },
+      "because": "The limit of 7,714 lines was that of one branch before the other branches of the same step came in. The state before the step had 9,264 lines, and 43,000 more lines of the original compiled in."
     }
   ]
 }

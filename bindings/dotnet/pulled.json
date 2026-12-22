@@ -1,6 +1,6 @@
 {
-  "lines": 34355,
-  "unexplained": 6998,
+  "lines": 21902,
+  "unexplained": 0,
   "kept": {
     "Avalonia.Controls/taken/FuncDataTemplate": "The two templates an application finds in static fields: functions of .NET that make a text for any object, whose `ToString` says it.",
     "Avalonia.Dialogs/Internal/ChildFitter.cs": "A decorator whose measure is a method of its own, which FerroUI calls as that of each class an application derives.",
