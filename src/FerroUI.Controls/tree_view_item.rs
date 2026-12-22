@@ -46,6 +46,8 @@ pub struct TreeViewItem {
     items_panel_pointer_pressed: Cell<bool>,
 }
 
+ferroui_base::ferro_cells!(TreeViewItem { level });
+
 ferro_class! {
     TreeViewItem: HeaderedItemsControl, virtuals TreeViewItemImpl: HeaderedItemsControlImpl {
         /// Called when a request to bring a control into view reaches the

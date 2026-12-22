@@ -12,7 +12,7 @@ namespace FerroUI.Avalonia.Interop;
 public unsafe struct FerroAvaloniaApiTableNative
 {
     /// <summary>The version of the table this assembly is written for (`FERRO_AVALONIA_API_TABLE_VERSION`).</summary>
-    internal const uint Expected = 21;
+    internal const uint Expected = 24;
     public readonly uint Version;
     public readonly uint StructSize;
     private readonly delegate* unmanaged[Cdecl]<int> _init;
@@ -67,7 +67,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     private readonly delegate* unmanaged[Cdecl]<ulong, double, double, int> _elementMeasure;
     private readonly delegate* unmanaged[Cdecl]<ulong, double, double, double, double, int> _elementArrange;
     private readonly delegate* unmanaged[Cdecl, SuppressGCTransition]<void*> _skiaApiTable;
-    private readonly delegate* unmanaged[Cdecl]<long, double, double, double, double, long, void*, void*, void*, int> _ctxDrawCustom;
     private readonly delegate* unmanaged[Cdecl]<ulong*, nint*, long, long> _batchRelease;
     private readonly delegate* unmanaged[Cdecl]<ulong, int> _elementUpdateLayout;
     private readonly delegate* unmanaged[Cdecl]<FerroManagedCallbacks*, int> _managedCallbacks;
@@ -79,23 +78,16 @@ public unsafe struct FerroAvaloniaApiTableNative
     private readonly delegate* unmanaged[Cdecl]<ulong, int, byte, int> _layoutEvents;
     private readonly delegate* unmanaged[Cdecl]<ulong, int, int, int, int, int, int, int> _itemsChanged;
     private readonly delegate* unmanaged[Cdecl]<ulong, int> _scrollInvalidated;
-    private readonly delegate* unmanaged[Cdecl]<ulong, int> _windowClose;
+    private readonly delegate* unmanaged[Cdecl]<ulong, int, byte, byte, long> _windowClose;
     private readonly delegate* unmanaged[Cdecl]<ulong, int> _windowHide;
     private readonly delegate* unmanaged[Cdecl]<ulong, double, int> _windowSetScaling;
     private readonly delegate* unmanaged[Cdecl]<ulong, int, long, byte, byte> _inputBase;
     private readonly delegate* unmanaged[Cdecl]<ulong, FerroInputEvent*, ulong, int> _inputRaise;
-    private readonly delegate* unmanaged[Cdecl]<int, int, byte, ulong, byte> _pointerCapture;
-    private readonly delegate* unmanaged[Cdecl]<int, void*> _pointerCaptured;
-    private readonly delegate* unmanaged[Cdecl]<int, int, byte> _pointerSkipGestures;
-    private readonly delegate* unmanaged[Cdecl]<int, void> _pointerRelease;
-    private readonly delegate* unmanaged[Cdecl]<ulong, int, int, byte> _inputFocus;
     private readonly delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, void*> _pointerOver;
     private readonly delegate* unmanaged[Cdecl]<ulong, int, int> _member;
-    private readonly delegate* unmanaged[Cdecl]<ulong, byte, int> _command;
     private readonly delegate* unmanaged[Cdecl]<ulong, int> _watchClasses;
     private readonly delegate* unmanaged[Cdecl]<ulong, ulong, byte, int> _flyoutShow;
     private readonly delegate* unmanaged[Cdecl]<ulong, byte, int> _flyoutHide;
-    private readonly delegate* unmanaged[Cdecl]<ulong, long, int, byte, int> _report;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int Init() => FerroAbi.IsLinked ? Linked.ferro_init() : _init();
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public byte IsUiThread() => FerroAbi.IsLinked ? Linked.ferro_is_ui_thread() : _isUiThread();
@@ -149,7 +141,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int ElementMeasure(ulong a0, double a1, double a2) => FerroAbi.IsLinked ? Linked.ferro_avalonia_element_measure(a0, a1, a2) : _elementMeasure(a0, a1, a2);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int ElementArrange(ulong a0, double a1, double a2, double a3, double a4) => FerroAbi.IsLinked ? Linked.ferro_avalonia_element_arrange(a0, a1, a2, a3, a4) : _elementArrange(a0, a1, a2, a3, a4);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public void* SkiaApiTable() => FerroAbi.IsLinked ? Linked.ferro_avalonia_skia_api_table() : _skiaApiTable();
-    [MethodImpl(MethodImplOptions.AggressiveInlining)] public int CtxDrawCustom(long a0, double a1, double a2, double a3, double a4, long a5, void* a6, void* a7, void* a8) => FerroAbi.IsLinked ? Linked.ferro_avalonia_ctx_draw_custom(a0, a1, a2, a3, a4, a5, a6, a7, a8) : _ctxDrawCustom(a0, a1, a2, a3, a4, a5, a6, a7, a8);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public long BatchRelease(ulong* a0, nint* a1, long a2) => FerroAbi.IsLinked ? Linked.ferro_avalonia_batch_release(a0, a1, a2) : _batchRelease(a0, a1, a2);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int ElementUpdateLayout(ulong a0) => FerroAbi.IsLinked ? Linked.ferro_avalonia_element_update_layout(a0) : _elementUpdateLayout(a0);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] internal int ManagedCallbacks(FerroManagedCallbacks* a0) => FerroAbi.IsLinked ? Linked.ferro_avalonia_managed_callbacks(a0) : _managedCallbacks(a0);
@@ -161,23 +152,16 @@ public unsafe struct FerroAvaloniaApiTableNative
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int LayoutEvents(ulong a0, int a1, byte a2) => FerroAbi.IsLinked ? Linked.ferro_avalonia_layout_events(a0, a1, a2) : _layoutEvents(a0, a1, a2);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int ItemsChanged(ulong a0, int a1, int a2, int a3, int a4, int a5, int a6) => FerroAbi.IsLinked ? Linked.ferro_avalonia_items_changed(a0, a1, a2, a3, a4, a5, a6) : _itemsChanged(a0, a1, a2, a3, a4, a5, a6);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int ScrollInvalidated(ulong a0) => FerroAbi.IsLinked ? Linked.ferro_avalonia_scroll_invalidated(a0) : _scrollInvalidated(a0);
-    [MethodImpl(MethodImplOptions.AggressiveInlining)] public int WindowClose(ulong a0) => FerroAbi.IsLinked ? Linked.ferro_avalonia_window_close(a0) : _windowClose(a0);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] public long WindowClose(ulong a0, int a1, byte a2, byte a3) => FerroAbi.IsLinked ? Linked.ferro_avalonia_window_close(a0, a1, a2, a3) : _windowClose(a0, a1, a2, a3);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int WindowHide(ulong a0) => FerroAbi.IsLinked ? Linked.ferro_avalonia_window_hide(a0) : _windowHide(a0);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int WindowSetScaling(ulong a0, double a1) => FerroAbi.IsLinked ? Linked.ferro_avalonia_window_set_scaling(a0, a1) : _windowSetScaling(a0, a1);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public byte InputBase(ulong a0, int a1, long a2, byte a3) => FerroAbi.IsLinked ? Linked.ferro_avalonia_input_base(a0, a1, a2, a3) : _inputBase(a0, a1, a2, a3);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int InputRaise(ulong a0, FerroInputEvent* a1, ulong a2) => FerroAbi.IsLinked ? Linked.ferro_avalonia_input_raise(a0, a1, a2) : _inputRaise(a0, a1, a2);
-    [MethodImpl(MethodImplOptions.AggressiveInlining)] public byte PointerCapture(int a0, int a1, byte a2, ulong a3) => FerroAbi.IsLinked ? Linked.ferro_avalonia_pointer_capture(a0, a1, a2, a3) : _pointerCapture(a0, a1, a2, a3);
-    [MethodImpl(MethodImplOptions.AggressiveInlining)] public void* PointerCaptured(int a0) => FerroAbi.IsLinked ? Linked.ferro_avalonia_pointer_captured(a0) : _pointerCaptured(a0);
-    [MethodImpl(MethodImplOptions.AggressiveInlining)] public byte PointerSkipGestures(int a0, int a1) => FerroAbi.IsLinked ? Linked.ferro_avalonia_pointer_skip_gestures(a0, a1) : _pointerSkipGestures(a0, a1);
-    [MethodImpl(MethodImplOptions.AggressiveInlining)] public void PointerRelease(int a0) { if (FerroAbi.IsLinked) Linked.ferro_avalonia_pointer_release(a0); else _pointerRelease(a0); }
-    [MethodImpl(MethodImplOptions.AggressiveInlining)] public byte InputFocus(ulong a0, int a1, int a2) => FerroAbi.IsLinked ? Linked.ferro_avalonia_focus(a0, a1, a2) : _inputFocus(a0, a1, a2);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public void* PointerOver(ulong a0) => FerroAbi.IsLinked ? Linked.ferro_avalonia_pointer_over(a0) : _pointerOver(a0);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int Member(ulong a0, int a1) => FerroAbi.IsLinked ? Linked.ferro_avalonia_member(a0, a1) : _member(a0, a1);
-    [MethodImpl(MethodImplOptions.AggressiveInlining)] public int Command(ulong a0, byte a1) => FerroAbi.IsLinked ? Linked.ferro_avalonia_command(a0, a1) : _command(a0, a1);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int WatchClasses(ulong a0) => FerroAbi.IsLinked ? Linked.ferro_avalonia_watch_classes(a0) : _watchClasses(a0);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int FlyoutShow(ulong a0, ulong a1, byte a2) => FerroAbi.IsLinked ? Linked.ferro_avalonia_flyout_show(a0, a1, a2) : _flyoutShow(a0, a1, a2);
     [MethodImpl(MethodImplOptions.AggressiveInlining)] public int FlyoutHide(ulong a0, byte a1) => FerroAbi.IsLinked ? Linked.ferro_avalonia_flyout_hide(a0, a1) : _flyoutHide(a0, a1);
-    [MethodImpl(MethodImplOptions.AggressiveInlining)] public int Report(ulong a0, long a1, int a2, byte a3) => FerroAbi.IsLinked ? Linked.ferro_avalonia_report(a0, a1, a2, a3) : _report(a0, a1, a2, a3);
 
     private static class Linked
     {
@@ -233,7 +217,6 @@ public unsafe struct FerroAvaloniaApiTableNative
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_element_measure(ulong a0, double a1, double a2);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_element_arrange(ulong a0, double a1, double a2, double a3, double a4);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern void* ferro_avalonia_skia_api_table();
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_ctx_draw_custom(long a0, double a1, double a2, double a3, double a4, long a5, void* a6, void* a7, void* a8);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern long ferro_avalonia_batch_release(ulong* a0, nint* a1, long a2);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_element_update_layout(ulong a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_managed_callbacks(FerroManagedCallbacks* a0);
@@ -245,22 +228,15 @@ public unsafe struct FerroAvaloniaApiTableNative
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_layout_events(ulong a0, int a1, byte a2);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_items_changed(ulong a0, int a1, int a2, int a3, int a4, int a5, int a6);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_scroll_invalidated(ulong a0);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_window_close(ulong a0);
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern long ferro_avalonia_window_close(ulong a0, int a1, byte a2, byte a3);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_window_hide(ulong a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_window_set_scaling(ulong a0, double a1);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern byte ferro_avalonia_input_base(ulong a0, int a1, long a2, byte a3);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_input_raise(ulong a0, FerroInputEvent* a1, ulong a2);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern byte ferro_avalonia_pointer_capture(int a0, int a1, byte a2, ulong a3);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void* ferro_avalonia_pointer_captured(int a0);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern byte ferro_avalonia_pointer_skip_gestures(int a0, int a1);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_pointer_release(int a0);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern byte ferro_avalonia_focus(ulong a0, int a1, int a2);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true), SuppressGCTransition] internal static extern void* ferro_avalonia_pointer_over(ulong a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_member(ulong a0, int a1);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_command(ulong a0, byte a1);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_watch_classes(ulong a0);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_flyout_show(ulong a0, ulong a1, byte a2);
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_flyout_hide(ulong a0, byte a1);
-        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern int ferro_avalonia_report(ulong a0, long a1, int a2, byte a3);
     }
 }

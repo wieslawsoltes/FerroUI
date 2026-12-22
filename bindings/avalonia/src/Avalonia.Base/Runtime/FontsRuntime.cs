@@ -1,4 +1,5 @@
 #nullable enable
+using System.Diagnostics.CodeAnalysis;
 using Avalonia.Media.Fonts;
 using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
@@ -6,66 +7,36 @@ namespace Avalonia.Media
 {
     public sealed unsafe partial class FontManager
     {
-        private readonly Dictionary<Typeface, GlyphTypeface> _typefaces = new();
-        private IFontCollection? _systemFonts;
+        private readonly Dictionary<Typeface, GlyphTypeface?> _typefaces = new();
 
         public static FontManager Current { get; } = new(null!);
+        public IFontCollection SystemFonts => field ??= new FontsOfSystem(FerroImports.SystemFonts());
 
         /// <summary>The fonts of FerroUI now: an application that starts has others.</summary>
-        private static FerroBound.Temporary Native()
-        {
-            ulong manager;
-            FerroAbi.Check(FerroAbi.ferro_font_manager_current(&manager));
-            return new(manager, null);
-        }
+        private static FerroBound.Temporary Native() => new(FerroImports.FontManager(), null);
 
         /// <summary>The typeface of a handle, which it takes over.</summary>
         internal static Typeface TypefaceOf(ulong handle)
         {
-            int* look = stackalloc int[3];
-            return handle == 0 ? default : new Typeface(new FontFamily(FerroImports.TypefaceTake(handle, look)), (FontStyle)look[0], (FontWeight)look[1], (FontStretch)look[2]);
+            FerroTypeface look;
+            return !FerroImports.TypefaceTake(handle, &look) ? default
+                : new(new FontFamily(look.FontFamily), (FontStyle)look.Style, (FontWeight)look.Weight, (FontStretch)look.Stretch, look.FontVariations == 0 ? null : new(look.FontVariations));
         }
-
-        public IFontCollection SystemFonts => _systemFonts ??= new SystemFontCollection(FerroImports.SystemFonts());
 
         public void AddFontCollection(IFontCollection fontCollection)
         {
+            var own = FerroBound.NotNull(fontCollection) as FontCollectionBase ?? throw new NotSupportedException($"{fontCollection.GetType()} is no {nameof(FontCollectionBase)}.");
             _typefaces.Clear();
             using var manager = Native();
-            FerroAbi.Check(FerroAbi.ferro_font_manager_add_font_collection(manager.Handle, FontCollectionBase.HandleOf(fontCollection)));
-            GC.KeepAlive(fontCollection);
+            FerroAbi.Check(FerroAbi.ferro_font_manager_add_font_collection(manager.Handle, own.FerroHandle));
+            GC.KeepAlive(own);
         }
 
         /// <summary>A typeface is the same object each time it is asked for.</summary>
-        public bool TryGetGlyphTypeface(Typeface typeface, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out GlyphTypeface? glyphTypeface)
+        public bool TryGetGlyphTypeface(Typeface typeface, [NotNullWhen(true)] out GlyphTypeface? glyphTypeface)
         {
-            if (_typefaces.TryGetValue(typeface, out glyphTypeface)) return true;
-            if (FerroImports.TypefaceGlyphs((typeface.FontFamily ?? FontFamily.Default).FerroHandle, (int)typeface.Style, (int)typeface.Weight, (int)typeface.Stretch) is not 0 and var found) _typefaces[typeface] = glyphTypeface = new GlyphTypeface(found);
-            return glyphTypeface != null;
-        }
-    }
-
-    public sealed unsafe partial class GlyphTypeface
-    {
-        private readonly string[]?[] _texts = new string[]?[4];
-
-        /// <summary>What the font says of itself (<c>managed_typefaces.rs</c>).</summary>
-        private string[] Lines(int what) => _texts[what] ??= Encoding.UTF8.GetString(FerroImports.TypefaceText<byte>(FerroHandle, what)).Split('\n', StringSplitOptions.RemoveEmptyEntries);
-
-        private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
-
-        public ReadOnlySpan<string> DesignLanguages => Lines(0);
-        public ReadOnlySpan<string> SupportedLanguages => Lines(1);
-        public IReadOnlyList<FontVariationAxis> VariationAxes => Array.ConvertAll(Lines(2), static line => line.Split('\t') is var v
-            ? new FontVariationAxis(OpenTypeTag.Parse(v[0]), v[1], Number(v[2]), Number(v[3]), Number(v[4]), v[5] == "1") : default);
-        public IReadOnlyList<FontVariationInstance> NamedInstances => Lines(3).Select(static (line, index) => new FontVariationInstance(line[..line.IndexOf('\t')], index,
-            line[(line.IndexOf('\t') + 1)..].Split(',', StringSplitOptions.RemoveEmptyEntries).ToDictionary(static at => OpenTypeTag.Parse(at[..at.IndexOf('=')]), static at => Number(at[(at.IndexOf('=') + 1)..])), null)).ToArray();
-
-        public GlyphTypeface WithVariations(FontVariationSettings? settings, int? instanceIndex = null)
-        {
-            var varied = FerroImports.TypefaceVaried(FerroHandle, settings?.FerroHandle ?? 0, instanceIndex ?? -1);
-            GC.KeepAlive(settings);
-            return varied == 0 ? this : new GlyphTypeface(varied);
+            ref var known = ref CollectionsMarshal.GetValueRefOrAddDefault(_typefaces, typeface, out _);
+            return (glyphTypeface = known ??= FerroImports.TypefaceGlyphs(typeface.Sent) is not 0 and var found ? new(found) : null) != null;
         }
     }
 }
@@ -79,43 +50,32 @@ namespace Avalonia.Media.Fonts
 
         private protected FontCollectionBase(ulong collection) => _asked = new(collection);
 
+        internal ulong FerroHandle => Made().Handle;
+        private ulong BaseHandle => Made() is var _ && _filled is { } filled ? filled.Handle : throw new NotSupportedException("The fonts of the system are those of the system.");
+
         private FerroOwned Made()
         {
             if (_asked is { } known) return known;
-            ulong filled, asked;
-            fixed (byte* key = FerroBound.Utf8(Key.OriginalString, stackalloc byte[256], out long length)) asked = FerroImports.FontCollection(key, length, &filled, (void*)Finder, &FindCalled);
+            ulong filled, asked = FerroImports.FontCollection(Key.OriginalString, &filled, OwnAssemblies.Contains(GetType()) ? null : (void*)Animation.OwnTransitions.NumberOf(this), &FindCalled);
             if (asked == 0) throw new ArgumentException($"'{Key}' is no key of a collection of fonts.");
-            (_asked, _filled) = (new(asked), new(filled));
-            return _asked;
+            _filled = new(filled);
+            return _asked = new(asked);
         }
 
-        /// <summary>This object, where its class finds typefaces for characters itself.</summary>
-        private nint Finder => OwnAssemblies.Contains(((Match)TryMatchCharacterFromPlatform).Method.DeclaringType!) ? 0 : Animation.OwnTransitions.NumberOf(this);
-        private delegate bool Match(int codepoint, FontCollectionKey key, string? familyName, CultureInfo? culture, out GlyphTypeface? glyphTypeface);
-
+        /// <summary>Asks a collection of an application for a character.</summary>
         private static ulong Find(FontCollectionBase own, int codepoint, FontCollectionKey* key, string? family, string? culture)
             => own.TryMatchCharacterFromPlatform(codepoint, *key, family, culture is null ? null : new(culture), out var found) ? found.FerroHandle : 0;
 
-        protected bool TryGetNearestMatch(IDictionary<FontCollectionKey, GlyphTypeface?> glyphTypefaces, FontCollectionKey key, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out GlyphTypeface? glyphTypeface)
+        protected bool TryGetNearestMatch(IDictionary<FontCollectionKey, GlyphTypeface?> glyphTypefaces, FontCollectionKey key, [NotNullWhen(true)] out GlyphTypeface? glyphTypeface)
         {
             var (keys, typefaces) = (glyphTypefaces.Keys.Append(key).ToArray(), glyphTypefaces.Values.ToArray());
             long found = FerroImports.FontNearest(MemoryMarshal.Cast<FontCollectionKey, int>(keys), Array.ConvertAll(typefaces, static typeface => typeface?.FerroHandle ?? 0));
             GC.KeepAlive(typefaces);
-            glyphTypeface = found < 0 ? null : typefaces[found];
-            return glyphTypeface != null;
+            return (glyphTypeface = found < 0 ? null : typefaces[found]) != null;
         }
 
-        internal ulong FerroHandle => Made().Handle;
-        private ulong BaseHandle => Made() is var _ && _filled is { } filled ? filled.Handle : throw new NotSupportedException("The fonts of the system are those of the system.");
-
-        internal static ulong HandleOf(IFontCollection collection)
-            => FerroBound.NotNull(collection) is FontCollectionBase known ? known.FerroHandle : throw new NotSupportedException($"{collection.GetType()} is no {nameof(FontCollectionBase)}.");
-
-        public virtual bool TryGetFamilyTypefaces(string familyName, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out IReadOnlyList<Typeface>? familyTypefaces)
-        {
-            familyTypefaces = new FontFamily($"{Key.OriginalString}#{familyName}").FamilyTypefaces;
-            return familyTypefaces.Count > 0;
-        }
+        public virtual bool TryGetFamilyTypefaces(string familyName, [NotNullWhen(true)] out IReadOnlyList<Typeface>? familyTypefaces)
+            => (familyTypefaces = new FontFamily($"{Key.OriginalString}#{familyName}").FamilyTypefaces).Count > 0;
 
         public IEnumerator<FontFamily> GetEnumerator() { for (int i = 0; i < Count; i++) yield return this[i]; }
     }

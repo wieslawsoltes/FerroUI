@@ -1,10 +1,14 @@
 <Project>
-  <!-- The upstream files of links.props, compiled as they are. -->
+  <!-- The upstream files of the projects. Those of whole.props are compiled as they are; of the others the generator takes the members it does not
+       write itself (Generated/Originals). -->
   <Import Project="links.props" />
+  <Import Project="whole.props" />
   <PropertyGroup>
     <AvaloniaSource>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '../../third_party/Avalonia/src'))</AvaloniaSource>
   </PropertyGroup>
   <ItemGroup>
+    <_Taken Include="@(Linked)" Exclude="@(Whole)" />
+    <Linked Remove="@(_Taken)" />
     <Compile Include="@(Linked->'$(AvaloniaSource)%(Identity)')" Link="Linked/%(Filename)%(Extension)" />
     <EmbeddedResource Include="@(LinkedResource->'$(AvaloniaSource)%(Identity)')" Link="Linked/%(Filename)%(Extension)" />
   </ItemGroup>

@@ -53,7 +53,6 @@ namespace Avalonia.Skia
          global::SkiaSharp.SKSurface? SkSurface { get; }
          global::Avalonia.Skia.ISkiaSharpPlatformGraphicsApiLease? TryLeasePlatformGraphicsApi();
     }
-    [global::Avalonia.Metadata.UnstableAttribute()]
     public partial interface ISkiaSharpApiLeaseFeature
     {
          global::Avalonia.Skia.ISkiaSharpApiLease Lease();
@@ -73,6 +72,13 @@ namespace Avalonia.Skia
     {
         public static void Initialize() { global::Avalonia.Skia.SkiaPlatform.Initialize(new global::Avalonia.SkiaOptions()); }
     }
+    public static unsafe partial class SkiaSharpExtensions
+    {
+        public static global::Avalonia.PixelRect ToAvaloniaPixelRect(this global::SkiaSharp.SKRectI r) => new global::Avalonia.PixelRect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
+        public static global::Avalonia.Rect ToAvaloniaRect(this global::SkiaSharp.SKRect r) => new global::Avalonia.Rect((double)r.Left, (double)r.Top, (double)(r.Right - r.Left), (double)(r.Bottom - r.Top));
+        public static global::SkiaSharp.SKColor ToSKColor(this global::Avalonia.Media.Color c) => new global::SkiaSharp.SKColor(c.R, c.G, c.B, c.A);
+        public static global::SkiaSharp.SKRectI ToSKRectI(this global::Avalonia.PixelRect r) => new global::SkiaSharp.SKRectI(r.X, r.Y, r.Right, r.Bottom);
+    }
 }
 
 namespace Avalonia.Skia.Helpers
@@ -87,6 +93,9 @@ namespace Avalonia.Skia.Helpers
         public static void SaveImage(global::SkiaSharp.SKImage image, string fileName, global::System.Nullable<int> quality = default) { global::Avalonia.Skia.Helpers.ImageSavingHelper.SaveImage(image, fileName, global::Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
         [global::System.ObsoleteAttribute("Use the overload accepting BitmapEncoderOptions instead.")]
         public static void SaveImage(global::SkiaSharp.SKImage image, global::System.IO.Stream stream, global::System.Nullable<int> quality = default) { global::Avalonia.Skia.Helpers.ImageSavingHelper.SaveImage(image, stream, global::Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default); }
+    }
+    public static unsafe partial class PixelFormatHelper
+    {
     }
 }
 

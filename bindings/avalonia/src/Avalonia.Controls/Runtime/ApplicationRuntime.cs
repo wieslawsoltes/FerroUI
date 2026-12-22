@@ -3,6 +3,12 @@ using Avalonia.Controls;
 
 namespace Avalonia
 {
+    /// <summary>What an application says of a renderer, which FerroUI takes before it starts one.</summary>
+    internal interface IRendererOptions
+    {
+        void Give();
+    }
+
     internal static class FerroPlatform
     {
         /// <summary>FerroUI as the platform of an application, with its own drawing and text where the application names none.</summary>
@@ -14,8 +20,8 @@ namespace Avalonia
             return builder.UseStandardRuntimePlatformSubsystem().UseWindowingSubsystem(() => Start(windowing), name);
         }
 
-        /// <summary>A renderer of FerroUI, which draws from the start of the application on.</summary>
-        public static AppBuilder UseFerroRenderer(this AppBuilder builder, FerroRenderingBackend renderer, string name)
+        /// <summary>A renderer of FerroUI for an application, whatever it runs on.</summary>
+        public static AppBuilder UseFerroRendering(this AppBuilder builder, FerroRenderingBackend renderer, string name)
         {
             FerroBackendHost.ConfiguredRenderer = renderer;
             return builder.UseRenderingSubsystem(() => FerroBackendHost.Initialize(renderer: renderer), name);

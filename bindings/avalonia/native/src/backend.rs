@@ -7,10 +7,11 @@ use crate::offered::{Renderer, Theme, Wanted, FONTS, RENDERERS, THEMES, WINDOWIN
 use ferroui_base::layout::Layoutable;
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::IBrush;
+use ferroui_base::platform::IPlatformRenderInterface;
 use ferroui_base::styling::{IStyle, Styles};
 #[cfg(feature = "headless")]
 use ferroui_base::threading::Dispatcher;
-use ferroui_base::{Rect, Size, TypeInfo, Visual};
+use ferroui_base::{FerroLocator, LocatorExtensions, Rect, Size, TypeInfo, Visual};
 use ferroui_capi::{
     call, ferro_init, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
@@ -23,6 +24,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
+use std::sync::OnceLock;
 
 // Windowing backend identifiers
 pub const FERRO_WINDOWING_AUTO: i32 = 0;
@@ -235,6 +237,18 @@ pub extern "C" fn ferro_avalonia_active_renderer() -> i32 {
     ACTIVE_RENDERER.load(Ordering::Relaxed)
 }
 
+/// Makes the renderer the application draws with for another thread; empty until one is chosen.
+pub(crate) static ON_THREAD: OnceLock<fn() -> Rc<dyn IPlatformRenderInterface>> = OnceLock::new();
+
+/// Gives this thread the renderer the application draws with, where it has none: a bitmap is made and read on any thread, and each thread has
+/// services of its own. Nothing happens while the application has no renderer.
+pub(crate) fn with_renderer() {
+    let has_one = FerroLocator::current().get_service::<dyn IPlatformRenderInterface>().is_some();
+    if let (false, Some(on_thread)) = (has_one, ON_THREAD.get()) {
+        FerroLocator::current_mutable().bind::<dyn IPlatformRenderInterface>().to_constant(on_thread());
+    }
+}
+
 /// The class of a theme of FerroUI, which is a list of styles; none where it was not offered.
 fn theme_class(theme: i32) -> Option<&'static TypeInfo> {
     THEMES.find(|one| one.number == theme).map(Theme::class)
@@ -415,6 +429,7 @@ pub extern "C" fn ferro_avalonia_init_backend(
             return not_supported("this program does not have the renderer");
         };
         builder = (renderer.used_by)(builder);
+        ON_THREAD.get_or_init(|| renderer.on_thread);
         number
     };
 
@@ -556,11 +571,11 @@ pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle, owner: FerroHa
     };
     let owner = object_of(owner).and_then(|object| object.cast::<Window>());
     crate::managed::status_of(|| {
-        match &owner {
+        crate::managed::shown_by_dotnet(&win, || match &owner {
             Some(owner) if is_modal => drop(win.show_dialog(owner)),
             Some(owner) => win.show_with_owner(owner),
             None => WindowBaseImpl::show(&*win),
-        }
+        });
         #[cfg(feature = "headless")]
         if owner.is_none() && ferroui_headless::is_headless_window(&win) {
             run_jobs();

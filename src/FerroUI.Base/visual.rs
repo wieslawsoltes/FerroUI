@@ -1292,22 +1292,14 @@ impl Visual {
         // Opacity is a composition property: its change does not record the drawing again.
         Self::opacity_property()
             .changed()
-            .subscribe(|e| {
-                if let Some(sender) = e.sender().downcast_ref::<Visual>() {
-                    sender.invalidate_composition_properties();
-                }
-            })
+            .add_class_effect::<Visual>(8, |sender, _| sender.invalidate_composition_properties())
             .detach();
         // The cache mode is a composition property too. Nothing followed its change before a
         // visual could be without a composition visual; a visual that gets a cache mode gets
         // one (section 9.41).
         Self::cache_mode_property()
             .changed()
-            .subscribe(|e| {
-                if let Some(sender) = e.sender().downcast_ref::<Visual>() {
-                    sender.invalidate_composition_properties();
-                }
-            })
+            .add_class_effect::<Visual>(8, |sender, _| sender.invalidate_composition_properties())
             .detach();
         Self::clip_to_bounds_property().changed().subscribe(|_| bump_geometry_version()).detach();
         Self::render_transform_origin_property().changed().subscribe(|change| {

@@ -432,37 +432,6 @@ impl AnyValue for ManagedResource {
     }
 }
 
-/// A text .NET gave for a value of any type: a text for FerroUI, and the string of .NET when it goes back there, which another object with the same
-/// letters is not.
-struct ManagedText {
-    object: ManagedObject,
-    text: String,
-}
-
-impl AnyValue for ManagedText {
-    fn any_value_as_any(&self) -> &dyn Any {
-        &self.text
-    }
-
-    fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
-        let other = other.any_value_as_any();
-        if let Some(asked) = other.downcast_ref::<Asked>() {
-            *asked.0.borrow_mut() = self.object.clone();
-            return true;
-        }
-        other.downcast_ref::<String>() == Some(&self.text)
-    }
-
-    fn any_value_type_name(&self) -> &'static str {
-        std::any::type_name::<String>()
-    }
-}
-
-/// The value a text of .NET is; `object` is none for one that is no value of an object there.
-pub(crate) fn text_value(object: ManagedObject, text: String) -> BoxedValue {
-    if object.form().number == 0 { Rc::new(text) } else { Rc::new(ManagedText { object, text }) }
-}
-
 /// Has .NET keep a theme as long as somebody beside it has the theme: an element, a frame, or a dictionary.
 fn keep_used(theme: &Ref<ControlTheme>, object: ManagedObject) {
     let before = USED.with(|used| {
@@ -477,7 +446,7 @@ fn keep_used(theme: &Ref<ControlTheme>, object: ManagedObject) {
     drop(before);
 }
 
-/// Asks a value for its object of .NET, by being compared with it: every value says no, and a [`ManagedResource`] or a [`ManagedText`] gives it.
+/// Asks a value for its object of .NET, by being compared with it: every value says no, and a [`ManagedResource`] gives it.
 #[derive(Default)]
 struct Asked(RefCell<ManagedObject>);
 
@@ -1543,20 +1512,6 @@ pub(crate) mod tests {
             let holds = known.object == object && known.question == question && known.version == *shared.version;
             holds.then(|| (*(known.answer as usize as *const ValueForm)).value)
         }
-    }
-
-    #[test]
-    fn a_text_of_dotnet_is_a_text_and_its_object() {
-        let object = |serial| ManagedObject::new(Form { number: 1 << crate::managed_object::PLACE_BITS, serial });
-        let (one, same, other) = (text_value(object(1), "one".into()), text_value(object(2), "one".into()), text_value(object(3), "other".into()));
-        let plain: BoxedValue = Rc::new(String::from("one"));
-        assert_eq!(one.downcast_ref::<String>().map(String::as_str), Some("one"));
-        assert!(one.value_eq(&*plain) && plain.value_eq(&*one) && one.value_eq(&*same) && !one.value_eq(&*other));
-        assert_eq!(managed_object(&*one), Some(object(1)));
-        assert_eq!(managed_object(&*text_value(ManagedObject::default(), "one".into())), None);
-        let mut form = ValueForm::none();
-        assert!(write(&Some(one), &mut form));
-        assert_eq!((form.what, form.object), (2, object(1).form()), ".NET gets its string back");
     }
 
     /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.

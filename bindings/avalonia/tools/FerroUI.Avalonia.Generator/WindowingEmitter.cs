@@ -23,7 +23,7 @@ internal static class WindowingEmitter
             {
                 ["windowing", var one, _, var options, var drawn] => With(one, known, options.Split(':'), drawn.Split(':'), out parameters),
                 ["windowing", var one, ..] => $"global::Avalonia.FerroPlatform.UseFerroWindowing(builder, {Interop}FerroWindowings.{one}, \"{known}\")",
-                ["renderer", var one, ..] => $"global::Avalonia.FerroPlatform.UseFerroRenderer(builder, {Interop}FerroRenderers.{one}, \"{known}\")",
+                ["renderer", var one, ..] => $"global::Avalonia.FerroPlatform.UseFerroRendering(builder, {Interop}FerroRenderers.{one}, \"{known}\")",
                 ["text", _, ..] => $"builder.UseTextShapingSubsystem(static () => {{ }}, \"{known}\")",
                 ["fonts", var one] => $"{{ if ({Interop}FerroNative.IsAvailable) {Interop}FerroImports.OfferFonts{one}(); return appBuilder; }}",
                 _ => throw new InvalidDataException($"windowing: {method} is {part}"),

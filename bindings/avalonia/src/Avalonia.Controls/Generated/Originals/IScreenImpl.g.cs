@@ -76,6 +76,8 @@ namespace Avalonia.Platform
             return null;
         }
 
+        protected virtual Screen? ScreenFromPointCore(PixelPoint point) => ScreenHelper.ScreenFromPoint(point, AllScreens);
+        protected virtual Screen? ScreenFromRectCore(PixelRect rect) => ScreenHelper.ScreenFromRect(rect, AllScreens);
         [MemberNotNull(nameof(_allScreens))]
         private void EnsureScreens()
         {

@@ -2,7 +2,7 @@
 //! [`crate::members`]. FerroUI's window has a platform of its own beside it, and does what it does when that one says the same. A window that is
 //! closed has none, and hears nothing.
 
-use crate::managed_input::with_press;
+use crate::managed_input::with_active;
 use ferroui_base::input::{InputElement, PointerPressedEventArgs};
 use ferroui_capi::shim::{self, Outcome};
 use ferroui_capi::{FerroHandle, FerroStatus};
@@ -63,7 +63,7 @@ pub extern "C" fn ferro_avalonia_window_set_position(object: FerroHandle, value:
 fn pressed(object: FerroHandle, begin: impl FnOnce(&Window, &PointerPressedEventArgs)) -> FerroStatus {
     shim::run(|| {
         let window = shim::object::<Window>(object)?;
-        with_press(|press| begin(&window, press));
+        with_active(|press: &PointerPressedEventArgs| begin(&window, press));
         Ok(())
     })
 }

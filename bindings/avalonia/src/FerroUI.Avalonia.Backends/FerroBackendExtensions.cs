@@ -22,7 +22,7 @@ public static partial class FerroBackendAppBuilderExtensions
     {
         var options = new FerroUIOptions();
         configure?.Invoke(options);
-        return builder.UseFerroWindowing(options.Windowing, $"FerroUI.{options.Windowing}").UseFerroRenderer(options.Renderer, $"FerroUI.{options.Renderer}").AfterPlatformServicesSetup(_ =>
+        return builder.UseFerroWindowing(options.Windowing, $"FerroUI.{options.Windowing}").UseFerroRendering(options.Renderer, $"FerroUI.{options.Renderer}").AfterPlatformServicesSetup(_ =>
         {
             if (!FerroNative.IsAvailable) return;
             FerroSharedSignals.GetOrInit(options.SignalTableCapacity);

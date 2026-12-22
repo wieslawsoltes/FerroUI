@@ -40,42 +40,6 @@ namespace Avalonia.Media
             _knownColors = knownColors;
             _knownBrushes = new();
         }
-
-        public static ISolidColorBrush? GetKnownBrush(string s)
-        {
-            var color = GetKnownColor(s);
-            return color != KnownColor.None ? color.ToBrush() : null;
-        }
-
-        public static KnownColor GetKnownColor(string s)
-        {
-            if (_knownColorNames.TryGetValue(s, out var color))
-            {
-                return color;
-            }
-
-            return KnownColor.None;
-        }
-
-        public static string? GetKnownColorName(uint rgb)
-        {
-            return _knownColors.TryGetValue(rgb, out var name) ? name : null;
-        }
-
-        internal static bool TryGetKnownColorName(uint rgb, [NotNullWhen(true)] out string? name) => _knownColors.TryGetValue(rgb, out name);
-        public static IImmutableSolidColorBrush ToBrush(this KnownColor color)
-        {
-            lock (_knownBrushes)
-            {
-                if (!_knownBrushes.TryGetValue(color, out var brush))
-                {
-                    brush = new Immutable.ImmutableSolidColorBrush(color.ToColor());
-                    _knownBrushes.Add(color, brush);
-                }
-
-                return brush;
-            }
-        }
     }
 
     internal enum KnownColor : uint

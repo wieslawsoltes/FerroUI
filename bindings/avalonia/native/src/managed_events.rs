@@ -6,13 +6,14 @@ use crate::managed_input::{asked_member, overridden, overridden_member};
 use ferroui_base::input::{FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, KeyEventArgs, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerWheelEventArgs, TappedEventArgs, TextInputEventArgs, InputElement};
 use ferroui_base::interactivity::{IRoutedEventArgs, RoutedEvent, RoutedEventArgs};
 use ferroui_capi_base::FerroBasePointerPointProperties;
+use ferroui_base::reactive::Subscription;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::Visual;
 use ferroui_base::input::DragDrop;
-use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, ContextMenu, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitButton, SplitView, TextBox, TimePicker, ToolTip, TopLevel, TransitioningContentControl, TreeViewItem, WindowBase, SizeChangedEventArgs};
+use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, Control, DatePicker, DrawerPage, Expander, MenuBase, MenuItem, MultiPage, NotificationCard, NumericUpDown, Page, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, SelectingMultiPage, Spinner, SplitButton, SplitView, TextBox, TimePicker, ToolTip, TopLevel, TransitioningContentControl, TreeViewItem, WindowBase, SizeChangedEventArgs};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
-use ferroui_controls::presenters::{ContentPresenter, TextPresenter};
-use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton};
+use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, TextPresenter};
+use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton, Track};
 #[cfg(feature = "color-picker")]
 use ferroui_controls_color_picker::ColorView;
 #[cfg(feature = "color-picker")]
@@ -47,8 +48,6 @@ pub struct InputEvent {
     pub pointer: i32,
     /// Mouse, touch or pen.
     pub pointer_type: i32,
-    /// Whether the pointer is the primary one.
-    pub is_primary: i32,
     /// The button a release began with.
     pub button: i32,
     /// The clicks, the method of a navigation or the state of a holding.
@@ -77,6 +76,28 @@ pub struct InputEvent {
     pub text: *const u8,
     /// The bytes of the text.
     pub text_length: i64,
+    /// The text the key types, as UTF-8; null where there is none. The texts live as long as the arguments.
+    pub key_text: *const u8,
+    /// The bytes of that text.
+    pub key_text_length: i64,
+    /// The text the key has without the modifiers the layout takes for others; null where there is none.
+    pub alternate_text: *const u8,
+    /// The bytes of that text.
+    pub alternate_text_length: i64,
+    /// The modifiers the layout used for the text, −1 where the platform does not say it.
+    pub consumed: i32,
+    /// What the platform says of the key: 1 its name, 2 the scan code, 4 its own number of the key, 8 the modifiers; 0: nothing.
+    pub reported: i32,
+    /// The scan code.
+    pub scan_code: u32,
+    /// The number the platform has for the key.
+    pub virtual_key: u32,
+    /// The modifiers as the platform has them.
+    pub platform_modifiers: u64,
+    /// The name of the platform, as UTF-8.
+    pub platform: *const u8,
+    /// The bytes of the name.
+    pub platform_length: i64,
     /// The .NET object that had the focus; its handle where .NET raises the event.
     pub old_focus: *mut c_void,
     /// The .NET object that gets the focus, or is to be seen; its handle where .NET says it.
@@ -123,6 +144,13 @@ pub const TRANSITION_COMPLETED: i32 = 28;
 pub const LOADED: i32 = 29;
 pub const UNLOADED: i32 = 30;
 pub const SIZE_CHANGED: i32 = 31;
+
+// The classes of the raw events of .NET.
+pub const RAW_KEY_EVENT_ARGS: i32 = 1;
+pub const RAW_TEXT_INPUT_EVENT_ARGS: i32 = 2;
+pub const RAW_MOUSE_WHEEL_EVENT_ARGS: i32 = 3;
+pub const RAW_POINTER_GESTURE_EVENT_ARGS: i32 = 4;
+pub const RAW_POINTER_EVENT_ARGS: i32 = 5;
 
 /// An event of the input by its number.
 pub(crate) fn input_event(kind: i32) -> Option<RoutedEvent> {
@@ -573,7 +601,7 @@ pub const MEMBER_POPUP_OPENED: i32 = 69;
 pub const MEMBER_POPUP_CLOSED: i32 = 70;
 pub const MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE: i32 = 71;
 pub const MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE: i32 = 72;
-pub const MEMBER_CONTEXT_MENU_CLOSE: i32 = 73;
+pub const MEMBER_ITEMS_PRESENTER_APPLY_TEMPLATE: i32 = 73;
 pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_INIT: i32 = 74;
 pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_DEINIT: i32 = 75;
 pub const MEMBER_OPEN_GL_CONTROL_BASE_ON_OPEN_GL_LOST: i32 = 76;
@@ -588,6 +616,23 @@ pub const MEMBER_COLOR_SPECTRUM_COLOR_CHANGED: i32 = 84;
 pub const MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED: i32 = 85;
 pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 86;
 pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 87;
+pub const MEMBER_MENU_BASE_OPEN: i32 = 88;
+pub const MEMBER_MENU_BASE_CLOSE: i32 = 89;
+pub const MEMBER_WINDOW_BASE_SHOW: i32 = 90;
+pub const MEMBER_WINDOW_BASE_HIDE: i32 = 91;
+pub const MEMBER_PAGE_UPDATE_ACTIVE_PAGE: i32 = 92;
+pub const MEMBER_PAGE_UPDATE_CONTENT_SAFE_AREA_PADDING: i32 = 93;
+pub const MEMBER_PAGE_ON_SYSTEM_BACK_BUTTON_PRESSED: i32 = 94;
+pub const MEMBER_MULTI_PAGE_UPDATE_ACTIVE_PAGE_WITH: i32 = 95;
+pub const MEMBER_TRACK_VALUE_FROM_POINT: i32 = 96;
+pub const MEMBER_TRACK_VALUE_FROM_DISTANCE: i32 = 97;
+pub const MEMBER_EXPANDER_ON_COERCE_IS_EXPANDED: i32 = 98;
+pub const MEMBER_SPLIT_VIEW_ON_COERCE_IS_PANE_OPEN: i32 = 99;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_INCREMENT: i32 = 100;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MAXIMUM: i32 = 101;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MINIMUM: i32 = 102;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_VALUE: i32 = 103;
+pub const MEMBER_SELECTING_MULTI_PAGE_APPLY_SELECTED_INDEX: i32 = 104;
 
 fn button_on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -700,6 +745,85 @@ fn color_view_on_coerce_hsv_color_slot(this: &ColorView, value: ferroui_base::me
     }
 }
 
+fn menu_base_open_slot(this: &MenuBase) {
+    if !overridden_member(this.upcast(), MEMBER_MENU_BASE_OPEN) {
+        (original_table(this).open)(this);
+    }
+}
+
+fn menu_base_close_slot(this: &MenuBase) {
+    if !overridden_member(this.upcast(), MEMBER_MENU_BASE_CLOSE) {
+        (original_table(this).close)(this);
+    }
+}
+
+fn page_update_active_page_slot(this: &Page) {
+    if !overridden_member(this.upcast(), MEMBER_PAGE_UPDATE_ACTIVE_PAGE) {
+        (original_table(this).update_active_page)(this);
+    }
+}
+
+fn page_update_content_safe_area_padding_slot(this: &Page) {
+    if !overridden_member(this.upcast(), MEMBER_PAGE_UPDATE_CONTENT_SAFE_AREA_PADDING) {
+        (original_table(this).update_content_safe_area_padding)(this);
+    }
+}
+
+fn page_on_system_back_button_pressed_slot(this: &Page) -> bool {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_PAGE_ON_SYSTEM_BACK_BUTTON_PRESSED, ())
+        .unwrap_or_else(|| (original_table(this).on_system_back_button_pressed)(this))
+}
+
+fn multi_page_update_active_page_with_slot(this: &MultiPage, navigation_type: ferroui_controls::NavigationType) {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_MULTI_PAGE_UPDATE_ACTIVE_PAGE_WITH, (navigation_type,))
+        .unwrap_or_else(|| (original_table(this).update_active_page_with)(this, navigation_type))
+}
+
+fn track_value_from_point_slot(this: &Track, point: ferroui_base::Point) -> f64 {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_TRACK_VALUE_FROM_POINT, (point,))
+        .unwrap_or_else(|| (original_table(this).value_from_point)(this, point))
+}
+
+fn track_value_from_distance_slot(this: &Track, horizontal: f64, vertical: f64) -> f64 {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_TRACK_VALUE_FROM_DISTANCE, (horizontal, vertical,))
+        .unwrap_or_else(|| (original_table(this).value_from_distance)(this, horizontal, vertical))
+}
+
+fn expander_on_coerce_is_expanded_slot(this: &Expander, value: bool) -> bool {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_EXPANDER_ON_COERCE_IS_EXPANDED, (value,))
+        .unwrap_or_else(|| (original_table(this).on_coerce_is_expanded)(this, value))
+}
+
+fn split_view_on_coerce_is_pane_open_slot(this: &SplitView, value: bool) -> bool {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_SPLIT_VIEW_ON_COERCE_IS_PANE_OPEN, (value,))
+        .unwrap_or_else(|| (original_table(this).on_coerce_is_pane_open)(this, value))
+}
+
+fn numeric_up_down_on_coerce_increment_slot(this: &NumericUpDown, base_value: ferroui_base::utilities::Decimal) -> ferroui_base::utilities::Decimal {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NUMERIC_UP_DOWN_ON_COERCE_INCREMENT, (base_value,))
+        .unwrap_or_else(|| (original_table(this).on_coerce_increment)(this, base_value))
+}
+
+fn numeric_up_down_on_coerce_maximum_slot(this: &NumericUpDown, base_value: ferroui_base::utilities::Decimal) -> ferroui_base::utilities::Decimal {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MAXIMUM, (base_value,))
+        .unwrap_or_else(|| (original_table(this).on_coerce_maximum)(this, base_value))
+}
+
+fn numeric_up_down_on_coerce_minimum_slot(this: &NumericUpDown, base_value: ferroui_base::utilities::Decimal) -> ferroui_base::utilities::Decimal {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MINIMUM, (base_value,))
+        .unwrap_or_else(|| (original_table(this).on_coerce_minimum)(this, base_value))
+}
+
+fn numeric_up_down_on_coerce_value_slot(this: &NumericUpDown, base_value: Option<ferroui_base::utilities::Decimal>) -> Option<ferroui_base::utilities::Decimal> {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_NUMERIC_UP_DOWN_ON_COERCE_VALUE, (base_value,))
+        .unwrap_or_else(|| (original_table(this).on_coerce_value)(this, base_value))
+}
+
+fn selecting_multi_page_apply_selected_index_slot(this: &SelectingMultiPage, index: i32) {
+    crate::managed_input::asked_with(this.upcast(), MEMBER_SELECTING_MULTI_PAGE_APPLY_SELECTED_INDEX, (index,))
+        .unwrap_or_else(|| (original_table(this).apply_selected_index)(this, index))
+}
+
 /// Replaces the members of a table a class of .NET overrides.
 ///
 /// # Safety
@@ -743,6 +867,53 @@ pub(crate) unsafe fn patch_members(table: *mut u8, object: &FerroObject) {
         table.on_coerce_color = color_view_on_coerce_color_slot;
         table.on_coerce_hsv_color = color_view_on_coerce_hsv_color_slot;
     };
+    if object.is::<MenuBase>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <MenuBase as ObjectType>::VTable) };
+        table.open = menu_base_open_slot;
+        table.close = menu_base_close_slot;
+    }
+    if object.is::<Page>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <Page as ObjectType>::VTable) };
+        table.update_active_page = page_update_active_page_slot;
+        table.update_content_safe_area_padding = page_update_content_safe_area_padding_slot;
+        table.on_system_back_button_pressed = page_on_system_back_button_pressed_slot;
+    }
+    if object.is::<MultiPage>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <MultiPage as ObjectType>::VTable) };
+        table.update_active_page_with = multi_page_update_active_page_with_slot;
+    }
+    if object.is::<Track>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <Track as ObjectType>::VTable) };
+        table.value_from_point = track_value_from_point_slot;
+        table.value_from_distance = track_value_from_distance_slot;
+    }
+    if object.is::<Expander>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <Expander as ObjectType>::VTable) };
+        table.on_coerce_is_expanded = expander_on_coerce_is_expanded_slot;
+    }
+    if object.is::<SplitView>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <SplitView as ObjectType>::VTable) };
+        table.on_coerce_is_pane_open = split_view_on_coerce_is_pane_open_slot;
+    }
+    if object.is::<NumericUpDown>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <NumericUpDown as ObjectType>::VTable) };
+        table.on_coerce_increment = numeric_up_down_on_coerce_increment_slot;
+        table.on_coerce_maximum = numeric_up_down_on_coerce_maximum_slot;
+        table.on_coerce_minimum = numeric_up_down_on_coerce_minimum_slot;
+        table.on_coerce_value = numeric_up_down_on_coerce_value_slot;
+    }
+    if object.is::<SelectingMultiPage>() {
+        // SAFETY: a table starts with the one of its base class.
+        let table = unsafe { &mut *(table as *mut <SelectingMultiPage as ObjectType>::VTable) };
+        table.apply_selected_index = selecting_multi_page_apply_selected_index_slot;
+    }
 }
 
 fn input_element_is_enabled_core_slot(this: &InputElement) -> bool {
@@ -835,11 +1006,17 @@ pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {
         MEMBER_SCROLL_BAR_SCROLL_TO_HOME => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_to_home()).is_some(),
         MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE => object.downcast_ref::<ContentPresenter>().map(|this| this.apply_template()).is_some(),
         MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE => object.downcast_ref::<TemplatedControl>().map(|this| this.apply_template()).is_some(),
-        MEMBER_CONTEXT_MENU_CLOSE => object.downcast_ref::<ContextMenu>().map(|this| this.close()).is_some(),
+        MEMBER_ITEMS_PRESENTER_APPLY_TEMPLATE => object.downcast_ref::<ItemsPresenter>().map(|this| this.apply_template()).is_some(),
         #[cfg(feature = "opengl")]
         MEMBER_OPEN_GL_CONTROL_BASE_REQUEST_NEXT_FRAME_RENDERING => object.downcast_ref::<OpenGlControlBase>().map(|this| this.request_next_frame_rendering()).is_some(),
         #[cfg(feature = "color-picker")]
         MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED => object.downcast_ref::<ColorSpectrum>().map(|this| this.raise_color_changed()).is_some(),
+        MEMBER_MENU_BASE_OPEN => object.downcast_ref::<MenuBase>().map(|this| (original(this).open)(this)).is_some(),
+        MEMBER_MENU_BASE_CLOSE => object.downcast_ref::<MenuBase>().map(|this| (original(this).close)(this)).is_some(),
+        MEMBER_WINDOW_BASE_SHOW => object.downcast_ref::<WindowBase>().map(|this| this.show()).is_some(),
+        MEMBER_WINDOW_BASE_HIDE => object.downcast_ref::<WindowBase>().map(|this| this.hide()).is_some(),
+        MEMBER_PAGE_UPDATE_ACTIVE_PAGE => object.downcast_ref::<Page>().map(|this| (original(this).update_active_page)(this)).is_some(),
+        MEMBER_PAGE_UPDATE_CONTENT_SAFE_AREA_PADDING => object.downcast_ref::<Page>().map(|this| (original(this).update_content_safe_area_padding)(this)).is_some(),
         _ => false,
     }
 }
@@ -847,7 +1024,7 @@ pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {
 /// Runs a member that changes a value in its place, as [`call_member`].
 ///
 /// # Safety
-/// `_value` is a value of the type the member takes.
+/// `_value` is a value of the type the member takes, or the room of four numbers what it takes and answers lies in.
 pub(crate) unsafe fn call_member_with(_object: &FerroObject, member: i32, _value: *mut c_void) -> bool {
     match member {
         #[cfg(feature = "color-picker")]
@@ -862,64 +1039,87 @@ pub(crate) unsafe fn call_member_with(_object: &FerroObject, member: i32, _value
             // SAFETY: the caller's.
             unsafe { place.write((original(this).on_coerce_hsv_color)(this, place.read())) }
         }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_PAGE_ON_SYSTEM_BACK_BUTTON_PRESSED => _object.downcast_ref::<Page>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(): ()| (original(this).on_system_back_button_pressed)(this))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_MULTI_PAGE_UPDATE_ACTIVE_PAGE_WITH => _object.downcast_ref::<MultiPage>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(navigation_type,): (ferroui_controls::NavigationType,)| (original(this).update_active_page_with)(this, navigation_type))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_TRACK_VALUE_FROM_POINT => _object.downcast_ref::<Track>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(point,): (ferroui_base::Point,)| (original(this).value_from_point)(this, point))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_TRACK_VALUE_FROM_DISTANCE => _object.downcast_ref::<Track>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(horizontal, vertical,): (f64, f64,)| (original(this).value_from_distance)(this, horizontal, vertical))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_EXPANDER_ON_COERCE_IS_EXPANDED => _object.downcast_ref::<Expander>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(value,): (bool,)| (original(this).on_coerce_is_expanded)(this, value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_SPLIT_VIEW_ON_COERCE_IS_PANE_OPEN => _object.downcast_ref::<SplitView>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(value,): (bool,)| (original(this).on_coerce_is_pane_open)(this, value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NUMERIC_UP_DOWN_ON_COERCE_INCREMENT => _object.downcast_ref::<NumericUpDown>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(base_value,): (ferroui_base::utilities::Decimal,)| (original(this).on_coerce_increment)(this, base_value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MAXIMUM => _object.downcast_ref::<NumericUpDown>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(base_value,): (ferroui_base::utilities::Decimal,)| (original(this).on_coerce_maximum)(this, base_value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MINIMUM => _object.downcast_ref::<NumericUpDown>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(base_value,): (ferroui_base::utilities::Decimal,)| (original(this).on_coerce_minimum)(this, base_value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_NUMERIC_UP_DOWN_ON_COERCE_VALUE => _object.downcast_ref::<NumericUpDown>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(base_value,): (Option<ferroui_base::utilities::Decimal>,)| (original(this).on_coerce_value)(this, base_value))
+        }).is_some(),
+        // SAFETY: the caller's: .NET has the room for all of them.
+        MEMBER_SELECTING_MULTI_PAGE_APPLY_SELECTED_INDEX => _object.downcast_ref::<SelectingMultiPage>().map(|this| unsafe {
+            crate::managed_input::answer_with(_value, |(index,): (i32,)| (original(this).apply_selected_index)(this, index))
+        }).is_some(),
         _ => false,
     }
 }
 
-/// Has FerroUI tell .NET the events of an object that have no arguments, or values (`signal` in `members`).
-pub(crate) fn connect_signals(object: &Ref<FerroObject>) {
-    if let Some(this) = object.downcast_ref::<CalendarDatePicker>() {
-        this.calendar_opened(crate::managed_input::signal(object, MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED)).detach();
-        this.calendar_closed(crate::managed_input::signal(object, MEMBER_CALENDAR_DATE_PICKER_CALENDAR_CLOSED)).detach();
-    }
-    if let Some(this) = object.downcast_ref::<MultiPage>() {
-        this.current_page_changed(crate::managed_input::signal(object, MEMBER_MULTI_PAGE_CURRENT_PAGE_CHANGED)).detach();
-    }
-    if let Some(this) = object.downcast_ref::<WindowBase>() {
-        this.activated(crate::managed_input::signal(object, MEMBER_WINDOW_BASE_ACTIVATED)).detach();
-        this.deactivated(crate::managed_input::signal(object, MEMBER_WINDOW_BASE_DEACTIVATED)).detach();
-        this.position_changed({ let tell = crate::managed_input::signal_with(object, MEMBER_WINDOW_BASE_POSITION_CHANGED); move |_| tell(0) }).detach();
-        this.resized({ let tell = crate::managed_input::signal_with(object, MEMBER_WINDOW_BASE_RESIZED); move |e| tell(e.reason() as i32) }).detach();
-    }
-    if let Some(this) = object.downcast_ref::<TextPresenter>() {
-        this.caret_bounds_changed(crate::managed_input::signal(object, MEMBER_TEXT_PRESENTER_CARET_BOUNDS_CHANGED)).detach();
-    }
-    if let Some(this) = object.downcast_ref::<DateTimePickerPanel>() {
-        this.selection_changed(crate::managed_input::signal(object, MEMBER_DATE_TIME_PICKER_PANEL_SELECTION_CHANGED)).detach();
-    }
-    if let Some(this) = object.downcast_ref::<ScrollBar>() {
-        this.scroll({ let tell = crate::managed_input::signal_with(object, MEMBER_SCROLL_BAR_SCROLL); move |e| tell(e.scroll_event_type() as i32) }).detach();
-    }
-    if let Some(this) = object.downcast_ref::<PickerPresenterBase>() {
-        this.confirmed(crate::managed_input::signal(object, MEMBER_PICKER_PRESENTER_BASE_CONFIRMED)).detach();
-        this.dismissed(crate::managed_input::signal(object, MEMBER_PICKER_PRESENTER_BASE_DISMISSED)).detach();
-    }
-    if let Some(this) = object.downcast_ref::<TopLevel>() {
-        this.opened(crate::managed_input::signal(object, MEMBER_TOP_LEVEL_OPENED)).detach();
-        this.scaling_changed(crate::managed_input::signal(object, MEMBER_TOP_LEVEL_SCALING_CHANGED)).detach();
-    }
-    if let Some(this) = object.downcast_ref::<AutoCompleteBox>() {
-        this.drop_down_opened(crate::managed_input::signal(object, MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED)).detach();
-        this.drop_down_closed(crate::managed_input::signal(object, MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED)).detach();
-    }
-    if let Some(this) = object.downcast_ref::<Popup>() {
-        this.opened(crate::managed_input::signal(object, MEMBER_POPUP_OPENED)).detach();
-        this.closed(crate::managed_input::signal(object, MEMBER_POPUP_CLOSED)).detach();
-    }
-    #[cfg(feature = "color-picker")]
-    if let Some(this) = object.downcast_ref::<ColorView>() {
-        let _ = this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_VIEW_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) });
-    }
-    #[cfg(feature = "color-picker")]
-    if let Some(this) = object.downcast_ref::<ColorPreviewer>() {
-        let _ = this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_PREVIEWER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) });
-    }
-    #[cfg(feature = "color-picker")]
-    if let Some(this) = object.downcast_ref::<ColorSlider>() {
-        let _ = this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SLIDER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) });
-    }
-    #[cfg(feature = "color-picker")]
-    if let Some(this) = object.downcast_ref::<ColorSpectrum>() {
-        let _ = this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SPECTRUM_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) });
+/// The events that call a member a class of .NET can override (`signal` in `members` with a name).
+pub(crate) const OVERRIDDEN_SIGNALS: &[i32] = &[MEMBER_PICKER_PRESENTER_BASE_CONFIRMED, MEMBER_PICKER_PRESENTER_BASE_DISMISSED, MEMBER_TOP_LEVEL_OPENED, MEMBER_WINDOW_BASE_RESIZED, MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED, MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED, MEMBER_COLOR_VIEW_COLOR_CHANGED, MEMBER_COLOR_PREVIEWER_COLOR_CHANGED, MEMBER_COLOR_SLIDER_COLOR_CHANGED];
+
+/// Has FerroUI tell .NET one of the events of an object that have no arguments, or values (`signal` in `members`), until the subscription ends.
+/// `None` for an object without the event.
+pub(crate) fn connect_signal(object: &Ref<FerroObject>, member: i32) -> Option<Subscription> {
+    match member {
+        MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED => object.downcast_ref::<CalendarDatePicker>().map(|this| this.calendar_opened(crate::managed_input::signal(object, MEMBER_CALENDAR_DATE_PICKER_CALENDAR_OPENED))),
+        MEMBER_CALENDAR_DATE_PICKER_CALENDAR_CLOSED => object.downcast_ref::<CalendarDatePicker>().map(|this| this.calendar_closed(crate::managed_input::signal(object, MEMBER_CALENDAR_DATE_PICKER_CALENDAR_CLOSED))),
+        MEMBER_MULTI_PAGE_CURRENT_PAGE_CHANGED => object.downcast_ref::<MultiPage>().map(|this| this.current_page_changed(crate::managed_input::signal(object, MEMBER_MULTI_PAGE_CURRENT_PAGE_CHANGED))),
+        MEMBER_WINDOW_BASE_ACTIVATED => object.downcast_ref::<WindowBase>().map(|this| this.activated(crate::managed_input::signal(object, MEMBER_WINDOW_BASE_ACTIVATED))),
+        MEMBER_WINDOW_BASE_DEACTIVATED => object.downcast_ref::<WindowBase>().map(|this| this.deactivated(crate::managed_input::signal(object, MEMBER_WINDOW_BASE_DEACTIVATED))),
+        MEMBER_TEXT_PRESENTER_CARET_BOUNDS_CHANGED => object.downcast_ref::<TextPresenter>().map(|this| this.caret_bounds_changed(crate::managed_input::signal(object, MEMBER_TEXT_PRESENTER_CARET_BOUNDS_CHANGED))),
+        MEMBER_DATE_TIME_PICKER_PANEL_SELECTION_CHANGED => object.downcast_ref::<DateTimePickerPanel>().map(|this| this.selection_changed(crate::managed_input::signal(object, MEMBER_DATE_TIME_PICKER_PANEL_SELECTION_CHANGED))),
+        MEMBER_SCROLL_BAR_SCROLL => object.downcast_ref::<ScrollBar>().map(|this| this.scroll({ let tell = crate::managed_input::signal_with(object, MEMBER_SCROLL_BAR_SCROLL); move |e| tell(e.scroll_event_type() as i32) })),
+        MEMBER_PICKER_PRESENTER_BASE_CONFIRMED => object.downcast_ref::<PickerPresenterBase>().map(|this| this.confirmed(crate::managed_input::signal(object, MEMBER_PICKER_PRESENTER_BASE_CONFIRMED))),
+        MEMBER_PICKER_PRESENTER_BASE_DISMISSED => object.downcast_ref::<PickerPresenterBase>().map(|this| this.dismissed(crate::managed_input::signal(object, MEMBER_PICKER_PRESENTER_BASE_DISMISSED))),
+        MEMBER_TOP_LEVEL_OPENED => object.downcast_ref::<TopLevel>().map(|this| this.opened(crate::managed_input::signal(object, MEMBER_TOP_LEVEL_OPENED))),
+        MEMBER_TOP_LEVEL_SCALING_CHANGED => object.downcast_ref::<TopLevel>().map(|this| this.scaling_changed(crate::managed_input::signal(object, MEMBER_TOP_LEVEL_SCALING_CHANGED))),
+        MEMBER_WINDOW_BASE_POSITION_CHANGED => object.downcast_ref::<WindowBase>().map(|this| this.position_changed({ let tell = crate::managed_input::signal_with(object, MEMBER_WINDOW_BASE_POSITION_CHANGED); move |_| tell(0) })),
+        MEMBER_WINDOW_BASE_RESIZED => object.downcast_ref::<WindowBase>().map(|this| this.resized({ let tell = crate::managed_input::signal_with(object, MEMBER_WINDOW_BASE_RESIZED); move |e| tell(e.reason() as i32) })),
+        MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED => object.downcast_ref::<AutoCompleteBox>().map(|this| this.drop_down_opened(crate::managed_input::signal(object, MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED))),
+        MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED => object.downcast_ref::<AutoCompleteBox>().map(|this| this.drop_down_closed(crate::managed_input::signal(object, MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED))),
+        MEMBER_POPUP_OPENED => object.downcast_ref::<Popup>().map(|this| this.opened(crate::managed_input::signal(object, MEMBER_POPUP_OPENED))),
+        MEMBER_POPUP_CLOSED => object.downcast_ref::<Popup>().map(|this| this.closed(crate::managed_input::signal(object, MEMBER_POPUP_CLOSED))),
+        #[cfg(feature = "color-picker")]
+        MEMBER_COLOR_VIEW_COLOR_CHANGED => object.downcast_ref::<ColorView>().map(|this| Subscription::from(this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_VIEW_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }))),
+        #[cfg(feature = "color-picker")]
+        MEMBER_COLOR_PREVIEWER_COLOR_CHANGED => object.downcast_ref::<ColorPreviewer>().map(|this| Subscription::from(this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_PREVIEWER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }))),
+        #[cfg(feature = "color-picker")]
+        MEMBER_COLOR_SLIDER_COLOR_CHANGED => object.downcast_ref::<ColorSlider>().map(|this| Subscription::from(this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SLIDER_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }))),
+        #[cfg(feature = "color-picker")]
+        MEMBER_COLOR_SPECTRUM_COLOR_CHANGED => object.downcast_ref::<ColorSpectrum>().map(|this| Subscription::from(this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SPECTRUM_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }))),
+        _ => None,
     }
 }

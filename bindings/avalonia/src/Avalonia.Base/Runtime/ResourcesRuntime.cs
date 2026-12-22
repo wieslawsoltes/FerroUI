@@ -230,14 +230,19 @@ namespace Avalonia.Controls
             if (value is ControlTheme && FerroHeld.HolderOf(in *resource) is AvaloniaObject holder) native->Object = ((holder as IResourceProvider)?.Owner as AvaloniaObject ?? holder).KeepValue(value);
         }
 
-        private static int Adapt(int property, ValueForm* form)
+        private static int Adapt(int property, ValueForm* form) => Adapt(null, property, form);
+
+        /// <summary>Makes a value of FerroUI one of a property: a resource, or what a class of FerroUI gave the property beside it of <paramref name="owner"/>, which keeps it then.</summary>
+        internal static int Adapt(AvaloniaObject? owner, int property, ValueForm* form)
         {
             var target = AvaloniaProperty.OfNumber(property);
             var value = Read(form);
             var made = value is Color color && target.PropertyType == typeof(IBrush) ? new ImmutableSolidColorBrush(color) : value;
-            if (!target.IsValidValue(made) && !Utilities.TypeUtilities.TryConvertImplicit(target.PropertyType, made, out made)) return 0;
-            if (form->What == 2 && ReferenceEquals(made, value)) return 1;
-            form->Object = made is null ? default : NativeStyles.Keep(made);
+            bool isOne = target.IsValidValue(made) || (owner is null ? Utilities.TypeUtilities.TryConvertImplicit(target.PropertyType, made, out made)
+                : Utilities.TypeUtilities.TryConvert(target.PropertyType, made, CultureInfo.InvariantCulture, out made));
+            if (!isOne || owner != null && Equals(owner.GetValue(target), made)) return 0;
+            if (owner is null && form->What == 2 && ReferenceEquals(made, value)) return 1;
+            form->Object = owner != null ? owner.KeepValue(made) : made is null ? default : NativeStyles.Keep(made);
             return 2;
         }
     }

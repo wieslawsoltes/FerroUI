@@ -36,6 +36,8 @@ pub struct ToggleSwitch {
     is_dragging: Cell<bool>,
 }
 
+ferroui_base::ferro_cells!(ToggleSwitch { off_content_presenter, on_content_presenter });
+
 ferro_class!(ToggleSwitch: ToggleButton);
 
 ferro_class_info!(ToggleSwitch {
