@@ -126,3 +126,20 @@ fn elements_with_the_same_items_have_one_list() {
     assert!(Rc::ptr_eq(&branch, &again) && known == [true; 3]);
     assert!(!Rc::ptr_eq(&first, &TemplateShape::of(&Part::new())));
 }
+
+/// What a template gives an element stays when the last local value goes, a property the template gives as well or another one.
+#[test]
+fn what_a_template_gives_stays_when_the_last_local_value_goes() {
+    let part = Part::new();
+    part.set_template_value(Part::a_property(), 1.0);
+    part.set_template_value(Part::b_property(), 2.0);
+    let now = || [Part::a_property(), Part::b_property(), Part::c_property()].map(|property| part.get_value(property));
+    for _ in 0..2 {
+        for (property, covered) in [(Part::c_property(), [1.0, 2.0, 9.0]), (Part::a_property(), [9.0, 2.0, 0.0])] {
+            part.set_value(property, 9.0);
+            assert_eq!(now(), covered);
+            part.clear_value(property);
+            assert_eq!(now(), [1.0, 2.0, 0.0]);
+        }
+    }
+}
