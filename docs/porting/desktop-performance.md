@@ -9145,6 +9145,12 @@ same for every button. The rules now:
 - **Boxes.** The default value of a property for a class, and a member of an enumeration, have one
   box for the thread (`property_store/shared_boxes.rs`), which everything that follows them holds.
 
+- **Coercion is a matter of a class.** A property that any class coerces had an effective value in
+  every object: a text box coerces its text, so each text block of the application had 640 bytes for
+  its own. The property knows now for which classes its values are coerced (`FerroProperty::coerces`),
+  and the objects of all others keep the value in a slot, take it from a template without an
+  expression, and answer a language binding as if nobody coerced it.
+
 With a language binding the setters that name a resource are values of the states that elements
 share (`styling/engine/found.rs`), so an element has no entries and no effective values of theirs.
 Without it, each element looks its resources up itself.

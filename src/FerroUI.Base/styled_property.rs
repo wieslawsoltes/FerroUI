@@ -12,7 +12,7 @@ use crate::{
     UnsetValueType,
 };
 use std::any::{Any, TypeId};
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{OnceCell, RefCell};
 use std::marker::PhantomData;
 use std::ops::Deref;
 use std::rc::Rc;
@@ -44,8 +44,6 @@ pub(crate) struct StoredProperty<S: 'static> {
     /// avoiding a metadata lookup that may walk the class hierarchy.
     single_default_value: RefCell<Option<S>>,
     validate: Option<Box<dyn Fn(&S) -> bool>>,
-    /// Whether any metadata registered for this property carries a coercion callback.
-    has_coercion: Cell<bool>,
 }
 
 /// What a value type has of its own, for the code that is compiled once for its storage type `S`:
@@ -131,11 +129,6 @@ impl<S: 'static> StoredProperty<S> {
         }
     }
 
-    /// Whether any metadata override on this property defines a coercion callback.
-    #[inline]
-    pub(crate) fn has_any_coercion(&self) -> bool {
-        self.has_coercion.get()
-    }
 }
 
 impl<S: StyledValue> StoredProperty<S> {
@@ -173,8 +166,10 @@ impl<S: StyledValue> StoredProperty<S> {
             metadata: MetadataTable::new(host_type, metadata),
             single_default_value: RefCell::new(Some(default_value)),
             validate,
-            has_coercion: Cell::new(has_coercion),
         }));
+        if has_coercion {
+            property.base.coerce_values_of(<FerroObject as crate::StaticType>::TYPE);
+        }
         // The property has its address now: its routes and its codec know it.
         install_styled_routes(&property.base, &property.routes, property);
         property
@@ -218,7 +213,7 @@ impl<S: StyledValue> StoredProperty<S> {
             default_not_valid(self.base.name());
         }
         if metadata.coercion().is_some() {
-            self.has_coercion.set(true);
+            self.base.coerce_values_of(type_);
         }
         let new_default = metadata.has_default_value().then(|| metadata.default_value().clone());
         self.metadata.override_metadata(self.base.name(), type_, metadata);
@@ -347,13 +342,6 @@ impl<T: StyledValue> StyledProperty<T> {
     #[cfg(feature = "language-binding")]
     pub(crate) fn is_validated(&self) -> bool {
         self.stored.validate.is_some()
-    }
-
-    /// Whether any metadata override on this property defines a coercion callback.
-    #[cfg(feature = "language-binding")]
-    #[inline]
-    pub(crate) fn has_any_coercion(&self) -> bool {
-        self.stored.has_any_coercion()
     }
 
     /// Registers the property on another class.
@@ -593,8 +581,6 @@ pub(crate) trait StyledCodec {
     fn enable_data_validation(&'static self, owner: &FerroObject) -> Option<bool>;
     /// The parts of `value` if it is a `BindingValue` of the value type.
     fn binding_parts<'a>(&'static self, value: &'a dyn Any) -> Option<BindingParts<'a>>;
-    /// Whether values of the property are coerced, for some class.
-    fn has_coercion(&'static self) -> bool;
 }
 
 /// A stored value the store hands out as one of any type.
@@ -604,10 +590,6 @@ fn stored_ref<S: 'static>(value: &dyn Any) -> &S {
 }
 
 impl<S: StyledValue> StyledCodec for StoredProperty<S> {
-    fn has_coercion(&'static self) -> bool {
-        self.has_any_coercion()
-    }
-
     fn set_value(
         &'static self,
         o: &FerroObject,
