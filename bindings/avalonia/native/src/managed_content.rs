@@ -18,7 +18,6 @@ use ferroui_capi::{
     ferro_get_value, object_of, property_of, FerroHandle, FerroStatus, FerroValue, FerroValueData, FERRO_BAD_HANDLE, FERRO_TYPE_MISMATCH, FERRO_VALUE_TEXT,
 };
 use ferroui_controls::language_binding::{Copied, CopiedFrom};
-use ferroui_controls::documents::Inline;
 use ferroui_controls::language_binding::content::{give_made, give_search, set_hooks, take_search, ContentHooks, DataOf, Search};
 use ferroui_controls::presenters::{as_content_presenter_host, ContentPresenter};
 use ferroui_controls::templates::{DataTemplates, IDataTemplate, IRecyclingDataTemplate, ITemplateWithParam, ITreeDataTemplate};
@@ -653,31 +652,6 @@ pub(crate) fn contents_of(values: [Option<&BoxedValue>; 2]) -> *mut c_void {
     CONTENTS.with(|contents| contents.borrow_mut().as_mut().map_or(std::ptr::null_mut(), |now| std::ptr::from_mut(&mut *now.forms).cast()))
 }
 
-/// Reads the text of the inlines `inlines`, one after the other, whether they are in a text block or not: none without any. It lives until the
-/// next call. UI thread only.
-///
-/// # Safety
-/// There are `count` handles, and `form` is writable.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_inlines_text(inlines: *const FerroHandle, count: i32, form: *mut ValueForm) -> FerroStatus {
-    let mut text = (count > 0).then(String::new);
-    let status = call(|| {
-        if let (Some(text), Ok(count)) = (&mut text, usize::try_from(count)) {
-            // SAFETY: the caller's.
-            let inlines = unsafe { std::slice::from_raw_parts(inlines, count) };
-            inlines.iter().filter_map(|inline| object_of(*inline)?.cast::<Inline>()).for_each(|inline| inline.append_text(text));
-        }
-    });
-    // SAFETY: the caller's.
-    let form = unsafe { &mut *form };
-    *form = ValueForm::none();
-    LAST.with(|last| {
-        last.replace(text.map(|text| -> BoxedValue { Rc::new(text) }));
-        write(&last.borrow(), form)
-    });
-    status
-}
-
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -770,23 +744,13 @@ pub(crate) mod tests {
         CALLS.with(|calls| calls.set(before));
     }
 
-    /// The text of inlines comes with one call, and the two contents of an event have their forms until the next one.
+    /// The two contents of an event have their forms until the next one.
     pub(crate) fn texts_come_as_forms() {
         let text = |form: &ValueForm| {
             assert_eq!(form.what, 3);
             // SAFETY: the text lives until the next call.
             String::from_utf8(unsafe { std::slice::from_raw_parts(form.text, form.length as usize) }.to_vec()).unwrap()
         };
-        let runs = ["one ", "two"].map(|text| ferroui_capi::handle_of(ferroui_controls::documents::Run::with_text(Some(text)).upcast()).unwrap());
-        let mut form = ValueForm::none();
-        // SAFETY: the handles are there, and the form is writable.
-        assert_eq!(unsafe { ferro_avalonia_inlines_text(runs.as_ptr(), 2, &mut form) }, ferroui_capi::FERRO_OK);
-        assert_eq!(text(&form), "one two");
-        // SAFETY: as above.
-        assert_eq!(unsafe { ferro_avalonia_inlines_text(runs.as_ptr(), 0, &mut form) }, ferroui_capi::FERRO_OK);
-        assert_eq!(form.what, 0);
-        runs.map(|run| ferroui_capi::ferro_release(run));
-
         let shown: BoxedValue = Rc::new("shown".to_string());
         // SAFETY: the forms live until the next call.
         let forms = unsafe { &*contents_of([None, Some(&shown)]).cast::<[ValueForm; 2]>() };

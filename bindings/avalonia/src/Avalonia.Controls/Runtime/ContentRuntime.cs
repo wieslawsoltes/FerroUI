@@ -40,15 +40,6 @@ namespace Avalonia.Controls.Templates
         /// <summary>FerroUI has the templates of <paramref name="owner"/>, a control or the application, as they are in the list.</summary>
         internal static DataTemplates Tie(AvaloniaObject owner, DataTemplates templates) => NativeResources.Told(owner, templates, static one => (ulong)FerroElementBridge.TemplateId(one));
 
-        /// <summary>The text of inlines, whether they are in a control or not (managed_content.rs).</summary>
-        internal static string? TextOf(Documents.InlineCollection all)
-        {
-            ValueForm form;
-            FerroChanges.TakeIfPending();
-            fixed (ulong* inlines = all.Select(static one => one.FerroHandle).ToArray()) FerroNative.Check(FerroImports.InlinesText(inlines, all.Count, &form));
-            return NativeResources.Read(&form) as string;
-        }
-
         /// <summary>Converts with a converter of FerroUI (managed_convert.rs), or back. A value that comes back is the same object.</summary>
         internal static object? Convert(int converter, IList<object?>? values, object? parameter, ReadOnlySpan<double> settings, bool isBack = false)
         {

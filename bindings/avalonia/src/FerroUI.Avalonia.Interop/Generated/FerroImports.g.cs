@@ -1811,11 +1811,6 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_own_object")]
     public static partial int OwnObject(ulong element, long id, ValueForm* form);
 
-    /// <summary>Reads the text of the inlines <c>inlines</c>, one after the other, whether they are in a
-    /// text block or not: none without any. It lives until the next call. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_inlines_text")]
-    public static partial int InlinesText(ulong* inlines, int count, ValueForm* form);
-
     /// <summary>Sets what .NET does with its commands. Once, before the first one.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_command_calls")]
     public static partial void CommandCalls(CommandCalls* calls);

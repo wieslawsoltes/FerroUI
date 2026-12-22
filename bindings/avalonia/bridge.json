@@ -1754,6 +1754,24 @@
     }
   },
   "lists": {
+    "Avalonia.Controls.CommandBar": {
+      "PrimaryCommands": {
+        "gives": true,
+        "which": "Primary"
+      },
+      "SecondaryCommands": {
+        "gives": true,
+        "which": "Secondary"
+      },
+      "VisiblePrimaryCommands": {
+        "fills": "_visiblePrimaryCommands",
+        "which": "Shown"
+      },
+      "OverflowItems": {
+        "fills": "_overflowItems",
+        "which": "Overflow"
+      }
+    },
     "Avalonia.Controls.Documents.Span": {
       "Inlines": {
         "list": "InlineCollection",
