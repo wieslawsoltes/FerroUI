@@ -2,8 +2,8 @@
 //! with their styles, and owns the handles of what is made of them.
 
 use crate::custom_draw::with_context;
-use ferroui_capi_base::opaque;
-use crate::managed_media::{brush_of, guarded, slice, FerroPaint};
+use ferroui_capi_base::{opaque, FerroSlice};
+use crate::managed_media::{brush_of, give, guarded, slice, FerroPaint};
 use ferroui_base::media::text_formatting::{
     DrawableTextRun, GenericTextParagraphProperties, GenericTextRunProperties, ITextDrawingSink, ITextSource,
     InterWordJustification, TextCharacters, TextEndOfLine, TextEndOfParagraph, TextFormatter, TextLayout, TextLine,
@@ -11,7 +11,7 @@ use ferroui_base::media::text_formatting::{
 };
 use ferroui_base::media::{
     DrawingContext, BaselineAlignment, FlowDirection, FontFamily, FontFeatureCollection, FontStretch, FontStyle, FontWeight,
-    FormattedText, GlyphRun, IBrush, TextAlignment, TextDecoration, TextDecorationCollection, TextTrimming, TextWrapping,
+    TextAlignment, TextDecoration, TextDecorationCollection, TextTrimming, TextWrapping,
     Typeface,
 };
 use ferroui_base::utilities::{Locale, ReadOnlyMemory};
@@ -19,20 +19,19 @@ use ferroui_base::{Point, Rect, Size};
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_VALUE, FERRO_OK};
 use std::any::Any;
 use std::cell::RefCell;
-use std::ffi::c_void;
 use std::rc::Rc;
 
-/// The look of characters. Texts are UTF-16.
+/// The look of characters. Its texts and its decorations are parts of the lists of the text ([`FerroText`]): where each begins, and its length.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FerroTextStyle {
-    pub family: *const u16,
-    pub culture: *const u16,
-    pub features: *const u16,
-    pub decorations: *const FerroHandle,
-    pub family_length: i32,
+    /// The family, `0` for the one of the application.
+    pub family: FerroHandle,
+    pub culture: i32,
     pub culture_length: i32,
+    pub features: i32,
     pub features_length: i32,
+    pub decorations: i32,
     pub decoration_count: i32,
     pub style: i32,
     pub weight: i32,
@@ -64,11 +63,15 @@ pub struct FerroText {
     pub characters: *const u16,
     pub runs: *const FerroTextRun,
     pub styles: *const FerroTextStyle,
-    pub ellipsis: *const u16,
+    /// The cultures and the features of the styles, as UTF-16.
+    pub texts: *const u16,
+    /// The decorations of the styles.
+    pub decorations: *const FerroHandle,
     pub length: i32,
     pub run_count: i32,
     pub style_count: i32,
-    pub ellipsis_length: i32,
+    pub texts_length: i32,
+    pub decoration_count: i32,
     /// The index of the first character.
     pub first: i32,
     /// The style of the paragraph.
@@ -79,7 +82,6 @@ pub struct FerroText {
     pub is_first_line: i32,
     pub is_collapsible: i32,
     pub trimming: i32,
-    pub trimming_prefix: i32,
     pub max_lines: i32,
     pub line_height: f64,
     pub indent: f64,
@@ -115,27 +117,22 @@ fn line_of(line: FerroHandle) -> Option<Rc<dyn TextLine>> {
     opaque::get_rc_dyn(line).ok()
 }
 
-/// Draws what .NET owns the handle of: a line, a run of glyphs with a brush, a layout of lines or a formatted text.
-fn draw_text(text: FerroHandle, context: &mut DrawingContext, origin: Point, brush: Option<&Rc<dyn IBrush>>) -> bool {
-    if let Some(line) = line_of(text) {
-        line.draw(context, origin);
-        return true;
+/// Draws what .NET owns the handle of: a line or a layout of lines.
+fn draw_text(text: FerroHandle, context: &mut DrawingContext, origin: Point) -> bool {
+    match line_of(text) {
+        Some(line) => {
+            line.draw(context, origin);
+            true
+        }
+        None => opaque::with::<TextLayout, _>(text, |text| Ok(text.draw(context, origin))).is_ok(),
     }
-    if let Ok(run) = opaque::get_rc::<GlyphRun>(text) {
-        context.draw_glyph_run(brush, &run);
-        return true;
-    }
-    opaque::with::<TextLayout, _>(text, |text| Ok(text.draw(context, origin))).is_ok()
-        || opaque::with::<FormattedText, _>(text, |text| Ok(text.draw(context, origin))).is_ok()
 }
 
 // ---- what .NET describes ------------------------------------------------------------------------
 
-/// # Safety
-/// `text` has `length` units, or is null.
-unsafe fn string_of(text: *const u16, length: i32) -> String {
-    // SAFETY: as the caller says.
-    String::from_utf16_lossy(unsafe { slice(text, i64::from(length)) })
+/// The part of a list a style names.
+fn part<T>(all: &[T], start: i32, length: i32) -> &[T] {
+    all.get(start.max(0) as usize..).and_then(|rest| rest.get(..length.max(0) as usize)).unwrap_or_default()
 }
 
 fn stretch_of(number: i32) -> FontStretch {
@@ -161,43 +158,28 @@ fn font_style_of(number: i32) -> FontStyle {
 }
 
 impl FerroTextStyle {
-    /// # Safety
-    /// The pointers have what their lengths say.
-    unsafe fn typeface(&self) -> Typeface {
-        // SAFETY: as the caller says.
-        let family = unsafe { string_of(self.family, self.family_length) };
-        let family = if family.is_empty() { FontFamily::default() } else { FontFamily::new(&family) };
+    fn typeface(&self) -> Typeface {
+        let family = opaque::clone_value::<FontFamily>(self.family).unwrap_or_default();
         Typeface::with_style(family, font_style_of(self.style), FontWeight(self.weight.max(1)), stretch_of(self.stretch))
     }
 
-    /// # Safety
-    /// As [`Self::typeface`].
-    unsafe fn decorations(&self) -> Option<TextDecorationCollection> {
-        // SAFETY: as the caller says.
-        let items = unsafe { slice(self.decorations, i64::from(self.decoration_count)) };
+    fn decorations(&self, all: &[FerroHandle]) -> Option<TextDecorationCollection> {
+        let items = part(all, self.decorations, self.decoration_count);
         (!items.is_empty()).then(|| {
             TextDecorationCollection::from_items(items.iter().filter_map(|item| object_of(*item)?.cast::<TextDecoration>()))
         })
     }
 
-    /// # Safety
-    /// As [`Self::typeface`].
-    unsafe fn culture(&self) -> Option<Locale> {
-        // SAFETY: as the caller says.
-        unsafe { string_of(self.culture, self.culture_length) }.parse().ok()
+    fn culture(&self, texts: &[u16]) -> Option<Locale> {
+        String::from_utf16_lossy(part(texts, self.culture, self.culture_length)).parse().ok()
     }
 
-    /// # Safety
-    /// As [`Self::typeface`].
-    unsafe fn features(&self) -> Option<FontFeatureCollection> {
-        // SAFETY: as the caller says.
-        let text = unsafe { string_of(self.features, self.features_length) };
+    fn features(&self, texts: &[u16]) -> Option<FontFeatureCollection> {
+        let text = String::from_utf16_lossy(part(texts, self.features, self.features_length));
         if text.is_empty() { None } else { FontFeatureCollection::parse(&text).ok() }
     }
 
-    /// # Safety
-    /// As [`Self::typeface`].
-    unsafe fn properties(&self) -> Rc<dyn TextRunProperties> {
+    fn properties(&self, texts: &[u16], decorations: &[FerroHandle]) -> Rc<dyn TextRunProperties> {
         let alignment = match self.alignment {
             0 => BaselineAlignment::Top,
             1 => BaselineAlignment::Center,
@@ -208,19 +190,18 @@ impl FerroTextStyle {
             7 => BaselineAlignment::Superscript,
             _ => BaselineAlignment::Baseline,
         };
-        // SAFETY: as the caller says.
-        unsafe {
-            Rc::new(GenericTextRunProperties::with_all(
-                self.typeface(),
-                self.size,
-                self.decorations(),
-                brush_of(&self.foreground),
-                brush_of(&self.background),
-                alignment,
-                self.culture(),
-                self.features(),
-            ))
-        }
+        // SAFETY: the brushes are a part of the style.
+        let (foreground, background) = unsafe { (brush_of(&self.foreground), brush_of(&self.background)) };
+        Rc::new(GenericTextRunProperties::with_all(
+            self.typeface(),
+            self.size,
+            self.decorations(decorations),
+            foreground,
+            background,
+            alignment,
+            self.culture(texts),
+            self.features(texts),
+        ))
     }
 }
 
@@ -334,15 +315,16 @@ pub(crate) fn trimming_of(number: i32) -> Option<Rc<dyn TextTrimming>> {
 /// The pointers of the text have what their lengths say.
 unsafe fn describe(text: &FerroText) -> Option<Described> {
     // SAFETY: as the caller says.
-    let (characters, runs, styles) = unsafe {
+    let (characters, runs, styles, texts, decorations) = unsafe {
         (
             slice(text.characters, i64::from(text.length)),
             slice(text.runs, i64::from(text.run_count)),
             slice(text.styles, i64::from(text.style_count)),
+            slice(text.texts, i64::from(text.texts_length)),
+            slice(text.decorations, i64::from(text.decoration_count)),
         )
     };
-    // SAFETY: as the caller says.
-    let styles: Vec<_> = styles.iter().map(|style| unsafe { style.properties() }).collect();
+    let styles: Vec<_> = styles.iter().map(|style| style.properties(texts, decorations)).collect();
     let style = |at: i32| usize::try_from(at).ok().and_then(|at| styles.get(at)).or(styles.first()).cloned();
     let all = ReadOnlyMemory::from(characters.to_vec());
     let (mut start, mut taken) = (0_i32, 0_usize);
@@ -432,19 +414,13 @@ fn placed(rect: Rect) -> FerroTextHit {
     FerroTextHit { x: rect.x, y: rect.y, width: rect.width, height: rect.height, ..Default::default() }
 }
 
-/// Gives `write` the rectangles of a range of characters, as `FerroTextHit`s: in a line one for each direction, with those
-/// of its runs after it (`is_inside` 1). UI thread only.
+/// The rectangles of a range of characters in a line, as `FerroTextHit`s: one for each direction, with those of its runs after it
+/// (`is_inside` 1). The list is the caller's (`ferro_slice_release`). UI thread only.
 ///
 /// # Safety
-/// `write` takes `state`.
+/// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_bounds(
-    text: FerroHandle,
-    start: i32,
-    length: i32,
-    write: unsafe extern "C" fn(*mut c_void, *const u8, i64),
-    state: *mut c_void,
-) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_text_bounds(text: FerroHandle, start: i32, length: i32, out: *mut FerroSlice) -> FerroStatus {
     let Some(line) = line_of(text) else {
         return FERRO_BAD_HANDLE;
     };
@@ -465,17 +441,17 @@ pub unsafe extern "C" fn ferro_avalonia_text_bounds(
     let Some(found) = found else {
         return FERRO_INVALID_VALUE;
     };
-    // SAFETY: as the caller says; the rectangles live through the call.
-    unsafe { write(state, found.as_ptr().cast(), std::mem::size_of_val(found.as_slice()) as i64) };
-    FERRO_OK
+    // SAFETY: as the caller says.
+    unsafe { give(found, out) }
 }
 
-/// Gives `write` the runs of a line as `FerroTextRun`s: the `number` of one .NET draws, else `-1`. UI thread only.
+/// The runs of a line as `FerroTextRun`s: the `number` of one .NET draws, else `-1`. The list is the caller's (`ferro_slice_release`). UI
+/// thread only.
 ///
 /// # Safety
-/// `write` takes `state`.
+/// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_runs(text: FerroHandle, write: unsafe extern "C" fn(*mut c_void, *const u8, i64), state: *mut c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_text_runs(text: FerroHandle, out: *mut FerroSlice) -> FerroStatus {
     let Some(line) = line_of(text) else {
         return FERRO_BAD_HANDLE;
     };
@@ -495,9 +471,8 @@ pub unsafe extern "C" fn ferro_avalonia_text_runs(text: FerroHandle, write: unsa
             FerroTextRun { kind, length: run.length(), style: 0, number, width: size.width, height: size.height, baseline }
         })
         .collect();
-    // SAFETY: as the caller says; the runs live through the call.
-    unsafe { write(state, runs.as_ptr().cast(), std::mem::size_of_val(runs.as_slice()) as i64) };
-    FERRO_OK
+    // SAFETY: as the caller says.
+    unsafe { give(runs, out) }
 }
 
 /// A line cut to a width with the trimming of a description: its number, or that of the line where it fits. UI thread
@@ -540,20 +515,13 @@ pub extern "C" fn ferro_avalonia_text_justify(text: FerroHandle, width: f64) -> 
 
 // ---- drawing ------------------------------------------------------------------------------------
 
-/// Draws a text at a point; a glyph run with a brush. Returns how many runs .NET has to draw itself
-/// (`ferro_avalonia_text_places`), or a negative status. UI thread only.
-///
-/// # Safety
-/// `foreground` is a brush or null.
+/// Draws a line or a layout at a point. Returns how many runs .NET has to draw itself (`ferro_avalonia_text_places`), or a negative
+/// status. UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_draw(token: i64, text: FerroHandle, x: f64, y: f64, foreground: *const FerroPaint) -> i32 {
+pub extern "C" fn ferro_avalonia_text_draw(token: i64, text: FerroHandle, x: f64, y: f64) -> i32 {
     PLACES.with(|places| places.borrow_mut().clear());
     let mut is_known = false;
-    let status = guarded(FERRO_INVALID_VALUE, || {
-        // SAFETY: as the caller says.
-        let brush: Option<Rc<dyn IBrush>> = unsafe { brush_of(foreground) };
-        with_context(token, |context| is_known = draw_text(text, context, Point::new(x, y), brush.as_ref()))
-    });
+    let status = guarded(FERRO_INVALID_VALUE, || with_context(token, |context| is_known = draw_text(text, context, Point::new(x, y))));
     match status {
         0.. if is_known => PLACES.with(|places| places.borrow().len() as i32),
         0.. => FERRO_BAD_HANDLE,
@@ -561,22 +529,15 @@ pub unsafe extern "C" fn ferro_avalonia_text_draw(token: i64, text: FerroHandle,
     }
 }
 
-/// Writes the runs the last text drawn has that .NET draws: the number of each, and its place. UI thread only.
+/// The runs the last text drawn has that .NET draws: the number of each, and its place. The list is the caller's (`ferro_slice_release`).
+/// UI thread only.
 ///
 /// # Safety
-/// `places` has three values for each of `count` runs.
+/// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_places(places: *mut f64, count: i32) {
-    if places.is_null() || count <= 0 {
-        return;
-    }
+pub unsafe extern "C" fn ferro_avalonia_text_places(out: *mut FerroSlice) -> FerroStatus {
     // SAFETY: as the caller says.
-    let out = unsafe { std::slice::from_raw_parts_mut(places, count as usize * 3) };
-    PLACES.with(|known| {
-        for (out, place) in out.chunks_exact_mut(3).zip(known.borrow().iter()) {
-            out.copy_from_slice(place);
-        }
-    });
+    unsafe { give(PLACES.with(|places| places.take()), out) }
 }
 
 /// The texts that are formatted, with the other values .NET owns by an opaque handle.

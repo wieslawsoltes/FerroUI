@@ -6,15 +6,54 @@
     <Linked Include="Avalonia.Base/Animation/CompositePageTransition.cs" />
     <Linked Include="Avalonia.Base/Animation/CrossFade.cs" />
     <Linked Include="Avalonia.Base/Animation/Cue.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/BackEaseIn.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/BackEaseInOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/BackEaseOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/BounceEaseIn.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/BounceEaseInOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/BounceEaseOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/CircularEaseIn.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/CircularEaseInOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/CircularEaseOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/CubicEaseIn.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/CubicEaseInOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/CubicEaseOut.cs" />
     <Linked Include="Avalonia.Base/Animation/Easings/EasingTypeConverter.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/ElasticEaseIn.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/ElasticEaseInOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/ElasticEaseOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/ExponentialEaseIn.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/ExponentialEaseInOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/ExponentialEaseOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/IEasing.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/LinearEasing.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/QuadraticEaseIn.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/QuadraticEaseInOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/QuadraticEaseOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/QuarticEaseIn.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/QuarticEaseInOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/QuarticEaseOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/QuinticEaseIn.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/QuinticEaseInOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/QuinticEaseOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/SineEaseIn.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/SineEaseInOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/SineEaseOut.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/SplineEasing.cs" />
+    <Linked Include="Avalonia.Base/Animation/Easings/SpringEasing.cs" />
     <Linked Include="Avalonia.Base/Animation/IClock.cs" />
     <Linked Include="Avalonia.Base/Animation/IterationCountTypeConverter.cs" />
     <Linked Include="Avalonia.Base/Animation/KeyFrame.cs" />
+    <Linked Include="Avalonia.Base/Animation/KeySpline.cs" />
     <Linked Include="Avalonia.Base/Animation/KeySplineTypeConverter.cs" />
     <Linked Include="Avalonia.Base/Animation/PageSlide.cs" />
     <Linked Include="Avalonia.Base/Animation/PageTransitionItem.cs" />
     <Linked Include="Avalonia.Base/Animation/PlayState.cs" />
+    <Linked Include="Avalonia.Base/Animation/Spring.cs" />
+    <Linked Include="Avalonia.Base/Animation/SpringTypeConverter.cs" />
     <Linked Include="Avalonia.Base/Animation/Transitions/Rotate3DTransition.cs" />
+    <Linked Include="Avalonia.Base/Animation/Utils/BounceEaseUtils.cs" />
+    <Linked Include="Avalonia.Base/Animation/Utils/EasingUtils.cs" />
     <Linked Include="Avalonia.Base/AttachedProperty.cs" />
     <Linked Include="Avalonia.Base/AvaloniaInternalException.cs" />
     <Linked Include="Avalonia.Base/AvaloniaLocator.cs" />
@@ -211,6 +250,7 @@
     <Linked Include="Avalonia.Base/Media/FontVariationInstance.cs" />
     <Linked Include="Avalonia.Base/Media/Fonts/EmbeddedFontCollection.cs" />
     <Linked Include="Avalonia.Base/Media/Fonts/FontFamilyLoader.cs" />
+    <Linked Include="Avalonia.Base/Media/Fonts/Tables/Cmap/CharacterToGlyphMapDictionary.cs" />
     <Linked Include="Avalonia.Base/Media/GeometryHitTestResult.cs" />
     <Linked Include="Avalonia.Base/Media/GradientStops.cs" />
     <Linked Include="Avalonia.Base/Media/IMutableBrush.cs" />
@@ -228,6 +268,7 @@
     <Linked Include="Avalonia.Base/Media/ImmutableExperimentalAcrylicMaterial.cs" />
     <Linked Include="Avalonia.Base/Media/MaterialExtensions.cs" />
     <Linked Include="Avalonia.Base/Media/PathGeometryCollections.cs" />
+    <Linked Include="Avalonia.Base/Media/PathMarkupParser.cs" />
     <Linked Include="Avalonia.Base/Media/PreciseEllipticArcHelper.cs" />
     <Linked Include="Avalonia.Base/Media/StreamGeometryContext.cs" />
     <Linked Include="Avalonia.Base/Media/TextDecorationCollection.cs" />
@@ -318,6 +359,7 @@
     <Linked Include="Avalonia.Base/RenderTargetCorruptedException.cs" />
     <Linked Include="Avalonia.Base/RenderTargetNotReadyException.cs" />
     <Linked Include="Avalonia.Base/Rendering/Composition/CompositionExternalMemory.cs" />
+    <Linked Include="Avalonia.Base/Rendering/Composition/Expressions/TokenParser.cs" />
     <Linked Include="Avalonia.Base/Rendering/DefaultRenderTimer.cs" />
     <Linked Include="Avalonia.Base/Rendering/ICustomHitTest.cs" />
     <Linked Include="Avalonia.Base/Rendering/IPresentationSource.cs" />
@@ -357,6 +399,7 @@
     <Linked Include="Avalonia.Base/Threading/IDispatcher.cs" />
     <Linked Include="Avalonia.Base/Threading/IDispatcherImpl.cs" />
     <Linked Include="Avalonia.Base/Threading/NonPumpingSyncContext.cs" />
+    <Linked Include="Avalonia.Base/Threading/ThreadSafeObjectPool.cs" />
     <Linked Include="Avalonia.Base/Utilities/AsyncEnumerableHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/AvaloniaResourcesIndex.cs" />
     <Linked Include="Avalonia.Base/Utilities/BooleanBoxes.cs" />
@@ -370,6 +413,7 @@
     <Linked Include="Avalonia.Base/Utilities/SafeEnumerableHashSet.cs" />
     <Linked Include="Avalonia.Base/Utilities/SpanHelpers.cs" />
     <Linked Include="Avalonia.Base/Utilities/SpanStringTokenizer.cs" />
+    <Linked Include="Avalonia.Base/Utilities/SpringSolver.cs" />
     <Linked Include="Avalonia.Base/Utilities/StringBuilderCache.cs" />
     <Linked Include="Avalonia.Base/Utilities/SynchronousCompletionAsyncResult.cs" />
     <Linked Include="Avalonia.Base/Utilities/ThrowHelper.cs" />
@@ -383,6 +427,7 @@
     <Linked Include="Avalonia.Base/Vector.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualExtensions.cs" />
     <Linked Include="Avalonia.Base/VisualTree/VisualLocator.cs" />
+    <Linked Include="Avalonia.Base/VisualTreeAttachmentEventArgs.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls.ColorPicker'">
     <Linked Include="Avalonia.Controls.ColorPicker/Automation/Peers/ColorSpectrumAutomationPeer.cs" />
@@ -594,6 +639,9 @@
     <Linked Include="Avalonia.Dialogs/ManagedFileChooserOverwritePrompt.cs" />
     <Linked Include="Avalonia.Dialogs/ManagedFileDialogOptions.cs" />
     <LinkedResource Include="Avalonia.Dialogs/AboutAvaloniaDialog.xaml" LogicalName="Avalonia.Dialogs.AboutAvaloniaDialog.xaml" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Fonts.Inter'">
+    <Linked Include="Avalonia.Fonts.Inter/InterFontCollection.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Headless'">
     <Linked Include="Headless/Avalonia.Headless/AvaloniaTestApplicationAttribute.cs" />

@@ -563,8 +563,6 @@ namespace Avalonia
                 int or long => (6, (ulong)Convert.ToInt64(value, CultureInfo.InvariantCulture), null),
                 Enum when property.FerroKind is not (FerroPropKind.Enum or FerroPropKind.Parsed) => (6, (ulong)Convert.ToInt64(value, CultureInfo.InvariantCulture), null),
                 Matrix => (7, 0, null),
-                // A family of a collection of .NET has its name there.
-                FontFamily { Key: not null } family => (3, 0, family.NativeName),
                 { } other when Media.NativeMedia.HandleOf(other) is not 0 and var known => (2, known, null),
                 { } other when TextOf(other, isRead) is { } text => (3, 0, text),
                 _ => (-1, 0, null),

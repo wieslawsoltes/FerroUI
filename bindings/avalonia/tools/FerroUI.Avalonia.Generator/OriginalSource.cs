@@ -107,6 +107,8 @@ internal sealed class OriginalSource
                     || RuntimeKernelIndex.Keys(given[i], full).FirstOrDefault() is { } key && kernel.ExplicitMembers.Contains(key)) continue;
                 if (given[i] is BaseTypeDeclarationSyntax inner and not TypeDeclarationSyntax && kernel.DeclaredTypes.Contains($"{full}+{inner.Identifier.Text}")) continue;
                 members.Add(member);
+                // A type that is taken with the type around it.
+                if (given[i] is TypeDeclarationSyntax taken && !kernel.DeclaredTypes.Contains(Full(taken))) kernel.LinkedTypes.Add(Full(taken));
             }
             if (members.Count == 0 && _only != null) return null;
             // Attributes of a class come with the rest of it, and what it is derived from where only some members are taken.

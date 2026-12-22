@@ -319,6 +319,19 @@
     "skia_api_table", "managed_data", "layout_info", "items_panel", "scroll_info",
     "above", "data_at", "owner_of", "tree_state", "tree_children", "input_state"
   ],
+  "receivers": {
+    "Avalonia.Animation.NativeAnimations": ["managed_animations.rs", {
+      "prepare": "Prepare(Animation, AvaloniaObject)", "step": "Step(ICustomAnimator, int, double, nint, nint, nint)", "ease": "Ease(Easings.Easing, double) else 1", "ended": "Ended(long, string)"
+    }],
+    "Avalonia.Animation.OwnTransitions": ["managed_pages.rs", {
+      "start": "Start(IPageTransition, Visual?, Visual?, bool, long)", "cancel": "Cancel(long)", "update": "Update(IProgressPageTransition, FerroPageProgress*)"
+    }],
+    "Avalonia.Media.ImmediateDrawingContext": ["custom_draw.rs", {
+      "FerroCustomDrawRenderFn": "Render(Rendering.SceneGraph.ICustomDrawOperation, nint, double)", "FerroCustomDrawHitTestFn": "HitTest(Rendering.SceneGraph.ICustomDrawOperation, double, double)", "FerroCustomDrawDisposeFn": "Drop(long)"
+    }],
+    "Avalonia.Media.Fonts.FontAssets": ["managed_fonts.rs", {"read": "Read(string, bool, void*)"}],
+    "Avalonia.Media.Fonts.FontCollectionBase": ["managed_fonts.rs", {"find": "Find(FontCollectionBase, int, FontCollectionKey*, string?, string?)"}]
+  },
   "imports": {
     "bindings/avalonia/native/src/values.rs": ["ferro_avalonia_set_numbers", "ferro_avalonia_cursor_of", "ferro_avalonia_icon_of"],
     "bindings/avalonia/native/src/managed_input.rs": ["ferro_avalonia_input_state", "ferro_avalonia_event_of", "ferro_avalonia_listen", "ferro_avalonia_hears", "FerroRoutedEvent"],
@@ -329,6 +342,7 @@
     "bindings/avalonia/native/src/managed_object.rs": ["Freed", "ferro_avalonia_freed", "ferro_avalonia_freed_count"],
     "bindings/avalonia/native/src/managed_scroll.rs": ["ferro_avalonia_scroll_report"],
     "bindings/avalonia/native/src/managed_media.rs": [],
+    "bindings/avalonia/native/src/custom_draw.rs": ["ferro_avalonia_canvas_render"],
     "bindings/avalonia/native/src/managed_text.rs": [],
     "bindings/avalonia/native/src/managed_typefaces.rs": [],
     "bindings/avalonia/native/src/managed_platform.rs": [],

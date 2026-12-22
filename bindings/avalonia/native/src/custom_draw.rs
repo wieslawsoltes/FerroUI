@@ -17,6 +17,15 @@ use ferroui_base::rendering::scene_graph::ICustomDrawOperation;
 use ferroui_base::{Point, Rect};
 use ferroui_capi::{FerroStatus, FERRO_INVALID_STATE, FERRO_OK};
 #[cfg(feature = "skia")]
+use {
+    crate::managed_media::guarded,
+    ferroui_base::media::PlatformDrawingContext,
+    ferroui_base::platform::IDrawingContextImpl,
+    ferroui_base::rendering::ImmediateRenderer,
+    ferroui_base::{Vector, Visual},
+    ferroui_capi::{object_of, FerroHandle, FERRO_BAD_HANDLE, FERRO_INVALID_VALUE},
+};
+#[cfg(feature = "skia")]
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -303,6 +312,53 @@ pub unsafe extern "C" fn ferro_avalonia_ctx_draw_custom(
         })
     }))
     .unwrap_or(FERRO_INVALID_STATE)
+}
+
+/// Draws the part of a visual inside a rectangle (`x, y, width, height`) into a canvas of Skia a caller has, as that of a document. The
+/// operations an application draws itself get a canvas too. UI thread only.
+///
+/// # Safety
+/// `canvas` is a canvas of the Skia of this library, and `clip` has four numbers.
+#[cfg(feature = "skia")]
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_canvas_render(canvas: *mut c_void, visual: FerroHandle, clip: *const f64, dpi_x: f64, dpi_y: f64) -> FerroStatus {
+    use ferroui_skia::{CanvasSource, CreateInfo, DrawingContextImpl, RecordedLeases};
+    let Some(visual) = object_of(visual).and_then(|object| object.cast::<Visual>()).filter(|_| !canvas.is_null() && !clip.is_null()) else {
+        return FERRO_BAD_HANDLE;
+    };
+    // SAFETY: as the caller says; a canvas of `skia_safe` is one of Skia.
+    let (canvas, &[x, y, width, height]) = unsafe { (&*canvas.cast::<skia_safe::Canvas>(), &*clip.cast::<[f64; 4]>()) };
+    guarded(FERRO_INVALID_VALUE, || {
+        let bounds = skia_safe::Rect::from_wh(width as f32, height as f32);
+        let mut recorder = skia_safe::PictureRecorder::new();
+        recorder.begin_recording(bounds, false);
+        let picture = Rc::new(RefCell::new(None));
+        let recorded = picture.clone();
+        let mut drawing = DrawingContextImpl::new(
+            CreateInfo {
+                canvas: Some(CanvasSource::Recorder {
+                    recorder,
+                    on_finished: Box::new(move |picture| *recorded.borrow_mut() = picture),
+                    leases: Some(Rc::new(RecordedLeases::new(bounds))),
+                }),
+                dpi: Vector::new(dpi_x, dpi_y),
+                disable_subpixel_text_rendering: true,
+                ..CreateInfo::default()
+            },
+            Vec::new(),
+        );
+        {
+            let mut core = PlatformDrawingContext::borrowed(&mut drawing);
+            let mut context = DrawingContext::new(&mut core);
+            ImmediateRenderer::render_clipped(&mut context, &visual, Rect::new(x, y, width, height));
+            context.dispose();
+        }
+        drawing.dispose();
+        if let Some(picture) = picture.take() {
+            canvas.draw_picture(picture, None, None);
+        }
+        FERRO_OK
+    })
 }
 
 /// Returns the unified `FerroSkiaApiTable` pointer from the same Skia C++ build

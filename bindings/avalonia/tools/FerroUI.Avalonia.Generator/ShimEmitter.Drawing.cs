@@ -1,0 +1,156 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+
+namespace FerroUI.Avalonia.Generator;
+
+/// <summary>What crosses as records and lists instead of a call for each: the calls of a drawing, and the parts of a text.</summary>
+internal sealed partial class ShimEmitter
+{
+    private const string Media = "global::Avalonia.Media.NativeMedia";
+
+    /// <summary>The class behind an abstract class whose calls are records in shared memory: each has the number of the call (<c>FerroDraw</c>, by the
+    /// name of the method without <c>Core</c>), an object, a brush, a pen, and the numbers of the rest as they lie in memory.</summary>
+    private void EmitRecorded(StringBuilder sb, Type t, string name, string indent)
+    {
+        string inner = indent + "    ", key = $"{t.Namespace}.{name}::M:";
+        if (t.IsInterface)
+        {
+            // Each is its number in FerroUI and the numbers of its parameters.
+            sb.AppendLine($"{indent}internal sealed partial class {name} : {FormatType(t)}").AppendLine($"{indent}{{");
+            foreach (var m in t.GetMethods())
+                sb.AppendLine($"{inner}public {FormatType(m.ReturnType)} {Esc(m.Name)}({FormatParameters(m.GetParameters(), includeDefaults: false)}) => Add(global::Avalonia.Media.FerroFigure.{m.Name}, {string.Join(", ", m.GetParameters().SelectMany(static p => InNumbers(Esc(p.Name!), p.ParameterType)))});");
+            sb.AppendLine($"{indent}}}");
+            return;
+        }
+        sb.AppendLine($"{indent}internal sealed unsafe partial class {name} : {FormatType(t)}").AppendLine($"{indent}{{");
+        var open = t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(static m => m is { IsVirtual: true, IsFinal: false } && (m.IsPublic || m.IsFamily)).ToArray();
+        foreach (var m in open.Where(m => !_kernel.ExplicitMembers.Any(known => known.StartsWith($"{key}{m.Name}`", StringComparison.Ordinal))))
+            // An overload that calls another one is left to the class.
+            if (m.IsAbstract || !open.Any(other => other.Name == m.Name && other.GetParameters().Length > m.GetParameters().Length))
+                sb.AppendLine($"{inner}{(m.IsPublic ? "public" : "protected")} override {FormatType(m.ReturnType)} {Esc(m.Name)}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {Recorded(m)}");
+        sb.AppendLine($"{indent}}}");
+    }
+
+    private string Recorded(MethodInfo m)
+    {
+        var call = m.Name.EndsWith("Core", StringComparison.Ordinal) ? m.Name[..^"Core".Length] : m.Name;
+        if (call.StartsWith("Pop", StringComparison.Ordinal)) return "=> Record(FerroDraw.Pop, 0, default, default);";
+        string known = "0", fill = "default", stroke = "default", check = "", kept = "", otherwise = "";
+        var (values, structs) = (new List<string>(), new List<(Type Type, string Name)>());
+        foreach (var p in m.GetParameters())
+        {
+            var (name, type) = (Esc(p.Name!), p.ParameterType);
+            if (type.FullName == "Avalonia.Media.IBrush") fill = $"{Media}.Paint({name})";
+            else if (type.FullName == "Avalonia.Media.IPen") stroke = $"{Media}.Stroke({name})";
+            else if (type.IsInterface && type.Namespace == "Avalonia.Media") known = $"{Media}.HandleOf({name})";
+            else if (type.FullName == "System.Double") values.Add(name);
+            else if (Numbers(type) > 0) structs.Add((type, name));
+            else if (Binder!.IsOwned(type) || IsAvaloniaObject(type))
+            {
+                known = type.IsValueType ? $"({name}._ferro?.Handle ?? 0)" : $"{name}.FerroHandle";
+                kept = $" global::System.GC.KeepAlive({name}{(type.IsValueType ? "._ferro" : "")});";
+                if (m.IsPublic) check = $"global::System.ArgumentNullException.ThrowIfNull({name}); ";
+            }
+            else if (type.IsValueType)
+                foreach (var option in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+                    values.Add(option.PropertyType.IsEnum ? $"(int){name}.{option.Name}" : $"{name}.{option.Name} is {{ }} is{option.Name} ? is{option.Name} ? 1 : 0 : -1");
+            // An implementation of the platform, which FerroUI has none of.
+            else return "{ }";
+        }
+        if (!m.IsAbstract && known.StartsWith(Media, StringComparison.Ordinal))
+        {
+            // An object of an application draws itself.
+            otherwise = $" else base.{Esc(m.Name)}({string.Join(", ", m.GetParameters().Select(p => Esc(p.Name!)))});";
+            (check, known) = ($"if ({known} is not 0 and var known) ", "known");
+        }
+        var numbers = string.Concat(values.Select(static value => ", " + value));
+        if (structs is [var one]) numbers = $", new global::System.ReadOnlySpan<double>(&{one.Name}, {Numbers(one.Type)})";
+        else if (structs.Count > 1)
+            numbers = $", global::System.Runtime.InteropServices.MemoryMarshal.Cast<{FormatType(structs[0].Type)}, double>([{string.Join(", ", structs.Select(static s => s.Name))}])";
+        return $"{{ {check}Record(FerroDraw.{call}, {known}, {fill}, {stroke}{numbers});{otherwise}{kept} }}";
+    }
+
+    /// <summary>The object of FerroUI for a value that is none of the property system: one of the class of its interface with the same properties.</summary>
+    private void EmitTwins(StringBuilder sb, Type[] kinds, string indent)
+    {
+        if (kinds.Length == 0) return;
+        string inner = indent + "    ";
+        sb.AppendLine($"{indent}internal static partial class NativeMedia").AppendLine($"{indent}{{");
+        sb.AppendLine($"{inner}private static global::Avalonia.AvaloniaObject Make(object value) => value switch").AppendLine($"{inner}{{");
+        foreach (var t in kinds) sb.AppendLine($"{inner}    {FormatType(t)} v => {Twin(t, "v")},");
+        sb.AppendLine($"{inner}    _ => null,").AppendLine($"{inner}}};").AppendLine($"{indent}}}");
+    }
+
+    private string Twin(Type t, string value)
+    {
+        var made = t.Assembly.GetType(_table.Twins[t.FullName!])!;
+        var set = new List<string>();
+        foreach (var p in t.GetInterfaces().Prepend(t).SelectMany(static own => own.GetProperties()))
+            if (made.GetProperty(p.Name) is { SetMethod.IsPublic: true } own)
+                set.Add($"{Esc(p.Name)} = " + (own.PropertyType.IsAssignableFrom(p.PropertyType) ? $"{value}.{Esc(p.Name)}"
+                    : ItemOf(p.PropertyType) is { } item && _table.Twins.ContainsKey(item.FullName ?? "") ? $"[.. {value}.{Esc(p.Name)}.Select(static {value}{value} => {Twin(item, value + value)})]"
+                    : $"[.. ({value}.{Esc(p.Name)} ?? [])]"));
+        return $"new {FormatType(made)} {{ {string.Join(", ", set)} }}";
+    }
+
+    private static Type? ItemOf(Type list) => list.IsGenericType ? list.GetGenericArguments()[0] : null;
+
+    private static IEnumerable<string> InNumbers(string value, Type type) => type switch
+    {
+        { FullName: "System.Boolean" } => [$"{value} ? 1 : 0"],
+        { IsEnum: true } => [$"(int){value}"],
+        { IsPrimitive: true } => [value],
+        _ => type.GetFields(BindingFlags.NonPublic | BindingFlags.Instance).SelectMany(field => InNumbers($"{value}.{char.ToUpperInvariant(field.Name[1])}{field.Name[2..]}", field.FieldType)),
+    };
+
+    /// <summary>How many numbers a struct is that has nothing else, or 0.</summary>
+    private static int Numbers(Type type)
+    {
+        if (!type.IsValueType || type.IsPrimitive || type.IsEnum) return 0;
+        int all = 0;
+        foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
+        {
+            int own = field.FieldType.FullName == "System.Double" ? 1 : Numbers(field.FieldType);
+            if (own == 0) return 0;
+            all += own;
+        }
+        return all;
+    }
+
+    /// <summary>An enumerator of the parts of a text: FerroUI finds them all at once (<c>ferro_avalonia_text_breaks</c>), each as the numbers its constructor
+    /// takes. The text of a part begins at the number before it.</summary>
+    private bool EmitTextParts(StringBuilder sb, Type t, string indent)
+    {
+        if (!_table.TextParts.TryGetValue(t.FullName ?? "", out var kind) || t.GetMethod("MoveNext")?.GetParameters() is not [var result]) return false;
+        var part = result.ParameterType.GetElementType()!;
+        var takes = part.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).MaxBy(static c => c.GetParameters().Length)!.GetParameters();
+        var (name, item, inner) = (Esc(t.Name), Esc(result.Name!), indent + "    ");
+        var made = takes.Select((p, i) => p.ParameterType.Name switch
+        {
+            "Int32" => $"_parts[_next + {i}]",
+            "Boolean" => $"_parts[_next + {i}] != 0",
+            "Codepoint" => $"new((uint)_parts[_next + {i}])",
+            _ => $"_text.Slice(_parts[_next + {i - 1}], _parts[_next + {i}])",
+        });
+        sb.AppendLine($"{indent}public unsafe ref partial struct {name}").AppendLine($"{indent}{{");
+        sb.AppendLine($"{inner}private readonly global::System.ReadOnlySpan<char> _text; private readonly global::System.ReadOnlySpan<int> _parts; private int _next;");
+        sb.AppendLine($"{inner}public {name}(global::System.ReadOnlySpan<char> text) {{ global::FerroUI.Avalonia.Interop.FerroSlice parts; fixed (char* first = text) global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.TextBreaks(first, text.Length, {kind}, &parts)); _text = text; _parts = parts.Take<int>(); _next = -{takes.Length}; }}");
+        sb.AppendLine($"{inner}public bool MoveNext(out {FormatType(part)} {item}) {{ if ((_next += {takes.Length}) >= _parts.Length) {{ {item} = default; return false; }} {item} = new({string.Join(", ", made)}); return true; }}");
+        sb.AppendLine($"{indent}}}");
+        EmittedMembers += 2;
+        return true;
+    }
+
+    /// <summary>The factory the original has a source generator for: it makes one of the public classes of a kind by its name.</summary>
+    private void EmitFactory(StringBuilder sb, Type t, string indent)
+    {
+        foreach (var m in t.GetMethods(BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            if (m.Name.StartsWith("TryCreate", StringComparison.Ordinal) && m.Name.EndsWith("Instance", StringComparison.Ordinal) && m.GetParameters() is [{ ParameterType.FullName: "System.String" } name, { IsOut: true } made] && made.ParameterType.GetElementType() == t)
+                sb.AppendLine($"{indent}private static bool {m.Name}(string {Esc(name.Name!)}, out {FormatType(t)} {Esc(made.Name!)}) {{ {Esc(made.Name!)} = {Esc(name.Name!)} switch {{ "
+                    + string.Concat(t.Assembly.GetExportedTypes().Where(own => own.IsSubclassOf(t) && !own.IsAbstract && own.Namespace == t.Namespace && own.GetConstructor(Type.EmptyTypes) != null).OrderBy(static own => own.Name, StringComparer.Ordinal).Select(own => $"\"{own.Name}\" => new {FormatType(own)}(), "))
+                    + $"_ => null }}; return {Esc(made.Name!)} != null; }}");
+    }
+}

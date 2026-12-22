@@ -108,6 +108,14 @@ impl StandardAssetLoader {
         None
     }
 
+    /// What the binding of another language has at an address.
+    #[cfg(feature = "language-binding")]
+    fn foreign(uri: &UriRef, base_uri: Option<&url::Url>, is_folder: bool) -> Option<(url::Url, Vec<u8>)> {
+        let uri = UriExtensions::ensure_absolute(uri, base_uri).ok()?;
+        let found = crate::language_binding::asset(&uri, is_folder)?;
+        Some((uri, found))
+    }
+
     fn try_load_assembly(&self, assembly_name: &str) -> Option<Rc<dyn IAssemblyDescriptor>> {
         self.assembly_descriptor_resolver.get_assembly(assembly_name).ok()
     }
@@ -119,6 +127,10 @@ impl IAssetLoader for StandardAssetLoader {
     }
 
     fn exists(&self, uri: &UriRef, base_uri: Option<&url::Url>) -> bool {
+        #[cfg(feature = "language-binding")]
+        if Self::foreign(uri, base_uri, false).is_some() {
+            return true;
+        }
         self.try_get_asset(uri, base_uri).is_some()
     }
 
@@ -131,6 +143,10 @@ impl IAssetLoader for StandardAssetLoader {
         uri: &UriRef,
         base_uri: Option<&url::Url>,
     ) -> std::io::Result<(Box<dyn AssetStream>, AssetAssembly)> {
+        #[cfg(feature = "language-binding")]
+        if let Some((uri, bytes)) = Self::foreign(uri, base_uri, false) {
+            return Ok((Box::new(std::io::Cursor::new(bytes)), AssetAssembly::new(UriExtensions::authority(&uri))));
+        }
         match self.try_get_asset(uri, base_uri) {
             Some(asset_descriptor) => Ok((asset_descriptor.get_stream(), asset_descriptor.assembly().clone())),
             None => Err(Self::not_found(uri)),
@@ -147,6 +163,10 @@ impl IAssetLoader for StandardAssetLoader {
     }
 
     fn get_assets(&self, uri: &UriRef, base_uri: Option<&url::Url>) -> Vec<url::Url> {
+        #[cfg(feature = "language-binding")]
+        if let Some((_, assets)) = Self::foreign(uri, base_uri, true) {
+            return String::from_utf8_lossy(&assets).lines().filter_map(|asset| UriRef::parse_absolute(asset).ok()).collect();
+        }
         if let Some(resm) = uri.as_url().filter(|url| UriExtensions::is_resm(url)) {
             let assembly = self.try_get_assembly(Some(resm)).or_else(|| self.default_resm_assembly.borrow().clone());
 

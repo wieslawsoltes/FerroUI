@@ -12,7 +12,7 @@ namespace Avalonia.Animation
     public abstract partial class InterpolatingAnimator<T>
     {
         void ICustomAnimator.Step(AvaloniaProperty property, double progress, AnimationStep values)
-            => values.Give(property, Interpolate(progress, values.Read<T>(property, 0), values.Read<T>(property, 1)));
+            => values.Give(property, Interpolate(progress, AnimationStep.Read<T>(property, values.Old), AnimationStep.Read<T>(property, values.Next)));
     }
 
     /// <summary>The numbers FerroUI has no property of.</summary>
@@ -54,24 +54,21 @@ namespace Avalonia.Animation
     }
 
     /// <summary>The two values of a step and the place of the result, in the form they cross in.</summary>
-    internal readonly record struct AnimationStep(nint Old, nint Next, nint Result)
+    internal readonly unsafe record struct AnimationStep(nint Old, nint Next, nint Result)
     {
-        public T Read<T>(AvaloniaProperty property, int which) => NativeAnimations.Read((StyledProperty<T>)property, which == 0 ? Old : Next);
-        public void Give(AvaloniaProperty property, object? value) => NativeAnimations.Give(property, value, Result);
+        public static T Read<T>(AvaloniaProperty property, nint value) => NativeStyles.Values.FromForm((StyledProperty<T>)property, (void*)value);
+        public void Give(AvaloniaProperty property, object? value) => property.WriteGiven(NativeStyles.Values, value, (void*)Result);
     }
 
     /// <summary>What FerroUI asks .NET for its animations (<c>managed_animations.rs</c>).</summary>
-    internal static unsafe class NativeAnimations
+    internal static unsafe partial class NativeAnimations
     {
-        internal static T Read<T>(StyledProperty<T> property, nint value) => NativeStyles.Values.FromForm(property, (void*)value);
-        internal static void Give(AvaloniaProperty property, object? value, nint into) => property.WriteGiven(NativeStyles.Values, value, (void*)into);
-
         private static readonly Dictionary<long, TaskCompletionSource> s_runs = new();
         private static long s_number;
 
         static NativeAnimations()
         {
-            var calls = new AnimationCalls { Prepare = &Prepare, Step = &Step, Ease = &Ease, Ended = &Ended };
+            var calls = new AnimationCalls { Prepare = &PrepareCalled, Step = &StepCalled, Ease = &EaseCalled, Ended = &EndedCalled };
             FerroImports.AnimationCalls(&calls);
         }
 
@@ -171,45 +168,106 @@ namespace Avalonia.Animation
             return run.Task;
         }
 
-        private static T? Of<T>(FerroObjectForm* form) where T : class => default(FerroHeld).Read(in *form, 0) as T;
-
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static ulong Prepare(FerroObjectForm* animation, void* target)
+        private static bool Step(ICustomAnimator animator, int property, double progress, nint old, nint next, nint result)
         {
-            try { return Of<Animation>(animation) is { } known && GCHandle.FromIntPtr((nint)target).Target is AvaloniaObject element ? Prepare(known, element) : 0; }
-            catch (Exception e) { FerroElementBridge.Failed(e); return 0; }
+            animator.Step(AvaloniaProperty.OfNumber(property), progress, new AnimationStep(old, next, result));
+            return true;
         }
 
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static byte Step(FerroObjectForm* animator, int property, double progress, void* old, void* next, void* result)
+        private static double Ease(Easings.Easing easing, double progress) => easing.Ease(progress);
+
+        private static void Ended(long number, string error)
         {
-            try
+            if (!s_runs.Remove(number, out var run)) return;
+            if (error.Length > 0) run.SetException(new InvalidOperationException(error));
+            else run.SetResult();
+        }
+    }
+
+    /// <summary>The transition of FerroUI of the same kind as lines of text. One an application writes runs here when FerroUI starts it.</summary>
+    internal static class PageTransitions
+    {
+        internal static byte[] Of(IPageTransition? transition) => transition is null ? [] : Encoding.UTF8.GetBytes(TextOf(transition));
+
+        internal static string TextOf(IPageTransition transition) => transition switch
+        {
+            _ when !OwnAssemblies.Contains(transition.GetType()) => $"{(transition is IProgressPageTransition ? "progress" : "own")} {OwnTransitions.NumberOf(transition)}\n",
+            CompositePageTransition all => string.Concat(all.PageTransitions.Select(TextOf)),
+            PageSlide slide => FormattableString.Invariant($"{(slide is Rotate3DTransition ? "rotate" : "slide")} {slide.Duration.TotalMilliseconds} {(int)slide.Orientation} {slide.SlideInEasing.FerroName} {slide.SlideOutEasing.FerroName} {(int)slide.FillMode} {(slide as Rotate3DTransition)?.Depth}\n"),
+            CrossFade fade => FormattableString.Invariant($"fade {fade.Duration.TotalMilliseconds} 0 {fade.FadeInEasing.FerroName} {fade.FadeOutEasing.FerroName} {(int)fade.FillMode}\n"),
+            _ => "",
+        };
+    }
+
+    /// <summary>The transitions applications write. FerroUI says when one starts, and waits for its end.</summary>
+    internal static unsafe partial class OwnTransitions
+    {
+        private sealed class Handle(object own)
+        {
+            private readonly GCHandle _weak = GCHandle.Alloc(own, GCHandleType.Weak);
+            public nint Number => GCHandle.ToIntPtr(_weak);
+            ~Handle() => _weak.Free();
+        }
+
+        private static readonly ConditionalWeakTable<object, Handle> s_handles = new();
+        private static readonly Dictionary<long, CancellationTokenSource> s_running = new();
+
+        static OwnTransitions() => FerroImports.Transitions(&StartCalled, &CancelCalled, &UpdateCalled);
+
+        /// <summary>The weak handle of a transition or an easing of an application.</summary>
+        public static nint NumberOf(object own)
+        {
+            NativeAnimations.Start();
+            return s_handles.GetValue(own, static own => new Handle(own)).Number;
+        }
+
+        private static int Start(IPageTransition own, Visual? from, Visual? to, bool forward, long question)
+        {
+            var source = new CancellationTokenSource();
+            var task = own.Start(from, to, forward, source.Token);
+            if (task.IsCompletedSuccessfully) return 0;
+            s_running[question] = source;
+            task.ContinueWith(ended =>
             {
-                if (Of<ICustomAnimator>(animator) is not { } known) return 0;
-                known.Step(AvaloniaProperty.OfNumber(property), progress, new AnimationStep((nint)old, (nint)next, (nint)result));
-                return 1;
-            }
-            catch (Exception e) { FerroElementBridge.Failed(e); return 0; }
+                s_running.Remove(question);
+                FerroImports.PageAnswer(question, true);
+                if (ended.Exception is { } e) FerroElementBridge.Failed(e.InnerException ?? e);
+            }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.FromCurrentSynchronizationContext());
+            return 2;
         }
 
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static double Ease(void* easing, double progress)
+        private static void Update(IProgressPageTransition own, FerroPageProgress* e)
         {
-            try { return (GCHandle.FromIntPtr((nint)easing).Target as Easings.Easing)?.Ease(progress) ?? progress; }
-            catch (Exception e) { FerroElementBridge.Failed(e); return progress; }
-        }
-
-        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void Ended(long number, byte* error, long length)
-        {
-            try
+            var (from, to) = (FerroReceivers.At((nint)e->From) as Visual, FerroReceivers.At((nint)e->To) as Visual);
+            if (e->Count < 0)
             {
-                if (!s_runs.Remove(number, out var run)) return;
-                if (length > 0) run.SetException(new InvalidOperationException(Encoding.UTF8.GetString(error, (int)length)));
-                else run.SetResult();
+                if (from != null) own.Reset(from);
+                return;
             }
-            catch (Exception e) { FerroElementBridge.Failed(e); }
+            var items = new List<PageTransitionItem>(e->Count);
+            foreach (ref readonly var item in new ReadOnlySpan<FerroPageItem>(e->Items, e->Count)) if (FerroReceivers.At((nint)item.Page) is Visual page) items.Add(new((int)item.Index, page, item.Offset));
+            own.Update(e->Progress, from, to, e->Forward != 0, e->PageLength, items);
         }
+
+        private static void Cancel(long question)
+        {
+            if (s_running.TryGetValue(question, out var source)) source.Cancel();
+        }
+    }
+}
+
+namespace Avalonia.Animation.Easings
+{
+    public abstract partial class Easing
+    {
+        /// <summary>The curve of FerroUI, by its name or its numbers. One an application writes is asked for each step.</summary>
+        internal string FerroName => this switch
+        {
+            _ when !OwnAssemblies.Contains(GetType()) => $"own:{OwnTransitions.NumberOf(this)}",
+            SplineEasing curve => FormattableString.Invariant($"{curve.X1},{curve.Y1},{curve.X2},{curve.Y2}"),
+            SpringEasing spring => FormattableString.Invariant($"spring:{spring.Mass},{spring.Stiffness},{spring.Damping},{spring.InitialVelocity}"),
+            _ => GetType().Name,
+        };
     }
 }
 

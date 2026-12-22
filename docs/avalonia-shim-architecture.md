@@ -447,6 +447,7 @@ So that the whole surface is there, and each member does what it says:
 | `imports` | Native functions .NET calls, by source file; their C# declarations and comments come from the Rust source |
 | `calls` | The functions .NET gives FerroUI |
 | `leaves` | Functions of the table that call nobody and end at once: no transition of the collector |
+| `receivers` | What FerroUI calls in .NET through a function it was given: the method of .NET, by the class. The generated function (`Receivers.g.cs`) takes what crosses as the Rust source says, turns it into what the method takes (the object of a weak handle or of a form, a text, a flag), and gives FerroUI what the method throws. A method that is not called for an object that is gone names an argument to answer with |
 
 The table of functions itself is the struct of `api_table.rs`; its C# form (`FerroApiTable.g.cs`) is written from it.
 
@@ -461,6 +462,9 @@ The table of functions itself is the struct of `api_table.rs`; its C# form (`Fer
 | Owned | An object or a struct with a `FerroOwned`, the small object that has the handle and the finalizer. A struct nobody made has the default of FerroUI. What an unchanging value gives is made once | `FontFamily`, `BoxShadows`, `TransformOperations` |
 | Backed | An abstract class, and a class of the shim behind it that owns the object of FerroUI and has the members the abstract class leaves open | `TextLine` |
 | Measured | An object whose measures cross at once, as a struct it keeps | the lines of a text |
+| Recorded | An abstract class or an interface whose calls are data: the class of the shim behind it writes each call as its number and the numbers of its parameters, into the ring or into a list that crosses once | `DrawingContext`, `IGeometryContext` |
+| Twin | A value that is no object of the property system: FerroUI has one of the class with the same properties for it, as long as the value lives | an immutable brush, pen or effect |
+| Parts of a text | An enumerator over a list that crosses once | `GraphemeEnumerator`, `LineBreakEnumerator` |
 | Temporary | A value of .NET that FerroUI gets an object of for one call: from a constructor, from its text, or from the items of a list | `Typeface`, `TextTrimming`, `TextDecorationCollection` |
 | Object | An object of the property system, which has its handle | `Visual`, `Geometry` |
 
@@ -474,13 +478,15 @@ The table of functions itself is the struct of `api_table.rs`; its C# form (`Fer
 
 **Animations.** FerroUI runs them (`managed_animations.rs`). When one starts on an object, by `RunAsync` or by a style, .NET gives it its time and its key frames at once; a value both sides have crosses in its form, and one for a property of FerroUI beside that of .NET as the handle or the text it has there. Nothing of .NET is called for a step but the animator (`SetAnimator`, `RegisterCustomAnimator`) and the easing an application writes. A property of .NET whose values FerroUI does not know, as a brush, is animated in FerroUI, and its own has a marker at the priority of the animation as long as it runs: a read of it asks FerroUI for the value it has now, written as numbers (`described.rs`: brushes without pictures, effects, transforms, relative points), and .NET does not give that back to FerroUI. A binding for it in a key frame is read when the animation starts.
 
+**Drawing.** `DrawingContext` is the class of the original with its states. The calls it leaves open are records (`drawing.rs`): the generator writes each from the method, and its number from the Rust source, so a new call needs no C#.
+
 **What is read at once.** The graphemes, words, sentences and line breaks of a text, the glyphs a font has, and what a font says of itself cross as one list (`managed_typefaces.rs`), not item by item.
 
-**Fonts.** A collection of fonts is one of FerroUI under its key (`managed_fonts.rs`): .NET gives it the files, and FerroUI reads them, matches families and finds a font for a character. Its members are bound through `views`.
+**Fonts.** A collection of fonts is one of FerroUI under its key (`managed_fonts.rs`): FerroUI reads the files, matches families and finds a font for a character. Its members are bound through `views`. An address of an asset of .NET (`avares`) is one the asset loader of FerroUI knows: it asks .NET for the bytes, and for what is in a folder (`FontAssets`, the hook `assets` of `language_binding.rs`), so a family is found by the same name on both sides and .NET parses none.
 
 The finalizer of a `FerroOwned` releases the handle on a thread of its own, so a generated call keeps the owners alive until it returned. A call that takes an object reads its handle first, which may make the object, and then sends what .NET has set.
 
-`bind.json` says what names cannot: `members`, `owned`, `inline`, `backed`, `temporary`, `texts`, `handles` and `made` (an object that may be one of .NET), `converters`, `net` (members for types of .NET, with their body), `parts` (the collection an object of the media is made of, which is there from the start), `extends` (static classes whose methods for an object are those of its class: `TransformToVisual` is `Visual::transform_to_visual`), `views` (a class whose members are those of types of FerroUI with other names, and the handle of each), and `calls` (functions the handwritten code uses, as `FerroAbi.ferro_...`).
+`bind.json` says what names cannot: `members`, `owned`, `inline`, `backed`, `temporary`, `texts`, `handles` and `made` (an object that may be one of .NET), `converters`, `net` (members for types of .NET, with their body), `parts` (the collection an object of the media is made of, which is there from the start), `recorded`, `twins` and `text_parts` (the forms of the table above), `extends` (static classes whose methods for an object are those of its class: `TransformToVisual` is `Visual::transform_to_visual`), `views` (a class whose members are those of types of FerroUI with other names, and the handle of each), and `calls` (functions the handwritten code uses, as `FerroAbi.ferro_...`).
 
 **Plain members.** A member whose official code is a line without a branch over the public API (a constant, a cast, a call of another member, a property set from a parameter) is a fact as a default value is. `PlainCode` reads it from the official assembly, and writes it as C#. Anything with logic has no answer there: it is bound to FerroUI, linked from upstream, or written by hand. With the variable `GUESSED` set to a file the generator lists the members it has neither for.
 

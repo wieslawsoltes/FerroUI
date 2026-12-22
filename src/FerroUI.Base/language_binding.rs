@@ -78,6 +78,21 @@ pub struct Hooks {
     /// Whether the binding has to be told a change of a property of an object, which nobody else hears. It is asked once for
     /// each change, before anything is done about it.
     pub hears: fn(&FerroObject, &'static FerroProperty) -> bool,
+    /// The bytes of an asset of the binding, by its address; with `true` the addresses of the assets in and below a folder, one on
+    /// each line. None for what it does not have. It is asked for the scheme [`ASSET_SCHEME`] and for embedded resources (`resm:`),
+    /// before the assets of the crates.
+    pub assets: fn(&url::Url, bool) -> Option<Vec<u8>>,
+}
+
+/// The scheme of the assets of a binding.
+pub const ASSET_SCHEME: &str = "avares";
+
+/// What the binding has at an address ([`Hooks::assets`]).
+pub(crate) fn asset(uri: &url::Url, is_folder: bool) -> Option<Vec<u8>> {
+    if uri.scheme() != ASSET_SCHEME && uri.scheme() != "resm" {
+        return None;
+    }
+    HOOKS.with(Cell::get).and_then(|hooks| (hooks.assets)(uri, is_folder))
 }
 
 crate::ferro_thread_local! {

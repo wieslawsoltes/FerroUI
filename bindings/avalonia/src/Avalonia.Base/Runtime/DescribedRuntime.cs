@@ -8,13 +8,10 @@ namespace Avalonia.Media
 
         public static T Read<T>(AvaloniaObject target, AvaloniaProperty property)
         {
-            var (handle, id) = (target.FerroHandle, property.FerroPropertyId);
             FerroSharedRing.FlushIfPending();
-            var numbers = new DescribedReader(MemoryMarshal.Cast<byte, double>(Imaging.NativeBytes.Of((write, state) => Describe(handle, id, write, state)).ToArray()));
-            return numbers.Value() is T typed ? typed : default!;
+            FerroSlice numbers;
+            return FerroImports.Describe(target.FerroHandle, property.FerroPropertyId, &numbers) == 0 && new DescribedReader(numbers.Take<double>()).Value() is T typed ? typed : default!;
         }
-
-        private static int Describe(ulong handle, long id, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state) => Math.Max(0, FerroImports.Describe(handle, id, write, state));
     }
 
     /// <summary>Brushes, effects and transforms as numbers (<c>described.rs</c>).</summary>

@@ -2,93 +2,140 @@
 
 use crate::custom_draw::{pop_drawing, with_context, with_context_push};
 use crate::managed_media::{brush_of, geometry_of, pen_of, render_options, rounded, text_options, value_of, FerroPaint, FerroStroke};
-use ferroui_base::media::{BoxShadows, IEffect, IImage};
+use ferroui_base::media::{BoxShadows, FormattedText, GlyphRun, IEffect, IImage};
 use ferroui_base::{Matrix, Point, Rect};
+use ferroui_capi::images::bitmap_of_handle;
 use ferroui_capi::{FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_capi_base::opaque;
 use std::rc::Rc;
 
-/// The start of every record of a drawing; the numbers of the call follow it.
+/// The calls of a drawing context, as the numbers of their records. C# has them as `FerroDraw`
+/// (`scripts/generate_avalonia_bridge.py`), and the generator writes a record for each call of `DrawingContext` by its name.
+pub(crate) mod call {
+    pub const DRAW_RECTANGLE: u16 = 0;
+    pub const DRAW_ELLIPSE: u16 = 1;
+    pub const DRAW_LINE: u16 = 2;
+    pub const DRAW_GEOMETRY: u16 = 3;
+    pub const DRAW_IMAGE: u16 = 4;
+    pub const DRAW_TEXT: u16 = 5;
+    pub const DRAW_GLYPH_RUN: u16 = 6;
+    pub const PUSH_CLIP: u16 = 7;
+    pub const PUSH_GEOMETRY_CLIP: u16 = 8;
+    pub const PUSH_OPACITY: u16 = 9;
+    pub const PUSH_OPACITY_MASK: u16 = 10;
+    pub const PUSH_TRANSFORM: u16 = 11;
+    pub const PUSH_EFFECT: u16 = 12;
+    pub const PUSH_RENDER_OPTIONS: u16 = 13;
+    pub const PUSH_TEXT_OPTIONS: u16 = 14;
+    pub const POP: u16 = 15;
+}
+
+/// The start of every record of a drawing; the numbers of the call follow it, as they lie in the memory of .NET.
 #[repr(C)]
 pub struct FerroDrawRecord {
     /// The command, what is drawn and the size, as every record of the ring has them.
     pub header: u64,
     /// The drawing.
     pub token: i64,
-    /// The geometry, the image, the effect or the shadows; `0` for none.
+    /// The geometry, the image, the text, the effect or the shadows; `0` for none.
     pub object: FerroHandle,
     pub fill: FerroPaint,
     pub stroke: FerroStroke,
 }
 
-/// Draws a record. What there is to draw are the numbers of `FerroDraw` in C#.
+/// Draws the record of a [`call`].
 pub(crate) fn draw(what: u16, record: &FerroDrawRecord, numbers: &[f64]) -> FerroStatus {
     let token = record.token;
     let rect = |at: usize| numbers.get(at..at + 4).map(|n| Rect::new(n[0], n[1], n[2], n[3]));
+    let point = |at: usize| numbers.get(at..at + 2).map(|n| Point::new(n[0], n[1]));
     let shape = || numbers.first_chunk::<12>().map(rounded);
     // SAFETY: the record has the paint and the pen.
     let (fill, stroke) = unsafe { (brush_of(&record.fill), pen_of(&record.stroke)) };
     let drawn = (|| match what {
-        0 => {
+        call::DRAW_RECTANGLE => {
             let shadows = if record.object == 0 { BoxShadows::default() } else { opaque::clone_value(record.object).ok()? };
             let shape = shape()?;
             Some(with_context(token, |context| context.draw_rounded_rectangle(fill.as_ref(), stroke.as_ref(), shape, &shadows)))
         }
-        1 => {
+        call::DRAW_ELLIPSE => {
             let rect = rect(0)?;
             Some(with_context(token, |context| context.draw_ellipse(fill.as_ref(), stroke.as_ref(), rect)))
         }
-        2 => {
-            let (stroke, line) = (stroke.as_ref()?, rect(0)?);
-            Some(with_context(token, |context| context.draw_line(stroke, Point::new(line.x, line.y), Point::new(line.width, line.height))))
+        call::DRAW_LINE => {
+            let (from, to) = (point(0)?, point(2)?);
+            // Without a pen there is nothing to draw.
+            Some(stroke.as_ref().map_or(FERRO_OK, |stroke| with_context(token, |context| context.draw_line(stroke, from, to))))
         }
-        3 => {
+        call::DRAW_GEOMETRY => {
             let geometry = geometry_of(record.object)?;
             Some(with_context(token, |context| context.draw_geometry(fill.as_ref(), stroke.as_ref(), &geometry)))
         }
-        4 => {
-            let (image, from, to) = (value_of::<Rc<dyn IImage>>(record.object)?, rect(0)?, rect(4)?);
+        call::DRAW_IMAGE => {
+            let (mut from, to) = (rect(0)?, rect(4)?);
+            // A part of a bitmap is in its pixels, where its size is in units.
+            if let Some(bitmap) = bitmap_of_handle(record.object) {
+                let scale = bitmap.dpi().x / 96.0;
+                if scale > 0.0 {
+                    from = Rect::new(from.x * scale, from.y * scale, from.width * scale, from.height * scale);
+                }
+            }
+            let image = value_of::<Rc<dyn IImage>>(record.object)?;
             Some(with_context(token, |context| context.draw_image_with_rects(&*image, from, to)))
         }
-        5 => {
-            let rect = rect(0)?;
-            Some(with_context_push(token, |context| context.push_clip(rect)))
+        call::DRAW_TEXT => {
+            let origin = point(0)?;
+            let mut status = FERRO_OK;
+            opaque::with::<FormattedText, _>(record.object, |text| {
+                status = with_context(token, |context| context.draw_text(text, origin));
+                Ok(())
+            })
+            .ok()?;
+            Some(status)
         }
-        6 => {
-            let shape = shape()?;
-            Some(with_context_push(token, |context| context.push_rounded_clip(shape)))
+        call::DRAW_GLYPH_RUN => {
+            let run = opaque::get_rc::<GlyphRun>(record.object).ok()?;
+            Some(with_context(token, |context| context.draw_glyph_run(fill.as_ref(), &run)))
         }
-        7 => {
+        // The corners of a rounded one follow the rectangle.
+        call::PUSH_CLIP => match shape() {
+            Some(shape) => Some(with_context_push(token, |context| context.push_rounded_clip(shape))),
+            None => {
+                let rect = rect(0)?;
+                Some(with_context_push(token, |context| context.push_clip(rect)))
+            }
+        },
+        call::PUSH_GEOMETRY_CLIP => {
             let geometry = geometry_of(record.object)?;
             Some(with_context_push(token, |context| context.push_geometry_clip(&geometry)))
         }
-        8 => {
+        call::PUSH_OPACITY => {
             let opacity = *numbers.first()?;
             Some(with_context_push(token, |context| context.push_opacity(opacity)))
         }
-        9 => {
+        call::PUSH_OPACITY_MASK => {
             let (mask, rect) = (fill.as_ref()?, rect(0)?);
             Some(with_context_push(token, |context| context.push_opacity_mask(mask, rect)))
         }
-        10 => {
-            let m = numbers.first_chunk::<6>()?;
-            Some(with_context_push(token, |context| context.push_transform(Matrix::new(m[0], m[1], m[2], m[3], m[4], m[5]))))
+        call::PUSH_TRANSFORM => {
+            let m = numbers.first_chunk::<9>()?;
+            let matrix = Matrix::new_3x3(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]);
+            Some(with_context_push(token, |context| context.push_transform(matrix)))
         }
-        11 => {
+        call::PUSH_EFFECT => {
             let (effect, rect) = (value_of::<Rc<dyn IEffect>>(record.object)?, rect(0)?);
             Some(with_context_push(token, |context| context.push_effect(&effect, rect)))
         }
-        12 => {
+        call::PUSH_RENDER_OPTIONS => {
             let n = numbers.first_chunk::<5>()?.map(|n| n as i32);
             Some(with_context_push(token, |context| context.push_render_options(render_options(n[0], n[1], n[2], n[3], n[4]))))
         }
-        13 => {
+        call::PUSH_TEXT_OPTIONS => {
             let n = numbers.first_chunk::<3>()?.map(|n| n as i32);
             Some(with_context_push(token, |context| context.push_text_options(text_options(n[0], n[1], n[2]))))
         }
-        14 => Some(pop_drawing(token)),
+        call::POP => Some(pop_drawing(token)),
         _ => Some(FERRO_INVALID_ARGUMENT),
     })();
-    // A line without a pen is nothing to draw; a state has to be there for its end.
-    drawn.unwrap_or(if what == 2 { FERRO_OK } else { FERRO_BAD_HANDLE })
+    // A state has to be there for its end.
+    drawn.unwrap_or(FERRO_BAD_HANDLE)
 }

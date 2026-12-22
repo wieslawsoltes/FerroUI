@@ -203,7 +203,9 @@ internal sealed partial class ShimEmitter
             {
                 EmitType(sb, t, indent);
                 if (_table.Backed.TryGetValue(t.FullName ?? "", out var backed)) EmitBacked(sb, t, backed, indent);
+                if (_table.Recorded.TryGetValue(t.FullName ?? "", out var recorded)) EmitRecorded(sb, t, recorded, indent);
             }
+            EmitTwins(sb, group.Where(t => _table.Twins.ContainsKey(t.FullName ?? "")).ToArray(), indent);
             if (hasNs)
             {
                 sb.AppendLine("}");
@@ -282,7 +284,7 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if (!inKernel && EmitWalker(sb, t, indent)) return;
+        if (!inKernel && (EmitWalker(sb, t, indent) || EmitTextParts(sb, t, indent))) return;
 
         // Class / Struct / Interface
         bool isStatic = t.IsClass && t.IsAbstract && t.IsSealed;
@@ -455,6 +457,8 @@ internal sealed partial class ShimEmitter
             if (_kernel.ExplicitMembers.Contains($"{typeKey}::E:{e.Name}")) continue;
             EmitEvent(sb, t, e, a, mIndent, isInterface, isStruct, isReadOnlyStruct, derivesInteractive, routedEventFields);
         }
+
+        EmitFactory(sb, t, mIndent);
 
         // 6. Methods & Operators (keep record-synthesized public Equals/GetHashCode/ToString/Deconstruct/op_*)
         var methods = t.GetMethods(declaredFlags)
@@ -1181,14 +1185,6 @@ internal sealed partial class ShimEmitter
         if (TextConverter(owner, m) is { } converter)
         {
             sb.AppendLine($"{indent}{sig} {converter}");
-            return;
-        }
-
-        // A curve has the name of the one of FerroUI.
-        if (m.Name == "Ease" && owner.BaseType?.FullName == "Avalonia.Animation.Easings.Easing")
-        {
-            if (owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Length > 0) Guess(owner, Signature(m));
-            sb.AppendLine($"{indent}{sig} => Native(\"{owner.Name}\", {Esc(ps[0].Name!)});");
             return;
         }
 

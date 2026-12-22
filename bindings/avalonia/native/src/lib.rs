@@ -213,25 +213,47 @@ mod tests {
             managed_trees::tests::a_window_is_the_top_and_its_host_is_nobody();
             managed_trees::tests::an_element_outlives_its_object_of_net();
             managed_trees::tests::elements_that_left_are_counted_once();
+            assets_of_dotnet_are_read();
         }
+    }
+
+    /// The asset loader of FerroUI has the assets of .NET, and those of a folder.
+    #[cfg(all(feature = "headless", feature = "skia"))]
+    fn assets_of_dotnet_are_read() {
+        use ferroui_base::{platform::AssetLoader, utilities::UriRef};
+        /// Has `avares://App/Fonts/a.ttf`.
+        unsafe extern "C" fn read(address: *const u8, length: i64, is_folder: u8, into: *mut std::ffi::c_void) {
+            // SAFETY: as the function that is set says.
+            let address = unsafe { std::slice::from_raw_parts(address, length as usize) };
+            let found: &[u8] = if is_folder != 0 { b"avares://App/Fonts/a.ttf" } else { b"font" };
+            if is_folder != 0 || address.ends_with(b"/Fonts/a.ttf") {
+                // SAFETY: the question is answered once.
+                unsafe { managed_fonts::ferro_avalonia_asset_give(into, found.as_ptr(), found.len() as i64) };
+            }
+        }
+        managed_fonts::ferro_avalonia_assets(read);
+        let at = |address: &str| UriRef::from(UriRef::parse_absolute(address).unwrap());
+        let font = at("avares://App/Fonts/a.ttf");
+        assert!(AssetLoader::exists(&font, None) && !AssetLoader::exists(&at("avares://App/Fonts/b.ttf"), None));
+        let mut bytes = Vec::new();
+        std::io::Read::read_to_end(&mut AssetLoader::open(&font, None).unwrap(), &mut bytes).unwrap();
+        assert_eq!(bytes, b"font");
+        assert_eq!(AssetLoader::get_assets(&at("avares://App/Fonts"), None).iter().map(url::Url::path).collect::<Vec<_>>(), ["/Fonts/a.ttf"]);
     }
 
     /// A bitmap saved as PNG is read again with its size and its pixels.
     #[cfg(all(feature = "headless", feature = "skia"))]
     fn bitmaps_are_encoded_and_decoded(bitmap: ferroui_capi::FerroHandle) {
         use managed_media::*;
-        unsafe extern "C" fn write(state: *mut std::ffi::c_void, bytes: *const u8, length: i64) {
-            // SAFETY: the state is the vector below.
-            unsafe { (*state.cast::<Vec<u8>>()).extend_from_slice(std::slice::from_raw_parts(bytes, length as usize)) };
-        }
-        let mut png = Vec::<u8>::new();
+        let mut png = ferroui_capi_base::FerroSlice { data: std::ptr::null(), count: 0, item_size: 0, token: 0 };
         let mut info = FerroBitmapInfo { width: 0, height: 0, dpi_x: 0.0, dpi_y: 0.0, format: 0, alpha: 0 };
         let mut pixels = [0u8; 64];
         // SAFETY: the pointers live through the calls.
         unsafe {
-            assert_eq!(ferro_avalonia_bitmap_save(bitmap, -1, write, (&raw mut png).cast()), ferroui_capi::FERRO_OK);
-            assert_eq!(png[1..4], *b"PNG");
-            let read = ferro_avalonia_bitmap_decode(png.as_ptr(), png.len() as i64, 0, 0, 0, false);
+            assert_eq!(ferro_avalonia_bitmap_save(bitmap, -1, &mut png), ferroui_capi::FERRO_OK);
+            assert_eq!(std::slice::from_raw_parts(png.data.cast::<u8>().add(1), 3), b"PNG");
+            let read = ferro_avalonia_bitmap_decode(png.data.cast(), png.count, 0, 0, 0, false);
+            assert_eq!(ferroui_capi_base::ferro_slice_release(png.token), ferroui_capi::FERRO_OK);
             assert_eq!(ferro_avalonia_bitmap_info(read, &mut info), ferroui_capi::FERRO_OK);
             assert_eq!((info.width, info.height), (4, 4));
             assert_eq!(ferro_avalonia_bitmap_copy(read, 0, 0, 4, 4, pixels.as_mut_ptr(), 64, 16), ferroui_capi::FERRO_OK);
