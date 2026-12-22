@@ -593,6 +593,9 @@
     "Avalonia.Native": {
       "Avalonia.AvaloniaNativePlatformExtensions.UseAvaloniaNative": "MacOSNative"
     },
+    "Avalonia.Skia": {
+      "Avalonia.SkiaApplicationExtensions.UseSkia": "drawn by Skia"
+    },
     "Avalonia.Wayland": {
       "Avalonia.AvaloniaWaylandPlatformExtensions.UseWayland": "Wayland",
       "Avalonia.AvaloniaWaylandPlatformExtensions.UseWaylandWithFallback": "Wayland"

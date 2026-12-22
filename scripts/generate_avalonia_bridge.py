@@ -1775,7 +1775,7 @@ def csharp_backends(table: dict) -> str:
     out = [*GENERATED, "using Avalonia;", "using FerroUI.Avalonia.Interop;", "", "namespace FerroUI.Avalonia.Backends;", "", "public static partial class FerroBackendAppBuilderExtensions", "{"]
     for entry in table["enums"]:
         if "backend" in entry:
-            out += [f"    public static AppBuilder UseFerro{name}(this AppBuilder builder) => {entry['backend']}(builder, {entry['offers']['in']}.{name});" for _, name, _ in constants(entry) if name != "Auto"]
+            out += [f"    public static AppBuilder UseFerro{name}(this AppBuilder builder) => builder.{entry['backend']}({entry['offers']['in']}.{name}, \"FerroUI.{name}\");" for _, name, _ in constants(entry) if name != "Auto"]
     return "\n".join([*out, "}", ""])
 
 

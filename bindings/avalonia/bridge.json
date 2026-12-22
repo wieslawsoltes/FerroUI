@@ -3306,7 +3306,7 @@
         "bindings/avalonia/native/src/backend.rs"
       ],
       "prefix": "FERRO_WINDOWING_",
-      "backend": "SetWindowing",
+      "backend": "UseFerroWindowing",
       "offers": {
         "in": "FerroWindowings",
         "kind": "windowing",
@@ -3324,7 +3324,7 @@
         "bindings/avalonia/native/src/backend.rs"
       ],
       "prefix": "FERRO_RENDERER_",
-      "backend": "SetRenderer",
+      "backend": "UseFerroRendering",
       "offers": {
         "in": "FerroRenderers",
         "kind": "renderer",
