@@ -107,9 +107,13 @@ namespace Avalonia.Threading
 
         private void RunTurn(int priority)
         {
-            DispatcherOperation? job;
-            lock (InstanceLock) job = _queue.First(priority);
-            if (job != null) ExecuteJob(job);
+            do
+            {
+                DispatcherOperation? job;
+                lock (InstanceLock) job = _queue.First(priority);
+                if (job != null) ExecuteJob(job);
+            }
+            while (FerroJobs.GoesOn(priority));
         }
     }
 }
