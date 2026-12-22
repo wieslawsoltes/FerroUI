@@ -220,6 +220,19 @@ internal static partial class Program
         }
     }
 
+    /// <summary>An element that makes its child when its template is applied.</summary>
+    private sealed class MakesItsChild : Decorator
+    {
+        public int Applied;
+
+        public override void ApplyTemplate()
+        {
+            base.ApplyTemplate();
+            Applied++;
+            Child ??= new Border { Width = 30, Height = 20 };
+        }
+    }
+
     /// <summary>The layout calls an override of <c>MeasureCore</c> and of <c>ArrangeCore</c>, and what the class of FerroUI does is behind <c>base</c>.</summary>
     private static void TestLayoutCores()
     {
@@ -239,6 +252,10 @@ internal static partial class Program
         Assert(narrow.Bounds == new Rect(10, 10, 7, 40), $"The bounds an element gives itself are its bounds: {narrow.Bounds}");
         Assert(told.SequenceEqual([new Rect(10, 10, 80, 40), new Rect(10, 10, 7, 40)]), $"Both changes of the bounds are told: {string.Join(" ", told)}");
         Refuses<InvalidOperationException>(() => new PlacesItself { Fails = true }.Measure(new Size(200, 100)), "What an override throws comes to who measures");
+
+        var makes = new MakesItsChild();
+        makes.Measure(new Size(200, 100));
+        Assert(makes.DesiredSize == new Size(30, 20) && makes.Applied == 1, $"An element makes its children before it is measured: {makes.DesiredSize}, {makes.Applied}");
 
         var window = new CountingWindow { Width = 100, Height = 80, Content = new Button() };
         window.Show();
