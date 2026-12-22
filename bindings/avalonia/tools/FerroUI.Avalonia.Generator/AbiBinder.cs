@@ -893,7 +893,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             w.After.Insert(0, $"global::System.GC.KeepAlive({provided});");
             return true;
         }
-        if (t.FullName is "System.IFormatProvider" or "System.Globalization.CultureInfo" && (shape == AbiModel.AnyObject || shape.Contains("CultureInfo", StringComparison.Ordinal)))
+        if (t.FullName is "System.IFormatProvider" or "System.Globalization.CultureInfo" && (shape is AbiModel.AnyObject or "option<>" || shape.Contains("CultureInfo", StringComparison.Ordinal)))
         {
             w.Arguments.Add($"FerroBound.Culture({e})");
             return true;
