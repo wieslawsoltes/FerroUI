@@ -139,6 +139,15 @@ impl EffectiveValueState {
         }
     }
 
+    /// The value that was just written is that of `entry`, with `priority`.
+    #[inline(never)]
+    fn adopt(&self, entry: &Rc<dyn IValueEntry>, priority: BindingPriority) {
+        self.priority.set(priority);
+        self.base_priority.set(priority);
+        self.is_overriden_current_value.set(false);
+        self.value_entry.set(Some(entry.clone()));
+    }
+
     fn update_value_entry(&self, entry: Option<&Rc<dyn IValueEntry>>, priority: BindingPriority) {
         debug_assert!(priority != BindingPriority::LocalValue);
 
@@ -275,34 +284,6 @@ impl EffectiveValueState {
     }
 
     #[inline(never)]
-    fn notify_changed(
-        &self,
-        owner: &FerroObject,
-        old: &dyn Any,
-        new: &dyn Any,
-        get_current: &mut dyn FnMut(&mut dyn FnMut(&dyn Any)),
-    ) {
-        let property = self.property;
-        let notifying = property.notifying();
-        if let Some(notifying) = notifying {
-            notifying(owner, true);
-        }
-        let priority = self.priority.get();
-        owner.raise_property_changed_values(property, Some(old), new, priority, true);
-        if property.inherits() {
-            // A change handler may have changed the value again: inheritance
-            // children are told the value as it is now, not the value that
-            // was announced to the handlers of this object.
-            get_current(&mut |current| {
-                owner.values().on_inherited_effective_value_changed(owner, property, old, current);
-            });
-        }
-        if let Some(notifying) = notifying {
-            notifying(owner, false);
-        }
-    }
-
-    #[inline(never)]
     fn notify_base_changed(&self, owner: &FerroObject, base: &dyn Any) {
         owner.raise_property_changed_values(self.property, None, base, self.base_priority.get(), false);
     }
@@ -328,6 +309,46 @@ impl EffectiveValueState {
         }
     }
 
+}
+
+/// Asks an entry for its value, for every type of value: written into `out`, an `Option` of the storage type, or given back in its box by an untyped
+/// entry (a binding expression). Neither where the entry has none.
+#[inline(never)]
+fn entry_value(entry: &dyn IValueEntry, out: &mut dyn Any) -> Option<BoxedValue> {
+    if entry.has_value() && !entry.try_get_value(out) {
+        entry.get_value_boxed()
+    } else {
+        None
+    }
+}
+
+/// Tells of the change of a value of a storage type that is the value type itself, for every type and both places of a value: a slot of the store
+/// and an effective value. The priority is read when the change is told, and `get_current` calls what it is given with the value as it is then.
+#[inline(never)]
+pub(super) fn notify_changed(
+    owner: &FerroObject,
+    property: &'static FerroProperty,
+    priority: &Cell<BindingPriority>,
+    old: &dyn Any,
+    new: &dyn Any,
+    get_current: &mut dyn FnMut(&mut dyn FnMut(&dyn Any)),
+) {
+    let notifying = property.notifying();
+    if let Some(notifying) = notifying {
+        notifying(owner, true);
+    }
+    owner.raise_property_changed_values(property, Some(old), new, priority.get(), true);
+    if property.inherits() {
+        // A change handler may have changed the value again: inheritance
+        // children are told the value as it is now, not the value that
+        // was announced to the handlers of this object.
+        get_current(&mut |current| {
+            owner.values().on_inherited_effective_value_changed(owner, property, old, current);
+        });
+    }
+    if let Some(notifying) = notifying {
+        notifying(owner, false);
+    }
 }
 
 // The store already holds these values through a trait object. Only methods
@@ -965,14 +986,14 @@ impl<T: StyledValue> EffectiveValue<T> {
             None => metadata.default_value().clone(),
         };
         let uncommon = metadata.coercion().map(|coercion| {
-            Box::new(coercion.initialize_uncommon(
+            coercion.initialize_uncommon(
                 &value,
                 CoercionOperations {
                     equals: value_equals::<T>,
                     notify_value_changed: Self::notify_value_changed,
                     notify_base_value_changed: Self::notify_base_value_changed,
                 },
-            ))
+            )
         });
         let explicit_coercion = uncommon.is_some() && !metadata.coerce_on_reevaluation();
         Self {
@@ -1027,26 +1048,17 @@ impl<T: StyledValue> EffectiveValue<T> {
 
     fn get_entry_value(&self, entry: &dyn IValueEntry) -> T {
         let mut out: Option<T> = None;
-        if entry.has_value() {
-            if entry.try_get_value(&mut out) {
-                if let Some(v) = out {
-                    return v;
-                }
-            } else if let Some(boxed) = entry.get_value_boxed() {
-                // An untyped entry (a binding expression): its value is
-                // already converted to the property type, or is the unset
-                // marker. A value of a type that is not its own storage type
-                // is converted by the property.
-                if T::SHARED_STORAGE {
-                    if let Some(v) = self.stored_from_value(boxed.as_any()) {
-                        return v;
-                    }
-                } else if let Some(v) = boxed.downcast_ref::<T>() {
-                    return v.clone();
-                }
-            }
+        if let Some(boxed) = entry_value(entry, &mut out) {
+            // The value of an untyped entry is already converted to the property type, or is
+            // the unset marker. A value of a type that is not its own storage type is converted
+            // by the property.
+            out = if T::SHARED_STORAGE {
+                self.stored_from_value(boxed.as_any())
+            } else {
+                boxed.downcast_ref::<T>().cloned()
+            };
         }
-        self.metadata.default_value().clone()
+        out.unwrap_or_else(|| self.metadata.default_value().clone())
     }
 
     /// `value`, of the value type of the property, as this shared storage type.
@@ -1166,7 +1178,7 @@ impl<T: StyledValue> EffectiveValue<T> {
                 notifying(owner, false);
             }
         } else {
-            self.state.notify_changed(owner, &old_value, &new_value, &mut |emit| {
+            notify_changed(owner, property, &self.state.priority, &old_value, &new_value, &mut |emit| {
                 let current = self.value();
                 emit(&current);
             });
@@ -1237,8 +1249,9 @@ impl<T: StyledValue> EffectiveValueDyn for EffectiveValue<T> {
     fn adopt(&self, value: &BoxedValue, entry: &Rc<dyn IValueEntry>, priority: BindingPriority) {
         let mut stored: Option<T> = None;
         self.state.property.routes().route_copy_value(value.as_any(), &mut stored);
-        self.initialize_from_inline(stored.expect("a value of the value type"), priority, false);
-        self.state.value_entry.set(Some(entry.clone()));
+        self.set_value_alone(stored.expect("a value of the value type"));
+        self.set_base_to_value();
+        self.state.adopt(entry, priority);
     }
 
     fn remove_animation_and_raise(&self, owner: &FerroObject) {
@@ -1275,12 +1288,14 @@ impl<T: StyledValue> EffectiveValueDyn for EffectiveValue<T> {
 
         let old_value = self.value();
         let changed = !value_equals(&new_value, &old_value);
-        if changed {
+        // Decided when the function is compiled: only a value of a shared storage type is converted, which one that
+        // did not change need not be.
+        if changed && T::SHARED_STORAGE {
             with_values(self.state.property, Some(&old_value), &new_value, |old, new| {
                 self.state.finish_unset(owner, old.expect("the old value"), new, priority, true, clear_data_validation);
             });
         } else {
-            self.state.finish_unset(owner, &old_value, &new_value, priority, false, clear_data_validation);
+            self.state.finish_unset(owner, &old_value, &new_value, priority, changed, clear_data_validation);
         }
         // Release any strong reference retained inside this detached EffectiveValue (for example,
         // a cleared DataContext or Image.Source still referenced by a descendant's inherited

@@ -81,6 +81,25 @@ namespace Avalonia.Utilities
             typeof(UInt32),
             typeof(UInt64),
         };
+        /// <summary>A number as one of another type. Convert.ChangeType has dates and texts with it, and all that reads and writes them.</summary>
+        internal static object Number(IConvertible value, TypeCode to) => to switch
+        {
+            TypeCode.Boolean => value.ToBoolean(CultureInfo.InvariantCulture),
+            TypeCode.Char => value.ToChar(CultureInfo.InvariantCulture),
+            TypeCode.SByte => value.ToSByte(CultureInfo.InvariantCulture),
+            TypeCode.Byte => value.ToByte(CultureInfo.InvariantCulture),
+            TypeCode.Int16 => value.ToInt16(CultureInfo.InvariantCulture),
+            TypeCode.UInt16 => value.ToUInt16(CultureInfo.InvariantCulture),
+            TypeCode.Int32 => value.ToInt32(CultureInfo.InvariantCulture),
+            TypeCode.UInt32 => value.ToUInt32(CultureInfo.InvariantCulture),
+            TypeCode.Int64 => value.ToInt64(CultureInfo.InvariantCulture),
+            TypeCode.UInt64 => value.ToUInt64(CultureInfo.InvariantCulture),
+            TypeCode.Single => value.ToSingle(CultureInfo.InvariantCulture),
+            TypeCode.Double => value.ToDouble(CultureInfo.InvariantCulture),
+            TypeCode.Decimal => value.ToDecimal(CultureInfo.InvariantCulture),
+            _ => throw new InvalidCastException(),
+        };
+
         public static bool AcceptsNull(Type type)
         {
             return !type.IsValueType || IsNullableType(type);
@@ -239,7 +258,7 @@ namespace Avalonia.Utilities
                 {
                     try
                     {
-                        result = Convert.ChangeType(value, to, CultureInfo.InvariantCulture);
+                        result = Number((IConvertible)value, Type.GetTypeCode(to));
                         return true;
                     }
                     catch

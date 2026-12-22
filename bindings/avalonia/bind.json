@@ -32,7 +32,8 @@
     "Avalonia.Controls.Primitives.CalendarBlackoutDatesCollection.Contains(DateTime,DateTime)": "contains_dates",
     "Avalonia.LinuxFramebuffer.FbdevOutput.new(FbDevOutputOptions)": "new_options",
     "Avalonia.Rendering.Composition.Animations.ImplicitAnimationCollection.Lookup(String)": "try_get_value",
-    "Avalonia.Rendering.Composition.ICompositionGpuInterop.ImportImage(ICompositionImportableSharedGpuContextImage)": "import_shared_image"
+    "Avalonia.Rendering.Composition.ICompositionGpuInterop.ImportImage(ICompositionImportableSharedGpuContextImage)": "import_shared_image",
+    "Avalonia.X11.XEmbedPlug.Create(IntPtr)": "create_in"
   },
   "net": {
     "Avalonia.Rendering.Composition.Compositor.TryGetRenderInterfaceFeature(Type)": "=> default;",
@@ -57,6 +58,8 @@
     "Avalonia.Controls.NativeMenuItem.HasClickHandlers()": "=> _click is { IsHeard: true };",
     "Avalonia.Controls.TreeViewItem.TreeViewOwner()": "=> global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this);",
     "Avalonia.Input.Pointer.new(Int32,PointerType,Boolean)": "{ ulong made; FerroNative.Check(FerroImports.PointerNew(id, (int)type, isPrimary, GetType() == typeof(Pointer) ? null : &PlatformCaptureCalled, (void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(global::FerroUI.Avalonia.Interop.FerroWeak.For(this)), &made)); _ferro = new(made); }",
+    "Avalonia.Input.Cursor.new(Bitmap,PixelPoint)": "{ ulong made; FerroNative.Check(FerroAbi.ferro_avalonia_cursor_new_bitmap(FerroBound.NotNull(cursor).FerroHandle, hotSpot, &made)); GC.KeepAlive(cursor); _ferro = new(made); PlatformImpl = global::Avalonia.AvaloniaLocator.Current.GetService<global::Avalonia.Platform.ICursorFactory>()?.CreateCursor(cursor, hotSpot); }",
+    "Avalonia.Input.Cursor.PlatformImpl()": "=> field ??= global::System.Enum.TryParse<StandardCursorType>(ToString(), out var type) ? global::Avalonia.AvaloniaLocator.Current.GetService<global::Avalonia.Platform.ICursorFactory>()?.GetCursor(type) : null;",
     "Avalonia.Input.DragDropDevice.ProcessRawEvent(RawInputEventArgs)": "=> InputElement.Process(this, e);",
     "Avalonia.Input.KeyboardDevice.SetFocusedElement(IInputElement,NavigationMethod,KeyModifiers)": "=> SetFocusedElement(element, method, keyModifiers, true);",
     "Avalonia.Input.KeyboardDevice.ProcessRawEvent(RawInputEventArgs)": "=> InputElement.Process(this, e);",
@@ -88,6 +91,7 @@
     "Avalonia.Media.Imaging.RenderTargetBitmap.Dispose()": "=> base.Dispose();",
     "Avalonia.Media.FontManager.new(IFontManagerImpl)": "{ if (platformImpl is not null) throw new global::System.NotSupportedException(\"FerroUI finds the glyphs of fonts itself: those of a font manager of .NET are none of its typefaces.\"); }",
     "Avalonia.Media.TextFormatting.ShapedBuffer.Dispose()": "=> _ferro.Release();",
+    "Avalonia.Media.TextFormatting.TextLayout.Dispose()": "=> _ferro.Release();",
     "Avalonia.Media.TextFormatting.ShapedTextRun.Dispose()": "=> _ferro.Release();",
     "Avalonia.Media.TextFormatting.ShapedTextRun.Text()": "=> ShapedBuffer.Text;",
     "Avalonia.Controls.Converters.EnumToBoolConverter.Convert(Object,Type,Object,CultureInfo)": "=> Equals(value, parameter);",
@@ -132,19 +136,24 @@
     "Avalonia.Controls.VirtualizingPanel.RemoveInternalChild(Control)": "{ EnsureItemsControl().RemoveLogicalChild(child); Children.Remove(child); }",
     "Avalonia.Controls.VirtualizingPanel.RemoveInternalChildRange(Int32,Int32)": "{ for (int at = index; at < count; at++) EnsureItemsControl().RemoveLogicalChild(Children[at]); Children.RemoveRange(index, count); }",
     "Avalonia.Controls.VirtualizingPanel.Avalonia.Input.INavigableContainer.GetControl(NavigationDirection,IInputElement,Boolean)": "=> GetControl(direction, from, wrap);",
-    "Avalonia.Controls.Primitives.ItemSelectionEventTriggers.ShouldTriggerSelection(Visual,PointerEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(null, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Triggers);",
-    "Avalonia.Controls.Primitives.ItemSelectionEventTriggers.ShouldTriggerSelection(Visual,KeyEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(null, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Triggers);",
-    "Avalonia.Controls.Primitives.ItemSelectionEventTriggers.HasRangeSelectionModifier(Visual,RoutedEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(null, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Range);",
-    "Avalonia.Controls.Primitives.ItemSelectionEventTriggers.HasToggleSelectionModifier(Visual,RoutedEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(null, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Toggle);",
-    "Avalonia.Controls.ListBoxItem.UpdateSelectionFromEvent(RoutedEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(null, this, e, global::FerroUI.Avalonia.Interop.FerroByEvent.Selects);",
+    "Avalonia.Controls.Platform.DefaultMenuInteractionHandler.new(Boolean)": "{ InputManager = global::Avalonia.AvaloniaLocator.Current.GetService<global::Avalonia.Input.IInputManager>(); DelayRun = static (action, delay) => global::Avalonia.Threading.DispatcherTimer.RunOnce(action, delay); ulong made; global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.HandlerNew(isContextMenu, Overridden, false, &made)); _ferro = new(made); }",
+    "Avalonia.Controls.Platform.DefaultMenuInteractionHandler.new(Boolean,IInputManager,Action`2)": "{ global::System.ArgumentNullException.ThrowIfNull(delayRun); (InputManager, DelayRun) = (inputManager, delayRun); ulong made; global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.HandlerNew(isContextMenu, Overridden, true, &made)); _ferro = new(made); }",
+    "Avalonia.Controls.Platform.DefaultMenuInteractionHandler.InputManager()": "=> field;",
+    "Avalonia.Controls.Platform.DefaultMenuInteractionHandler.DelayRun()": "=> field;",
+    "Avalonia.Controls.MenuBase.new(IMenuInteractionHandler)": "{ global::System.ArgumentNullException.ThrowIfNull(interactionHandler); InteractionHandler = interactionHandler; global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.HandlerGive(FerroHandle, (interactionHandler as global::Avalonia.Controls.Platform.DefaultMenuInteractionHandler)?.FerroHandle ?? 0)); }",
+    "Avalonia.Controls.Primitives.ItemSelectionEventTriggers.ShouldTriggerSelection(Visual,PointerEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(0, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Triggers);",
+    "Avalonia.Controls.Primitives.ItemSelectionEventTriggers.ShouldTriggerSelection(Visual,KeyEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(0, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Triggers);",
+    "Avalonia.Controls.Primitives.ItemSelectionEventTriggers.HasRangeSelectionModifier(Visual,RoutedEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(0, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Range);",
+    "Avalonia.Controls.Primitives.ItemSelectionEventTriggers.HasToggleSelectionModifier(Visual,RoutedEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(0, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Toggle);",
+    "Avalonia.Controls.ListBoxItem.UpdateSelectionFromEvent(RoutedEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(0, this, e, global::FerroUI.Avalonia.Interop.FerroByEvent.Selects);",
     "Avalonia.Controls.Selection.ReadOnlySelectionListBase`1.RaiseCollectionReset()": "=> CollectionChanged?.Invoke(this, global::Avalonia.Collections.EventArgsCache.ResetCollectionChanged);",
-    "Avalonia.Controls.TabItem.UpdateSelectionFromEvent(RoutedEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(null, this, e, global::FerroUI.Avalonia.Interop.FerroByEvent.Selects);",
-    "Avalonia.Controls.Primitives.SelectingItemsControl.UpdateSelectionFromEvent(Control,RoutedEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(this, container, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Selects);",
-    "Avalonia.Controls.Primitives.SelectingItemsControl.ShouldTriggerSelection(Visual,PointerEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(this, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Triggers);",
-    "Avalonia.Controls.Primitives.SelectingItemsControl.ShouldTriggerSelection(Visual,KeyEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(this, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Triggers);",
-    "Avalonia.Controls.TreeView.UpdateSelectionFromEvent(Control,RoutedEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(this, container, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Selects);",
-    "Avalonia.Controls.TreeView.ShouldTriggerSelection(Visual,PointerEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(this, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Triggers);",
-    "Avalonia.Controls.TreeView.ShouldTriggerSelection(Visual,KeyEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(this, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Triggers);",
+    "Avalonia.Controls.TabItem.UpdateSelectionFromEvent(RoutedEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(0, this, e, global::FerroUI.Avalonia.Interop.FerroByEvent.Selects);",
+    "Avalonia.Controls.Primitives.SelectingItemsControl.UpdateSelectionFromEvent(Control,RoutedEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(FerroHandle, container, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Selects);",
+    "Avalonia.Controls.Primitives.SelectingItemsControl.ShouldTriggerSelection(Visual,PointerEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(FerroHandle, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Triggers);",
+    "Avalonia.Controls.Primitives.SelectingItemsControl.ShouldTriggerSelection(Visual,KeyEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(FerroHandle, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Triggers);",
+    "Avalonia.Controls.TreeView.UpdateSelectionFromEvent(Control,RoutedEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(FerroHandle, container, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Selects);",
+    "Avalonia.Controls.TreeView.ShouldTriggerSelection(Visual,PointerEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(FerroHandle, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Triggers);",
+    "Avalonia.Controls.TreeView.ShouldTriggerSelection(Visual,KeyEventArgs)": "=> global::Avalonia.Input.InputElement.ByEvent(FerroHandle, selectable, eventArgs, global::FerroUI.Avalonia.Interop.FerroByEvent.Triggers);",
     "Avalonia.Controls.Generators.ItemContainerGenerator.NeedsContainer(Object,Int32,Object&)": "=> _owner.NeedsContainerOverride(item, index, out recycleKey);",
     "Avalonia.Controls.Generators.ItemContainerGenerator.CreateContainer(Object,Int32,Object)": "=> _owner.CreateContainerForItemOverride(item, index, recycleKey);",
     "Avalonia.Controls.Generators.ItemContainerGenerator.PrepareItemContainer(Control,Object,Int32)": "=> _owner.Step(container, global::FerroUI.Avalonia.Interop.FerroContainer.Prepare, index);",
@@ -175,7 +184,12 @@
     "Avalonia.LinuxFramebuffer.Input.EvDev.EvDevBackend.SetInputRoot(IInputRoot)": "=> throw new global::System.NotSupportedException(\"FerroUI gives the input to the window of the application itself.\");",
     "Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackend.Initialize(IScreenInfoProvider,Action`1)": "=> throw new global::System.NotSupportedException(\"FerroUI starts the input itself, with the window of the application.\");",
     "Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackend.SetInputRoot(IInputRoot)": "=> throw new global::System.NotSupportedException(\"FerroUI gives the input to the window of the application itself.\");",
-    "Avalonia.Browser.AvaloniaView.new(JSObject)": "{ global::System.ArgumentNullException.ThrowIfNull(host); ulong made; var (page, name) = (global::System.Runtime.InteropServices.JavaScript.JSHost.GlobalThis, \"ferroui-object-\" + host.GetHashCode()); page.SetProperty(name, host); try { global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.BrowserView(host.GetHashCode(), &made)); } finally { page.SetProperty(name, (string)null); } _ferro = new(made); }"
+    "Avalonia.Browser.AvaloniaView.new(JSObject)": "{ global::System.ArgumentNullException.ThrowIfNull(host); ulong made; var (page, name) = (global::System.Runtime.InteropServices.JavaScript.JSHost.GlobalThis, \"ferroui-object-\" + host.GetHashCode()); page.SetProperty(name, host); try { global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.BrowserView(host.GetHashCode(), &made)); } finally { page.SetProperty(name, (string)null); } _ferro = new(made); }",
+    "Avalonia.X11.XEmbedPlug.Content()": "{ ulong root; FerroAbi.Check(FerroAbi.ferro_avalonia_x_embed_plug_root(FerroHandle, &root)); global::System.GC.KeepAlive(_ferro); return global::Avalonia.FerroObjects.Take<global::Avalonia.Controls.Embedding.EmbeddableControlRoot>(root)!.Content; }",
+    "Avalonia.AvaloniaX11PlatformExtensions.InitializeX11Platform(X11PlatformOptions)": "{ ((global::Avalonia.IFerroOptions)(options ?? new global::Avalonia.X11PlatformOptions())).Give(); global::Avalonia.FerroPlatform.Start(global::FerroUI.Avalonia.Interop.FerroWindowings.X11); }",
+    "Avalonia.X11.XEmbedPlug.set_Content()": "{ ulong root; FerroAbi.Check(FerroAbi.ferro_avalonia_x_embed_plug_root(FerroHandle, &root)); global::System.GC.KeepAlive(_ferro); global::Avalonia.FerroObjects.Take<global::Avalonia.Controls.Embedding.EmbeddableControlRoot>(root)!.Content = value; }",
+    "Avalonia.X11.Interop.GtkInteropHelper.RunOnGlibThread(Func`1)": "{ var task = new global::System.Threading.Tasks.TaskCompletionSource<object>(); var done = task.Task.ContinueWith(there => there.Exception is { InnerException: var none } ? throw new global::System.ComponentModel.Win32Exception(none.Message) : cb(), global::System.Threading.CancellationToken.None, global::System.Threading.Tasks.TaskContinuationOptions.ExecuteSynchronously, global::System.Threading.Tasks.TaskScheduler.Default); FerroAbi.Check(FerroAbi.ferro_avalonia_gtk_interop_helper_run_on_glib_thread(global::FerroUI.Avalonia.Interop.FerroEvent.Ended, global::FerroUI.Avalonia.Interop.FerroKnown.Ends(task, static _ => null), global::FerroUI.Avalonia.Interop.FerroEvent.Released)); return done; }",
+    "Avalonia.LinuxFramebuffer.Output.DrmCard.GetResources(Boolean)": "=> new(Fd, connectorsForceProbe);"
   },
   "owned": [
     "Avalonia.Controls.FlatColorPalette",
@@ -228,6 +242,7 @@
     "Avalonia.Input.TouchDevice",
     "Avalonia.Input.GestureRecognizers.GestureRecognizerCollection",
     "Avalonia.Controls.RefreshCompletionDeferral",
+    "Avalonia.Controls.Platform.DefaultMenuInteractionHandler",
     "Avalonia.Controls.Primitives.SelectedDatesCollection",
     "Avalonia.Controls.Primitives.CalendarBlackoutDatesCollection",
     "Avalonia.Controls.CalendarDateRange",
@@ -277,7 +292,8 @@
     "Avalonia.Rendering.Composition.Animations.KeyFrameAnimation",
     "Avalonia.Rendering.Composition.Transport.CompositionBatch",
     "Avalonia.Harfbuzz.HarfBuzzTextShaper",
-    "Avalonia.Browser.AvaloniaView"
+    "Avalonia.Browser.AvaloniaView",
+    "Avalonia.X11.XEmbedPlug"
   ],
   "inline": [
     "Avalonia.Input.KeyGesture",
@@ -448,6 +464,7 @@
     "Avalonia.Platform.Storage.IStorageFile": "(global::Avalonia.Platform.Storage.IStorageFile)global::Avalonia.Platform.Storage.FerroFiles.Of({0})",
     "Avalonia.Platform.Storage.IStorageFolder": "(global::Avalonia.Platform.Storage.IStorageFolder)global::Avalonia.Platform.Storage.FerroFiles.Of({0})",
     "Avalonia.Media.Transform": "global::Avalonia.FerroObjects.Take<global::Avalonia.Media.Transform>({0})!",
+    "Avalonia.Controls.Platform.IMenuInteractionHandler": "new global::Avalonia.Controls.Platform.DefaultMenuInteractionHandler({0})",
     "Avalonia.Styling.IStyle": "FerroObjects.Take<global::Avalonia.Styling.StyleBase>({0})",
     "System.Type": "global::FerroUI.Avalonia.Interop.FerroClasses.TypeOf({0})",
     "Avalonia.Rendering.Composition.Animations.ICompositionAnimationBase": "((global::Avalonia.Rendering.Composition.Animations.ICompositionAnimationBase)global::Avalonia.Rendering.Composition.CompositionObject.Of({0})!)"
@@ -477,7 +494,8 @@
       "ferro_keyboard_navigation_handler_get_next",
       "ferro_styled_element_apply_styling",
       "ferro_font_manager_current",
-      "ferro_visual_set_bounds"
+      "ferro_visual_set_bounds",
+      "ferro_visual_set_has_mirror_transform"
     ],
     "Avalonia.Controls": [
       "ferro_popup_child",
@@ -487,6 +505,10 @@
       "ferro_selecting_items_control_selected_index",
       "ferro_selecting_items_control_set_selected_index",
       "ferro_control_automation_peer_create_peer_for_element"
+    ],
+    "Avalonia.X11": [
+      "ferro_avalonia_x_embed_plug_root",
+      "ferro_avalonia_gtk_interop_helper_run_on_glib_thread"
     ]
   },
   "through": {},
@@ -677,6 +699,7 @@
     "Avalonia.Controls.Button.PerformClick",
     "Avalonia.Controls.SplitButton.InvokePrimary",
     "Avalonia.Controls.ToggleSplitButton.ToggleForAutomation",
+    "Avalonia.Input.Cursor.get_PlatformImpl",
     "Avalonia.Input.HoldingRoutedEventArgs.new(HoldingState,Point,PointerType,PointerEventArgs)",
     "Avalonia.Input.HoldingRoutedEventArgs.get_PointerEventArgs",
     "Avalonia.Input.Pointer.Capture",
@@ -746,7 +769,8 @@
     "Avalonia.Styling.Style.Selector": "field",
     "Avalonia.Styling.ContainerQuery.Query": "field",
     "Avalonia.Controls.Calendar.SelectedDates": "field",
-    "Avalonia.Controls.Calendar.BlackoutDates": "field"
+    "Avalonia.Controls.Calendar.BlackoutDates": "field",
+    "Avalonia.Controls.MenuBase.InteractionHandler": "field"
   },
   "made_by_net": [
     "Avalonia.Controls.ContextMenu"
@@ -825,7 +849,7 @@
     "Avalonia.Platform.Storage.IStorageProvider": "BclStorageProvider"
   },
   "heard": {
-    "Avalonia.Controls.TopLevel": "Avalonia.Platform.ITopLevelImpl platform.SetInputRoot(PresentationSource); FerroClipboards.Own(this)",
+    "Avalonia.Controls.TopLevel": "Avalonia.Platform.ITopLevelImpl platform.SetInputRoot(PresentationSource); FerroClipboards.Own(this); if (InsetsManager is { } insets) insets.SafeAreaChanged += (_, e) => FerroNative.Check(FerroImports.TopLevelSafeAreaChanged(FerroHandle, global::System.Runtime.CompilerServices.Unsafe.BitCast<Thickness, FerroBaseThickness>(e.SafeAreaPadding))); if (InputPane is { } pane) pane.StateChanged += (_, e) => { var (from, to) = (e.StartRect ?? default, e.EndRect); FerroNative.Check(FerroImports.TopLevelInputPaneChanged(FerroHandle, e.NewState == global::Avalonia.Controls.Platform.InputPaneState.Open, e.StartRect is null ? null : (FerroBaseRect*)&from, *(FerroBaseRect*)&to, e.AnimationDuration.Ticks, global::Avalonia.Animation.OwnTransitions.WordsOf(e.Easing as global::Avalonia.Animation.Easings.Easing))); }; FerroNative.Check(FerroImports.TopLevelHasPlatform(FerroHandle, InsetsManager is not null, InputPane is not null))",
     "Avalonia.Controls.Window": "Avalonia.Platform.IWindowImpl",
     "Avalonia.Controls.WindowBase": "Avalonia.Platform.IWindowBaseImpl"
   },

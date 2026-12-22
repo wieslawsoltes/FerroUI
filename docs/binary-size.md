@@ -422,7 +422,7 @@ What keeps code in this library, and what decides it:
   without them; the time to the first window with Inter is to be measured, as the bytes come through .NET.
 - **Every class.** The feature `all-types` keeps the constructors, properties and markup support of all classes and all units of the
   themes. The libraries .NET loads have it. The sets `linked-<system>` are without it: a class is there when the program calls its entry
-  (section 3.7, "by use"; docs/c-abi.md, section 16). A library that .NET loads and that is built without the feature enters the 301 classes
+  (section 3.7, "by use"; docs/c-abi.md, section 16). A library that .NET loads and that is built without the feature enters the 302 classes
   .NET has, of 491, when it is loaded, and registers their units of the Fluent theme (`added_types.rs`, written by
   `scripts/generate_avalonia_ids.py`). No set is built that way: `FerroUI.Avalonia.Crates` makes any class by its name. For the set
   `standard-macos` it would be 4.49 MB less, computed from the archive of the baseline and not built.
@@ -438,8 +438,23 @@ What keeps code in this library, and what decides it:
 - **Unwinding.** The packages ship `dist`, which ends the program at a panic (docs/avalonia-build-configuration.md, section 2.2). The tables of
   unwinding were 12.1 MB of the baseline, and the landing pads are code beside them.
 
+What an application that references `FerroUI.Avalonia` alone would lose with a library that has the classes of .NET only and no `own-markup`,
+from comparing the public types of the 29 assemblies with the entries of the library and following each call that looks a type up:
+
+- **The API of the official packages: nothing.** 311 public classes have a class of FerroUI beside them. The library enters all of them but
+  `TableViewRowAutomationPeer`, which has a number and no entry; such a class is made as one that derives from the class above it, in every
+  library and not in linked programs alone. An enumeration needs no table: its form comes from .NET or from the property of FerroUI, and
+  a property that is used registers its own.
+- **The functions of `FerroNative` for FerroUI's own classes** (`FerroUI.Avalonia.Interop`): `CreateByName`, `Create` and `BatchCreate` for the
+  188 classes .NET does not have, among them `NavigationView`, `TabView`, `RichTextBlock`, `NumberBox`, `ContentDialog`, the storyboards and
+  the visual states; `LoadMarkup`; and `RegisteredTypeCount` is smaller. Of the packages only `FerroUI.Avalonia.Crates` calls them. The class
+  `ListView` is the 189th without an entry; .NET has a structure of that name, which is not a class of a control.
+
+The list is not empty, so `standard` keeps every class and `own-markup`. It would be empty if these functions were part of
+`FerroUI.Avalonia.Crates`, whose applications need the full library in any case.
+
 **The gate** (`scripts/avalonia_size_gate.py`): `features` checks with `cargo tree` that a loaded library has the tables, that a linked one
-has none of what keeps every class, that the standard flavor has one renderer and two themes, and that no profile the packages ship unwinds; it runs with the gate of the C ABI.
+has none of what keeps every class, that the standard flavor has one renderer and two themes, that no profile the packages ship unwinds and that each has link-time optimization; it runs with the gate of the C ABI.
 `sizes <stage>` compares the libraries `scripts/native_build.py` made with `bindings/avalonia/native/sizes.json`: more than 0.5 % larger
 fails, and more than 2 % smaller fails until the size is recorded. One size is recorded, `standard` for macOS arm64.
 
@@ -2405,6 +2420,20 @@ What changed, in the order of the bytes:
   box of the value before comes back and is used for the next one, so nothing is allocated for a number that changes.
 - **A class is registered by one function.** The initialisation of 365 classes had 180 kB; in the classes of `ferroui-base` the entry in
   the table of handle types was written out each time, about 280 bytes.
+- **The steps of the property store that do not look at a value are written once.** The store had 2,280 kB in functions with twenty or more
+  copies, 1,207 kB of them for one storage type alone (82 types). The disassembly of one copy of the write of a local value, 2,508 bytes,
+  showed the search in the list of effective values twice, the slab of a large value, the entry of the slot and three ways to the value
+  before. Two things stay in the copy: the write into a slot that is there, with the same instructions as before, and the first write of a
+  property the store has nothing for, which makes fewer calls than before. Telling of a change, a value at the priority of an animation, a
+  value a style gives and the fields of a coerced property are one function with the typed step given to it. Estimated 300 to 350 kB.
+- **A direct property is a getter, a setter and an unset value.** 74 value types had about 330 kB in what is around these: the search for the
+  property a class has, the check of the class and of a read-only property, markers, conversion, the states of a binding value, data
+  validation, clearing and binding. All of it is in `direct_property.rs` once, and one typed function (`route_write_direct`) calls the setter
+  with one of four inputs. An untyped operation chooses between the store and a direct property itself, so nine entries of the table of
+  each value type are gone. The parts of a property all value types have are first in it, so code that reads only these is the same for all of
+  them. A property of a class and a value type is a view of the one of the value type: 122 of them had the construction written out. A read
+  or a write on an object whose class declared the property asks nothing, where it compared the bases before; on a derived class it is one
+  search where it was one search and two walks over the bases. Estimated 230 kB.
 
 **Exported functions.** 1,754 functions of the C ABI had 1.23 MB of code and their closures 0.24 MB: a function that reads one property had
 1,100 bytes, of which most found the object, gave a handle, or made a text for a failure. These are one function each now (`shim.rs`,

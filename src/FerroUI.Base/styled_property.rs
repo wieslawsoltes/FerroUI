@@ -1,18 +1,18 @@
 use crate::data::{BindingError, BindingNotification, BindingPriority, BindingValue, BindingValueType};
 use crate::ferro_property::{
     box_enum_member, copy_converted_property_value, lend_enum_member, own_box, take_boxed_value, BoxedPayloadSlot,
-    FerroPropertyInit, NotifyingCallback, PayloadSlot, PropertyRoutes,
+    FerroPropertyInit, NotifyingCallback, PropertyRoutes,
 };
 use crate::ferro_property_metadata::MetadataTable;
-use crate::property_store::{EffectiveValueDyn, IValueEntry};
-use crate::reactive::{IDisposable, IObservable};
+use crate::property_store::EffectiveValueDyn;
+use crate::reactive::IDisposable;
 use crate::{
     AnyValue, BoxedValue, ObjectType, DoNothingType, FerroObject, FerroProperty, FerroPropertyMetadata,
     EnumMembers, EnumValue, FerroPropertyRegistry, StyledPropertyMetadata, StyledValue, TypeInfo,
     UnsetValueType,
 };
 use std::any::{Any, TypeId};
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{OnceCell, RefCell};
 use std::marker::PhantomData;
 use std::ops::Deref;
 use std::rc::Rc;
@@ -44,8 +44,6 @@ pub(crate) struct StoredProperty<S: 'static> {
     /// avoiding a metadata lookup that may walk the class hierarchy.
     single_default_value: RefCell<Option<S>>,
     validate: Option<Box<dyn Fn(&S) -> bool>>,
-    /// Whether any metadata registered for this property carries a coercion callback.
-    has_coercion: Cell<bool>,
 }
 
 /// What a value type has of its own, for the code that is compiled once for its storage type `S`:
@@ -131,11 +129,6 @@ impl<S: 'static> StoredProperty<S> {
         }
     }
 
-    /// Whether any metadata override on this property defines a coercion callback.
-    #[inline]
-    pub(crate) fn has_any_coercion(&self) -> bool {
-        self.has_coercion.get()
-    }
 }
 
 impl<S: StyledValue> StoredProperty<S> {
@@ -173,8 +166,10 @@ impl<S: StyledValue> StoredProperty<S> {
             metadata: MetadataTable::new(host_type, metadata),
             single_default_value: RefCell::new(Some(default_value)),
             validate,
-            has_coercion: Cell::new(has_coercion),
         }));
+        if has_coercion {
+            property.base.coerce_values_of(<FerroObject as crate::StaticType>::TYPE);
+        }
         // The property has its address now: its routes and its codec know it.
         install_styled_routes(&property.base, &property.routes, property);
         property
@@ -218,7 +213,7 @@ impl<S: StyledValue> StoredProperty<S> {
             default_not_valid(self.base.name());
         }
         if metadata.coercion().is_some() {
-            self.has_coercion.set(true);
+            self.base.coerce_values_of(type_);
         }
         let new_default = metadata.has_default_value().then(|| metadata.default_value().clone());
         self.metadata.override_metadata(self.base.name(), type_, metadata);
@@ -347,13 +342,6 @@ impl<T: StyledValue> StyledProperty<T> {
     #[cfg(feature = "language-binding")]
     pub(crate) fn is_validated(&self) -> bool {
         self.stored.validate.is_some()
-    }
-
-    /// Whether any metadata override on this property defines a coercion callback.
-    #[cfg(feature = "language-binding")]
-    #[inline]
-    pub(crate) fn has_any_coercion(&self) -> bool {
-        self.stored.has_any_coercion()
     }
 
     /// Registers the property on another class.
@@ -507,7 +495,7 @@ pub(crate) fn resolve_boxed_binding_value(property: &FerroProperty, value: &Boxe
 fn resolve_untyped_binding(
     property: &FerroProperty,
     value: &dyn Any,
-    copy_value: &mut dyn PayloadSlot,
+    copy_value: &mut BoxedPayloadSlot,
 ) -> (BindingValueType, Option<BindingError>) {
     if value.is::<UnsetValueType>() {
         return (BindingValueType::UNSET_VALUE, None);
@@ -593,8 +581,6 @@ pub(crate) trait StyledCodec {
     fn enable_data_validation(&'static self, owner: &FerroObject) -> Option<bool>;
     /// The parts of `value` if it is a `BindingValue` of the value type.
     fn binding_parts<'a>(&'static self, value: &'a dyn Any) -> Option<BindingParts<'a>>;
-    /// Whether values of the property are coerced, for some class.
-    fn has_coercion(&'static self) -> bool;
 }
 
 /// A stored value the store hands out as one of any type.
@@ -604,10 +590,6 @@ fn stored_ref<S: 'static>(value: &dyn Any) -> &S {
 }
 
 impl<S: StyledValue> StyledCodec for StoredProperty<S> {
-    fn has_coercion(&'static self) -> bool {
-        self.has_any_coercion()
-    }
-
     fn set_value(
         &'static self,
         o: &FerroObject,
@@ -755,80 +737,13 @@ impl StyledRoutes {
     }
 }
 
-impl StyledRoutes {
-    /// `value`, of another type, converted to the value type of the property (`TryConvert` of
-    /// the property) and copied into a box of its own: the temporary of the conversion is released
-    /// before the value is validated, coerced or published, as the typed routes released it.
-    /// Panics as they did for a value that does not convert.
-    fn converted(&self, value: &dyn Any) -> Option<BoxedValue> {
-        converted_value(self.property(), self.codec(), value)
-    }
-}
-
 impl PropertyRoutes for StyledRoutes {
-    fn route_clear_value(&'static self, o: &FerroObject) {
-        o.values().clear_value(o, self.property());
-    }
-
-    fn route_coerce_default_value(&'static self, o: &FerroObject) {
-        self.codec().coerce_default_value(o);
-    }
-
     fn route_get_value(&'static self, o: &FerroObject) -> BoxedValue {
         self.codec().get_value_boxed(o)
     }
 
-    fn route_get_base_value(&'static self, o: &FerroObject) -> BoxedValue {
-        match o.values().get_boxed_base_value(self.property()) {
-            Some(value) => value,
-            None => FerroProperty::unset_value(),
-        }
-    }
-
     fn route_get_default_value(&'static self, type_: &'static TypeInfo) -> BoxedValue {
         self.codec().default_value_boxed(type_)
-    }
-
-    fn route_set_value(
-        &'static self,
-        o: &FerroObject,
-        value: &dyn Any,
-        priority: BindingPriority,
-    ) -> Option<Rc<dyn IDisposable>> {
-        self.codec().set_value(o, value, priority)
-    }
-
-    fn route_set_current_value(&'static self, o: &FerroObject, value: &dyn Any) {
-        let property = self.property();
-        let type_id = value.type_id();
-        if type_id != property.property_type() {
-            if type_id == TypeId::of::<UnsetValueType>() {
-                o.values().clear_value(o, property);
-                return;
-            }
-            if type_id == TypeId::of::<DoNothingType>() {
-                return;
-            }
-            let Some(converted) = self.converted(value) else { return };
-            return self.route_set_current_value(o, converted.as_any());
-        }
-        if !self.codec().set_current_value(o, value) {
-            property.invalid_value_type();
-        }
-    }
-
-    fn route_set_direct_value_unchecked(&'static self, _o: &FerroObject, _entry: &dyn IValueEntry) {
-        crate::refuse!(NotSupported, return, "not supported for styled properties");
-    }
-
-    fn route_bind(
-        &'static self,
-        o: &FerroObject,
-        source: Rc<dyn IObservable<BoxedValue>>,
-        priority: BindingPriority,
-    ) -> Rc<dyn IDisposable> {
-        crate::unless_refused!(FerroObject::validate_priority(priority), return crate::reactive::Disposable::empty());
-        o.values().add_boxed_binding(o, self.property(), source, priority)
     }
 
     fn route_get_metadata(&'static self, type_: &'static TypeInfo) -> FerroPropertyMetadata {
@@ -837,14 +752,6 @@ impl PropertyRoutes for StyledRoutes {
 
     fn route_unregister(&'static self, type_: &'static TypeInfo) {
         self.codec().unregister(type_)
-    }
-
-    fn route_is_valid_value(&'static self, value: &dyn Any) -> bool {
-        self.codec().is_valid_value(value)
-    }
-
-    fn as_any(&'static self) -> &'static dyn Any {
-        self
     }
 
     fn route_copy_value(&'static self, value: &dyn Any, out: &mut dyn Any) -> bool {
@@ -904,7 +811,26 @@ fn set_other_styled_value(
     codec.set_value(o, converted.as_any(), priority)
 }
 
-/// [`StyledRoutes::converted`] of `property`.
+/// The untyped current value: a value of the value type, a marker, or a value to convert.
+pub(crate) fn set_current_untyped(o: &FerroObject, property: &'static FerroProperty, codec: &'static dyn StyledCodec, value: &dyn Any) {
+    let type_id = value.type_id();
+    let is_set = if type_id == property.property_type() {
+        codec.set_current_value(o, value)
+    } else if type_id == TypeId::of::<UnsetValueType>() {
+        return o.values().clear_value(o, property);
+    } else if type_id == TypeId::of::<DoNothingType>() {
+        return;
+    } else {
+        let Some(converted) = converted_value(property, codec, value) else { return };
+        codec.set_current_value(o, converted.as_any())
+    };
+    if !is_set {
+        property.invalid_value_type();
+    }
+}
+
+/// `value`, of another type, converted to the value type of `property` (`TryConvert` of the property) and copied into a box of its own: the
+/// temporary of the conversion is released before the value is validated, coerced or published. Refused where it does not convert.
 fn converted_value(property: &'static FerroProperty, codec: &'static dyn StyledCodec, value: &dyn Any) -> Option<BoxedValue> {
     let converted = crate::data::core::ValueTypes::try_convert_implicit(value, property.property_type());
     let copy = converted.as_ref().and_then(|converted| codec.box_value(converted.as_any()));

@@ -823,7 +823,8 @@ internal static partial class Program
         foreach (var text in texts) lines.Children.Add(text);
         var page = new Window { Width = 400, Height = 2000, Content = lines };
         page.Show();
-        double narrow = texts[3].Bounds.Width;
+        // The panel gives all of them its width: what a text takes is what it asks for.
+        double narrow = texts[3].DesiredSize.Width;
         for (int turn = 0; turn < 3; turn++)
         {
             for (int at = 0; at < texts.Length; at++) texts[at].Text = $"{turn}: {new string('w', at)} \u00e9\U0001f33f";
@@ -837,7 +838,7 @@ internal static partial class Program
             for (int at = 9; at < texts.Length; at++) Assert(TextOf(texts[at]) == texts[at].Text && texts[at].Text!.StartsWith($"{turn}: "), $"The last text, got {TextOf(texts[at])}");
             Assert(TextOf(texts[5]) == "" && TextOf(texts[6]) == "after a long one" && TextOf(texts[7]) == "" && TextOf(texts[8]) == "", $"No text, got {TextOf(texts[6])}");
         }
-        Assert(texts[30].Bounds.Width > narrow && texts[3].DesiredSize.Width > 0, $"The layout is that of the last text, got {texts[30].Bounds.Width} after {narrow}");
+        Assert(texts[30].DesiredSize.Width > narrow && narrow > texts[8].DesiredSize.Width && texts[3].DesiredSize.Width > 0, $"The layout is that of the last text, got {texts[30].DesiredSize.Width} and {texts[8].DesiredSize.Width} after {narrow}");
         // One with inlines loses them at once.
         texts[9].Text = "before";
         texts[9].Inlines!.Add(new Run("more"));

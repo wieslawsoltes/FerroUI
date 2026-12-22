@@ -65,8 +65,8 @@ theorem hearing_changes_no_value (s : State) : (deliver s).own = s.own ∧ (deli
 theorem the_value_is_there (inOrder : Bool) (s : State) (v : Nat) (waits : Bool) : (changed inOrder s v waits).net = v := by
   unfold changed
   by_cases h : v = s.net
-  · rw [if_pos h]; exact h.symm
-  · rw [if_neg h]; cases waits <;> simp [put]
+  · rw [ite_eq_left h]; exact h.symm
+  · rw [ite_eq_right h]; cases waits <;> simp [put]
 
 theorem the_other_value_stays (inOrder : Bool) (s : State) (v : Nat) (waits : Bool) : (changed inOrder s v waits).own = s.own := by
   have same := (hearing_changes_no_value s).1

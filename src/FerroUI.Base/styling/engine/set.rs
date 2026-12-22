@@ -204,7 +204,7 @@ fn presence(id: u32) -> u64 {
 
 /// Whether an element can have a value of the property without an effective value: nobody but the element has it, and no class changes it.
 pub(super) fn can_be_plain(property: &'static FerroProperty) -> bool {
-    !property.inherits() && property.notifying().is_none() && !property.styled_codec().has_coercion()
+    !property.inherits() && property.notifying().is_none() && !property.has_coercion()
 }
 
 /// The batch of a kind of rules.

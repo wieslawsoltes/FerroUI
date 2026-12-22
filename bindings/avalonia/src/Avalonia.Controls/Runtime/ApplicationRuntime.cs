@@ -21,7 +21,7 @@ namespace Avalonia
             return builder.UseRenderingSubsystem(() => FerroBackendHost.Initialize(renderer: renderer), name);
         }
 
-        private static void Start(FerroWindowingBackend windowing)
+        internal static void Start(FerroWindowingBackend windowing)
         {
             FerroBackendHost.Initialize(windowing);
             // What follows an await goes on in this thread.

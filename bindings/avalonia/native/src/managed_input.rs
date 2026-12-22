@@ -911,6 +911,28 @@ impl Laid for ferroui_base::Rect {
     }
 }
 
+impl Laid for ferroui_base::Thickness {
+    const NUMBERS: usize = 4;
+    fn lay(self, room: &mut [f64]) {
+        room[..4].copy_from_slice(&[self.left, self.top, self.right, self.bottom]);
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        Some(ferroui_base::Thickness::new(room[0], room[1], room[2], room[3]))
+    }
+}
+
+impl Laid for ferroui_base::media::Color {
+    const NUMBERS: usize = 1;
+    /// Its four bytes lie as the struct has them, at the start of the number.
+    fn lay(self, room: &mut [f64]) {
+        room[0] = f64::from_ne_bytes([self.a, self.r, self.g, self.b, 0, 0, 0, 0]);
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        let [a, r, g, b, ..] = room[0].to_ne_bytes();
+        Some(Self { a, r, g, b })
+    }
+}
+
 impl Laid for ferroui_controls::ValidSpinDirections {
     const NUMBERS: usize = 1;
     fn lay(self, room: &mut [f64]) {

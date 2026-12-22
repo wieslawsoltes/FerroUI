@@ -383,8 +383,6 @@ static TABLE: [Bound; 1203] = [
     Bound(crate::members_windows::ferro_avalonia_window_base_handle_activated as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_base_handle_deactivated as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_base_handle_position_changed as *const ()),
-    Bound(crate::members_shown::ferro_avalonia_window_base_hide as *const ()),
-    Bound(crate::members_shown::ferro_avalonia_window_base_show as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_begin_move_drag as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_begin_resize_drag as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_handle_allowed_window_actions_changed as *const ()),
