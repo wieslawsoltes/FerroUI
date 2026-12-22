@@ -254,7 +254,9 @@ impl BindingNotification {
     ///
     /// Panics if `error_type` is [`BindingErrorType::None`].
     pub fn add_error(&self, e: BindingError, error_type: BindingErrorType) {
-        assert!(error_type != BindingErrorType::None, "BindingErrorType may not be None");
+        if error_type == BindingErrorType::None {
+            crate::refuse!(Argument, return, "BindingErrorType may not be None");
+        }
 
         let current = self.error.borrow_mut().take();
         let error = match current {

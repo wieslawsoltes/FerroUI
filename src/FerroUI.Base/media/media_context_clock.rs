@@ -107,7 +107,7 @@ impl IClock for MediaContextClock {
     }
 
     fn set_play_state(&self, _value: PlayState) {
-        panic!("The play state of the global clock cannot be changed.");
+        crate::refuse!(State, return, "The play state of the global clock cannot be changed.");
     }
 }
 

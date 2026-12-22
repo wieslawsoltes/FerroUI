@@ -222,7 +222,7 @@ impl Emitter<'_> {
     }
 }
 
-#[cfg(all(test, feature = "runtime"))]
+#[cfg(all(test, feature = "loader"))]
 mod tests {
     use crate::rust_emitter::{compile_documents_with, with_xaml_backend, EmitterHost, TransformOptions, XamlBackend};
 

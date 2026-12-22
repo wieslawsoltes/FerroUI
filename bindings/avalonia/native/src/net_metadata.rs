@@ -212,12 +212,6 @@ impl Image {
         (at <= rows.len()).then(|| Self { rows, texts, blobs, tables, names: OnceLock::new(), nested: OnceLock::new(), members: Default::default() })
     }
 
-    /// What an assembly without metadata has.
-    pub fn none() -> Self {
-        let tables = std::array::from_fn(|_| Table::default());
-        Self { rows: &[], texts: &[], blobs: &[], tables, names: OnceLock::new(), nested: OnceLock::new(), members: Default::default() }
-    }
-
     /// How many rows a table has.
     pub fn count(&self, table: usize) -> u32 {
         self.tables[table].rows

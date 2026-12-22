@@ -323,9 +323,9 @@ impl BindingBase for DynamicResourceExtension {
         target_property: Option<&'static FerroProperty>,
         _anchor: Option<&Ref<FerroObject>>,
     ) -> Rc<dyn BindingExpressionBase> {
-        let Some(resource_key) = self.lookup_key() else {
-            panic!("DynamicResource must have a ResourceKey.");
-        };
+        let resource_key = self
+            .lookup_key()
+            .unwrap_or_else(|| ferroui_base::refuse!(State, ResourceKey::from(""), "DynamicResource must have a ResourceKey."));
         let _ = (target, target_property);
         DynamicResourceExpression::with_held_anchor(
             resource_key,

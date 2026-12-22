@@ -28,6 +28,7 @@ use ferroui_base::metadata::{MarkupEvent, MarkupProperty};
 use ferroui_base::{FerroObject, FerroProperty, FerroPropertyRegistry, TypeInfo};
 use std::collections::HashMap;
 use std::ffi::c_char;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
 mod event_selection {
@@ -180,8 +181,20 @@ pub(crate) fn register_model_type(id: i64, type_: &'static TypeInfo) {
     if let Ok(id) = u32::try_from(id) {
         if id > 0 {
             lock(&TYPES).fill(id, type_);
+            if let Some(entered) = ENTERED.get(id as usize / 64) {
+                entered.fetch_or(1 << (id % 64), Ordering::Relaxed);
+            }
         }
     }
+}
+
+/// The classes of the model whose entry was called, a bit for each.
+static ENTERED: [AtomicU64; api_ids::TYPE_NAMES.len() / 64 + 1] = [const { AtomicU64::new(0) }; api_ids::TYPE_NAMES.len() / 64 + 1];
+
+/// Whether the entry of the class with this number was called (`ferro_type_<class>`): without the tables of types FerroUI can make one only
+/// then, also of a class it knows because it uses it itself.
+pub fn is_entered(id: i64) -> bool {
+    usize::try_from(id).ok().and_then(|id| Some(ENTERED.get(id / 64)?.load(Ordering::Relaxed) >> (id % 64) & 1 != 0)).unwrap_or(false)
 }
 
 /// The class of a type ID.

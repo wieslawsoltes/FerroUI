@@ -22,7 +22,7 @@ internal static class BudgetTests
         int over = 0, under = 0;
         var all = new SortedDictionary<string, Budget>();
         Console.WriteLine($"{"for each thing",-66} {"calls",18} {"calls of .NET",18} {"bytes of .NET",20}");
-        foreach (var operation in Operations.All.Concat(Operations.Styles).Where(o => only is null || o.Name.Contains(only, StringComparison.OrdinalIgnoreCase)))
+        foreach (var operation in Operations.Every.Where(o => only is null || o.Name.Contains(only, StringComparison.OrdinalIgnoreCase)))
             foreach (int size in s_sizes)
             {
                 var (counted, functions) = Count(operation, size);

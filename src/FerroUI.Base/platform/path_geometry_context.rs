@@ -24,7 +24,7 @@ impl PathGeometryContext {
     fn current_figure_segments(&self) -> PathSegments {
         let _ = self.path_geometry();
         let Some(figure) = &self.current_figure else {
-            panic!("No figure in progress.");
+            crate::refuse!(State, return PathSegments::new(), "No figure in progress.");
         };
         figure.segments().expect("Current figure's segments cannot be null.")
     }

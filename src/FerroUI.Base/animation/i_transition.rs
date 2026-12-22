@@ -73,7 +73,7 @@ impl ITransition for TransitionRef {
     fn property(&self) -> &'static FerroProperty {
         match self.0.property() {
             Some(property) => property,
-            None => panic!("Transition has no property specified."),
+            None => crate::refuse!(State, Animatable::transitions_property().as_property(), "Transition has no property specified."),
         }
     }
 

@@ -689,27 +689,11 @@ fn all_who_hear_changed_resources_are_told_after_any_history() {
     }
 }
 
-/// Not upstream: what the setters of styles share (`shared_lookups::resolve_beside`) is what each element finds by itself.
+/// Not upstream: two elements at one place (`shared_lookups::place_of`) for one theme variant find the same resources.
 #[cfg(feature = "language-binding")]
 #[test]
-fn elements_beside_each_other_share_only_what_each_of_them_finds() {
-    use crate::data::{BindingBase, BindingExpressionBase, ResourceFound};
-
-    struct Follows(ResourceKey);
-
-    impl BindingBase for Follows {
-        fn create_instance(&self, _: &FerroObject, _: Option<&'static FerroProperty>, _: Option<&Ref<FerroObject>>) -> Rc<dyn BindingExpressionBase> {
-            unreachable!("only looked up")
-        }
-
-        fn resolve_resource(&self, target: &StyledElement, _: &'static FerroProperty, _: &mut ResourceFound) -> Option<Option<BoxedValue>> {
-            Some(target.try_find_resource(&self.0, target.actual_theme_variant().as_ref()).unwrap_or_default())
-        }
-    }
-
+fn elements_at_one_place_find_the_same() {
     const COUNT: usize = 20;
-    let property = ThemeVariant::requested_theme_variant_property().as_property();
-    let bindings: [Rc<dyn BindingBase>; 2] = [Rc::new(Follows(key("a"))), Rc::new(Follows(key("b")))];
     for seed in 1..=40_u64 {
         let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
         let mut next = move |below: usize| {
@@ -747,15 +731,14 @@ fn elements_beside_each_other_share_only_what_each_of_them_finds() {
                         resources.add_value(key, step);
                     }
                 }
-                5 => all[next(COUNT)].set_value(ThemeVariant::requested_theme_variant_property(), Some([ThemeVariant::light(), ThemeVariant::dark()][next(2)].clone())),
                 _ => {}
             }
-            for at in 0..COUNT {
-                let binding = &bindings[(at + step) % 2];
-                let text = |value: Option<Option<BoxedValue>>| value.flatten().and_then(|value| value.downcast_ref::<usize>().copied());
-                let shared = text(shared_lookups::resolve_beside(binding, &all[at], property, &mut ResourceFound::default()));
-                let alone = text((**binding).resolve_resource(&all[at], property, &mut ResourceFound::default()));
-                assert_eq!(shared, alone, "seed {seed}, step {step}, element {at}");
+            let find = |at: usize| ["a", "b"].map(|name| all[at].try_find_resource(&key(name), None).flatten().and_then(|value| value.downcast_ref::<usize>().copied()));
+            // Each with one of those the place was looked for before, so that it is known from the last one now and then.
+            let places: Vec<_> = (0..COUNT).map(|at| shared_lookups::place_of(&all[(at + step) % COUNT])).collect();
+            for (at, place) in places.iter().enumerate() {
+                let known = places.iter().position(|other| shared_lookups::is_same_place(other, place)).unwrap();
+                assert_eq!(find((at + step) % COUNT), find((known + step) % COUNT), "seed {seed}, step {step}, element {at}");
             }
         }
     }

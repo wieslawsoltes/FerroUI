@@ -1421,6 +1421,17 @@ impl Visual {
     #[cfg(feature = "language-binding")]
     pub(crate) const BOUNDS_PLACE: usize = std::mem::offset_of!(Visual, bounds);
 
+    /// Where a visual has what is above and below it.
+    #[cfg(feature = "language-binding")]
+    pub(crate) const TREE_PLACES: crate::language_binding::TreePlaces = crate::language_binding::TreePlaces {
+        visual_parent: std::mem::offset_of!(Visual, visual_parent) as u32,
+        presentation_source: std::mem::offset_of!(Visual, presentation_source) as u32,
+        visual_children: std::mem::offset_of!(Visual, visual_children) as u32,
+        has_mirror_transform: std::mem::offset_of!(Visual, has_mirror_transform) as u32,
+        is_effectively_visible: std::mem::offset_of!(Visual, is_effectively_visible) as u32,
+        ..StyledElement::TREE_PLACES
+    };
+
     /// Sets the bounds of the control. Called by the layout system.
     pub fn set_bounds(&self, value: Rect) {
         // A layout pass sets this for every child, mostly to what it is: unchanged bounds do not
@@ -1682,7 +1693,9 @@ impl Visual {
             list.set_validate(Some(Rc::new(move |item: &Ref<Visual>| {
                 if let Some(parent) = item.visual_parent() {
                     let owner = validator_owner.upgrade();
-                    panic!(
+                    crate::refuse!(
+                        State,
+                        return,
                         "The control {:?} already has a visual parent {:?} while trying to add it as a child of {:?}.",
                         item, parent, owner
                     );

@@ -504,7 +504,7 @@ impl TimePickerPresenter {
             DateTimePickerPanelType::Minute => items.map(|items| items.minute_selector),
             DateTimePickerPanelType::Second => items.and_then(|items| items.second_selector),
             DateTimePickerPanelType::TimePeriod => items.map(|items| items.period_selector),
-            _ => panic!("The method or operation is not implemented."),
+            _ => ferroui_base::refuse!(NotSupported, return, "The method or operation is not implemented."),
         };
 
         let Some(target) = target else {
