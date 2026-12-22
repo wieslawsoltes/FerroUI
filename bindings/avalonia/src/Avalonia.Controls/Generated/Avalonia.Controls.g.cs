@@ -4548,6 +4548,14 @@ namespace Avalonia.Controls.Generators
 
 namespace Avalonia.Controls.Mixins
 {
+    public static unsafe partial class PressedMixin
+    {
+        public static void Attach<TControl>() where TControl : global::Avalonia.Controls.Control => global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.MixinPressed((void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(typeof(TControl))));
+    }
+    public static unsafe partial class SelectableMixin
+    {
+        public static void Attach<TControl>(global::Avalonia.AvaloniaProperty<bool> isSelected) where TControl : global::Avalonia.Controls.Control { global::System.ArgumentNullException.ThrowIfNull(isSelected); global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.MixinSelectable((void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(typeof(TControl)), isSelected.Slot.Address)); }
+    }
 }
 
 namespace Avalonia.Controls.Notifications
