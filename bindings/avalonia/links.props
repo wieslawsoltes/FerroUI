@@ -76,9 +76,11 @@
     <Linked Include="Avalonia.Base/Platform/Interop/Utf8Buffer.cs" />
     <Linked Include="Avalonia.Base/Platform/LockedFramebuffer.cs" />
     <Linked Include="Avalonia.Base/Platform/ManagedDispatcherImpl.cs" />
+    <Linked Include="Avalonia.Base/Platform/PlatformColorValues.cs" />
     <Linked Include="Avalonia.Base/Platform/PlatformHandle.cs" />
     <Linked Include="Avalonia.Base/Platform/StandardAssetLoader.cs" />
     <Linked Include="Avalonia.Base/Platform/StandardRuntimePlatform.cs" />
+    <Linked Include="Avalonia.Base/Platform/Storage/OpenFilePickerResult.cs" />
     <Linked Include="Avalonia.Base/Reactive/AnonymousObserverNonGenericHelper.cs" />
     <Linked Include="Avalonia.Base/Reactive/Disposable.cs" />
     <Linked Include="Avalonia.Base/Reactive/LightweightObservableBase.cs" />

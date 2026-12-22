@@ -8,7 +8,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Data;
+using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Fonts;
 using Avalonia.Media.Imaging;
@@ -149,5 +151,31 @@ internal static partial class Program
         Assert(platform.TryGetStream(out var file) && file.Length > head.Length, "A font is a file");
         Assert(typeface.TextShaperTypeface is not null, "A typeface is one of the shaper");
         Assert(new GlyphTypeface(platform, FontSimulations.None).GlyphCount == typeface.GlyphCount, "A typeface is made of one of the platform");
+    }
+    private sealed class KeyedButton : Button
+    {
+        public int Keys { get; private set; }
+        protected override Type StyleKeyOverride => typeof(Button);
+
+        protected override void OnAccessKey(RoutedEventArgs e)
+        {
+            Keys++;
+            base.OnAccessKey(e);
+        }
+    }
+
+    /// <summary>The access key of an element comes to the member its class overrides, and what the class of FerroUI does by it is behind <c>base</c>.</summary>
+    private static void TestAccessKeys()
+    {
+        int clicks = 0;
+        var (button, box) = (new KeyedButton { Content = "_Own" }, new TextBox());
+        button.Click += (_, _) => clicks++;
+        var window = new Window { Content = new StackPanel { Children = { button, new Label { Content = "_Text", Target = box }, box } } };
+        window.Show();
+        window.KeyPress(Key.O, RawInputModifiers.Alt, PhysicalKey.O, "o");
+        Assert((button.Keys, clicks) == (1, 1), $"An access key comes to the member and clicks: {button.Keys}, {clicks}");
+        window.KeyPress(Key.T, RawInputModifiers.Alt, PhysicalKey.T, "t");
+        Assert(box.IsFocused && button.Keys == 1, "The access key of a label is for its target");
+        window.Close();
     }
 }

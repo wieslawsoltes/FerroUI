@@ -374,6 +374,9 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     /// <summary>Whether a property only gives and takes the value of a field, which no other one does.</summary>
     public bool IsKept(PropertyInfo property) => FieldOf(property) is not 0 and var field && property.DeclaringType!.GetProperties(Declared).Count(other => FieldOf(other) == field) == 1;
 
+    /// <summary>Whether a property gives the value of its field as it is: one written with `field` may do more.</summary>
+    public bool IsRead(PropertyInfo property) => property.GetMethod is { IsAbstract: false } getter && Bytes(getter) is [0x02, 0x7B, _, _, _, _, 0x2A] or [0x7E, _, _, _, _, 0x2A];
+
     private const BindingFlags Declared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
     private int FieldOf(PropertyInfo property)
