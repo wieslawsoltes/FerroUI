@@ -81,6 +81,26 @@ theorem skia_band_recorder_budget_reduced_4x :
     bandRecorderBudgetMobile < gpuiCacheCapBytes := by
   decide
 
+/-- `src/Skia/FerroUI.Skia.Graphite/graphite/pipelined_layer.rs` (L2194-L2275, #1364):
+    Recording one `SkPicture` per active band (`PendingPictures::PerBand`) cuts whole-frame replay walks
+    from `bands * totalDraws` (with `(bands - 1) * totalDraws` out-of-band rejections) down to
+    `totalDraws + seamDraws`, strictly fewer whenever `seamDraws < (bands - 1) * totalDraws` for `bands ≥ 2`. -/
+def wholeFrameBandWalks (bands totalDraws : Nat) : Nat := bands * totalDraws
+def perBandPictureWalks (totalDraws seamDraws : Nat) : Nat := totalDraws + seamDraws
+
+theorem skia_per_band_picture_walk_reduction (bands totalDraws seamDraws : Nat)
+    (hb : 2 ≤ bands) (hseam : seamDraws < (bands - 1) * totalDraws) :
+    wholeFrameBandWalks bands totalDraws - totalDraws = (bands - 1) * totalDraws ∧
+    perBandPictureWalks totalDraws seamDraws < wholeFrameBandWalks bands totalDraws := by
+  unfold wholeFrameBandWalks perBandPictureWalks
+  have hmul : bands * totalDraws = (bands - 1) * totalDraws + totalDraws := by
+    have hsub : bands = (bands - 1) + 1 := by omega
+    calc
+      bands * totalDraws = ((bands - 1) + 1) * totalDraws := by rw [← hsub]
+      _ = (bands - 1) * totalDraws + 1 * totalDraws := Nat.add_mul (bands - 1) 1 totalDraws
+      _ = (bands - 1) * totalDraws + totalDraws := by rw [Nat.one_mul]
+  omega
+
 /-- `src/Skia/FerroUI.Skia.Graphite/graphite/pipelined_layer_texture.m` (L27-L31): pipelined_layer_texture.m: 1 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
 theorem graphite_pipelined_layer_texture_module_exports_contract (off len total subOff subLen : Nat)
     (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :

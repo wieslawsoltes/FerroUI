@@ -1306,3 +1306,81 @@ fn blurred_shadows_across_the_band_edges_are_drawn_as_on_the_ordinary_layer() {
         }
     }
 }
+
+/// Recording a pipelined frame one band at a time (`IDrawingContextLayerImpl::record_in_bands`,
+/// #1364) produces the same pixels as recording a whole-frame picture while only invoking
+/// draws that intersect each band's strip.
+#[test]
+fn per_band_recording_matches_whole_frame_pixels_and_culls_out_of_band_draws() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let draw_rects = |context: &mut dyn IDrawingContextImpl, strip: Option<ferroui_base::platform::LtrbRect>| {
+        if let Some(strip) = strip {
+            context.push_clip(strip.to_rect());
+        }
+        context.clear(Colors::WHITE);
+        let rects = [
+            (Rect::new(10.0, 12.0, 200.0, 36.0), 0xFF2563EB),
+            (Rect::new(20.0, 74.0, 220.0, 38.0), 0xFFDC2626),
+            (Rect::new(30.0, 138.0, 210.0, 38.0), 0xFF16A34A),
+            (Rect::new(40.0, 202.0, 200.0, 38.0), 0xFF9333EA),
+            // A shape spanning two band seams.
+            (Rect::new(250.0, 40.0, 40.0, 180.0), 0xFFD97706),
+        ];
+        for (rect, color) in rects {
+            let intersects = strip.is_none_or(|s| rect.y < s.bottom + 1.0 && rect.y + rect.height > s.top - 1.0);
+            if intersects {
+                context.draw_rectangle(Some(&solid(color)), None, RoundedRect::from(rect), &BoxShadows::default());
+            }
+        }
+        if strip.is_some() {
+            context.pop_clip();
+        }
+    };
+
+    for bands in [2, 4] {
+        let layers = Layers::with_bands(&device, SkiaFramePipelining::On, bands);
+        let mut bands_drawn = 0usize;
+        let handled = layers.pipelined.record_in_bands(None, &mut |band_bounds, context| {
+            bands_drawn += 1;
+            draw_rects(context, Some(band_bounds));
+        });
+        assert!(handled, "{bands} bands: record_in_bands must handle a pipelined frame");
+        assert_eq!(bands_drawn, bands, "{bands} bands: expected one recording pass per band");
+
+        layers.draw_ordinary_in_clips(&layers.surface.band_clips(), true, &|ctx| draw_rects(ctx, None));
+        layers.assert_same_pixels(&format!("{bands} bands: per-band recording"));
+
+        // A partial dirty-rows update should only invoke the intersecting bands and preserve the rest.
+        if bands == 4 {
+            let mut dirty_bands_drawn = 0usize;
+            let update = |context: &mut dyn IDrawingContextImpl, strip: Option<ferroui_base::platform::LtrbRect>| {
+                if let Some(strip) = strip {
+                    context.push_clip(strip.to_rect());
+                }
+                context.draw_rectangle(
+                    Some(&solid(0xFF0EA5E9)),
+                    None,
+                    RoundedRect::from(Rect::new(80.0, 90.0, 120.0, 80.0)),
+                    &BoxShadows::default(),
+                );
+                if strip.is_some() {
+                    context.pop_clip();
+                }
+            };
+            let handled_partial = layers.pipelined.record_in_bands(Some((80, 175)), &mut |band_bounds, context| {
+                dirty_bands_drawn += 1;
+                update(context, Some(band_bounds));
+            });
+            assert!(handled_partial, "4 bands partial dirty rows must be handled");
+            assert_eq!(dirty_bands_drawn, 2, "rows 80..175 span bands 1 and 2 only");
+            let dirty_clips: Vec<_> =
+                layers.surface.band_clips().into_iter().filter(|(_, c)| c.bottom > 80 && c.top < 175).collect();
+            layers.draw_ordinary_in_clips(&dirty_clips, true, &|ctx| update(ctx, None));
+            layers.assert_same_pixels("4 bands: partial dirty-rows per-band recording");
+        }
+        layers.dispose();
+    }
+}

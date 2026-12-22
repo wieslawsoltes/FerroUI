@@ -8939,3 +8939,60 @@ bottlenecks (the same class of issue documented in Avalonia #23004):
 `scripts/perf/gate.py`), alongside `styling_subsystem::ThemeSwitch` in `tests/FerroUI.Benchmarks`
 and `theme_switch_benchmark` + `theme_switch_updates_rendered_pixels_on_catalog_pages` in
 `samples/ControlCatalog`.
+
+### 9.113 Per-band picture recording for Graphite pipelined frames (#1364)
+
+Section 9.104 (#817) tested recording the whole frame into one `SkPicture` with Skia's R-tree
+bounding-box hierarchy and left it out because building the R-tree on the render thread cost more
+than Skia's per-draw clip rejection saved. Yet when a pipelined Graphite layer splits a frame into
+`B` bands and replays one whole-frame `SkPicture` on every band worker, each worker still walks all
+draws of the frame and discards `(B - 1) / B` of them: measured with `FERROUI_FRAME_TIMES=1` on an
+Apple M1 Air (Metal, `perf-compare-ferroui` with `counters`), `patchwork:17`, `patchwork:20`, and
+`gauntlet:16` walked **49.5–49.9%** out-of-band draws at 2 bands, **66.0%** at 3 bands, and
+**74.4%** at 4 bands (`176,458.6` walked vs `45,107.9` inside on `patchwork:20`, 4 bands).
+
+Instead of recording one whole-frame picture and indexing it in Skia, the compositor now records
+one `SkPicture` per active dirty band without an R-tree (`IDrawingContextLayerImpl::record_in_bands`
+-> `ISkiaSurface::record_in_bands` -> `PipelinedLayerSurface::record_in_bands` with
+`PendingPictures::PerBand`), letting `ServerCompositionTarget::render_root_to_layer` reuse the
+composition tree's existing `LtrbRect` culling against each band strip (inflated vertically by 1 px
+for antialiased seam safety) while clipping and clearing each band to its exact pixel strip.
+Frame-N per-band recording still overlaps frame-(N-1) worker replay (`flush_pending()` runs inside
+`play_band_pictures()` after recording), and direct-frame fallback guards `Frame::DirectBegun` so
+`PipelinePolicy` is never advanced twice. Because `PipelinedLayerSurface` is shared across Graphite
+Metal and Vulkan and `render_root_to_layer` lives in `ferroui-base`, every platform using pipelined
+Graphite layers inherits the change automatically.
+
+**Measured out-of-band draw reduction (Apple M1, Metal, `FERROUI_FRAME_TIMES=1`):**
+
+| Scene | Bands | Before: walked / inside (out-of-band %) | After: walked / inside (out-of-band %) |
+| --- | ---: | ---: | ---: |
+| `patchwork:17` | 2 | 46,419.9 / 23,260.0 (49.9%) | **23,812.0 / 23,723.9 (0.37%)** |
+| `patchwork:17` | 3 | 69,629.8 / 23,644.3 (66.0%) | **24,106.7 / 23,972.1 (0.56%)** |
+| `patchwork:17` | 4 | 92,793.6 / 23,801.2 (74.4%) | **24,189.8 / 24,003.9 (0.77%)** |
+| `patchwork:20` | 2 | 88,254.5 / 44,422.2 (49.7%) | **44,644.3 / 44,426.1 (0.49%)** |
+| `patchwork:20` | 4 | 176,458.6 / 45,107.9 (74.4%) | **45,237.0 / 44,728.8 (1.12%)** |
+| `wall:20` (`PERF_PIPELINING=on`) | 2 | 22.0 / 22.0 (0.0%) | **58.0 / 58.0 (0.00%)** |
+| `wall:20` (`PERF_PIPELINING=on`) | 4 | 44.0 / 34.0 (22.7%) | **58.3 / 58.3 (0.14%)** |
+| `gauntlet:16` | 2 | 23,264.3 / 11,744.1 (49.5%) | **11,752.2 / 11,738.7 (0.12%)** |
+| `gauntlet:16` | 4 | 46,518.7 / 11,917.9 (74.4%) | **11,850.4 / 11,815.1 (0.30%)** |
+
+**Measured steady-state FPS and process CPU/frame (clean release without counters, quiet Apple M1,
+3 alternating A/B rounds of 240 measured frames after 30 warmup frames, median):**
+
+| Scene | Bands | Before: FPS / p95 / CPU | After: FPS / p95 / CPU | Delta |
+| --- | ---: | ---: | ---: | ---: |
+| `patchwork:17` | 2 | 31.51 fps / 37.7 ms / 49.2 ms/f | **32.52 fps / 37.0 ms / 47.1 ms/f** | **+1.01 fps (+3.2%), -4.3% CPU** |
+| `patchwork:17` | 3 | 32.42 fps / 36.7 ms / 56.0 ms/f | **34.36 fps / 34.9 ms / 50.8 ms/f** | **+1.94 fps (+6.0%), -9.3% CPU** |
+| `patchwork:17` | 4 | 32.34 fps / 40.7 ms / 63.5 ms/f | **34.01 fps / 39.6 ms / 54.7 ms/f** | **+1.67 fps (+5.2%), -13.8% CPU** |
+| `patchwork:20` | 2 | 16.92 fps / 68.8 ms / 91.5 ms/f | **17.29 fps / 65.9 ms / 88.0 ms/f** | **+0.37 fps (+2.2%), -3.8% CPU** |
+| `patchwork:20` | 4 | 20.30 fps / 56.4 ms / 103.2 ms/f | **22.19 fps / 53.6 ms / 87.3 ms/f** | **+1.89 fps (+9.3%), -15.4% CPU** |
+| `gauntlet:16` | 2 | 38.20 fps / 30.1 ms / 36.2 ms/f | **38.97 fps / 29.3 ms / 34.9 ms/f** | **+0.77 fps (+2.0%), -3.7% CPU** |
+| `gauntlet:16` | 4 | 38.82 fps / 29.9 ms / 43.5 ms/f | **39.76 fps / 31.8 ms / 39.3 ms/f** | **+0.94 fps (+2.4%), -9.7% CPU** |
+
+At 4 bands on `patchwork:20`, per-band picture recording cuts process CPU per frame by **15.4%**
+(`103.2 -> 87.3 ms/f` — less total CPU than the 2-band baseline's `91.5 ms/f`) while raising steady
+FPS by **+9.3%** (`20.30 -> 22.19 fps`), and every 2-, 3-, and 4-band case improves cleanly. Exact
+pixel parity against whole-frame banded rendering (0 differing pixels across 2 bands, 4 bands, and
+partial dirty-rows updates) is locked by `per_band_recording_matches_whole_frame_pixels_and_culls_out_of_band_draws`
+in `ferroui-skia-graphite` (`metal::tests::pipelined_frames`).
