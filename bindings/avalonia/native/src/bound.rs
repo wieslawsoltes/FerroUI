@@ -11,7 +11,7 @@ unsafe impl Sync for Bound {}
 /// What this library was built without.
 #[allow(dead_code)]
 extern "C" fn not_here() -> ferroui_capi::FerroStatus {
-    ferroui_capi::FERRO_NOT_SUPPORTED
+    crate::managed::not_supported("this library was built without it")
 }
 
 static TABLE: [Bound; 947] = [
