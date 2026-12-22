@@ -70,14 +70,6 @@ public partial class ExternalObjectsOpenGlExtensionFeature : IGlContextExternalO
     public IReadOnlyList<string> SupportedImportableExternalSemaphoreTypes => _semaphoreTypes;
     public IReadOnlyList<string> SupportedExportableExternalSemaphoreTypes { get; } = Array.Empty<string>();
 
-    public IReadOnlyList<PlatformGraphicsExternalImageFormat> GetSupportedFormatsForExternalMemoryType(string type)
-    {
-        return new[]
-        {
-            PlatformGraphicsExternalImageFormat.R8G8B8A8UNorm
-        };
-    }
-
     public IGlExportableExternalImageTexture CreateImage(string type, PixelSize size, PlatformGraphicsExternalImageFormat format) => throw new NotSupportedException();
     public IGlExportableExternalImageTexture CreateSemaphore(string type) => throw new NotSupportedException();
     public unsafe IGlExternalImageTexture ImportImage(IPlatformHandle handle, PlatformGraphicsExternalImageProperties properties)

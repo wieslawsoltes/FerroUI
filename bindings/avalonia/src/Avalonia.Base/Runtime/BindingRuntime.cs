@@ -104,16 +104,18 @@ namespace Avalonia.Data
     }
 
     /// <summary>What FerroUI asks of the bindings of .NET (<c>managed_binding.rs</c>): the setter of a style and a key frame have one for each of
-    /// their elements, and a control may have a converter.</summary>
+    /// their elements, a control may give an element it made one, and may have a converter.</summary>
     internal static unsafe partial class NativeBindings
     {
-        internal static void Start() { }
-
         private static void Follow(BindingBase binding, AvaloniaObject target, int number, long source, Followed* answer)
         {
             var property = AvaloniaProperty.OfNumber(number);
             property.Follow(target, binding.CreateInstance(target, property, null), BindingPriority.Style, source, answer);
         }
+
+        /// <summary>The expression has the object of an element FerroUI made, and who has the binding keeps it.</summary>
+        private static void Bind(BindingBase binding, AvaloniaObject holder, AvaloniaObject target, int property, FerroObjectForm* kept)
+            => *kept = holder.KeepValue(target.Bind(AvaloniaProperty.OfNumber(property), binding));
 
         /// <summary>A text as a number or a number as a text: what the controls convert. A value the converter refuses is no value: the control keeps what it has.</summary>
         private static bool Convert(IValueConverter converter, bool isBack, ValueForm* value, bool toText)

@@ -94,15 +94,6 @@ pub(crate) fn stand_in(class: &'static TypeInfo) -> &'static TypeInfo {
     class
 }
 
-/// The class a stand-in of this module is for, whose virtual table it has as it is; any other class is its own.
-pub(crate) fn stood_in(class: &'static TypeInfo) -> &'static TypeInfo {
-    #[cfg(feature = "opengl")]
-    if std::ptr::eq(class, <ManagedOpenGl as ferroui_base::StaticType>::TYPE) {
-        return <ferroui_opengl::controls::OpenGlControlBase as ferroui_base::StaticType>::TYPE;
-    }
-    class
-}
-
 /// The address of the function `name` of OpenGL in the context FerroUI calls the control of .NET with; 0 where the context has none, while no
 /// such call runs, and in a library without OpenGL. UI thread only.
 ///
@@ -164,7 +155,9 @@ pub(crate) mod tests {
         unsafe { ferro_avalonia_gl_address(name.as_ptr(), name.len() as i32) }
     }
 
-    unsafe extern "C" fn member_with(_: *mut c_void, member: i32, value: i64) {
+    unsafe extern "C" fn member_with(_: *mut c_void, member: i32, values: *mut f64) {
+        // SAFETY: the number lies in the place of the first value.
+        let value = unsafe { values.cast::<i64>().read() };
         CALLED.with(|called| called.borrow_mut().push((member, value, address("glGetError"))));
     }
 

@@ -22,7 +22,7 @@ public static unsafe class FerroClasses
     }
 
     /// <summary>The type of a class FerroUI has just this one for; 0 for an interface, and for a class of this package it has no counterpart of.</summary>
-    public static nint Exactly(Type type) => type.IsInterface || IsOwn?.Invoke(type) == true && !FerroIds.TypeIdByName.ContainsKey(type.Name) ? 0 : Of(type);
+    public static nint Exactly(Type type) => type.IsInterface || IsOwn?.Invoke(type) == true && !FerroIds.TryGetType(type.Name, out _) ? 0 : Of(type);
 
     /// <summary>The class a type stands for, when .NET has used it.</summary>
     public static Type? ClassOf(nint type) => s_classes.GetValueOrDefault(type);
@@ -33,7 +33,7 @@ public static unsafe class FerroClasses
     private static nint Find(Type type)
     {
         bool isOwn = IsOwn?.Invoke(type) == true;
-        if (isOwn && FerroIds.TypeIdByName.TryGetValue(type.Name, out var id) && id != 0) return (nint)FerroImports.Type(id);
+        if (isOwn && FerroIds.TryGetType(type.Name, out long id) && id != 0) return (nint)FerroImports.Type(id);
         // 0 is the class of all objects.
         if (type.BaseType is not { } parent || parent == typeof(object)) return (nint)FerroImports.Type(0);
         if (!isOwn) return Derive(type, Of(parent));
@@ -93,13 +93,16 @@ public static unsafe class FerroClasses
             if (_ready.Length != count) _ready = new FerroMade[count];
             _next = 0;
             int made;
-            fixed (FerroMade* first = _ready) made = FerroImports.Make((void*)type, count, first);
+            fixed (FerroMade* first = _ready)
+            {
+                made = FerroImports.Make((void*)type, count, first);
+                for (int i = 0; i < made; i++)
+                    if (first[i].Record->Data == null) first[i].Record->Data = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
+                FerroElements.Add(first, made);
+            }
             if (made != count) Array.Resize(ref _ready, made);
             if (made == 0) throw new InvalidOperationException("FerroUI can not make the object of a class.");
             if (made < count) _most = made;
-            foreach (ref readonly var one in _ready.AsSpan())
-                if (one.Record->Data == null) one.Record->Data = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
-            FerroElements.Add(_ready);
         }
     }
 

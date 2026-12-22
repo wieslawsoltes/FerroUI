@@ -2,8 +2,8 @@
 //!
 //! .NET has a class for each service, written from its interface (`services` in `bind.json`): a member asks [`ferro_avalonia_ask`] with its
 //! number and what it takes as texts, and reads the answer. That is there before the call returns where FerroUI knows it at once. A file or a
-//! folder is its path in .NET, which any thread can have. What an application gives away stays an object of .NET ([`Given`]): FerroUI knows the
-//! formats of its items, and asks for a value when somebody takes it.
+//! folder is its path in an answer; the item is one of `managed_storage`. What an application gives away stays an object of .NET ([`Given`]):
+//! FerroUI knows the formats of its items, and asks for a value when somebody takes it.
 
 use crate::managed_events::InputEvent;
 use crate::managed_input::press_of;
@@ -21,9 +21,10 @@ use ferroui_base::reactive::IDisposable;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{FerroObject, Ref, Visual};
 use ferroui_capi::{
-    bitmap_of_handle, object_of, FerroHandle, FerroStatus, FERRO_ACCESS_DENIED, FERRO_BAD_HANDLE, FERRO_CANCELED, FERRO_ERROR,
-    FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_SUPPORTED, FERRO_OK,
+    bitmap_of_handle, object_of, shim, FerroHandle, FerroStatus, FERRO_ACCESS_DENIED, FERRO_CANCELED, FERRO_ERROR, FERRO_INVALID_ARGUMENT,
+    FERRO_INVALID_STATE, FERRO_NOT_SUPPORTED, FERRO_OK,
 };
+use ferroui_capi_base::opaque;
 use ferroui_controls::TopLevel;
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
@@ -73,38 +74,6 @@ pub const FERRO_ASKS_TRY_GET_FILE_FROM_PATH: i32 = 22;
 pub const FERRO_ASKS_TRY_GET_FOLDER_FROM_PATH: i32 = 23;
 /// `IStorageProvider.TryGetWellKnownFolderAsync`: the number of the folder.
 pub const FERRO_ASKS_TRY_GET_WELL_KNOWN_FOLDER: i32 = 24;
-/// The item a path is of, when it is there.
-pub const FERRO_ASKS_FIND: i32 = 25;
-
-/// `IStorageItem.Name`. Of the items the path comes first, and who is asked is 1 for a folder.
-pub const FERRO_ASKS_NAME: i32 = 30;
-/// `IStorageItem.Path`.
-pub const FERRO_ASKS_PATH: i32 = 31;
-/// `IStorageItem.CanBookmark`.
-pub const FERRO_ASKS_CAN_BOOKMARK: i32 = 32;
-/// `IStorageItem.GetBasicPropertiesAsync`: the size and when it was made and changed in ticks of .NET, or nothing for an item that is not there.
-pub const FERRO_ASKS_GET_BASIC_PROPERTIES: i32 = 33;
-/// `IStorageItem.SaveBookmarkAsync`.
-pub const FERRO_ASKS_SAVE_BOOKMARK: i32 = 34;
-/// `IStorageBookmarkItem.ReleaseBookmarkAsync`.
-pub const FERRO_ASKS_RELEASE_BOOKMARK: i32 = 35;
-/// `IStorageItem.GetParentAsync`.
-pub const FERRO_ASKS_GET_PARENT: i32 = 36;
-/// `IStorageItem.DeleteAsync`: a folder goes with all that is in it.
-pub const FERRO_ASKS_DELETE: i32 = 37;
-/// `IStorageItem.MoveAsync`: the path of the folder.
-pub const FERRO_ASKS_MOVE: i32 = 38;
-/// `IStorageFolder.GetItemsAsync`: the folders first.
-pub const FERRO_ASKS_GET_ITEMS: i32 = 39;
-/// `IStorageFolder.GetFolderAsync`: the name.
-pub const FERRO_ASKS_GET_FOLDER: i32 = 40;
-/// `IStorageFolder.GetFileAsync`: the name.
-pub const FERRO_ASKS_GET_FILE: i32 = 41;
-/// `IStorageFolder.CreateFileAsync`: the name.
-pub const FERRO_ASKS_CREATE_FILE: i32 = 42;
-/// `IStorageFolder.CreateFolderAsync`: the name.
-pub const FERRO_ASKS_CREATE_FOLDER: i32 = 43;
-
 /// Data of a drag by its number, as [`FERRO_ASKS_TRY_GET_DATA`] gives that of the clipboard.
 pub const FERRO_ASKS_DRAGGED: i32 = 50;
 /// `IAsyncDataTransferItem.TryGetRawAsync` of data by its number: which item, and the format. The bytes of the value, and 1 for one that is there.
@@ -281,9 +250,9 @@ fn start(answer: impl Future<Output = Answered> + 'static, ended: Ended, token: 
     }
 }
 
-/// Asks what `asked` says (`FERRO_ASKS_*`) of the window with the handle `of`, of an item (1 for a folder), or of data by its number. `given` has
+/// Asks what `asked` says (`FERRO_ASKS_*`) of the window with the handle `of`, or of data by its number. `given` has
 /// what the member takes: texts with a zero between them, and one with the character 1 alone for null. The answer goes to `ended` with the token, as
-/// `Ended` says. A window and data are asked on the UI thread, a file or a folder on any.
+/// `Ended` says. UI thread only.
 ///
 /// # Safety
 /// `given` has `given_length` bytes; `ended` can be called until it was.
@@ -318,7 +287,7 @@ async fn answer(asked: i32, of: u64, given: String) -> Answered {
                 None => Err(Refused::new(FERRO_INVALID_STATE, "the window is not there any more")),
             }
         }
-        FERRO_ASKS_OPEN_FILE_BOOKMARK..=FERRO_ASKS_CREATE_FOLDER => files::answer(asked, of != 0, &mut taken),
+        FERRO_ASKS_OPEN_FILE_BOOKMARK..=FERRO_ASKS_TRY_GET_WELL_KNOWN_FOLDER => files::answer(asked, taken.text().unwrap_or_default()),
         FERRO_ASKS_DRAGGED => described(of as i64, data_of(of)?.to_asynchronous_view()),
         FERRO_ASKS_TRY_GET_RAW => {
             let (at, format) = (taken.number::<usize>(), taken.text().and_then(format_of));
@@ -425,7 +394,7 @@ async fn of_clipboard(asked: i32, window: &TopLevel, taken: &mut Taken<'_>) -> A
 mod files {
     use super::*;
 
-    pub(super) fn answer(_asked: i32, _is_folder: bool, _taken: &mut Taken) -> Answered {
+    pub(super) fn answer(_asked: i32, _path: &str) -> Answered {
         Err(Refused::new(FERRO_NOT_SUPPORTED, "a browser has no files with a path"))
     }
 
@@ -442,11 +411,9 @@ mod files {
 mod files {
     use super::*;
     use ferroui_base::platform::storage::file_io::{
-        try_get_well_known_folder_core, BclStorageFile, BclStorageFolder, BclStorageItem, FileSystemInfo, StorageBookmarkHelper, StorageProviderHelpers,
+        try_get_well_known_folder_core, BclStorageFile, BclStorageFolder, FileSystemInfo, StorageBookmarkHelper, StorageProviderHelpers,
     };
     use ferroui_base::platform::storage::WellKnownFolder;
-    use std::io::{Error, ErrorKind};
-    use std::path::Path;
 
     fn there(items: impl IntoIterator<Item = FileSystemInfo>) -> Answer {
         Answer::texts(items.into_iter().map(|item| found_at(item.is_directory(), &item.full_name())))
@@ -469,67 +436,23 @@ mod files {
         Some(if folder.exists() { BclStorageFolder::new(folder) as Rc<dyn IStorageItem> } else { BclStorageFile::new(FileSystemInfo::file(path)) })
     }
 
-    pub(super) fn answer(asked: i32, is_folder: bool, taken: &mut Taken) -> Answered {
-        let path = taken.text().unwrap_or_default();
-        let kind = |wanted: bool, path: &str| if wanted { FileSystemInfo::directory(path) } else { FileSystemInfo::file(path) };
-        let item = kind(is_folder, path);
-        let folder = Path::new(path);
-        let mut name = || taken.text().unwrap_or_default();
+    pub(super) fn answer(asked: i32, path: &str) -> Answered {
         Ok(match asked {
             FERRO_ASKS_OPEN_FILE_BOOKMARK | FERRO_ASKS_OPEN_FOLDER_BOOKMARK => {
                 let bookmarked = StorageBookmarkHelper::try_decode_bcl_bookmark(path).and_then(|path| find(&path));
                 there(bookmarked.filter(|item| item.is_directory() == (asked == FERRO_ASKS_OPEN_FOLDER_BOOKMARK)))
             }
             FERRO_ASKS_TRY_GET_FILE_FROM_PATH | FERRO_ASKS_TRY_GET_FOLDER_FROM_PATH => {
+                let kind = if asked == FERRO_ASKS_TRY_GET_FOLDER_FROM_PATH { FileSystemInfo::directory } else { FileSystemInfo::file };
                 let local = Url::parse(path).ok().map(|address| StorageProviderHelpers::local_path(&address));
-                there(local.map(|path| kind(asked == FERRO_ASKS_TRY_GET_FOLDER_FROM_PATH, &path)).filter(FileSystemInfo::exists))
+                there(local.map(|path| kind(&path)).filter(FileSystemInfo::exists))
             }
-            FERRO_ASKS_TRY_GET_WELL_KNOWN_FOLDER => {
+            _ => {
                 use WellKnownFolder::{Desktop, Documents, Downloads, Music, Pictures, Videos};
                 let known = path.parse::<usize>().ok().and_then(|at| [Desktop, Documents, Downloads, Music, Pictures, Videos].get(at).copied());
                 there(try_get_well_known_folder_core(known.ok_or_else(|| Refused::new(FERRO_INVALID_ARGUMENT, "there is no such folder of the system"))?))
             }
-            FERRO_ASKS_FIND => there(find(path)),
-            FERRO_ASKS_NAME => Answer::texts([item.name()]),
-            FERRO_ASKS_PATH => Answer::texts([BclStorageItem::get_path_core(&item).to_string()]),
-            FERRO_ASKS_CAN_BOOKMARK => Answer::number(1),
-            FERRO_ASKS_GET_BASIC_PROPERTIES => {
-                let known = BclStorageItem::get_basic_properties_async_core(&item);
-                Answer::texts(known.size().map(|size| [size.to_string(), ticks(known.date_created()), ticks(known.date_modified())]).into_iter().flatten())
-            }
-            FERRO_ASKS_SAVE_BOOKMARK => {
-                // A bookmark has the header applications of .NET have saved theirs with; FerroUI reads both.
-                let mut bookmark = StorageBookmarkHelper::encode_bcl_bookmark(path);
-                bookmark.replace_range(..4, "YXZh");
-                Answer::texts([bookmark])
-            }
-            FERRO_ASKS_RELEASE_BOOKMARK => Answer::default(),
-            FERRO_ASKS_GET_PARENT => there(BclStorageItem::get_parent_core(&item)),
-            FERRO_ASKS_DELETE => {
-                BclStorageItem::delete_core(&item)?;
-                Answer::default()
-            }
-            FERRO_ASKS_MOVE => match taken.text().map(FileSystemInfo::directory) {
-                Some(to) if to.exists() => there(BclStorageItem::move_core(&item, &*BclStorageFolder::new(to))?),
-                Some(to) => return Err(Error::new(ErrorKind::NotFound, format!("Could not find a part of the path '{}'.", to.full_name())).into()),
-                None => Answer::default(),
-            },
-            FERRO_ASKS_GET_ITEMS => there(BclStorageItem::get_items_core(folder)?),
-            FERRO_ASKS_GET_FOLDER => there(BclStorageItem::get_folder_core(folder, name())),
-            FERRO_ASKS_GET_FILE => there(BclStorageItem::get_file_core(folder, name())),
-            FERRO_ASKS_CREATE_FILE => there([BclStorageItem::create_file_core(folder, name())?]),
-            _ => there([BclStorageItem::create_folder_core(folder, name())?]),
         })
-    }
-
-    /// A time as .NET counts it: in steps of a ten millionth of a second since the first year.
-    fn ticks(time: Option<std::time::SystemTime>) -> String {
-        const EPOCH: i128 = 621_355_968_000_000_000;
-        let since = time.map_or(0, |time| match time.duration_since(std::time::UNIX_EPOCH) {
-            Ok(after) => (after.as_nanos() / 100) as i128,
-            Err(before) => -((before.duration().as_nanos() / 100) as i128),
-        });
-        (EPOCH + since).to_string()
     }
 }
 
@@ -907,47 +830,19 @@ pub unsafe extern "C" fn ferro_avalonia_drag(
     start(answer, ended, token);
 }
 
-/// Drags data of an application (`given`, as [`Given`] reads it) over a headless window: `kind` 0 enters, 1 moves, 2 leaves, 3 drops. UI thread only.
+/// Data an application gives (`given`, as [`Given`] reads it) as what the functions of the C ABI take for an `IDataTransfer`: an event with it has
+/// the object of .NET. The caller releases the handle. UI thread only.
 ///
 /// # Safety
-/// `given` has `given_length` bytes.
+/// `given` has `given_length` bytes, and `out` can be written.
 #[no_mangle]
-#[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn ferro_avalonia_headless_drag(
-    window: FerroHandle,
-    kind: i32,
-    x: f64,
-    y: f64,
-    given: *const c_char,
-    given_length: i64,
-    effects: i32,
-    modifiers: i32,
-) -> FerroStatus {
-    // SAFETY: the caller's.
-    let data = Given::new(&unsafe { text(given, given_length) });
-    #[cfg(not(feature = "headless"))]
-    {
-        let _ = (window, kind, x, y, data, effects, modifiers, FERRO_BAD_HANDLE);
-        crate::managed::not_supported(crate::managed::NO_HEADLESS)
-    }
-    #[cfg(feature = "headless")]
-    {
-        use ferroui_base::input::raw::RawDragEventType;
-        use ferroui_base::input::RawInputModifiers;
-        use ferroui_headless::HeadlessWindowExtensions;
-        let kind = match kind {
-            0 => RawDragEventType::DragEnter,
-            1 => RawDragEventType::DragOver,
-            2 => RawDragEventType::DragLeave,
-            3 => RawDragEventType::Drop,
-            _ => return FERRO_INVALID_ARGUMENT,
-        };
-        let Some(top) = object_of(window).and_then(|object: Ref<FerroObject>| object.cast::<TopLevel>()) else {
-            return FERRO_BAD_HANDLE;
-        };
-        let (effects, modifiers) = (DragDropEffects::from_bits_truncate(effects), RawInputModifiers::from_bits_truncate(modifiers));
-        ferroui_capi::call(|| top.drag_drop(ferroui_base::Point::new(x, y), kind, data, effects, modifiers))
-    }
+pub unsafe extern "C" fn ferro_avalonia_transfer_handle(given: *const c_char, given_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's, for both of them.
+        let (data, out) = unsafe { (Given::new(&text(given, given_length)), shim::out(out)?) };
+        out.set(opaque::insert_rc_dyn::<dyn IDataTransfer>(data));
+        Ok(())
+    })
 }
 
 #[cfg(test)]
@@ -978,29 +873,20 @@ mod tests {
     }
 
     #[test]
-    fn a_file_is_made_found_named_moved_and_deleted_by_its_path() {
+    fn a_file_or_a_folder_is_found_as_what_was_asked_for() {
         let root = std::env::temp_dir().join(format!("ferroui-services-{}", std::process::id()));
-        std::fs::create_dir_all(root.join("to")).expect("a folder");
-        let folder = root.to_str().expect("a text");
-        let (status, _, made) = ask(FERRO_ASKS_CREATE_FILE, 1, &[folder, "a b.txt"]);
-        assert_eq!((status, made.chars().next()), (FERRO_OK, Some('\u{1}')));
-        let path = made[1..made.len() - 1].to_owned();
-        assert_eq!(ask(FERRO_ASKS_NAME, 0, &[&path]).2, "a b.txt\0");
-        let address = ask(FERRO_ASKS_PATH, 0, &[&path]).2;
-        assert!(address.starts_with("file:///") && address.ends_with("a%20b.txt\0"), "{address}");
-        assert_eq!(ask(FERRO_ASKS_TRY_GET_FILE_FROM_PATH, 0, &[address.trim_end_matches('\0')]).2, made);
-        assert_eq!(ask(FERRO_ASKS_TRY_GET_FOLDER_FROM_PATH, 0, &[address.trim_end_matches('\0')]).2, "");
-        let bookmark = ask(FERRO_ASKS_SAVE_BOOKMARK, 0, &[&path]).2;
-        assert_eq!(ask(FERRO_ASKS_OPEN_FILE_BOOKMARK, 0, &[bookmark.trim_end_matches('\0')]).2, made);
-        assert_eq!(ask(FERRO_ASKS_GET_ITEMS, 1, &[folder]).2.matches('\0').count(), 2);
-        let to = root.join("to");
-        let moved = ask(FERRO_ASKS_MOVE, 0, &[&path, to.to_str().expect("a text")]).2;
-        assert!(moved.ends_with("a b.txt\0") && moved != made, "{moved}");
-        assert_eq!(ask(FERRO_ASKS_MOVE, 0, &[&path, NULL]).2, "", "there is nowhere to move it");
-        assert_eq!(ask(FERRO_ASKS_GET_BASIC_PROPERTIES, 0, &[&path]).2, "", "nothing is there any more");
-        assert_eq!(ask(FERRO_ASKS_GET_ITEMS, 1, &[&path]).0, FERRO_ERROR);
-        assert_eq!(ask(FERRO_ASKS_DELETE, 1, &[folder]).0, FERRO_OK);
-        assert!(!root.exists());
+        std::fs::create_dir_all(&root).expect("a folder");
+        let file = root.join("a b.txt");
+        std::fs::write(&file, "a").expect("a file");
+        let address = |path: &std::path::Path| Url::from_file_path(path).expect("an address").to_string();
+        let found = |asked: i32, path: &std::path::Path| ask(asked, 0, &[&address(path)]).2;
+        assert_eq!(found(FERRO_ASKS_TRY_GET_FILE_FROM_PATH, &file), format!("\u{1}{}\0", file.display()));
+        assert_eq!(found(FERRO_ASKS_TRY_GET_FOLDER_FROM_PATH, &file), "");
+        assert!(found(FERRO_ASKS_TRY_GET_FOLDER_FROM_PATH, &root).starts_with('\u{2}'));
+        assert_eq!(ask(FERRO_ASKS_TRY_GET_FILE_FROM_PATH, 0, &[NULL]).2, "", "no address");
+        assert_eq!(ask(FERRO_ASKS_OPEN_FILE_BOOKMARK, 0, &["no bookmark"]).2, "");
+        assert_eq!(ask(FERRO_ASKS_TRY_GET_WELL_KNOWN_FOLDER, 0, &["17"]).0, FERRO_INVALID_ARGUMENT);
+        std::fs::remove_dir_all(&root).expect("nothing is left");
     }
 
     #[test]

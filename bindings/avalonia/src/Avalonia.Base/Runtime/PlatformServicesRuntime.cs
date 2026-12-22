@@ -1,5 +1,5 @@
 #nullable enable
-// What the services of the platform, files and folders (`services` in `bind.json`) are asked with, and the data of the clipboard and of drags.
+// What the services of a window (`services` in `bind.json`) are asked with, files and folders, and the data of the clipboard and of drags.
 using Avalonia.Platform.Storage;
 
 namespace Avalonia.Platform.Storage
@@ -8,18 +8,15 @@ namespace Avalonia.Platform.Storage
     internal readonly record struct FerroAnswer(long Value, byte[] Bytes)
     {
         internal string[] Texts => Encoding.UTF8.GetString(Bytes).Split('\0')[..^1];
-        internal string? Text => Texts is [var text, ..] ? text : null;
         internal IStorageItem? Item => Texts is [var found, ..] ? Found(found) : null;
         internal IReadOnlyList<T> All<T>() => Array.ConvertAll(Texts, static found => (T)Found(found));
         internal T? One<T>(IReadOnlyList<T>? among) where T : class => Value > 0 ? among?[(int)Value - 1] : null;
-        internal static IStorageItem Found(string found) => found[0] == (char)FerroFound.Folder ? new BclStorageFolder(found[1..]) : new BclStorageFile(found[1..]);
+        internal static IStorageItem Found(string found) => FerroFiles.Find(found[0] == (char)FerroFound.Folder ? FerroStorage.Folder : FerroStorage.File, found[1..])!;
     }
 
-    /// <summary>Asks FerroUI: of a window or of data by its number, or of a file or a folder by its path.</summary>
-    internal abstract unsafe class FerroAsked(Func<ulong> of, string? path = null)
+    /// <summary>Asks FerroUI: of a window, or of data by its number.</summary>
+    internal abstract unsafe class FerroAsked(Func<ulong> of)
     {
-        internal string? LocalPath => path;
-
         /// <summary>What the answer to a question goes to, and its number for FerroUI.</summary>
         private protected static (Task<FerroAnswer> Answer, long Token) Question()
         {
@@ -32,7 +29,7 @@ namespace Avalonia.Platform.Storage
         private protected Task<T> Ask<T>(FerroAsks asked, Func<FerroAnswer, T> read, ReadOnlySpan<string?> given)
         {
             var (answer, token) = Question();
-            FerroImports.Ask((int)asked, of(), string.Join('\0', (path is null ? given : [path, .. given]).ToArray().Select(static text => text ?? "\u0001")), &OnEnded, token);
+            FerroImports.Ask((int)asked, of(), string.Join('\0', given.ToArray().Select(static text => text ?? "\u0001")), &OnEnded, token);
             return Read(answer, read);
         }
 
@@ -41,7 +38,6 @@ namespace Avalonia.Platform.Storage
 
         private protected static IEnumerable<string?> List<T>(IReadOnlyList<T>? items, Func<T, string?[]> texts) => items is null ? [null] : items.SelectMany(texts).Prepend($"{items.Count}");
         private protected static string PlaceOf<T>(IReadOnlyList<T>? items, T? one) => $"{(one is null || items is null ? -1 : items.ToList().IndexOf(one))}";
-        internal static IStorageItem? Find(string path) => new BclStorageFile(path).Now(FerroAsks.Find, static answer => answer.Item, []);
 
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private protected static void OnEnded(long token, int status, long value, byte* bytes, long length)
@@ -58,6 +54,27 @@ namespace Avalonia.Platform.Storage
                 _ => new InvalidOperationException(Encoding.UTF8.GetString(given)),
             });
         }
+    }
+
+    /// <summary>The files and folders FerroUI finds (`managed_storage.rs`). What they do is bound, but for the streams, which are those of .NET.</summary>
+    internal static class FerroFiles
+    {
+        internal static IStorageItem? Of(ulong item) => item == 0 ? null : FerroImports.StorageIsFolder(item) ? new FerroStorageFolder(item) : new FerroStorageFile(item);
+
+        internal static IStorageItem? Find(FerroStorage by, string? path) => Of(FerroImports.StorageFind((int)by, path));
+
+        internal static string PathOf(IFerroOwned item)
+        {
+            var path = FerroImports.StorageFullName<byte>(item.FerroHandle);
+            GC.KeepAlive(item);
+            return Encoding.UTF8.GetString(path);
+        }
+    }
+
+    internal partial class FerroStorageFile
+    {
+        public Task<Stream> OpenReadAsync() => Task.FromResult<Stream>(File.OpenRead(FerroFiles.PathOf(this)));
+        public Task<Stream> OpenWriteAsync() => Task.FromResult<Stream>(new FileStream(FerroFiles.PathOf(this), FileMode.Create, FileAccess.Write, FileShare.Write));
     }
 }
 

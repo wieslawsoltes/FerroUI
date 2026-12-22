@@ -5,12 +5,20 @@ namespace Avalonia.Controls.Templates
 {
     internal static unsafe partial class NativeContent
     {
-        /// <summary>FerroUI can show objects of .NET from now on. It writes the data context, whether somebody in .NET has done so or not.</summary>
-        internal static void Start() => _ = StyledElement.DataContextProperty.Slot;
+        /// <summary>FerroUI can show objects of .NET from now on. It writes these, whether somebody in .NET has done so or not.</summary>
+        internal static void Start() => _ = (StyledElement.DataContextProperty.Slot, StyledElement.ThemeProperty.Slot, ContentControl.ContentProperty.Slot, ContentControl.ContentTemplateProperty.Slot,
+            HeaderedContentControl.HeaderProperty.Slot, HeaderedContentControl.HeaderTemplateProperty.Slot, ItemsControl.ItemTemplateProperty.Slot, ItemsControl.ItemContainerThemeProperty.Slot);
 
         private static int Show(object? template, ShownForm* form)
         {
+            if ((form->Steps & 16) != 0) (NativeResources.ObjectAt(&form->Object) as IDisposable)?.Dispose();
             var data = NativeResources.Read(&form->Data);
+            if ((form->Steps & (4 | 8)) != 0)
+            {
+                if (template is not ITreeDataTemplate tree) return 0;
+                if ((form->Steps & 8) != 0 && AvaloniaObject.At((nint)form->Before) is { } branch) form->Kept = branch.KeepValue(tree.BindChildren(branch, ItemsControl.ItemsSourceProperty, data!));
+                return 1;
+            }
             if (template is not IDataTemplate known || (form->Steps & 1) != 0 && !known.Match(data)) return 0;
             var recycling = known as IRecyclingDataTemplate;
             int answer = recycling is null ? 1 : 3;
@@ -45,13 +53,13 @@ namespace Avalonia.Controls.Templates
         internal static string? TextOf(Documents.InlineCollection all)
         {
             ValueForm form;
-            FerroSharedRing.FlushIfPending();
+            FerroChanges.TakeIfPending();
             fixed (ulong* inlines = all.Select(static one => one.FerroHandle).ToArray()) FerroNative.Check(FerroImports.InlinesText(inlines, all.Count, &form));
             return NativeResources.Read(&form) as string;
         }
 
-        /// <summary>Converts with a converter of FerroUI (managed_convert.rs). A value it has no form for crosses as its place, and may come back as such.</summary>
-        internal static object? Convert(int converter, IList<object?>? values, object? parameter, ReadOnlySpan<double> settings)
+        /// <summary>Converts with a converter of FerroUI (managed_convert.rs), or back. A value that comes back is the same object.</summary>
+        internal static object? Convert(int converter, IList<object?>? values, object? parameter, ReadOnlySpan<double> settings, bool isBack = false)
         {
             // No converter takes more than four values. The parameter of one in markup is the text of a number.
             object?[] given = [.. (values ?? []).Take(5), parameter];
@@ -60,11 +68,12 @@ namespace Avalonia.Controls.Templates
             {
                 if (given[i] is not { } value) continue;
                 (forms[i].Kind, forms[i].Value) = value is Primitives.ScrollBarVisibility shown ? (1, (ulong)shown) : (PlainValues.Write(value, &forms[i].Value), forms[i].Value);
-                forms[i].What = forms[i].Kind != 0 ? 1 : 2;
+                if (forms[i].Kind != 0) forms[i].What = 1;
+                else (forms[i].What, forms[i].Object) = (2, Styling.NativeStyles.Keep(value));
             }
             var result = forms + given.Length;
-            FerroNative.Check(FerroImports.Convert(converter, settings, forms, given.Length - 1, parameter as string, result));
-            return result->What switch { 8 => AvaloniaProperty.UnsetValue, 9 => given[(int)result->Value], _ => NativeResources.Read(result) };
+            FerroNative.Check(FerroImports.Convert(converter, isBack, settings, forms, given.Length - 1, parameter as string, result));
+            return result->What switch { 8 => AvaloniaProperty.UnsetValue, 9 => given[(int)result->Value], 10 => BindingOperations.DoNothing, _ => NativeResources.Read(result) };
         }
     }
 }

@@ -6,7 +6,6 @@ using System.IO;
 using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
-using Avalonia.Platform.Storage.FileIO;
 
 namespace Avalonia.Platform.Storage;
 public static partial class LauncherExtensions
@@ -19,7 +18,7 @@ public static partial class LauncherExtensions
             return Task.FromResult(false);
         }
 
-        return launcher.LaunchFileAsync(new BclStorageFile(fileInfo.FullName));
+        return launcher.LaunchFileAsync(FerroFiles.Find(global::FerroUI.Avalonia.Interop.FerroStorage.File, fileInfo.FullName)!);
     }
 
     public static Task<bool> LaunchDirectoryInfoAsync(this ILauncher launcher, DirectoryInfo directoryInfo)
@@ -30,6 +29,6 @@ public static partial class LauncherExtensions
             return Task.FromResult(false);
         }
 
-        return launcher.LaunchFileAsync(new BclStorageFolder(directoryInfo.FullName));
+        return launcher.LaunchFileAsync(FerroFiles.Find(global::FerroUI.Avalonia.Interop.FerroStorage.Folder, directoryInfo.FullName)!);
     }
 }

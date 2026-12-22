@@ -41,16 +41,17 @@ ios-skia = ["ios", "skia", "ferroui-ios/skia"]
 browser = ["dep:ferroui-browser"]
 browser-skia = ["browser", "skia", "ferroui-browser/skia"]
 browser-vello = ["browser", "vello", "ferroui-browser/vello"]
-themes-fluent = ["dep:ferroui-themes-fluent"]
+# With the functions of the C ABI for it: the colors of a palette and the density.
+themes-fluent = ["dep:ferroui-themes-fluent", "ferroui-themes-fluent/language-binding", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/themes-fluent"]
 themes-simple = ["dep:ferroui-themes-simple"]
 themes-winui = ["dep:ferroui-themes-winui"]
 themes-material = ["dep:ferroui-themes-material"]
 themes-macos = ["dep:ferroui-themes-macos"]
 all-themes = ["themes-fluent", "themes-simple", "themes-winui", "themes-material", "themes-macos"]
 fonts-inter = ["dep:ferroui-fonts-inter"]
-color-picker = ["dep:ferroui-controls-color-picker"]
+color-picker = ["dep:ferroui-controls-color-picker", "dep:ferroui-capi-controls-extra"]
 # The messages of the remote protocol (Avalonia.Remote.Protocol): BSON, no transport.
-remote-protocol = ["dep:ferroui-remote-protocol", "dep:serde", "dep:serde_json"]
+remote-protocol = ["dep:ferroui-remote-protocol"]
 # The page of the previewer (Avalonia.DesignerSupport): its server and its frames.
 designer-support = ["dep:ferroui-designer-support", "remote-protocol"]
 # The dialogs FerroUI draws itself (Avalonia.Dialogs).
@@ -67,6 +68,17 @@ all-macos = ["headless", "skia", "vello", "macos-native", "quartz", "all-themes"
 all-android = ["android-skia", "vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
 all-ios = ["ios-skia", "quartz", "vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
 all-browser = ["browser-skia", "browser-vello", "all-themes", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
+
+# Every control, one renderer (Skia) and the two standard themes, FerroUI.Avalonia.Native.Standard.<rid>: the full profile without the second and
+# third renderer and without the themes WinUI, Material and macOS.
+standard = ["skia", "themes-fluent", "themes-simple", "fonts-inter", "color-picker", "remote-protocol", "opengl"]
+standard-desktop = ["standard", "headless", "designer-support", "dialogs"]
+standard-linux = ["standard-desktop", "x11", "wayland", "linuxfb"]
+standard-windows = ["standard-desktop", "win32-angle"]
+standard-macos = ["standard-desktop", "macos-native"]
+standard-android = ["standard", "android-skia"]
+standard-ios = ["standard", "ios-skia"]
+standard-browser = ["standard", "browser-skia"]
 
 # Granular slim zero-Skia flavors shipped in FerroUI.Avalonia.Native.<Flavor>.<rid>
 slim-headless = ["headless", "vello", "themes-fluent", "themes-simple", "fonts-inter"]
@@ -90,6 +102,7 @@ ferroui-capi = { path = "../../../src/FerroUI.CApi", default-features = false, f
 ferroui-capi-base = { path = "../../../src/FerroUI.CApi.Base" }
 ferroui-capi-controls = { path = "../../../src/FerroUI.CApi.Controls" }
 # Of the areas they have, each is a feature of the library.
+ferroui-capi-controls-extra = { path = "../../../src/FerroUI.CApi.Controls.Extra", optional = true, features = ["color-picker"] }
 ferroui-capi-frameworks = { path = "../../../src/FerroUI.CApi.Frameworks", default-features = false, optional = true }
 ferroui-capi-platform = { path = "../../../src/FerroUI.CApi.Platform", default-features = false, optional = true }
 ferroui-base = { workspace = true, features = ["full-reflection", "language-binding"] }
@@ -116,10 +129,9 @@ ferroui-themes-macos = { workspace = true, optional = true }
 ferroui-fonts-inter = { workspace = true, optional = true }
 ferroui-controls-color-picker = { workspace = true, optional = true }
 ferroui-remote-protocol = { workspace = true, optional = true }
-ferroui-designer-support = { workspace = true, optional = true }
+# The page and its server alone: the previewer of an application of .NET is .NET's.
+ferroui-designer-support = { path = "../../../src/FerroUI.DesignerSupport", default-features = false, optional = true }
 ferroui-dialogs = { workspace = true, optional = true }
-serde = { workspace = true, optional = true }
-serde_json = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-x11 = { workspace = true, optional = true }

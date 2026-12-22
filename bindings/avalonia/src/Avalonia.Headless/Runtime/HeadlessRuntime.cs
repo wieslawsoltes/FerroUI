@@ -1,8 +1,6 @@
 #nullable enable
 using System;
 using Avalonia.Controls;
-using Avalonia.Input;
-using Avalonia.Input.Raw;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using FerroUI.Avalonia.Interop;
@@ -40,9 +38,6 @@ namespace Avalonia.Headless
             var dpi = new Vector(96, 96) * topLevel.RenderScaling;
             return new WriteableBitmap(pixels.Format == 2 ? PixelFormats.Rgba8888 : PixelFormats.Bgra8888, AlphaFormat.Unpremul, (nint)pixels.Data, new PixelSize((int)pixels.Width, (int)pixels.Height), dpi, (int)pixels.Stride);
         }
-
-        public static void DragDrop(this TopLevel topLevel, Point point, RawDragEventType type, IDataTransfer data, DragDropEffects effects, RawInputModifiers modifiers = RawInputModifiers.None)
-            => FerroNative.Check(FerroImports.HeadlessDrag(topLevel.FerroHandle, (int)type, point.X, point.Y, FerroData.Given(data), (int)effects, (int)modifiers));
     }
 
     // The session closes the service of the tool tips, which no application has here: FerroUI shows them itself.

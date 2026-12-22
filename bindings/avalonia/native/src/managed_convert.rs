@@ -3,14 +3,14 @@
 
 use crate::managed::status_of;
 use crate::managed_media::slice;
-use crate::managed_resources::{value_of, write, ValueForm};
+use crate::managed_resources::{value_of, write_kept, ValueForm};
 use crate::slots::take;
 use ferroui_base::controls::ResourceValue;
 use ferroui_base::data::converters::{IMultiValueConverter, IValueConverter};
 use ferroui_base::data::core::ValueType;
 use ferroui_base::data::BindingError;
 use ferroui_base::utilities::CultureInfo;
-use ferroui_base::{BoxedValue, FerroProperty};
+use ferroui_base::{BoxedValue, DoNothingType, FerroProperty, UnsetValueType};
 use ferroui_capi::{shim, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK};
 use ferroui_controls::converters::{
     BorderGapMaskConverter, CornerRadiusFilterConverter, CornerRadiusToDoubleConverter, Corners,
@@ -24,18 +24,22 @@ use std::rc::Rc;
 const UNSET: i32 = 8;
 /// A result that is one of the values given, by its place; the parameter comes after them.
 const GIVEN: i32 = 9;
+/// A result that says a binding does nothing (`DoNothing`).
+const NOTHING: i32 = 10;
 
-/// A value of .NET without a form of its own, by its place among those that are given. No converter knows it.
+/// A value of .NET that comes without its object. No converter knows it.
 #[derive(Clone, Debug, PartialEq)]
-struct Given(u64);
+struct Given;
 
 /// Converts with one of the converters FerroUI has. `converter` is 0 for the mask of a border with a gap, 1 for the visibility of the buttons
 /// that scroll a menu, 2 for the filter of the radii of corners (which corners, the scale), 3 for the radius of one corner (which), 4 for a
 /// margin times a number (whether the bottom has it, the number, and whether the left, the right and the top have it), and 5 for the indent of
-/// an item of a tree. The numbers at `settings` are what is set of the object, in the order of the names of its properties. The form at `values`
-/// after the last of the `count` values is the parameter, unless that is a text, at `text`, which else is null. A value with the kind of an
-/// enumeration is the visibility of a scroll bar, and `what` is 2 for one FerroUI has no form for.
-/// The `what` of the result is 8 for no value, and 9 for one of those given, whose place is its `value`. UI thread only.
+/// an item of a tree. Those after them are of a crate beside the controls (`beside.rs`), and some of them convert back (`is_back`). The numbers
+/// at `settings` are what is set of the object, in the order of the names of its properties. The form at `values` after the last of the `count`
+/// values is the parameter, unless that is a text, at `text`, which else is null. A value with the kind of an enumeration is the visibility of a
+/// scroll bar, and `what` is 2 for an object of .NET.
+/// The `what` of the result is 8 for no value, 9 for one of those given, whose place is its `value`, and 10 for nothing to be done. What it has
+/// lies there until the next call. UI thread only.
 ///
 /// # Safety
 /// There are `setting_count` settings, `count + 1` forms at `values` whose texts live through the call, and `text_length` bytes at `text`;
@@ -43,6 +47,7 @@ struct Given(u64);
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_convert(
     converter: i32,
+    is_back: bool,
     settings: *const f64,
     setting_count: i32,
     values: *const ValueForm,
@@ -64,50 +69,51 @@ pub unsafe extern "C" fn ferro_avalonia_convert(
             slice(settings, setting_count.into()),
         )
     };
-    let mut answer = Ok(None);
+    let mut answer = Ok(ValueForm::none());
     let status = status_of(|| {
         // SAFETY: the caller's.
-        let given: Vec<ResourceValue> = forms
-            .iter()
-            .enumerate()
-            .map(|(place, form)| unsafe { given(form, place) })
-            .collect();
+        let mut given: Vec<ResourceValue> = forms.iter().map(|form| unsafe { given(form) }).collect();
+        if !text.is_null() {
+            // SAFETY: the caller's.
+            let bytes = unsafe { slice(text.cast::<u8>(), text_length.into()) };
+            given[count] = Some(Rc::new(String::from_utf8_lossy(bytes).into_owned()));
+        }
         let (values, parameter) = given.split_at(count);
-        // SAFETY: the caller's.
-        let words: ResourceValue = (!text.is_null()).then(|| unsafe {
-            let bytes = slice(text.cast::<u8>(), text_length.into());
-            Rc::new(String::from_utf8_lossy(bytes).into_owned()) as BoxedValue
-        });
-        let parameter = words.as_ref().or(parameter[0].as_ref());
-        answer = convert(converter, settings, values, parameter);
+        answer = convert(converter, is_back, settings, values, parameter[0].as_ref()).map(|value| form_of(value, &given));
     });
     if status != FERRO_OK {
         return status;
     }
-    let mut form = ValueForm::none();
     match answer {
-        Ok(Some(value)) if Rc::ptr_eq(&value, &FerroProperty::unset_value()) => form.what = UNSET,
-        Ok(Some(value)) if value.downcast_ref::<Given>().is_some() => {
-            (form.what, form.value) = (
-                GIVEN,
-                value.downcast_ref::<Given>().map_or(0, |given| given.0),
-            )
-        }
-        Ok(value) => {
-            write(&value, &mut form);
-        }
+        // SAFETY: the caller's.
+        Ok(form) => unsafe { result.write(form) },
         Err(error) => return shim::run(|| Err(shim::failed_display(&error))),
     }
-    // SAFETY: the caller's.
-    unsafe { result.write(form) };
     FERRO_OK
+}
+
+/// What a converter answers, for .NET. A value that was given is told by its place.
+fn form_of(answer: ResourceValue, given: &[ResourceValue]) -> ValueForm {
+    let mut form = ValueForm::none();
+    let place = |value: &BoxedValue| given.iter().position(|one| one.as_ref().is_some_and(|one| Rc::ptr_eq(value, one)));
+    match answer {
+        Some(value) if value.is::<UnsetValueType>() => form.what = UNSET,
+        Some(value) if value.is::<DoNothingType>() => form.what = NOTHING,
+        answer => match answer.as_ref().and_then(place) {
+            Some(place) => (form.what, form.value) = (GIVEN, place as u64),
+            None => {
+                write_kept(answer, &mut form);
+            }
+        },
+    }
+    form
 }
 
 /// A value .NET gives a converter.
 ///
 /// # Safety
 /// The form is one `what` says, and its text lives through the call.
-unsafe fn given(form: &ValueForm, place: usize) -> ResourceValue {
+unsafe fn given(form: &ValueForm) -> ResourceValue {
     match form.what {
         // SAFETY: the caller's. An enumeration is read by a property that has it.
         1 => unsafe {
@@ -117,7 +123,7 @@ unsafe fn given(form: &ValueForm, place: usize) -> ResourceValue {
                 std::ptr::addr_of!(form.value).cast::<c_void>(),
             )
         },
-        2 => Some(Rc::new(Given(place as u64))),
+        2 if form.object.number == 0 => Some(Rc::new(Given)),
         // SAFETY: the caller's.
         _ => unsafe { value_of(form) },
     }
@@ -125,12 +131,16 @@ unsafe fn given(form: &ValueForm, place: usize) -> ResourceValue {
 
 fn convert(
     converter: i32,
+    is_back: bool,
     settings: &[f64],
     values: &[ResourceValue],
     parameter: Option<&BoxedValue>,
 ) -> Result<Option<BoxedValue>, BindingError> {
     let setting = |place: usize| settings.get(place).copied().unwrap_or_default();
     let corners = |place: usize| Corners::from_bits_truncate(setting(place) as i32);
+    if converter > 5 {
+        return crate::beside::convert(converter, is_back, &setting, values.first().and_then(Option::as_ref), parameter);
+    }
     let culture = CultureInfo::invariant_culture();
     let one = |converter: &dyn IValueConverter| {
         converter.convert(
@@ -174,6 +184,7 @@ fn convert(
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::managed_resources::write;
     use ferroui_base::{CornerRadius, Thickness};
 
     fn form<T: PartialEq + 'static>(value: T) -> ValueForm {
@@ -193,6 +204,7 @@ pub(crate) mod tests {
         let status = unsafe {
             ferro_avalonia_convert(
                 converter,
+                false,
                 settings.as_ptr(),
                 settings.len() as i32,
                 values.as_ptr(),

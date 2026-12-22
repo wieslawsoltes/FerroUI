@@ -36,7 +36,7 @@ namespace Avalonia.Controls
 
         /// <summary>A provider of an application got an owner, or lost it.</summary>
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void CallOwned(void* a0, OwnerForm* a1, byte a2)
+        private static void CallOwned(void* a0, ValueForm* a1, byte a2)
         {
             try { Owned(ObjectOf(a0), a1, a2 != 0); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
@@ -50,8 +50,9 @@ namespace Avalonia.Controls
             catch (Exception e) { FerroElementBridge.Failed(e); return 0; }
         }
 
-        /// <summary>What a resource of .NET is for FerroUI: an object, a text, or null for nothing it
-        /// knows.</summary>
+        /// <summary>What a resource of .NET is for FerroUI: an object, a text, or null for nothing it knows.
+        /// A theme of controls comes with the object .NET keeps for as long as FerroUI has a copy of
+        /// it.</summary>
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void CallNative(FerroObjectForm* a0, ValueForm* a1)
         {

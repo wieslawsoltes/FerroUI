@@ -43,11 +43,6 @@ public partial class Dispatcher
         ExecuteJobsCore(true);
     }
 
-    public void RunJobs(DispatcherPriority? priority = null)
-    {
-        RunJobs(priority, CancellationToken.None);
-    }
-
     internal void RunJobs(DispatcherPriority? priority, CancellationToken cancellationToken)
     {
         if (DisabledProcessingCount > 0)
@@ -103,11 +98,6 @@ public partial class Dispatcher
         public void UpdateTimer(long? dueTimeInMs)
         {
         }
-    }
-
-    internal static void ResetBeforeUnitTests()
-    {
-        ResetGlobalState();
     }
 
     internal static void ResetForUnitTests()

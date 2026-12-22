@@ -2,9 +2,8 @@
   # FerroLean.Bindings.Avalonia.Followed
 
   What .NET follows in FerroUI: the value of a property (`ferro_avalonia_follow`) and the element a binding starts at
-  (`ferro_avalonia_element_follow`), and the texts the nodes of a binding are made of (`ferro_avalonia_path`). An event
-  tells all that heard it when it began (`HandlerList::snapshot`), and each of them may end others meanwhile. The last
-  reference to an object that goes ends all that follow it.
+  (`ferro_avalonia_element_follow`). An event tells all that heard it when it began (`HandlerList::snapshot`), and each
+  of them may end others meanwhile. The last reference to an object that goes ends all that follow it.
 -/
 
 namespace FerroLean.Bindings.Avalonia.Followed
@@ -83,7 +82,7 @@ theorem telling_is_good (ends : Nat → List Nat) (value : Nat) (list : List Nat
       · intro w hw
         simp only [List.mem_cons, reduceCtorEq, false_or] at hw
         exact h.over w hw
-      · refine ⟨fun m => open_ ⟨rfl, h.over who m⟩, h.quiet⟩
+      · refine ⟨fun m => open_ ⟨trivial, h.over who m⟩, h.quiet⟩
 
 /-- Nobody hears of a change after its end, whoever ends it, and when: also in the middle of the event that tells it. -/
 theorem nobody_is_told_after_its_end (all : List Nat) (ops : List Op) : Quiet (run true all ops start).log := by
@@ -135,7 +134,7 @@ theorem who_is_open_was_told (asks : Bool) (ends : Nat → List Nat) (value who 
     simp only [tell] at h
     split at h
     · exact ih s h
-    · exact who_is_open_was who (ends w) _ (ih _ h)
+    · exact who_is_open_was who (ends w) ⟨s.isOpen, .told w value :: s.log⟩ (ih _ h)
 
 theorem others_are_told_nothing (asks : Bool) (ends : Nat → List Nat) (value who : Nat) (list : List Nat) (other : who ∉ list) :
     ∀ s : State, toldTo who (tell asks ends value list s).log = toldTo who s.log := by
@@ -162,16 +161,16 @@ theorem an_event_tells_once (ends : Nat → List Nat) (value who : Nat) (list : 
     simp only [tell] at h ⊢
     by_cases same : who = w
     · subst same
-      rw [if_neg (by simp [was])]
+      rw [ite_eq_right (by simp [was])]
       rw [others_are_told_nothing true ends value who rest once.1, ends_tell_nothing]
       simp [toldTo]
     · have later : who ∈ rest := by simpa [same] using there
       split at h
       · rename_i over
-        rw [if_pos over]
+        rw [ite_eq_left over]
         exact ih once.2 later s h
       · rename_i open_
-        rw [if_neg open_, ih once.2 later _ h, ends_tell_nothing]
+        rw [ite_eq_right open_, ih once.2 later _ h, ends_tell_nothing]
         simp [toldTo, Ne.symm same]
 
 theorem who_is_open_was_always (all : List Nat) (who : Nat) (ops : List Op) :
@@ -220,96 +219,8 @@ theorem first_followed_is_told_first (value : Nat) (list : List Nat) :
   | nil => intro s _; rfl
   | cons who rest ih =>
     intro s all
-    simp only [tell, all who, Bool.true_eq_false, and_false, if_false, List.foldl_nil]
+    simp only [tell, all who, Bool.true_eq_false, and_false, ite_false, List.foldl_nil]
     rw [ih ⟨s.isOpen, .told who value :: s.log⟩ all]
     simp
-
-/-! ## The texts of a path -/
-
-/-- The character between the texts (`NEXT`). A path that has it is refused. -/
-def mark : Nat := 0x1f
-
-def join : List (List Nat) → List Nat
-  | [] => []
-  | [text] => text
-  | text :: next :: rest => text ++ mark :: join (next :: rest)
-
-/-- What .NET does with them: `string.Split`. -/
-def split : List Nat → List (List Nat)
-  | [] => [[]]
-  | c :: rest =>
-    if c = mark then [] :: split rest
-    else match split rest with
-      | [] => [[c]]
-      | text :: more => (c :: text) :: more
-
-theorem split_of_one (text : List Nat) (plain : mark ∉ text) : split text = [text] := by
-  induction text with
-  | nil => rfl
-  | cons c rest ih =>
-    simp only [List.mem_cons, not_or] at plain
-    simp [split, Ne.symm plain.1, ih plain.2]
-
-theorem split_of_first (text rest : List Nat) (plain : mark ∉ text) : split (text ++ mark :: rest) = text :: split rest := by
-  induction text with
-  | nil => simp [split]
-  | cons c more ih =>
-    simp only [List.mem_cons, not_or] at plain
-    simp [split, Ne.symm plain.1, ih plain.2]
-
-/-- .NET has the texts FerroUI gave. -/
-theorem texts_come_as_they_were_given (texts : List (List Nat)) (given : texts ≠ []) (plain : ∀ text ∈ texts, mark ∉ text) :
-    split (join texts) = texts := by
-  induction texts with
-  | nil => exact absurd rfl given
-  | cons text rest ih =>
-    cases rest with
-    | nil => exact split_of_one text (plain text (by simp))
-    | cons next more =>
-      have rest := ih (by simp) (fun t m => plain t (List.mem_cons_of_mem _ m))
-      simp only [join]
-      rw [split_of_first text _ (plain text (by simp)), rest]
-
-inductive Word where
-  | kind (number : Nat)
-  | index
-  | count (number : Nat)
-  | text (characters : List Nat)
-  deriving DecidableEq, Repr
-
-/-- A node of a path: of a kind with a fixed number of texts, or an index, which has as many as it says. -/
-inductive Node where
-  | fixed (kind : Nat) (texts : List Word)
-  | index (arguments : List Word)
-
-def write : Node → List Word
-  | .fixed kind texts => .kind kind :: texts
-  | .index arguments => .index :: .count arguments.length :: arguments
-
-/-- `NodeOf`, until there is no text left: `arity` says how many texts a kind has (`path_nodes`). -/
-def read (arity : Nat → Nat) : Nat → List Word → Option (List Node)
-  | _, [] => some []
-  | n + 1, .kind kind :: rest => (read arity n (rest.drop (arity kind))).map (.fixed kind (rest.take (arity kind)) :: ·)
-  | n + 1, .index :: .count number :: rest => (read arity n (rest.drop number)).map (.index (rest.take number) :: ·)
-  | _, _ => none
-
-/-- .NET makes the nodes FerroUI read, whatever the texts of an index are: also one that is the name of a kind. -/
-theorem nodes_are_read_back (arity : Nat → Nat) (nodes : List Node)
-    (right : ∀ node ∈ nodes, ∀ kind texts, node = .fixed kind texts → texts.length = arity kind) :
-    read arity nodes.length (nodes.flatMap write) = some nodes := by
-  induction nodes with
-  | nil => simp [read]
-  | cons node rest ih =>
-    have others := ih (fun n m => right n (List.mem_cons_of_mem _ m))
-    cases node with
-    | fixed kind texts =>
-      have length := right _ (by simp) kind texts rfl
-      simp only [List.flatMap_cons, write, List.cons_append, List.length_cons, read]
-      rw [List.drop_left' length, List.take_left' length, others]
-      rfl
-    | index arguments =>
-      simp only [List.flatMap_cons, write, List.cons_append, List.length_cons, read]
-      rw [List.drop_left' rfl, List.take_left' rfl, others]
-      rfl
 
 end FerroLean.Bindings.Avalonia.Followed

@@ -8,6 +8,10 @@
 use super::resource_key::ResourceKeyBuildHasher;
 use super::{ResourceKey, ResourceValue};
 use crate::data::core::{ValueType, ValueTypes};
+#[cfg(feature = "language-binding")]
+use crate::data::{BindingBase, ResourceFound};
+#[cfg(feature = "language-binding")]
+use crate::styling::{IStyleHost, StyleHostRef};
 use crate::styling::ThemeVariant;
 use crate::{BoxedValue, DoNothingType, UnsetValueType};
 use rustc_hash::FxHashMap;
@@ -34,6 +38,9 @@ crate::ferro_thread_local! {
 crate::ferro_thread_local! {
     /// Counts what may give an element another answer than before: the changes, and those of its parents and of its theme variant.
     static ELEMENTS: Cell<u64> = const { Cell::new(1) };
+    /// Counts the new parents of elements with others below them.
+    static PLACES: Cell<u64> = const { Cell::new(0) };
+    static BESIDE: RefCell<Vec<Option<Beside>>> = const { RefCell::new(Vec::new()) };
 }
 
 /// An element may have another answer than before.
@@ -48,6 +55,87 @@ pub fn element_answers_changed() {
 #[cfg(feature = "language-binding")]
 pub fn element_answers_version() -> *const u64 {
     ELEMENTS.with(|version| version.as_ptr().cast_const())
+}
+
+/// Somebody with others below got another parent: what those find above them may be something else.
+#[cfg(feature = "language-binding")]
+#[inline]
+pub(crate) fn places_changed() {
+    PLACES.set(PLACES.get().wrapping_add(1));
+}
+
+/// What a setter of a resource gave the last element. The next ones are mostly beside it, and find the same without walking up: they have the
+/// parent, the variant of the theme and no resources of their own, and no resource and no place above has changed.
+#[cfg(feature = "language-binding")]
+struct Beside {
+    binding: std::rc::Weak<dyn BindingBase>,
+    property: u32,
+    /// Not its address alone: another element may get that one.
+    parent: crate::WeakRef<crate::StyledElement>,
+    theme: Option<ThemeVariant>,
+    changes: (u64, u64),
+    /// Where a look begins that knows where the resource was, by its address, and where it ended.
+    before: *const (),
+    found: ResourceFound,
+    value: Option<BoxedValue>,
+}
+
+/// How many setters are remembered: those of the styles that a page uses at a time.
+#[cfg(feature = "language-binding")]
+const SETTERS: usize = 64;
+
+#[cfg(feature = "language-binding")]
+fn host_address(found: &ResourceFound) -> *const () {
+    use super::WeakResourceHost;
+    match &found.host {
+        None => std::ptr::null(),
+        Some(WeakResourceHost::Element(element)) => element.address(),
+        Some(WeakResourceHost::Other(host)) => host.as_ptr().cast(),
+    }
+}
+
+/// `BindingBase::resolve_resource` for the setter of a style, which asks for one element after the other.
+#[cfg(feature = "language-binding")]
+pub(crate) fn resolve_beside(
+    binding: &std::rc::Rc<dyn BindingBase>,
+    element: &crate::StyledElement,
+    property: &'static crate::FerroProperty,
+    found: &mut ResourceFound,
+) -> Option<Option<BoxedValue>> {
+    let alone = element.may_have_resources() || super::resource_preview::is_active();
+    let Some(StyleHostRef::Element(parent)) = (!alone).then(|| element.styling_parent()).flatten() else {
+        return (**binding).resolve_resource(element, property, found);
+    };
+    let place = (std::rc::Rc::as_ptr(binding).cast::<()>() as usize >> 4 ^ property.id() as usize) % SETTERS;
+    let changes = || (CHANGES.get(), PLACES.get());
+    let theme = element.actual_theme_variant();
+    let before = host_address(found);
+    let known = BESIDE.with(|all| {
+        let all = all.borrow();
+        let known = all.get(place)?.as_ref()?;
+        let is_same = known.changes == changes() && known.property == property.id() && known.before == before
+            && std::ptr::addr_eq(known.binding.as_ptr(), std::rc::Rc::as_ptr(binding)) && known.parent.points_at(&parent) && known.theme == theme;
+        is_same.then(|| (known.value.clone(), known.found.clone()))
+    });
+    if let Some((value, at)) = known {
+        *found = at;
+        return Some(value);
+    }
+    let then = changes();
+    let value = (**binding).resolve_resource(element, property, found)?;
+    if changes() == then {
+        let now = Beside { binding: std::rc::Rc::downgrade(binding), property: property.id(), parent: parent.downgrade(), theme, changes: then, before, found: found.clone(), value: value.clone() };
+        // Dropped outside the borrow, as the answers are.
+        let last = BESIDE.with(|all| {
+            let mut all = all.borrow_mut();
+            if all.is_empty() {
+                all.resize_with(SETTERS, || None);
+            }
+            all[place].replace(now)
+        });
+        drop(last);
+    }
+    Some(value)
 }
 
 /// What an element has so that its answers end with it: the next one at its address may have others.
@@ -76,6 +164,8 @@ pub(crate) fn changed() {
     // Dropped outside the borrow: a resource may have anything in it.
     let before = ANSWERS.with(|answers| answers.try_borrow_mut().map(|mut answers| if answers.is_empty() { None } else { Some(std::mem::take(&mut *answers)) }));
     drop(before);
+    #[cfg(feature = "language-binding")]
+    drop(BESIDE.with(|all| all.try_borrow_mut().map(|mut all| std::mem::take(&mut *all))));
 }
 
 /// The number of the last change, for a host language that keeps answers of its own: they hold as long as it is the same. `None`
@@ -83,6 +173,12 @@ pub(crate) fn changed() {
 #[cfg(feature = "language-binding")]
 pub fn resource_answers_version() -> Option<u64> {
     (!super::resource_preview::is_active()).then(|| CHANGES.get())
+}
+
+/// [`changed`] for a provider of another crate whose resources change without a notification.
+#[cfg(feature = "language-binding")]
+pub fn resource_answers_changed() {
+    changed();
 }
 
 /// A resource is made for the question that is answered now, which is not the answer of the next.

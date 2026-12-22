@@ -16,7 +16,7 @@ use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::styling::{IStyleInstance, ITemplate, PropertyTest, Selector, Selectors, Setter, SetterBase, SetterInstance, SetterValue, StyleBase, StyleInstance};
 use ferroui_base::animation::IAnimation;
 use ferroui_base::controls::ResourceDictionary;
-use ferroui_base::styling::{ControlTheme, IStyle, Style, Styles};
+use ferroui_base::styling::{IStyle, Style, Styles};
 use ferroui_base::metadata::from_markup_value;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, StyledElement, TypeInfo, Upcast};
 use ferroui_capi::{call, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
@@ -162,7 +162,7 @@ fn native_of(own: &'static FerroProperty, handle: FerroHandle) -> Option<BoxedVa
     match object_of(handle) {
         Some(object) => ValueTypes::try_cast(&(Rc::new(object) as BoxedValue), target),
         None if handle == 0 => ValueTypes::null_value(target),
-        None => None,
+        None => crate::beside::of_handle(own.property_type(), handle),
     }
 }
 
@@ -248,37 +248,6 @@ pub unsafe extern "C" fn ferro_avalonia_list_change(owner: *const FerroObject, l
             (0..removed).for_each(|_| children.remove_at(from));
             added.into_iter().enumerate().for_each(|(place, child)| children.insert(to + place, child));
         }
-    })
-}
-
-/// Gives a style its selector, 0 for none, as an opaque handle. UI thread only.
-///
-/// # Safety
-/// `style` is the address of an object.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_style_selector(style: *const FerroObject, selector: u64) -> FerroStatus {
-    // SAFETY: the caller's.
-    let Some(style) = (unsafe { &*style }).downcast_ref::<Style>() else { return FERRO_BAD_HANDLE };
-    let Ok(selector) = ferroui_capi_base::opaque::optional_clone_value::<Selector>(selector) else { return FERRO_BAD_HANDLE };
-    call(|| {
-        style.set_selector(selector);
-        style.enable_selector_index();
-    })
-}
-
-/// Sets the type a theme is for, null for none, and the theme it is based on, 0 for none. UI thread only.
-///
-/// # Safety
-/// `theme` is the address of an object, and `class` a type this module gave.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_theme_set(theme: *const FerroObject, class: *const TypeInfo, based_on: FerroHandle) -> FerroStatus {
-    // SAFETY: the caller's.
-    let Some(theme) = (unsafe { &*theme }).downcast_ref::<ControlTheme>() else { return FERRO_BAD_HANDLE };
-    let based_on = object_of(based_on).and_then(|object| object.cast::<ControlTheme>());
-    call(|| {
-        // SAFETY: the caller's; a type lives as long as the process.
-        theme.set_target_type(unsafe { class.as_ref::<'static>() });
-        theme.set_based_on(based_on);
     })
 }
 
@@ -371,21 +340,10 @@ pub unsafe extern "C" fn ferro_avalonia_type_handle(class: *const TypeInfo) -> u
     unsafe { class.as_ref::<'static>() }.map_or(0, ferroui_capi_base::opaque::insert_static)
 }
 
-/// The type a selector is for, null for none. UI thread only.
+/// The type of a handle of the C ABI, null for 0. The handle ends. UI thread only.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_selector_target(selector: u64) -> *const TypeInfo {
-    let selector = ferroui_capi_base::opaque::clone_value::<Selector>(selector).ok();
-    selector.and_then(|selector| selector.target_type()).map_or(std::ptr::null(), |class| class as *const TypeInfo)
-}
-
-/// Whether somebody beside .NET has an object: an element has its theme, or a frame. UI thread only.
-///
-/// # Safety
-/// `object` is the address of an object .NET holds.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_is_used(object: *const FerroObject) -> bool {
-    // SAFETY: the caller's.
-    let object = unsafe { &*object }.to_ref();
-    // One is the handle of .NET, and one is this.
-    object.has_more_handles_than(2)
+pub extern "C" fn ferro_avalonia_type_of(handle: u64) -> *const TypeInfo {
+    let class = ferroui_capi_base::opaque::optional_get_static::<TypeInfo>(handle).ok().flatten();
+    ferroui_capi_base::opaque::ferro_opaque_release(handle);
+    class.map_or(std::ptr::null(), |class| class)
 }

@@ -276,7 +276,7 @@ What follows for the port:
 | Ganesh on Vulkan (the rendering mode `Vulkan`) | `gl`, `vulkan` | built: the feature `vulkan` of `ferroui-win32`; no published binary, Skia is compiled from source (section 6.1). Graphite on Vulkan is not used: the Vulkan GPU of the backend is upstream's, on Ganesh |
 | Ganesh on Direct3D 12 | `d3d` | not planned: upstream has no such path, and its composition modes are built on Direct3D 11 textures shared with ANGLE |
 
-The owner's rule "the Skia backend uses Graphite" cannot be met on Windows through Direct3D; it can through Vulkan, which upstream offers as its fourth mode and does not present through the composition modes. The port follows upstream's default (ANGLE, Ganesh); the Vulkan stage (section 6.1) followed upstream too, with Ganesh on Vulkan, so Graphite is not used on Windows.
+The rule that the Skia backend uses Graphite cannot be met on Windows through Direct3D; it can through Vulkan, which upstream offers as its fourth mode and does not present through the composition modes. The port follows upstream's default (ANGLE, Ganesh); the Vulkan stage (section 6.1) followed upstream too, with Ganesh on Vulkan, so Graphite is not used on Windows.
 
 **Which Skia binaries exist for Windows [CI]** (asked of the release `0.153.3` of `rust-skia/skia-binaries` by the Windows job, 2026-10-10), for `x86_64-pc-windows-msvc`:
 

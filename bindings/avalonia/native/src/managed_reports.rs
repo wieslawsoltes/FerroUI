@@ -6,8 +6,9 @@
 use crate::managed::{callbacks, Addresses};
 use crate::managed_content::read_own;
 use crate::managed_input::data_of;
-use crate::managed_resources::{key_at, write, ValueForm};
+use crate::managed_resources::{change_of_classes, key_at, write, ValueForm};
 use ferroui_base::controls::{IPseudoClasses, ResourceKey};
+use ferroui_base::language_binding::ClassesChange;
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, StyledElement, TypeInfo};
 use ferroui_capi::{call, known_handle, object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_OK, FERRO_TYPE_MISMATCH};
 use std::cell::{Cell, RefCell};
@@ -102,23 +103,29 @@ pub unsafe extern "C" fn ferro_avalonia_classes_set(element: *const FerroObject,
     };
     call(|| {
         let classes = element.classes();
+        // The one that changes, as most of the time, comes or goes by itself: the element, whose class .NET has already, tells it nobody.
+        let give = |has: &dyn Fn()| {
+            IS_GIVEN.set(true);
+            has();
+            IS_GIVEN.set(false);
+        };
+        match change_of_classes(&classes, names) {
+            ClassesChange::Nothing => return,
+            ClassesChange::Came(place) => return if let Some(name) = text(&names[place]) { give(&|| classes.add_pseudo(&name)) },
+            ClassesChange::Went(place) => return give(&|| classes.take_at(place)),
+            ClassesChange::Some => {}
+        }
         let (now, wanted) = (classes.snapshot(), names.iter().filter_map(text).collect::<Vec<_>>());
         let came: Vec<&str> = wanted.iter().map(|name| &**name).filter(|name| !now.iter().any(|known| known == name)).collect();
         let gone: Vec<&str> = now.iter().map(String::as_str).filter(|name| !wanted.iter().any(|known| &**known == *name)).collect();
         // Pseudo classes come and go one by one. Of the others several are one change for the styles.
-        let is_one = gone.len() + came.len() == 1;
-        for (name, has) in gone.iter().map(|name| (name, false)).chain(came.iter().map(|name| (name, true))) {
-            if is_one || name.starts_with(':') {
-                IS_GIVEN.set(true);
-                if has {
-                    classes.add_pseudo(name);
-                } else {
-                    classes.remove_pseudo(name);
-                }
-                IS_GIVEN.set(false);
-            }
+        for name in gone.iter().filter(|name| name.starts_with(':')) {
+            give(&|| { classes.remove_pseudo(name); });
         }
-        if !is_one && gone.iter().chain(&came).any(|name| !name.starts_with(':')) {
+        for name in came.iter().filter(|name| name.starts_with(':')) {
+            give(&|| classes.add_pseudo(name));
+        }
+        if gone.iter().chain(&came).any(|name| !name.starts_with(':')) {
             classes.replace(&wanted.iter().map(|name| &**name).filter(|name| !name.starts_with(':')).collect::<Vec<_>>());
         }
     })

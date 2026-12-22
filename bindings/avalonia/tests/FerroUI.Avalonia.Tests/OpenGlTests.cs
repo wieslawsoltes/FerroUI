@@ -72,7 +72,7 @@ internal static unsafe partial class Program
         Assert(egl.MakeCurrent(1, 5, 5, 2) && !egl.MakeCurrent(1, 5, 6, 2), "A number is the truth it stands for");
         Marshal.FreeCoTaskMem(s_extensions);
 
-        Assert(FerroClasses.Of(typeof(OpenGlControlBase)) == (nint)FerroImports.Type(FerroIds.TypeIdByName["OpenGlControlBase"]) && FerroClasses.Of(typeof(OpenGlControlBase)) != FerroClasses.Of(typeof(Control)), "FerroUI has the control itself");
+        Assert(FerroIds.TryGetType("OpenGlControlBase", out long known) && FerroClasses.Of(typeof(OpenGlControlBase)) == (nint)FerroImports.Type(known) && FerroClasses.Of(typeof(OpenGlControlBase)) != FerroClasses.Of(typeof(Control)), "FerroUI has the control itself");
         var control = new Drawn();
         var window = new Window { Width = 100, Height = 100, Content = control };
         window.Show();

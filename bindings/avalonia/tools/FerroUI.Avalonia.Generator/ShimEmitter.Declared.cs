@@ -93,16 +93,18 @@ internal sealed partial class ShimEmitter
         => m.Name == "NeedsContainerOverride" && _table.Containers.TryGetValue(owner.FullName ?? "", out var own) && m.GetParameters() is [var item, _, var key]
             ? $"{{ {Esc(key.Name!)} = {Esc(item.Name!)} is {string.Join(" or ", own.Split(' '))} ? null : DefaultRecycleKey; return {Esc(key.Name!)} != null; }}" : null;
 
-    /// <summary>`Convert` of a converter FerroUI has (<c>converting</c>), with the settings of the object as numbers. What it does not convert back it refuses.</summary>
+    /// <summary>`Convert` of a converter FerroUI has (<c>converting</c>), with the settings of the object as numbers. What it does not convert back it refuses,
+    /// or says so in a line (<see cref="PlainCode"/>).</summary>
     private string? Converting(Type owner, MethodInfo m)
     {
         if (!_table.Converting.TryGetValue(owner.FullName ?? "", out var number)) return null;
-        if (m.Name == "ConvertBack") return _plain.Exception(m) is { } refused ? $"=> throw new global::System.{refused}();" : null;
-        if (m.Name != "Convert") return null;
+        bool isBack = m.Name == "ConvertBack";
+        if (isBack && _plain.Exception(m) is { } refused) return $"=> throw new global::System.{refused}();";
+        if (m.Name != "Convert" && (!isBack || _plain.Body(m) != null)) return null;
         var settings = owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(static p => p.GetGetMethod() != null && p.GetSetMethod() != null).OrderBy(static p => p.Name, StringComparer.Ordinal)
             .Select(p => p.PropertyType.FullName == "System.Boolean" ? $"{Esc(p.Name)} ? 1 : 0" : p.PropertyType.IsEnum ? $"(double){Esc(p.Name)}" : Esc(p.Name));
         var given = m.GetParameters();
-        return $"=> global::Avalonia.Controls.Templates.NativeContent.Convert({number}, {(given[0].ParameterType.FullName == "System.Object" ? $"[{Esc(given[0].Name!)}]" : Esc(given[0].Name!))}, {Esc(given[2].Name!)}, [{string.Join(", ", settings)}]);";
+        return $"=> global::Avalonia.Controls.Templates.NativeContent.Convert({number}, {(given[0].ParameterType.FullName == "System.Object" ? $"[{Esc(given[0].Name!)}]" : Esc(given[0].Name!))}, {Esc(given[2].Name!)}, [{string.Join(", ", settings)}]{(isBack ? ", true" : "")});";
     }
 
     /// <summary>`AffectsMeasure` and its neighbours for the classes of elements: FerroUI hears the changes of the properties itself, and is told once what

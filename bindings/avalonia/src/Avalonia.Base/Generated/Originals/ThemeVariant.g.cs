@@ -28,17 +28,11 @@ public sealed partial class ThemeVariant
         Key = key;
     }
 
-    public object Key { get; }
     public ThemeVariant? InheritVariant { get; }
 
     public override string ToString()
     {
         return Key.ToString() ?? $"ThemeVariant {{ Key = {Key} }}";
-    }
-
-    public override int GetHashCode()
-    {
-        return Key.GetHashCode();
     }
 
     public bool Equals(ThemeVariant? other)

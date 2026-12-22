@@ -639,6 +639,128 @@ fn resources_changed_is_raised_when_attached_to_and_detached_from_logical_tree()
     assert_eq!(raised.get(), 2);
 }
 
+/// Not upstream: an element with nobody at it or below it who hears is not told, and passes nothing on.
+#[test]
+fn all_who_hear_changed_resources_are_told_after_any_history() {
+    const COUNT: usize = 24;
+    for seed in 1..=60_u64 {
+        let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let mut next = move |below: usize| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state % below as u64) as usize
+        };
+        let all: Vec<Ref<StyledElement>> = (0..COUNT).map(|at| if at == 0 { TestRoot::new().upcast() } else { Class3::new().upcast() }).collect();
+        let mut parents = [None; COUNT];
+        let told = Rc::new(RefCell::new(Vec::new()));
+        let mut hearers = Vec::new();
+        for step in 0..300 {
+            match next(6) {
+                0 | 1 => {
+                    let child = 1 + next(COUNT - 1);
+                    if let Some(parent) = parents[child].take() {
+                        let parent: &Ref<StyledElement> = &all[parent];
+                        parent.logical_children().remove(&all[child]);
+                    } else {
+                        let parent = next(child);
+                        all[parent].logical_children().add(all[child].clone());
+                        parents[child] = Some(parent);
+                    }
+                }
+                2 => {
+                    let (at, told) = (next(COUNT), told.clone());
+                    hearers.push((at, all[at].resources_changed(move |_| told.borrow_mut().push(at))));
+                }
+                3 if !hearers.is_empty() => drop(hearers.swap_remove(next(hearers.len()))),
+                _ => {
+                    let host = next(COUNT);
+                    told.borrow_mut().clear();
+                    all[host].resources().add_value(format!("{step}"), step);
+                    let is_below = |at: usize| std::iter::successors(Some(at), |at| parents[*at]).any(|at| at == host);
+                    let mut expected: Vec<usize> = hearers.iter().map(|(at, _)| *at).filter(|at| is_below(*at)).collect();
+                    expected.sort_unstable();
+                    let mut told = told.borrow().clone();
+                    told.sort_unstable();
+                    assert_eq!(told, expected, "seed {seed}, step {step}");
+                }
+            }
+        }
+    }
+}
+
+/// Not upstream: what the setters of styles share (`shared_lookups::resolve_beside`) is what each element finds by itself.
+#[cfg(feature = "language-binding")]
+#[test]
+fn elements_beside_each_other_share_only_what_each_of_them_finds() {
+    use crate::data::{BindingBase, BindingExpressionBase, ResourceFound};
+
+    struct Follows(ResourceKey);
+
+    impl BindingBase for Follows {
+        fn create_instance(&self, _: &FerroObject, _: Option<&'static FerroProperty>, _: Option<&Ref<FerroObject>>) -> Rc<dyn BindingExpressionBase> {
+            unreachable!("only looked up")
+        }
+
+        fn resolve_resource(&self, target: &StyledElement, _: &'static FerroProperty, _: &mut ResourceFound) -> Option<Option<BoxedValue>> {
+            Some(target.try_find_resource(&self.0, target.actual_theme_variant().as_ref()).unwrap_or_default())
+        }
+    }
+
+    const COUNT: usize = 20;
+    let property = ThemeVariant::requested_theme_variant_property().as_property();
+    let bindings: [Rc<dyn BindingBase>; 2] = [Rc::new(Follows(key("a"))), Rc::new(Follows(key("b")))];
+    for seed in 1..=40_u64 {
+        let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let mut next = move |below: usize| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state % below as u64) as usize
+        };
+        let make = |at: usize| -> Ref<StyledElement> { if at == 0 { TestRoot::new().upcast() } else { Class3::new().upcast() } };
+        let mut all: Vec<Ref<StyledElement>> = (0..COUNT).map(make).collect();
+        let mut parents = [None; COUNT];
+        for step in 0..400 {
+            match next(8) {
+                0 | 1 => {
+                    let child = 1 + next(COUNT - 1);
+                    if let Some(parent) = parents[child].take() {
+                        let parent: &Ref<StyledElement> = &all[parent];
+                        parent.logical_children().remove(&all[child]);
+                    } else {
+                        let parent = next(child);
+                        all[parent].logical_children().add(all[child].clone());
+                        parents[child] = Some(parent);
+                    }
+                }
+                2 => {
+                    // Another element, which may lie where this one was.
+                    let at = 1 + next(COUNT - 1);
+                    if parents[at].is_none() && !parents.contains(&Some(at)) {
+                        all[at] = make(at);
+                    }
+                }
+                kind @ (3 | 4) => {
+                    let (resources, key) = (all[next(COUNT)].resources(), key(["a", "b"][next(2)]));
+                    if !resources.remove(&key) || kind == 3 {
+                        resources.add_value(key, step);
+                    }
+                }
+                5 => all[next(COUNT)].set_value(ThemeVariant::requested_theme_variant_property(), Some([ThemeVariant::light(), ThemeVariant::dark()][next(2)].clone())),
+                _ => {}
+            }
+            for at in 0..COUNT {
+                let binding = &bindings[(at + step) % 2];
+                let text = |value: Option<Option<BoxedValue>>| value.flatten().and_then(|value| value.downcast_ref::<usize>().copied());
+                let shared = text(shared_lookups::resolve_beside(binding, &all[at], property, &mut ResourceFound::default()));
+                let alone = text((**binding).resolve_resource(&all[at], property, &mut ResourceFound::default()));
+                assert_eq!(shared, alone, "seed {seed}, step {step}, element {at}");
+            }
+        }
+    }
+}
+
 #[test]
 fn resource_observable_tracks_resource_changes() {
     let root = TestRoot::new();

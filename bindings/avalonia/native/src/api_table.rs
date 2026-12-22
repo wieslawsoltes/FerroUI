@@ -22,6 +22,7 @@ use crate::custom_draw::{
 use crate::managed::*;
 use crate::managed_events::InputEvent;
 use crate::managed_input::*;
+use crate::errors::ferro_avalonia_error_text;
 use crate::managed_popups::*;
 use crate::managed_reports::{ferro_avalonia_report, ferro_avalonia_watch_classes};
 use crate::managed_scroll::ferro_avalonia_scroll_invalidated;
@@ -33,7 +34,7 @@ use crate::{
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 18;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 19;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -46,7 +47,7 @@ pub struct FerroAvaloniaApiTable {
     pub init: extern "C" fn() -> FerroStatus,
     pub is_ui_thread: extern "C" fn() -> bool,
     pub api_fingerprint: extern "C" fn() -> i64,
-    pub last_error: extern "C" fn() -> *const c_char,
+    pub error_text: extern "C" fn(FerroStatus) -> *const c_char,
 
     // ID resolution
     pub property_id: unsafe extern "C" fn(*const c_char, i64) -> i64,
@@ -148,9 +149,7 @@ pub struct FerroAvaloniaApiTable {
     pub base_arrange: unsafe extern "C" fn(FerroHandle, f64, f64, *mut f64) -> FerroStatus,
     pub apply_template: extern "C" fn(FerroHandle) -> FerroStatus,
     pub layout_events: extern "C" fn(FerroHandle, i32, bool) -> FerroStatus,
-    pub set_template: extern "C" fn(FerroHandle, i32, i64) -> FerroStatus,
-    pub items_changed: extern "C" fn(FerroHandle, i32, i32, i32, i32) -> FerroStatus,
-    pub items_templated: extern "C" fn(FerroHandle, bool) -> FerroStatus,
+    pub items_changed: extern "C" fn(FerroHandle, i32, i32, i32, i32, i32, i32) -> FerroStatus,
     pub scroll_invalidated: extern "C" fn(FerroHandle) -> FerroStatus,
     pub window_close: extern "C" fn(FerroHandle) -> FerroStatus,
     pub window_hide: extern "C" fn(FerroHandle) -> FerroStatus,
@@ -181,7 +180,7 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     init: ferro_init,
     is_ui_thread: ferro_is_ui_thread,
     api_fingerprint: ferro_api_fingerprint,
-    last_error: ferro_last_error,
+    error_text: ferro_avalonia_error_text,
     property_id: ferro_property_id,
     create: ferro_create,
     retain: ferro_retain,
@@ -244,9 +243,7 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     base_arrange: ferro_avalonia_base_arrange,
     apply_template: ferro_avalonia_apply_template,
     layout_events: ferro_avalonia_layout_events,
-    set_template: ferro_avalonia_set_template,
     items_changed: ferro_avalonia_items_changed,
-    items_templated: ferro_avalonia_items_templated,
     scroll_invalidated: ferro_avalonia_scroll_invalidated,
     window_close: ferro_avalonia_window_close,
     window_hide: ferro_avalonia_window_hide,
@@ -271,8 +268,19 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
 };
 
 /// Returns the static versioned function-pointer table owned by the library for the
-/// lifetime of the process. Never fails. Any thread.
+/// lifetime of the process. Who calls over it has all the library has: every window system, renderer
+/// and theme is offered. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_api_table() -> *const FerroAvaloniaApiTable {
+    crate::offered::all();
     &API_TABLE
+}
+
+/// Whether a program this library is linked into was generated for it: by the version of the table, the
+/// fingerprint of the numbers of the types, properties and events, and the one of the functions it calls.
+/// Such a program calls the functions themselves, and this names none of them, so that the linker leaves
+/// out what the program does not call. Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_linked(version: u32, numbers: i64, functions: u64) -> bool {
+    version == FERRO_AVALONIA_API_TABLE_VERSION && numbers == ferro_api_fingerprint() && functions == crate::bound::FINGERPRINT
 }

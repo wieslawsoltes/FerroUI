@@ -225,13 +225,13 @@ pub(crate) fn a_way_through_a_tree_goes_on_where_it_stopped() {
     assert_eq!(change(middle.at(), PANEL_CHILDREN, 0, &[], &[inner.at(), second.at()]), FERRO_OK);
     assert_eq!(change(inner.at(), VISUAL_CHILDREN, 0, &[], &[deep.at()]), FERRO_OK);
     for room in 1..8 {
-        assert_eq!(walk(root, WALK_DOWN | WALK_VISUAL, std::ptr::null(), room), places(&[first, middle, inner, deep, second, last]));
-        assert_eq!(walk(root, WALK_DOWN, std::ptr::null(), room), places(&[first, middle, inner, second, last]));
-        assert_eq!(walk(middle, WALK_DOWN | WALK_VISUAL, std::ptr::null(), room), places(&[inner, deep, second]));
-        assert_eq!(walk(root, WALK_DOWN | WALK_VISUAL, panel, room), places(&[middle]));
-        assert_eq!(walk(deep, WALK_VISUAL, std::ptr::null(), room), places(&[inner, middle, root]));
-        assert_eq!(walk(deep, WALK_VISUAL, panel, room), places(&[middle, root]));
-        assert!(walk(deep, 0, std::ptr::null(), room).is_empty() && walk(deep, WALK_DOWN | WALK_VISUAL, std::ptr::null(), room).is_empty());
+        assert_eq!(walk(root, WALK_VISUAL_DESCENDANTS, std::ptr::null(), room), places(&[first, middle, inner, deep, second, last]));
+        assert_eq!(walk(root, WALK_LOGICAL_DESCENDANTS, std::ptr::null(), room), places(&[first, middle, inner, second, last]));
+        assert_eq!(walk(middle, WALK_VISUAL_DESCENDANTS, std::ptr::null(), room), places(&[inner, deep, second]));
+        assert_eq!(walk(root, WALK_VISUAL_DESCENDANTS, panel, room), places(&[middle]));
+        assert_eq!(walk(deep, WALK_VISUAL_ANCESTORS, std::ptr::null(), room), places(&[inner, middle, root]));
+        assert_eq!(walk(deep, WALK_VISUAL_ANCESTORS, panel, room), places(&[middle, root]));
+        assert!(walk(deep, WALK_LOGICAL_ANCESTORS, std::ptr::null(), room).is_empty() && walk(deep, WALK_VISUAL_DESCENDANTS, std::ptr::null(), room).is_empty());
     }
 }
 

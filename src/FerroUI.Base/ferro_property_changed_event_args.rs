@@ -141,20 +141,6 @@ impl<'a> FerroPropertyChangedEventArgs<'a> {
         }
     }
 
-    /// Returns the same change retargeted at another sender, used when an
-    /// inherited value change propagates down the tree.
-    pub(crate) fn with_sender<'b>(&'b self, sender: &'b FerroObject) -> FerroPropertyChangedEventArgs<'b> {
-        FerroPropertyChangedEventArgs {
-            sender,
-            property: self.property,
-            old_value: self.old_value,
-            new_value: self.new_value,
-            priority: self.priority,
-            is_effective_value_change: self.is_effective_value_change,
-            is_inherited_value_change: self.is_inherited_value_change,
-        }
-    }
-
     fn cast<'v, T: 'static>(property: &FerroProperty, value: &'v dyn Any) -> &'v T {
         value.downcast_ref::<T>().unwrap_or_else(|| {
             panic!(

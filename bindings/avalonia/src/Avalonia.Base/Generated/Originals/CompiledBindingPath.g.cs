@@ -8,7 +8,6 @@ using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Data.Core;
 using Avalonia.Data.Core.ExpressionNodes;
-using Avalonia.Data.Core.Parsers;
 using Avalonia.Data.Core.Plugins;
 using Avalonia.Styling;
 
@@ -17,8 +16,6 @@ namespace Avalonia.Data
     public partial class CompiledBindingPath
     {
         private readonly ICompiledBindingPathElement[] _elements;
-        public CompiledBindingPath() => _elements = Array.Empty<ICompiledBindingPathElement>();
-        internal CompiledBindingPath(ICompiledBindingPathElement[] elements) => _elements = elements;
         internal void BuildExpression(List<ExpressionNode> result, out bool isRooted)
         {
             var negated = 0;
@@ -100,11 +97,6 @@ namespace Avalonia.Data
             return this;
         }
 
-        public CompiledBindingPathBuilder Property(IPropertyInfo info, Func<WeakReference<object?>, IPropertyInfo, IPropertyAccessor> accessorFactory)
-        {
-            return Property(info, accessorFactory, acceptsNull: false);
-        }
-
         public CompiledBindingPathBuilder Property(IPropertyInfo info, Func<WeakReference<object?>, IPropertyInfo, IPropertyAccessor> accessorFactory, bool acceptsNull)
         {
             _elements.Add(new PropertyElement(info, accessorFactory, _elements.Count == 0, acceptsNull));
@@ -115,12 +107,6 @@ namespace Avalonia.Data
             where TSource : class
         {
             _elements.Add(new TypedPropertyElement<TSource, TResult>(info, accessorFactory, _elements.Count == 0, acceptsNull));
-            return this;
-        }
-
-        public CompiledBindingPathBuilder Method(RuntimeMethodHandle handle, RuntimeTypeHandle delegateType)
-        {
-            Method(handle, delegateType, acceptsNull: false);
             return this;
         }
 
@@ -229,33 +215,7 @@ namespace Avalonia.Data
             AcceptsNull = acceptsNull;
         }
 
-        public IPropertyInfo Property { get; }
-        public Func<WeakReference<object?>, IPropertyInfo, IPropertyAccessor> AccessorFactory { get; }
-        public bool AcceptsNull { get; }
-
         public override string ToString() => _isFirstElement ? Property.Name : $".{Property.Name}";
-    }
-
-    internal abstract partial class TypedPropertyElement : PropertyElement
-    {
-        protected TypedPropertyElement(IPropertyInfo property, Func<WeakReference<object?>, IPropertyInfo, IPropertyAccessor> accessorFactory, bool isFirstElement, bool acceptsNull) : base(property, accessorFactory, isFirstElement, acceptsNull)
-        {
-        }
-
-        public abstract BindingExpressionBase CreateExpression(AvaloniaObject target, AvaloniaProperty? targetProperty, object? anchor, BindingMode mode, BindingPriority priority);
-    }
-
-    internal sealed partial class TypedPropertyElement<TSource, TValue> : TypedPropertyElement where TSource : class
-    {
-        public TypedPropertyElement(IPropertyInfo<TSource, TValue> property, Func<WeakReference<object?>, IPropertyInfo, IPropertyAccessor> accessorFactory, bool isFirstElement, bool acceptsNull) : base(property, accessorFactory, isFirstElement, acceptsNull)
-        {
-        }
-
-        public override BindingExpressionBase CreateExpression(AvaloniaObject target, AvaloniaProperty? targetProperty, object? anchor, BindingMode mode, BindingPriority priority)
-        {
-            var property = (IPropertyInfo<TSource, TValue>)Property;
-            return new TypedBindingExpression<TSource, TValue>(property, mode, priority);
-        }
     }
 
     internal partial class MethodAsDelegateElement : ICompiledBindingPathElement
@@ -281,11 +241,6 @@ namespace Avalonia.Data
             CanExecuteMethod = canExecuteHelper;
             DependsOnProperties = new HashSet<string>(dependsOnElements);
         }
-
-        public string MethodName { get; }
-        public Action<object, object?> ExecuteMethod { get; }
-        public Func<object, object?, bool>? CanExecuteMethod { get; }
-        public HashSet<string> DependsOnProperties { get; }
     }
 
     internal partial class TaskStreamPathElement<T> : IStronglyTypedStreamElement
@@ -309,13 +264,11 @@ namespace Avalonia.Data
     internal partial class ObservableStreamPathElement : IStronglyTypedStreamElement
     {
         public static readonly ObservableStreamPathElement Instance = new ObservableStreamPathElement();
-        public IStreamPlugin CreatePlugin() => new ObservableStreamPlugin();
     }
 
     internal partial class SelfPathElement : ICompiledBindingPathElement, IControlSourceBindingPathElement
     {
         public static readonly SelfPathElement Instance = new SelfPathElement();
-        public override string ToString() => "$self";
     }
 
     internal partial class AncestorPathElement : ICompiledBindingPathElement, IControlSourceBindingPathElement
@@ -326,11 +279,6 @@ namespace Avalonia.Data
     internal partial class ElementNameElement : ICompiledBindingPathElement, IControlSourceBindingPathElement
     {
         public override string ToString() => $"#{Name}";
-    }
-
-    internal partial class TemplatedParentPathElement : ICompiledBindingPathElement, IControlSourceBindingPathElement
-    {
-        public override string ToString() => $"$templatedParent";
     }
 
     internal partial class ArrayElementPathElement : ICompiledBindingPathElement
@@ -347,10 +295,7 @@ namespace Avalonia.Data
             return null;
         }
 
-        public Type Type => typeof(T);
         public Func<object?, object?> Cast { get; } = TryCast;
-
-        public override string ToString() => $"({Type.FullName})";
     }
 
     internal partial class TypeCastPathElement : ITypeCastElement
@@ -368,7 +313,5 @@ namespace Avalonia.Data
 
         public Type Type { get; }
         public Func<object?, object?> Cast { get; }
-
-        public override string ToString() => $"({Type.FullName})";
     }
 }
