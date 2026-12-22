@@ -55,9 +55,6 @@ namespace Avalonia
             if (FerroHandle != 0 && (record == null || !record->IsKnown || ((uint)hooks & ~record->Hooks) != 0)) FerroElementBridge.Attach(FerroHandle, Weak, hooks);
         }
 
-        /// <summary>The member of the FerroUI class.</summary>
-        private protected void CallElementMember(int member) => FerroElementBridge.CallMember(FerroHandle, member);
-
         /// <summary>The classes; the pseudo classes among them are those of FerroUI, told from the first time somebody asks.</summary>
         public Classes Classes => _classes ?? WatchClasses();
         private Classes WatchClasses()
@@ -79,6 +76,5 @@ namespace Avalonia
         /// <summary>The layout places an element: what an override of ArrangeCore sets is not kept.</summary>
         public Rect Bounds { get => RectOf(in FerroLayout.Bounds(Address)); protected set { } }
         internal static ref readonly Rect RectOf(in FerroRect rect) => ref Unsafe.As<FerroRect, Rect>(ref Unsafe.AsRef(in rect));
-
     }
 }

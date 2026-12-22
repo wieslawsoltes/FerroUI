@@ -32,12 +32,12 @@ theorem place_of_the_one_there (all : List Nat) (alone : all.Nodup) :
       have differs : one ≠ address := fun same => other (same ▸ List.mem_of_getElem? there)
       simp [placeOf, differs, ih others place address there]
 
-theorem no_place_of_another (all : List Nat) (address : Nat) (none : address ∉ all) : placeOf address all = none := by
+theorem no_place_of_another (all : List Nat) (address : Nat) (absent : address ∉ all) : placeOf address all = none := by
   induction all with
   | nil => rfl
   | cons one rest ih =>
-    simp only [List.mem_cons, not_or] at none
-    simp [placeOf, Ne.symm none.1, ih none.2]
+    simp only [List.mem_cons, not_or] at absent
+    simp [placeOf, Ne.symm absent.1, ih absent.2]
 
 theorem a_place_stays (all more : List Nat) (address : Nat) :
     ∀ place, placeOf address all = some place → placeOf address (all ++ more) = some place := by
@@ -49,7 +49,7 @@ theorem a_place_stays (all more : List Nat) (address : Nat) :
     split at is
     · simp_all
     · rename_i differs
-      simp only [differs, if_false]
+      simp only [differs, ite_false]
       cases found : placeOf address rest with
       | none => simp [found] at is
       | some at_ => simp_all [ih at_ found]
@@ -84,7 +84,7 @@ inductive Result (Object : Type) where
 def read {Object : Type} (given : List Object) : Form → Result Object
   | .unset => .unset
   | .nothing => .nothing
-  | .given place => given[place]?.elim .unset .own
+  | .given place => (given[place]?).elim .unset .own
   | .value address => .made address
 
 /-- A converter that gives back what it got gives .NET the same object. -/
