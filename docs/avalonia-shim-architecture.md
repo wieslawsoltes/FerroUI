@@ -585,10 +585,11 @@ So a tree is never left half laid out or half styled by an exception, which is w
 
 That a refusal is heard once, by the innermost call it happened in, and that a pending exception is thrown by the call it belongs to, are laws (`Refusals.lean`). `scripts/check_avalonia_boundary.py` calls the functions of the binding and those of the values, the tree and the text of the C ABI with null, handles of nothing, of released objects and of other classes, extreme numbers and lengths, and from another thread, and fails where one panics or ends the process.
 
-Calls with made-up arguments must not reach the system: no dialog, no request for a permission, no pasteboard, no file, no process, no address, no notification, no window on the screen. So the check calls only what `bindings/avalonia/native/boundary.json` names, which has beside it what is left out and why; a new exported function of the binding is put into one of the two. It takes only a library without the backend of a system, starts it with the platform without a screen, and runs the calls in a process in a sandbox that denies the network, other processes, the services of the system and every file outside of a folder of its own:
+Calls with made-up arguments must not reach the system: no dialog, no request for a permission, no pasteboard, no file, no process, no address, no notification, no window on the screen. So the check calls only what `bindings/avalonia/native/boundary.json` names, which has beside it what is left out and why; a new exported function of the binding is put into one of the two, and `--check` names one that is in neither and one that is gone. It takes only a library without the backend of a system, starts it with the platform without a screen, and runs the calls in a process in a sandbox that denies the network, other processes, the services of the system and every file outside of a folder of its own:
 
 ```sh
 cargo build --offline --locked -p ferroui-avalonia-native --no-default-features --features slim-headless --profile fast-release
+python3 scripts/check_avalonia_boundary.py --check        # the list against the sources, without a library
 python3 scripts/check_avalonia_boundary.py --sandbox      # the sandbox alone, without a library
 python3 scripts/check_avalonia_boundary.py target/fast-release/libferroui_avalonia.dylib
 ```
