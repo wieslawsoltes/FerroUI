@@ -790,7 +790,6 @@ namespace Avalonia
         public global::Avalonia.Media.IEffect? BackdropEffect { get => GetValue(BackdropEffectProperty); set => SetValue(BackdropEffectProperty, value); }
         public global::Avalonia.Media.BackdropEffectBoundsSource BackdropEffectBoundsSource { get => GetValue(BackdropEffectBoundsSourceProperty); set => SetValue(BackdropEffectBoundsSourceProperty, value); }
         public global::Avalonia.Media.BackdropEffectCache? BackdropEffectCache { get => GetValue(BackdropEffectCacheProperty); set => SetValue(BackdropEffectCacheProperty, value); }
-        protected virtual bool BypassFlowDirectionPolicies { get => default!; }
         public global::Avalonia.Media.CacheMode? CacheMode { get => GetValue(CacheModeProperty); set => SetValue(CacheModeProperty, value); }
         public global::Avalonia.Media.Geometry? Clip { get => GetValue(ClipProperty); set => SetValue(ClipProperty, value); }
         public bool ClipToBounds { get => GetValue(ClipToBoundsProperty); set => SetValue(ClipToBoundsProperty, value); }
