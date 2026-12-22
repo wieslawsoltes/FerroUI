@@ -3046,6 +3046,23 @@
           "AllowedPlatformApis": "some ferroui_win32::PlatformApi DirectX9 DirectX11"
         }
       }
+    },
+    "Avalonia.Browser": {
+      "Avalonia.Browser.BrowserPlatformOptions": {
+        "is": "ferroui_browser::BrowserPlatformOptions",
+        "form": "record",
+        "where": "all(target_arch = \"wasm32\", feature = \"browser\")",
+        "fields": {
+          "RenderingMode": "all ferroui_browser::BrowserRenderingMode Software2D WebGL1 WebGL2 unless 3 2 1",
+          "RegisterAvaloniaServiceWorker": "bool as register_ferro_service_worker",
+          "AvaloniaServiceWorkerScope": "text? as ferro_service_worker_scope",
+          "PreferFileDialogPolyfill": "bool"
+        },
+        "without": {
+          "FrameworkAssetPathResolver": "The scripts of FerroUI are part of its library.",
+          "PreferManagedThreadDispatcher": "It has no effect in the official package either."
+        }
+      }
     }
   },
   "imports": {
