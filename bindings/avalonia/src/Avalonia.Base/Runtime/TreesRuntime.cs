@@ -13,8 +13,9 @@ namespace Avalonia
     internal enum FerroTree { Parent, VisualParent, TemplatedParent, InheritanceParent, LogicalRoot, VisualRoot, InteractiveParent, ItemsPresenter, ItemsPanel }
 
     /// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the
-    /// inlines of a text.</summary>
-    internal enum FerroBelow { Logical, Visual, Panel, Columns, Rows, Inlines }
+    /// inlines of a text. Then what FerroUI has of a control beside its children: the commands of a command bar as .NET has them, those it shows and those in its
+    /// overflow, the popups that are open in a window, and the pages of a navigation page and those over all.</summary>
+    internal enum FerroBelow { Logical, Visual, Panel, Columns, Rows, Inlines, Primary, Secondary, Shown, Overflow, Popups, Pages, Modals }
 
     public partial class AvaloniaObject
     {
@@ -73,6 +74,7 @@ namespace Avalonia
             return found;
         }
 
+        private protected T[] Below<T>(FerroBelow which) where T : AvaloniaObject => Array.ConvertAll(Below(which), static one => (T)one!);
         internal unsafe int CountBelow(FerroBelow which) => _address == 0 ? 0 : FerroImports.TreeChildren((void*)_address, (int)which, 0, null, 0);
         private protected unsafe int TreeState => _address == 0 ? 0 : FerroImports.TreeState((void*)_address);
     }
@@ -102,7 +104,11 @@ namespace Avalonia
         internal static TList Of<TList>([NotNull] ref ChildrenLink<T>? link, StyledElement owner, FerroBelow which) where TList : AvaloniaList<T>, new()
         {
             link ??= new(owner, which, new TList());
-            if (owner.IsOfTemplate) link.Read();
+            if (!link._isFollowing && owner.IsOfTemplate)
+            {
+                if (which == FerroBelow.Panel) link.Follow();
+                else link.Read();
+            }
             return (TList)link.List;
         }
 
@@ -200,7 +206,7 @@ namespace Avalonia
     {
         private bool IsInLogicalTree => (TreeState & 1) != 0;
         /// <summary>FerroUI made this element, or a template of its control, whose parts it writes to.</summary>
-        internal bool IsOfTemplate => _isOfFerro || TemplatedParent != null;
+        internal virtual bool IsOfTemplate => _isOfFerro || TemplatedParent != null;
         public bool IsInitialized => (TreeState & 4) != 0;
         bool ILogical.IsAttachedToLogicalTree => IsInLogicalTree;
 

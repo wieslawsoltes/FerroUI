@@ -65,8 +65,16 @@ namespace Avalonia
         /// object (<c>bridge.json</c>).</summary>
         private protected virtual FerroHooks OverriddenMembers() => 0;
 
-        /// <summary>The object was made for one FerroUI has: reads what it keeps beside its properties.</summary>
-        private protected virtual void OnTaken() { }
+        /// <summary>The object was made for one FerroUI has: reads what it keeps beside its properties, and hears what FerroUI computes.</summary>
+        private protected virtual void OnTaken()
+        {
+            foreach (var name in (this is StyledElement ? null : ReportedProperties.Of(GetType().Name)) ?? [])
+            {
+                if (AvaloniaPropertyRegistry.Instance.FindRegistered(this, name) is not { } property) continue;
+                property.ReportOf(this);
+                property.ReadBack(this);
+            }
+        }
 
         /// <summary>FerroUI knows the object from now on, and gives it again for the same handle. An element told it already, with what its class overrides.</summary>
         internal void Taken()

@@ -20,7 +20,7 @@ use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, Ferro
 use ferroui_base::EnumMembers;
 use ferroui_capi::{object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
-use ferroui_controls::templates::{IControlTemplate, IDataTemplate};
+use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
 use ferroui_controls::{Control, GridLength, GridUnitType};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
@@ -907,7 +907,7 @@ const GIVEN_OTHERWISE: [&str; 8] =
     ["DataContext", "SelectedItem", "SelectedValue", "CommandParameter", "ItemTemplate", "SelectionBoxItemTemplate", "PageTemplate", "Tag"];
 
 /// Whether a property of FerroUI takes what [`ferro_avalonia_slot_write_both`] gives it: 1 for brushes, 3 for texts, 8 for any object, 9 for
-/// templates of data and of controls, 0 for none of them.
+/// templates of data, of controls and of the parts of one, 0 for none of them.
 ///
 /// # Safety
 /// `property` is a property of FerroUI.
@@ -924,7 +924,10 @@ pub unsafe extern "C" fn ferro_avalonia_counterpart_kind(property: *const FerroP
         0
     } else if of == TypeId::of::<Option<BoxedValue>>() {
         8
-    } else if of == TypeId::of::<Option<Rc<dyn IDataTemplate>>>() || of == TypeId::of::<Option<Rc<dyn IControlTemplate>>>() {
+    } else if of == TypeId::of::<Option<Rc<dyn IDataTemplate>>>()
+        || of == TypeId::of::<Option<Rc<dyn IControlTemplate>>>()
+        || of == TypeId::of::<Option<Rc<dyn ITemplateOf<Option<Ref<Control>>>>>>()
+    {
         9
     } else {
         0

@@ -16,6 +16,14 @@ namespace Avalonia.Controls
 {
     public partial class TimePicker
     {
+        public TimePicker()
+        {
+            PseudoClasses.Set(":hasnotime", true);
+            var timePattern = CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern;
+            if (timePattern.IndexOf("H") != -1)
+                SetCurrentValue(ClockIdentifierProperty, "24HourClock");
+        }
+
         protected virtual void OnSelectedTimeChanged(TimeSpan? oldTime, TimeSpan? newTime)
         {
             SelectedTimeChanged?.Invoke(this, new TimePickerSelectedValueChangedEventArgs(oldTime, newTime));

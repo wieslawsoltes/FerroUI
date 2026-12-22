@@ -24,7 +24,7 @@ use ferroui_base::layout::{Layoutable, MeasureHold};
 use ferroui_base::media::{DrawingContext, Geometry};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::styling::ITemplate;
-use ferroui_base::{BoxedValue, ChangeHandlerLayer, FerroObject, FerroObjectVTable, InheritedReaction, InheritedReactions, Matrix, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual};
+use ferroui_base::{BoxedValue, ChangeHandlerLayer, FerroObject, FerroObjectVTable, InheritedReaction, InheritedReactions, Matrix, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual, WeakRef};
 use ferroui_capi::{
     handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_INVALID_ARGUMENT,
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
@@ -32,7 +32,7 @@ use ferroui_capi::{
 use ferroui_controls::generators::RecycleKey;
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, ScrollContentPresenter};
-use ferroui_controls::primitives::{AdornerLayer, CalendarItem, Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
+use ferroui_controls::primitives::{Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
 use ferroui_controls::{AutoCompleteBox, ComboBox, Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, VirtualizingPanel, Window, WindowBaseImpl};
 use std::cell::{Cell, RefCell};
@@ -742,6 +742,7 @@ pub unsafe extern "C" fn ferro_avalonia_class_style_key(class: *const TypeInfo, 
 pub unsafe extern "C" fn ferro_avalonia_class_hooks(class: *const TypeInfo, hooks: u32) {
     if let Some(class) = CLASSES.with(|classes| classes.borrow().get(&(class as usize)).copied()) {
         class.hooks.set(Some(hooks));
+        crate::managed_scroll::listen(hooks);
         // The next object gets the table with them.
         class.maker.set(None);
     }
@@ -915,7 +916,7 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
     record.is_known.set(true);
     // Something may be known of an element from before it had an object of .NET.
     hold(&object);
-    crate::managed_scroll::attach(&object, data, hooks);
+    crate::managed_scroll::listen(hooks);
     if hooks & HOOK_ROOT != 0 && before.is_none_or(|peer| peer.hooks & HOOK_ROOT == 0) {
         crate::managed_trees::make_root(&object);
     }
@@ -944,7 +945,15 @@ pub(crate) fn hear_template(object: &FerroObject) {
 
 /// Whether [`connect`] does anything for the objects of a class that have no events FerroUI tells (`HOOK_SIGNALS`).
 fn needs_connection(class: &'static TypeInfo) -> bool {
-    let known: [&TypeInfo; 4] = [Window::TYPE, ferroui_controls::TabItem::TYPE, ferroui_controls::primitives::FlyoutBase::TYPE, ferroui_controls::ContextMenu::TYPE];
+    let known: [&TypeInfo; 7] = [
+        Window::TYPE,
+        ferroui_controls::TabItem::TYPE,
+        ferroui_controls::primitives::FlyoutBase::TYPE,
+        ferroui_controls::ContextMenu::TYPE,
+        ferroui_controls::CommandBar::TYPE,
+        ferroui_controls::Page::TYPE,
+        ferroui_controls::ScrollViewer::TYPE,
+    ];
     known.iter().any(|known| known.is_assignable_from(class))
 }
 
@@ -955,6 +964,14 @@ fn connect(object: &Ref<FerroObject>) {
     } else if let Some(tab) = object.downcast_ref::<ferroui_controls::TabItem>() {
         // The styles of .NET show which tab is selected.
         tab.leave_indicator_to_theme();
+    } else if let Some(bar) = object.downcast_ref::<ferroui_controls::CommandBar>() {
+        crate::managed_lists::connect(object, bar);
+    } else if let Some(page) = object.downcast_ref::<ferroui_controls::Page>() {
+        crate::managed_pages::connect(page);
+    } else if let Some(viewer) = object.downcast_ref::<ferroui_controls::ScrollViewer>() {
+        crate::managed_scroll::connect(viewer);
+    } else if let Some(settings) = object.downcast_ref::<ferroui_controls::PipsPagerTemplateSettings>() {
+        crate::managed_made::connect(object, settings);
     }
     crate::managed_popups::connect(object);
     if peer_of(object).is_some_and(|peer| peer.hooks & HOOK_SIGNALS != 0) {
@@ -1199,11 +1216,30 @@ impl ITemplate for ManagedTemplate {
     }
 }
 
-impl ITemplateOf<Option<Ref<Control>>> for ManagedTemplate {
-    fn build_typed(&self) -> Option<Ref<Control>> {
-        // SAFETY: as above.
-        control_of(unsafe { (callbacks()?.build_panel)(self.data) })
+/// A template of .NET a control builds parts with that are not in its own tree, as a focus adorner: the object of .NET has them.
+struct PartTemplate {
+    template: Rc<ManagedTemplate>,
+    owner: WeakRef<FerroObject>,
+}
+
+impl ITemplate for PartTemplate {
+    fn build(&self) -> BoxedValue {
+        Rc::new(self.build_typed())
     }
+}
+
+impl ITemplateOf<Option<Ref<Control>>> for PartTemplate {
+    fn build_typed(&self) -> Option<Ref<Control>> {
+        let owner = self.owner.upgrade()?;
+        let (peer, calls) = managed(&owner)?;
+        // SAFETY: .NET gave the function, the template and the object. There is no scope for the names.
+        control_of(unsafe { (calls.build_template)(peer.data, self.template.data, 0) })
+    }
+}
+
+/// A template of .NET for the parts of a control.
+pub(crate) fn part_template(owner: &FerroObject, template: Rc<ManagedTemplate>) -> Rc<dyn ITemplateOf<Option<Ref<Control>>>> {
+    Rc::new(PartTemplate { template, owner: owner.to_ref().downgrade() })
 }
 
 impl ITemplateOf<Option<Ref<Panel>>> for ManagedTemplate {
@@ -1265,14 +1301,6 @@ pub extern "C" fn ferro_avalonia_set_template(handle: FerroHandle, kind: i32, te
             } else {
                 control.set_template(managed.map(|template| template as Rc<dyn IControlTemplate>));
             }
-        });
-    }
-    if kind > 1 {
-        let template = managed.map(|template| template as Rc<dyn ITemplateOf<Option<Ref<Control>>>>);
-        return status_of(|| match kind {
-            2 => if let Some(item) = object.downcast_ref::<CalendarItem>() { item.set_day_title_template(template) },
-            3 => if let Some(control) = object.downcast_ref::<Control>() { control.set_focus_adorner(template) },
-            _ => if let Some(layer) = object.downcast_ref::<AdornerLayer>() { layer.set_default_focus_adorner(template) },
         });
     }
     if let Some(presenter) = object.cast::<ItemsPresenter>() {
