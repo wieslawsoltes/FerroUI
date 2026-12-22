@@ -181,6 +181,7 @@ pub extern "C" fn ferro_avalonia_design_apply_design_mode_properties(target: Fer
         let of_net = |own: &FerroProperty| net_beside(own).and_then(FerroProperty::as_styled::<ManagedObject>);
         let (to, from) = (of_net(StyledElement::data_context_property()), of_net(Design::data_context_property()));
         if let (Some(to), Some(from)) = (to, from.filter(|from| source.is_set(from))) {
+            let source: &FerroObject = (*source).upcast();
             target.bind(to, source.get_observable(from), BindingPriority::LocalValue);
         }
         Ok(())

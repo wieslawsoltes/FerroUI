@@ -3,7 +3,7 @@
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 189,
   "total_public_types": 12570,
-  "total_public_functions": 73000,
+  "total_public_functions": 73004,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -758,9 +758,9 @@
         "ui-profiling"
       ],
       "rs_files": 1779,
-      "source_lines": 489057,
+      "source_lines": 489141,
       "public_type_count": 2493,
-      "public_fn_count": 5325,
+      "public_fn_count": 5327,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1164,9 +1164,9 @@
         "values"
       ],
       "rs_files": 55,
-      "source_lines": 30077,
+      "source_lines": 30084,
       "public_type_count": 56,
-      "public_fn_count": 954,
+      "public_fn_count": 955,
       "sample_types": [
         "Callback",
         "Fault",
@@ -1220,6 +1220,7 @@
         "count",
         "duration",
         "event_args",
+        "failed_as",
         "failed_debug",
         "failed_display",
         "fault",
@@ -1232,8 +1233,7 @@
         "ferro_animation_key_frame",
         "ferro_animation_key_frame_str",
         "ferro_animation_pause",
-        "ferro_animation_resume",
-        "ferro_animation_seek"
+        "ferro_animation_resume"
       ]
     },
     {
@@ -2037,9 +2037,9 @@
         "text-menu"
       ],
       "rs_files": 1245,
-      "source_lines": 444234,
+      "source_lines": 444249,
       "public_type_count": 1146,
-      "public_fn_count": 4951,
+      "public_fn_count": 4952,
       "sample_types": [
         "AccessText",
         "AccessibilityView",
@@ -11628,5 +11628,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "b0618033c249a727"
+  "catalog_fingerprint": "17bf3b651ed87fb7"
 }
