@@ -63,6 +63,8 @@ pub struct Popup {
     /// light-dismiss popup: the submenu of a menu item (#2037).
     keeps_directional_focus: Cell<bool>,
     open_state: RefCell<Option<Rc<PopupOpenState>>>,
+    /// Where the pointer was in the top level when the popup got a place there first.
+    pointer_position: Cell<Option<Point>>,
     popup_host_changed_handler: HandlerList<dyn Fn(Option<&Rc<dyn IPopupHost>>)>,
     opened_popups: RefCell<Vec<Ref<Popup>>>,
     closed: HandlerList<dyn Fn()>,
@@ -416,6 +418,7 @@ impl Popup {
             use_winui_light_dismiss_overlay: Cell::new(false),
             keeps_directional_focus: Cell::new(false),
             open_state: RefCell::new(None),
+            pointer_position: Cell::new(None),
             popup_host_changed_handler: HandlerList::new(),
             opened_popups: RefCell::new(Vec::new()),
             closed: HandlerList::new(),
@@ -1266,7 +1269,14 @@ impl Popup {
     }
 
     fn update_host_position(&self, popup_host: &Rc<dyn IPopupHost>, placement_target: &Ref<Control>) {
-        popup_host.configure_position(PopupPositionRequest::new_with(
+        // A popup placed at the pointer stays where that was when it was placed first (#22359).
+        if self.placement() != PlacementMode::Pointer {
+            self.pointer_position.set(None);
+        } else if self.pointer_position.get().is_none() {
+            let top_level = TopLevel::get_top_level(Some(placement_target));
+            self.pointer_position.set(top_level.map(|top_level| top_level.pointer_in_client()));
+        }
+        let request = PopupPositionRequest::new_with(
             placement_target.clone().upcast(),
             self.placement(),
             Point::new(self.horizontal_offset(), self.vertical_offset()),
@@ -1275,7 +1285,8 @@ impl Popup {
             self.placement_constraint_adjustment(),
             Some(self.placement_rect().unwrap_or_else(|| Rect::from_size(placement_target.bounds().size()))),
             self.custom_popup_placement_callback(),
-        ));
+        );
+        popup_host.configure_position(request.with_pointer_position(self.pointer_position.get()));
     }
 
     fn update_host_sizing(
@@ -1506,6 +1517,7 @@ impl Popup {
             self.set_current_value(Self::is_open_property(), false);
             return;
         };
+        self.pointer_position.set(None);
 
         let this = self.to_ref();
         if let Some(parent_popup) = open_state.parent_popup() {
