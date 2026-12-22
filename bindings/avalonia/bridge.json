@@ -3172,7 +3172,7 @@
       "managed_assets.rs",
       {
         "find": "Find(string, void*, void*) quiet",
-        "found": "Found(Assembly?, void*, string, nint, long)",
+        "found": "Found(System.Reflection.Assembly?, void*, string, nint, long)",
         "release": "GCHandle.Free()"
       }
     ],

@@ -2334,6 +2334,9 @@ internal sealed partial class ShimEmitter
         return "internal";
     }
 
+    /// <summary>The bodies bind.json gives members that are of .NET alone.</summary>
+    internal IReadOnlyDictionary<string, string> BodiesOfNet => _table.Net;
+
     private static string GetMethodVisibility(MethodBase m)
     {
         if (m.IsPublic) return "public";

@@ -497,7 +497,7 @@ namespace Avalonia.Platform
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void FoundCalled(void* p0, void* p1, byte* p2, long p3, byte* p4, long p5)
         {
-            try { Found(FerroReceivers.At((nint)p0) as Assembly, p1, Encoding.UTF8.GetString(p2, (int)p3), (nint)p4, p5); }
+            try { Found(FerroReceivers.At((nint)p0) as System.Reflection.Assembly, p1, Encoding.UTF8.GetString(p2, (int)p3), (nint)p4, p5); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

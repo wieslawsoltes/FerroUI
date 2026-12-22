@@ -466,7 +466,8 @@
       "without": [
         "ResourceObservable",
         "FloatingResourceObservable",
-        "ResourceNodeExtensions.FindResource"
+        "ResourceNodeExtensions.FindResource",
+        "ResourceNodeExtensions.GetResourceObservable"
       ],
       "replace": {
         "current.TryGetResource(key, theme, out value)": "NativeResources.FindFrom(ref current, key, theme, out value)",
@@ -746,7 +747,11 @@
       }
     },
     "Avalonia.Base/Animation/Transitions.cs": {},
-    "Avalonia.Base/AvaloniaObjectExtensions.cs": {},
+    "Avalonia.Base/AvaloniaObjectExtensions.cs": {
+      "without": [
+        "AvaloniaObjectExtensions.GetPropertyChangedObservable"
+      ]
+    },
     "Avalonia.Base/Platform/PathGeometryContext.cs": {},
     "Avalonia.Base/Reactive/AnonymousObserver.cs": {
       "only": {
