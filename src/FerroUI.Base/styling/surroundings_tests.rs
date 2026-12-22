@@ -4,11 +4,11 @@ use super::super::style_tests::{global_styles, AppRoot};
 use super::super::test_support::{boxed, remove_child, set_child, Class1, Class2, TestRoot};
 use super::super::{engine, ControlTheme, IStyle, Selectors, Setter, Style, Styles};
 use super::*;
-use crate::controls::{ResourceHostRef, ResourceKey};
+use crate::controls::ResourceKey;
 use crate::layout::Layoutable;
 use crate::{AnyValue, ObjectType, TypeInfo};
 
-type Found = (Option<usize>, Vec<usize>, Vec<u32>, Option<usize>);
+type Found = (Option<usize>, Vec<usize>, Vec<u32>);
 
 fn address_of(host: &StyleHostRef) -> usize {
     match host {
@@ -17,9 +17,9 @@ fn address_of(host: &StyleHostRef) -> usize {
     }
 }
 
-/// The root, the hosts with rules and their lists, and the first host with resources that a walk up from an element comes by.
-fn walk(element: &StyledElement) -> Found {
-    let (mut root, mut hosts, mut lists, mut resources) = (None, Vec::new(), Vec::new(), None);
+/// The root, the hosts with rules and their lists, and all hosts that may have resources, the nearest first, that a walk up from an element comes by.
+fn walk(element: &StyledElement) -> (Found, Vec<usize>) {
+    let (mut root, mut hosts, mut lists, mut resources) = (None, Vec::new(), Vec::new(), Vec::new());
     let mut above = element.styling_parent();
     while let Some(host) = above {
         let address = address_of(&host);
@@ -30,7 +30,7 @@ fn walk(element: &StyledElement) -> Found {
             }
             StyleHostRef::Other(_) => true,
         };
-        resources = resources.or(has_resources.then_some(address));
+        resources.extend(has_resources.then_some(address));
         if host.is_styles_initialized() && host.styles().has_any_rules() {
             hosts.push(address);
             lists.push(engine::list_number(&host.styles()));
@@ -39,17 +39,13 @@ fn walk(element: &StyledElement) -> Found {
     }
     hosts.reverse();
     lists.reverse();
-    (root, hosts, lists, resources)
+    ((root, hosts, lists), resources)
 }
 
 fn shared(element: &StyledElement) -> Found {
     let above = element.surroundings();
-    let resources = above.resources().as_ref().and_then(WeakResourceHost::upgrade).map(|host| match host {
-        ResourceHostRef::Element(element) => std::ptr::from_ref::<StyledElement>(&element) as usize,
-        ResourceHostRef::Other(host) => Rc::as_ptr(&host).cast::<()>() as usize,
-    });
     let root = above.root().map(|root| std::ptr::from_ref::<StyledElement>(&root) as usize);
-    (root, above.hosts().iter().map(address_of).collect(), above.lists().to_vec(), resources)
+    (root, above.hosts().iter().map(address_of).collect(), above.lists().to_vec())
 }
 
 fn theme_of(element: &StyledElement) -> Option<Ref<ControlTheme>> {
@@ -88,9 +84,11 @@ fn what_is_shared_is_what_a_walk_finds() {
     };
     let types: [&'static TypeInfo; 2] = [Class1::TYPE, Class2::TYPE];
     let make = |at: usize| -> Ref<Layoutable> { if at % 2 == 0 { Class1::new().upcast() } else { Class2::new().upcast() } };
-    let (mut hosts, mut themes) = (0, 0);
+    let (mut hosts, mut themes, mut shared_places) = (0, 0, 0);
     for _ in 0..60 {
         let global = global_styles();
+        // The records that were asked for, also those from before a move, and the hosts with resources for the first who had each.
+        let mut places: Vec<(Weak<Surroundings>, Vec<usize>)> = Vec::new();
         let mut all: Vec<Ref<Layoutable>> = vec![AppRoot::new(&global).upcast(), AppRoot::new(&global).upcast(), TestRoot::new().upcast()];
         all.extend((3..18).map(make));
         for _ in 0..200 {
@@ -132,8 +130,17 @@ fn what_is_shared_is_what_a_walk_finds() {
             for _ in 0..6 {
                 let element: &StyledElement = &all[next(all.len())];
                 let found = shared(element);
-                assert_eq!(found, walk(element));
+                let (walked, with_resources) = walk(element);
+                assert_eq!(found, walked);
                 hosts += found.1.len();
+                let record = Rc::downgrade(&element.surroundings());
+                match places.iter().find(|(known, _)| known.ptr_eq(&record)) {
+                    Some((_, known)) => {
+                        assert_eq!(*known, with_resources, "one record, and other hosts with resources");
+                        shared_places += usize::from(!known.is_empty());
+                    }
+                    None => places.push((record, with_resources)),
+                }
                 if !element.may_have_resources() {
                     let theme = element.surroundings().theme(std::ptr::from_ref(element.style_key()) as usize, || theme_of(element));
                     assert!(theme == theme_of(element), "a theme of a resource that changed");
@@ -142,7 +149,7 @@ fn what_is_shared_is_what_a_walk_finds() {
             }
         }
     }
-    assert!(hosts > 1000 && themes > 1000, "hosts above the elements: {hosts}, themes: {themes}");
+    assert!(hosts > 1000 && themes > 1000 && shared_places > 1000, "hosts above the elements: {hosts}, themes: {themes}, places: {shared_places}");
 }
 
 /// The elements beside each other have one record, and one that goes and comes again leaves the records of the others alone.

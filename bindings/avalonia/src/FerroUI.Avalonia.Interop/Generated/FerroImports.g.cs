@@ -838,9 +838,13 @@ public unsafe partial struct JobPlaces
 {
     /// <summary>A bit for each priority a job waits with, the lowest for <c>first</c>.</summary>
     public uint* Waiting;
-    /// <summary>The number of the turns of .NET that the last item of the queue has, and from bit 24 on
-    /// their priority, 1 for <c>first</c>; 0 where it has none.</summary>
+    /// <summary>The number of the turns of .NET that the last item of the queue has, from bit 24 on their
+    /// priority, 1 for <c>first</c>, and bit 31 where no other item of this priority is before it; 0 where
+    /// it has none.</summary>
     public uint* LastTurns;
+    /// <summary>1 while a turn runs that another one of the same item may follow without a return to
+    /// FerroUI.</summary>
+    public uint* GoesOn;
     /// <summary>Whether handles wait to be taken back: what goes with one may make jobs, so that comes
     /// first.</summary>
     public bool* HasReleased;
@@ -3309,7 +3313,8 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_call_once")]
     public static partial int CallOnce(ulong topLevel, [MarshalAs(UnmanagedType.U1)] bool isEnd, delegate* unmanaged[Cdecl]<long, long, void> function, long token);
 
-    /// <summary>Runs the jobs of both sides down to the priority <c>least</c>. UI thread only.</summary>
+    /// <summary>Runs the jobs of both sides down to the priority <c>least</c>, or to one of .NET that fails:
+    /// .NET throws it, and the others stay. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_run_jobs")]
     public static partial int RunJobs(int least);
 
@@ -3346,7 +3351,7 @@ public static unsafe partial class FerroImports
 
     /// <summary>Returns the static versioned function-pointer table owned by the library for the lifetime of
     /// the process. Who calls over it has all the library has: every window system, renderer and theme is
-    /// offered, and every class is entered. Never fails. Any thread.</summary>
+    /// offered, and the classes .NET has are entered. Never fails. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_api_table")]
     public static partial FerroAvaloniaApiTableNative* ApiTable();
 

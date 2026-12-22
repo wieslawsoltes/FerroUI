@@ -90,6 +90,52 @@ impl TemplateBindingExpression {
         })
     }
 
+    /// An expression that takes over from a value that follows the templated parent without one
+    /// (`value_store::template_part`): attached to `target` and running, with the value that was there, and with the
+    /// subscription that value had, at its place among those of the templated parent.
+    pub(crate) fn going_on(
+        source: &'static FerroProperty,
+        target: &FerroObject,
+        property: &'static FerroProperty,
+        frame: &Rc<crate::property_store::ImmediateValueFrame>,
+        value: Option<BoxedValue>,
+        subscription: Option<(WeakRef<FerroObject>, u64)>,
+    ) -> Rc<Self> {
+        let this = Self::new(Some(source), None, None, None, BindingMode::Default);
+        let sink = crate::data::core::SinkRef::Store(target.to_weak());
+        this.base.attach(sink, Some(Rc::downgrade(frame)), target, Some(property), BindingPriority::Template);
+        this.has_published_value.set(value.is_some());
+        // In the form in which `publish` gives it.
+        this.base.go_on_with(value.map(|value| this.convert_to_target_type(ValueTypes::normalize(value))));
+        if let Some((object, token)) = subscription {
+            if let Some(parent) = object.upgrade() {
+                parent.replace_property_changed_handler(token, this.parent_handler().clone());
+            }
+            this.parent_subscription.set(Some(Subscription { object, token }));
+        }
+        this
+    }
+
+    /// The property of the templated parent.
+    pub(crate) fn source(&self) -> Option<&'static FerroProperty> {
+        self.property
+    }
+
+    /// The handler of the changes of the templated parent.
+    fn parent_handler(&self) -> &Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)> {
+        self.parent_handler.get_or_init(|| {
+            let weak = self.this.clone();
+            let id = self.property.map(FerroProperty::id);
+            Rc::new(move |e: &FerroPropertyChangedEventArgs<'_>| {
+                if Some(e.property().id()) == id {
+                    if let Some(this) = weak.upgrade() {
+                        this.publish();
+                    }
+                }
+            })
+        })
+    }
+
     fn try_get_templated_parent(&self) -> Option<Ref<FerroObject>> {
         let target = self.base.try_get_target()?;
         target.downcast_ref::<StyledElement>()?.templated_parent()
@@ -119,7 +165,7 @@ impl TemplateBindingExpression {
         }
     }
 
-    fn publish(&self) {
+    pub(crate) fn publish(&self) {
         if self.mode == BindingMode::OneWayToSource {
             return;
         }
@@ -163,17 +209,7 @@ impl TemplateBindingExpression {
     fn on_templated_parent_changed(&self) {
         self.unsubscribe_parent();
         if let Some(templated_parent) = self.try_get_templated_parent() {
-            let handler = self.parent_handler.get_or_init(|| {
-                let weak = self.this.clone();
-                let id = self.property.map(FerroProperty::id);
-                Rc::new(move |e: &FerroPropertyChangedEventArgs<'_>| {
-                    if Some(e.property().id()) == id {
-                        if let Some(this) = weak.upgrade() {
-                            this.publish();
-                        }
-                    }
-                })
-            });
+            let handler = self.parent_handler();
             let token = match self.property {
                 Some(property) => templated_parent.add_property_changed_handler_for(property.id(), handler.clone()),
                 None => templated_parent.add_property_changed_handler(handler.clone()),

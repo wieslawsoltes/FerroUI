@@ -64,6 +64,9 @@ impl FerroObjectImpl for Styles {
     }
 }
 
+/// So many styles of a collection are asked whether they are for an element ([`Styles::speaks_to`]).
+const MOST_ASKED: usize = 4;
+
 impl Styles {
     /// Creates the class data; see [`FerroObject::construct`].
     pub fn construct() -> Self {
@@ -246,6 +249,20 @@ impl Styles {
     #[inline]
     pub fn snapshot(&self) -> Rc<Vec<Rc<dyn IStyle>>> {
         self.styles.snapshot()
+    }
+
+    /// Whether a style of the collection may be for elements with this style key, as far as the classes its selectors ask
+    /// for say. A longer collection is not looked through: it is that of an application or a theme, the same for all.
+    pub(crate) fn speaks_to(&self, key: &'static crate::TypeInfo) -> bool {
+        let styles = self.snapshot();
+        styles.len() > MOST_ASKED || styles.iter().any(|style| style.indexed_style().is_none_or(|style| style.may_match(key)))
+    }
+
+    /// Whether [`speaks_to`](Self::speaks_to) is true for every style key.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn speaks_to_all(&self) -> bool {
+        let styles = self.snapshot();
+        styles.len() > MOST_ASKED || styles.iter().any(|style| style.indexed_style().is_none())
     }
 
     pub(crate) fn candidates<'a>(&self, target: &'a crate::StyledElement) -> super::StyleCandidates<'a> {
@@ -485,7 +502,9 @@ impl Styles {
     fn hosts_may_change(&self, e: &NotifyCollectionChangedEventArgs<'_, Rc<dyn IStyle>>) {
         let count = self.count();
         let added = e.new_items.len() as isize - e.old_items.len() as isize;
-        if (count == 0) != (count as isize - added == 0) {
+        // Below an element that is in no tree nobody knows its hosts.
+        let is_known = || self.owner().is_none_or(|owner| owner.as_element().is_none_or(|owner| owner.is_attached_to_logical_tree()));
+        if (count == 0) != (count as isize - added == 0) && is_known() {
             super::engine::hosts_changed();
         }
     }

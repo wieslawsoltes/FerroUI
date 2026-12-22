@@ -372,6 +372,16 @@ impl Interactive {
         TOTAL_HANDLERS_COUNT.set(TOTAL_HANDLERS_COUNT.get() + 1);
     }
 
+    /// Whether a handler of the event is attached to this object itself: who raises an event of the direct strategy, which no
+    /// other object hears, makes no arguments for it where there is none (and no class handler).
+    pub fn has_handler_for<TEventArgs: ?Sized>(&self, routed_event: &RoutedEvent<TEventArgs>) -> bool {
+        let routed_event = routed_event.as_routed_event();
+        routed_event.has_instance_handlers()
+            && self.event_handlers.get().is_some_and(|handlers| {
+                handlers.borrow().iter().any(|entry| entry.routed_event == routed_event && !entry.subscriptions.is_empty())
+            })
+    }
+
     fn add_to_event_route(&self, this: &Ref<Interactive>, routed_event: RoutedEvent, route: &mut EventRoute) {
         // The route takes its own references to the handlers, so handlers
         // may add or remove handlers while the event is being raised; no

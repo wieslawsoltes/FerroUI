@@ -107,8 +107,11 @@ pub extern "C" fn ferro_avalonia_post_job(priority: i32) -> FerroStatus {
 pub struct JobPlaces {
     /// A bit for each priority a job waits with, the lowest for `first`.
     pub waiting: *const AtomicU32,
-    /// The number of the turns of .NET that the last item of the queue has, and from bit 24 on their priority, 1 for `first`; 0 where it has none.
+    /// The number of the turns of .NET that the last item of the queue has, from bit 24 on their priority, 1 for `first`, and bit 31 where no other
+    /// item of this priority is before it; 0 where it has none.
     pub last_turns: *const AtomicU32,
+    /// 1 while a turn runs that another one of the same item may follow without a return to FerroUI.
+    pub goes_on: *const AtomicU32,
     /// Whether handles wait to be taken back: what goes with one may make jobs, so that comes first.
     pub has_released: *const AtomicBool,
     pub first: i32,
@@ -124,6 +127,7 @@ pub extern "C" fn ferro_avalonia_job_places() -> JobPlaces {
     JobPlaces {
         waiting: &words.waiting,
         last_turns: &words.last_turns,
+        goes_on: &words.goes_on,
         has_released: crate::managed_released::waiting_place(),
         first: DispatcherPriority::INVALID.value(),
         last: DispatcherPriority::MAX_VALUE.value(),
@@ -162,13 +166,13 @@ pub extern "C" fn ferro_avalonia_call_once(top_level: FerroHandle, is_end: bool,
     status
 }
 
-/// Runs the jobs of both sides down to the priority `least`. UI thread only.
+/// Runs the jobs of both sides down to the priority `least`, or to one of .NET that fails: .NET throws it, and the others stay. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_run_jobs(least: i32) -> FerroStatus {
     let Ok(least) = DispatcherPriority::try_from(least) else {
         return FERRO_INVALID_ARGUMENT;
     };
-    run(None, |dispatcher| dispatcher.run_jobs(Some(least)))
+    run(None, |dispatcher| dispatcher.run_jobs_while(Some(least), || !JOBS.with_borrow(|jobs| jobs.has_failed)))
 }
 
 /// Whether the platform can run a loop inside its own. UI thread only.
@@ -292,6 +296,6 @@ pub(crate) mod tests {
             FERRO_OK
         );
         assert_eq!(TURNS.with_borrow(Vec::len), 4);
-        assert!(next() < DispatcherPriority::MINIMUM_ACTIVE_VALUE.value());
+        assert!(next() <= DispatcherPriority::INACTIVE.value());
     }
 }
