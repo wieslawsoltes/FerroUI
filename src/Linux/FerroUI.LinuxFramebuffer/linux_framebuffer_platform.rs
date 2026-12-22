@@ -550,9 +550,7 @@ impl LinuxFramebufferVulkanExtensions for AppBuilder {
                 .map(|opts| (*opts).clone());
         }
         let supports_open_gl = ferroui_base::platform::render_interface_supports_open_gl();
-        // Stack A rebase hookup (#2403): replace `true` below with
-        // `ferroui_base::platform::render_interface_supports_vulkan()`.
-        let supports_vulkan = true;
+        let supports_vulkan = ferroui_base::platform::render_interface_supports_vulkan();
         let candidates = resolve_output_backend_order(
             DrmOutputBackendPreference::VulkanFirst,
             vulkan_options.presentation_mode,

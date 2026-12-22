@@ -53,9 +53,8 @@ impl WaylandPlatform {
         let mut worker_options = options.for_worker();
         worker_options.render_interface_supports_open_gl =
             ferroui_base::platform::render_interface_supports_open_gl();
-        // Stack A rebase hookup (#2403): replace `true` below with
-        // `ferroui_base::platform::render_interface_supports_vulkan()`.
-        worker_options.render_interface_supports_vulkan = true;
+        worker_options.render_interface_supports_vulkan =
+            ferroui_base::platform::render_interface_supports_vulkan();
         worker_options.vulkan_options =
             FerroLocator::current().get_service::<VulkanOptions>().map(|vulkan_options| (*vulkan_options).clone());
         let connection = match WaylandWorker::probe(&worker_options) {

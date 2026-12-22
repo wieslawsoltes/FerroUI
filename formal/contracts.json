@@ -62833,6 +62833,42 @@
       "file": "src/Windows/FerroUI.Win32/input/keyboard_layout_table.rs",
       "law": "FerroLean.Src.Windows.FerroUIWin32.Upstream122.keyboard_layout_table_contract",
       "pattern": "const\\ SHIFT:\\ usize\\ =\\ 1;"
+    },
+    {
+      "id": "graphite.vulkan_offscreen_presentation_contract",
+      "file": "src/FerroUI.Vulkan/offscreen.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.RootFiles.offscreen_presentation_and_lifecycle_contract",
+      "pattern": "pub enum OffscreenFramePresentation"
+    },
+    {
+      "id": "graphite.wayland_vulkan_platform_graphics_contract",
+      "file": "src/FerroUI.Wayland/server/transient/rendering/wayland_vulkan_platform_graphics.rs",
+      "law": "FerroLean.Src.FerroUIWayland.ServerFilesPart02.server_transient_rendering_wayland_vulkan_platform_graphics_lifecycle_close_fail_closed",
+      "pattern": "pub struct WaylandVulkanPlatformGraphics"
+    },
+    {
+      "id": "graphite.wayland_vulkan_surface_contract",
+      "file": "src/FerroUI.Wayland/server/transient/rendering/wayland_vulkan_surface.rs",
+      "law": "FerroLean.Src.FerroUIWayland.ServerFilesPart02.server_transient_rendering_wayland_vulkan_surface_lifecycle_and_mode_contract",
+      "pattern": "pub struct WaylandVulkanSurface"
+    },
+    {
+      "id": "graphite.linuxfb_output_backend_selection_contract",
+      "file": "src/Linux/FerroUI.LinuxFramebuffer/output/output_backend_selection.rs",
+      "law": "FerroLean.Src.Linux.FerroUILinuxFramebuffer.OutputFiles.output_output_backend_selection_order_contract",
+      "pattern": "pub enum OutputBackendKind"
+    },
+    {
+      "id": "graphite.linuxfb_vulkan_drm_output_contract",
+      "file": "src/Linux/FerroUI.LinuxFramebuffer/output/vulkan_drm_output.rs",
+      "law": "FerroLean.Src.Linux.FerroUILinuxFramebuffer.OutputFiles.output_vulkan_drm_output_lifecycle_close_fail_closed",
+      "pattern": "pub struct VulkanDrmOutput"
+    },
+    {
+      "id": "graphite.headless_vulkan_window_surface_contract",
+      "file": "src/Headless/FerroUI.Headless/headless_window_surface.rs",
+      "law": "FerroLean.Src.Headless.FerroUIHeadless.RootFiles.headless_window_surface_vulkan_rgba_and_lifecycle_contract",
+      "pattern": "pub\\(crate\\) fn from_rgba"
     }
   ]
 }
