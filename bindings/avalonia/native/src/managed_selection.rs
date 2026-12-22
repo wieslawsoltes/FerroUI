@@ -340,17 +340,17 @@ pub unsafe extern "C" fn ferro_avalonia_selection_give(control: FerroHandle, mod
 }
 
 /// Has the own model of a control select other items in one change, as the list .NET has of them is another one: the first `left` indexes leave the
-/// selection, or all do with `is_all`, and then the `joined` behind them join it. An index of -1 is none. UI thread only.
+/// selection, or all do with `is_all`, and then those behind them join it. An index of -1 is none. UI thread only.
 ///
 /// # Safety
-/// `indexes` has `left + joined` numbers.
+/// `indexes` has `count` numbers.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_selection_take(control: FerroHandle, indexes: *const i32, left: i32, joined: i32, is_all: bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_selection_take(control: FerroHandle, indexes: *const i32, count: i32, left: i32, is_all: bool) -> FerroStatus {
     let Some(control) = object_of(control).and_then(|object| object.cast::<SelectingItemsControl>()) else {
         return FERRO_BAD_HANDLE;
     };
     // SAFETY: the caller's.
-    let Some((left, joined)) = (unsafe { two_lists(indexes, left, joined) }) else {
+    let Some((left, joined)) = (unsafe { two_lists(indexes, left, count - left) }) else {
         return FERRO_INVALID_ARGUMENT;
     };
     status_of(|| {
@@ -663,17 +663,17 @@ pub(crate) fn select_wanted(control: &SelectingItemsControl) {
 }
 
 /// Something happened to the model of an application a control has, by the numbers of `selection_changed`: the indexes of those that joined
-/// it, and behind them of those that left. UI thread only.
+/// it, which are the first `joined`, and behind them of those that left. UI thread only.
 ///
 /// # Safety
-/// `indexes` has `joined + left` numbers.
+/// `indexes` has `count` numbers.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_selection_event(control: FerroHandle, what: i32, indexes: *const i32, joined: i32, left: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_selection_event(control: FerroHandle, what: i32, indexes: *const i32, count: i32, joined: i32) -> FerroStatus {
     let Some(control) = object_of(control) else {
         return FERRO_BAD_HANDLE;
     };
     // SAFETY: the caller's.
-    let Some((joined, left)) = (unsafe { two_lists(indexes, joined, left) }) else {
+    let Some((joined, left)) = (unsafe { two_lists(indexes, joined, count - joined) }) else {
         return FERRO_INVALID_ARGUMENT;
     };
     let (joined, left) = (joined.to_vec(), left.to_vec());

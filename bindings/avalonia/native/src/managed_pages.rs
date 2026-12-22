@@ -1,6 +1,6 @@
 //! Pages: FerroUI navigates, and tells the pages of .NET what happens to them.
 
-use crate::managed::{peer_data, status_of};
+use crate::managed::{managed_of, peer_data, status_of};
 use crate::managed_media::transition_from;
 use crate::managed_object::{Form, ManagedObject};
 use ferroui_base::animation::{IPageTransition, IProgressPageTransition, PageTransitionItem};
@@ -17,7 +17,7 @@ use std::rc::Rc;
 use std::task::{Poll, Waker};
 
 /// What happens to a page of .NET. `what`: 0 it is shown, 1 it is about to be left (the answer tells whether it stays), 2 it was left, 3 its
-/// navigation is another (`kind` 1) or none, 11 `page` is its current one; for a page that navigates: 4 pushed, 5 popped, 6 popped to the root, 7 inserted, 8 removed, 9 pushed over all,
+/// navigation is that of the navigation page `page` or none; for a page that navigates: 4 pushed, 5 popped, 6 popped to the root, 7 inserted, 8 removed, 9 pushed over all,
 /// 10 popped from there. `page` and `before` are the .NET objects of other pages.
 #[repr(C)]
 pub struct FerroPageEvent {
@@ -195,22 +195,15 @@ impl IPageTransition for ManagedTransition {
     }
 }
 
-/// Tells .NET what happens to a page: `event` gets `data` and answers 1 for a page that stays, and 2 for one that answers later. UI thread
-/// only.
-///
-/// # Safety
-/// `event` can be called with `data` as long as the page lives.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_page_watch(page: FerroHandle, data: *mut c_void, event: unsafe extern "C" fn(*mut c_void, *const FerroPageEvent) -> i32) -> FerroStatus {
-    let Some(page) = object_of(page).and_then(|object| object.cast::<Page>()) else {
-        return FERRO_BAD_HANDLE;
+/// Tells .NET what happens to a page (`page_event`): the answer is 1 for a page that stays, and 2 for one that answers later.
+pub(crate) fn connect(page: &Page) {
+    let object = std::ptr::from_ref::<FerroObject>(page.upcast());
+    let tell = move |what: FerroPageEvent| {
+        // SAFETY: the page has the handlers this is in, and is there while it calls them.
+        let Some((data, calls)) = managed_of(unsafe { &*object }) else { return 0 };
+        // SAFETY: .NET gave the function and the data for this object; the event lives through the call.
+        unsafe { (calls.page_event)(data, std::ptr::from_ref(&what).cast()) }
     };
-    // SAFETY: the caller's.
-    let tell = move |what: FerroPageEvent| unsafe { event(data, &what) };
-    status_of(|| watch(&page, tell))
-}
-
-fn watch(page: &Ref<Page>, tell: impl Fn(FerroPageEvent) -> i32 + Copy + 'static) {
     page.navigated_to(move |args| {
         tell(event(0, args.navigation_type(), args.previous_page(), args.parameter()));
     })
@@ -219,8 +212,11 @@ fn watch(page: &Ref<Page>, tell: impl Fn(FerroPageEvent) -> i32 + Copy + 'static
         tell(event(2, args.navigation_type(), args.destination_page(), args.parameter()));
     })
     .detach();
+    let weak = page.to_ref().downgrade();
     page.navigating(move |args| {
         let args = args.clone();
+        // It is there until .NET has answered.
+        let page = weak.upgrade();
         Box::pin(async move {
             let mut what = event(1, args.navigation_type(), args.destination_page(), args.parameter());
             let stays = asked(|question| {
@@ -231,20 +227,22 @@ fn watch(page: &Ref<Page>, tell: impl Fn(FerroPageEvent) -> i32 + Copy + 'static
             if stays {
                 args.set_cancel(true);
             }
+            drop(page);
         })
     })
     .detach();
     page.property_changed(move |change| {
         if change.property() == Page::navigation_property().as_property() {
             let mut what = event(3, NavigationType::Push, None, None);
-            what.kind = i32::from(change.get_new_value::<Option<Rc<dyn INavigation>>>().is_some());
+            if let Some(navigation) = change.get_new_value::<Option<Rc<dyn INavigation>>>() {
+                // SAFETY: a navigation is known by the address of the page it is of, which is there.
+                what.page = peer_data(unsafe { &*navigation.reference_id().cast::<FerroObject>() }).unwrap_or(std::ptr::null_mut());
+            }
             tell(what);
-        } else if change.property() == Page::current_page_property().as_property() {
-            tell(event(11, NavigationType::Push, change.get_new_value::<Option<Ref<Page>>>(), None));
         }
     })
     .detach();
-    let Some(owner) = page.cast_ref::<NavigationPage>() else { return };
+    let Some(owner) = page.to_ref().cast::<NavigationPage>() else { return };
     owner.pushed(move |args| { tell(event(4, args.navigation_type(), Some(args.page()), args.parameter())); }).detach();
     owner.popped(move |args| { tell(event(5, args.navigation_type(), Some(args.page()), args.parameter())); }).detach();
     owner.popped_to_root(move |args| { tell(event(6, args.navigation_type(), Some(args.page()), args.parameter())); }).detach();

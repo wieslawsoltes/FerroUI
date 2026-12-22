@@ -9,7 +9,7 @@ namespace FerroUI.Avalonia.Interop;
 public unsafe struct FerroAvaloniaApiTableNative
 {
     /// <summary>The version of the table this assembly is written for (`FERRO_AVALONIA_API_TABLE_VERSION`).</summary>
-    internal const uint Expected = 16;
+    internal const uint Expected = 17;
     public uint Version;
     public uint StructSize;
     public delegate* unmanaged[Cdecl]<int> Init;
@@ -56,7 +56,7 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong> Capabilities;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<int> ActiveWindowing;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<int> ActiveRenderer;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<int> ActiveTheme;
+    public delegate* unmanaged[Cdecl]<int> ActiveTheme;
     public delegate* unmanaged[Cdecl]<int, int, int, ulong, int> InitBackend;
     public delegate* unmanaged[Cdecl]<int, int> SetTheme;
     public delegate* unmanaged[Cdecl]<ulong, ulong, byte, int> WindowShow;
@@ -93,8 +93,6 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<ulong, double, double, double*, int> BaseArrange;
     public delegate* unmanaged[Cdecl]<ulong, int> ApplyTemplate;
     public delegate* unmanaged[Cdecl]<ulong, int, byte, int> LayoutEvents;
-    public delegate* unmanaged[Cdecl]<void*, long> TemplateCreate;
-    public delegate* unmanaged[Cdecl]<long, void> TemplateRelease;
     public delegate* unmanaged[Cdecl]<ulong, int, long, int> SetTemplate;
     public delegate* unmanaged[Cdecl]<ulong, int, int, int, int, int> ItemsChanged;
     public delegate* unmanaged[Cdecl]<ulong, byte, int> ItemsTemplated;
@@ -111,14 +109,14 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<int, int, byte> PointerSkipGestures;
     public delegate* unmanaged[Cdecl]<int, void> PointerRelease;
     public delegate* unmanaged[Cdecl]<ulong, int, int, byte> InputFocus;
-    public delegate* unmanaged[Cdecl]<ulong, int, void*> FocusFind;
+    public delegate* unmanaged[Cdecl]<ulong, void*> PointerOver;
     public delegate* unmanaged[Cdecl]<ulong, int, int> Member;
     public delegate* unmanaged[Cdecl]<ulong, byte, int> Command;
     public delegate* unmanaged[Cdecl]<ulong, long, int, int> ReportValue;
     public delegate* unmanaged[Cdecl]<ulong, int> WatchClasses;
     public delegate* unmanaged[Cdecl]<ulong, ulong, byte, int> FlyoutShow;
     public delegate* unmanaged[Cdecl]<ulong, byte, int> FlyoutHide;
-    public delegate* unmanaged[Cdecl]<ulong, long, int, byte, int> Report;
+    public delegate* unmanaged[Cdecl]<ulong, long, int, int> Report;
     public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, uint, int> HeadlessWheel;
     public delegate* unmanaged[Cdecl]<ulong, int, int, double, double, uint, int> HeadlessTouch;
     public delegate* unmanaged[Cdecl]<ulong, byte, int, int, uint, byte*, long, int> HeadlessKey;

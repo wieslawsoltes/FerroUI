@@ -384,21 +384,33 @@ impl FerroX11Platform {
             *self.xi2.borrow_mut() = XI2Manager::try_create(self);
         }
 
-        let graphics = if !ferroui_base::platform::render_interface_supports_open_gl() {
+        let supports_open_gl = ferroui_base::platform::render_interface_supports_open_gl();
+        let supports_vulkan = ferroui_base::platform::render_interface_supports_vulkan();
+        let supports_dawn = ferroui_base::platform::render_interface_supports_dawn();
+        let graphics = if !supports_open_gl && !supports_vulkan && !supports_dawn {
             None
         } else {
             Self::initialize_graphics(&options, &mut |rendering_mode| match rendering_mode {
                 X11RenderingMode::Glx => {
+                    if !supports_open_gl {
+                        return None;
+                    }
                     let glx = Arc::new(GlxPlatformGraphics::try_create(&info, &options.gl_profiles)?);
                     let _ = self.glx_graphics.set(glx.clone());
                     Some(glx as Arc<dyn IPlatformGraphics>)
                 }
                 X11RenderingMode::Egl => {
+                    if !supports_open_gl {
+                        return None;
+                    }
                     let egl = Arc::new(X11EglPlatformGraphics::try_create(&info, &options.gl_profiles)?);
                     let _ = self.egl_graphics.set(egl.clone());
                     Some(egl as Arc<dyn IPlatformGraphics>)
                 }
                 X11RenderingMode::Vulkan => {
+                    if !supports_vulkan {
+                        return None;
+                    }
                     let vulkan_options = FerroLocator::current().get_service::<VulkanOptions>().map(|options| (*options).clone());
                     let vulkan = VulkanSupport::try_initialize(&info, vulkan_options)?;
                     let _ = self.vulkan_graphics.set(vulkan.clone());
@@ -1005,5 +1017,19 @@ mod tests {
         let mut options = X11PlatformOptions::new();
         options.rendering_mode.clear();
         walk(&options, &[]);
+    }
+
+    #[test]
+    fn pure_vulkan_mode_succeeds_when_opengl_is_unsupported() {
+        let mut options = X11PlatformOptions::new();
+        options.rendering_mode = vec![
+            X11RenderingMode::Glx,
+            X11RenderingMode::Egl,
+            X11RenderingMode::Vulkan,
+            X11RenderingMode::Software,
+        ];
+        let (has_graphics, tried) = walk(&options, &[X11RenderingMode::Vulkan]);
+        assert!(has_graphics);
+        assert_eq!(tried, vec![X11RenderingMode::Glx, X11RenderingMode::Egl, X11RenderingMode::Vulkan]);
     }
 }

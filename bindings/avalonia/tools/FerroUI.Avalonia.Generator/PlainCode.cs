@@ -206,7 +206,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         Value Argument(int at)
         {
             if (!method.IsStatic && at-- == 0) return method.DeclaringType!.IsValueType ? throw new NotPlain() : new("this", method.DeclaringType, true);
-            return parameters[at].ParameterType.IsByRef ? throw new NotPlain() : new(escape(parameters[at].Name!), parameters[at].ParameterType);
+            return new(escape(parameters[at].Name!), parameters[at].ParameterType);
         }
     }
 
@@ -216,6 +216,8 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     /// <summary>A value where a type is expected: the numbers of the machine are truths and members of enumerations too.</summary>
     private string As(Value value, Type type)
     {
+        // What a reference names is not read here: it is only passed on.
+        if (value.Type is { IsByRef: true }) throw new NotPlain();
         if (value.Constant is not int number)
             return value.Type is { } has && has != type && (has.IsPrimitive || has.IsEnum) && (type.IsPrimitive || type.IsEnum) ? has.FullName == "System.Boolean" || type.FullName == "System.Boolean" ? throw new NotPlain() : $"({format(type)}){Atom(value)}" : value.Text;
         if (type.FullName == "System.Boolean") return number != 0 ? "true" : "false";
@@ -228,9 +230,10 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         var given = new List<string>();
         foreach (var p in called.GetParameters().Reverse())
         {
-            if (p.ParameterType.IsByRef) throw new NotPlain();
             var one = stack.Pop();
-            given.Add(one.Items != null ? throw new NotPlain() : As(one, p.ParameterType));
+            if (p.ParameterType.IsByRef)
+                given.Add(one.Type == p.ParameterType ? $"{(p.IsOut ? "out" : p.IsIn ? "in" : "ref")} {one.Text}" : throw new NotPlain());
+            else given.Add(one.Items != null ? throw new NotPlain() : As(one, p.ParameterType));
         }
         given.Reverse();
         return string.Join(", ", given);
@@ -241,7 +244,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     private void Call(MethodBase from, MethodBase called, bool direct, Stack<Value> stack, List<string> steps)
     {
         var owner = called.DeclaringType!;
-        if (!Usable(owner) || called.IsGenericMethod) throw new NotPlain();
+        if (!Usable(owner) || called.IsGenericMethod && !called.GetGenericArguments().All(Usable)) throw new NotPlain();
         if (called.IsStatic && Operators.TryGetValue(called.Name, out var sign) && called.GetParameters() is { Length: 2 } sides)
         {
             var (b, a) = (stack.Pop(), stack.Pop());
@@ -275,7 +278,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
             else if (called.Name.StartsWith("set_", StringComparison.Ordinal) && called.GetParameters().Length == 1) text = $"{target}.{escape(called.Name[4..])} = {given}";
             else throw new NotPlain();
         }
-        else text = $"{target}.{escape(called.Name)}({given})";
+        else text = $"{target}.{escape(called.Name)}{(called.IsGenericMethod ? $"<{string.Join(", ", called.GetGenericArguments().Select(format))}>" : "")}({given})";
         if (called is MethodInfo { ReturnType.FullName: "System.Void" }) steps.Add(text);
         else stack.Push(new(text, ((MethodInfo)called).ReturnType));
     }
@@ -324,6 +327,12 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
     {
         const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         var handle = MetadataTokens.EntityHandle(token);
+        if (handle.Kind == HandleKind.MethodSpecification)
+        {
+            var given = reader.GetMethodSpecification((MethodSpecificationHandle)handle);
+            return Method(from, reader, MetadataTokens.GetToken(given.Method)) is MethodInfo { IsGenericMethodDefinition: true } generic
+                ? generic.MakeGenericMethod([.. given.DecodeSignature(new Names(from.Module.Assembly), null)]) : throw new NotPlain();
+        }
         if (handle.Kind == HandleKind.MethodDefinition)
         {
             var owner = OwnerOf(from, reader, reader.GetMethodDefinition((MethodDefinitionHandle)handle).GetDeclaringType());

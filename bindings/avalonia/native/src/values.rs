@@ -11,15 +11,15 @@ use ferroui_base::data::BindingPriority;
 use ferroui_base::input::Cursor;
 use ferroui_base::media::transformation::TransformOperations;
 use ferroui_base::media::{text_trimming_named, BoxShadows, Color, FontFamily, IBrush, ITransform, MediaCollection, Points, TextTrimming};
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, PixelPoint, Point, StyledValue};
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Matrix, PixelPoint, Point, Ref, StyledValue};
 use ferroui_capi::images::bitmap_of_handle as bitmap_of;
 use ferroui_capi::{
     call, ferro_clear, ferro_set_bool, ferro_set_f64, ferro_set_handle, ferro_set_i64, ferro_set_str16, known_handle, object_of, property_of, FerroHandle,
     FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_PANIC, FERRO_TYPE_MISMATCH,
 };
 use ferroui_capi_base::opaque;
-use ferroui_controls::templates::{IControlTemplate, IDataTemplate};
-use ferroui_controls::{AssignedBinding, TickList, WindowIcon};
+use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
+use ferroui_controls::{AssignedBinding, Control, TickList, WindowIcon};
 use std::any::TypeId;
 use std::rc::Rc;
 
@@ -107,6 +107,8 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                         crate::managed::hear_template(object);
                     }
                     object.set_value(property, template.map(|template| template as Rc<dyn IControlTemplate>));
+                } else if let Some(property) = property.as_styled::<Option<Rc<dyn ITemplateOf<Option<Ref<Control>>>>>>() {
+                    object.set_value(property, template.map(|template| crate::managed::part_template(object, template)));
                 }
                 return;
             }

@@ -43,6 +43,8 @@ share = []
 # section 2). The Vulkan files of the backend need nothing of it: without the feature the mode is
 # passed over with a warning, because the Skia backend would have no GPU for its graphics.
 vulkan = ["dep:ferroui-skia", "ferroui-skia/vulkan"]
+# Skia Graphite on Vulkan for the `Vulkan` rendering mode (#2404).
+graphite-vulkan = ["vulkan", "ferroui-skia/graphite-vulkan"]
 # Printing (#1887): the `IPrintProvider` of a window on the system's own print dialogs (the print
 # UI of Windows 10 and later, `PrintDlgEx` and `PageSetupDlg`), with the pages written by the XPS
 # writer of `ferroui-printing`. An application that prints turns it on beside its dependency on

@@ -214,15 +214,12 @@ impl Animatable {
         PropertyChangeHandler::Animatable.reacts_to(&[Self::transitions_property().as_property()]);
     }
 
-    /// Creates the class data; see [`FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self {
-            base: FerroObject::construct(),
-            transitions_enabled: Cell::new(true),
-            is_subscribed_to_transitions_collection: Cell::new(false),
-            transition_data: OnceCell::new(),
-        }
-    }
+    crate::ferro_construct!(Animatable {
+        base: FerroObject::construct(),
+        transitions_enabled: Cell::new(true),
+        is_subscribed_to_transitions_collection: Cell::new(false),
+        transition_data: OnceCell::new(),
+    });
 
     /// The state of the transitions of the object, when it was given transitions.
     fn transition_data(&self) -> Option<&TransitionData> {
@@ -313,6 +310,10 @@ impl Animatable {
         if self.transitions_enabled.get() {
             self.transitions_enabled.set(false);
 
+            // Every element is here once when it is made: one without states has nothing to stop, and its transitions are not asked for.
+            if !self.is_subscribed_to_transitions_collection.get() && !self.has_transition_states() {
+                return;
+            }
             if let Some(transitions) = self.transitions() {
                 if self.is_subscribed_to_transitions_collection.get() {
                     self.is_subscribed_to_transitions_collection.set(false);

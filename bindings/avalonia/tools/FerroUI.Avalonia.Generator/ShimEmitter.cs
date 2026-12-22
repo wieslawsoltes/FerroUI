@@ -90,11 +90,19 @@ internal sealed partial class ShimEmitter
     /// <summary>The code of a member that says something of the public API in other words, and how many have it.</summary>
     private string? Plain(Type owner, MethodBase m)
     {
-        // The classes of the property system do their work in FerroUI: what their official code says goes for the peers they make only.
-        if (IsBound(owner) || IsAvaloniaObject(owner) && m.Name != "OnCreateAutomationPeer" && !IsAsked(owner) || _plain.Body(m) is not { } body) return null;
+        // The classes of the property system do their work in FerroUI: what their official code says goes for what they make only, and for a property
+        // that is one of the base class for more callers.
+        if (IsBound(owner) || IsAvaloniaObject(owner) && !Makers.Contains(m.Name) && !Shows(owner, m) && !IsAsked(owner) || _plain.Body(m) is not { } body) return null;
         PlainMembers++;
         return body;
     }
+
+    /// <summary>The members of elements that say which peer they have, and which containers.</summary>
+    private static readonly HashSet<string> Makers = ["OnCreateAutomationPeer", "CreateContainerForItemOverride", "NeedsContainerOverride"];
+
+    /// <summary>Whether a member is the accessor of a property that has the name of one of the base class.</summary>
+    private static bool Shows(Type owner, MethodBase m) => m is { IsSpecialName: true, IsStatic: false, IsVirtual: false } && m.Name[..4] is "get_" or "set_"
+        && owner.BaseType?.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Any(p => p.Name == m.Name[4..]) == true;
 
     public int PlainMembers { get; private set; }
 
@@ -359,7 +367,7 @@ internal sealed partial class ShimEmitter
         if (_table.Parts.TryGetValue(t.FullName ?? "", out var collection))
         {
             var type = t.GetProperty(collection)!.PropertyType;
-            sb.AppendLine($"{mIndent}private protected override void OnTaken() {{ base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, {collection}Property, new {(type.IsInterface ? "global::Avalonia.Points" : FormatType(type))}()); using (Adopting({collection}Property)) {collection} = parts; }}");
+            sb.AppendLine($"{mIndent}private protected override void OnTaken() {{ base.OnTaken(); var parts = global::Avalonia.Media.MediaParts.Take(this, {collection}Property, new {PartsType(type)}()); Adopt({collection}Property, parts, isLocal: true); }}");
         }
 
         // Index AvaloniaProperty fields and RoutedEvent fields declared on this type for smart property/event wiring
@@ -421,10 +429,10 @@ internal sealed partial class ShimEmitter
 
         // Ensure every non-static class without an accessible parameterless ctor has a protected internal parameterless ctor
         // so derived generated classes can always chain cleanly even when upstream used internal constructors.
-        if (!isStatic && !isInterface && !isStruct && !hasParameterlessCtor && !inKernel && !(owned && t.IsSealed) && t.BaseType?.FullName != "System.Exception")
+        if (!isStatic && !isInterface && !isStruct && !hasParameterlessCtor && (!inKernel || FirstParts(t).Length > 0) && !(owned && t.IsSealed) && t.BaseType?.FullName != "System.Exception")
         {
             var baseCall = FormatBaseCtorCall(t.BaseType);
-            sb.AppendLine($"{mIndent}protected internal {Esc(bareName)}(){baseCall} {{ }}");
+            sb.AppendLine($"{mIndent}protected internal {Esc(bareName)}(){baseCall} {{{FirstParts(t)} }}");
         }
 
         // 4. Properties & Indexers
@@ -597,10 +605,14 @@ internal sealed partial class ShimEmitter
         return string.Join(" && ", said);
     }
 
+    private static bool Derives(Type owner, string from) => owner.BaseType is { } next && (next.FullName == from || Derives(next, from));
+
     private string BuildAvaloniaPropertyInitializer(Type owner, FieldInfo f)
     {
         var fact = _facts.Properties.GetValueOrDefault($"{owner.FullName}.{f.Name}");
         var known = "";
+        // A property of the base class, which this one shows to more callers.
+        if (fact is { From: { } above, Default: null, Mode: null, Validates: false } && Derives(owner, above[..above.LastIndexOf('.')])) return "global::" + above;
         if (fact?.Default is { } value) known += $", defaultValue: {value}";
         if (fact?.From is { } from && !(owner.IsAbstract && owner.IsSealed) && f.FieldType.Name is "StyledProperty`1" or "AttachedProperty`1")
         {
@@ -653,7 +665,7 @@ internal sealed partial class ShimEmitter
     /// generated reads the property, which keeps the value.</summary>
     private string DirectAccess(Type owner, string name)
     {
-        if (!_kernel.ExplicitMembers.Contains($"{GetTypeKey(owner)}::P:{name}"))
+        if (!_kernel.ExplicitMembers.Contains($"{GetTypeKey(owner)}::P:{name}") && _table.Parts.GetValueOrDefault(owner.FullName ?? "") != name)
             return $"static _ => {(_facts.Values.GetValueOrDefault($"{owner.FullName}.{name}") is { } value && !IsMade(value) ? value : "default!")}, null";
         var property = owner.GetProperty(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly);
         if (property?.GetMethod is null) return "static _ => default!, null";
@@ -701,9 +713,10 @@ internal sealed partial class ShimEmitter
         // What the class sets of the classes above it.
         var set = string.Concat(_facts.Values.Where(pair => pair.Key.StartsWith(owner.FullName + ".", StringComparison.Ordinal) && pair.Key.LastIndexOf('.') == owner.FullName!.Length)
             .Select(pair => (Name: pair.Key[(owner.FullName!.Length + 1)..], pair.Value)).Where(pair => _table.Parts.GetValueOrDefault(owner.FullName!) != pair.Name && owner.GetProperty(pair.Name, BindingFlags.Public | BindingFlags.Instance) is { } p
-                && (p.DeclaringType != owner || IsMade(pair.Value) && p.GetSetMethod() != null && !IsByHand(owner, p) && owner.GetField(pair.Name + "Property", BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly) != null))
+                && (p.DeclaringType != owner || IsMade(pair.Value) && p.GetSetMethod() != null && !IsByHand(owner, p) && !Shows(owner, p.GetSetMethod()!) && owner.GetField(pair.Name + "Property", BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly) != null))
             .Select(pair => $" {Esc(pair.Name)} = {pair.Value};"));
-        var carried = set + string.Concat(Carried(owner, c).Select(pair => $" {(pair.Property.Name == pair.Value ? "this." : "")}{Esc(pair.Property.Name)} = {pair.Value};"));
+        var carried = set + string.Concat(Carried(owner, c).Select(pair => pair.Property.GetSetMethod() is null && !IsPlain(owner, pair.Property) && IsAsked(owner) && Binder?.Given(owner, pair.Property, pair.Value) is { } given ? " " + given
+            : $" {(pair.Property.Name == pair.Value ? "this." : "")}{Esc(pair.Property.Name)} = {pair.Value};"));
         if (isStruct)
         {
             sb.AppendLine($"{indent}{vis} {name}({pars}) {Missing(owner, $"new({string.Join(",", c.GetParameters().Select(static p => p.ParameterType.Name))})", $"{{ this = default;{(IsBound(owner) ? "" : carried)} }}")}");
@@ -715,7 +728,10 @@ internal sealed partial class ShimEmitter
         }
     }
 
-    private string FirstParts(Type owner) => _table.Parts.TryGetValue(owner.FullName ?? "", out var parts) && owner.GetProperty(parts) is { PropertyType.IsInterface: false } made && !IsByHand(owner, made) ? $" if (!global::Avalonia.FerroObjects.IsTaking) {parts} = new();" : "";
+    private string FirstParts(Type owner) => _table.Parts.TryGetValue(owner.FullName ?? "", out var parts) && owner.GetProperty(parts) is { } made && !IsByHand(owner, made) ? $" if (!global::Avalonia.FerroObjects.IsTaking) {parts} = new{(made.PropertyType.IsInterface ? " " + PartsType(made.PropertyType) : "")}();" : "";
+
+    /// <summary>The class of the parts of an object: a property that says only that it is a list has points.</summary>
+    private string PartsType(Type property) => property.IsInterface ? "global::Avalonia.Points" : FormatType(property);
 
     private string ConstructorKey(Type owner, ConstructorInfo c)
         => $"{GetTypeKey(owner)}::.ctor({string.Join(",", c.GetParameters().Select(p => RuntimeKernelIndex.NormalizeType(FormatType(p.ParameterType))))})";
@@ -736,6 +752,12 @@ internal sealed partial class ShimEmitter
             if (property is null && own.FirstOrDefault(p => string.Equals(p.Name, parameter.Name, StringComparison.OrdinalIgnoreCase) && IsListOf(p.PropertyType, parameter.ParameterType)) is { } list && !IsByHand(owner, list))
             {
                 yield return (list, $"global::System.Linq.Enumerable.ToArray({Esc(parameter.Name!)} ?? [])");
+                continue;
+            }
+            // Points a list has are in the class of points.
+            if (property is null && own.FirstOrDefault(p => string.Equals(p.Name, parameter.Name, StringComparison.OrdinalIgnoreCase) && p.Name == _table.Parts.GetValueOrDefault(owner.FullName ?? "") && p.PropertyType.IsInterface) is { } points)
+            {
+                yield return (points, $"new {PartsType(points.PropertyType)}({Esc(parameter.Name!)})");
                 continue;
             }
             if (property is null && own.FirstOrDefault(p => string.Equals(p.Name, parameter.Name, StringComparison.OrdinalIgnoreCase) && p.GetSetMethod() != null && !p.PropertyType.IsAbstract
@@ -972,6 +994,13 @@ internal sealed partial class ShimEmitter
             if (gVis) accs.Add((!isInterface && GetMethodVisibility(getter!) != propVis ? GetMethodVisibility(getter!) + " " : "") + "get;");
             if (sVis) accs.Add((!isInterface && GetMethodVisibility(setter!) != propVis ? GetMethodVisibility(setter!) + " " : "") + (isInitOnly ? "init;" : "set;"));
             sb.AppendLine($"{indent}{header} {{ {string.Join(" ", accs)} }}");
+            return;
+        }
+
+        // One of the base class for more callers.
+        if (!isIndexer && !isStatic && Shows(owner, primary) && (gVis ? Plain(owner, getter!) : "") is { } shown && (sVis ? Plain(owner, setter!) : "") is { } given)
+        {
+            sb.AppendLine($"{indent}{header} {{ {(gVis ? $"{AccessorPrefix(getter!, propVis)}get {shown} " : "")}{(sVis ? $"{AccessorPrefix(setter!, propVis)}set {given} " : "")}}}");
             return;
         }
 

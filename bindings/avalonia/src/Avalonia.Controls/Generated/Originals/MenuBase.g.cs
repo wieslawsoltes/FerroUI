@@ -16,11 +16,6 @@ namespace Avalonia.Controls
 {
     public abstract partial class MenuBase
     {
-        protected internal override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
-        {
-            return new MenuItem();
-        }
-
         protected internal override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
         {
             if (item is MenuItem or Separator)

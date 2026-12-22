@@ -91,8 +91,8 @@ internal sealed class PropertyFacts
             }
         bool Runs(Type? type) => type is null || !failed.Contains(type) && Runs(type.BaseType);
 
-        var fields = types.SelectMany(type => type.GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
-            .Where(field => property.IsAssignableFrom(field.FieldType)).Select(field => (Field: field, Value: Value(field))).Where(pair => pair.Value != null).ToList();
+        var fields = types.SelectMany(type => type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            .Where(field => (field.IsPublic || field.IsFamily || field.IsFamilyOrAssembly) && property.IsAssignableFrom(field.FieldType)).Select(field => (Field: field, Value: Value(field))).Where(pair => pair.Value != null).ToList();
         var declared = fields.Where(pair => (Type)Get(pair.Value!, "OwnerType")! == pair.Field.DeclaringType && pair.Field.DeclaringType!.IsVisible).DistinctBy(pair => pair.Value, ReferenceEqualityComparer.Instance)
             .ToDictionary(pair => pair.Value!, pair => pair.Field, ReferenceEqualityComparer.Instance);
         // A direct property with another owner is an object of its own with the number of the first, which the registry finds by it.

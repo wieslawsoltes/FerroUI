@@ -37,16 +37,6 @@ namespace Avalonia.Controls
         public IDataTemplate? SelectedContentTemplate { get => _selectedContentTemplate; internal set => SetAndRaise(SelectedContentTemplateProperty, ref _selectedContentTemplate, value); }
         internal ContentPresenter? ContentPart { get => _contentPart; private set => _contentPart = value; }
 
-        protected internal override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
-        {
-            return new TabItem();
-        }
-
-        protected internal override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
-        {
-            return NeedsContainer<TabItem>(item, out recycleKey);
-        }
-
         protected internal override void PrepareContainerForItemOverride(Control element, object? item, int index)
         {
             base.PrepareContainerForItemOverride(element, item, index);

@@ -4,7 +4,7 @@
 
 use crate::managed::{managed_of, template_numbered, ManagedTemplate};
 use crate::managed_calls::HOOK_PRESENTERS;
-use crate::managed_object::{Form, ManagedObject};
+use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_resources::{application_of, write, ValueForm};
 use crate::managed_trees::{ferro_avalonia_owner_of, is_of_net};
 use crate::records::record_of;
@@ -54,7 +54,7 @@ pub struct ShownForm {
 pub struct ContentCalls {
     /// Asks a template, by its weak handle: 0 when it does not match the data, 1 when it does or has built, 3 for one that takes the
     /// control it built before.
-    pub show: unsafe extern "C" fn(*mut c_void, *mut ShownForm) -> u8,
+    pub show: unsafe extern "C" fn(ObjectData, *mut ShownForm) -> i32,
     /// Writes the text of an object as UTF-8 where there is room for it, and returns how many bytes it has.
     pub text: unsafe extern "C" fn(*const Form, *mut u8, i32) -> i32,
 }
@@ -313,10 +313,10 @@ pub unsafe extern "C" fn ferro_avalonia_presenter_register(host: *const FerroObj
     is_shown
 }
 
-/// Sets the data templates of a control or of the application, by their numbers. UI thread only.
+/// Sets the data templates of a control or of the application, by their handles. UI thread only.
 ///
 /// # Safety
-/// `owner` is the address of one of them, and `templates` has `count` numbers.
+/// `owner` is the address of one of them, and `templates` has `count` handles.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_data_templates(owner: *const FerroObject, templates: *const i64, count: i32) -> FerroStatus {
     // SAFETY: the caller's.
@@ -375,7 +375,7 @@ ferroui_base::ferro_thread_local! {
 pub(crate) mod tests {
     use super::*;
     use crate::managed::tests::{class, make};
-    use crate::managed::{ferro_avalonia_template_create, ferro_avalonia_template_release};
+    use crate::managed::ferro_avalonia_template;
     use crate::managed_calls::HOOK_ROOT;
     use ferroui_controls::Border;
 
@@ -386,7 +386,7 @@ pub(crate) mod tests {
     }
 
     /// A template of 8 matches nothing; one of 16 takes the control it built before.
-    unsafe extern "C" fn show(template: *mut c_void, form: *mut ShownForm) -> u8 {
+    unsafe extern "C" fn show(template: *mut c_void, form: *mut ShownForm) -> i32 {
         // SAFETY: the form lives through the call.
         let form = unsafe { &mut *form };
         ASKED.with(|asked| asked.borrow_mut().push((template as usize, form.steps, !form.before.is_null())));
@@ -419,7 +419,7 @@ pub(crate) mod tests {
         let before = CALLS.with(Cell::get);
         // SAFETY: the functions live as long as the process.
         unsafe { ferro_avalonia_content_calls(&ContentCalls { show, text }) };
-        let numbers = [ferro_avalonia_template_create(8 as *mut c_void), ferro_avalonia_template_create(16 as *mut c_void)];
+        let numbers = [8usize, 16].map(|data| ferro_avalonia_template(data as *mut c_void) as i64);
         let (root, presenter) = (make(class("Border", HOOK_ROOT)), ContentPresenter::new());
         // Only one in a tree keeps its child when it gets other content.
         root.object.downcast_ref::<Border>().unwrap().set_child(Some(presenter.clone().upcast()));
@@ -447,7 +447,9 @@ pub(crate) mod tests {
         assert_eq!(block.and_then(|block| block.text()).as_deref(), Some("data"));
         assert!(!presenter.is_set(kept_property().as_property()));
 
-        numbers.map(|number| ferro_avalonia_template_release(number));
+        for number in numbers {
+            assert_eq!(ferroui_capi_base::ferro_opaque_release(number as u64), ferroui_capi::FERRO_OK);
+        }
         CONTROLS.with(RefCell::take);
         root.release();
         CALLS.with(|calls| calls.set(before));

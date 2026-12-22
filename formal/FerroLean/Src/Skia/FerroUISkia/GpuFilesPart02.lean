@@ -35,6 +35,13 @@ theorem gpu_vulkan_graphite_vulkan_stride_align_idempotent (n a : Nat) (ha : 0 <
     FerroLean.Core.Models.FileInvariants.alignUp (FerroLean.Core.Models.FileInvariants.alignUp n a) a = FerroLean.Core.Models.FileInvariants.alignUp n a :=
   ⟨FerroLean.Core.Models.FileInvariants.align_up_ge ha, FerroLean.Core.Models.FileInvariants.align_up_dvd ha, FerroLean.Core.Models.FileInvariants.align_up_idempotent ha⟩
 
+/-- `src/Skia/FerroUI.Skia/gpu/vulkan/graphite_vulkan_external_objects_feature.rs` (L19-L42): graphite_vulkan_external_objects_feature.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
+theorem gpu_vulkan_graphite_vulkan_external_objects_feature_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.Models.FileInvariants.closeLifecycle s).generation ∧
+    (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
+  FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
+
 /-- `src/Skia/FerroUI.Skia/gpu/vulkan/graphite_vulkan_gpu.rs` (L20-L40): graphite_vulkan_gpu.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem gpu_vulkan_graphite_vulkan_gpu_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
     (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧

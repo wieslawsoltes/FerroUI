@@ -19,24 +19,7 @@ namespace Avalonia.Controls
 {
     public partial class ListBox
     {
-        [System.Diagnostics.CodeAnalysis.SuppressMessage("AvaloniaProperty", "AVP1010", Justification = "This property is owned by SelectingItemsControl, but protected there. ListBox changes its visibility.")]
-        public static readonly new DirectProperty<SelectingItemsControl, IList?> SelectedItemsProperty = SelectingItemsControl.SelectedItemsProperty;
-        [System.Diagnostics.CodeAnalysis.SuppressMessage("AvaloniaProperty", "AVP1010", Justification = "This property is owned by SelectingItemsControl, but protected there. ListBox changes its visibility.")]
-        public static readonly new DirectProperty<SelectingItemsControl, ISelectionModel> SelectionProperty = SelectingItemsControl.SelectionProperty;
         private IScrollable? _scroll;
-        public new IList? SelectedItems { get => base.SelectedItems; set => base.SelectedItems = value; }
-        public new ISelectionModel Selection { get => base.Selection; set => base.Selection = value; }
-
-        protected internal override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
-        {
-            return new ListBoxItem();
-        }
-
-        protected internal override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
-        {
-            return NeedsContainer<ListBoxItem>(item, out recycleKey);
-        }
-
         protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
         {
             base.OnApplyTemplate(e);

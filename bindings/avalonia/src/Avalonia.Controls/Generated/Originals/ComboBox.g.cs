@@ -39,16 +39,6 @@ namespace Avalonia.Controls
         private object? _selectionBoxItem;
         public object? SelectionBoxItem { get => _selectionBoxItem; protected set => SetAndRaise(SelectionBoxItemProperty, ref _selectionBoxItem, value); }
 
-        protected internal override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
-        {
-            return new ComboBoxItem();
-        }
-
-        protected internal override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
-        {
-            return NeedsContainer<ComboBoxItem>(item, out recycleKey);
-        }
-
         private void UpdateSelectionBoxItem(object? item)
         {
             if (item is IContentControl contentControl)

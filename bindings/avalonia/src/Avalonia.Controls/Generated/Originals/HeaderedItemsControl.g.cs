@@ -14,6 +14,7 @@ namespace Avalonia.Controls.Primitives
     public partial class HeaderedItemsControl
     {
         private IDisposable? _itemsBinding;
+        private ItemsControl? _prepareItemContainerOnAttach;
         protected override void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
         {
             base.OnAttachedToLogicalTree(e);
@@ -41,7 +42,10 @@ namespace Avalonia.Controls.Primitives
                 if (((ILogical)this).IsAttachedToLogicalTree)
                     headerTemplate = this.FindDataTemplate(item);
                 else
+                {
                     _prepareItemContainerOnAttach = parent;
+                    HearTrees();
+                }
             }
 
             if (headerTemplate is ITreeDataTemplate treeTemplate && treeTemplate.Match(item))

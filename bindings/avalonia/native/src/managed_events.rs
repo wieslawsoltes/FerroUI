@@ -8,10 +8,10 @@ use ferroui_base::interactivity::{IRoutedEventArgs, RoutedEvent, RoutedEventArgs
 use ferroui_capi_base::FerroBasePointerPointProperties;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::input::{DragDrop};
-use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitView, TextBox, TimePicker, ToolTip, TopLevel, WindowBase};
+use ferroui_controls::{AutoCompleteBox, Button, CalendarDatePicker, ComboBox, CommandBar, ContextMenu, Control, DatePicker, DrawerPage, Expander, MenuItem, MultiPage, NotificationCard, RefreshContainer, RefreshVisualizer, ScrollViewer, SelectableTextBlock, Spinner, SplitView, TextBox, TimePicker, ToolTip, TopLevel, WindowBase};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
-use ferroui_controls::presenters::{TextPresenter};
-use ferroui_controls::primitives::{Popup, ScrollBar, Thumb, ToggleButton};
+use ferroui_controls::presenters::{ContentPresenter, TextPresenter};
+use ferroui_controls::primitives::{Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton};
 use std::ffi::c_void;
 
 /// What an event of the input carries.
@@ -533,6 +533,9 @@ pub const MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED: i32 = 63;
 pub const MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED: i32 = 64;
 pub const MEMBER_POPUP_OPENED: i32 = 65;
 pub const MEMBER_POPUP_CLOSED: i32 = 66;
+pub const MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE: i32 = 67;
+pub const MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE: i32 = 68;
+pub const MEMBER_CONTEXT_MENU_CLOSE: i32 = 69;
 
 fn on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -643,6 +646,9 @@ pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {
         MEMBER_SCROLL_BAR_SCROLL_HERE => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_here()).is_some(),
         MEMBER_SCROLL_BAR_SCROLL_TO_END => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_to_end()).is_some(),
         MEMBER_SCROLL_BAR_SCROLL_TO_HOME => object.downcast_ref::<ScrollBar>().map(|this| this.scroll_to_home()).is_some(),
+        MEMBER_CONTENT_PRESENTER_APPLY_TEMPLATE => object.downcast_ref::<ContentPresenter>().map(|this| this.apply_template()).is_some(),
+        MEMBER_TEMPLATED_CONTROL_APPLY_TEMPLATE => object.downcast_ref::<TemplatedControl>().map(|this| this.apply_template()).is_some(),
+        MEMBER_CONTEXT_MENU_CLOSE => object.downcast_ref::<ContextMenu>().map(|this| this.close()).is_some(),
         _ => false,
     }
 }

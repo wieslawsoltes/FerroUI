@@ -7,7 +7,7 @@
   form comes to the end of a list; .NET takes the list from its start and empties each place whose serial is that
   of the form.
 
-  A weak handle whose object is gone waits for the next object (`FerroWeak.cs`) and is never given back to the runtime,
+  A weak handle whose object is gone waits for the next object (`managed_released.rs`) and is never given back to the runtime,
   which promises nothing for one that was: `Target` gives null or the object that has the handle now. `life` tells a
   holder from a later one with the same handle; the code can not see it.
 -/
@@ -65,7 +65,7 @@ def empty (s : State) (t : Token) : State :=
 abbrev Rule := Bool
 
 inductive Op where
-  /-- `FerroWeak.For`: an object of .NET takes a weak handle that is not used, one of ours or a new one. -/
+  /-- `ferro_avalonia_make` and `FerroWeak.For`: an object of .NET takes a weak handle that is not used, one of ours or a new one. -/
   | make (handle : Nat)
   /-- `Keep`, and FerroUI takes the form over: the only way one comes to FerroUI. -/
   | keep (handle place object : Nat)
@@ -75,7 +75,7 @@ inductive Op where
   | takeOne
   /-- The collector takes a holder. -/
   | collect (handle : Nat)
-  /-- `FerroWeak.Release`, at any time. -/
+  /-- `take_back`, at any time. -/
   | release (handle : Nat)
 
 def step (rule : Rule) (s : State) : Op → State

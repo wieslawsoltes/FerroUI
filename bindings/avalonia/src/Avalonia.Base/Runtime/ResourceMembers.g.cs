@@ -68,6 +68,8 @@ namespace Avalonia.Controls
 {
     public partial class ResourceDictionary
     {
+        public sealed override bool HasResources => NativeResources.Has(this);
+
         public sealed override bool TryGetResource(object key, ThemeVariant? theme, out object? value)
             => NativeResources.Find(this, NativeResources.Provider, key, theme, out value);
 

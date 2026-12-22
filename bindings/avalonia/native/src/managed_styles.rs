@@ -17,7 +17,8 @@ use ferroui_base::styling::{IStyleInstance, ITemplate, PropertyTest, Selector, S
 use ferroui_base::animation::IAnimation;
 use ferroui_base::controls::ResourceDictionary;
 use ferroui_base::styling::{ControlTheme, IStyle, Style, Styles};
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, StyledElement, TypeInfo, Upcast};
+use ferroui_base::metadata::from_markup_value;
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, StyledElement, TypeInfo, Upcast};
 use ferroui_capi::{call, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
 use std::cell::Cell;
 use std::ffi::c_void;
@@ -202,21 +203,24 @@ impl SetterBase for Applied {
 
 // ---- lists of styles --------------------------------------------------------------------------------------------------
 
-fn style_of(handle: FerroHandle) -> Option<Rc<dyn IStyle>> {
-    let object = object_of(handle)?;
-    match object.cast::<Styles>() {
-        Some(styles) => Some(styles.into()),
-        None => object.cast::<StyleBase>().map(|style| (&style).into()),
+/// An object as a style. The class of a theme says itself what that is: it has more than the styles in its list.
+pub(crate) fn style_in(object: &Ref<FerroObject>) -> Option<Rc<dyn IStyle>> {
+    if std::ptr::eq(object.get_type(), Styles::TYPE) {
+        return object.cast::<Styles>().map(Into::into);
+    }
+    match object.cast::<StyleBase>() {
+        Some(style) => Some((&style).into()),
+        None => from_markup_value(&Some(Rc::new(object.clone()))),
     }
 }
 
 /// The list of a `Styles`, of the children of a style or of the dictionaries merged into one changed: `removed` items at `from` went, then
-/// `count` came at `to`. UI thread only.
+/// `count` came at `to`, and .NET has `length` of them now. The styles a theme of FerroUI has itself come before those. UI thread only.
 ///
 /// # Safety
 /// `owner` is the address of one of them; `added` has `count` handles.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_list_change(owner: *const FerroObject, from: i32, removed: i32, to: i32, added: *const FerroHandle, count: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_list_change(owner: *const FerroObject, length: i32, from: i32, removed: i32, to: i32, added: *const FerroHandle, count: i32) -> FerroStatus {
     // SAFETY: the caller's.
     let (owner, added) = unsafe { (&*owner, if count == 0 { &[][..] } else { std::slice::from_raw_parts(added, count as usize) }) };
     let (from, removed, to) = (from as usize, removed as usize, to as usize);
@@ -228,14 +232,15 @@ pub unsafe extern "C" fn ferro_avalonia_list_change(owner: *const FerroObject, f
             added.into_iter().enumerate().for_each(|(place, provider)| merged.insert(to + place, provider));
         });
     }
-    let Some(added) = added.iter().map(|handle| style_of(*handle)).collect::<Option<Vec<_>>>() else { return FERRO_BAD_HANDLE };
+    let Some(added) = added.iter().map(|handle| style_in(&object_of(*handle)?)).collect::<Option<Vec<_>>>() else { return FERRO_BAD_HANDLE };
     call(|| {
         if let Some(styles) = owner.downcast_ref::<Styles>() {
+            let own = (styles.count() + added.len()).saturating_sub(removed + length as usize);
             if removed > 0 {
-                styles.remove_range(from, removed);
+                styles.remove_range(own + from, removed);
             }
             if !added.is_empty() {
-                styles.insert_range(to, added);
+                styles.insert_range(own + to, added);
             }
         } else if let Some(style) = owner.downcast_ref::<StyleBase>() {
             let children = style.children();

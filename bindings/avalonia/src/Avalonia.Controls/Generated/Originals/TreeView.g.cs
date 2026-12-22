@@ -54,16 +54,6 @@ namespace Avalonia.Controls
             return TreeItemFromContainer(this, container);
         }
 
-        protected internal override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
-        {
-            return new TreeViewItem();
-        }
-
-        protected internal override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
-        {
-            return NeedsContainer<TreeViewItem>(item, out recycleKey);
-        }
-
         protected virtual bool ShouldTriggerSelection(Visual selectable, PointerEventArgs eventArgs) => ItemSelectionEventTriggers.ShouldTriggerSelection(selectable, eventArgs);
         protected virtual bool ShouldTriggerSelection(Visual selectable, KeyEventArgs eventArgs) => ItemSelectionEventTriggers.ShouldTriggerSelection(selectable, eventArgs);
         public virtual bool UpdateSelectionFromEvent(Control container, RoutedEventArgs eventArgs)

@@ -72,6 +72,7 @@ theorem lists_that_agree_stay_the_same (r : Raises) : ∀ s, Agree s → Agree (
     have b := gave_keeps {} steps.own.length _ _ (run_keeps {} reading) s (run {} steps (start steps s))
     refine ⟨b.1.trans giving, ?_, b.2.2 ((run_keeps {} steps (start steps s)).2.2 seen)⟩
     simp only [gave]
+    rw [show (if True then steps.own.length else 2) = steps.own.length from rfl]
     split
     · rfl
     · rename_i few

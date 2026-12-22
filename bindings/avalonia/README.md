@@ -54,6 +54,8 @@ AppBuilder.Configure<App>()
     .StartWithClassicDesktopLifetime(args);
 ```
 
+`opts.Theme` is for an application that adds no theme to its styles. One with `<FluentTheme />` in its `Application.Styles` has that one, and no other is made. A theme works where it is: in the styles of the application, of a window, or of any control.
+
 ## Accessing the FerroUI Workspace Crates
 
 ```csharp
@@ -78,7 +80,7 @@ What an application can use directly:
 
 1. **`FerroSharedSignals.Bind<T>(handle, property)`**: a number written from any thread with `Volatile` and `Interlocked`, without a call.
 2. **`FerroSharedFrameBuffer`**: a retained tree committed with one `ferro_frame_commit_bytes`.
-3. **The frame of a headless window**: `FerroBackendHost.TryCaptureFramebuffer` gives the address of its pixels, without a copy, until the next capture; `window.CaptureRenderedFrame()` copies them into a bitmap to keep.
+3. **The frame of a headless window**: `FerroNative.Capture` gives the address of its pixels, without a copy, until the next capture; `window.CaptureRenderedFrame()` copies them into a bitmap to keep.
 
 ## Building, Packing & Validating Locally
 

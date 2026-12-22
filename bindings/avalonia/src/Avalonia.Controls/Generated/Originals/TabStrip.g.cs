@@ -10,16 +10,6 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class TabStrip
     {
-        protected internal override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
-        {
-            return new TabStripItem();
-        }
-
-        protected internal override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
-        {
-            return NeedsContainer<TabStripItem>(item, out recycleKey);
-        }
-
         protected override bool ShouldTriggerSelection(Visual selectable, PointerEventArgs e) => e.Properties.PointerUpdateKind is PointerUpdateKind.LeftButtonPressed or PointerUpdateKind.LeftButtonReleased && base.ShouldTriggerSelection(selectable, e);
     }
 }

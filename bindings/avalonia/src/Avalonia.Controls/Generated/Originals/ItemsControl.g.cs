@@ -53,11 +53,6 @@ namespace Avalonia.Controls
         }
 
         public void ScrollIntoView(object item) => ScrollIntoView(ItemsView.IndexOf(item));
-        protected internal virtual Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
-        {
-            return new ContentPresenter();
-        }
-
         protected internal virtual void PrepareContainerForItemOverride(Control container, object? item, int index)
         {
             if (container == item)
@@ -141,11 +136,6 @@ namespace Avalonia.Controls
                 hsic.ClearValue(HeaderedSelectingItemsControl.HeaderProperty);
                 hsic.ClearValue(HeaderedSelectingItemsControl.HeaderTemplateProperty);
             }
-        }
-
-        protected internal virtual bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
-        {
-            return NeedsContainer<Control>(item, out recycleKey);
         }
 
         protected bool NeedsContainer<T>(object? item, out object? recycleKey)

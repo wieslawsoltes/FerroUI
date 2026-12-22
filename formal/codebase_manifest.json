@@ -315,7 +315,7 @@
     {
       "path": "src/FerroUI.Controls",
       "domain": "controlsAndThemes",
-      "fileCount": 1243,
+      "fileCount": 1245,
       "primaryLaw": "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"
     },
     {
@@ -993,13 +993,13 @@
     {
       "path": "src/FerroUI.Vulkan",
       "domain": "graphicsAndGpu",
-      "fileCount": 38,
+      "fileCount": 39,
       "primaryLaw": "FerroLean.Src.FerroUIVulkan.Root.vulkan_frame_ring_bounded_and_involution"
     },
     {
       "path": "src/FerroUI.Wayland",
       "domain": "platformOs",
-      "fileCount": 92,
+      "fileCount": 94,
       "primaryLaw": "FerroLean.Src.FerroUIWayland.Root.wayland_window_geom_in_bounds_and_nonempty"
     },
     {
@@ -1041,7 +1041,7 @@
     {
       "path": "src/Linux/FerroUI.LinuxFramebuffer",
       "domain": "platformOs",
-      "fileCount": 45,
+      "fileCount": 47,
       "primaryLaw": "FerroLean.Src.Linux.FerroUILinuxFramebuffer.RootPart01.linux_fb_locked_slice_never_exceeds_mmap"
     },
     {
@@ -1149,7 +1149,7 @@
     {
       "path": "src/Skia/FerroUI.Skia",
       "domain": "graphicsAndGpu",
-      "fileCount": 155,
+      "fileCount": 156,
       "primaryLaw": "FerroLean.Src.Skia.FerroUISkia.Root.skia_two_level_cache_bounded"
     },
     {

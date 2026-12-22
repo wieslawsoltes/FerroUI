@@ -375,6 +375,86 @@ public enum FerroStatus
     Thrown = -100,
 }
 
+unsafe partial class FerroNative
+{
+    /// <summary>The library of FerroUI.</summary>
+    public const string LibraryName = "ferroui_avalonia";
+    private const string Package = "FerroUI.Avalonia.Native", Variable = "FERROUI_AVALONIA_LIBRARY", Program = "__Internal", ProgramHas = "ferro_avalonia_api_table";
+    private static string? Given => Environment.GetEnvironmentVariable("FERROUI_AVALONIA_LIBRARY") ?? Environment.GetEnvironmentVariable("FERROUI_LIBRARY");
+    private static string[] Places(string application, string file) =>
+    [
+        $"{Program}",
+        $"{application}/{file}",
+        $"{application}/runtimes/{RuntimeInformation.RuntimeIdentifier}/native/{file}",
+        $"{Environment.CurrentDirectory}/{file}",
+        $"{Environment.CurrentDirectory}/runtimes/{RuntimeInformation.RuntimeIdentifier}/native/{file}",
+        $"{application}/../Frameworks/{file}",
+        $"{LibraryName}",
+    ];
+    private static string[] Builds(string folder, string file) =>
+    [
+        $"{folder}/target/release-unwind/{file}",
+        $"{folder}/target/release/{file}",
+        $"{folder}/target/dist/{file}",
+        $"{folder}/target/debug/{file}",
+    ];
+}
+
+public static partial class FerroCulture
+{
+    // In the order `managed_culture.rs` reads them.
+    private static object[] ValuesOf(System.Globalization.NumberFormatInfo of) =>
+    [
+        of.CurrencyDecimalSeparator,
+        of.CurrencyGroupSeparator,
+        of.CurrencySymbol,
+        of.NaNSymbol,
+        of.NegativeInfinitySymbol,
+        of.NegativeSign,
+        of.NumberDecimalSeparator,
+        of.NumberGroupSeparator,
+        of.PercentDecimalSeparator,
+        of.PercentGroupSeparator,
+        of.PercentSymbol,
+        of.PerMilleSymbol,
+        of.PositiveInfinitySymbol,
+        of.PositiveSign,
+        of.CurrencyDecimalDigits,
+        of.CurrencyNegativePattern,
+        of.CurrencyPositivePattern,
+        of.NumberDecimalDigits,
+        of.NumberNegativePattern,
+        of.PercentDecimalDigits,
+        of.PercentNegativePattern,
+        of.PercentPositivePattern,
+        of.CurrencyGroupSizes,
+        of.NumberGroupSizes,
+        of.PercentGroupSizes,
+    ];
+    private static object[] ValuesOf(System.Globalization.DateTimeFormatInfo of) =>
+    [
+        of.ShortDatePattern,
+        of.LongDatePattern,
+        of.ShortTimePattern,
+        of.LongTimePattern,
+        of.MonthDayPattern,
+        of.YearMonthPattern,
+        of.AMDesignator,
+        of.PMDesignator,
+        of.DateSeparator,
+        of.TimeSeparator,
+        of.FirstDayOfWeek,
+        of.CalendarWeekRule,
+        of.DayNames,
+        of.AbbreviatedDayNames,
+        of.ShortestDayNames,
+        of.MonthNames,
+        of.AbbreviatedMonthNames,
+        of.MonthGenitiveNames,
+        of.AbbreviatedMonthGenitiveNames,
+    ];
+}
+
 public sealed unsafe partial class FerroSharedFrameBuffer
 {
     private const uint OpOpen = 1;
@@ -469,21 +549,10 @@ public sealed unsafe partial class FerroSharedFrameBuffer
 unsafe partial class FerroNative
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnFrame(long token, long ticks)
+    private static void OnTurn(long token, long ticks)
     {
-        try { Frame(token, ticks); }
-        catch (Exception e) { FerroElementBridge.Failed(e); }
-    }
-}
-
-unsafe partial class FerroNative
-{
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static long OnPost(long token)
-    {
-        try { Posted(token); }
-        catch (Exception e) { PostedFailed(e); }
-        return 0;
+        try { Turn(token, ticks); }
+        catch (Exception e) { Report(e); }
     }
 }
 
@@ -496,6 +565,9 @@ unsafe partial class FerroDispatcher
         catch (Exception e) { FerroElementBridge.Failed(e); }
         return 0;
     }
+
+    /// <summary>Gives FerroUI the address of <see cref="OnNativeEvent"/>.</summary>
+    internal static void Install() => FerroNative.Check(FerroNative.Api->FrameDispatcher((void*)(delegate* unmanaged[Cdecl]<long, ulong, long, long>)&OnNativeEvent));
 }
 
 sealed unsafe partial class FerroEvent

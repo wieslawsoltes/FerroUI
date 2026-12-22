@@ -17,5 +17,10 @@ namespace Avalonia.Controls
         bool IScrollable.CanHorizontallyScroll => CanHorizontallyScroll;
 
         bool IScrollable.CanVerticallyScroll => CanVerticallyScroll;
+
+        protected virtual void OnScrollChanged(ScrollChangedEventArgs e)
+        {
+            RaiseEvent(e);
+        }
     }
 }

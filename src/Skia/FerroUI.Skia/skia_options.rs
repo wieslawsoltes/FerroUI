@@ -13,6 +13,55 @@ pub const DEFAULT_FRAME_PIPELINING_BANDS: usize = 2;
 /// The most bands [`SkiaOptions::frame_pipelining_bands`] gives a frame.
 pub const MAX_FRAME_PIPELINING_BANDS: usize = 16;
 
+/// Preferred Skia GPU backend when more than one GPU backend (for example
+/// Graphite and Ganesh) is compiled into the binary ([`SkiaOptions::gpu_backend`], #2404).
+///
+/// If the preferred backend is not compiled or cannot initialize on the active
+/// device, FerroUI falls back to another compiled GPU backend (never CPU raster).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SkiaGpuBackendPreference {
+    /// Let FerroUI pick the platform's default GPU backend (Graphite when
+    /// compiled for the active graphics API, otherwise Ganesh).
+    #[default]
+    Auto,
+    /// Prefer Skia Graphite when compiled and supported by the device.
+    Graphite,
+    /// Prefer Skia Ganesh when compiled and supported by the device.
+    Ganesh,
+}
+
+impl SkiaGpuBackendPreference {
+    /// Parses an environment-variable backend selector (`auto`, `graphite`, `ganesh`).
+    pub(crate) fn from_env_str(value: &str) -> Option<Self> {
+        let trimmed = value.trim();
+        if trimmed.eq_ignore_ascii_case("auto") {
+            Some(Self::Auto)
+        } else if trimmed.eq_ignore_ascii_case("graphite") {
+            Some(Self::Graphite)
+        } else if trimmed.eq_ignore_ascii_case("ganesh") {
+            Some(Self::Ganesh)
+        } else {
+            None
+        }
+    }
+
+    /// Resolves the effective preference given an explicit option value and
+    /// optional `FERROUI_SKIA_BACKEND` / legacy `FERROUI_SKIA_VULKAN` env vars.
+    pub(crate) fn resolve(
+        preference: Self,
+        backend_env: Option<&str>,
+        legacy_vulkan_env: Option<&str>,
+    ) -> Self {
+        if let Some(parsed) = backend_env.and_then(Self::from_env_str) {
+            return parsed;
+        }
+        if let Some(parsed) = legacy_vulkan_env.and_then(Self::from_env_str) {
+            return parsed;
+        }
+        preference
+    }
+}
+
 /// Whether the frame layer of a window draws a frame while the one before
 /// it is presented ([`SkiaOptions::frame_pipelining`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -96,6 +145,14 @@ pub struct SkiaOptions {
     /// performance cores of the machine less the UI thread and the render thread, and gives
     /// it back when the frames are light again. A number set here is kept as it is.
     pub frame_pipelining_bands: usize,
+
+    /// Preferred Skia GPU backend when both Graphite and Ganesh are compiled
+    /// into the binary (#2404).
+    ///
+    /// [`Auto`](SkiaGpuBackendPreference::Auto) by default; overridden at
+    /// runtime by `FERROUI_SKIA_BACKEND` (`auto`, `graphite`, `ganesh`) or the
+    /// backwards-compatible `FERROUI_SKIA_VULKAN` environment variable.
+    pub gpu_backend: SkiaGpuBackendPreference,
 }
 
 impl Default for SkiaOptions {
@@ -107,6 +164,7 @@ impl Default for SkiaOptions {
             prewarm_effect_pipelines: true,
             frame_pipelining: SkiaFramePipelining::Adaptive,
             frame_pipelining_bands: DEFAULT_FRAME_PIPELINING_BANDS,
+            gpu_backend: SkiaGpuBackendPreference::Auto,
         }
     }
 }
@@ -115,6 +173,29 @@ impl SkiaOptions {
     /// Creates the default options.
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Returns the configured GPU backend preference.
+    pub fn gpu_backend(&self) -> SkiaGpuBackendPreference {
+        self.gpu_backend
+    }
+
+    /// Returns a copy of these options with [`gpu_backend`](Self::gpu_backend) set.
+    pub fn with_gpu_backend(mut self, gpu_backend: SkiaGpuBackendPreference) -> Self {
+        self.gpu_backend = gpu_backend;
+        self
+    }
+
+    /// Returns the effective GPU backend preference after applying
+    /// `FERROUI_SKIA_BACKEND` (or the legacy `FERROUI_SKIA_VULKAN`) override.
+    pub fn effective_gpu_backend(&self) -> SkiaGpuBackendPreference {
+        let backend_env = std::env::var("FERROUI_SKIA_BACKEND").ok();
+        let vulkan_env = std::env::var("FERROUI_SKIA_VULKAN").ok();
+        SkiaGpuBackendPreference::resolve(
+            self.gpu_backend,
+            backend_env.as_deref(),
+            vulkan_env.as_deref(),
+        )
     }
 
     /// The options in force on this thread: the ones registered with its
@@ -141,5 +222,49 @@ impl SkiaOptions {
     /// anything other than an explicit `true` avoids them.
     pub fn should_avoid_stencil_buffers(use_stencil_buffers: Option<bool>) -> bool {
         use_stencil_buffers != Some(true)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gpu_backend_preference_defaults_to_auto_and_builder_sets_it() {
+        let defaults = SkiaOptions::new();
+        assert_eq!(defaults.gpu_backend(), SkiaGpuBackendPreference::Auto);
+        let ganesh = defaults.with_gpu_backend(SkiaGpuBackendPreference::Ganesh);
+        assert_eq!(ganesh.gpu_backend(), SkiaGpuBackendPreference::Ganesh);
+        let graphite = defaults.with_gpu_backend(SkiaGpuBackendPreference::Graphite);
+        assert_eq!(graphite.gpu_backend(), SkiaGpuBackendPreference::Graphite);
+    }
+
+    #[test]
+    fn env_resolution_prefers_ferroui_skia_backend_then_legacy_vulkan_then_option() {
+        assert_eq!(
+            SkiaGpuBackendPreference::resolve(SkiaGpuBackendPreference::Ganesh, None, None),
+            SkiaGpuBackendPreference::Ganesh
+        );
+        assert_eq!(
+            SkiaGpuBackendPreference::resolve(SkiaGpuBackendPreference::Graphite, None, Some(" ganesh ")),
+            SkiaGpuBackendPreference::Ganesh
+        );
+        assert_eq!(
+            SkiaGpuBackendPreference::resolve(
+                SkiaGpuBackendPreference::Ganesh,
+                Some("Graphite"),
+                Some("ganesh"),
+            ),
+            SkiaGpuBackendPreference::Graphite
+        );
+        assert_eq!(
+            SkiaGpuBackendPreference::resolve(SkiaGpuBackendPreference::Graphite, Some("auto"), Some("ganesh")),
+            SkiaGpuBackendPreference::Auto
+        );
+        // Unknown env values fall through cleanly.
+        assert_eq!(
+            SkiaGpuBackendPreference::resolve(SkiaGpuBackendPreference::Ganesh, Some("unknown"), Some("")),
+            SkiaGpuBackendPreference::Ganesh
+        );
     }
 }

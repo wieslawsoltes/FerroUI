@@ -23,7 +23,7 @@ namespace Avalonia.Animation
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static byte StepCalled(FerroObjectForm* p0, int p1, double p2, void* p3, void* p4, void* p5)
         {
-            try { return default(FerroHeld).Read(in *p0, 0) is ICustomAnimator o0 ? (Step(o0, p1, p2, (nint)p3, (nint)p4, (nint)p5) ? (byte)1 : (byte)0) : default; }
+            try { return default(FerroHeld).Read(in *p0, 0) is IAnimator o0 ? (Step(o0, p1, p2, (nint)p3, (nint)p4, (nint)p5) ? (byte)1 : (byte)0) : default; }
             catch (Exception e) { FerroElementBridge.Failed(e); return default; }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -33,9 +33,9 @@ namespace Avalonia.Animation
             catch (Exception e) { FerroElementBridge.Failed(e); return p1; }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void EndedCalled(long p0, byte* p1, long p2)
+        private static void EndedCalled(long p0)
         {
-            try { Ended(p0, Encoding.UTF8.GetString(p1, (int)p2)); }
+            try { Ended(p0); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
     }
@@ -66,6 +66,37 @@ namespace Avalonia.Animation
     }
 }
 
+namespace Avalonia.Data
+{
+    unsafe partial class NativeBindings
+    {
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void FollowCalled(FerroObjectForm* p0, void* p1, int p2, long p3, Followed* p4)
+        {
+            try { if (default(FerroHeld).Read(in *p0, 0) is BindingBase o0 && FerroReceivers.At((nint)p1) is AvaloniaObject o1) Follow(o0, o1, p2, p3, p4); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void BindCalled(FerroObjectForm* p0, void* p1, void* p2, int p3, FerroObjectForm* p4)
+        {
+            try { if (default(FerroHeld).Read(in *p0, 0) is BindingBase o0 && FerroReceivers.At((nint)p1) is AvaloniaObject o1 && AvaloniaObject.At((nint)p2) is AvaloniaObject o2) Bind(o0, o1, o2, p3, p4); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void EndCalled(FerroObjectForm* p0)
+        {
+            try { if (default(FerroHeld).Read(in *p0, 0) is BindingExpressionBase o0) End(o0); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte ConvertCalled(FerroObjectForm* p0, byte p1, ConvertedValue* p2, byte p3)
+        {
+            try { return default(FerroHeld).Read(in *p0, 0) is Converters.IValueConverter o0 ? (Convert(o0, p1 != 0, p2, p3 != 0) ? (byte)1 : (byte)0) : default; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+    }
+}
+
 namespace Avalonia.Media
 {
     unsafe partial class ImmediateDrawingContext
@@ -87,6 +118,19 @@ namespace Avalonia.Media
         {
             try { Drop(p0); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}
+
+namespace Avalonia.Rendering
+{
+    unsafe partial class FerroPresentationSource
+    {
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte CountsCalled(void* p0, void* p1)
+        {
+            try { return FerroReceivers.At((nint)p0) is Func<Visual, bool> o0 ? (Counts(o0, FerroReceivers.At((nint)p1) as Visual) ? (byte)1 : (byte)0) : default; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
         }
     }
 }

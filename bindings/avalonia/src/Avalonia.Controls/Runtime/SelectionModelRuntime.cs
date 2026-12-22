@@ -54,10 +54,7 @@ namespace Avalonia.Controls.Selection
             return FerroImports.SelectionOf((void*)at.NativeAddress, (int)what, first, last);
         }
 
-        internal static void Do(this AvaloniaObject at, FerroSelect what, int first, int last, int count)
-        {
-            using (FerroElementBridge.Calling()) FerroNative.Check(FerroImports.SelectionDo(at.FerroHandle, (int)what, first, last, count));
-        }
+        internal static void Do(this AvaloniaObject at, FerroSelect what, int first, int last, int count) => FerroCalls.SelectionDo(at.FerroHandle, (int)what, first, last, count);
 
         /// <summary>The ranges that are selected, until others are.</summary>
         internal static ReadOnlySpan<IndexRange> SelectedRanges(this AvaloniaObject at)
@@ -243,7 +240,7 @@ namespace Avalonia.Controls.Selection
             var before = Change;
             var change = new SelectionItems { Action = (int)e.Action, NewIndex = e.NewStartingIndex, NewCount = e.NewItems?.Count ?? 0, OldIndex = e.OldStartingIndex, OldCount = e.OldItems?.Count ?? 0, Count = ItemsView?.Count ?? 0 };
             Change = e;
-            try { using (FerroElementBridge.Calling()) FerroNative.Check(FerroImports.SelectionItems(At.FerroHandle, &change)); }
+            try { FerroCalls.SelectionItems(At.FerroHandle, &change); }
             finally { Change = before; }
         }
 
@@ -642,15 +639,12 @@ namespace Avalonia.Controls.Primitives
         internal void Take(ReadOnlySpan<int> indexes, int left, bool isAll)
         {
             TellItems();
-            fixed (int* first = indexes)
-                using (FerroElementBridge.Calling()) FerroNative.Check(FerroImports.SelectionTake(FerroHandle, first, left, indexes.Length - left, isAll));
+            FerroCalls.SelectionTake(FerroHandle, indexes, left, isAll);
         }
 
         /// <summary>Gives FerroUI the model of an application: the object of FerroUI that has it, or the control for one that .NET is asked for. Null is a new one of the control.</summary>
         private void Give(ISelectionModel? model)
-        {
-            using (FerroElementBridge.Calling()) FerroNative.Check(FerroImports.SelectionGive(FerroHandle, model is null ? null : (void*)((model as ISelectionOwner)?.At ?? this).NativeAddress));
-        }
+            => FerroCalls.SelectionGive(FerroHandle, model is null ? null : (void*)((model as ISelectionOwner)?.At ?? this).NativeAddress);
 
         /// <summary>Has FerroUI select one item, or none. It calls nobody back where nobody here hears of it: what is selected then is its answer.</summary>
         internal void Select(InternalSelectionModel model, int index)
@@ -660,7 +654,7 @@ namespace Avalonia.Controls.Primitives
             bool isTold = model != _selection || model.IsFollowed || _updateState != null || _selectedItemsBeforeReset != null || SelectionChangedEvent.ReachesAnybody
                 || IsHeard(SelectedIndexProperty) || IsHeard(SelectedItemProperty) || IsHeardByOthers(SelectedValueProperty);
             var selecting = new Selecting { Index = index, IsTold = isTold ? 1 : 0, Value = SelectedValueBinding is null ? SelectedValueProperty.Slot.Address : null };
-            using (FerroElementBridge.Calling()) FerroNative.Check(FerroImports.Select((void*)Address, &selecting));
+            FerroCalls.Select((void*)Address, &selecting);
             if (isTold || selecting.Index == _oldSelectedIndex) return;
             // Another one, as where the first is always selected.
             bool isWanted = selecting.Index == index;
@@ -718,8 +712,7 @@ namespace Avalonia.Controls.Primitives
         private void TellGiven(FerroSelected what, int[] indexes, int joined)
         {
             TellItems();
-            fixed (int* first = indexes)
-                using (FerroElementBridge.Calling()) FerroNative.Check(FerroImports.SelectionEvent(FerroHandle, (int)what, first, joined, indexes.Length - joined));
+            FerroCalls.SelectionEvent(FerroHandle, (int)what, indexes, joined);
         }
 
         private void OnGivenPropertyChanged(object? sender, PropertyChangedEventArgs e)

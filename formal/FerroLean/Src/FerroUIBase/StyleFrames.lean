@@ -1,8 +1,8 @@
 /-!
-  # FerroLean.Bindings.Avalonia.StyleFrames
+  # FerroLean.Src.FerroUIBase.StyleFrames
 
-  One engine for the styles of .NET (`bindings/avalonia/src/Avalonia.Base/Runtime/StylingEngineRuntime.cs`), which is to
-  be the one of FerroUI (`src/FerroUI.Base/styling`, `property_store/value_store.rs`). A style gives its setters once,
+  The frames of an element (`src/FerroUI.Base/styling`, `property_store/value_store.rs`), the one engine for the styles of FerroUI and of .NET
+  (`bindings/avalonia/src/Avalonia.Base/Runtime/StylingEngineRuntime.cs` gives it the setters of .NET). A style gives its setters once,
   as a frame that all elements it matches share; an element has a list of the frames, from the weakest to the
   strongest, with a bit for each that says whether it is on.
 
@@ -10,7 +10,7 @@
   the tree 0, the theme of the templated parent 1, the theme of the control 2). The lower one wins.
 -/
 
-namespace FerroLean.Bindings.Avalonia.StyleFrames
+namespace FerroLean.Src.FerroUIBase.StyleFrames
 
 structure Frame where
   rank : Nat
@@ -241,4 +241,4 @@ where
         · rename_i good; cases won; simp only [Bool.and_eq_true] at good; exact good.2
         · cases won
 
-end FerroLean.Bindings.Avalonia.StyleFrames
+end FerroLean.Src.FerroUIBase.StyleFrames
