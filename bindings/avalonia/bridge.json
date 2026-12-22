@@ -179,6 +179,10 @@
       "ferroui_base::input::gesture_recognizers",
       "Avalonia.Input.GestureRecognizers"
     ],
+    "TextBlock": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
     "Control": [
       "ferroui_controls",
       "Avalonia.Controls"
@@ -1321,6 +1325,30 @@
       "name": "ApplyTemplate",
       "access": "public virtual",
       "hook": "Core"
+    },
+    {
+      "class": "TextBlock",
+      "slot": "create_text_layout",
+      "name": "CreateTextLayout",
+      "given": "text: &text?",
+      "answers": "TextLayout"
+    },
+    {
+      "class": "TextBlock",
+      "slot": "render_text_layout",
+      "name": "RenderTextLayout",
+      "given": "context: &DrawingContext, origin: Point"
+    },
+    {
+      "class": "TextPresenter",
+      "slot": "create_text_layout",
+      "name": "CreateTextLayout",
+      "answers": "TextLayout"
+    },
+    {
+      "class": "TextPresenter",
+      "slot": "invalidate_text_layout",
+      "name": "InvalidateTextLayout"
     }
   ],
   "kept": {

@@ -184,16 +184,43 @@ impl Drop for DrawFrameGuard {
 }
 
 /// Runs `draw` with the token of `context`, which the drawing functions below take while it runs.
-pub(crate) fn run_managed_render(context: &mut DrawingContext<'_>, draw: impl FnOnce(i64)) {
+pub(crate) fn run_managed_render<T>(context: &mut DrawingContext<'_>, draw: impl FnOnce(i64) -> T) -> T {
     let ptr: *mut DrawingContext<'static> = (context as *mut DrawingContext<'_>).cast();
     let token = next_token();
     AVALONIA_DRAWING.with(|cell| {
         cell.borrow_mut().push(ActiveDrawFrame { token, ptr, pushed: Vec::new(), own: None });
     });
     let _guard = DrawFrameGuard { expected_token: token, ctx_ptr: ptr };
-    draw(token);
+    let answer = draw(token);
     // What .NET recorded waits in the ring still: it does not call for that.
     crate::ring::settle();
+    answer
+}
+
+/// The context a member draws with that a class of .NET can override, by its token (`DrawingContext` in `members` of `bridge.json`).
+#[derive(Clone, Copy)]
+pub(crate) struct Drawing(i64);
+
+impl Drawing {
+    /// Has `draw` ask .NET with the context.
+    pub(crate) fn with<T>(context: &mut DrawingContext<'_>, draw: impl FnOnce(Self) -> T) -> T {
+        run_managed_render(context, |token| draw(Self(token)))
+    }
+
+    /// Draws with the context, as [`with_context`]: nothing where it is no drawing any more.
+    pub(crate) fn draw(self, draw: impl FnOnce(&mut DrawingContext<'_>)) {
+        with_context(self.0, draw);
+    }
+}
+
+impl crate::managed_input::Laid for Drawing {
+    const NUMBERS: usize = 1;
+    fn lay(self, room: &mut [f64]) {
+        room[0] = f64::from_bits(self.0 as u64);
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        Some(Self(room[0].to_bits() as i64))
+    }
 }
 
 /// An operation of an application.
