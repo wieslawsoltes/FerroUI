@@ -2,6 +2,7 @@
 //!
 //! - [`names`]: classes as bits, element names as numbers.
 //! - [`compile`]: a selector against an element, with the condition under which it holds as a formula over classes.
+//! - `found` (with a language binding): the setters that follow a resource, as values of the states.
 //! - [`set`]: the rules an element matches, the states of such a set (which rules are on, and the value of each
 //!   property), and what changes between two states.
 //! - This file: the sets by what elements have in common ([`Facts`]), and how they are made from the styles.
@@ -20,6 +21,10 @@
 
 mod above;
 mod compile;
+#[cfg(feature = "language-binding")]
+pub(crate) mod found;
+#[cfg(all(test, feature = "language-binding"))]
+mod found_tests;
 mod names;
 mod set;
 
@@ -1104,10 +1109,7 @@ fn make_rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>, c
             Some(entry) => {
                 let property = entry.property();
                 let value = entry.get_value_boxed().ok_or(Open)?;
-                let plain = value.value_type_id() == property.property_type()
-                    && !property.inherits()
-                    && property.notifying().is_none()
-                    && !property.styled_codec().has_coercion();
+                let plain = value.value_type_id() == property.property_type() && set::can_be_plain(property);
                 (property, EntryKind::Shared { entry, value, plain })
             }
             None => {
@@ -1244,11 +1246,15 @@ pub(crate) fn state(set: &Rc<StyleSet>, owner: &FerroObject, parent: Option<&Cla
             set.add_classes(&mut key, is_parent, mask, &classes.high());
         }
     }
-    if !is_twice {
-        return set.state(key);
-    }
-    set.state_by_tests(&key.open, &|is_parent, test: &ClassTest| {
-        let classes = if is_parent { parent } else { own };
-        classes.is_some_and(|classes| StyleClassActivator::are_classes_matching(&classes.snapshot(), &test.names))
-    })
+    let state = if !is_twice {
+        set.state(key)
+    } else {
+        set.state_by_tests(&key.open, &|is_parent, test: &ClassTest| {
+            let classes = if is_parent { parent } else { own };
+            classes.is_some_and(|classes| StyleClassActivator::are_classes_matching(&classes.snapshot(), &test.names))
+        })
+    };
+    #[cfg(feature = "language-binding")]
+    let state = found::complete(state, owner);
+    state
 }

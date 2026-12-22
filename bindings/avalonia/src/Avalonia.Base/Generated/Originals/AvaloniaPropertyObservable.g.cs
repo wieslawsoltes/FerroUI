@@ -13,13 +13,6 @@ namespace Avalonia.Reactive
         private readonly AvaloniaProperty _property;
         private readonly Func<TSource, TResult>? _converter;
         private Optional<TResult> _value;
-        public AvaloniaPropertyObservable(AvaloniaObject target, AvaloniaProperty property, Func<TSource, TResult>? converter = null)
-        {
-            _target = new WeakReference<AvaloniaObject>(target);
-            _property = property;
-            _converter = converter;
-        }
-
         public string Description => $"{_target.GetType().Name}.{_property.Name}";
 
         protected override void Initialize()

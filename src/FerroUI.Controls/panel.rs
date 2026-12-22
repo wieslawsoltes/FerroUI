@@ -177,7 +177,7 @@ impl PanelImpl for Panel {
                     this.visual_children().set(index, child.upcast());
                 }
             }
-            NotifyCollectionChangedAction::Reset => panic!("Specified method is not supported."),
+            NotifyCollectionChangedAction::Reset => ferroui_base::refuse!(Argument, return, "Specified method is not supported."),
         }
 
         this.raise_child_index_changed(&ChildIndexChangedEventArgs::child_indexes_reset());

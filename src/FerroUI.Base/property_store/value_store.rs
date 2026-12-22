@@ -1264,6 +1264,7 @@ impl ValueStore {
     ) -> Option<Rc<dyn IDisposable>> {
         if !property.is_valid(&value) {
             property.value_not_valid();
+            return None;
         }
         if priority != BindingPriority::LocalValue {
             self.set_frame_value(owner, property.as_property(), value.into_storage(), priority)
@@ -2157,6 +2158,7 @@ impl ValueStore {
         }
     }
 
+    #[cfg(test)]
     pub fn remove_frame(&self, owner: &FerroObject, frame: &Rc<dyn ValueFrame>) -> bool {
         let Some(rare) = self.rare.get() else { return false };
         let removed = {
@@ -2320,6 +2322,9 @@ impl ValueStore {
         self.add_effective_value(owner, property, value.clone());
         value
     }
+
+    #[cfg(feature = "language-binding")]
+    pub(crate) const NUMBER_PLACE: usize = std::mem::offset_of!(ValueStore, record_number);
 
     /// The generation of the effective values of the store.
     #[inline]

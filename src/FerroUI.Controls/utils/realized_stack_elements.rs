@@ -122,7 +122,7 @@ impl RealizedStackElements {
             self.sizes.borrow_mut().insert(0, size_u);
             self.start_u.set(u);
         } else {
-            panic!("Can only add items to the beginning or end of realized elements.");
+            ferroui_base::refuse!(NotSupported, return, "Can only add items to the beginning or end of realized elements.");
         }
     }
 

@@ -184,7 +184,7 @@ impl RelativePanel {
             return Some(layoutable);
         }
 
-        panic!("RelativePanel error: Element does not exist in the current context: {}", property.name());
+        ferroui_base::refuse!(Argument, return None, "RelativePanel error: Element does not exist in the current context: {}", property.name());
     }
 
     ferro_property!(for RelativePanel;
@@ -639,7 +639,7 @@ impl Graph {
             }
 
             if !set.insert(node) {
-                panic!("RelativePanel error: Circular dependency detected. Layout could not complete.");
+                ferroui_base::refuse!(State, return, "RelativePanel error: Circular dependency detected. Layout could not complete.");
             }
 
             self.measure_nodes(NodeSet::OutgoingOf(node), set);

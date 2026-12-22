@@ -194,7 +194,7 @@ impl ContentPage {
         let is_page =
             value.as_ref().and_then(Control::from_boxed).is_some_and(|control| control.is::<Page>());
         if is_page {
-            panic!(
+            ferroui_base::refuse!(State, return None,
                 "A Page cannot be used as the content of a ContentPage. Use a MultiPage subclass such as NavigationPage, TabbedPage, DrawerPage, or CarouselPage to host child pages."
             );
         }

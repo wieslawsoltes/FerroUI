@@ -424,7 +424,7 @@ impl IScrollAnchorProvider for ScrollContentPresenter {
 
     fn register_anchor_candidate(&self, element: &Ref<Control>) {
         if !self.is_visual_ancestor_of(element) {
-            panic!("An anchor control must be a visual descendent of the ScrollContentPresenter.");
+            ferroui_base::refuse!(State, return, "An anchor control must be a visual descendent of the ScrollContentPresenter.");
         }
 
         self.state.anchor_candidates.borrow_mut().get_or_insert_with(AnchorCandidates::default).add(element);
@@ -1587,7 +1587,7 @@ impl ScrollContentPresenter {
     fn translate_bounds(control: &Ref<Control>, to: &Ref<Control>) -> Rect {
         match Self::try_translate_bounds(control, to) {
             Some(bounds) => bounds,
-            None => panic!("The control's bounds could not be translated to the requested control."),
+            None => ferroui_base::refuse!(State, Rect::default(), "The control's bounds could not be translated to the requested control."),
         }
     }
 

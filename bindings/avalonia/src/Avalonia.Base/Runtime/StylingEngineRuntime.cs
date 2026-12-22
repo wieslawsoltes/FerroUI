@@ -1,28 +1,13 @@
 #nullable enable
 using Avalonia.Animation;
 using Avalonia.Metadata;
-using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia.Styling
 {
     /// <summary>A selector of FerroUI.</summary>
     public abstract partial class Selector
     {
-        internal static Selector Of(ulong handle) => new Known(handle);
         internal unsafe Type? TargetType => FerroClasses.ClassOf((nint)FerroImports.SelectorTarget(FerroHandle));
-
-        private sealed unsafe class Known(ulong handle) : Selector(handle)
-        {
-            public override string ToString(Style? owner)
-            {
-                byte* room = stackalloc byte[256];
-                var text = new FerroBound.List<byte>(room, 256);
-                int status;
-                do status = FerroAbi.ferro_selector_to_string_with_owner(FerroHandle, owner?.FerroHandle ?? 0, text.Room, text.Size, text.Count); while (text.Grow(status));
-                FerroAbi.Check(status);
-                return text.TakeText();
-            }
-        }
     }
 
     /// <summary>What FerroUI asks .NET for its styles (<c>managed_styles.rs</c>).</summary>
@@ -37,9 +22,6 @@ namespace Avalonia.Styling
         /// <summary>The place of an object that is asked about, for as long as FerroUI has it.</summary>
         internal static FerroObjectForm Keep(object value) => Values.KeepValue(value);
 
-        /// <summary>What a style refuses is an operation that is not valid, with the text of FerroUI.</summary>
-        internal static void Check(int status) { if (status != 0) FerroBound.ThrowOperation(status); }
-
         private static object? Of(FerroObjectForm* form) => default(FerroHeld).Read(in *form, 0);
 
         internal static Selector PropertyEquals(Selector? previous, AvaloniaProperty property, object? value)
@@ -49,7 +31,7 @@ namespace Avalonia.Styling
             uint kind = property.WriteGiven(Values, value, room);
             int number = property.IsDirect ? property.Id : 0;
             fixed (byte* text = FerroBound.Utf8(value?.ToString(), stackalloc byte[128], out long length))
-                return Selector.Of(FerroImports.SelectorProperty(previous?.FerroHandle ?? 0, (void*)property.Watched, kind, room, text, (int)length, number));
+                return new KnownSelector(FerroImports.SelectorProperty(previous?.FerroHandle ?? 0, (void*)property.Watched, kind, room, text, (int)length, number));
         }
 
         private static bool Setters(object? asked, void* style)
@@ -75,11 +57,13 @@ namespace Avalonia.Styling
         private static readonly ConditionalWeakTable<IStyle, Styles> s_others = new();
 
         /// <summary>The style of FerroUI for one of any class: what another <see cref="IStyle"/> has loaded is in one of its own. One of an application answers for its
-        /// resources itself, what one of this package includes does that.</summary>
+        /// resources itself, what one of this package includes does that: an include loads its document when it is asked whether that has any.</summary>
         internal static ulong HandleOf(IStyle style) => style is AvaloniaObject known ? known.FerroHandle : s_others.GetValue(style, static other =>
         {
+            bool isInclude = OwnAssemblies.Contains(other.GetType());
+            if (isInclude) _ = other.HasResources;
             Styles styles = [.. other.Children ?? []];
-            if (other is IResourceProvider provider && !OwnAssemblies.Contains(other.GetType())) styles.Resources.MergedDictionaries.Add(new NativeResources.Other(provider));
+            if (!isInclude && other is IResourceProvider provider) styles.Resources.MergedDictionaries.Add(new NativeResources.Other(provider));
             return styles;
         }).FerroHandle;
 
@@ -99,7 +83,8 @@ namespace Avalonia.Styling
             *form = default;
             if (property.IsDirect) { form->What = 3; Put(this); return; }
             form->Property = (void*)property.Slot.Address;
-            if (Value is IResourceBinding { Resource: { } resource }) { form->What = 5; form->Value = (ulong)NativeResources.Follow(null, property, resource); }
+            FollowedForm source = default;
+            if (Value is IFollowedBinding followed && followed.Followed(property, &source) is not null) (form->What, form->Value) = (5, (ulong)FerroCalls.Follow(null, form->Property, &source, 0, null));
             else if (Value is BindingBase) { NativeBindings.Start(); form->What = 1; Put(Value); }
             else if (Value is ITemplate template && (property.PropertyType == typeof(object) || !property.PropertyType.IsInstanceOfType(template))) { form->What = 2; Put(Value); }
             else
@@ -154,7 +139,8 @@ namespace Avalonia.Styling
                 foreach (var setter in Setters) if (setter is Setter known) known.WriteTo(this, first + count++);
                 if (_animations?.Count > 0) NativeAnimations.Start();
                 foreach (var animation in Animations) { *(FerroObjectForm*)&first[count].Value = KeepValue(animation); first[count++].What = 4; }
-                NativeStyles.Check(FerroImports.StyleSetters(style, first, count));
+                // What a style refuses is an operation that is not valid, with the text of FerroUI.
+                if (FerroImports.StyleSetters(style, first, count) is not 0 and var status) FerroBound.ThrowOperation(status);
             }
             foreach (var setter in Setters) if (setter is Setter known) (known.Givers ??= new(1)).Add(this);
             // Last: one that failed is asked for again.
@@ -188,16 +174,5 @@ namespace Avalonia.Styling
             if (e.NewItems is { Count: > 0 } added) host?.StylesAdded(added.Cast<IStyle>().ToArray());
             CollectionChanged?.Invoke(this, e);
         }
-    }
-}
-
-namespace Avalonia.Input
-{
-    public partial class InputElement
-    {
-        private List<KeyBinding>? _keyBindings { get => _extra?.KeyBindings; set => Extra.KeyBindings = value; }
-
-        /// <summary>FerroUI keeps the state, with the commands and the elements around this one.</summary>
-        protected void UpdateIsEffectivelyEnabled() { }
     }
 }

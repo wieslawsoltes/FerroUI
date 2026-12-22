@@ -20,3 +20,9 @@ unsafe impl Owner for UiThread {
 
 #[global_allocator]
 static POOL: ThreadMemory<UiThread> = ThreadMemory::new();
+
+/// Whether a block of a size waits, or none ever does. UI thread only.
+#[inline]
+pub(crate) fn has(size: usize) -> bool {
+    POOL.has(size)
+}

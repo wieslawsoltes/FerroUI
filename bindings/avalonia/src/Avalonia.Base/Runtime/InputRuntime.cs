@@ -1,5 +1,4 @@
 #nullable enable
-using System.Buffers;
 
 namespace Avalonia.Interactivity
 {
@@ -10,7 +9,7 @@ namespace Avalonia.Interactivity
         private FerroRoutedEvent* _event;
         private InputArguments? _arguments;
         private bool _isKnown;
-        private uint _heard;
+        private uint _heardInNet;
 
         /// <summary>The event in FerroUI, which routes it; null for one only .NET has.</summary>
         private FerroRoutedEvent* Event => _isKnown || !FerroNative.IsAvailable ? _event : Find();
@@ -18,7 +17,7 @@ namespace Avalonia.Interactivity
         private FerroRoutedEvent* Find()
         {
             _isKnown = true;
-            if (!InputArguments.Of.TryGetValue(EventArgsType, out _arguments) || !OwnAssemblies.Contains(OwnerType)) return null;
+            if ((_arguments = InputArguments.Of(EventArgsType)) is null || !OwnAssemblies.Contains(OwnerType)) return null;
             FerroNative.EnsureUiInitialized();
             _event = FerroImports.EventOf(Encoding.UTF8.GetBytes(OwnerType.Name), Encoding.UTF8.GetBytes(Name));
             if (_event == null) return null;
@@ -41,26 +40,22 @@ namespace Avalonia.Interactivity
             return s_numbered[number]!;
         }
 
-        /// <summary>Whether FerroUI itself listens to the event: one .NET raises has to reach it, and nobody is called where nobody does.</summary>
-        internal bool IsHeardInFerro => Event != null && *_event->Listeners != 0;
+        /// <summary>Whether raising the event reaches anybody, on either side.</summary>
+        internal bool ReachesAnybody => Event != null ? (*_event->Listeners | _event->Heard) != 0 : _heardInNet != 0;
 
-        /// <summary>Whether raising the event reaches anybody.</summary>
-        internal bool ReachesAnybody => _heard != 0 || IsHeardInFerro;
-
-        /// <summary>Has FerroUI tell .NET the event: at every element of .NET (2), or at the end of its route (4).</summary>
-        private RoutedEvent Listen(uint how)
+        /// <summary>Has FerroUI tell .NET the event: at every element of .NET (2), at the end of its route (4), or before it, for key bindings (16).</summary>
+        internal RoutedEvent Listen(uint how)
         {
-            if ((_heard & how) != 0) return this;
-            _heard |= how;
-            if (Event != null) FerroImports.Listen(_event->Number, how);
+            if (Event == null) _heardInNet |= how;
+            else if ((_event->Heard & how) == 0) FerroImports.Listen(_event->Number, how);
             return this;
         }
 
         /// <summary>An element has handlers of the event, or has no more.</summary>
         internal void HearOn(Interactive element, bool on)
         {
-            _heard |= 1;
-            if (Event != null) FerroNative.Check(FerroImports.Hears(element.FerroHandle, _event->Number, on));
+            if (Event == null) _heardInNet |= 1;
+            else FerroNative.Check(FerroImports.Hears(element.FerroHandle, _event->Number, on));
         }
     }
 
@@ -75,55 +70,18 @@ namespace Avalonia.Interactivity
         /// <summary>The element above, or the owner of a tree of its own, as that of a popup.</summary>
         internal Interactive? InteractiveParent => Above(FerroTree.InteractiveParent) as Interactive;
 
-        /// <summary>An event FerroUI only tells about when asked.</summary>
-        private protected virtual void OnHandlerAdded(RoutedEvent routedEvent) { }
-
-        private void AddEventSubscription(RoutedEvent routedEvent, EventSubscription subscription)
-        {
-            AddSubscription(routedEvent, subscription);
-            OnHandlerAdded(routedEvent);
-            if (_eventHandlers![routedEvent].Count == 1) routedEvent.HearOn(this, true);
-        }
-
-        public void RemoveHandler(RoutedEvent routedEvent, Delegate handler)
-        {
-            RemoveSubscription(routedEvent, handler);
-            if (_eventHandlers?.GetValueOrDefault(routedEvent) is { Count: 0 }) routedEvent.HearOn(this, false);
-        }
-
-        public void RaiseEvent(RoutedEventArgs e)
-        {
-            if (e?.RoutedEvent is { } routed)
-            {
-                if (!routed.ReachesAnybody) return;
-                e.Source ??= this;
-                if (Input.InputElement.Raise(FerroHandle, e)) return;
-            }
-            RaiseInNet(e!);
-        }
-
-        /// <summary>Calls the handlers of the element for one part of the route.</summary>
+        /// <summary>Calls the handlers of the element for one part of the route. Who takes one away leaves this list as it is.</summary>
         internal void InvokeHandlers(RoutedEventArgs e)
         {
-            if (_eventHandlers?.GetValueOrDefault(e.RoutedEvent!) is not { Count: > 0 and var count } handlers) return;
-            if (count == 1)
+            if (_eventHandlers?.GetValueOrDefault(e.RoutedEvent!) is not { } handlers) return;
+            for (int i = 0, count = handlers.Count; i < count; i++)
             {
-                Invoke(handlers[0], e);
-                return;
+                var one = handlers[i];
+                if ((one.Routes & e.Route) == 0 || e.Handled && !one.HandledEventsToo) continue;
+                if (one.InvokeAdapter is { } invoke) invoke(one.Handler, this, e);
+                else if (one.Handler is EventHandler<RoutedEventArgs> plain) plain(this, e);
+                else one.Handler.DynamicInvoke(this, e);
             }
-            // A handler may add others, or take them away.
-            var all = ArrayPool<EventSubscription>.Shared.Rent(count);
-            handlers.CopyTo(all);
-            for (int i = 0; i < count; i++) Invoke(in all[i], e);
-            ArrayPool<EventSubscription>.Shared.Return(all, clearArray: true);
-        }
-
-        private void Invoke(in EventSubscription one, RoutedEventArgs e)
-        {
-            if ((one.Routes & e.Route) == 0 || e.Handled && !one.HandledEventsToo) return;
-            if (one.InvokeAdapter is { } invoke) invoke(one.Handler, this, e);
-            else if (one.Handler is EventHandler<RoutedEventArgs> plain) plain(this, e);
-            else one.Handler.DynamicInvoke(this, e);
         }
     }
 }
@@ -138,60 +96,61 @@ namespace Avalonia.Input
 
     public partial class InputElement
     {
-        private static IDisposable? s_keys;
-
         public List<KeyBinding> KeyBindings
         {
             get
             {
-                s_keys ??= KeyDownEvent.RouteFinished.Subscribe(new Reactive.AnonymousObserver<RoutedEventArgs>(RunKeyBindings));
-                return _keyBindings ??= new List<KeyBinding>();
+                KeyDownEvent.Listen(16);
+                return Extra.KeyBindings ??= new List<KeyBinding>();
             }
         }
 
-        /// <summary>The key bindings around the element that has the focus, the nearest first, once nothing handled the key.</summary>
-        private static void RunKeyBindings(RoutedEventArgs e)
+        /// <summary>The key bindings around the element that has the focus, the nearest first, until one takes the key.</summary>
+        private static void RunKeyBindings(KeyEventArgs e)
         {
-            for (var element = e.Source as StyledElement; element != null && !e.Handled; element = (element as Visual)?.VisualParent ?? element.Parent)
-                foreach (var binding in (element as InputElement)?._keyBindings?.ToArray() ?? [])
-                    if (!e.Handled) binding.TryHandle((KeyEventArgs)e);
+            for (var element = e.Source as Visual; element != null; element = element.VisualParent)
+                foreach (var binding in (element as InputElement)?._extra?.KeyBindings?.ToArray() ?? [])
+                    if (e.Handled) return; else binding.TryHandle(e);
         }
 
         // ---- the route ----
 
         /// <summary>The events under way, the innermost last: the arguments are the same on all of a route.</summary>
         private static readonly List<RoutedEventArgs> s_routed = new(4);
-        private static long s_raised;
 
-        /// <summary>An event FerroUI routes is at <paramref name="target"/>: at its handlers, at the member its class overrides, or at the end.</summary>
-        internal static void Route(AvaloniaObject target, ref FerroInputEvent input)
+        /// <summary>An event FerroUI routes is at <paramref name="target"/>: at its handlers, at the member its class overrides, or at an end of the route; or FerroUI asks
+        /// what a class that overrides a member does by it with the element <paramref name="of"/>.</summary>
+        internal static bool Route(AvaloniaObject target, ref FerroInputEvent input, FerroByEvent what = default, Visual? of = null)
         {
             var routedEvent = RoutedEvent.OfNumber(input.Kind);
-            int at = s_routed.Count - 1;
-            while (at >= 0 && s_routed[at].Sequence != input.Sequence) at--;
-            if (at < 0)
+            if (input.Place == 0)
             {
                 var source = ElementOf(input.Source);
                 var made = routedEvent.Arguments.Make(routedEvent, source, in input);
-                (made.RoutedEvent, made.Source, made.Sequence) = (routedEvent, source, input.Sequence);
-                at = s_routed.Count;
+                (made.RoutedEvent, made.Source) = (routedEvent, source);
                 s_routed.Add(made);
+                input.Place = s_routed.Count;
             }
-            var e = s_routed[at];
-            (e.Route, e.Handled) = ((RoutingStrategies)input.Route, (input.Handled & 1) != 0);
+            var e = s_routed[input.Place - 1];
+            (e.Route, e.Handled, e.Sequence) = ((RoutingStrategies)input.Route, (input.Handled & 1) != 0, input.Sequence);
             routedEvent.Arguments.Take?.Invoke(e, in input);
-            bool isEnd = input.Phase >= 2;
-            if (isEnd) s_routed.RemoveRange(at, s_routed.Count - at);
-            if (input.Phase == 2) routedEvent.InvokeRouteFinished(e);
-            else if (input.Phase != 0) target.CallInputMember((FerroInput)input.Kind, e);
-            else
+            bool isEnd = input.Phase is 2 or 3;
+            if (isEnd) s_routed.RemoveRange(input.Place - 1, s_routed.Count - input.Place + 1);
+            bool answer = of != null && ((InputElement)target).ByEvent(what, of, e);
+            if (of == null) switch (input.Phase)
             {
-                routedEvent.InvokeRaised(target, e);
-                (target as Interactive)?.InvokeHandlers(e);
+                case 0:
+                    routedEvent.InvokeRaised(target, e);
+                    (target as Interactive)?.InvokeHandlers(e);
+                    break;
+                case 2: if (input.Threw == 0) routedEvent.InvokeRouteFinished(e); break;
+                case 4: RunKeyBindings((KeyEventArgs)e); break;
+                default: target.CallInputMember((FerroInput)input.Kind, e); break;
             }
             input.Handled = e.Handled ? 1 : 0;
             routedEvent.Arguments.Give?.Invoke(e, ref input);
             if (isEnd && e.Sequence > 0) e.Sequence = 0;
+            return answer;
         }
 
         /// <summary>Has FerroUI route an event from an element, or give it to a recognizer of gestures. False: only .NET has the event.</summary>
@@ -199,14 +158,12 @@ namespace Avalonia.Input
         {
             var routedEvent = e.RoutedEvent!;
             if (handle == 0 || routedEvent.Number is not (>= 0 and var number)) return false;
-            var input = new FerroInputEvent { Kind = number, Handled = e.Handled ? 1 : 0, Sequence = --s_raised };
+            var input = new FerroInputEvent { Kind = number, Handled = e.Handled ? 1 : 0, Place = s_routed.Count + 1 };
             Visual? root = null;
             string? text = null;
             if (!routedEvent.Arguments.Read(e, ref input, ref text, ref root)) return false;
             routedEvent.Arguments.Give?.Invoke(e, ref input);
-            int count = s_routed.Count;
-            long before = e.Sequence;
-            e.Sequence = input.Sequence;
+            var (count, before) = (s_routed.Count, e.Sequence);
             s_routed.Add(e);
             try
             {
@@ -220,6 +177,22 @@ namespace Avalonia.Input
                 if (s_routed.Count > count) s_routed.RemoveRange(count, s_routed.Count - count);
                 e.Sequence = before;
             }
+        }
+
+        /// <summary>What a class of an application does by an event.</summary>
+        internal virtual bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e) => false;
+
+        /// <summary>What FerroUI does by an event, of a route or made by an application, with an element: as the class of <paramref name="control"/>.</summary>
+        internal static unsafe bool ByEvent(Visual? control, Visual of, RoutedEventArgs e, FerroByEvent what)
+        {
+            var routedEvent = e.RoutedEvent ?? (e is KeyEventArgs ? KeyDownEvent : e is PointerEventArgs ? PointerPressedEvent : GotFocusEvent);
+            var input = new FerroInputEvent { Kind = routedEvent.Number, Sequence = e.Sequence, Handled = e.Handled ? 1 : 0, Source = HandleOf(e.Source) };
+            Visual? root = null;
+            string? text = null;
+            if (e.Sequence == 0 && !routedEvent.Arguments.Read(e, ref input, ref text, ref root)) return false;
+            bool answer = FerroCalls.ByEvent(control?.FerroHandle ?? 0, of.FerroHandle, &input, root?.FerroHandle ?? 0, (int)what);
+            e.Handled = (input.Handled & 1) != 0;
+            return answer;
         }
 
         /// <summary><c>base.On…(e)</c> of an override: the member of the FerroUI class.</summary>
@@ -246,12 +219,11 @@ namespace Avalonia.Input
     public partial class Pointer
     {
         private static readonly Dictionary<int, Pointer> s_pointers = new();
-        private IInputElement? _foreign;
 
         /// <summary>The recognizer of gestures that captured the pointer: it gets its events, not an element.</summary>
         internal GestureRecognizers.GestureRecognizer? CapturedGestureRecognizer => FerroObjects.Take<GestureRecognizers.GestureRecognizer>(FerroImports.PointerRecognizer(Id));
 
-        public IInputElement? Captured => _foreign ?? FerroElementBridge.PointerCaptured(Id) as IInputElement;
+        public IInputElement? Captured => FerroElementBridge.PointerCaptured(Id) as IInputElement;
 
         public bool IsGestureRecognitionSkipped
         {
@@ -270,17 +242,10 @@ namespace Avalonia.Input
 
         public void Capture(IInputElement? control)
         {
-            _foreign = control is InputElement ? null : control;
-            if (_foreign is null) FerroElementBridge.CapturePointer(Id, (int)Type, IsPrimary, (ulong)InputElement.HandleOf(control));
-            if (control is null) FerroElementBridge.ReleasePointer(Id);
-            PlatformCapture(control);
+            if (FerroElementBridge.CapturePointer(Id, (int)Type, IsPrimary, (ulong)InputElement.HandleOf(control))) PlatformCapture(control);
         }
 
-        public void Dispose()
-        {
-            _foreign = null;
-            FerroElementBridge.ReleasePointer(Id);
-        }
+        public void Dispose() => FerroElementBridge.ReleasePointer(Id);
     }
 }
 
@@ -289,66 +254,40 @@ namespace Avalonia
     public abstract partial class AvaloniaProperty
     {
         /// <summary>The classes whose objects get the value from FerroUI too: a write to it does not wait in a batch.</summary>
-        private Type[] _reportedBy = [];
+        private HashSet<Type>? _reportedBy;
 
-        internal bool IsReportedBy(AvaloniaObject target)
-        {
-            foreach (var type in _reportedBy) if (type.IsInstanceOfType(target)) return true;
-            return false;
-        }
+        internal bool IsReportedBy(AvaloniaObject target) => _reportedBy != null && _reportedBy.Contains(target.GetType());
 
-        /// <summary>Has FerroUI tell the changes of the property it has beside this one: of the objects of a class <paramref name="element"/> is of, or of
+        /// <summary>Has FerroUI tell the changes of the property it has beside this one: of the objects of the class of <paramref name="element"/>, or of
         /// this object alone. Those of one that has its values there it tells in any case.</summary>
-        internal void Report(AvaloniaObject element, Type? owner = null)
+        internal void Report(AvaloniaObject element, bool isClass = false)
         {
             if (IsDirect || !IsInStore) return;
-            if (owner is null) FerroNative.Check(FerroImports.ReportOf(element.FerroHandle, FerroPropertyId, Id));
-            else
-            {
-                if (Array.IndexOf(_reportedBy, owner) < 0) _reportedBy = [.. _reportedBy, owner];
-                FerroElementBridge.Report(element.FerroHandle, FerroPropertyId, Id);
-            }
+            if (isClass) (_reportedBy ??= []).Add(element.GetType());
+            FerroElementBridge.Report(element.FerroHandle, FerroPropertyId, Id, isClass);
         }
 
         /// <summary>Asks FerroUI for the value it has: after a write, where it keeps the one it had and tells no change, or where it set one itself.</summary>
         internal void ReadBack(AvaloniaObject target)
         {
-            if (IsInStore) FerroElementBridge.ReportValue(target.FerroHandle, FerroPropertyId, Id);
+            if (IsInStore) Adopt(target, NativeResources.Own(target, FerroPropertyId));
         }
 
         /// <summary>Gives an object the value FerroUI gave its element.</summary>
-        internal virtual void Adopt(AvaloniaObject target, in FerroValue value) { }
-
-        /// <summary>A value of FerroUI as one of .NET; false where it has none of this type.</summary>
-        private protected static bool TryRead<T>(in FerroValue value, out T result)
-        {
-            object? given = value.Kind switch
-            {
-                FerroValueKind.Null => null,
-                FerroValueKind.Text => value.Text(),
-                FerroValueKind.Handle => FerroObjects.Take<AvaloniaObject>(FerroElementBridge.Retain((ulong)value.Data.Integer)),
-                FerroValueKind.F64 => value.Data.Number,
-                _ when typeof(T) == typeof(object) => (int)value.Data.Integer,
-                _ when typeof(T) == typeof(Color?) => Color.FromUInt32((uint)value.Data.Integer),
-                _ => value.Data.Integer,
-            };
-            bool isRead = TypeUtilities.TryConvert(typeof(T), given, CultureInfo.InvariantCulture, out var converted);
-            result = isRead ? (T)converted! : default!;
-            return isRead;
-        }
+        internal virtual void Adopt(AvaloniaObject target, object? given) { }
     }
 
     public partial class StyledProperty<TValue>
     {
         /// <summary>The value of an element FerroUI made: what FerroUI gave it, where .NET gave it none.</summary>
         internal TValue OfFerro(AvaloniaObject target)
-            => OwnKind >= 8 ? NativeResources.Own(target, FerroPropertyId) is TValue own ? own : GetDefaultValue(target)
-                : FerroPropertyId > 0 && FerroElementBridge.OwnValue(target.FerroHandle, FerroPropertyId) is { Kind: not FerroValueKind.Null } value
-                && TryRead<TValue>(in value, out var known) ? known : GetDefaultValue(target);
+            => FerroPropertyId > 0 && TypeUtilities.TryConvert(typeof(TValue), NativeResources.Own(target, FerroPropertyId), CultureInfo.InvariantCulture, out var value)
+                && value is TValue own ? own : GetDefaultValue(target);
 
-        internal override void Adopt(AvaloniaObject target, in FerroValue value)
+        internal override void Adopt(AvaloniaObject target, object? given)
         {
-            if (TryRead<TValue>(in value, out var result) && !EqualityComparer<TValue>.Default.Equals(target.GetValue(this), result)) target.Adopt(this, result);
+            if (TypeUtilities.TryConvert(typeof(TValue), given, CultureInfo.InvariantCulture, out var value) && !EqualityComparer<TValue>.Default.Equals(target.GetValue(this), (TValue)value!))
+                target.Adopt(this, (TValue)value!);
         }
     }
 
@@ -364,14 +303,15 @@ namespace Avalonia
 
     public abstract unsafe partial class DirectPropertyBase<TValue>
     {
-        /// <summary>FerroUI has another value: the one before is there, as a text or as an object with -1 where its type has no other form.</summary>
+        /// <summary>FerroUI has another value: the one before is there, and the new one where .NET need not ask for it. Where nobody hears it, the answer
+        /// that says so keeps FerroUI from telling the next one.</summary>
         internal override void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)
         {
-            var at = (nint*)values;
-            var old = (flags & 2) == 0 ? default! : typeof(TValue).IsValueType ? Unsafe.ReadUnaligned<TValue>(at)
-                : (TValue)(at[1] < 0 ? FerroElementBridge.ElementOfData(at[0]) : (object)Encoding.UTF8.GetString((byte*)at[0], (int)at[1]))!;
-            target.RaisePropertyChanged(this, old, target.GetValue(this), BindingPriority.LocalValue, true);
+            if (target.IsHeard(this)) target.RaisePropertyChanged(this, (flags & 2) != 0 ? Told((nint*)values) : default!, (flags & 32) != 0 && ValueKind<TValue>.IsKnown ? Told((nint*)values + 4) : target.GetValue(this), BindingPriority.LocalValue, true);
         }
+
+        /// <summary>A value where its type has a form, or a text, an object with -1, or one by its place with 1.</summary>
+        private static TValue Told(nint* at) => typeof(TValue).IsValueType ? Unsafe.ReadUnaligned<TValue>(at) : (TValue)(at[2] != 0 ? NativeResources.ObjectAt((FerroObjectForm*)at) : at[1] < 0 ? FerroElementBridge.ObjectOf((void*)at[0]) : Encoding.UTF8.GetString((byte*)at[0], (int)at[1]))!;
     }
 
     public partial class AvaloniaObject

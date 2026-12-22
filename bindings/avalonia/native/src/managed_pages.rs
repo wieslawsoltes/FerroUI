@@ -1,12 +1,16 @@
 //! Pages: FerroUI navigates, and tells the pages of .NET what happens to them.
 
 use crate::managed::{managed_of, peer_data, status_of};
-use crate::managed_media::transition_from;
+use crate::managed_animations::{begin_run, end_run};
+use crate::managed_media::{slice, transition_from};
 use crate::managed_object::{Form, ManagedObject};
+use crate::store::call;
 use ferroui_base::animation::{IPageTransition, IProgressPageTransition, PageTransitionItem};
+use ferroui_base::language_binding::{go_on, start_at_once};
+use ferroui_base::reactive::Disposable;
 use ferroui_base::threading::{CancellationToken, Dispatcher, JoinHandle};
 use ferroui_base::{BoxedValue, FerroObject, Ref, Upcast, Visual};
-use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE};
+use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
 use ferroui_controls::{INavigation, NavigationPage, NavigationType, Page};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -174,7 +178,7 @@ impl IProgressPageTransition for ManagedTransition {
 impl IPageTransition for ManagedTransition {
     fn start(&self, from: Option<&Ref<Visual>>, to: Option<&Ref<Visual>>, forward: bool, cancellation_token: CancellationToken) -> JoinHandle<()> {
         let (transition, from, to) = (self.transition as *mut c_void, data_of_visual(from), data_of_visual(to));
-        Dispatcher::current_dispatcher().start_local(async move {
+        let run = async move {
             let Some((start, cancel, _)) = TRANSITIONS.with(Cell::get) else { return };
             let mut guard = None;
             asked(|question| {
@@ -187,12 +191,84 @@ impl IPageTransition for ManagedTransition {
             })
             .await;
             drop(guard);
-        })
+        };
+        // Nothing comes after the answer of .NET but its end: that is within the call, and who waits for it goes on there
+        // ([`ferro_avalonia_page_answer`]).
+        start_at_once(run)
     }
 
     fn as_progress_page_transition(&self) -> Option<&dyn IProgressPageTransition> {
         self.has_progress.then_some(self)
     }
+}
+
+fn visual_of(handle: FerroHandle) -> Option<Ref<Visual>> {
+    object_of(handle)?.cast::<Visual>()
+}
+
+/// Runs a transition of FerroUI between two elements for a caller of its own, who knows it by a number as a run of an animation
+/// (`ferro_avalonia_animation_run`): the end is told and it is cancelled in the same way. `text` has the lines of `ferro_avalonia_set_transition`. UI
+/// thread only.
+///
+/// # Safety
+/// `text` has `length` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_transition_run(text: *const u8, length: i64, from: FerroHandle, to: FerroHandle, forward: bool, number: i64) -> FerroStatus {
+    // SAFETY: the caller's.
+    let Some(transition) = (unsafe { transition_from(text, length) }) else {
+        return FERRO_INVALID_ARGUMENT;
+    };
+    call(|| {
+        let token = CancellationToken::new();
+        let cancelled = token.clone();
+        begin_run(number, Disposable::create(move || cancelled.cancel()));
+        let running = transition.start(visual_of(from).as_ref(), visual_of(to).as_ref(), forward, token);
+        drop(Dispatcher::current_dispatcher().start_local(async move {
+            let _ = running.await;
+            drop(transition);
+            end_run(number);
+        }));
+    })
+}
+
+/// Puts elements where a transition of FerroUI has them at a progress. `numbers` are the progress and the length of a page, then the index
+/// and the offset from the center of each of `pages`. Without numbers `from` is given back as it was. UI thread only.
+///
+/// # Safety
+/// `text`, `pages` and `numbers` have as many items as they say.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn ferro_avalonia_transition_update(
+    text: *const u8,
+    length: i64,
+    from: FerroHandle,
+    to: FerroHandle,
+    forward: bool,
+    pages: *const FerroHandle,
+    page_count: i64,
+    numbers: *const f64,
+    number_count: i64,
+) -> FerroStatus {
+    // SAFETY: the caller's.
+    let Some(transition) = (unsafe { transition_from(text, length) }) else {
+        return FERRO_INVALID_ARGUMENT;
+    };
+    // SAFETY: the caller's.
+    let (handles, numbers) = unsafe { (slice(pages, page_count), slice(numbers, number_count)) };
+    call(|| {
+        let Some(transition) = transition.as_progress_page_transition() else { return };
+        let (from, to) = (visual_of(from), visual_of(to));
+        let &[progress, page_length, ref places @ ..] = numbers else {
+            from.iter().for_each(|element| transition.reset(element));
+            return;
+        };
+        let items: Vec<_> = handles
+            .iter()
+            .zip(places.chunks_exact(2))
+            .filter_map(|(page, place)| Some(PageTransitionItem::new(place[0] as i32, visual_of(*page)?, place[1])))
+            .collect();
+        transition.update(progress, from.as_ref(), to.as_ref(), forward, page_length, &items);
+    })
 }
 
 /// Tells .NET what happens to a page (`page_event`): the answer is 1 for a page that stays, and 2 for one that answers later.
@@ -258,13 +334,14 @@ pub(crate) fn connect(page: &Page) {
     owner.modal_popped(move |args| { tell(event(10, NavigationType::Pop, Some(args.modal()), None)); }).detach();
 }
 
-/// Answers a question of [`FerroPageEvent`]: whether the page stays. UI thread only.
+/// Answers a question of [`FerroPageEvent`], whether the page stays, or says that a transition is over. What waits for it goes on within this
+/// call: the scheduler of the task of .NET has the turn of what comes after it. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_page_answer(question: i64, stays: bool) {
     let Some(answer) = QUESTIONS.with(|all| all.borrow().get(&question).cloned()) else { return };
     answer.stays.set(Some(stays));
     if let Some(waker) = answer.waker.take() {
-        waker.wake();
+        go_on(|| waker.wake());
     }
 }
 

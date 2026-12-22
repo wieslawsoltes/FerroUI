@@ -81,7 +81,7 @@ impl MenuBaseImpl for MenuFlyoutPresenter {
     }
 
     fn open(_this: &Self) {
-        panic!("Use MenuFlyout.ShowAt(Control) instead");
+        ferroui_base::refuse!(NotSupported, return, "Use MenuFlyout.ShowAt(Control) instead");
     }
 }
 

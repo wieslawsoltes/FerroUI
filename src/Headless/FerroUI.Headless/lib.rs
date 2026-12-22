@@ -30,6 +30,8 @@ mod headless_window_surface;
 mod i_headless_touch_pointer;
 
 pub use ferro_headless_platform::{FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
+#[cfg(feature = "language-binding")]
+pub use ferro_headless_platform::SharedHeadlessOptions;
 #[cfg(feature = "vulkan")]
 pub use ferro_headless_platform::FerroHeadlessVulkanExtensions;
 #[cfg(feature = "vulkan")]

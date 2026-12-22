@@ -35,6 +35,9 @@ pub mod visual_tree;
 #[doc(hidden)]
 pub mod property_store;
 
+#[doc(hidden)]
+pub mod refusal;
+
 #[cfg(feature = "language-binding")]
 #[doc(hidden)]
 pub mod language_binding;

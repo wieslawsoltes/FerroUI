@@ -2358,19 +2358,20 @@ fn raise_command_failure(
     parameter_is_value_type: bool,
     parameter: Option<&BoxedValue>,
     error: MarkupInvokeError,
-) -> ! {
+) {
     match error {
         MarkupInvokeError::Argument { expected, actual, .. } => {
             if parameter.is_none() && parameter_is_value_type {
                 // `unbox.any` of a null reference.
-                panic!("NullReferenceException: Object reference not set to an instance of an object.");
+                ferroui_base::refuse!(State, (), "NullReferenceException: Object reference not set to an instance of an object.");
+                return;
             }
-            panic!("InvalidCastException: Unable to cast object of type '{actual}' to type '{expected}'.");
+            ferroui_base::refuse!(State, (), "InvalidCastException: Unable to cast object of type '{actual}' to type '{expected}'.");
         }
         MarkupInvokeError::ArgumentCount { .. } => {
-            panic!("TargetParameterCountException: {}.{name}: {error}", declaring.full_name())
+            ferroui_base::refuse!(State, (), "TargetParameterCountException: {}.{name}: {error}", declaring.full_name())
         }
-        MarkupInvokeError::Failed(message) => panic!("{message}"),
+        MarkupInvokeError::Failed(message) => ferroui_base::refuse!(State, (), "{message}"),
     }
 }
 

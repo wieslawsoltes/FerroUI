@@ -19,6 +19,9 @@ namespace Avalonia.Media
             _ => 0,
         };
 
+        /// <summary>The effect a text names.</summary>
+        internal static IEffect Effect(string text) => Described.Read(FerroImports.EffectParse<double>(text)) as IEffect ?? throw new ArgumentException("Unable to parse effect: " + text);
+
         private static AvaloniaObject? TwinOf(object value)
         {
             if (s_twins.TryGetValue(value, out var known)) return known;
@@ -49,7 +52,7 @@ namespace Avalonia.Media
 
     /// <summary>A collection that is the value of a property: the stops of a gradient, the parts of a group, dashes or points. FerroUI has the
     /// same one, and gets every change of it.</summary>
-    internal sealed class MediaParts(AvaloniaObject owner, AvaloniaProperty property)
+    internal sealed class MediaParts(AvaloniaObject owner, AvaloniaProperty? property)
     {
         private static readonly ConditionalWeakTable<AvaloniaObject, List<MediaParts>> s_all = new();
         private readonly WeakReference<AvaloniaObject> _owner = new(owner);
@@ -59,9 +62,7 @@ namespace Avalonia.Media
         {
             if (typeof(T).IsValueType || typeof(T) == typeof(string)) return false;
             var (before, parts) = (old as INotifyCollectionChanged, value as IEnumerable);
-            bool areNumbers = parts is IEnumerable<double> or IEnumerable<Point>;
-            if (!areNumbers && (owner is StyledElement || (parts ?? before as object) is not INotifyCollectionChanged)) return false;
-            return GiveParts(owner, property, old, before, parts);
+            return (AreNumbers(parts) || owner is not StyledElement && (parts ?? before as object) is INotifyCollectionChanged) && GiveParts(owner, property, old, before, parts);
         }
 
         /// <summary>Apart from the question before it, which every object that is a value is asked: what a function here captures is made for this alone.</summary>
@@ -78,7 +79,7 @@ namespace Avalonia.Media
         }
 
         /// <summary>Fills the collection of an object made for one FerroUI has with the parts that has. From then on FerroUI gets its changes.</summary>
-        internal static T Take<T>(AvaloniaObject owner, AvaloniaProperty property, T into) where T : class, IList, INotifyCollectionChanged
+        internal static T Take<T>(AvaloniaObject owner, AvaloniaProperty? property, T into) where T : class, IList, INotifyCollectionChanged
         {
             var items = FerroImports.Parts<ulong>(owner.FerroHandle);
             if (into is ICollection<Point> points) foreach (var point in MemoryMarshal.Cast<ulong, Point>(items)) points.Add(point);
@@ -90,30 +91,38 @@ namespace Avalonia.Media
             return into;
         }
 
-        private AvaloniaProperty Property { get; } = property;
+        private AvaloniaProperty? Property { get; } = property;
 
         private void OnChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             if (!_owner.TryGetTarget(out var owner)) return;
-            if (sender is IEnumerable<double> or IEnumerable<Point> || e.Action is NotifyCollectionChangedAction.Reset or NotifyCollectionChangedAction.Move) Send(owner, 0, -1, (IEnumerable)sender!, isChange: true);
+            if (AreNumbers(sender) || e.Action is NotifyCollectionChangedAction.Reset or NotifyCollectionChangedAction.Move) Send(owner, 0, -1, (IEnumerable)sender!, isChange: true);
             else Send(owner, e.Action == NotifyCollectionChangedAction.Remove ? e.OldStartingIndex : e.NewStartingIndex, e.OldItems?.Count ?? 0, e.NewItems, isChange: true);
         }
+
+        private static bool AreNumbers(object? parts) => parts is IEnumerable<double> or IEnumerable<Point> or IEnumerable<Color>;
+
+        private static ReadOnlySpan<double> NumbersOf(object? parts) => parts switch
+        {
+            IEnumerable<Point> points => MemoryMarshal.Cast<Point, double>(points.ToArray()),
+            IEnumerable<Color> colors => colors.Select(static color => (double)color.ToUInt32()).ToArray(),
+            _ => ((IEnumerable<double>)parts!).ToArray(),
+        };
 
         /// <summary>Puts parts in the place of <paramref name="removed"/> others, of all for a negative number.</summary>
         private void Send(AvaloniaObject owner, int index, int removed, IEnumerable? parts, bool isChange)
         {
-            FerroSharedRing.FlushIfPending();
-            if (parts is IEnumerable<double> or IEnumerable<Point>)
-            {
-                var numbers = parts is IEnumerable<Point> points ? MemoryMarshal.Cast<Point, double>(points.ToArray()) : ((IEnumerable<double>)parts).ToArray();
-                FerroImports.SetNumbers(owner.FerroHandle, Property.FerroPropertyId, numbers, isChange);
-                return;
-            }
-            FerroImports.SetParts(owner.FerroHandle, index, removed, parts?.Cast<object>().Select(NativeMedia.HandleOf).ToArray() ?? []);
+            FerroChanges.TakeIfPending();
+            if (AreNumbers(parts)) FerroImports.SetNumbers(owner.FerroHandle, Property!.FerroPropertyId, NumbersOf(parts), isChange);
+            else FerroImports.SetParts(owner.FerroHandle, index, removed, parts?.Cast<object>().Select(NativeMedia.HandleOf).ToArray() ?? []);
+        }
+
+        /// <summary>What FerroUI does not take, as an item another menu has, is refused before the list has it.</summary>
+        internal sealed class Taking<T>(AvaloniaObject owner) : Collections.IAvaloniaListItemValidator<T>
+        {
+            public void Validate(T item) => FerroNative.Check(FerroImports.PartAllowed(owner.FerroHandle, NativeMedia.HandleOf(item)));
         }
     }
-
-    public partial class DrawingImage { void IImage.Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.DrawImage(this, sourceRect, destRect); }
 
     public partial class StreamGeometry
     {
@@ -154,6 +163,5 @@ namespace Avalonia.Media.Imaging
     public partial class CroppedBitmap
     {
         public virtual void Dispose() => (Source as IDisposable)?.Dispose();
-        public void Draw(DrawingContext context, Rect sourceRect, Rect destRect) => context.DrawImage(this, sourceRect, destRect);
     }
 }

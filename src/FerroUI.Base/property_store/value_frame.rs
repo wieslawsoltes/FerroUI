@@ -100,12 +100,6 @@ impl ValueFrameBase {
         }
     }
 
-    /// Creates the state for a frame that is shared between several stores
-    /// and therefore has no single owner.
-    pub fn new_shared(priority: BindingPriority, type_: FrameType) -> Self {
-        Self { is_shared: Cell::new(true), ..Self::new(priority, type_) }
-    }
-
     /// Creates the state for a frame that begins with entries other frames have too.
     pub fn with_entries(priority: BindingPriority, type_: FrameType, entries: SharedEntries) -> Self {
         let entries = if entries.is_empty() { Entries::Own(Vec::new()) } else { Entries::Shared(entries) };

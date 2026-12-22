@@ -21,6 +21,9 @@ public static unsafe class FerroClasses
         return known;
     }
 
+    /// <summary>The type of a class FerroUI has just this one for; 0 for an interface, and for a class of this package it has no counterpart of.</summary>
+    public static nint Exactly(Type type) => type.IsInterface || IsOwn?.Invoke(type) == true && !FerroIds.TryGetType(type.Name, out _) ? 0 : Of(type);
+
     /// <summary>The class a type stands for, when .NET has used it.</summary>
     public static Type? ClassOf(nint type) => s_classes.GetValueOrDefault(type);
 
@@ -30,7 +33,12 @@ public static unsafe class FerroClasses
     private static nint Find(Type type)
     {
         bool isOwn = IsOwn?.Invoke(type) == true;
-        if (isOwn && FerroIds.TypeIdByName.TryGetValue(type.Name, out var id) && id > 0) return (nint)FerroImports.Type(id);
+        if (isOwn && FerroIds.TryGetType(type.Name, out long id) && id != 0)
+        {
+            nint found = (nint)FerroImports.Type(id);
+            // FerroUI would make an object of the class above it.
+            return found != 0 || !FerroNative.IsLinked ? found : throw new InvalidOperationException($"The program does not have the class '{type.FullName}' of FerroUI: it was not in use when the program was compiled.");
+        }
         // 0 is the class of all objects.
         if (type.BaseType is not { } parent || parent == typeof(object)) return (nint)FerroImports.Type(0);
         if (!isOwn) return Derive(type, Of(parent));
@@ -90,17 +98,29 @@ public static unsafe class FerroClasses
             if (_ready.Length != count) _ready = new FerroMade[count];
             _next = 0;
             int made;
-            fixed (FerroMade* first = _ready) made = FerroImports.Make((void*)type, count, first);
+            fixed (FerroMade* first = _ready)
+            {
+                made = FerroImports.Make((void*)type, count, first);
+                for (int i = 0; i < made; i++)
+                    if (first[i].Record->Data == null) first[i].Record->Data = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
+                FerroElements.Add(first, made);
+            }
             if (made != count) Array.Resize(ref _ready, made);
             if (made == 0) throw new InvalidOperationException("FerroUI can not make the object of a class.");
             if (made < count) _most = made;
-            foreach (ref readonly var one in _ready.AsSpan())
-                if (one.Record->Data == null) one.Record->Data = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
-            FerroElements.Add(_ready);
         }
     }
 
     private static readonly ConcurrentDictionary<Type, Kind> s_made = new();
+    private static readonly ConcurrentQueue<Action> s_declared = new();
+
+    /// <summary>Tells FerroUI what a class declares when it is first used, which may be on any thread: before the next class has an object.</summary>
+    public static void Declare(Action declaration)
+    {
+        if (FerroNative.IsUiThread) declaration();
+        else s_declared.Enqueue(declaration);
+    }
+
     private static int s_number;
 
     /// <summary>The objects that are made and not asked for yet.</summary>
@@ -110,6 +130,7 @@ public static unsafe class FerroClasses
     /// happens to them.</summary>
     private static Kind MadeAs(Type type)
     {
+        while (s_declared.TryDequeue(out var declaration)) declaration();
         nint known = Of(type);
         if (IsOwn?.Invoke(type) == true) known = Derive(type, known);
         else FerroImports.ClassStyleKey((void*)known, (void*)known);

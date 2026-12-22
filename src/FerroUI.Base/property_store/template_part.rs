@@ -157,7 +157,12 @@ impl ValueStore {
 
     /// Whether the template has a say in a property, with a value or before it has one.
     pub(super) fn is_of_template(&self, id: u32) -> bool {
-        self.with_template(|part| part.items.borrow().iter().any(|item| item.id == id)).unwrap_or(false)
+        self.template_has_one(|known| known == id)
+    }
+
+    /// Whether the template has a say in one of the properties that `is` is true for.
+    pub(super) fn template_has_one(&self, is: impl Fn(u32) -> bool) -> bool {
+        self.with_template(|part| part.items.borrow().iter().any(|item| is(item.id))).unwrap_or(false)
     }
 
     /// Calls `read` with the place of the value that a template or a style gives the property without an effective value.

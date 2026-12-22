@@ -12,30 +12,12 @@ using Avalonia.Media;
 
 namespace Avalonia.Controls.Primitives.PopupPositioning
 {
-    [Flags]
-    public enum PopupPositionerConstraintAdjustment
-    {
-        None = 0,
-        SlideX = 1,
-        SlideY = 2,
-        FlipX = 4,
-        FlipY = 8,
-        ResizeX = 16,
-        ResizeY = 32,
-        All = SlideX | SlideY | FlipX | FlipY | ResizeX | ResizeY
-    }
-
     static partial class PopupPositioningEdgeHelper
     {
         public static void ValidateEdge(this PopupAnchor edge)
         {
             if (edge.HasAllFlags(PopupAnchor.Left | PopupAnchor.Right) || edge.HasAllFlags(PopupAnchor.Top | PopupAnchor.Bottom))
                 throw new ArgumentException("Opposite edges specified");
-        }
-
-        public static void ValidateGravity(this PopupGravity gravity)
-        {
-            ValidateEdge((PopupAnchor)gravity);
         }
 
         public static PopupAnchor Flip(this PopupAnchor edge)
@@ -60,46 +42,5 @@ namespace Avalonia.Controls.Primitives.PopupPositioning
                 edge ^= PopupAnchor.VerticalMask;
             return edge;
         }
-
-        public static PopupGravity FlipX(this PopupGravity gravity)
-        {
-            return (PopupGravity)FlipX((PopupAnchor)gravity);
-        }
-
-        public static PopupGravity FlipY(this PopupGravity gravity)
-        {
-            return (PopupGravity)FlipY((PopupAnchor)gravity);
-        }
-    }
-
-    [Flags]
-    public enum PopupAnchor
-    {
-        None,
-        Top = 1,
-        Bottom = 2,
-        Left = 4,
-        Right = 8,
-        TopLeft = Top | Left,
-        TopRight = Top | Right,
-        BottomLeft = Bottom | Left,
-        BottomRight = Bottom | Right,
-        VerticalMask = Top | Bottom,
-        HorizontalMask = Left | Right,
-        AllMask = VerticalMask | HorizontalMask
-    }
-
-    [Flags]
-    public enum PopupGravity
-    {
-        None,
-        Top = 1,
-        Bottom = 2,
-        Left = 4,
-        Right = 8,
-        TopLeft = Top | Left,
-        TopRight = Top | Right,
-        BottomLeft = Bottom | Left,
-        BottomRight = Bottom | Right,
     }
 }

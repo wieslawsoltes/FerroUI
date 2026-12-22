@@ -56,7 +56,7 @@ impl Control {
     pub fn find_control<T: ObjectType>(&self, name: &str) -> Option<Ref<T>> {
         match NameScopeExtensions::find_name_scope(self) {
             Some(name_scope) => name_scope.find_as::<T>(name),
-            None => panic!("Could not find parent name scope."),
+            None => ferroui_base::refuse!(State, return None, "Could not find parent name scope."),
         }
     }
 

@@ -5,7 +5,7 @@ use crate::custom_draw::with_context;
 use ferroui_capi_base::{opaque, FerroSlice};
 use crate::managed_media::{brush_of, give, guarded, slice, FerroPaint};
 use ferroui_base::media::text_formatting::{
-    DrawableTextRun, GenericTextParagraphProperties, GenericTextRunProperties, ITextDrawingSink, ITextSource,
+    DrawableTextRun, FormattedTextSource, GenericTextParagraphProperties, GenericTextRunProperties, ITextDrawingSink, ITextSource,
     InterWordJustification, TextCharacters, TextEndOfLine, TextEndOfParagraph, TextFormatter, TextLayout, TextLine,
     TextParagraphProperties, TextRun, TextRunProperties,
 };
@@ -14,7 +14,7 @@ use ferroui_base::media::{
     TextAlignment, TextCollapsingCreateInfo, TextDecoration, TextDecorationCollection, TextTrimming, TextWrapping,
     Typeface,
 };
-use ferroui_base::utilities::{Locale, ReadOnlyMemory};
+use ferroui_base::utilities::{Locale, ReadOnlyMemory, ValueSpan};
 use ferroui_base::{Point, Rect, Size};
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_VALUE, FERRO_OK};
 use std::any::Any;
@@ -456,6 +456,39 @@ pub unsafe extern "C" fn ferro_avalonia_text_bounds(text: FerroHandle, start: i3
     };
     // SAFETY: as the caller says.
     unsafe { give(found, out) }
+}
+
+/// A part of a text with the number of its look, `0` for that of the text.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FerroTextPart {
+    pub start: i32,
+    pub length: i32,
+    pub look: i32,
+}
+
+/// The whole of a text in parts of one look each, for the looks an application gives ranges of it. They begin and end between characters as they
+/// are read. The list is the caller's (`ferro_slice_release`). UI thread only.
+///
+/// # Safety
+/// Each list has the items its number says, and `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_text_parts(
+    text: *const u16,
+    text_count: i64,
+    looks: *const FerroTextPart,
+    looks_count: i64,
+    out: *mut FerroSlice,
+) -> FerroStatus {
+    // SAFETY: the caller's.
+    let (text, looks) = unsafe { (slice(text, text_count), slice(looks, looks_count)) };
+    let looks: Vec<_> = looks.iter().map(|part| ValueSpan::new(part.start, part.length, part.look)).collect();
+    let parts: Vec<_> = FormattedTextSource::create_style_runs(text, &looks)
+        .iter()
+        .map(|run| FerroTextPart { start: run.start(), length: run.length(), look: *run.value() })
+        .collect();
+    // SAFETY: the caller's.
+    unsafe { give(parts, out) }
 }
 
 /// The runs of a line as `FerroTextRun`s: the `number` of one .NET draws, else `-1`. The list is the caller's (`ferro_slice_release`). UI

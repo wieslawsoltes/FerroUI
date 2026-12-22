@@ -23,11 +23,11 @@ mod methods;
 mod namespaces;
 
 pub use assignment::{numeric_constant, plan_setters, AssignmentPlan};
-#[cfg(feature = "runtime")]
+#[cfg(feature = "loader")]
 pub(crate) use assignment::{assignment_plan, last_parameter};
 pub use context::{context_definition, ContextDefinition, FRAMEWORK_CONTEXT};
 pub use includes::{include_sources, merge_include_sources};
-#[cfg(feature = "runtime")]
+#[cfg(feature = "loader")]
 pub(crate) use methods::{document_method, DocumentMethodSignature};
 pub use methods::{
     adapt_type_mappings, DeferredTransformationFactoryMethod, DocumentBuildSignature, DocumentPopulateSignature, DocumentTypeBuilderProvider,

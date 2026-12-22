@@ -80,6 +80,14 @@ impl<O: Owner> ThreadMemory<O> {
         Self { first: [const { Cell::new(std::ptr::null_mut()) }; LARGEST / STEP], waiting: Cell::new(0), of: PhantomData }
     }
 
+    /// Whether a block of `size` bytes waits for the thread that asks, or none of that size ever does: on another thread than that of the
+    /// owner, and for a larger one than [`LARGEST`].
+    #[inline]
+    pub fn has(&self, size: usize) -> bool {
+        let list = size.wrapping_sub(1) / STEP;
+        list >= LARGEST / STEP || !O::is_here() || !self.first[list].get().is_null()
+    }
+
     /// A block that waits in a list.
     #[inline]
     fn take(&self, list: usize) -> Option<*mut u8> {

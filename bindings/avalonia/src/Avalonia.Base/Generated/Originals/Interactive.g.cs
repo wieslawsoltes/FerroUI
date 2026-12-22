@@ -38,7 +38,7 @@ namespace Avalonia.Interactivity
             AddEventSubscription(routedEvent, subscription);
         }
 
-        private void RemoveSubscription(RoutedEvent routedEvent, Delegate handler)
+        public void RemoveHandler(RoutedEvent routedEvent, Delegate handler)
         {
             routedEvent = routedEvent ?? throw new ArgumentNullException(nameof(routedEvent));
             handler = handler ?? throw new ArgumentNullException(nameof(handler));
@@ -48,7 +48,11 @@ namespace Avalonia.Interactivity
                 {
                     if (subscriptions[i].Handler == handler)
                     {
+                        if (subscriptions.Count > 1)
+                            _eventHandlers[routedEvent] = subscriptions = [..subscriptions];
                         subscriptions.RemoveAt(i);
+                        if (subscriptions.Count == 0)
+                            routedEvent.HearOn(this, false);
                         TotalHandlersCount--;
                     }
                 }
@@ -62,7 +66,7 @@ namespace Avalonia.Interactivity
                 RemoveHandler(routedEvent, (Delegate)handler);
         }
 
-        private void RaiseInNet(RoutedEventArgs e)
+        public void RaiseEvent(RoutedEventArgs e)
         {
             e = e ?? throw new ArgumentNullException(nameof(e));
             if (e.RoutedEvent == null)
@@ -70,6 +74,11 @@ namespace Avalonia.Interactivity
                 throw new ArgumentException("Cannot raise an event whose RoutedEvent is null.");
             }
 
+            if (!e.RoutedEvent.ReachesAnybody)
+                return;
+            e.Source ??= this;
+            if (Input.InputElement.Raise(FerroHandle, e))
+                return;
             using var route = BuildEventRoute(e.RoutedEvent);
             route.RaiseEvent(this, e);
         }
@@ -106,7 +115,7 @@ namespace Avalonia.Interactivity
             return result;
         }
 
-        private void AddSubscription(RoutedEvent routedEvent, EventSubscription subscription)
+        private void AddEventSubscription(RoutedEvent routedEvent, EventSubscription subscription)
         {
             _eventHandlers ??= new Dictionary<RoutedEvent, List<EventSubscription>>();
             if (!_eventHandlers.TryGetValue(routedEvent, out var subscriptions))
@@ -116,6 +125,8 @@ namespace Avalonia.Interactivity
             }
 
             subscriptions.Add(subscription);
+            if (subscriptions.Count == 1)
+                routedEvent.HearOn(this, true);
             TotalHandlersCount++;
         }
 

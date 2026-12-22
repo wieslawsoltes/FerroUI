@@ -37,9 +37,6 @@ namespace Avalonia.Input
         public IPointer Pointer { get; }
         public ulong Timestamp { get; }
 
-        [PrivateApi]
-        public object? PlatformInputEventCookie { get; }
-
         internal bool IsGestureRecognitionSkipped
         {
             get
@@ -78,9 +75,14 @@ namespace Avalonia.Input
         }
 
         public Point GetPosition(Visual? relativeTo) => GetPosition(_presentationSourcePosition, relativeTo);
-        public PointerPoint GetCurrentPoint(Visual? relativeTo) => new PointerPoint(Pointer, GetPosition(relativeTo), _properties);
         public IReadOnlyList<PointerPoint> GetIntermediatePoints(Visual? relativeTo)
         {
+            if (Sequence > 0)
+            {
+                FerroChanges.TakeIfPending();
+                return Array.ConvertAll(FerroImports.PointerPoints<FerroPointerPoint>(Sequence, relativeTo?.FerroHandle ?? 0), point => new PointerPoint(Pointer, new Point(point.X, point.Y), Unsafe.BitCast<FerroBasePointerPointProperties, PointerPointProperties>(point.Properties)));
+            }
+
             var previousPoints = _previousPoints?.Value;
             if (previousPoints == null || previousPoints.Count == 0)
                 return new[]
@@ -99,58 +101,6 @@ namespace Avalonia.Input
             return points;
         }
 
-        public void PreventGestureRecognition()
-        {
-            IsGestureRecognitionSkipped = true;
-        }
-
         public PointerPointProperties Properties => _properties;
-    }
-
-    public enum MouseButton
-    {
-        None,
-        Left,
-        Right,
-        Middle,
-        XButton1,
-        XButton2
-    }
-
-    public partial class PointerPressedEventArgs : PointerEventArgs
-    {
-        public PointerPressedEventArgs(object? source, IPointer pointer, Visual? rootVisual, Point rootVisualPosition, ulong timestamp, PointerPointProperties properties, KeyModifiers modifiers, int clickCount = 1) : base(InputElement.PointerPressedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers)
-        {
-            ClickCount = clickCount;
-        }
-
-        [PrivateApi]
-        public PointerPressedEventArgs(object? source, IPointer pointer, Visual? rootVisual, Point rootVisualPosition, ulong timestamp, PointerPointProperties properties, KeyModifiers modifiers, int clickCount, object? platformInputEventCookie) : base(InputElement.PointerPressedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers, null, platformInputEventCookie)
-        {
-            ClickCount = clickCount;
-        }
-
-        public int ClickCount { get; }
-    }
-
-    public partial class PointerReleasedEventArgs : PointerEventArgs
-    {
-        public PointerReleasedEventArgs(object? source, IPointer pointer, Visual? rootVisual, Point rootVisualPosition, ulong timestamp, PointerPointProperties properties, KeyModifiers modifiers, MouseButton initialPressMouseButton) : base(InputElement.PointerReleasedEvent, source, pointer, rootVisual, rootVisualPosition, timestamp, properties, modifiers)
-        {
-            InitialPressMouseButton = initialPressMouseButton;
-        }
-
-        public MouseButton InitialPressMouseButton { get; }
-    }
-
-    public partial class PointerCaptureLostEventArgs : RoutedEventArgs
-    {
-        public IPointer Pointer { get; }
-
-        public PointerCaptureLostEventArgs(object? source, IPointer pointer) : base(InputElement.PointerCaptureLostEvent)
-        {
-            Pointer = pointer;
-            Source = source;
-        }
     }
 }

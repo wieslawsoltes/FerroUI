@@ -2,11 +2,13 @@
 //! themselves are .NET's: it hears of a turn, and knows whose it is.
 
 use crate::backend::{ferro_avalonia_request_animation_frame, FerroAnimFrameFn};
-use crate::managed::{callbacks, status_of};
+use crate::managed::{callbacks, not_supported, status_of};
 use ferroui_base::reactive::Subscription;
+use ferroui_base::refusal;
 use ferroui_base::threading::{Dispatcher, DispatcherFrame, DispatcherPriority, DispatcherTimer};
-use ferroui_capi::{ferro_post, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK};
+use ferroui_capi::{ferro_post, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK};
 use std::cell::RefCell;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -65,8 +67,13 @@ fn heard(status: FerroStatus) {
 
 fn run(runner: Runner, jobs: impl FnOnce(&Dispatcher)) -> FerroStatus {
     crate::managed_released::if_waiting();
+    // What FerroUI refuses in a job of its own ends the loop as a job of .NET that fails does.
+    let end = runner.as_ref().map(|(_, frame)| {
+        let frame = frame.clone();
+        Rc::new(move || frame.set_continue(false)) as Rc<dyn Fn()>
+    });
     JOBS.with_borrow_mut(|jobs| jobs.runners.push(runner));
-    let status = status_of(|| jobs(&Dispatcher::ui_thread()));
+    let status = status_of(|| refusal::for_caller(end, || jobs(&Dispatcher::ui_thread())));
     let waiting = JOBS.with_borrow_mut(|jobs| {
         jobs.runners.pop();
         jobs.has_failed = false;
@@ -81,7 +88,7 @@ fn run(runner: Runner, jobs: impl FnOnce(&Dispatcher)) -> FerroStatus {
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_post_job(priority: i32) -> FerroStatus {
     if !crate::backend::is_running() {
-        return FERRO_NOT_SUPPORTED;
+        return not_supported("FerroUI has no thread for the job yet");
     }
     DispatcherPriority::try_from(priority).map_or(FERRO_INVALID_ARGUMENT, |priority| {
         place(priority);

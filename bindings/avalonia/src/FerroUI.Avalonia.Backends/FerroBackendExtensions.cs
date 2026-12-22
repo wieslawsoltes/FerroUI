@@ -8,9 +8,9 @@ namespace FerroUI.Avalonia.Backends;
 /// <summary>What <see cref="FerroBackendAppBuilderExtensions.UseFerroUI"/> gives FerroUI to start with.</summary>
 public sealed class FerroUIOptions
 {
-    public FerroWindowingBackend Windowing { get; set; }
-    public FerroRenderingBackend Renderer { get; set; }
-    public FerroThemeKind Theme { get; set; } = FerroThemeKind.Fluent;
+    public FerroWindowingBackend Windowing { get; set => field = FerroWindowings.Of(value); } = FerroWindowings.Auto;
+    public FerroRenderingBackend Renderer { get; set => field = FerroRenderers.Of(value); }
+    public FerroThemeKind Theme { get; set => field = FerroThemes.Of(value); } = FerroThemes.Fluent;
     public uint CommandRingCapacityBytes { get; set; } = 256 * 1024;
     public long SignalTableCapacity { get; set; } = 4096;
 }

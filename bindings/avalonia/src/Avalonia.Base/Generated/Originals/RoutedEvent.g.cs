@@ -6,14 +6,6 @@ using Avalonia.Reactive;
 
 namespace Avalonia.Interactivity
 {
-    [Flags]
-    public enum RoutingStrategies
-    {
-        Direct = 0x01,
-        Tunnel = 0x02,
-        Bubble = 0x04,
-    }
-
     public partial class RoutedEvent
     {
         private readonly LightweightSubject<(object, RoutedEventArgs)> _raised = new();
@@ -42,24 +34,6 @@ namespace Avalonia.Interactivity
         public IObservable<(object, RoutedEventArgs)> Raised => Listen(2)._raised;
         public IObservable<RoutedEventArgs> RouteFinished => Listen(4)._routeFinished;
 
-        public static RoutedEvent<TEventArgs> Register<TOwner, TEventArgs>(string name, RoutingStrategies routingStrategy)
-            where TEventArgs : RoutedEventArgs
-        {
-            name = name ?? throw new ArgumentNullException(nameof(name));
-            var routedEvent = new RoutedEvent<TEventArgs>(name, routingStrategy, typeof(TOwner));
-            RoutedEventRegistry.Instance.Register(typeof(TOwner), routedEvent);
-            return routedEvent;
-        }
-
-        public static RoutedEvent<TEventArgs> Register<TEventArgs>(string name, RoutingStrategies routingStrategy, Type ownerType)
-            where TEventArgs : RoutedEventArgs
-        {
-            name = name ?? throw new ArgumentNullException(nameof(name));
-            var routedEvent = new RoutedEvent<TEventArgs>(name, routingStrategy, ownerType);
-            RoutedEventRegistry.Instance.Register(ownerType, routedEvent);
-            return routedEvent;
-        }
-
         public IDisposable AddClassHandler(Type targetType, EventHandler<RoutedEventArgs> handler, RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble, bool handledEventsToo = false)
         {
             return Raised.Subscribe(args =>
@@ -81,19 +55,10 @@ namespace Avalonia.Interactivity
         {
             _routeFinished.OnNext(e);
         }
-
-        public override string ToString()
-        {
-            return FormattableString.Invariant($"{OwnerType.Name}.{Name}");
-        }
     }
 
     public partial class RoutedEvent<TEventArgs> : RoutedEvent where TEventArgs : RoutedEventArgs
     {
-        public RoutedEvent(string name, RoutingStrategies routingStrategies, Type ownerType) : base(name, routingStrategies, typeof(TEventArgs), ownerType)
-        {
-        }
-
         public IDisposable AddClassHandler<TTarget>(Action<TTarget, TEventArgs> handler, RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble, bool handledEventsToo = false)
             where TTarget : Interactive
         {

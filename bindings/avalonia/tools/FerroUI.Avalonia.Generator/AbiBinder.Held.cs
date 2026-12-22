@@ -1,0 +1,118 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+
+namespace FerroUI.Avalonia.Generator;
+
+/// <summary>The members of classes that have their values in .NET, as an application can derive from them or use them on any thread, and whose work is a
+/// function of FerroUI over these values (<c>native/src/members.rs</c>).</summary>
+internal sealed partial class AbiBinder
+{
+    /// <summary>The object a class passes its members on to (<c>keeps</c>), and the last point it was given.</summary>
+    public const string Kept = "_kept", LastPoint = "_at";
+
+    /// <summary>Whether the library of this package has functions for a type, or for a member it overrides: its class is unsafe then.</summary>
+    public bool HasOwn(Type owner) => FormOf(owner).Type is { } type && (model.Members.GetValueOrDefault(type.Path) ?? []).Any(IsOwn)
+        || owner.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Any(m => Overridden(owner, m) != null);
+
+    /// <summary>The function of this library for a member of an element that overrides one: a class of an application asks its base class.</summary>
+    private AbiItem? Overridden(Type owner, MethodInfo m)
+    {
+        if (m.IsStatic || m is not { IsVirtual: true, IsAbstract: false } || (m.Attributes & MethodAttributes.NewSlot) != 0 || FormOf(owner).Form != Form.Element) return null;
+        for (var above = owner; above != null; above = above.BaseType)
+            if (FormOf(above).Type is { } theirs && (model.Members.GetValueOrDefault(theirs.Path) ?? []).FirstOrDefault(i => IsOwn(i) && i.Receiver != null && i.Name == AbiModel.Snake(m.Name)) is { } found) return found;
+        return null;
+    }
+
+    /// <summary>A member as a function that takes no object, but what the object has under the names of its properties, and then what the member takes.</summary>
+    public string? Held(Type owner, MethodInfo m)
+    {
+        if (m.IsGenericMethod || FormOf(owner) is not (var form, { } type)) return null;
+        var parameters = m.GetParameters().Select(static p => (Name: p.Name!, Type: Passed(p), p.IsOut)).ToArray();
+        if (Overridden(owner, m) is { } inherited && Call(owner, form, type, inherited, parameters, m.ReturnType.FullName == "System.Void" ? null : m.ReturnType, false, null) is { } answer)
+        {
+            Used.Add(inherited.Function!);
+            return answer;
+        }
+        int taken = parameters.Count(static p => !p.IsOut);
+        foreach (var item in (model.Members.GetValueOrDefault(type.Path) ?? []).Where(i => IsOwn(i) && i.Receiver == null && i.Name == AbiModel.Snake(m.Name)))
+        {
+            if (item.Parameters.Length < taken || m.IsStatic && item.Parameters.Length > taken) continue;
+            var held = item.Parameters[..^taken].Select(i => HeldBy(owner, i.Name)).ToArray();
+            if (held.Any(static h => h.Type == null) || Call(owner, Form.None, type, item, [.. held, .. parameters], m.ReturnType.FullName == "System.Void" ? null : m.ReturnType, false, null) is not { } body) continue;
+            Used.Add(item.Function!);
+            return Refuses?.Invoke(m) == "ArgumentException" ? body.Replace("CheckFormat(", "CheckArgument(", StringComparison.Ordinal) : body;
+        }
+        return null;
+    }
+
+    /// <summary>What a class answers through an interface where that is not its public property: a function named after both.</summary>
+    public string? Explicit(Type owner, PropertyInfo asked)
+    {
+        var (form, type) = FormOf(owner);
+        if (type == null || form != Form.Element || model.Members.GetValueOrDefault(type.Path)?.FirstOrDefault(i => IsOwn(i) && i.Name == $"{AbiModel.Snake(asked.DeclaringType!.Name)}_{AbiModel.Snake(asked.Name)}") is not { } item
+            || Call(owner, form, type, item, [], asked.PropertyType, false, null) is not { } body) return null;
+        Used.Add(item.Function!);
+        return body;
+    }
+
+    private static (string Name, Type Type, bool IsOut) HeldBy(Type owner, string name)
+        => owner.GetProperties(BindingFlags.Public | BindingFlags.Instance).FirstOrDefault(p => AbiModel.Snake(p.Name) == name) is { } own ? ("this." + own.Name, own.PropertyType, false)
+            : "_" + name == LastPoint && owner.GetMethods().SelectMany(static o => o.GetParameters()).FirstOrDefault(static p => p.ParameterType.Name == "Point") is { } point ? (LastPoint, point.ParameterType, false) : default;
+
+    /// <summary>Several values a function gives, as the object that has them: by its constructor with parameters of their names, or by its properties.</summary>
+    private string? Together(Writer w, Queue<AbiParameter> c, Type t)
+    {
+        var names = c.Select(static p => p.Name).Where(static n => !n.EndsWith("_capacity", StringComparison.Ordinal) && !n.EndsWith("_length", StringComparison.Ordinal)).ToArray();
+        if (names.Any(static n => n.StartsWith("immutable_", StringComparison.Ordinal))) return OneOf(w, c, t, names);
+        if (names.Length == 0 || t.IsPrimitive || names.Length == 1 && (!t.IsClass || c.Peek().Type == "FerroHandle*")) return null;
+        var made = Maker(t, names);
+        var set = names.Select(n => t.GetProperties(BindingFlags.Public | BindingFlags.Instance).FirstOrDefault(p => p.GetSetMethod() != null && AbiModel.Snake(p.Name) == n)).OfType<PropertyInfo>().ToArray();
+        if (made == null && set.Length < names.Length) return null;
+        var values = (made?.Take(names.Length).Select(static p => p.ParameterType) ?? set.Select(static p => p.PropertyType)).Select(type => Out(w, c, type, null)).ToArray();
+        return values.Contains(null) ? null : made != null ? $"new {format(t)}({string.Join(", ", values)})" : $"new {format(t)} {{ {string.Join(", ", set.Zip(values, static (p, value) => $"{p.Name} = {value}"))} }}";
+    }
+
+    /// <summary>The object of a class a function names with its values, by the names of the class and of the parameters of its constructor.</summary>
+    private string? OneOf(Writer w, Queue<AbiParameter> c, Type t, string[] names)
+    {
+        if (t.Assembly.GetExportedTypes().FirstOrDefault(k => k.IsClass && t.IsAssignableFrom(k) && names.All(n => n.StartsWith(AbiModel.Snake(k.Name) + "_", StringComparison.Ordinal))) is not { } type
+            || Maker(type, [.. names.Select(n => n[(AbiModel.Snake(type.Name).Length + 1)..])]) is not { } parameters) return null;
+        var values = parameters.Take(names.Length).Select(p => Out(w, c, p.ParameterType, null)).ToArray();
+        return values.Contains(null) ? null : $"new {format(type)}({string.Join(", ", values)})";
+    }
+
+    /// <summary>The parameters of the constructor that takes values of these names, and needs no more. The number of a colour is named as the colour is.</summary>
+    private static ParameterInfo[]? Maker(Type t, string[] names)
+        => t.GetConstructors().Select(static k => k.GetParameters()).Where(ps => ps.All(static p => p.Name != null) && ps.Skip(names.Length).All(static p => p.IsOptional) && ps.Take(names.Length).Select(static p => AbiModel.Snake(p.Name!)).SequenceEqual(names))
+            .MinBy(static ps => ps.Count(static p => !p.IsOptional && p.ParameterType.IsPrimitive && p.Name!.EndsWith("color", StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>A map of numbers, from the pairs of them.</summary>
+    private static string? Paired(Writer w, Type t)
+    {
+        if (!t.IsGenericType || t.GetGenericTypeDefinition().FullName != "System.Collections.Generic.IReadOnlyDictionary`2" || t.GetGenericArguments().Select(static a => Numbers.GetValueOrDefault(a.FullName ?? "").Cs).ToArray() is not [{ } key, { } value]) return null;
+        w.Before.Add("global::FerroUI.Avalonia.Interop.FerroSlice __pairs;");
+        w.Arguments.Add("&__pairs");
+        return $"var __numbers = __pairs.Take<int>(); var __made = new global::System.Collections.Generic.Dictionary<{key}, {value}>(__numbers.Length / 2); for (int i = 0; i < __numbers.Length; i += 2) __made[({key})__numbers[i]] = ({value})__numbers[i + 1]; return __made;";
+    }
+
+    /// <summary>What makes a collection of objects that each stand for one member of an enumeration, which has the name of the object and its property: the
+    /// collection of the lines of a text by their locations. The expression takes the items, and <c>member</c> is one.</summary>
+    public (string Made, Type Members)? OfMembers(Type t)
+    {
+        if (t.GetConstructors().Select(static k => k.GetParameters() is [var only] ? ListOf(only.ParameterType)?.Item : null).FirstOrDefault(static i => i is { IsClass: true }) is not { } item || item.GetConstructor([]) == null) return null;
+        return item.GetProperties(BindingFlags.Public | BindingFlags.Instance).FirstOrDefault(p => p.PropertyType.IsEnum && p.GetSetMethod() != null && p.PropertyType.Name == item.Name + p.Name) is { } property
+            ? ($"new {format(item)} {{ {property.Name} = member }}", property.PropertyType) : null;
+    }
+
+    /// <summary>The numbers of figures a function draws, for the context a class passes its calls on to, or for the class itself, which is one. What was drawn before
+    /// an error is drawn first, as the original draws while it reads.</summary>
+    private string Drawn(Type owner, Writer w, string call)
+    {
+        string context = table.Keeps[owner.FullName!], to = owner.GetInterfaces().Any(i => i.FullName == context) ? "this" : Kept;
+        var refusal = table.Refusals.GetValueOrDefault(owner.FullName!) is { } kind ? $"new global::System.{(kind == "Data" ? "IO.InvalidData" : kind)}Exception(__failure.Message)" : "__failure";
+        return $"{{ {(to == Kept ? $"global::System.ObjectDisposedException.ThrowIf({Kept} is null, this); " : "")}{string.Concat(w.Before.Select(static s => s + " "))}int __status; {string.Concat(w.Fixed.Select(static s => s + " "))}__status = {call}; "
+            + $"var __failure = __status == 0 ? null : global::FerroUI.Avalonia.Interop.FerroNative.Failure(__status); if (__status == 0 || __drawn.Count > 0) global::{context[..context.LastIndexOf('.')]}.{table.Recorded[context]}.Draw({to}, __drawn.Take<double>()); if (__failure != null) throw {refusal}; }}";
+    }
+}

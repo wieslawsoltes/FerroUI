@@ -20,10 +20,5 @@ namespace Avalonia.Media.TextFormatting
                 return current;
             }
         }
-
-        public virtual TextLine? FormatLine(ITextSource textSource, int firstTextSourceIndex, double paragraphWidth, TextParagraphProperties paragraphProperties, TextLineBreak? previousLineBreak, TextRunCache? textRunCache)
-        {
-            return FormatLine(textSource, firstTextSourceIndex, paragraphWidth, paragraphProperties, previousLineBreak);
-        }
     }
 }

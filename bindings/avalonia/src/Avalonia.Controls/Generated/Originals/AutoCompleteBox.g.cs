@@ -73,7 +73,7 @@ namespace Avalonia.Controls
                 }
 
                 _adapter = value;
-                FerroElementBridge.Call(() => FerroImports.SearchList(FerroHandle, value != null));
+                FerroCalls.SearchList(FerroHandle, value != null);
                 if (_adapter != null)
                 {
                     _adapter.SelectionChanged += OnAdapterSelectionChanged;

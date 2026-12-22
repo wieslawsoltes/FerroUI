@@ -1,6 +1,6 @@
 use super::window_layout_arena::{
     FLAG_ARRANGE_MOVED_ONLY, FLAG_ARRANGE_VALID, FLAG_ATTACHING, FLAG_MEASURE_VALID, FLAG_MEASURING,
-    FLAG_SUBTREE_MEASURE_INVALID,
+    FLAG_STYLING, FLAG_SUBTREE_MEASURE_INVALID,
 };
 use super::{EffectiveViewportChangedEventArgs, ILayoutManager, LayoutHelper, MinMax};
 use crate::reactive::{Disposable, Subscription};
@@ -263,6 +263,9 @@ impl LayoutableImpl for Layoutable {
     fn apply_template(_this: &Self) {}
 
     fn measure_core(this: &Self, available_size: Size) -> Size {
+        #[cfg(feature = "language-binding")]
+        this.style_to_measure();
+        #[cfg(not(feature = "language-binding"))]
         this.apply_styling();
 
         if !this.is_visible() {
@@ -1100,7 +1103,7 @@ impl Layoutable {
     #[inline(never)]
     fn measure_at(&self, available_size: Size) {
         if available_size.width.is_nan() || available_size.height.is_nan() {
-            panic!("Cannot call Measure using a size with NaN values.");
+            crate::refuse!(State, return, "Cannot call Measure using a size with NaN values.");
         }
 
         #[cfg(feature = "ui-profiling")]
@@ -1121,7 +1124,7 @@ impl Layoutable {
         drop(guard);
 
         if Self::is_invalid_size(desired_size) {
-            panic!("Invalid size returned for Measure.");
+            crate::refuse!(State, return, "Invalid size returned for Measure.");
         }
 
         self.set_desired_size(desired_size);
@@ -1168,7 +1171,7 @@ impl Layoutable {
     #[inline(never)]
     fn arrange_at(&self, rect: Rect) {
         if Self::is_invalid_rect(rect) {
-            panic!("Invalid Arrange rectangle.");
+            crate::refuse!(State, return, "Invalid Arrange rectangle.");
         }
 
         if !self.has_flag(FLAG_MEASURE_VALID) {
@@ -1229,12 +1232,28 @@ impl Layoutable {
 
             if self.is_attached_to_visual_tree() {
                 if let Some(manager) = self.get_layout_manager() {
-                    manager.invalidate_measure(self);
+                    if !cfg!(feature = "language-binding") || !self.has_flag(FLAG_STYLING) {
+                        manager.invalidate_measure(self);
+                    } else if self.previous_arrange.is_some() {
+                        // Its parent may not arrange it, where it was arranged before.
+                        manager.invalidate_arrange(self);
+                    }
                 }
                 self.invalidate_visual_for_layout();
             }
             self.on_measure_invalidated();
         }
+    }
+
+    /// Applies the styles of an element whose measure has begun. What they change makes that measure invalid, but it has not looked at the element
+    /// yet: it takes the values in, and no second measure at the same size is asked for (as the managed original does, for each new element whose
+    /// style gives it a size).
+    #[cfg(feature = "language-binding")]
+    fn style_to_measure(&self) {
+        self.set_flag(FLAG_STYLING, true);
+        self.apply_styling();
+        self.set_flag(FLAG_STYLING, false);
+        self.set_flag(FLAG_MEASURE_VALID, true);
     }
 
     /// Invalidates the arrangement of the control and queues a new layout
@@ -1320,12 +1339,12 @@ impl Layoutable {
     }
 }
 
-/// Resets the "measuring" flag even if `measure_core` unwinds.
+/// Resets the "measuring" flag, and the one for the styles, even if `measure_core` unwinds.
 struct MeasuringGuard<'a>(&'a Cell<u8>);
 
 impl Drop for MeasuringGuard<'_> {
     fn drop(&mut self) {
-        self.0.set(self.0.get() & !FLAG_MEASURING);
+        self.0.set(self.0.get() & !(FLAG_MEASURING | FLAG_STYLING));
     }
 }
 

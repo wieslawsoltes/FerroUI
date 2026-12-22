@@ -22,28 +22,6 @@ using Avalonia.Utilities;
 
 namespace Avalonia.Controls
 {
-    [Flags]
-    public enum SizeToContent
-    {
-        Manual = 0,
-        Width = 1,
-        Height = 2,
-        WidthAndHeight = 3,
-    }
-
-    public enum WindowDecorations
-    {
-        None = 0,
-        BorderOnly = 1,
-        Full = 2
-    }
-
-    public enum WindowClosingBehavior
-    {
-        OwnerAndChildWindows,
-        OwnerWindowOnly,
-    }
-
     public partial class Window
     {
         private object? _dialogResult;

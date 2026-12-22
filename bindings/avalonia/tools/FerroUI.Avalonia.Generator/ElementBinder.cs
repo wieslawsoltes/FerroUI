@@ -21,7 +21,7 @@ internal static partial class ElementBinder
         foreach (var name in table.Through.Keys) if (assembly.GetType(name) is { } through) types[name.Split('`')[0]] = through;
         // An element FerroUI gives back is the object it has, or one of its class.
         foreach (var of in types.Values.SelectMany(static t => t.GetMethods(Own)).Select(static m => m.ReturnType).Distinct().Where(t => binder.FormOf(t).Form == Form.Element))
-            table.Made.TryAdd(of.FullName!, $"FerroObjects.Take<{format(of)}>({{0}})!");
+            table.Made.TryAdd(of.FullName!, AbiBinder.IsPeer(of) ? $"({format(of)})global::Avalonia.Automation.Peers.AutomationPeer.Take({{0}})!" : $"FerroObjects.Take<{format(of)}>({{0}})!");
         string space = "";
         // A class inside another one has direct properties of its own.
         Type? type = null, inside = null;
@@ -69,8 +69,11 @@ internal static partial class ElementBinder
         var name = (get.Success ? get : set).Groups[2].Value;
         if (name.Length == 0 || type.GetField(name + "Property", Own)?.FieldType.Name != "DirectProperty`2" || type.GetProperty(name, Own) is not { } property) return false;
         var of = property.PropertyType;
-        if (set.Success ? !table.There.Contains(type.FullName!) && !table.There.Contains($"{type.FullName}.{name}") : !of.IsValueType && of.FullName != "System.String" && binder.FormOf(of).Form != Form.Element) return false;
-        if (binder.Getter(type, property) is not { } read || (set.Success ? binder.Setter(type, property) : "") is not { } write) return false;
+        // An object only .NET knows, or a template, is read as the value FerroUI has of its property; an interface an element has is made of the element.
+        bool isObject = get.Success && of.FullName is "System.Object" or "Avalonia.Controls.Templates.IDataTemplate";
+        if (set.Success ? !table.There.Contains(type.FullName!) && !table.There.Contains($"{type.FullName}.{name}") : !isObject && !of.IsValueType && of.FullName != "System.String" && binder.FormOf(of).Form != Form.Element && !table.Made.ContainsKey(of.FullName!)) return false;
+        if ((isObject ? $"=> ({format(of)})global::Avalonia.Controls.NativeResources.Own(this, {name}Property.FerroPropertyId);" : binder.Getter(type, property)) is not { } read || (set.Success ? binder.Setter(type, property) : "") is not { } write) return false;
+        (read, write) = Kept(type, property, read, write, table);
         for (int above = at - 1; !ClassPattern().IsMatch(lines[above]); above--)
         {
             if (DirectField().Match(lines[above]) is not { Success: true } field || field.Groups[2].Value != name) continue;
@@ -106,16 +109,21 @@ internal static partial class ElementBinder
         }
     }
 
+    /// <summary>How many classes a method makes the objects of.</summary>
+    private const int Group = 8;
+
     /// <summary>What makes the objects of the classes of elements, by the number FerroUI has for a class: for those it made itself. Classes
     /// whose source is linked do in .NET what they do: FerroUI has no objects of them, and they are named to the runtime.</summary>
     public static string EmitClasses(Assembly assembly, AbiBinder binder, FerroApiModel ferro, Func<Type, string> format, IReadOnlySet<string> linked)
     {
         var own = assembly.GetTypes().Where(t => t is { IsPublic: true, IsGenericType: false } && linked.Contains(t.FullName!) && IsObject(t)).OrderBy(static t => t.FullName, StringComparer.Ordinal).ToArray();
-        var classes = assembly.GetTypes().Where(t => !linked.Contains(t.FullName ?? "") && t is { IsPublic: true, IsAbstract: false, IsGenericType: false } && (IsMedia(t) || binder.FormOf(t) is (Form.Element, { } type) && type.Name == t.Name)
-            && ferro.Classes.ContainsKey(t.Name) && (t.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null) is { IsPrivate: false, IsFamily: false } || t.FullName is "Avalonia.Controls.Primitives.AdornerLayer" or "Avalonia.Controls.Primitives.OverlayLayer" or "Avalonia.Controls.Primitives.OverlayPopupHost" or "Avalonia.Controls.Primitives.PopupRoot")).OrderBy(static t => t.FullName, StringComparer.Ordinal);
+        bool IsMade(Type t) => !linked.Contains(t.FullName ?? "") && t is { IsPublic: true, IsAbstract: false, IsGenericType: false } && (IsMedia(t) || binder.FormOf(t) is (Form.Element, { } type) && type.Name == t.Name)
+            && (ferro.Classes.ContainsKey(t.Name) || binder.IsBeside(t)) && (t.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null) is { IsPrivate: false, IsFamily: false } || t.FullName is "Avalonia.Controls.Primitives.AdornerLayer" or "Avalonia.Controls.Primitives.OverlayLayer" or "Avalonia.Controls.Primitives.OverlayPopupHost" or "Avalonia.Controls.Primitives.PopupRoot");
+        var classes = assembly.GetTypes().Where(IsMade).OrderBy(static t => t.FullName, StringComparer.Ordinal).ToArray();
         return $$"""
             // <auto-generated/>
             #pragma warning disable
+            {{ClassMapEmitter.Emit(assembly, ferro, linked, format, t => IsMade(t) ? $"new {format(t)}()" : null)}}
             namespace FerroUI.Avalonia.Generated
             {
                 internal static class {{assembly.GetName().Name!.Replace('.', '_')}}_Classes
@@ -123,14 +131,27 @@ internal static partial class ElementBinder
                     [global::System.Runtime.CompilerServices.ModuleInitializer]
                     internal static void Add()
                     {
-                        global::Avalonia.OwnAssemblies.Linked([{{string.Join(", ", own.Select(t => $"typeof({format(t)})"))}}]);
-                        global::Avalonia.FerroObjects.Filling += Fill;
+                        {{(own.Length == 0 ? "" : $"global::Avalonia.OwnAssemblies.Linked([{string.Join(", ", own.Select(static t => $"\"{t.FullName}\""))}]);")}}
+                        {{(classes.Any(binder.IsBeside) ? "" : "if (!global::FerroUI.Avalonia.Interop.FerroNative.IsLinked) ")}}global::Avalonia.FerroObjects.Add(Of);
                     }
 
-                    private static void Fill(global::System.Collections.Generic.Dictionary<long, global::System.Func<global::Avalonia.AvaloniaObject>> classes)
+                    {{(classes.Any(binder.IsBeside) ? "private static readonly long[] Numbers =" : "private static global::System.ReadOnlySpan<long> Numbers =>")}} [{{string.Join(", ", classes.Select(t =>
+                        binder.IsBeside(t) ? $"global::FerroUI.Avalonia.Interop.FerroImports.TypeBeside(\"{t.Name}\")" : "global::FerroUI.Avalonia.Interop.FerroIds.Types." + FerroApiModel.SanitizeIdent(t.Name)))}}];
+
+                    /// <summary>What makes the objects of a class: they are in groups, so that a program compiles those it has objects of.</summary>
+                    private static global::System.Func<global::Avalonia.AvaloniaObject>? Of(long type) => global::System.MemoryExtensions.IndexOf<long>(Numbers, type) switch
                     {
-            {{string.Concat(classes.Select(t => $"            classes[global::FerroUI.Avalonia.Interop.FerroIds.Types.{FerroApiModel.SanitizeIdent(t.Name)}] = static () => new {format(t)}();\n"))}}        }
-                }
+                        < 0 => null,
+            {{string.Concat(classes.Chunk(Group).Select(static (_, at) => $"            < {(at + 1) * Group} and var one => Of{at}(one),\n"))}}            _ => null,
+                    };
+
+            {{string.Concat(classes.Chunk(Group).Select((group, at) => $$"""
+                    private static global::System.Func<global::Avalonia.AvaloniaObject>? Of{{at}}(int one) => one switch
+                    {
+            {{string.Concat(group.Select((t, place) => $"            {at * Group + place} => static () => new {format(t)}(),\n"))}}            _ => null,
+                    };
+
+            """))}}    }
             }
 
             """;
@@ -172,20 +193,44 @@ internal static partial class ElementBinder
         var write = isSet ? binder.Setter(owner, property) : "";
         if (isSet && owner == type && Environment.GetEnvironmentVariable("ELEMENT_WHY") != null) Console.WriteLine($"set {type.Name}.{property.Name}: {(read is null || write is null ? binder.Why : "bound")}");
         if (read is null || write is null) return null;
-        // What a template reads of a control is one object as long as the control lives, which keeps it for those who listen to it.
-        if ((table.Kept.GetValueOrDefault($"{type.FullName}.{property.Name}") ?? (property.PropertyType.Name.EndsWith("TemplateSettings", StringComparison.Ordinal) ? "field" : null)) is { } place)
-            read = $"{{ if ({place} is {{ }} __kept) return __kept; {read[2..].Replace("return ", $"return {place} = ")}";
-        return $"{start} {{ get {Flushed(read)} {(isSet ? "set " + Flushed(write) + " " : "")}}}";
+        var (known, given) = Kept(type, property, read, write, table);
+        // What an object keeps may be what others are made of: a style with another selector is one for other elements.
+        return $"{start} {{ get {Flushed(known)} {(isSet ? $"set {(given == write ? Flushed(write) : Entered(given))} " : "")}}}";
+    }
+
+    /// <summary>A member that gives one object has a place for it (<c>kept</c>), as what a template reads of a control has, which keeps it for those who listen
+    /// to it. What is set is that object from then on, once FerroUI has taken it.</summary>
+    private static (string Read, string Write) Kept(Type type, PropertyInfo property, string read, string write, BindTable table)
+    {
+        if ((table.Kept.GetValueOrDefault($"{type.FullName}.{property.Name}") ?? (property.PropertyType.Name.EndsWith("TemplateSettings", StringComparison.Ordinal) ? "field" : null)) is not { } place) return (read, write);
+        read = $"{{ if ({place} is {{ }} __kept) return __kept; {read[2..].Replace("return ", $"return {place} = ")}";
+        return (read, write.Length == 0 ? write : $"{write[..^2]} {place} = value; }}");
     }
 
     /// <summary>What .NET has sent before arrives before the call.</summary>
     private static string Flushed(string body) => body.StartsWith("{ ", StringComparison.Ordinal) && !body.Contains("TakeIfPending", StringComparison.Ordinal) ? "{ " + Flush + body[2..] : body;
 
-    /// <summary>A handler that throws below the call throws to who made it.</summary>
-    internal static string Entered(string body) => $"{{ global::FerroUI.Avalonia.Interop.FerroElementBridge.Enter(); try {body} finally {{ global::FerroUI.Avalonia.Interop.FerroElementBridge.Leave(); }} }}";
+    /// <summary>A handler that throws below the call throws to who made it. Nothing is thrown through a call of FerroUI, so one call needs no <c>finally</c>.</summary>
+    internal static string Entered(string body)
+    {
+        const string Bridge = "global::FerroUI.Avalonia.Interop.FerroElementBridge.";
+        var calls = OneCall().Matches(body);
+        return calls.Count == 1 && !Again().IsMatch(body)
+            ? body.Replace(Flush, "").Replace(calls[0].Value, $"{{ {Bridge}Enter(); int __status = {calls[0].Groups[2].Value}; {Bridge}Leave(); {calls[0].Groups[1].Value}(__status); }}")
+            : $"{{ {Bridge}Enter(); try {body} finally {{ {Bridge}Leave(); }} }}";
+    }
+
+    /// <summary>A function of the C ABI whose status is checked, with arguments that call nothing else.</summary>
+    [GeneratedRegex(@"(FerroAbi\.Check\w*)\((FerroAbi\.\w+\((?:HandleOf\([^()]*\)|(?!\w\()[^;])*?\))\);")]
+    private static partial Regex OneCall();
+    /// <summary>A place that may be passed more than once.</summary>
+    [GeneratedRegex(@"\b(?:for|foreach|while|goto)\b")]
+    private static partial Regex Again();
 
     private static bool Takes(string head, MethodInfo m, Func<Type, string> format)
     {
+        // The annotations of nullable references are no part of a type.
+        head = head.Replace("?", "", StringComparison.Ordinal);
         int from = head.IndexOf($" {m.Name}(", StringComparison.Ordinal) + m.Name.Length + 2;
         foreach (var p in m.GetParameters())
         {
@@ -227,7 +272,7 @@ internal static partial class ElementBinder
     [GeneratedRegex(@"DirectProperty<[^,]*, (.*)> (\w+)Property = .*?(?:RegisterDirect<.*?>\(""\w+"", |\.AddOwner<.*?>\()static _ => (.*?), null")] private static partial Regex DirectField();
     [GeneratedRegex(@"^(.* )(\w+) \{ get => GetValue\(\2Property\); (protected |private protected |internal )?set => SetValue\(\2Property, value\); \}")] private static partial Regex DirectSet();
     [GeneratedRegex(@"^(.* )(\w+) \{ get => GetValue\(\2Property\); \}$")] private static partial Regex DirectGet();
-    [GeneratedRegex(@"^        public event global::System\.EventHandler(?:<.*>)? (\w+);$")] private static partial Regex PlainEvent();
+    [GeneratedRegex(@"^        public event global::System\.EventHandler(?:<.*>)?\?? (\w+);$")] private static partial Regex PlainEvent();
     [GeneratedRegex(@"^(        protected (?:internal )?virtual void On(\w+)\([^,()]* e\) )\{ \}$")] private static partial Regex Raiser();
     [GeneratedRegex(@"^    public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex ClassPattern();
     [GeneratedRegex(@"^        public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex InnerPattern();

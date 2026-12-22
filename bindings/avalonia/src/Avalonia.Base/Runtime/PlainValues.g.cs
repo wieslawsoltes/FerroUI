@@ -21,8 +21,11 @@ namespace Avalonia
             10 => *(Vector*)at,
             11 => *(Color*)at,
             12 => *(long*)at,
+            14 => *(decimal*)at,
             17 => *(FontWeight*)at,
             19 => *(RelativePoint*)at,
+            21 => *(HsvColor*)at,
+            22 => *(HslColor*)at,
             _ => null,
         };
 
@@ -42,8 +45,11 @@ namespace Avalonia
                 case Vector known: *(Vector*)to = known; return 10;
                 case Color known: *(Color*)to = known; return 11;
                 case long known: *(long*)to = known; return 12;
+                case decimal known: *(decimal*)to = known; return 14;
                 case FontWeight known: *(FontWeight*)to = known; return 17;
                 case RelativePoint known: *(RelativePoint*)to = known; return 19;
+                case HsvColor known: *(HsvColor*)to = known; return 21;
+                case HslColor known: *(HslColor*)to = known; return 22;
                 default: return 0;
             }
         }

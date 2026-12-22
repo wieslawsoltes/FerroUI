@@ -20,14 +20,6 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
         {
         }
 
-        public DynamicResourceExtension(object resourceKey)
-        {
-            ResourceKey = resourceKey;
-        }
-
-        [ConstructorArgument("resourceKey")]
-        public object? ResourceKey { get; set; }
-
         public BindingBase ProvideValue(IServiceProvider serviceProvider)
         {
             if (serviceProvider.IsInControlTemplate())
@@ -46,7 +38,7 @@ namespace Avalonia.Markup.Xaml.MarkupExtensions
         {
             if (ResourceKey is null)
                 throw new InvalidOperationException("DynamicResource must have a ResourceKey.");
-            return new DynamicResourceExpression(ResourceKey, _anchor, _themeVariant, _priority);
+            return new UntypedObservableBindingExpression(ValuesFor(target, targetProperty), _priority);
         }
     }
 }

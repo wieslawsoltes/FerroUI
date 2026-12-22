@@ -53,7 +53,7 @@ namespace Avalonia
 
         /// <summary>What somebody hears of all elements.</summary>
         private FerroHooks HeardOfAll
-            => (ParentProperty is { HasChangedObservers: true } || TemplatedParentProperty is { HasChangedObservers: true } || Visual.VisualParentProperty is { HasChangedObservers: true } && this is Visual
+            => !AvaloniaProperty.IsPlaceHeard ? 0 : (ParentProperty is { HasChangedObservers: true } || TemplatedParentProperty is { HasChangedObservers: true } || Visual.VisualParentProperty is { HasChangedObservers: true } && this is Visual
                 ? FerroHooks.Places : 0) | (Visual.BoundsProperty is { HasChangedObservers: true } && this is Visual ? FerroHooks.Bounds : 0);
 
         protected override void OnNativeHandleCreated(ulong handle)
@@ -76,7 +76,7 @@ namespace Avalonia
                 if (!OwnAssemblies.Contains(owner)) continue;
                 // The properties of a class are registered when one is used first, which may be after this.
                 RuntimeHelpers.RunClassConstructor(owner.TypeHandle);
-                foreach (var name in ReportedProperties.Of(owner.Name)) AvaloniaPropertyRegistry.Instance.FindRegistered(type, name)?.Report(this, owner);
+                foreach (var name in ReportedProperties.Of(owner.Name)) AvaloniaPropertyRegistry.Instance.FindRegistered(type, name)?.Report(this, true);
             }
             foreach (var property in AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(type)) _ = property.IsThere;
         }
@@ -132,9 +132,7 @@ namespace Avalonia
         }
         IStyleHost? IStyleHost.StylingParent => GetStylingParentCore();
         internal virtual IStyleHost? GetStylingParentCore() => InheritanceParent as IStyleHost ?? Parent ?? (this as Visual)?.VisualParent as IStyleHost;
-        public ThemeVariant ActualThemeVariant => NativeResources.VariantOf(this);
 
-        protected virtual void OnDataContextChanged(EventArgs e) => _extra?.DataContextChanged?.Invoke(this, e);
         private protected override void OnChangedForHearers(AvaloniaProperty property)
         {
             if (ReferenceEquals(property, DataContextProperty)) _extra?.DataContextChanged?.Invoke(this, EventArgs.Empty);
@@ -149,12 +147,6 @@ namespace Avalonia
         }
 
         internal unsafe void AttachStyleForTest(Style style) => FerroCalls.StyleAttach((void*)style.NativeAddress, (void*)NativeAddress);
-
-        // FerroUI hears of them from the list.
-        void IStyleHost.StylesAdded(IReadOnlyList<IStyle> styles) { }
-        void IStyleHost.StylesRemoved(IReadOnlyList<IStyle> styles) { }
-
-        void ILogical.NotifyResourcesChanged(ResourcesChangedEventArgs e) => NativeResources.Notify(this);
     }
 
     public partial class Visual
@@ -174,26 +166,11 @@ namespace Avalonia
             Render(context);
         }
 
-        internal static Rect RectOf(in FerroRect rect) => Unsafe.BitCast<FerroRect, Rect>(rect);
+        internal static ref readonly Rect RectOf(in FerroRect rect) => ref Unsafe.As<FerroRect, Rect>(ref Unsafe.AsRef(in rect));
         internal override void ElementBoundsChanged(in FerroRect before, in FerroRect after) => RaisePropertyChanged(BoundsProperty, RectOf(before), RectOf(after));
 
         /// <summary>The layout places an element: what an override of ArrangeCore sets is not kept.</summary>
-        public Rect Bounds { get => RectOf(FerroLayout.Bounds(Address)); protected set { } }
-
-        /// <summary>Draws the elements of a class again when a value of these properties changes, or a brush, a pen or a geometry that is
-        /// the value of one.</summary>
-        protected static void AffectsRender<T>(params AvaloniaProperty[] properties) where T : Visual
-        {
-            static ulong HandleOf(object? value) => (value as AvaloniaObject)?.FerroHandle ?? 0;
-            var observer = new Avalonia.Reactive.AnonymousObserver<AvaloniaPropertyChangedEventArgs>(static e =>
-            {
-                if (e.Sender is not T visual) return;
-                if (!e.Property.PropertyType.IsValueType && (HandleOf(e.OldValue), HandleOf(e.NewValue)) is var (before, now) && (before | now) != 0)
-                    FerroNative.Check(FerroImports.DrawsWith(visual.FerroHandle, before, now));
-                visual.InvalidateVisual();
-            });
-            foreach (var property in properties) property.Changed.Subscribe(observer);
-        }
+        public Rect Bounds { get => RectOf(in FerroLayout.Bounds(Address)); protected set { } }
 
         public void InvalidateVisual() => FerroNative.Invalidate(FerroHandle, 0);
 

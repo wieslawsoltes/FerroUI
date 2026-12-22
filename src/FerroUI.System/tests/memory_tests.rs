@@ -106,3 +106,30 @@ fn the_first_thread_that_asks_is_the_owner() {
     let other = std::thread::spawn(FirstThread::is_here).join().unwrap();
     assert!(!(is_first && other));
 }
+
+/// Every thread is the owner: for memory that one test has for itself.
+struct Whoever;
+
+// SAFETY: the memory below is reached by the thread of its test alone.
+unsafe impl Owner for Whoever {
+    fn is_here() -> bool {
+        true
+    }
+}
+
+#[test]
+fn a_size_has_a_block_after_one_was_freed() {
+    let pool = ThreadMemory::<Whoever>::new();
+    // One that never waits is never missed.
+    assert!(!pool.has(1) && !pool.has(40) && !pool.has(LARGEST) && pool.has(LARGEST + 1));
+    // SAFETY: each block is freed with the layout it was given for.
+    unsafe {
+        let block = pool.alloc(layout(40, 8));
+        assert!(!pool.has(40));
+        pool.dealloc(block, layout(40, 8));
+        assert!(!pool.has(32) && pool.has(33) && pool.has(48) && !pool.has(49));
+        let again = pool.alloc(layout(48, 8));
+        assert!(again == block && !pool.has(40));
+        System.dealloc(again, layout(48, 16));
+    }
+}

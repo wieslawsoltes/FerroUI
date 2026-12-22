@@ -11,31 +11,48 @@
 
 #![allow(clippy::missing_safety_doc)]
 
+mod added_types;
 mod alive;
 #[cfg(test)]
 mod making_times;
 mod pool;
 pub mod api_table;
 pub mod backend;
+mod beside;
 pub mod bound;
+pub mod by_event;
 pub mod changes;
 pub mod custom_draw;
 pub mod described;
 mod drawing;
+mod errors;
+pub mod graphics;
 pub mod managed;
 pub mod managed_calls;
 pub mod managed_events;
 pub mod managed_animations;
+mod managed_automation;
 mod managed_binding;
 pub mod managed_content;
+mod managed_convert;
 mod managed_culture;
+#[cfg(feature = "designer-support")]
+mod managed_designer;
+#[cfg(feature = "dialogs")]
+mod managed_dialogs;
 mod managed_drawn;
+mod managed_collected;
+mod managed_elements;
 mod managed_fonts;
 mod managed_gestures;
 mod managed_made;
 pub mod managed_markup;
 pub mod managed_object;
+mod managed_mixins;
 mod managed_pages;
+#[cfg(feature = "color-picker")]
+mod managed_palette;
+mod managed_paths;
 mod managed_range;
 pub mod managed_hits;
 mod managed_input;
@@ -43,29 +60,40 @@ mod managed_jobs;
 mod managed_lists;
 pub mod managed_media;
 mod managed_platform;
+mod managed_services;
+mod managed_storage;
 mod managed_text;
 pub mod managed_resources;
 pub mod managed_styles;
-#[cfg(feature = "themes-fluent")]
-mod managed_theme;
-mod managed_transfer;
 pub mod managed_trees;
 mod managed_typefaces;
 mod markup_nodes;
 mod markup_types;
 pub mod members;
+mod managed_panels;
 pub mod managed_popups;
+pub mod managed_registry;
 mod managed_released;
+#[cfg(feature = "remote-protocol")]
+mod managed_remote;
 pub mod managed_reports;
 pub mod managed_search;
 pub mod managed_selection;
 pub mod managed_scroll;
+pub mod members_controls;
+#[cfg(feature = "designer-support")]
+pub mod members_designer;
+#[cfg(feature = "headless")]
+pub mod members_headless;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod members_storage;
+pub mod members_windows;
 mod records;
 mod net_metadata;
+mod offered;
 pub mod ring;
 pub mod slots;
 pub mod store;
-mod table_sizes;
 pub mod values;
 
 pub use api_table::{ferro_avalonia_api_table, FerroAvaloniaApiTable, FERRO_AVALONIA_API_TABLE_VERSION};
@@ -79,7 +107,7 @@ pub use ferroui_skia_capi::ferro_skia_api_table;
 
 use ferroui_capi::{
     ferro_create, ferro_is_ui_thread, ferro_type_id, FerroHandle,
-    FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK, FERRO_WRONG_THREAD,
+    FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_WRONG_THREAD,
 };
 use std::ffi::c_char;
 
@@ -121,8 +149,8 @@ pub unsafe extern "C" fn ferro_avalonia_batch_create(
     ok
 }
 
-/// Releases `count` FerroUI handles in a single C ABI call, in one pass over the table of the handles: the objects .NET had for them are
-/// forgotten first, and what nobody else holds is dropped after all of the handles are gone.
+/// Releases `count` FerroUI handles in a single C ABI call, a few at a time: the objects .NET had for them are forgotten first, and what nobody
+/// else holds is dropped after the handles of those few are gone.
 /// `peers` has the weak `GCHandle` of the .NET object each handle belonged to, null for none: FerroUI forgets
 /// it unless the element has another object by now. NULL where none of the handles had one.
 /// Returns the number of handles successfully released (non-negative), or a negative
@@ -152,7 +180,7 @@ pub unsafe extern "C" fn ferro_avalonia_batch_release(
     // SAFETY: the caller's, also below: as many of the second as of the first.
     let handles = unsafe { std::slice::from_raw_parts(handles, n) };
     let peers = if !peers.is_null() { unsafe { std::slice::from_raw_parts(peers, n) } } else { &[] };
-    managed_released::release(handles, peers.iter().copied()) as i64
+    managed_released::release(handles, peers) as i64
 }
 
 /// Resolves a FerroUI type by UTF-8 name (`length` bytes, negative for NUL-terminated)
@@ -174,6 +202,7 @@ pub unsafe extern "C" fn ferro_avalonia_create_by_name(name: *const c_char, leng
 /// Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_registered_type_count() -> i64 {
+    let _leaf = crate::managed::leaf();
     ferroui_base::metadata::MarkupType::registered_types().len() as i64
 }
 
@@ -189,7 +218,11 @@ mod tests {
         managed::tests::the_second_object_of_an_element_stays_when_the_first_is_released();
         records::tests::a_record_goes_with_the_last_handle();
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
+        managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();
         managed_content::tests::a_child_takes_one_call();
+        store::tests::an_answer_is_what_a_callback_tells();
+        managed_content::tests::texts_come_as_forms();
+        managed_convert::tests::a_conversion_is_one_call();
         records::tests::what_a_value_has_an_effect_on_outlives_the_record();
         {
             use managed_trees::tests::*;
@@ -200,13 +233,28 @@ mod tests {
             the_owner_is_the_nearest_element_of_net_around();
             a_list_that_follows_is_the_one_of_ferroui();
         }
-        managed_drawn::tests::a_value_counts_from_when_it_is_named_to_when_another_is();
+        managed_drawn::tests::a_value_counts_from_when_it_is_the_one_to_when_another_is();
+        managed_drawn::tests::a_property_has_its_effect_on_a_class_of_dotnet();
         managed_input::tests::an_event_gets_the_arguments_of_its_class();
+        managed_input::tests::a_move_gives_all_its_points();
+        managed_input::tests::what_dotnet_hears_of_an_event_is_there_for_both();
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
+        managed_mixins::tests::a_class_of_dotnet_is_selectable();
         managed_reports::tests::an_element_has_the_classes_of_dotnet();
+        managed_reports::tests::what_a_class_gives_an_element_reaches_dotnet();
+        managed_reports::tests::none_is_a_value_where_the_default_is_another();
+        managed_automation::tests::a_peer_asks_what_a_class_of_net_overrides();
+        managed_automation::tests::a_member_of_a_refused_pattern_says_why();
+        managed_automation::tests::a_change_of_net_is_not_told_to_it_again();
+        managed_automation::tests::two_texts_cross_at_once();
+        managed_automation::tests::a_password_box_shows_its_mask();
+        managed_automation::tests::a_peer_is_of_a_control_of_its_class();
+        errors::tests::a_status_without_a_text_has_its_own();
         #[cfg(feature = "themes-simple")]
         backend::tests::a_theme_works_where_it_is();
+        #[cfg(feature = "opengl")]
+        graphics::tests::the_members_of_the_control_are_those_of_net();
         // The rest shows a window and draws.
         #[cfg(all(feature = "headless", feature = "skia"))]
         {
@@ -215,6 +263,7 @@ mod tests {
             managed_trees::tests::a_window_is_the_top_and_its_host_is_nobody();
             managed_trees::tests::an_element_outlives_its_object_of_net();
             managed_trees::tests::elements_that_left_are_counted_once();
+            managed_trees::tests::the_trees_in_place_are_those_of_the_elements();
             managed_trees::tests::an_element_gets_a_second_object_of_net();
             assets_of_dotnet_are_read();
         }

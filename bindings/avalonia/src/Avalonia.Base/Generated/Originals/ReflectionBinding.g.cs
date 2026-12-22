@@ -16,39 +16,8 @@ using Avalonia.Utilities;
 
 namespace Avalonia.Data
 {
-    public partial class ReflectionBinding : BindingBase
+    public partial class ReflectionBinding
     {
-        public ReflectionBinding()
-        {
-        }
-
-        public ReflectionBinding(string path)
-        {
-            Path = path;
-        }
-
-        public int Delay { get; set; }
-        public IValueConverter? Converter { get; set; }
-
-        [TypeConverter(typeof(CultureInfoIetfLanguageTagConverter))]
-        public CultureInfo? ConverterCulture { get; set; }
-        public object? ConverterParameter { get; set; }
-        public string? ElementName { get; set; }
-        public object? FallbackValue { get; set; } = AvaloniaProperty.UnsetValue;
-        public BindingMode Mode { get; set; }
-
-        [ConstructorArgument("path")]
-        public string Path { get; set; } = "";
-        public BindingPriority Priority { get; set; }
-        public RelativeSource? RelativeSource { get; set; }
-        public object? Source { get; set; } = AvaloniaProperty.UnsetValue;
-        public string? StringFormat { get; set; }
-        public object? TargetNullValue { get; set; } = AvaloniaProperty.UnsetValue;
-        public UpdateSourceTrigger UpdateSourceTrigger { get; set; }
-        public Func<string?, string, Type>? TypeResolver { get; set; }
-        internal WeakReference? DefaultAnchor { get; set; }
-        internal WeakReference<INameScope?>? NameScope { get; set; }
-
         internal override BindingExpressionBase CreateInstance(AvaloniaObject target, AvaloniaProperty? targetProperty, object? anchor)
         {
             List<ExpressionNode>? nodes = null;
@@ -56,7 +25,7 @@ namespace Avalonia.Data
             var enableDataValidation = targetProperty?.GetMetadata(target).EnableDataValidation ?? false;
             if (!string.IsNullOrEmpty(Path))
             {
-                nodes = ExpressionNodeFactory.CreateFromAst(ParsedPaths.Of(Path), TypeResolver, GetNameScope(), out isRooted);
+                nodes = BindingPaths.NodesOf(Path, TypeResolver, GetNameScope(), out isRooted);
             }
 
             if (Source == AvaloniaProperty.UnsetValue && !isRooted && CreateSourceNode(targetProperty)is { } sourceNode)

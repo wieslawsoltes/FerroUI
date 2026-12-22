@@ -6333,7 +6333,7 @@ fn split_into_parts_with_backend(
 
 #[cfg(test)]
 mod tests {
-    #[cfg(feature = "runtime")]
+    #[cfg(feature = "loader")]
     #[test]
     fn relative_font_keeps_the_document_base_uri_in_the_setter_import() {
         use crate::rust_emitter::{compile_documents_with, with_xaml_backend, EmitterHost, TransformOptions};
@@ -6354,7 +6354,7 @@ mod tests {
         assert!(typed.contains("/Assets/Fonts/font.ttf#Example"));
     }
 
-    #[cfg(feature = "runtime")]
+    #[cfg(feature = "loader")]
     #[test]
     fn converted_image_uses_document_context_checked_cast_and_original_setter() {
         use crate::rust_emitter::{compile_documents_with, with_xaml_backend, EmitterHost, TransformOptions};
@@ -6379,7 +6379,7 @@ mod tests {
         assert!(!typed.lines().any(|line| line.trim_start().starts_with("let cast_")));
     }
 
-    #[cfg(feature = "runtime")]
+    #[cfg(feature = "loader")]
     #[test]
     fn resource_capacity_retains_the_result_of_the_resolved_resource_access() {
         use crate::rust_emitter::{compile_documents_with, with_xaml_backend, EmitterHost, TransformOptions};
@@ -6414,7 +6414,7 @@ mod tests {
         }
     }
 
-    #[cfg(feature = "runtime")]
+    #[cfg(feature = "loader")]
     #[test]
     fn proven_default_template_binding_skips_only_its_nonnull_binding_choice() {
         use crate::rust_emitter::{compile_documents_with, with_xaml_backend, EmitterHost, TransformOptions};
@@ -6594,7 +6594,7 @@ mod tests {
     /// to a property and the value of a `{StaticResource}` are calls of the shared helpers of
     /// `rt` in the native output; the construction programs of the bytecode backend keep the
     /// statements they encode.
-    #[cfg(feature = "runtime")]
+    #[cfg(feature = "loader")]
     #[test]
     fn styled_elements_of_a_template_share_their_repeated_statements() {
         use crate::rust_emitter::XamlBackend;

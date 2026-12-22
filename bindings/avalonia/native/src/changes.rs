@@ -9,11 +9,12 @@ use crate::managed::is_managed;
 use crate::records::{record_of, Record};
 use crate::slots::quiet;
 use crate::store::own_beside;
-use ferroui_base::language_binding::{apply_effects, effects_on, hearing_version, set_hooks, Hooks, Marks};
+use ferroui_base::language_binding::{apply_effects, hearing_version, may_wait, set_hooks, Hooks, Marks};
 use ferroui_base::media::IBrush;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::{FerroObject, FerroProperty, Ref};
+use ferroui_base::{FerroObject, FerroProperty, ObjectType, Ref, TypeInfo};
 use ferroui_capi::{call, FerroStatus};
+use ferroui_controls::TextBlock;
 use std::cell::{Cell, RefCell};
 use std::mem::offset_of;
 use std::rc::Rc;
@@ -22,17 +23,26 @@ use std::sync::atomic::{fence, AtomicBool, AtomicU32, Ordering};
 /// The records a list holds before .NET has it taken.
 const CAPACITY: usize = 1020;
 
+/// The UTF-16 units of the texts that wait at most: a place in them and a length have 16 bits each.
+const TEXTS: usize = 0xffff;
+
 /// The records of the objects with an effect that is not taken yet: .NET adds one behind the last.
 #[repr(C)]
 pub struct Changes {
     pub count: Cell<u32>,
     pub capacity: u32,
+    /// The texts .NET wrote beside a value that is one ([`text`]), one behind the other: UTF-16.
+    pub texts: *mut u16,
+    pub text_count: Cell<u32>,
+    pub text_room: u32,
+    /// Changes when the texts are taken: one of another time is none any more.
+    pub text_time: Cell<u32>,
     records: [Cell<*const Record>; CAPACITY],
     /// Objects whose record went with something that is not given yet. .NET does not know of them.
     left: RefCell<Vec<(Ref<FerroObject>, u32)>>,
 }
 
-const _: () = assert!(offset_of!(Changes, records) == 8);
+const _: () = assert!(offset_of!(Changes, records) == 32);
 
 ferroui_base::ferro_thread_local! {
     static CHANGES: Cell<Option<&'static Changes>> = const { Cell::new(None) };
@@ -49,6 +59,10 @@ pub extern "C" fn ferro_avalonia_changes() -> *const Changes {
             Box::leak(Box::new(Changes {
                 count: Cell::new(0),
                 capacity: CAPACITY as u32,
+                texts: Vec::leak(vec![0; TEXTS]).as_mut_ptr(),
+                text_count: Cell::new(0),
+                text_room: TEXTS as u32,
+                text_time: Cell::new(0),
                 records: [const { Cell::new(std::ptr::null()) }; CAPACITY],
                 left: RefCell::default(),
             }))
@@ -66,7 +80,7 @@ pub extern "C" fn ferro_avalonia_hearing_version() -> *const u32 {
 
 /// Has FerroUI tell this thread of listeners and before it looks at a layout.
 pub(crate) fn listen() {
-    set_hooks(&Hooks { watch, look: take, is_own: is_managed, hears: crate::store::hears, assets: crate::managed_fonts::asset });
+    set_hooks(&Hooks { watch, look: take, is_own: is_managed, hears: crate::store::hears, hearer: crate::store::hearer, hears_on: crate::store::hears_on, assets: crate::managed_fonts::asset, keys: crate::managed_input::run_key_bindings });
 }
 
 /// An object hears more than it did.
@@ -94,7 +108,8 @@ pub struct Answers {
 const VALIDATED: i64 = 1 << 34;
 const TOLD: i64 = 1 << 35;
 const ALWAYS: i64 = 1 << 36;
-/// The property of FerroUI beside the one of .NET takes brushes, and a change of it has effects only: it may get a color when FerroUI looks.
+/// The property of FerroUI beside the one of .NET takes brushes, and a change of it has effects only, or it is the text of a text block: it may get
+/// a color or a text when FerroUI looks.
 const BESIDE: i64 = 1 << 37;
 
 impl Answers {
@@ -158,7 +173,7 @@ pub unsafe extern "C" fn ferro_avalonia_heard(answers: *const Answers) {
 /// Whether .NET may write a property of the objects of the class of `object` itself: negative where a change has to be heard at once, else
 /// its effects in the lowest byte, and from bit 16 the meta word of a new slot, with bit 32 set where .NET may make one, and bit 33 in any case.
 /// From bit 40: how many members an enumeration has, which .NET writes as their numbers. Bit 35 says that somebody in .NET hears the change, and
-/// bit 37 that the property of FerroUI beside this one may get the color of a brush with the effects (`Place` in `managed_object.rs`).
+/// bit 37 that the property of FerroUI beside this one may get the color of a brush, or a text, with the effects (`Place` in `managed_object.rs`).
 /// The answer stays in `answers` for the class. `property` is null for one only .NET has; `about` has 1 where the class of .NET hears the
 /// property, 2 where .NET refuses what FerroUI does, and 4 where it has to be told every change. UI thread only.
 ///
@@ -176,8 +191,8 @@ pub unsafe extern "C" fn ferro_avalonia_quiet(
     let (object, property, answers): (&FerroObject, Option<&'static FerroProperty>, &'static Answers) = unsafe { (&*object, property.as_ref(), &*answers) };
     let mut quietly = None;
     call(|| quietly = property.and_then(|property| quiet(object, property, kind)));
-    let beside = quietly.as_ref().and(property).and_then(own_beside).and_then(|own| own.as_styled::<Option<Rc<dyn IBrush>>>());
-    let beside = if beside.is_some_and(|own| effects_on(object, own, is_managed).is_some()) { BESIDE } else { 0 };
+    let beside = quietly.as_ref().and(property).and_then(own_beside).is_some_and(|own| takes_beside(object, own));
+    let beside = if beside { BESIDE } else { 0 };
     // What FerroUI refuses, a property of .NET refuses before: one that does not leaves it to FerroUI.
     let quietly = quietly.filter(|quiet| !quiet.is_validated || about & 2 != 0);
     answers.keep(record_of(object).map_or(0, Record::class), |is_heard| {
@@ -194,6 +209,46 @@ pub unsafe extern "C" fn ferro_avalonia_quiet(
             None => told | i64::MIN,
         }
     })
+}
+
+/// Whether a property of FerroUI may get what .NET has written only when FerroUI looks: nobody hears the change before. A text block hears its text itself,
+/// and has nobody else hear it: it lets go of its layout. One with inlines, which go with a new text, is watched (`managed_trees`).
+fn takes_beside(object: &FerroObject, own: &'static FerroProperty) -> bool {
+    if let Some(own) = own.as_styled::<Option<Rc<dyn IBrush>>>() {
+        return may_wait(object, own, is_managed);
+    }
+    let is_quiet = |class: &TypeInfo| is_managed(class) || std::ptr::eq(class, TextBlock::TYPE);
+    std::ptr::eq(own, TextBlock::text_property().as_property()) && may_wait(object, TextBlock::text_property(), is_quiet)
+}
+
+/// The text .NET wrote beside a value (`Place` in `managed_object.rs`): its place among the texts, its length and its time, none where that is over.
+pub(crate) fn text(beside: u64) -> Option<String> {
+    let changes = CHANGES.with(Cell::get)?;
+    let (place, length) = (beside as usize & TEXTS, (beside >> 16) as usize & TEXTS);
+    if beside >> 34 != u64::from(changes.text_time.get() & TEXT_TIME) || place + length > changes.text_count.get() as usize {
+        return None;
+    }
+    // SAFETY: .NET wrote what is before the count, and writes behind it only.
+    Some(crate::values::text_of(unsafe { std::slice::from_raw_parts(changes.texts.add(place), length) }))
+}
+
+/// The bits of the time a text comes with.
+const TEXT_TIME: u32 = (1 << 30) - 1;
+
+/// Writes a text as .NET does (`FerroChanges.Text`).
+#[cfg(test)]
+pub(crate) fn write_text(text: &str) -> u64 {
+    // SAFETY: the list lives as long as the program.
+    let changes = unsafe { &*ferro_avalonia_changes() };
+    let (place, mut end) = (changes.text_count.get(), changes.text_count.get());
+    for unit in text.encode_utf16() {
+        assert!(end < changes.text_room);
+        // SAFETY: there is room.
+        unsafe { changes.texts.add(end as usize).write(unit) };
+        end += 1;
+    }
+    changes.text_count.set(end);
+    u64::from(changes.text_time.get() & TEXT_TIME) << 34 | u64::from(end - place) << 16 | u64::from(place)
 }
 
 /// The list is not empty any more: FerroUI takes it with its next job at the latest. UI thread only.
@@ -255,6 +310,9 @@ pub(crate) fn take() {
                 give(&object, noted);
             }
         }
+    }
+    if changes.text_count.replace(0) != 0 {
+        changes.text_time.set(changes.text_time.get().wrapping_add(1));
     }
 }
 

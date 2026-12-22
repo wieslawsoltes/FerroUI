@@ -470,13 +470,13 @@ impl ICompositionObjectAnimations for CompositionBrush {
         self.object.note_animation_stopped(property_name);
         if let Some((property, components)) = parse_subchannel(property_name) {
             let Some(property) = self.get_composition_property(property) else {
-                panic!("Unknown property {property_name}");
+                crate::refuse!(Argument, return, "Unknown property {property_name}");
             };
             self.object.stop_subchannel_animation(property, components);
             return;
         }
         let Some(property) = self.get_composition_property(property_name) else {
-            panic!("Unknown property {property_name}");
+            crate::refuse!(Argument, return, "Unknown property {property_name}");
         };
         self.object.stop_animation(property);
     }

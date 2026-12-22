@@ -30,12 +30,12 @@ impl StyleBaseImpl for Style {
             let parent_has_selector = parent.downcast_ref::<Style>().is_some_and(|s| s.selector.borrow().is_some());
             if parent_has_selector {
                 match &*this.selector.borrow() {
-                    None => panic!("Child styles must have a selector."),
+                    None => crate::refuse!(State, return, "Child styles must have a selector."),
                     Some(selector) => selector.validate_nesting_selector(false),
                 }
             } else if parent.is::<ControlTheme>() {
                 match &*this.selector.borrow() {
-                    None => panic!("Child styles must have a selector."),
+                    None => crate::refuse!(State, return, "Child styles must have a selector."),
                     Some(selector) => selector.validate_nesting_selector(true),
                 }
             }
@@ -100,6 +100,11 @@ impl Style {
         self.known().touched();
         if previous != SelectorBound::Unknown {
             self.structure_changed();
+        }
+        // The style of a class of a host language, which has a type of its own, is one of an application's markup.
+        #[cfg(feature = "language-binding")]
+        if !std::ptr::eq(self.get_type(), Self::TYPE) {
+            self.enable_selector_index();
         }
     }
 
@@ -241,7 +246,7 @@ impl Style {
 
     fn validate_selector(selector: Option<Selector>) -> Option<Selector> {
         if selector.as_ref().is_some_and(|s| s.node::<TemplateSelector>().is_some()) {
-            panic!("Invalid selector: Template selector must be followed by control selector.");
+            crate::refuse!(State, return None, "Invalid selector: Template selector must be followed by control selector.");
         }
         selector
     }

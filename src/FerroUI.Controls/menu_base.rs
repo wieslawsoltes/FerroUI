@@ -90,11 +90,11 @@ impl ItemsControlImpl for MenuBase {
 
 impl MenuBaseImpl for MenuBase {
     fn close(_this: &Self) {
-        panic!("MenuBase is abstract.")
+        ferroui_base::refuse!(NotSupported, return, "MenuBase is abstract.")
     }
 
     fn open(_this: &Self) {
-        panic!("MenuBase is abstract.")
+        ferroui_base::refuse!(NotSupported, return, "MenuBase is abstract.")
     }
 
     fn on_submenu_opened(this: &Self, e: &RoutedEventArgs) {

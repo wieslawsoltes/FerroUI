@@ -279,7 +279,7 @@ impl Interactive {
     /// Panics if the args have no routed event.
     pub fn raise_event(&self, e: &dyn IRoutedEventArgs) {
         let Some(routed_event) = e.routed_event() else {
-            panic!("Cannot raise an event whose RoutedEvent is null.");
+            crate::refuse!(Argument, return, "Cannot raise an event whose RoutedEvent is null.");
         };
 
         let route = self.build_event_route(&routed_event);
@@ -448,6 +448,6 @@ fn handler_cannot_be_attached(handler_args: &'static str, routed_event: RoutedEv
 /// The panic of args of another type on a route, compiled once for every handler type.
 #[cold]
 #[inline(never)]
-fn wrong_args_raised(expected: &'static str) -> ! {
-    panic!("Event args of the wrong type were raised: expected {expected}.")
+fn wrong_args_raised(expected: &'static str) {
+    crate::refuse!(Argument, (), "Event args of the wrong type were raised: expected {expected}.")
 }

@@ -174,7 +174,9 @@ fn compound<'a>(
 }
 
 fn theme(theme: &ControlTheme, element: &StyledElement) -> SelectorMatchResult {
-    let target = theme.target_type().unwrap_or_else(|| panic!("ControlTheme has no TargetType."));
+    let Some(target) = theme.target_type() else {
+        crate::refuse!(State, return SelectorMatchResult::NeverThisType, "ControlTheme has no TargetType.");
+    };
     if target.is_assignable_from(element.style_key()) {
         SelectorMatchResult::AlwaysThisType
     } else {
