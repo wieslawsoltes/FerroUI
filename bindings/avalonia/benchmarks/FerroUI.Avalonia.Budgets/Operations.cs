@@ -55,6 +55,32 @@ internal static partial class Operations
 
     private static Border[] Borders(int n) => Enumerable.Range(0, n).Select(static _ => new Border { Width = 10, Height = 5 }).ToArray();
 
+    /// <summary>A panel as an application writes one: its children one under the other.</summary>
+    private sealed class Pile : Panel
+    {
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            double height = 0;
+            foreach (var child in Children)
+            {
+                child.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+                height += child.DesiredSize.Height;
+            }
+            return new Size(10, height);
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            double y = 0;
+            foreach (var child in Children)
+            {
+                child.Arrange(new Rect(0, y, finalSize.Width, child.DesiredSize.Height));
+                y += child.DesiredSize.Height;
+            }
+            return finalSize;
+        }
+    }
+
     private static (Action, Action) InWindow(int n, Func<Window, StackPanel, Border[], Action> run)
     {
         var borders = Borders(n);
@@ -144,6 +170,16 @@ internal static partial class Operations
         }),
         new("lay out after one of a hundred changed", static n => InWindow(n, static (window, _, borders) => () => { s_value++; for (int i = 0; i < borders.Length; i += 100) borders[i].Height = 5 + s_value % 7; window.UpdateLayout(); })),
         new("lay out after all changed", static n => InWindow(n, static (window, _, borders) => () => { s_value++; foreach (var b in borders) b.Height = 5 + s_value % 7; window.UpdateLayout(); })),
+        new("lay out a panel of an application after one of a hundred changed", static n =>
+        {
+            var borders = Borders(n);
+            var panel = new Pile();
+            panel.Children.AddRange(borders);
+            var window = new Window { Width = 800, Height = 600, Content = panel };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            return (() => { s_value++; for (int i = 50; i < n; i += 100) borders[i].Height = 5 + s_value % 7; window.UpdateLayout(); }, window.Close);
+        }),
         new("bring an item of a list into view", static n =>
         {
             var list = new ListBox { ItemsSource = Enumerable.Range(0, 100 * n).Select(static i => $"item {i}").ToList(), Width = 300, Height = 300 };
