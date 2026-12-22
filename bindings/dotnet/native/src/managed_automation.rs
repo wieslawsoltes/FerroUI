@@ -16,7 +16,7 @@ use ferroui_capi::{handle_of, object_of, shim, FerroHandle, FerroStatus, FERRO_B
 use ferroui_controls::automation::peers::*;
 use ferroui_controls::automation::provider::*;
 use ferroui_controls::automation::*;
-use ferroui_controls::{ContentControl, Control, ScrollViewer, SelectionMode, TextBox};
+use ferroui_controls::{ContentControl, Control, SelectionMode, TextBox};
 use ferroui_controls::primitives::{RangeBase, SelectingItemsControl};
 use std::cell::{Cell, RefCell};
 use std::ffi::{c_char, c_void};

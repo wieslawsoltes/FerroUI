@@ -230,7 +230,6 @@ pub(crate) mod tests {
     #[cfg(all(feature = "headless", feature = "skia"))]
     use ferroui_base::input::raw::RawPointerEventType;
     use ferroui_base::input::{DataTransfer, Key, KeyModifiers, NavigationMethod};
-    use ferroui_base::Upcast;
     use ferroui_capi::{handle_of, FERRO_OK};
     use std::cell::RefCell;
 

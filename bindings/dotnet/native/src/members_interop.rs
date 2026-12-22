@@ -21,7 +21,6 @@ use ferroui_capi::shim::{self, Fault, FerroReleaseFn, Outcome};
 use ferroui_capi::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_SUPPORTED};
 use ferroui_capi_base::{enums, opaque, FerroBasePlatformGraphicsDrmFormat};
 use std::ffi::{c_char, c_void};
-use std::future::Future;
 use std::rc::Rc;
 use std::task::{Context, Poll, Waker};
 

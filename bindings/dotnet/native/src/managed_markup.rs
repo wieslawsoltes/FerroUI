@@ -28,7 +28,7 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicPtr, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use xamlx::exceptions::{XamlError, XamlResult};
-use xamlx::type_system::{IXamlField, IXamlMethod, IXamlType, IXamlTypeSystem, XamlPseudoType};
+use xamlx::type_system::{IXamlField, IXamlType, IXamlTypeSystem, XamlPseudoType};
 
 // What a [`ValueForm`] is beside what it is for resources. `fourth` has the number of a type: that of the value, or of the items.
 /// A text, as for resources.

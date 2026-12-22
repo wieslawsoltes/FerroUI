@@ -692,7 +692,7 @@ fn ghost_item_test_scroll_to_management() {
 fn auto_scroll_target_with_out_of_view_selection() -> (Ref<ListBox>, Rc<FerroList<String>>, Ref<TestRoot>) {
     let items = numbered_list(100);
     let target = ListBox::new();
-    target.set_template(list_box_template());
+    target.set_template(Some(list_box_template()));
     target.set_items_source(Some(items.clone().into()));
     target.set_item_template(Some(FuncDataTemplate::for_type::<String>(
         |_, _| {
@@ -721,7 +721,7 @@ fn assert_realized_items(target: &ListBox, expected: impl Iterator<Item = String
     let shown: Vec<_> = realized.iter().map(|x| content_string(x).unwrap()).collect();
     assert_eq!(expected.collect::<Vec<_>>(), shown);
     for container in &realized {
-        let item = target.items().get_at(target.index_from_container(container) as usize);
+        let item = target.items().get_at(target.index_from_container(container.upcast()) as usize);
         assert_eq!(item.as_ref().and_then(string_of), content_string(container));
     }
 }

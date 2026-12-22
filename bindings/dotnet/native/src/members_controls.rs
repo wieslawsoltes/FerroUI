@@ -5,7 +5,7 @@ use ferroui_base::reactive::{ObservableExt, Subscription};
 use ferroui_base::styling::{ISetterValue, Setter};
 use ferroui_base::{FerroObject, ObjectType, Ref, StyledElement, TypeInfo, Upcast};
 use ferroui_capi::shim::{self, FerroEventDataFn, FerroReleaseFn};
-use ferroui_capi::{handle_of, object_of, property_of, FERRO_INVALID_ARGUMENT, FerroHandle, FerroStatus};
+use ferroui_capi::{property_of, FERRO_INVALID_ARGUMENT, FerroHandle, FerroStatus};
 use crate::managed::address_of;
 use ferroui_capi_base::{enums, opaque, FerroBaseSize};
 use ferroui_controls::chrome::WindowDrawnDecorationsContent;

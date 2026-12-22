@@ -26,7 +26,7 @@ use ferroui_controls::language_binding::{self, GivenPlatform};
 use ferroui_controls::platform::{
     CustomWindowStylesCallback, CustomWndProcHookCallback, IInputPane, IInsetsManager, ITopLevelImpl, IWin32OptionsTopLevelImpl, IWindowBaseImpl, IWindowImpl, InputPaneBase, InputPaneState, InputPaneStateEventArgs, InsetsManagerBase, PlatformRequestedDrawnDecoration, SafeAreaChangedArgs, Screen, ScreenHelper,
 };
-use ferroui_controls::embedding::{EmbeddableControlRoot, EmbeddableControlRootImplExt};
+use ferroui_controls::embedding::EmbeddableControlRoot;
 use ferroui_controls::{FeedbackAction, PlatformFeedbackExtensions, TopLevel, Window, WindowBase};
 use std::any::{Any, TypeId};
 use std::ffi::{c_char, c_void};

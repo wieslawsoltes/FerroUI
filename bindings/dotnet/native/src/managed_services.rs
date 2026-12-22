@@ -395,10 +395,11 @@ async fn of_window(asked: i32, window: &TopLevel, taken: &mut Taken<'_>) -> Answ
             let picked = storage.save_file_picker_with_result_async(options).await?;
             Answer::picked(picked.file.iter().map(|file| &**file as &dyn IStorageItem), picked.selected_file_type.as_ref(), types.as_ref())
         }
-        _ => {
+        FERRO_ASKS_OPEN_FOLDER_PICKER => {
             let folders = storage.open_folder_picker_async(taken.folder_options()).await?;
             Answer::texts(folders.iter().map(|folder| found(true, &**folder)))
         }
+        _ => return Err(Refused::new(FERRO_INVALID_ARGUMENT, "there is nothing to ask with this number")),
     })
 }
 
@@ -881,7 +882,8 @@ pub unsafe extern "C" fn ferro_avalonia_data_answer(question: i64, gives: i32, o
         FERRO_GIVES_CANCELED => Err(ClipboardError::canceled(text())),
         FERRO_GIVES_ACCESS_DENIED => Err(ClipboardError::access_denied(text())),
         FERRO_GIVES_PLATFORM_FAILURE => Err(ClipboardError::new(ClipboardErrorKind::Platform, text())),
-        _ => Ok(None),
+        FERRO_GIVES_NOTHING => Ok(None),
+        _ => Err(ClipboardError::other("the answer is of no kind there is")),
     };
     question.answer.replace(Some(told));
     if let Some(waker) = question.waker.take() {

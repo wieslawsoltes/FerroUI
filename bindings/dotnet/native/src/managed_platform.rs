@@ -97,6 +97,8 @@ pub unsafe extern "C" fn ferro_avalonia_platform_setting(setting: i32, pointer: 
             FERRO_PLATFORM_DOUBLE_TAP_SIZE => size(settings.get_double_tap_size(pointer)),
             FERRO_PLATFORM_DOUBLE_TAP_TIME => time(settings.get_double_tap_time(pointer)),
             FERRO_PLATFORM_HOLD_TIME => time(settings.hold_wait_duration()),
+            // These are no numbers.
+            FERRO_PLATFORM_LANGUAGE | FERRO_PLATFORM_HOTKEYS => return None,
             _ => return None,
         })
     });
