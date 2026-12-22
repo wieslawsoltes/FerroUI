@@ -709,7 +709,7 @@ fn the_trees_are_read_where_they_are() {
     let mut all: Vec<Ref<InputElement>> = (0..24).map(|_| InputElement::new()).collect();
     let is_above = |one: &Ref<InputElement>, other: &Ref<InputElement>| {
         let mut at = Some(other.clone().upcast::<Visual>());
-        std::iter::from_fn(|| at.take().inspect(|visual| at = visual.visual_parent())).any(|visual| visual == one.clone().upcast())
+        std::iter::from_fn(|| at.take().inspect(|visual| at = visual.visual_parent())).any(|visual| visual == *one)
     };
     for step in 0..6000 {
         let (parent, child) = (all[next(all.len())].clone(), all[next(all.len())].clone());
