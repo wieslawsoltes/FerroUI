@@ -136,7 +136,7 @@
     ],
     [
       "Closing",
-      "Somebody may keep a window from closing, or hears that it has closed: its class overrides `OnClosing` or `OnClosed`, or an event has a handler."
+      "Somebody may keep a window from closing: its class overrides `OnClosing`, or an event has a handler."
     ],
     [
       "Updating",
@@ -897,46 +897,6 @@
     "OpenGlControlBase": [
       "GlInterface? _gl",
       "The functions of the context FerroUI draws with, while the control has one."
-    ]
-  },
-  "plain_events": {
-    "AutoCompleteBox": [
-      "TextChanged"
-    ],
-    "CommandBar": [
-      "Closed",
-      "Closing",
-      "Opened",
-      "Opening"
-    ],
-    "DrawerPage": [
-      "Closed",
-      "Closing",
-      "Opened"
-    ],
-    "Expander": [
-      "Collapsing",
-      "Expanding"
-    ],
-    "NotificationCard": [
-      "NotificationClosed"
-    ],
-    "SplitView": [
-      "PaneClosed",
-      "PaneClosing",
-      "PaneOpened",
-      "PaneOpening"
-    ],
-    "TextBox": [
-      "TextChanged",
-      "TextChanging"
-    ],
-    "ToolTip": [
-      "ToolTipOpening"
-    ],
-    "TreeViewItem": [
-      "Collapsed",
-      "Expanded"
     ]
   },
   "events": [
@@ -1857,6 +1817,7 @@
     "Avalonia.Controls.ItemsControl": {
       "container_prepared": "ItemContainerPrepared Control:container item:index index",
       "container_index_changed": "ItemContainerIndexChanged Control:container old_index new_index",
+      "needs_container": "NeedsContainerOverride item:index index out:recycle_key > bool",
       "item_control": "ItemAt index > Control"
     },
     "Avalonia.Controls.ScrollViewer": {
@@ -2038,7 +1999,7 @@
       "Template": "true"
     },
     "Window": {
-      "Closing": "OnClosing(WindowClosingEventArgs) OnClosed(EventArgs)"
+      "Closing": "OnClosing(WindowClosingEventArgs)"
     },
     "GestureRecognizer": {
       "Gestures": "PointerPressed(PointerPressedEventArgs) PointerMoved(PointerEventArgs) PointerReleased(PointerReleasedEventArgs) PointerCaptureLost(IPointer)"
@@ -2102,12 +2063,6 @@
         "RequestHooks(FerroHooks.Prepared)"
       ]
     },
-    "TopLevel": {
-      "Closed": [
-        "",
-        "RequestHooks(FerroHooks.Closing)"
-      ]
-    },
     "Window": {
       "Closing": [
         "WindowClosingEventArgs",
@@ -2132,9 +2087,6 @@
     },
     "Layoutable": {
       "ElementLayoutUpdated": "LayoutUpdated"
-    },
-    "TopLevel": {
-      "OnClosed": "Closed EventArgs"
     },
     "Window": {
       "OnClosing": "Closing WindowClosingEventArgs"
@@ -3913,11 +3865,6 @@
     [
       "ItemsChanged",
       "items_changed"
-    ],
-    [
-      "CloseWindow",
-      "window_close",
-      "number"
     ],
     [
       "ScrollInvalidated",

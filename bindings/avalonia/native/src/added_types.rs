@@ -44,7 +44,7 @@ pub(crate) fn above(id: i64) -> Option<&'static TypeInfo> {
 /// there only when its entry was called. One the library is linked into calls the entries of its classes itself.
 #[cfg(not(feature = "all-types"))]
 pub(crate) fn classes_of_net() {
-    static ENTRIES: [extern "C" fn() -> i64; 301] = [
+    static ENTRIES: [extern "C" fn() -> i64; 302] = [
         ferroui_capi::ferro_type_access_text,
         ferroui_capi::ferro_type_adorner_layer,
         ferroui_capi::ferro_type_animatable,
@@ -225,6 +225,7 @@ pub(crate) fn classes_of_net() {
         ferroui_capi::ferro_type_popup_root_automation_peer,
         ferroui_capi::ferro_type_progress_bar,
         ferroui_capi::ferro_type_progress_bar_automation_peer,
+        ferroui_capi::ferro_type_progress_bar_template_settings,
         ferroui_capi::ferro_type_pull_gesture_recognizer,
         ferroui_capi::ferro_type_quadratic_bezier_segment,
         ferroui_capi::ferro_type_radial_gradient_brush,

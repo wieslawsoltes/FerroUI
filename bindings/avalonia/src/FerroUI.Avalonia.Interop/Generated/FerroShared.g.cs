@@ -302,6 +302,9 @@ public enum FerroItemList
     OfObjects = 6,
     /// <summary>The one of the control itself, which an application puts items into.</summary>
     OfControl = 7,
+    /// <summary>None of these, but the one there is: it has another count of items, and says what has
+    /// changed after this.</summary>
+    Ahead = 8,
 }
 
 /// <summary>What is said with a change of a selection (<c>managed_selection.rs</c>).</summary>

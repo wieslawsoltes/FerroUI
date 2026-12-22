@@ -1,6 +1,7 @@
 //! Panels of an application that make the containers of the items themselves: FerroUI asks one for its containers by the numbers of the members in
 //! `asked` of `bridge.json`. What its own panels have for these members is in [`crate::members_items`].
 
+use crate::managed_calls::{HOOK_ITEMS, HOOK_VIRTUALIZING};
 use crate::managed::{control_of, managed_of, original_table};
 use ferroui_base::input::{InputElement, InputElementImpl, NavigationDirection};
 use ferroui_base::interactivity::InteractiveImpl;
@@ -90,8 +91,19 @@ fn items_changed(this: &VirtualizingPanel, items: &Rc<ItemsSourceView>, e: &Item
     ask(this, ITEMS_CHANGED, 0, false, None);
 }
 
-/// Has a class of an application answer for its panels.
-pub(crate) fn patch(table: &mut <VirtualizingPanel as ObjectType>::VTable) {
+/// Has .NET hear which control a panel is for, and a class of an application answer for its panels.
+///
+/// # Safety
+/// `table` is the table of a virtualizing panel.
+pub(crate) unsafe fn patch(table: *mut u8, hooks: u32) {
+    // SAFETY: the caller's.
+    let table = unsafe { &mut *(table as *mut <VirtualizingPanel as ObjectType>::VTable) };
+    if hooks & HOOK_ITEMS != 0 {
+        table.on_items_control_changed = crate::managed::panel_hosted_slot;
+    }
+    if hooks & HOOK_VIRTUALIZING == 0 {
+        return;
+    }
     table.scroll_into_view = scroll_into_view;
     table.container_from_index = container_from_index;
     table.index_from_container = index_from_container;

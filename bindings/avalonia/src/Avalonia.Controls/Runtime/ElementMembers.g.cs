@@ -197,7 +197,7 @@ namespace Avalonia.Controls
     public partial class Window
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
-            | (IsOfApplication((System.Action<WindowClosingEventArgs>)OnClosing) || IsOfApplication((System.Action<EventArgs>)OnClosed) ? FerroHooks.Closing : 0);
+            | (IsOfApplication((System.Action<WindowClosingEventArgs>)OnClosing) ? FerroHooks.Closing : 0);
 
         private System.EventHandler<WindowClosingEventArgs>? _closing;
         public event System.EventHandler<WindowClosingEventArgs>? Closing { add { RequestHooks(FerroHooks.Closing); _closing += value; } remove => _closing -= value; }
@@ -221,18 +221,6 @@ namespace Avalonia.Controls.Shapes
     {
         private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers()
             | (IsOfApplication((System.Func<Geometry>)CreateDefiningGeometry) ? FerroHooks.Template : 0);
-    }
-}
-
-namespace Avalonia.Controls
-{
-    public partial class TopLevel
-    {
-
-        private System.EventHandler? _closed;
-        public event System.EventHandler? Closed { add { RequestHooks(FerroHooks.Closing); _closed += value; } remove => _closed -= value; }
-
-        protected virtual void OnClosed(EventArgs e) => _closed?.Invoke(this, e);
     }
 }
 
@@ -316,6 +304,7 @@ namespace Avalonia.Controls
     {
         internal override void ElementContainerPrepared(nint container, int index) { if (At(container) is not Control containerThere) return; ItemContainerPrepared(containerThere, ItemAt(index), index); }
         internal override void ElementContainerIndexChanged(nint container, int oldIndex, int newIndex) { if (At(container) is not Control containerThere) return; ItemContainerIndexChanged(containerThere, oldIndex, newIndex); }
+        internal override bool ElementNeedsContainer(int index, out long recycleKey) { var answer = NeedsContainerOverride(ItemAt(index), index, out var recycleKeyThere); recycleKey = FerroElementBridge.TemplateId(recycleKeyThere); return answer; }
         internal override ulong ElementItemControl(int index) { return (ItemAt(index) as Control)?.FerroHandle ?? 0; }
     }
 }
