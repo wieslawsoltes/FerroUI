@@ -139,6 +139,10 @@ pub(crate) struct StyleSet {
     /// When the kinds of rules came, two bits for each: those of a lower number are told of a change of classes first.
     /// And the order in which the rules are told, where it is not from the strongest down.
     pub batches: u8,
+    /// The classes of the element alone, all of which have a bit, decide which rules are on, and no look goes by what the element has: where a
+    /// change of them leads is the same for every element in a state ([`StyleState::turn`]).
+    #[cfg(feature = "language-binding")]
+    pub goes_by_own: bool,
     told_order: Option<Box<[u32]>>,
     /// The sets with the same rules in other batches.
     batched: RefCell<SmallVec<[Rc<StyleSet>; 1]>>,
@@ -169,6 +173,10 @@ pub(crate) struct StyleState {
     ids: Box<[u32]>,
     winners: Box<[Winner]>,
     edges: RefCell<Vec<(u64, bool, Rc<Edge>)>>,
+    /// Where an element went from here that got other classes: those of them the rules ask for, the state, and what changes by it, none where
+    /// it is this one. The states are of the same set.
+    #[cfg(feature = "language-binding")]
+    turns: RefCell<SmallVec<[(Mask, NonNull<StyleState>, Option<Rc<Edge>>); 2]>>,
     /// A resource of a rule that is on is not found yet: no element has the state, but one with more (`found::complete`), of which it knows some.
     #[cfg(feature = "language-binding")]
     pub(super) misses_some: bool,
@@ -323,6 +331,8 @@ impl StyleSet {
         });
         let animated = rules.iter().any(|rule| rule.animations.is_some());
         Rc::new(Self {
+            #[cfg(feature = "language-binding")]
+            goes_by_own: own != 0 && parent == 0 && high.is_empty() && open.is_empty() && uncertain.is_empty() && !animated,
             kinds: rules.iter().fold(0, |kinds, rule| kinds | 1 << rule.type_ as u8),
             batches,
             told_order,
@@ -505,6 +515,8 @@ impl StyleSet {
             winners: winners.into(),
             edges: RefCell::default(),
             #[cfg(feature = "language-binding")]
+            turns: RefCell::default(),
+            #[cfg(feature = "language-binding")]
             misses_some,
             #[cfg(feature = "language-binding")]
             asked: RefCell::default(),
@@ -580,6 +592,31 @@ impl StyleState {
 
     pub fn winners(&self) -> &[Winner] {
         &self.winners
+    }
+
+    /// Where an element of this state goes whose own classes became `own`, and what changes by it, none where it stays: what an element before
+    /// it found ([`remember_turn`](Self::remember_turn)). The state is one of the same set, which lives as long as this one.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub fn turn(&self, own: Mask) -> Option<(NonNull<StyleState>, Option<Rc<Edge>>)> {
+        let asked = own & self.set().own;
+        self.turns.borrow().iter().find(|(classes, _, _)| *classes == asked).map(|(_, to, edge)| (*to, edge.clone()))
+    }
+
+    /// Notes where an element of this state went when its own classes became `own`. Only a state of the same set is noted: one of another set was
+    /// found by what is around the element.
+    #[cfg(feature = "language-binding")]
+    pub fn remember_turn(&self, own: Mask, to: &StateRef) {
+        if !self.set().goes_by_own || !std::ptr::eq(self.set, to.set) || self.turn(own).is_some() {
+            return;
+        }
+        let edge = (to.0 != NonNull::from(self)).then(|| Edge::between(Some(self), Some(to), true));
+        let mut turns = self.turns.borrow_mut();
+        // More are those of a program that makes up classes.
+        if turns.len() >= 16 {
+            turns.clear();
+        }
+        turns.push((own & self.set().own, to.0, edge));
     }
 
     /// The rules that are on and have the property, from the strongest to the weakest.
@@ -789,7 +826,7 @@ impl Edge {
     /// Which of the changes nobody hears on an element of the class of its set, if any.
     #[cfg(feature = "language-binding")]
     pub fn quiet(&self, element: &crate::FerroObject) -> Option<Rc<crate::language_binding::Quiet>> {
-        self.quiet.on(element, element.get_type(), self.changes.iter().map(|change| (change.property, (!change.is_kept).then_some(change.is_other))))
+        self.quiet.on(element, element.get_type(), &self.changes)
     }
 
     /// The presence bits of the properties that change at `told` and after and had a value before.

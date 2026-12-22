@@ -3315,7 +3315,7 @@ public static unsafe partial class FerroImports
     /// <c>release</c> frees when the pointer is gone; null for a pointer nobody asks. UI thread
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pointer_new")]
-    public static partial int PointerNew(int id, int type, [MarshalAs(UnmanagedType.U1)] bool isPrimary, Option<CapturedFn> captured, void* data, delegate* unmanaged[Cdecl]<void*, void> release, ulong* @out);
+    public static partial int PointerNew(int id, int type, [MarshalAs(UnmanagedType.U1)] bool isPrimary, delegate* unmanaged[Cdecl]<void*, void*, void> captured, void* data, delegate* unmanaged[Cdecl]<void*, void> release, ulong* @out);
 
     /// <summary>Encodes a bitmap: as JPEG with a quality, as PNG without one. The bytes are the caller's
     /// (<c>ferro_slice_release</c>). Any thread.</summary>

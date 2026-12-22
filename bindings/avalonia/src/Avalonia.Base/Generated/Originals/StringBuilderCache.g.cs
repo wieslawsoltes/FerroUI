@@ -36,11 +36,4 @@ internal static partial class StringBuilderCache
             t_cachedInstance = sb;
         }
     }
-
-    public static string GetStringAndRelease(StringBuilder sb)
-    {
-        string result = sb.ToString();
-        Release(sb);
-        return result;
-    }
 }

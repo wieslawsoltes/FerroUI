@@ -7,7 +7,7 @@ use crate::managed_pages::ManagedTransition;
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::animation::easings::{Easing, SpringEasing};
 use ferroui_base::animation::{CompositePageTransition, CrossFade, IPageTransition, FillMode, PageSlide, Rotate3DTransition, SignedDuration, SlideAxis};
-use ferroui_base::media::imaging::BitmapBlendingMode;
+use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
 use ferroui_base::media::{
     BaselinePixelAlignment, DrawingGroup, EdgeMode, FillRule, Geometry, GeometryGroup,
     GradientBrush, IBrush, IPen, MediaCollection, PathFigure, PathFigures, PathGeometry, PathSegments,
@@ -15,7 +15,7 @@ use ferroui_base::media::{
 };
 use ferroui_base::platform::IGeometryContext;
 use ferroui_base::{BoxedValue, FerroObject, ObjectType, Point, PropertyValue, Rect, Ref, RoundedRect, Size, Upcast, Vector};
-use ferroui_capi_base::{memory, opaque, FerroSlice};
+use ferroui_capi_base::{enums, memory, opaque, FerroSlice};
 use ferroui_capi::{
     shim, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
@@ -515,7 +515,7 @@ const BLENDS: [BitmapBlendingMode; 28] = [
 pub(crate) fn render_options(text_rendering: i32, interpolation: i32, edges: i32, blending: i32, full_opacity: i32) -> RenderOptions {
     RenderOptions {
         text_rendering_mode: text_rendering_of(text_rendering),
-        bitmap_interpolation_mode: interpolation_of(interpolation),
+        bitmap_interpolation_mode: enums::bitmap_interpolation_mode_from(interpolation).unwrap_or(BitmapInterpolationMode::Unspecified),
         edge_mode: match edges {
             1 => EdgeMode::Antialias,
             2 => EdgeMode::Aliased,

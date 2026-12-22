@@ -1642,7 +1642,6 @@
     },
     "TextChangingEventArgs": {
       "in": "Avalonia.Controls",
-      "reads": "TextBox.Text",
       "new": [
         "event",
         "source"
