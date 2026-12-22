@@ -263,6 +263,12 @@ public enum FerroSelect
     /// <summary>The first index that moved, after <c>SELECTION_ON_ITEMS_ADDED</c> was asked of
     /// .NET.</summary>
     ShiftIndex = 33,
+    /// <summary>.NET has something to select when the updates that run end: it begins one of its own, and is
+    /// told when the others are over (<c>UPDATED</c>).</summary>
+    Wait = 34,
+    /// <summary>Selects the items an application put into the control itself that are elements marked as
+    /// selected, where none is selected.</summary>
+    SelectMarked = 35,
 }
 
 /// <summary>What happens to a selection (<c>managed_selection.rs</c>).</summary>
@@ -286,6 +292,17 @@ public enum FerroSelected
     SingleSelect = 11,
     /// <summary>The items are those of another source.</summary>
     Source = 12,
+}
+
+/// <summary>The list a control has its items from (<c>managed.rs</c>).</summary>
+public enum FerroItemList
+{
+    /// <summary>One that may have elements among its items.</summary>
+    Another = 5,
+    /// <summary>One whose items are of a type that no element has.</summary>
+    OfObjects = 6,
+    /// <summary>The one of the control itself, which an application puts items into.</summary>
+    OfControl = 7,
 }
 
 /// <summary>What is said with a change of a selection (<c>managed_selection.rs</c>).</summary>

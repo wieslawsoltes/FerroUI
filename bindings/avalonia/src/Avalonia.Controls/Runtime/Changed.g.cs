@@ -169,11 +169,6 @@ namespace Avalonia.Controls
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnOwnPropertyChanged(change);
-            if (change.Property == IsVisibleProperty)
-            {
-                var (before, now) = change.ValuesOf(IsVisibleProperty);
-                OnIsVisibleChanged(before, now);
-            }
             if (change.Property == OwnerProperty)
             {
                 var (before, now) = change.ValuesOf(OwnerProperty);

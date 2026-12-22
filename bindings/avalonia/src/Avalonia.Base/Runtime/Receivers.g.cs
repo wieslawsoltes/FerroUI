@@ -402,3 +402,16 @@ namespace Avalonia.Styling
         }
     }
 }
+
+namespace Avalonia.Input
+{
+    unsafe partial class Pointer
+    {
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void PlatformCaptureCalled(void* p0, void* p1)
+        {
+            try { if (FerroReceivers.At((nint)p0) is Pointer o0) o0.PlatformCapture(AvaloniaObject.At((nint)p1) as IInputElement); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}
