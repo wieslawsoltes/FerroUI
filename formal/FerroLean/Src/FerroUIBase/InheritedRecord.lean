@@ -157,9 +157,9 @@ theorem who_is_asked_is_enough (may own hears : Nat → Bool) (law : ∀ p, hear
     by_cases h : hears p = true
     · have a : (may p || own p) = true := by
         rcases law p h with m | m <;> simp [m]
-      simp [List.filter_cons, a, h, ih]
+      simp [a, h, ih]
     · by_cases a : (may p || own p) = true
-      · simp [List.filter_cons, a, h, ih]
-      · simp [List.filter_cons, a, h, ih]
+      · simp [a, h, ih]
+      · simp [a, h, ih]
 
 end FerroLean.Src.FerroUIBase.InheritedRecord

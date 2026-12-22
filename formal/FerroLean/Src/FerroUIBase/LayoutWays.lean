@@ -85,14 +85,14 @@ private theorem holds_kept (l : Layout Tree Element) (tree : Tree) (way : Elemen
     (h : l.Holds tree kept) : l.Holds (l.walk tree way).1 (l.keep tree way kept) := by
   unfold Layout.keep
   by_cases nothing : l.settled tree way = true
-  · rw [if_pos nothing, l.walk_settled tree way nothing]
+  · rw [ite_eq_left nothing, l.walk_settled tree way nothing]
     intro other count same
     injection same with same
     injection same with first second
     subst first
     subst second
     exact ⟨Nat.le_refl _, fun _ => nothing⟩
-  · rw [if_neg nothing]
+  · rw [ite_eq_right nothing]
     exact holds_after l (l.walk_step tree way) h
 
 /-- A layout that goes to the root once for the elements beside each other does the same with the tree as one that goes
@@ -105,15 +105,15 @@ theorem a_shared_way_does_the_same [DecidableEq Element] (l : Layout Tree Elemen
     simp only [Layout.shared, Layout.each]
     by_cases gone : kept = some (l.above tree element, l.count tree)
     · have nothing : l.settled tree (l.above tree element) = true := (h _ _ gone).2 rfl
-      rw [if_pos gone, l.walk_settled tree _ nothing]
+      rw [ite_eq_left gone, l.walk_settled tree _ nothing]
       exact ih (l.own tree element) kept (holds_after l (l.own_step tree element) h)
-    · rw [if_neg gone]
+    · rw [ite_eq_right gone]
       apply ih
       have after := holds_kept l tree (l.above tree element) h
       by_cases turn : (l.walk tree (l.above tree element)).2 = true
-      · rw [if_pos turn]
+      · rw [ite_eq_left turn]
         exact holds_after l (l.own_step _ element) after
-      · rw [if_neg turn]
+      · rw [ite_eq_right turn]
         exact after
 
 /-- A layout begins with nothing kept. -/
