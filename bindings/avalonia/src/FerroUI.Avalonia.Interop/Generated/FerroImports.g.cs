@@ -17,6 +17,72 @@ public unsafe partial struct FontFeatureForm
     public int End;
 }
 
+/// <summary>What .NET does for its contexts and tables of functions, each by its handle, on the thread that
+/// calls FerroUI.</summary>
+public unsafe partial struct GlCalls
+{
+    /// <summary>The address of a function of OpenGL by its name, 0 for none.</summary>
+    public delegate* unmanaged[Cdecl]<void*, byte*, long, nint> Find;
+    /// <summary>The address of a function of EGL by its name, 0 for none.</summary>
+    public delegate* unmanaged[Cdecl]<void*, byte*, long, nint> FindEgl;
+    /// <summary>The configuration an application chooses among those of a display, 0 for none of
+    /// them.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void*, nint, nint*, long, nint> Probe;
+    /// <summary>Whether a context that is there is lost.</summary>
+    public delegate* unmanaged[Cdecl]<void*, byte> IsLost;
+    /// <summary>Makes a context current, and gives the handle of what ends that; 0 for a context that is
+    /// gone.</summary>
+    public delegate* unmanaged[Cdecl]<void*, nint> EnsureCurrent;
+    /// <summary>Ends that a context is current, and frees the handle.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void> End;
+    /// <summary>Has the call that is under way throw what OpenGL or EGL did not do, with the code of the
+    /// error or -1.</summary>
+    public delegate* unmanaged[Cdecl]<byte*, long, int, void> Fail;
+    /// <summary>FerroUI has no use for an object any more, whose handle goes with this. Any
+    /// thread.</summary>
+    public delegate* unmanaged[Cdecl]<void*, void> Release;
+}
+
+/// <summary>What a display has for its contexts: the configuration with the version of OpenGL it is for, and
+/// what FerroUI knows of both.</summary>
+public unsafe partial struct EglConfigured
+{
+    /// <summary>The configuration.</summary>
+    public nint Config;
+    /// <summary>The handle of what FerroUI knows of the display, for any thread.</summary>
+    public ulong State;
+    /// <summary>The API of the contexts.</summary>
+    public int Api;
+    /// <summary>Whether the version is one of OpenGL ES.</summary>
+    public int IsEs;
+    /// <summary>The version.</summary>
+    public int Major;
+    /// <summary>The rest of the version.</summary>
+    public int Minor;
+    /// <summary>Whether contexts have the compatibility profile.</summary>
+    public int IsCompatibility;
+    /// <summary>How many samples a pixel has.</summary>
+    public int SampleCount;
+    /// <summary>How many bits the stencil has.</summary>
+    public int StencilSize;
+}
+
+/// <summary>What is current on this thread: an API, a display, its context and the surfaces that context
+/// draws to and reads from (the <c>RestoreContext</c> of the original).</summary>
+public unsafe partial struct EglCurrent
+{
+    /// <summary>The API.</summary>
+    public int Api;
+    /// <summary>The display.</summary>
+    public nint Display;
+    /// <summary>The context.</summary>
+    public nint Context;
+    /// <summary>The surface it reads from.</summary>
+    public nint Read;
+    /// <summary>The surface it draws to.</summary>
+    public nint Draw;
+}
+
 /// <summary>An event for both sides, as long as the thread: one of FerroUI's, or one made for an event of an
 /// application. Before .NET raises the event it looks whether anybody listens, on either side.</summary>
 public unsafe partial struct FerroRoutedEvent
@@ -721,6 +787,12 @@ public unsafe partial struct StyleCalls
     /// <summary>Gives the element at an address the value of a setter whose property .NET keeps; the last
     /// argument says whether the style has an activator.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, byte, void> Apply;
+}
+
+/// <summary>What .NET answers about the objects FerroUI keeps for it, with a style of .NET or without one: a
+/// program without one has no code for <c>StyleCalls</c>.</summary>
+public unsafe partial struct KeptCalls
+{
     /// <summary>Has .NET make its object for the element at an address, which FerroUI made.</summary>
     public delegate* unmanaged[Cdecl]<void*, void> Known;
     /// <summary>Whether two objects are equal; for a property .NET keeps, by its number, whether an object
@@ -1451,14 +1523,14 @@ public static unsafe partial class FerroImports
     }
 
     /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are
-    /// two numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as
-    /// what follows it has to know. UI thread only.</summary>
+    /// two numbers each. With <c>is_change</c> the list it has gets other numbers, as what follows it has to
+    /// know. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_set_numbers")]
     public static partial int SetNumbers(ulong @object, long property, double* numbers, long count, [MarshalAs(UnmanagedType.U1)] bool isChange);
 
     /// <summary>Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are
-    /// two numbers each; or a matrix its nine. With <c>is_change</c> the list it has gets other numbers, as
-    /// what follows it has to know. UI thread only.</summary>
+    /// two numbers each. With <c>is_change</c> the list it has gets other numbers, as what follows it has to
+    /// know. UI thread only.</summary>
     public static int SetNumbers(ulong @object, long property, ReadOnlySpan<double> numbers, bool isChange)
     {
         fixed (double* __numbers = &MemoryMarshal.GetReference(numbers)) return SetNumbers(@object, property, __numbers, numbers.Length, isChange);
@@ -1508,6 +1580,38 @@ public static unsafe partial class FerroImports
         fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) FerroNative.Check(Points(__text, __length, &items));
         return items.Take<T>();
     }
+
+    /// <summary>Sets what .NET does for its contexts and tables of functions. Once, before it has
+    /// any.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_gl_calls")]
+    public static partial void GlCalls(GlCalls* calls);
+
+    /// <summary>Writes the display EGL has for one of a platform, with its attributes, or without a type of
+    /// the platform (-1) its default display. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_egl_display")]
+    public static partial int EglDisplay(void* egl, int platformType, nint platformDisplay, int* attributes, int attributesCount, nint* display);
+
+    /// <summary>Initializes a display and finds its configuration: the first of the versions that has one,
+    /// or OpenGL ES 3.0 and 2.0 where there are none, and of those EGL has for it what the application
+    /// chooses. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_egl_configured")]
+    public static partial int EglConfigured(void* egl, void* probe, nint display, int* versions, int versionsCount, [MarshalAs(UnmanagedType.U1)] bool allowsPbufferOnly, EglConfigured* configured);
+
+    /// <summary>Makes a context of a display, which shares its objects with another one, 0 for none, and the
+    /// surface it is current with where the application has none for it: 0 where EGL takes none. Any
+    /// thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_egl_context")]
+    public static partial int EglContext(ulong display, nint share, nint* surface, nint* context);
+
+    /// <summary>Makes a context of a display current with a surface, 0 for none, and writes what was before;
+    /// what EGL says where it does not, and what was before is current then. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_egl_make_current")]
+    public static partial int EglMakeCurrent(ulong display, nint surface, nint context, EglCurrent* before);
+
+    /// <summary>Makes current what was before a context of a display was. The thread that made it
+    /// current.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_egl_restore")]
+    public static partial int EglRestore(ulong display, EglCurrent* before);
 
     /// <summary>The weak handle of the object of .NET for what a handle is of, 0 where there was none, and
     /// the number of its class, 0 for a handle of something else. UI thread only.</summary>
@@ -3787,6 +3891,11 @@ public static unsafe partial class FerroImports
     /// <summary>Sets what .NET does for its styles. Once, before the first style. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_calls")]
     public static partial void StyleCalls(StyleCalls* calls);
+
+    /// <summary>Sets what .NET answers about the objects FerroUI keeps for it. Once, before the first of
+    /// them. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_kept_calls")]
+    public static partial void KeptCalls(KeptCalls* calls);
 
     /// <summary>The setters of a style changed after it gave them. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_style_changed")]

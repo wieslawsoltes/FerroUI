@@ -179,7 +179,7 @@ unsafe fn platform_handle(handle: isize, has_descriptor: bool, descriptor: *cons
 ///
 /// # Safety
 /// `items` has `count` items where there are any.
-unsafe fn planes<T: Copy>(has_items: bool, items: *const T, count: i64, planes: i32) -> Outcome<Option<Vec<T>>> {
+unsafe fn planes<T: Copy>((has_items, items, count): OfPlanes<T>, planes: i32) -> Outcome<Option<Vec<T>>> {
     if !has_items {
         return Ok(None);
     }
@@ -194,6 +194,27 @@ unsafe fn planes<T: Copy>(has_items: bool, items: *const T, count: i64, planes: 
 
 /// The planes a dma-buf can have.
 const MOST_PLANES: i32 = 4;
+
+/// Numbers an application gives for each plane of a dma-buf: whether it does, where they are, and how many.
+type OfPlanes<T> = (bool, *const T, i64);
+
+/// What a dma-buf is like: its format, modifier and number of planes, and for each of those its file descriptor, stride and offset.
+///
+/// # Safety
+/// The numbers of the planes are there where the application gives them.
+pub(crate) unsafe fn dma_buf_of(
+    (drm_format, drm_modifier, plane_count): (u32, u64, i32),
+    fds: OfPlanes<i32>,
+    strides: OfPlanes<u32>,
+    offsets: OfPlanes<u32>,
+) -> Outcome<PlatformGraphicsExternalImageDmaBufProperties> {
+    if !(0..=MOST_PLANES).contains(&plane_count) {
+        return Err(shim::fault(FERRO_INVALID_ARGUMENT, "A dma-buf has four planes at most."));
+    }
+    // SAFETY: the caller's, for all three.
+    let (plane_fds, plane_strides, plane_offsets) = unsafe { (planes(fds, plane_count)?, planes(strides, plane_count)?, planes(offsets, plane_count)?) };
+    Ok(PlatformGraphicsExternalImageDmaBufProperties { drm_format, drm_modifier, plane_count, plane_fds, plane_strides, plane_offsets })
+}
 
 /// Imports a picture by the handle the platform has for its memory, and gives the image. It can be used at once: the renderer opens it before what comes
 /// later. What is in the properties for Vulkan or a dma-buf is asked for by both names. UI thread only.
@@ -235,30 +256,15 @@ pub unsafe extern "C" fn ferro_avalonia_i_composition_gpu_interop_import_image(
         // SAFETY: the caller's.
         let out = unsafe { shim::out(out) }?;
         let interop = interop_of(this)?;
-        let dma_buf_properties = if has_dma_buf_properties_drm_format {
-            let plane_count = dma_buf_properties_plane_count;
-            if !(0..=MOST_PLANES).contains(&plane_count) {
-                return Err(shim::fault(FERRO_INVALID_ARGUMENT, "A dma-buf has four planes at most."));
-            }
-            // SAFETY: the caller's.
-            let (plane_fds, plane_strides, plane_offsets) = unsafe {
-                (
-                    planes(has_dma_buf_properties_plane_fds, dma_buf_properties_plane_fds, dma_buf_properties_plane_fds_count, plane_count)?,
-                    planes(has_dma_buf_properties_plane_strides, dma_buf_properties_plane_strides, dma_buf_properties_plane_strides_count, plane_count)?,
-                    planes(has_dma_buf_properties_plane_offsets, dma_buf_properties_plane_offsets, dma_buf_properties_plane_offsets_count, plane_count)?,
-                )
-            };
-            Some(PlatformGraphicsExternalImageDmaBufProperties {
-                drm_format: dma_buf_properties_drm_format,
-                drm_modifier: dma_buf_properties_drm_modifier,
-                plane_count,
-                plane_fds,
-                plane_strides,
-                plane_offsets,
-            })
-        } else {
-            None
-        };
+        // SAFETY: the caller's.
+        let dma_buf_properties = has_dma_buf_properties_drm_format.then(|| unsafe {
+            dma_buf_of(
+                (dma_buf_properties_drm_format, dma_buf_properties_drm_modifier, dma_buf_properties_plane_count),
+                (has_dma_buf_properties_plane_fds, dma_buf_properties_plane_fds, dma_buf_properties_plane_fds_count),
+                (has_dma_buf_properties_plane_strides, dma_buf_properties_plane_strides, dma_buf_properties_plane_strides_count),
+                (has_dma_buf_properties_plane_offsets, dma_buf_properties_plane_offsets, dma_buf_properties_plane_offsets_count),
+            )
+        });
         let properties = PlatformGraphicsExternalImageProperties {
             width,
             height,
@@ -267,7 +273,7 @@ pub unsafe extern "C" fn ferro_avalonia_i_composition_gpu_interop_import_image(
             memory_offset,
             top_left_origin,
             vulkan_properties: has_vulkan_properties_layout.then_some(PlatformGraphicsExternalImageVulkanProperties { layout: vulkan_properties_layout }),
-            dma_buf_properties,
+            dma_buf_properties: dma_buf_properties.transpose()?,
         };
         // SAFETY: the caller's.
         let handle = unsafe { platform_handle(handle, has_handle_descriptor, handle_descriptor, handle_descriptor_length) }?;

@@ -1,8 +1,8 @@
 use super::egl_consts::*;
 use super::egl_external_objects_feature::EglExternalObjectsFeature;
 use super::{
-    EglContextFeature, EglContextFeatureFactory, EglContextOptions, EglDisplay, EglInterface,
-    EglSurface,
+    EglContextFeature, EglContextFeatureFactory, EglContextOptions, EglCurrent, EglDisplay,
+    EglInterface, EglSurface,
 };
 use crate::SharedGlTextureRetirementQueue;
 use crate::{
@@ -128,8 +128,7 @@ impl EglContext {
                 // Deviation (DEVIATIONS.md, OpenGL): upstream's feature is not disposable and
                 // stays among the features of a disposed context. Here it is listed as
                 // disposable, with nothing to dispose, so that a disposed context lets go of
-                // it: the feature holds the feature of the OpenGL extensions, which holds
-                // the context.
+                // it and of what it knows of the display.
                 this.features.borrow_mut().insert(
                     external_objects_key,
                     EglContextFeature {
@@ -192,32 +191,27 @@ impl EglContext {
             return Err(MakeCurrentError::ContextLost);
         }
 
-        let old = RestoreContext::new(&self.egl, self.disp.handle());
         let surf = surface.or(self.offscreen_surface.as_ref());
         let surface_handle = surf.map_or(0, |surf| surf.dangerous_get_handle());
-        self.egl.bind_api(self.api);
-        self.egl.make_current(self.disp.handle(), 0, 0, 0);
-        if !self.egl.make_current(
+        match EglCurrent::switch(
+            &self.egl,
+            self.api,
             self.disp.handle(),
-            surface_handle,
             surface_handle,
             self.context(),
         ) {
-            let error = self.egl.get_error();
-            // A failed switch must restore the context that was current before
-            // we unbound it, just as disposing the successful switch does.
-            old.dispose();
-            if error == EGL_CONTEXT_LOST {
+            Ok(before) => Ok(Rc::new(RestoreContext {
+                egl: self.egl.clone(),
+                before,
+            })),
+            Err(EGL_CONTEXT_LOST) => {
                 self.notify_context_lost();
-                return Err(MakeCurrentError::ContextLost);
+                Err(MakeCurrentError::ContextLost)
             }
-
-            return Err(MakeCurrentError::OpenGl(
+            Err(error) => Err(MakeCurrentError::OpenGl(
                 OpenGlError::get_formatted_egl_exception("eglMakeCurrent", error),
-            ));
+            )),
         }
-
-        Ok(Rc::new(old))
     }
 
     pub fn notify_context_lost(&self) {
@@ -265,45 +259,12 @@ impl Error for MakeCurrentError {}
 /// What was current before a context was made current, restored when it is disposed.
 struct RestoreContext {
     egl: Rc<EglInterface>,
-    display: isize,
-    context: isize,
-    read: isize,
-    draw: isize,
-    api: i32,
-}
-
-impl RestoreContext {
-    fn new(egl: &Rc<EglInterface>, def_display: isize) -> Self {
-        let api = egl.query_api();
-        let display = egl.get_current_display();
-        if display == 0 {
-            // Fallback display, it's invalid to call eglMakeCurrent without a display
-            Self {
-                egl: egl.clone(),
-                display: def_display,
-                context: 0,
-                read: 0,
-                draw: 0,
-                api,
-            }
-        } else {
-            Self {
-                egl: egl.clone(),
-                display,
-                context: egl.get_current_context(),
-                read: egl.get_current_surface(EGL_READ),
-                draw: egl.get_current_surface(EGL_DRAW),
-                api,
-            }
-        }
-    }
+    before: EglCurrent,
 }
 
 impl IDisposable for RestoreContext {
     fn dispose(&self) {
-        self.egl.bind_api(self.api);
-        self.egl
-            .make_current(self.display, self.draw, self.read, self.context);
+        self.before.restore(&self.egl);
     }
 }
 

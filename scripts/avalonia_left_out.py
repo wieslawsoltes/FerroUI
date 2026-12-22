@@ -43,7 +43,7 @@ def main():
     words.add_argument("suite")
     words.add_argument("--write", action="store_true")
     asked = words.parse_args()
-    project = SUITES / f"FerroUI.Avalonia.{asked.suite}.UpstreamTests" / f"FerroUI.Avalonia.{asked.suite}.UpstreamTests.csproj"
+    project = SUITES / f"FerroUI.DotNet.{asked.suite}.UpstreamTests" / f"FerroUI.DotNet.{asked.suite}.UpstreamTests.csproj"
     text = project.read_text()
     known = {(project.parent / name).resolve(): name for name in LEFT_OUT.findall(text) if not name.endswith(ALWAYS)}
     errors = {}
