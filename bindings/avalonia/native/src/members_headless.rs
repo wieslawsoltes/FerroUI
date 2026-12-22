@@ -5,7 +5,7 @@
 use ferroui_capi::shim::{self, Outcome};
 use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_capi_base::{opaque, FerroBasePixelFormat};
-use ferroui_headless::{FerroHeadlessPlatformOptions, SharedHeadlessOptions};
+use ferroui_headless::{FerroHeadlessPlatformOptions, IHeadlessTouchPointer, SharedHeadlessOptions};
 
 /// The options behind a handle.
 pub(crate) fn options(this: FerroHandle) -> Outcome<SharedHeadlessOptions> {
@@ -183,4 +183,17 @@ pub unsafe extern "C" fn ferro_avalonia_ferro_headless_platform_options_use_shar
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_ferro_headless_platform_options_set_use_shared_mouse_device(this: FerroHandle, has_value: bool, value: bool) -> FerroStatus {
     change(this, |options| options.use_shared_mouse_device = has_value.then_some(value))
+}
+
+/// Ends a touch: one that was not lifted is cancelled. The C ABI has the same for any `IDisposable`, but the handle stands for the touch only. UI thread
+/// only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_i_headless_touch_pointer_dispose(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        opaque::with_dyn::<dyn IHeadlessTouchPointer, _>(this, |touch| {
+            touch.dispose();
+            Ok(())
+        })
+    })
 }

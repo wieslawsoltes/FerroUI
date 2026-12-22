@@ -225,9 +225,18 @@ internal sealed partial class ShimEmitter
         return sb.ToString();
     }
 
-    /// <summary>The class behind an abstract class: it owns the object of FerroUI and asks it for what the abstract class leaves open.</summary>
+    /// <summary>Tells the platform a window has in .NET each value of an attached property: FerroUI tells its own ones.</summary>
+    private string Told(Type t, string[] one)
+    {
+        var to = t.Assembly.GetType(one[1]) ?? throw new InvalidDataException($"told: there is no {one[1]}");
+        var ways = to.GetInterfaces().Any(static of => of.Name == "ITopLevelImpl") ? "" : $"?.TryGetFeature(typeof({FormatType(to)}))";
+        return $"{one[0]}Property.Changed.AddClassHandler<global::Avalonia.Controls.TopLevel>(static (window, change) => (window.PlatformImpl{ways} as {FormatType(to)})?.{one[2]}(change.GetNewValue<{TypeOf(to.GetMethod(one[2])!.GetParameters()[0])}>())); ";
+    }
+
+    /// <summary>The class behind an abstract class or an interface: it owns the object of FerroUI and asks it for what that leaves open.</summary>
     private void EmitBacked(StringBuilder sb, Type t, string name, string indent)
     {
+        string overrides = t.IsInterface ? "public" : "public override";
         string inner = indent + "    ", key = t.Namespace + "." + name;
         sb.AppendLine($"{indent}internal sealed unsafe partial class {name} : {FormatType(t)}").AppendLine($"{indent}{{");
         // The abstract class may own the object itself.
@@ -248,11 +257,11 @@ internal sealed partial class ShimEmitter
         }
         foreach (var p in t.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.GetMethod is { IsAbstract: true } && !_kernel.ExplicitMembers.Contains($"{key}::P:{p.Name}")))
             if (measures?.GetProperties().FirstOrDefault(m => m.PropertyType == p.PropertyType && (m.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase) || m.Name == "Text" + p.Name)) is { } measured)
-                sb.AppendLine($"{inner}public override {FormatType(p.PropertyType)} {Esc(p.Name)} => Measures.{measured.Name};");
-            else if (Binder!.Getter(t, p) is { } reads) sb.AppendLine($"{inner}public override {FormatType(p.PropertyType)} {Esc(p.Name)} {{ get {reads} }}");
+                sb.AppendLine($"{inner}{overrides} {FormatType(p.PropertyType)} {Esc(p.Name)} => Measures.{measured.Name};");
+            else if (Binder!.Getter(t, p) is { } reads) sb.AppendLine($"{inner}{overrides} {FormatType(p.PropertyType)} {Esc(p.Name)} {{ get {reads} }}");
             else Binder.Unbound.Add($"{t.FullName}.{p.Name}: {Binder.Why}");
-        foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.Instance).Where(m => m.IsAbstract && !m.IsSpecialName && !_kernel.ExplicitMembers.Any(known => known.StartsWith($"{key}::M:{m.Name}`", StringComparison.Ordinal))))
-            if (Binder!.Method(t, m) is { } asks) sb.AppendLine($"{inner}public override {FormatType(m.ReturnType)} {Esc(m.Name)}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {asks}");
+        foreach (var m in t.GetInterfaces().Where(_ => t.IsInterface).Prepend(t).SelectMany(static of => of.GetMethods(BindingFlags.Public | BindingFlags.Instance)).Where(m => m.IsAbstract && !m.IsSpecialName && !_kernel.ExplicitMembers.Any(known => known.StartsWith($"{key}::M:{m.Name}`", StringComparison.Ordinal))))
+            if (Binder!.Method(t, m) is { } asks) sb.AppendLine($"{inner}{overrides} {FormatType(m.ReturnType)} {Esc(m.Name)}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {asks}");
             else Binder.Unbound.Add($"{t.FullName}.{m.Name}: {Binder.Why}");
         sb.AppendLine($"{indent}}}");
     }
@@ -417,6 +426,8 @@ internal sealed partial class ShimEmitter
             foreach (var (name, _) in routedEventFields.Where(pair => pair.Value == f).ToArray()) routedEventFields.Remove(name);
         }
 
+        if (_table.Told.TryGetValue(t.FullName ?? "", out var told))
+            sb.AppendLine($"{mIndent}static {Esc(bareName)}() {{ {string.Concat(told.Split('|').Select(one => Told(t, one.Split(' '))))}}}");
         if (t.FullName == "Avalonia.Media.Colors")
         {
             sb.AppendLine($"{mIndent}/// <summary>The colors by their names.</summary>");
@@ -494,6 +505,7 @@ internal sealed partial class ShimEmitter
         }
 
         EmitFactory(sb, t, mIndent);
+        EmitPeerKind(sb, t, mIndent);
 
         // 6. Methods & Operators (keep record-synthesized public Equals/GetHashCode/ToString/Deconstruct/op_*)
         var methods = t.GetMethods(declaredFlags)
@@ -1149,6 +1161,11 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}{header} {{ {(gVis ? $"{AccessorPrefix(getter!, propVis)}get {peerReads} " : "")}{(sVis ? $"{AccessorPrefix(setter!, propVis)}set {peerWrites} " : "")}}}");
             return;
         }
+        if (gVis && !sVis && OfPeer(owner, p, p.PropertyType, []) is { } ofFerro)
+        {
+            sb.AppendLine($"{indent}{header} {{ get {ofFerro} }}");
+            return;
+        }
         if (!IsPlain(owner, p) && !(isStatic && known != null) || isIndexer || isStatic && known is null && !IsToken(p.PropertyType) || !isStatic && !isInterface && !getter!.IsAbstract && IsPlain(owner, p) && !sVis && !IsFilled(owner, p)) Guess(owner, isIndexer ? "this[]" : p.Name);
         if (isStruct || isIndexer || isStatic)
         {
@@ -1237,7 +1254,7 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if (!adder.IsStatic && (e.EventHandlerType!.FullName == "System.EventHandler" || e.EventHandlerType.IsGenericType && e.EventHandlerType.GetGenericArguments() is [{ FullName: "System.EventArgs" }]) && IsAvaloniaObject(owner) && IsAsked(owner) && Binder!.Event(owner, e) is { } raised)
+        if (!adder.IsStatic && (e.EventHandlerType!.FullName == "System.EventHandler" || e.EventHandlerType.IsGenericType && e.EventHandlerType.GetGenericArguments() is [{ FullName: "System.EventArgs" }]) && (IsAvaloniaObject(owner) || AbiBinder.IsPeer(owner)) && IsAsked(owner) && Binder!.Event(owner, e) is { } raised)
         {
             var held = $"_{char.ToLowerInvariant(e.Name[0])}{e.Name[1..]}";
             var by = e.EventHandlerType.IsGenericType ? "RaisedWith" : "Raised";
@@ -1332,6 +1349,12 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        if (Way(owner, m) is { } way)
+        {
+            sb.AppendLine($"{indent}{sig} {way}");
+            return;
+        }
+
         if (IsBound(owner) && (Walk(owner, m) ?? Binder!.Comparison(owner, m) ?? Binder.Method(owner, m)) is { } called)
         {
             sb.AppendLine($"{indent}{sig} {called}");
@@ -1408,9 +1431,16 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        if (IsAsked(owner) && Binder?.Method(owner, m) is { } ofPeer)
+        // What a pattern refuses has the exception of the original, which the number of the member brings.
+        if (IsAsked(owner) && (IsOfPattern(owner, m) ? null : Binder?.Method(owner, m)) is { } ofPeer)
         {
             sb.AppendLine($"{indent}{sig} {ofPeer}");
+            return;
+        }
+
+        if (OfPeer(owner, m, m.ReturnType, ps) is { } ofFerro)
+        {
+            sb.AppendLine($"{indent}{sig} {ofFerro}");
             return;
         }
 
@@ -1518,7 +1548,7 @@ internal sealed partial class ShimEmitter
                 if (!emittedExplicit.Add(expKey)) continue;
                 var pt = TypeOf(p);
                 var answer = idx.Length == 0 ? Answering(t, p) : null;
-                var (gets, sets) = answer is null ? (needGet ? OnlyFor(t, p.GetGetMethod(true)!) ?? (Initialized(t, p) is { } made ? $"=> {made};" : null) : null, needSet ? OnlyFor(t, p.GetSetMethod(true)!) : null) : (null, null);
+                var (gets, sets) = answer is null ? (needGet ? OfPeer(t, p, p.PropertyType, []) ?? OnlyFor(t, p.GetGetMethod(true)!) ?? (Initialized(t, p) is { } made ? $"=> {made};" : null) : null, needSet ? OnlyFor(t, p.GetSetMethod(true)!) : null) : (null, null);
                 if (answer is null && (needGet && gets is null || needSet && sets is null)) Guess(t, $"{iface.Name}.{p.Name}");
                 var g = needGet ? $"get {gets ?? $"=> {(answer is null ? "default!" : Esc(p.Name))};"} " : "";
                 var s = needSet ? answer?.GetSetMethod() != null && answer.PropertyType == p.PropertyType ? $"set => {Esc(p.Name)} = value; " : $"set {sets ?? "{ }"} " : "";
@@ -1556,7 +1586,7 @@ internal sealed partial class ShimEmitter
     }
 
     private string Forward(Type owner, MethodInfo asked)
-        => Answering(owner, asked) is null ? (IsAsked(owner) ? Binder?.Method(owner, asked) : null) ?? (IsEnumerated(owner, asked) ? "=> GetEnumerator();" : OnlyFor(owner, asked) ?? Unanswered(owner, asked))
+        => Answering(owner, asked) is null ? (IsAsked(owner) ? (IsOfPattern(owner, asked) ? null : Binder?.Method(owner, asked)) ?? OfPeer(owner, asked, asked.ReturnType, asked.GetParameters()) : null) ?? (IsEnumerated(owner, asked) ? "=> GetEnumerator();" : OnlyFor(owner, asked) ?? Unanswered(owner, asked))
             : $"=> {Esc(asked.Name)}({string.Join(", ", asked.GetParameters().Select(p => (p.IsOut ? "out " : p.ParameterType.IsByRef ? "ref " : "") + Esc(p.Name!)))});";
 
     private string Unanswered(Type owner, MethodInfo asked)

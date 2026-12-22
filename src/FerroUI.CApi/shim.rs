@@ -57,6 +57,13 @@ pub fn failed_display(error: &dyn std::fmt::Display) -> Fault {
     Fault(Error::new(FERRO_ERROR, error.to_string()))
 }
 
+/// A failure of a framework call that returned an error, with the text of the error and a status that says more than that it failed.
+#[cold]
+#[inline]
+pub fn failed_as(code: FerroStatus, error: &dyn std::fmt::Display) -> Fault {
+    Fault(Error::new(code, error.to_string()))
+}
+
 /// A failure of a framework call that returned an error that has no text, with its debug form.
 #[cold]
 #[inline]
