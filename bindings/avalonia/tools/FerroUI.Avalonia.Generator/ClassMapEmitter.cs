@@ -4,14 +4,15 @@ using System.Text;
 namespace FerroUI.Avalonia.Generator;
 
 /// <summary>The classes of a program the library is linked into (<c>FerroClassMap</c>): for each class of .NET that FerroUI has, what enters it in FerroUI and
-/// makes its object. A compiler that trims keeps those whose class the program uses, and with them the functions of the library they call.</summary>
+/// makes its object. A class FerroUI keeps to itself has nothing that enters it, and is not here. A compiler that trims keeps those whose class the program
+/// uses, and with them the functions of the library they call.</summary>
 internal static class ClassMapEmitter
 {
     /// <param name="makes">How the object of a class is made; null for one that has none of its own.</param>
     public static string Emit(Assembly assembly, FerroApiModel ferro, IReadOnlySet<string> linked, Func<Type, string> format, Func<Type, string?> makes)
     {
         var name = $"{assembly.GetName().Name!.Replace('.', '_')}_Map";
-        var classes = assembly.GetTypes().Where(t => t is { IsPublic: true, IsGenericType: false, IsInterface: false, IsValueType: false } && !linked.Contains(t.FullName!) && ferro.Classes.ContainsKey(t.Name))
+        var classes = assembly.GetTypes().Where(t => t is { IsPublic: true, IsGenericType: false, IsInterface: false, IsValueType: false } && !linked.Contains(t.FullName!) && ferro.Classes.TryGetValue(t.Name, out var of) && of.Entry is not null)
             .OrderBy(t => ferro.Classes[t.Name].Id).ThenBy(static t => t.FullName, StringComparer.Ordinal).ToArray();
         var (map, bodies, imports, known) = (new StringBuilder(), new StringBuilder(), new StringBuilder(), new HashSet<long>());
         foreach (var type in classes)
