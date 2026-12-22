@@ -82,7 +82,6 @@
     <Linked Include="Avalonia.Base/Threading/DispatcherUnhandledExceptionFilterEventArgs.cs" />
     <Linked Include="Avalonia.Base/Threading/IDispatcherImpl.cs" />
     <Linked Include="Avalonia.Base/Threading/NonPumpingSyncContext.cs" />
-    <Linked Include="Avalonia.Base/Threading/ThreadSafeObjectPool.cs" />
     <Linked Include="Avalonia.Base/Utilities/BooleanBoxes.cs" />
     <Linked Include="Avalonia.Base/Utilities/NonPumpingLockHelper.cs" />
     <Linked Include="Avalonia.Base/Utilities/SynchronousCompletionAsyncResult.cs" />

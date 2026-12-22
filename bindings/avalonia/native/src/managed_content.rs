@@ -10,12 +10,12 @@ use crate::managed_resources::{write, write_transform, ValueForm};
 use crate::managed_trees::{ferro_avalonia_owner_of, is_of_net};
 use crate::records::record_of;
 use crate::slots::{give, kind_of, ManagedProperties, ENUMERATION, FLAGS};
-use crate::store::{both, call, give_untold, net_beside, taking, tell_given};
+use crate::store::{both, call, give_untold, net_beside, tell_given};
 use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueTypes};
 use ferroui_base::data::{BindingBase, BindingExpressionBase, BindingPriority, CompiledBinding};
 use ferroui_base::media::ITransform;
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::{BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast, Visual};
+use ferroui_base::{BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast};
 use ferroui_capi::{
     ferro_get_value, object_of, property_of, FerroHandle, FerroStatus, FerroValue, FerroValueData, FERRO_BAD_HANDLE, FERRO_TYPE_MISMATCH, FERRO_VALUE_TEXT,
 };
@@ -105,7 +105,6 @@ ferroui_base::ferro_thread_local! {
     static BUILT: RefCell<Option<Built>> = const { RefCell::new(None) };
     static KEPT: OnceCell<&'static StyledProperty<ManagedObject>> = const { OnceCell::new() };
     static MEMBER: OnceCell<&'static StyledProperty<ManagedObject>> = const { OnceCell::new() };
-    static OWN_CONTAINER: OnceCell<&'static StyledProperty<bool>> = const { OnceCell::new() };
     /// The item of the container .NET has prepared now.
     static PREPARED: RefCell<ManagedObject> = RefCell::new(ManagedObject::default());
 }
@@ -118,11 +117,6 @@ fn kept_property() -> &'static StyledProperty<ManagedObject> {
 /// The property an items control has the template in that .NET made to show a member of each item (`DisplayMemberBinding`).
 fn member_template_property() -> &'static StyledProperty<ManagedObject> {
     MEMBER.with(|known| *known.get_or_init(|| FerroProperty::register_with::<ManagedProperties, ManagedObject>("MemberTemplate", StyledPropertyOptions::new(ManagedObject::default()))))
-}
-
-/// The property that marks an item that is its own container.
-pub(crate) fn own_container_property() -> &'static StyledProperty<bool> {
-    OWN_CONTAINER.with(|known| *known.get_or_init(|| FerroProperty::register_with::<ManagedProperties, bool>("IsOwnContainer", StyledPropertyOptions::new(false))))
 }
 
 /// The property of .NET beside one of FerroUI whose values are objects of .NET.
@@ -445,15 +439,6 @@ pub(crate) fn give_item(control: &ItemsControl, container: &Ref<Control>, item: 
         None => (known.form().number != 0).then(|| Rc::new(known.clone()) as BoxedValue),
     };
     prepare(control, container, known, &own, index);
-}
-
-/// Gives the property of .NET whether a container is seen, when its panel hides it for later or shows it again: the property of FerroUI beside it is
-/// the panel's to set.
-pub(crate) fn show_container(container: &Control, is_visible: bool) {
-    let object: &FerroObject = container.upcast();
-    let Some(property) = net_beside(Visual::is_visible_property().as_property()) else { return };
-    let Some(net) = property.as_styled::<bool>().filter(|net| object.get_value(*net) != is_visible) else { return };
-    taking(object, property, || object.set_current_value(net, is_visible));
 }
 
 /// Takes away from a container what it shows of an item, as the class of FerroUI does. UI thread only.

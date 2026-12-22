@@ -409,24 +409,22 @@ fn place_of(container: &Ref<Control>) -> *const c_void {
     std::ptr::from_ref::<FerroObject>((**container).upcast()).cast()
 }
 
-/// .NET is asked only for a class of an application that says it itself (`HOOK_CONTAINERS`).
+/// .NET is asked only for a class of an application that says it itself (`HOOK_CONTAINERS`). An item that is its own container needs none, as in the
+/// original: its panel keeps it, and hides it while it is not seen.
 fn needs_container_slot(this: &ItemsControl, item: &Option<BoxedValue>, index: i32) -> (bool, Option<RecycleKey>) {
-    let own = managed(this.upcast()).filter(|(peer, _)| peer.hooks & HOOK_CONTAINERS != 0);
-    let (needs, key) = match own {
-        Some((peer, calls)) => {
-            let mut key = 0_i64;
-            // SAFETY: as in `measure_slot`.
-            let needs = unsafe { (calls.needs_container)(peer.data, index, &mut key) };
-            (needs, (key != 0).then_some(RecycleKey::Id(key as u64)))
-        }
-        None => (original_table(this).needs_container_override)(this, item, index),
+    let Some((peer, calls)) = managed(this.upcast()).filter(|(peer, _)| peer.hooks & HOOK_CONTAINERS != 0) else {
+        return (original_table(this).needs_container_override)(this, item, index);
     };
-    // An item that is its own container comes from `create_container_slot` as well: the list of the items holds tokens, not elements. It has no
-    // key, so it is never given to another item.
-    if let Some(item) = item.as_ref().filter(|_| !needs).and_then(|item| item.downcast_ref::<ManagedItem>()) {
-        OWN_CONTAINER.with(|last| last.set(item.id));
+    let mut key = 0_i64;
+    // SAFETY: as in `measure_slot`.
+    let needs = unsafe { (calls.needs_container)(peer.data, index, &mut key) };
+    if needs {
+        return (true, (key != 0).then_some(RecycleKey::Id(key as u64)));
     }
-    (true, key.filter(|_| needs))
+    if item.as_ref().and_then(Control::from_boxed).is_none() {
+        ferroui_base::refuse!(State, return (true, None), "An item that is its own container must be a control.");
+    }
+    (false, None)
 }
 
 fn create_container_slot(
@@ -435,14 +433,6 @@ fn create_container_slot(
     index: i32,
     recycle_key: Option<RecycleKey>,
 ) -> Ref<Control> {
-    let is_own = |item: &&BoxedValue| item.downcast_ref::<ManagedItem>().is_some_and(|item| OWN_CONTAINER.with(|last| last.replace(-1)) == item.id);
-    if let Some(item) = item.as_ref().filter(is_own) {
-        let Some(own) = Control::from_boxed(item) else {
-            ferroui_base::refuse!(State, return ContentPresenter::new().upcast(), "An item that is its own container must be a control.")
-        };
-        own.set_value(crate::managed_content::own_container_property(), true);
-        return own;
-    }
     if let Some((peer, calls)) = managed(this.upcast()) {
         // SAFETY: as in `measure_slot`.
         if let Some(control) = control_of(unsafe { (calls.create_container)(peer.data, index) }) {
@@ -466,9 +456,6 @@ fn prepare_container_slot(this: &ItemsControl, container: &Ref<Control>, item: &
     let Some((peer, calls)) = managed(this.upcast()) else {
         return (original_table(this).prepare_container_for_item_override)(this, container, item, index);
     };
-    if is_reused(container) {
-        crate::managed_content::show_container(container, true);
-    }
     let (mut form, mut text) = (Form::default(), [0_u8; 256]);
     // SAFETY: as in `measure_slot`; .NET writes no more than the bytes it is told of.
     let answer = unsafe { (calls.prepare_container)(peer.data, place_of(container), index, &mut form, text.as_mut_ptr(), text.len() as i32) };
@@ -509,21 +496,13 @@ fn container_index_changed_slot(this: &ItemsControl, container: &Ref<Control>, o
     }
 }
 
-/// .NET hears of a container that is not used again, which it keeps no longer, and of others where somebody there does something with them. An item
-/// that is its own container has nothing from the control.
+/// .NET hears of a container that is not used again, which it keeps no longer, and of others where somebody there does something with them.
 fn clear_container_slot(this: &ItemsControl, container: &Ref<Control>) {
-    let own = crate::managed_content::own_container_property();
-    if container.is_set(own.as_property()) {
-        return container.clear_value(own);
-    }
     let is_reused = is_reused(container);
     match managed(this.upcast()).filter(|(peer, _)| !is_reused || peer.hooks & (HOOK_CONTAINERS | HOOK_PREPARED) != 0) {
         // SAFETY: as in `measure_slot`.
         Some((peer, calls)) => unsafe { (calls.clear_container)(peer.data, place_of(container), is_reused) },
         None => (original_table(this).clear_container_for_item_override)(this, container),
-    }
-    if is_reused {
-        crate::managed_content::show_container(container, false);
     }
 }
 
@@ -1632,8 +1611,6 @@ ferroui_base::ferro_thread_local! {
     /// The items that leave with the change .NET tells now, by their owner.
     static LEAVING: RefCell<Addresses<Vec<ManagedItem>>> = RefCell::new(Addresses::default());
     static NEXT_ITEM: Cell<i64> = const { Cell::new(0) };
-    /// The item that was asked for last and is its own container.
-    static OWN_CONTAINER: Cell<i64> = const { Cell::new(-1) };
     /// The places of the items .NET wants to be selected when a control gets its items.
     static WANTED: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
     /// Where the item was that was looked for last.
