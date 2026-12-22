@@ -1434,7 +1434,7 @@ impl ValueStore {
             && len < INLINE_SLOTS
             && id < u16::MAX as u32
             && !self.has_higher_than_local_frames()
-            && !property.has_any_coercion()
+            && !prop.coerces(|| owner.get_type())
         {
             let old_value = if let Some(styled) = self.style_stored::<S>(id) {
                 styled
@@ -1774,7 +1774,7 @@ impl ValueStore {
     /// Coerces the default value of a property.
     #[inline]
     pub(crate) fn coerce_stored_default<S: StyledValue>(&self, owner: &FerroObject, property: &'static StoredProperty<S>) {
-        if !property.has_any_coercion() {
+        if !property.as_property().has_coercion() {
             return;
         }
         let metadata = property.get_metadata_for(owner);
