@@ -161,7 +161,6 @@
     <Linked Include="Avalonia.Controls.ColorPicker/Automation/Peers/ColorSpectrumAutomationPeer.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls'">
-    <Linked Include="Avalonia.Controls/AppBuilder.cs" />
     <Linked Include="Avalonia.Controls/ApplicationLifetimes/ClassicDesktopStyleApplicationLifetime.cs" />
     <Linked Include="Avalonia.Controls/Controls.cs" />
     <Linked Include="Avalonia.Controls/Converters/PlatformKeyGestureConverter.cs" />

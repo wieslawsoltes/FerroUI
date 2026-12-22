@@ -25,7 +25,12 @@ public static unsafe partial class FerroNative
             // What only reads the assembly has no library.
             catch (Exception) { return null; }
             // The numbers of the types, properties and events are of one build: with another one, values go to other properties without any error.
-            if (table->Version == FerroAvaloniaApiTableNative.Expected && table->StructSize == sizeof(FerroAvaloniaApiTableNative) && table->ApiFingerprint() == FerroIds.Fingerprint) return table;
+            if (table->Version == FerroAvaloniaApiTableNative.Expected && table->StructSize == sizeof(FerroAvaloniaApiTableNative) && table->ApiFingerprint() == FerroIds.Fingerprint)
+            {
+                // SkiaSharp draws with the Skia in this library, and asks for it at its first call.
+                AppContext.SetData("FerroUI.SkiaApiTable", (nint)table->SkiaApiTable);
+                return table;
+            }
             OtherBuild = $"The native library '{LibraryName}' and the managed assemblies are of different builds of FerroUI. Use packages of the same version.";
             return null;
         }

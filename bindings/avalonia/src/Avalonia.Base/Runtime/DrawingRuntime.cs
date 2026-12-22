@@ -40,9 +40,20 @@ namespace Avalonia.Media
     /// <summary>What a backend lends an operation of an application while it draws.</summary>
     internal abstract class CanvasFeature
     {
-        internal static readonly Dictionary<Type, Func<CanvasFeature>> All = new();
         internal abstract void Begin(nint canvas, double opacity);
         internal abstract void End();
+    }
+
+    /// <summary>Names the class that lends what an interface says, on that interface: only a program that asks for it has the class.</summary>
+    internal abstract class LentByAttribute : Attribute
+    {
+        internal abstract CanvasFeature Make();
+    }
+
+    [AttributeUsage(AttributeTargets.Interface)]
+    internal sealed class LentByAttribute<T> : LentByAttribute where T : CanvasFeature, new()
+    {
+        internal override CanvasFeature Make() => new T();
     }
 
     public sealed unsafe partial class ImmediateDrawingContext
@@ -54,8 +65,14 @@ namespace Avalonia.Media
 
         public object? TryGetFeature(Type type)
         {
-            if (_canvas == 0 || !CanvasFeature.All.TryGetValue(type, out var make)) return null;
-            (_feature ??= make()).Begin(_canvas, _opacity);
+            if (_canvas == 0) return null;
+            if (!type.IsInstanceOfType(_feature))
+            {
+                if (Attribute.GetCustomAttribute(type, typeof(LentByAttribute)) is not LentByAttribute lent) return null;
+                _feature?.End();
+                _feature = lent.Make();
+            }
+            _feature!.Begin(_canvas, _opacity);
             return _feature;
         }
 

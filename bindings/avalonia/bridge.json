@@ -3018,7 +3018,7 @@
         "bindings/avalonia/native/src/backend.rs"
       ],
       "prefix": "FERRO_WINDOWING_",
-      "backend": "SetWindowing",
+      "backend": "UseFerroWindowing",
       "doc": "The platform the windows are of (`FERRO_WINDOWING_*`)."
     },
     {
@@ -3027,7 +3027,7 @@
         "bindings/avalonia/native/src/backend.rs"
       ],
       "prefix": "FERRO_RENDERER_",
-      "backend": "SetRenderer",
+      "backend": "UseFerroRendering",
       "doc": "What draws (`FERRO_RENDERER_*`)."
     },
     {

@@ -504,6 +504,7 @@
     "Avalonia.Browser": { "Avalonia.Browser.BrowserAppBuilder.UseBrowser": "Browser" },
     "Avalonia.Desktop": { "Avalonia.AppBuilderDesktopExtensions.UsePlatformDetect": "Auto:PlatformDetect" },
     "Avalonia.Native": { "Avalonia.AvaloniaNativePlatformExtensions.UseAvaloniaNative": "MacOSNative" },
+    "Avalonia.Skia": { "Avalonia.SkiaApplicationExtensions.UseSkia": "drawn by Skia" },
     "Avalonia.Wayland": {
       "Avalonia.AvaloniaWaylandPlatformExtensions.UseWayland": "Wayland",
       "Avalonia.AvaloniaWaylandPlatformExtensions.UseWaylandWithFallback": "Wayland"

@@ -939,6 +939,14 @@ public static unsafe partial class FerroImports
         fixed (byte* __name = &MemoryMarshal.GetReference(name)) return GlAddress(__name, name.Length);
     }
 
+    /// <summary>Gives Skia the options of an application, which the renderer reads when it starts: how many
+    /// bytes of textures and other resources it keeps on the GPU (negative for the number of Skia), whether
+    /// opacity always draws through a layer, and whether it may use stencil buffers (negative where the
+    /// application does not say). A library without Skia has no use for them. UI thread only, before the
+    /// application starts.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_skia_options")]
+    public static partial int SkiaOptions(long maxGpuResourceSizeBytes, [MarshalAs(UnmanagedType.U1)] bool useOpacitySaveLayer, int useStencilBuffers);
+
     /// <summary>A cursor with the picture of a bitmap, whose point <c>x, y</c> points. UI thread
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_cursor_of")]

@@ -652,6 +652,12 @@
     }
   },
   "Avalonia.Controls": {
+    "Avalonia.Controls/AppBuilder.cs": {
+      "replace": {
+        "ToConstant(options);": "ToConstant(options);\n                (options as IRendererOptions)?.Give();",
+        "ToFunc(options);": "ToFunc(options);\n                if (typeof(T).IsAssignableTo(typeof(IRendererOptions))) (options() as IRendererOptions)?.Give();"
+      }
+    },
     "Avalonia.Controls/Application.cs": {
       "replace": {
         "_dataTemplates ?? (_dataTemplates = new DataTemplates())": "_dataTemplates ??= NativeContent.Tie(this, new DataTemplates())"
