@@ -140,7 +140,7 @@ impl ICommand for MethodToCommandConverter {
         };
         match result {
             Ok(value) => crate::metadata::from_markup_value::<bool>(&value).unwrap_or(false),
-            Err(error) => panic!("{}: {error}", can_execute.name),
+            Err(error) => crate::refuse!(State, return false, "{}: {error}", can_execute.name),
         }
     }
 
@@ -153,7 +153,7 @@ impl ICommand for MethodToCommandConverter {
             return;
         }
         if let Err(error) = self.action.try_invoke(&self.arguments(parameter)) {
-            panic!("{}: {error}", method.name);
+            crate::refuse!(State, return, "{}: {error}", method.name);
         }
     }
 

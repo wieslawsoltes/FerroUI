@@ -365,7 +365,7 @@ impl FocusManager {
     /// Panics for directions other than next, previous, up, down, left and
     /// right.
     pub fn try_move_focus(&self, direction: NavigationDirection, options: Option<&FindNextElementOptions>) -> bool {
-        Self::validate_direction(direction);
+        crate::unless_refused!(Self::validate_direction(direction), return false);
 
         let mut focus_options = self.to_focus_options(options, true);
         let start = options.and_then(|o| o.focused_element.clone()).or_else(Self::current);
@@ -421,7 +421,7 @@ impl FocusManager {
         direction: NavigationDirection,
         options: Option<&FindNextElementOptions>,
     ) -> Option<Element> {
-        Self::validate_direction(direction);
+        crate::unless_refused!(Self::validate_direction(direction), return None);
 
         let mut focus_options = self.to_focus_options(options, false);
         let start = options.and_then(|o| o.focused_element.clone()).or_else(Self::current);
@@ -441,7 +441,7 @@ impl FocusManager {
                 | NavigationDirection::Left
                 | NavigationDirection::Right
         ) {
-            panic!(
+            crate::refuse!(Argument, return,
                 "Only Next, Previous, Up, Down, Left and Right directions are supported (got {direction:?})"
             );
         }

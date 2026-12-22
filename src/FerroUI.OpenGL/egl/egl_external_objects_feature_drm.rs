@@ -382,11 +382,11 @@ impl IGlExternalImageTexture for DmaBufImageTexture {
     }
 
     fn acquire_keyed_mutex(&self, _key: u32) {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(Argument, return, "Specified method is not supported.");
     }
 
     fn release_keyed_mutex(&self, _key: u32) {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(Argument, return, "Specified method is not supported.");
     }
 
     fn texture_id(&self) -> i32 {

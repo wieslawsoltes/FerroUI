@@ -116,6 +116,10 @@ internal sealed class BindTable
     /// what the member takes, by the names of the parameters.</summary>
     public Dictionary<string, string> Served { get; private init; } = new(StringComparer.Ordinal);
 
+    /// <summary>The class that asks FerroUI for the members of an interface, by the interface (<c>ShimEmitter.Services.cs</c>). With <c>path</c> after
+    /// it an object is a file or a folder, and otherwise a service of a window.</summary>
+    public Dictionary<string, string> Services { get; private init; } = new(StringComparer.Ordinal);
+
     /// <summary>Static classes whose methods for an object are those of its class in FerroUI.</summary>
     public Dictionary<string, string> Extends { get; private init; } = new(StringComparer.Ordinal);
 
@@ -204,6 +208,7 @@ internal sealed class BindTable
             Says = [.. Names("says")],
             Scopes = Read("scopes"),
             Served = Read("served"),
+            Services = Read("services"),
             Tables = Read("tables"),
             Taken = Read("taken"),
             Temporary = Read("temporary"),

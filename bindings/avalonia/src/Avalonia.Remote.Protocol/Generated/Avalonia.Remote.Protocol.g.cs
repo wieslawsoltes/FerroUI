@@ -53,13 +53,6 @@ namespace Avalonia.Remote.Protocol
         public BsonTcpTransport(global::Avalonia.Remote.Protocol.IMessageTypeResolver resolver) : base(resolver) { }
         protected override global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection CreateTransport(global::Avalonia.Remote.Protocol.IMessageTypeResolver resolver, global::System.IO.Stream stream, global::System.Action dispose) { var made0 = new global::Avalonia.Remote.Protocol.BsonStreamTransportConnection(resolver, stream, stream, dispose); made0.StartReading(); return new global::Avalonia.Remote.Protocol.TransportConnectionWrapper(made0); }
     }
-    public partial class DefaultMessageTypeResolver : global::Avalonia.Remote.Protocol.IMessageTypeResolver
-    {
-    }
-    internal partial class EventStash<T>
-    {
-        public EventStash(global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection transport, global::System.Action<global::System.Exception> exceptionHandler = null) { this._transport = transport; this._exceptionHandler = exceptionHandler; }
-    }
     public partial class HtmlTransportStartedMessage
     {
         public HtmlTransportStartedMessage() { }
@@ -76,14 +69,6 @@ namespace Avalonia.Remote.Protocol
     {
          global::System.Type GetByGuid(global::System.Guid id);
          global::System.Guid GetGuid(global::System.Type type);
-    }
-    public abstract partial class TcpTransportBase
-    {
-        public TcpTransportBase(global::Avalonia.Remote.Protocol.IMessageTypeResolver resolver) { this._resolver = resolver; }
-        protected abstract global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection CreateTransport(global::Avalonia.Remote.Protocol.IMessageTypeResolver resolver, global::System.IO.Stream stream, global::System.Action disposeCallback);
-    }
-    public partial class TransportConnectionWrapper : global::Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection, global::System.IDisposable
-    {
     }
 }
 

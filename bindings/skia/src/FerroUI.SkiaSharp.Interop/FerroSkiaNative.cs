@@ -798,6 +798,11 @@ public static unsafe class FerroSkiaNative
             if (s_probed) return;
             try
             {
+                if (IsLinked)
+                {
+                    BindApiTable((IntPtr)ferro_skia_api_table(), "__Internal");
+                    return;
+                }
                 var ext = OperatingSystem.IsWindows() ? ".dll" : OperatingSystem.IsMacOS() ? ".dylib" : ".so";
                 var prefix = OperatingSystem.IsWindows() ? "" : "lib";
                 var runtimeRid = RuntimeInformation.RuntimeIdentifier;
@@ -850,6 +855,14 @@ public static unsafe class FerroSkiaNative
             }
         }
     }
+
+    /// <summary>Whether the library of FerroUI.Avalonia is linked into the program (`FerroUI.Avalonia.Deploy.targets`): what compiles
+    /// the program ahead of time puts the value in place of this.</summary>
+    [System.Diagnostics.CodeAnalysis.FeatureSwitchDefinition("FerroUI.Avalonia.IsLinked")]
+    private static bool IsLinked => false;
+
+    [DllImport("ferroui_avalonia", ExactSpelling = true)]
+    private static extern FerroSkiaApiTableNative* ferro_skia_api_table();
 
     private static bool TryLoadMainProgram()
     {

@@ -19,6 +19,9 @@ namespace Avalonia.Media
             _ => 0,
         };
 
+        /// <summary>The effect a text names.</summary>
+        internal static IEffect Effect(string text) => Described.Read(FerroImports.EffectParse<double>(text)) as IEffect ?? throw new ArgumentException("Unable to parse effect: " + text);
+
         private static AvaloniaObject? TwinOf(object value)
         {
             if (s_twins.TryGetValue(value, out var known)) return known;

@@ -300,7 +300,7 @@ pub fn track_item_property_changed<T: ObjectType>(
                 subscription.dispose();
             }
         },
-        || panic!("Collection reset not supported."),
+        || crate::refuse!(NotSupported, (), "Collection reset not supported."),
     )
     .detach();
 

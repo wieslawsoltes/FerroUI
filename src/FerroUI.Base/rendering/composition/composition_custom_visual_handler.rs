@@ -86,7 +86,7 @@ impl CompositionCustomVisualHandler {
     fn verify_in_render(&self) {
         self.verify_access();
         if !self.in_render.get() {
-            panic!("This API is only available from OnRender");
+            crate::refuse!(State, return, "This API is only available from OnRender");
         }
     }
 
@@ -123,14 +123,14 @@ impl CompositionCustomVisualHandler {
 
     /// Whether a point of the visual is inside the current clip.
     pub fn render_clip_contains(&self, pt: Point) -> bool {
-        self.verify_in_render();
+        crate::unless_refused!(self.verify_in_render(), return false);
         let pt = pt.transform(self.current_transform.get());
         self.current_transformed_clip.get().contains(pt)
     }
 
     /// Whether a rectangle of the visual intersects the current clip.
     pub fn render_clip_intersectes(&self, rc: Rect) -> bool {
-        self.verify_in_render();
+        crate::unless_refused!(self.verify_in_render(), return false);
         let rc = rc.transform_to_aabb(self.current_transform.get());
         self.current_transformed_clip.get().intersects(rc)
     }

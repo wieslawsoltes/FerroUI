@@ -169,7 +169,7 @@ impl ThemePartsTables {
     }
 }
 
-#[cfg(any(feature = "emitter", all(test, feature = "runtime")))]
+#[cfg(any(feature = "emitter", all(test, feature = "loader")))]
 impl TransformOptions {
     /// The options of the configuration of the run-time loader. The diagnostic handler of
     /// the configuration sees a diagnostic as the run-time loader gives it to the handler.

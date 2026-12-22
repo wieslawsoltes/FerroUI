@@ -16,9 +16,9 @@ use ferroui_base::media::{DrawingContext, IPen, ImmediateDrawingContext, PushedS
 use ferroui_base::rendering::scene_graph::ICustomDrawOperation;
 use ferroui_base::{Point, Rect};
 use ferroui_capi::{FerroStatus, FERRO_INVALID_STATE, FERRO_OK};
+use crate::managed_media::guarded;
 #[cfg(feature = "skia")]
 use {
-    crate::managed_media::guarded,
     ferroui_base::media::PlatformDrawingContext,
     ferroui_base::platform::IDrawingContextImpl,
     ferroui_base::rendering::ImmediateRenderer,
@@ -298,7 +298,7 @@ pub unsafe extern "C" fn ferro_avalonia_ctx_draw_custom(
     hit_test_cb: FerroCustomDrawHitTestFn,
     dispose_cb: FerroCustomDrawDisposeFn,
 ) -> FerroStatus {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+    guarded(FERRO_INVALID_STATE, || {
         with_context(ctx_token, |ctx| {
             let op: Arc<dyn ICustomDrawOperation> = Arc::new(FerroManagedCustomDrawOp {
                 bounds: Rect::new(x, y, w, h),
@@ -310,8 +310,7 @@ pub unsafe extern "C" fn ferro_avalonia_ctx_draw_custom(
             });
             ctx.custom(&op);
         })
-    }))
-    .unwrap_or(FERRO_INVALID_STATE)
+    })
 }
 
 /// Draws the part of a visual inside a rectangle (`x, y, width, height`) into a canvas of Skia a caller has, as that of a document. The

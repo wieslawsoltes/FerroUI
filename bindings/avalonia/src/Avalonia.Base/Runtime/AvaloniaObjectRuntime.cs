@@ -147,9 +147,9 @@ namespace Avalonia
 
         // ---- Who hears the changes ---------------------------------------------------------------------------------------
 
-        /// <summary>Somebody asks for the changes of the bounds, or of what is above the element: FerroUI tells them only then.</summary>
-        private protected virtual void OnBoundsRequested() { }
-        private protected virtual void OnPlacesRequested() { }
+        /// <summary>Has FerroUI find this object for its element, and call it for these too: it tells the changes of the bounds, of what is above
+        /// the element and what happens in the trees only then.</summary>
+        private protected virtual void RequestHooks(FerroHooks hooks) { }
 
         /// <summary>Whether somebody listens to all the properties of this object.</summary>
         private bool HearsAll => _propertyChanged != null || _rare?.Listeners != null;
@@ -159,8 +159,7 @@ namespace Avalonia
             if (HearsAll) return;
             Hear(ulong.MaxValue, uint.MaxValue);
             foreach (var property in AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(GetType())) _ = property.IsThere;
-            OnBoundsRequested();
-            OnPlacesRequested();
+            RequestHooks(FerroHooks.Bounds | FerroHooks.Places);
         }
 
         private void LetGo(EventHandler<AvaloniaPropertyChangedEventArgs>? handler)
@@ -184,8 +183,8 @@ namespace Avalonia
         internal void AddPropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler, AvaloniaProperty? property)
         {
             if (property is null) return;
-            if (property == StyledElement.ParentProperty || property == StyledElement.TemplatedParentProperty || property == Visual.VisualParentProperty || property is { IsDirect: true, Name: "Child" }) OnPlacesRequested();
-            if (property.Name == "Bounds") OnBoundsRequested();
+            if (property == StyledElement.ParentProperty || property == StyledElement.TemplatedParentProperty || property == Visual.VisualParentProperty || property is { IsDirect: true, Name: "Child" }) RequestHooks(FerroHooks.Places);
+            if (property.Name == "Bounds") RequestHooks(FerroHooks.Bounds);
             // Who sets a direct property tells its change itself, unless FerroUI has the value.
             if (!property.IsDirect || property.IsThere) Hear(property);
             (_rare ??= new()).Hearers.At(property.Id) += handler;
@@ -243,11 +242,12 @@ namespace Avalonia
             // FerroUI may have given its own property a value, of an element it made.
             if (form == null || form->Number == 0) return _isOfFerro && !property.IsElement ? property.OfFerro(this) : property.GetDefaultValue(this);
             var held = !property.IsElement ? _held.Read(in *form, WeakHandle) : form->Serial != 0 && GCHandle.FromIntPtr((nint)form->Serial).Target is { } known ? known : At((nint)form->Number);
-            return held is Media.ValueInFerro ? Media.ValueInFerro.Read<T>(this, property) : held is T typed ? typed : default!;
+            if (held is UnsetValueType) { FerroChanges.TakeIfPending(); held = Media.Described.Read(FerroImports.Describe<double>(FerroHandle, property.FerroPropertyId)); }
+            return held is T typed ? typed : default!;
         }
 
-        /// <summary>Whether FerroUI has the value itself, which it animates.</summary>
-        internal bool IsInFerro(void* form) => form != null && ((FerroObjectForm*)form)->Number != 0 && _held.Read(in *(FerroObjectForm*)form, WeakHandle) is Media.ValueInFerro;
+        /// <summary>Whether FerroUI has the value itself, which it animates: the unset value is there for it.</summary>
+        internal bool IsInFerro(void* form) => form != null && ((FerroObjectForm*)form)->Number != 0 && _held.Read(in *(FerroObjectForm*)form, WeakHandle) is UnsetValueType;
 
         private ValueStore _values => new(this);
 
@@ -753,7 +753,9 @@ namespace Avalonia.PropertyStore
             if (owner._rare?.Bindings.Of(property.Id) is { } bound) return bound.DefaultPriority != BindingPriority.Unset ? bound : null;
             // Those of other priorities are kept with the object for the store.
             FerroFreed.Take();
-            return ((IFerroHolder)owner).Held.Last<BindingExpressionBase>(known => known.DefaultPriority != BindingPriority.Unset && ReferenceEquals(known.TargetProperty, property));
+            return ((IFerroHolder)owner).Held.Last<BindingExpressionBase>(known => known.DefaultPriority != BindingPriority.Unset && ReferenceEquals(known.TargetProperty, property))
+                // FerroUI follows some for the setters of its styles.
+                ?? (!property.IsDirect && FerroImports.StoreExpression(owner.There, property.Slot.Address) is not 255 and var given ? new FollowedExpression(null, (BindingPriority)(given - 1)) : null);
         }
 
         // ---- Values ------------------------------------------------------------------------------------------------------

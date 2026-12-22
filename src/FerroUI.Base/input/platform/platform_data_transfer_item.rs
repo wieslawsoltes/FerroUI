@@ -97,7 +97,7 @@ impl PlatformDataTransferItem {
     pub fn try_get_raw(&self, format: &DataFormat) -> Option<Rc<dyn Any>> {
         match self.try_get_raw_result(format) {
             Ok(value) => value,
-            Err(error) => panic!("{error}"),
+            Err(error) => crate::refuse!(State, return None, "{error}"),
         }
     }
 

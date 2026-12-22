@@ -52,7 +52,7 @@ impl FerroObjectImpl for Styles {
         ));
         this.styles.set_validate(Some(Rc::new(|item: &Rc<dyn IStyle>| {
             if let Some(theme) = item.as_object().and_then(|o| o.downcast_ref::<ControlTheme>()) {
-                panic!(
+                crate::refuse!(State, return,
                     "ControlTheme (for {}) cannot be added to a Styles collection.",
                     theme.target_type().map(|t| t.name()).unwrap_or_default()
                 );
@@ -381,7 +381,7 @@ impl Styles {
     /// Adds an owner to the collection and the resource providers in it.
     pub fn add_owner(&self, owner: &ResourceHostRef) {
         if self.owner().is_some() {
-            panic!("The Styles already has a owner.");
+            crate::refuse!(State, return, "The Styles already has a owner.");
         }
 
         self.set_owner(Some(owner));
@@ -462,7 +462,7 @@ impl Styles {
 
     fn on_collection_changed(&self, e: &NotifyCollectionChangedEventArgs<'_, Rc<dyn IStyle>>) {
         if e.action == NotifyCollectionChangedAction::Reset {
-            panic!("Reset should not be called on Styles.");
+            crate::refuse!(State, return, "Reset should not be called on Styles.");
         }
 
         self.known.touched();

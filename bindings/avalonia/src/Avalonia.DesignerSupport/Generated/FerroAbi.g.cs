@@ -7,34 +7,34 @@ namespace FerroUI.Abi.Avalonia_DesignerSupport
     using FerroUI.Avalonia.Interop;
     internal static unsafe class FerroAbi
     {
-        private static readonly nint* s_table = FerroBound.Table(14242568824285849655UL);
+        private static readonly nint* s_table = FerroBound.Table(17632147014231784320UL);
         internal static void Check(int status) { if (status != 0) FerroBound.Throw(status); }
         internal static void CheckFormat(int status) { if (status != 0) FerroBound.ThrowFormat(status); }
         internal static void CheckData(int status) { if (status != 0) FerroBound.ThrowData(status); }
         internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }
         internal static void CheckOperation(int status) { if (status != 0) FerroBound.ThrowOperation(status); }
-        internal static int ferro_avalonia_simple_web_socket_dispose(ulong @this) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[101])(@this);
-        internal static int ferro_avalonia_simple_web_socket_http_request_accept_web_socket(ulong @this, byte has_protocol, byte* protocol, long protocol_length, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte, byte*, long, ulong*, int>)s_table[102])(@this, has_protocol, protocol, protocol_length, @out);
-        internal static int ferro_avalonia_simple_web_socket_http_request_dispose(ulong @this) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[103])(@this);
-        internal static int ferro_avalonia_simple_web_socket_http_request_headers(ulong @this, byte* buffer, long capacity, long* length) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[104])(@this, buffer, capacity, length);
-        internal static int ferro_avalonia_simple_web_socket_http_request_is_websocket_request(ulong @this, byte* @out) => ((delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, byte*, int>)s_table[105])(@this, @out);
-        internal static int ferro_avalonia_simple_web_socket_http_request_new(ulong stream, byte* path, long path_length, byte* headers, long headers_length, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, byte*, long, ulong*, int>)s_table[106])(stream, path, path_length, headers, headers_length, @out);
-        internal static int ferro_avalonia_simple_web_socket_http_request_path(ulong @this, byte* buffer, long capacity, long* length) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[107])(@this, buffer, capacity, length);
-        internal static int ferro_avalonia_simple_web_socket_http_request_respond(ulong @this, int code, byte* data, long data_count, byte* content_type, long content_type_length) => ((delegate* unmanaged[Cdecl]<ulong, int, byte*, long, byte*, long, int>)s_table[108])(@this, code, data, data_count, content_type, content_type_length);
-        internal static int ferro_avalonia_simple_web_socket_http_request_web_socket_protocols(ulong @this, byte* buffer, long capacity, long* length, byte* present) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, byte*, int>)s_table[109])(@this, buffer, capacity, length, present);
-        internal static int ferro_avalonia_simple_web_socket_http_server_accept(ulong @this, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[110])(@this, @out);
-        internal static int ferro_avalonia_simple_web_socket_http_server_dispose(ulong @this) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[111])(@this);
-        internal static int ferro_avalonia_simple_web_socket_http_server_listen(ulong @this) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[112])(@this);
-        internal static int ferro_avalonia_simple_web_socket_http_server_new(byte* address, long address_length, int port, ulong* @out) => ((delegate* unmanaged[Cdecl]<byte*, long, int, ulong*, int>)s_table[113])(address, address_length, port, @out);
-        internal static int ferro_avalonia_simple_web_socket_message_as_string(ulong @this, byte* buffer, long capacity, long* length) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[114])(@this, buffer, capacity, length);
-        internal static int ferro_avalonia_simple_web_socket_message_data(ulong @this, byte* buffer, long capacity, long* count) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[115])(@this, buffer, capacity, count);
-        internal static int ferro_avalonia_simple_web_socket_message_is_text(ulong @this, byte* @out) => ((delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, byte*, int>)s_table[116])(@this, @out);
-        internal static int ferro_avalonia_simple_web_socket_message_new(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[117])(@out);
-        internal static int ferro_avalonia_simple_web_socket_message_set_data(ulong @this, byte* value, long value_count) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, int>)s_table[118])(@this, value, value_count);
-        internal static int ferro_avalonia_simple_web_socket_message_set_is_text(ulong @this, byte value) => ((delegate* unmanaged[Cdecl]<ulong, byte, int>)s_table[119])(@this, value);
-        internal static int ferro_avalonia_simple_web_socket_receive_message(ulong @this, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[120])(@this, @out);
-        internal static int ferro_avalonia_simple_web_socket_send_message(ulong @this, byte is_text, byte* data, long data_count) => ((delegate* unmanaged[Cdecl]<ulong, byte, byte*, long, int>)s_table[121])(@this, is_text, data, data_count);
-        internal static int ferro_avalonia_simple_web_socket_send_message_part(ulong @this, byte is_text, byte* data, long data_count, int offset, int length) => ((delegate* unmanaged[Cdecl]<ulong, byte, byte*, long, int, int, int>)s_table[122])(@this, is_text, data, data_count, offset, length);
-        internal static int ferro_avalonia_simple_web_socket_send_message_text(ulong @this, byte* text, long text_length) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, int>)s_table[123])(@this, text, text_length);
+        internal static int ferro_avalonia_simple_web_socket_dispose(ulong @this) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[100])(@this);
+        internal static int ferro_avalonia_simple_web_socket_http_request_accept_web_socket(ulong @this, byte has_protocol, byte* protocol, long protocol_length, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte, byte*, long, ulong*, int>)s_table[101])(@this, has_protocol, protocol, protocol_length, @out);
+        internal static int ferro_avalonia_simple_web_socket_http_request_dispose(ulong @this) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[102])(@this);
+        internal static int ferro_avalonia_simple_web_socket_http_request_headers(ulong @this, byte* buffer, long capacity, long* length) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[103])(@this, buffer, capacity, length);
+        internal static int ferro_avalonia_simple_web_socket_http_request_is_websocket_request(ulong @this, byte* @out) => ((delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, byte*, int>)s_table[104])(@this, @out);
+        internal static int ferro_avalonia_simple_web_socket_http_request_new(ulong stream, byte* path, long path_length, byte* headers, long headers_length, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, byte*, long, ulong*, int>)s_table[105])(stream, path, path_length, headers, headers_length, @out);
+        internal static int ferro_avalonia_simple_web_socket_http_request_path(ulong @this, byte* buffer, long capacity, long* length) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[106])(@this, buffer, capacity, length);
+        internal static int ferro_avalonia_simple_web_socket_http_request_respond(ulong @this, int code, byte* data, long data_count, byte* content_type, long content_type_length) => ((delegate* unmanaged[Cdecl]<ulong, int, byte*, long, byte*, long, int>)s_table[107])(@this, code, data, data_count, content_type, content_type_length);
+        internal static int ferro_avalonia_simple_web_socket_http_request_web_socket_protocols(ulong @this, byte* buffer, long capacity, long* length, byte* present) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, byte*, int>)s_table[108])(@this, buffer, capacity, length, present);
+        internal static int ferro_avalonia_simple_web_socket_http_server_accept(ulong @this, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[109])(@this, @out);
+        internal static int ferro_avalonia_simple_web_socket_http_server_dispose(ulong @this) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[110])(@this);
+        internal static int ferro_avalonia_simple_web_socket_http_server_listen(ulong @this) => ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[111])(@this);
+        internal static int ferro_avalonia_simple_web_socket_http_server_new(byte* address, long address_length, int port, ulong* @out) => ((delegate* unmanaged[Cdecl]<byte*, long, int, ulong*, int>)s_table[112])(address, address_length, port, @out);
+        internal static int ferro_avalonia_simple_web_socket_message_as_string(ulong @this, byte* buffer, long capacity, long* length) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[113])(@this, buffer, capacity, length);
+        internal static int ferro_avalonia_simple_web_socket_message_data(ulong @this, byte* buffer, long capacity, long* count) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, long*, int>)s_table[114])(@this, buffer, capacity, count);
+        internal static int ferro_avalonia_simple_web_socket_message_is_text(ulong @this, byte* @out) => ((delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, byte*, int>)s_table[115])(@this, @out);
+        internal static int ferro_avalonia_simple_web_socket_message_new(ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong*, int>)s_table[116])(@out);
+        internal static int ferro_avalonia_simple_web_socket_message_set_data(ulong @this, byte* value, long value_count) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, int>)s_table[117])(@this, value, value_count);
+        internal static int ferro_avalonia_simple_web_socket_message_set_is_text(ulong @this, byte value) => ((delegate* unmanaged[Cdecl]<ulong, byte, int>)s_table[118])(@this, value);
+        internal static int ferro_avalonia_simple_web_socket_receive_message(ulong @this, ulong* @out) => ((delegate* unmanaged[Cdecl]<ulong, ulong*, int>)s_table[119])(@this, @out);
+        internal static int ferro_avalonia_simple_web_socket_send_message(ulong @this, byte is_text, byte* data, long data_count) => ((delegate* unmanaged[Cdecl]<ulong, byte, byte*, long, int>)s_table[120])(@this, is_text, data, data_count);
+        internal static int ferro_avalonia_simple_web_socket_send_message_part(ulong @this, byte is_text, byte* data, long data_count, int offset, int length) => ((delegate* unmanaged[Cdecl]<ulong, byte, byte*, long, int, int, int>)s_table[121])(@this, is_text, data, data_count, offset, length);
+        internal static int ferro_avalonia_simple_web_socket_send_message_text(ulong @this, byte* text, long text_length) => ((delegate* unmanaged[Cdecl]<ulong, byte*, long, int>)s_table[122])(@this, text, text_length);
     }
 }

@@ -1142,7 +1142,7 @@ impl NumericUpDown {
             if force_text_update {
                 // A format string that is not valid is an error of the
                 // developer: the reference throws here.
-                let new_text = self.convert_value_to_text().unwrap_or_else(|error| panic!("{}", error.0));
+                let new_text = self.convert_value_to_text().unwrap_or_else(|error| ferroui_base::refuse!(Argument, return false, "{}", error.0));
                 if self.text() != new_text {
                     self.set_current_value(Self::text_property(), new_text);
                 }
@@ -1297,7 +1297,9 @@ fn is_digit(c: char) -> bool {
 /// The value restricted to the range of `min` to `max` (the decimal form of
 /// the reference's clamp utility).
 fn clamp(value: Decimal, min: Decimal, max: Decimal) -> Decimal {
-    assert!(min <= max, "{min} cannot be greater than {max}.");
+    if min > max {
+        ferroui_base::refuse!(Argument, return value, "{min} cannot be greater than {max}.");
+    }
 
     if value < min {
         min

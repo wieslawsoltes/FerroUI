@@ -366,7 +366,7 @@ impl CompositionScopedBatch {
     /// throws).
     pub fn suspend(&self) {
         if self.is_ended.get() {
-            panic!("The batch has been ended and cannot be suspended");
+            crate::refuse!(State, return, "The batch has been ended and cannot be suspended");
         }
         self.is_suspended.set(true);
     }
@@ -375,7 +375,7 @@ impl CompositionScopedBatch {
     /// is ended (WinUI throws).
     pub fn resume(&self) {
         if self.is_ended.get() {
-            panic!("The batch has been ended and cannot be resumed");
+            crate::refuse!(State, return, "The batch has been ended and cannot be resumed");
         }
         self.is_suspended.set(false);
     }

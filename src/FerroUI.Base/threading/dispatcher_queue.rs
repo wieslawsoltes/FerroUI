@@ -45,7 +45,7 @@ impl Dispatcher {
         cancellation_token: &CancellationToken,
     ) {
         if self.lock().disabled_processing_count > 0 {
-            panic!("Cannot perform this operation while dispatcher processing is suspended.");
+            crate::refuse!(State, return, "Cannot perform this operation while dispatcher processing is suspended.");
         }
 
         let mut priority = priority.unwrap_or(DispatcherPriority::MINIMUM_ACTIVE_VALUE);

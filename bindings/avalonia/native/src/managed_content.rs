@@ -2,19 +2,21 @@
 //! child, as for content of its own (`ferroui_controls::language_binding::content`). .NET is called once for each child: whether the template
 //! matches the data, and what it builds for it.
 
-use crate::managed::{managed_of, original_table, template_numbered, ManagedTemplate};
+use crate::managed::{managed_of, original_table, status_of, template_numbered, ManagedTemplate};
 use crate::managed_calls::HOOK_PRESENTERS;
 use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_resources::{application_of, write, ValueForm};
 use crate::managed_trees::{ferro_avalonia_owner_of, is_of_net};
 use crate::records::record_of;
-use crate::slots::ManagedProperties;
+use crate::slots::{give, kind_of, ManagedProperties, ENUMERATION, FLAGS};
 use crate::store::{both, call, give_untold, net_beside, taking, tell_given};
 use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueTypes};
 use ferroui_base::data::{BindingBase, BindingExpressionBase, BindingPriority, CompiledBinding};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{BoxedValue, FerroLocator, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast, Visual};
-use ferroui_capi::{object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_TYPE_MISMATCH};
+use ferroui_capi::{
+    ferro_get_value, object_of, property_of, FerroHandle, FerroStatus, FerroValue, FerroValueData, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_TYPE_MISMATCH, FERRO_VALUE_TEXT,
+};
 use ferroui_controls::language_binding::{Copied, CopiedFrom};
 use ferroui_controls::documents::Inline;
 use ferroui_controls::language_binding::content::{give_made, give_search, set_hooks, take_search, ContentHooks, DataOf, Search};
@@ -566,31 +568,63 @@ pub unsafe extern "C" fn ferro_avalonia_data_templates(owner: *const FerroObject
     })
 }
 
-/// Reads a content or a data template FerroUI gave an element, or the colors of a palette: whether there is one. The kind of the form is 7 for
-/// a template of .NET, with its weak handle, and 11 for `length` colors. UI thread only.
+/// Reads the value FerroUI gave an element it made itself, as [`read_own`]: whether there is one. The kind of the form is 7 for a data template
+/// of .NET, with its weak handle, and 11 for `length` colors. UI thread only.
 ///
 /// # Safety
 /// `form` is writable.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_own_object(element: FerroHandle, id: i64, form: *mut ValueForm) -> FerroStatus {
-    let Some((object, property)) = object_of(element).and_then(|object| property_of(&object, id).map(|property| (object, property))) else { return FERRO_BAD_HANDLE };
-    let value = object.get_value_untyped(property);
     // SAFETY: the caller's.
     let form = unsafe { &mut *form };
     *form = ValueForm::none();
-    if property.property_type() == TypeId::of::<Option<Rc<dyn IDataTemplate>>>() {
-        if let Some(data) = (*value).as_any().downcast_ref::<Option<Rc<dyn IDataTemplate>>>().and_then(|template| data_of_template(template.as_ref()?)) {
+    if object_of(element).is_none() {
+        return FERRO_BAD_HANDLE;
+    }
+    status_of(|| {
+        read_own(element, id, form);
+    })
+}
+
+/// What a property of an element of FerroUI has, as .NET reads it (`NativeResources.Read`): a value both sides know, the number of a member of an
+/// enumeration, an object, or a text for a value that has one it can be read from. What `form` has the address of lives until the next call.
+/// False: there is nothing .NET can have.
+pub(crate) fn read_own(element: FerroHandle, id: i64, form: &mut ValueForm) -> bool {
+    /// The kinds of the numbers of 64 and of 32 bits (`slots.rs`).
+    const LONG: i32 = 12;
+    const INT: i32 = 4;
+    // Its class may be one without the property.
+    let Some((object, property)) = object_of(element).and_then(|object| property_of(&object, id).map(|property| (object, property))) else { return false };
+    let (value, kind) = (object.get_value_untyped(property), kind_of(property));
+    if let Some(template) = (*value).as_any().downcast_ref::<Option<Rc<dyn IDataTemplate>>>() {
+        if let Some(data) = template.as_ref().and_then(data_of_template) {
             (form.what, form.value) = (7, data as u64);
         }
-    } else if let Some(value) = (*value).as_any().downcast_ref::<Option<BoxedValue>>() {
-        LAST.with(|last| {
-            last.replace(value.clone());
-            write(&last.borrow(), form)
-        });
-    } else {
-        crate::beside::write((*value).as_any(), form);
+        return form.what != 0;
     }
-    ferroui_capi::FERRO_OK
+    // SAFETY: four numbers have room for a value of every kind.
+    if (kind == ENUMERATION || kind >= FLAGS) && unsafe { give(property, kind, (*value).as_any(), std::ptr::addr_of_mut!(form.value).cast()) } {
+        (form.what, form.kind) = (1, if kind == ENUMERATION { LONG } else { INT });
+        return true;
+    }
+    if crate::beside::kind_of_property(property.property_type()) != 0 {
+        return crate::beside::write((*value).as_any(), form) && form.what != 0;
+    }
+    let value = ValueTypes::normalize(value);
+    if write(&value, form) {
+        let before = LAST.with(|last| last.replace(value));
+        drop(before);
+        return true;
+    }
+    let mut text = FerroValue { kind: FERRO_VALUE_TEXT, reserved: 0, data: FerroValueData { integer: 0 } };
+    // SAFETY: `text` is one value, and the kind names its member.
+    unsafe {
+        if ferro_get_value(element, id, FERRO_VALUE_TEXT, &mut text) != ferroui_capi::FERRO_OK {
+            return false;
+        }
+        (form.what, form.text, form.length) = (3, text.data.text.data.cast(), text.data.text.length);
+    }
+    true
 }
 
 ferroui_base::ferro_thread_local! {

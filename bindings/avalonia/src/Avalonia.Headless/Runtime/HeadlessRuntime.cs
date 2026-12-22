@@ -19,8 +19,8 @@ namespace Avalonia.Headless
             opts ??= new();
             FerroBackendHost.HeadlessOptions = opts._ferro;
             if (opts.UseHeadlessDrawing) FerroBackendHost.ConfiguredRenderer = FerroRenderingBackend.HeadlessStub;
-            else if (FerroBackendHost.ConfiguredRenderer == FerroRenderingBackend.Auto) FerroBackendHost.ConfiguredRenderer = FerroRenderingBackend.VelloCpu;
-            return builder.UseFerroWindowing(FerroWindowingBackend.Headless, "Headless");
+            else if (FerroBackendHost.ConfiguredRenderer == FerroRenderingBackend.Auto) FerroBackendHost.ConfiguredRenderer = FerroRenderers.VelloCpu;
+            return builder.UseFerroWindowing(FerroWindowings.Headless, "Headless");
         }
     }
 

@@ -669,7 +669,7 @@ impl CompositingRenderer {
             return;
         }
         if self.updating.get() {
-            panic!("Visual was invalidated during the render pass");
+            crate::refuse!(State, return, "Visual was invalidated during the render pass");
         }
 
         if self.is_pre_first_frame_construction() {
@@ -1305,7 +1305,7 @@ impl IRenderer for CompositingRenderer {
             return;
         }
         if self.updating.get() {
-            panic!("Visual was invalidated during the render pass");
+            crate::refuse!(State, return, "Visual was invalidated during the render pass");
         }
         if self.is_pre_first_frame_construction() {
             if visual.is_attached_to_visual_tree() {
@@ -1333,7 +1333,7 @@ impl IRenderer for CompositingRenderer {
             return;
         }
         if self.updating.get() {
-            panic!("Visual was invalidated during the render pass");
+            crate::refuse!(State, return, "Visual was invalidated during the render pass");
         }
         if self.is_pre_first_frame_construction() {
             if visual.is_attached_to_visual_tree() {

@@ -861,7 +861,7 @@ impl ISetterValue for Control {
             return; // Allow ContextFlyout to not need wrapping in a template
         }
 
-        panic!("Cannot use a control as a Setter value. Wrap the control in a <Template>.");
+        ferroui_base::refuse!(State, return, "Cannot use a control as a Setter value. Wrap the control in a <Template>.");
     }
 }
 

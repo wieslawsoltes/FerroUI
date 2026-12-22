@@ -81,7 +81,9 @@ impl TextCharacters {
     /// Panics when the font rendering em size of the properties is not positive.
     pub fn new(text: ReadOnlyMemory<u16>, text_run_properties: Rc<dyn TextRunProperties>) -> Self {
         if text_run_properties.font_rendering_em_size() <= 0.0 {
-            panic!(
+            crate::refuse!(
+                Argument,
+                (),
                 "Invalid FontRenderingEmSize (Parameter 'textRunProperties')\nActual value was {}.",
                 text_run_properties.font_rendering_em_size()
             );

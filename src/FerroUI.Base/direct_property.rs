@@ -103,7 +103,9 @@ impl<T: PropertyValue> DirectPropertyBase<T> {
     /// Gets the value of the property on the instance.
     #[inline]
     pub(crate) fn invoke_getter(&self, instance: &FerroObject) -> T {
-        check_owner(&self.base, self.owner, instance);
+        if !check_owner(&self.base, self.owner, instance) {
+            return self.get_unset_value_for(instance);
+        }
         // SAFETY: `check_owner` verified `instance` derives from `self.owner`, which is
         // `#[repr(C)]` with `FerroObject` at offset 0.
         unsafe { (self.getter)(instance) }
@@ -112,9 +114,11 @@ impl<T: PropertyValue> DirectPropertyBase<T> {
     /// Sets the value of the property on the instance.
     #[inline]
     pub(crate) fn invoke_setter(&self, instance: &FerroObject, value: BindingValue<T>) {
-        let Some(setter) = self.setter else { read_only(&self.base) };
+        let Some(setter) = self.setter else { return read_only(&self.base) };
         if let Some(value) = value.into_option() {
-            check_owner(&self.base, self.owner, instance);
+            if !check_owner(&self.base, self.owner, instance) {
+                return;
+            }
             // SAFETY: `check_owner` verified `instance` derives from `self.owner`.
             unsafe { setter(instance, value) };
         }
@@ -156,8 +160,8 @@ impl<T: PropertyValue> DirectPropertyBase<T> {
     }
 
     #[track_caller]
-    fn invalid_value(&self) -> ! {
-        self.base.invalid_value_type()
+    fn invalid_value(&self) {
+        self.base.invalid_value_type();
     }
 }
 
@@ -379,17 +383,22 @@ impl<TOwner: ObjectType, T: PropertyValue> DirectProperty<TOwner, T> {
 
 // The owner check and failures of the accessors, compiled once instead of once for each owner and value type.
 
+/// Whether `instance` is of the class the accessors are for: nothing else may be given to them.
 #[inline]
-fn check_owner(property: &FerroProperty, owner: &'static TypeInfo, instance: &FerroObject) {
-    if !owner.is_assignable_from(instance.get_type()) {
+fn check_owner(property: &FerroProperty, owner: &'static TypeInfo, instance: &FerroObject) -> bool {
+    let is_owner = owner.is_assignable_from(instance.get_type());
+    if !is_owner {
         not_an_owner(property, owner, instance);
     }
+    is_owner
 }
 
 #[cold]
 #[inline(never)]
-fn not_an_owner(property: &FerroProperty, owner: &'static TypeInfo, instance: &FerroObject) -> ! {
-    panic!(
+fn not_an_owner(property: &FerroProperty, owner: &'static TypeInfo, instance: &FerroObject) {
+    crate::refuse!(
+        Argument,
+        (),
         "property '{}' is registered on {}, which {} does not derive from",
         property.name(),
         owner,
@@ -399,8 +408,8 @@ fn not_an_owner(property: &FerroProperty, owner: &'static TypeInfo, instance: &F
 
 #[cold]
 #[inline(never)]
-pub(crate) fn read_only(property: &FerroProperty) -> ! {
-    panic!("The property {} is readonly.", property.name())
+pub(crate) fn read_only(property: &FerroProperty) {
+    crate::refuse!(Argument, (), "The property {} is readonly.", property.name())
 }
 
 /// Type-erased view of a direct property used by the registry.

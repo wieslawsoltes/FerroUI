@@ -172,7 +172,7 @@ namespace Avalonia.Controls
         private delegate bool Needs(object? item, int index, out object? recycleKey);
         /// <summary>Whether a class of an application says which containers the items have, or what one shows.</summary>
         private bool HasOwnContainers => IsOfApplication((Needs)NeedsContainerOverride) || IsOfApplication((Action<Control, object?, int>)PrepareContainerForItemOverride) || IsOfApplication((Action<Control>)ClearContainerForItemOverride);
-        private void HearContainers() => RequestHooks(FerroHandle, FerroHooks.Prepared);
+        private void HearContainers() => RequestHooks(FerroHooks.Prepared);
 
         internal override ulong ElementCreateContainer(int index)
         {
@@ -184,12 +184,12 @@ namespace Avalonia.Controls
             return container.FerroHandle;
         }
 
-        internal override int ElementPrepareContainer(nint place, int index, ref FerroObjectForm kept, Span<byte> text)
+        internal override unsafe int ElementPrepareContainer(nint place, int index, ref FerroObjectForm kept, Span<byte> text)
         {
             if (At(place) is not Control container) return -3;
             PreparingContainer?.Invoke(this, new(container, index));
             var item = ItemAt(index);
-            if (item is Control or IHeadered || (_hooks & FerroHooks.Containers) != 0)
+            if (item is Control or IHeadered || (((FerroRecord*)NativeRecord)->Hooks & (uint)FerroHooks.Containers) != 0)
             {
                 if (item is not Control) container.DataContext = item;
                 PrepareContainerForItemOverride(container, item, index);
@@ -374,7 +374,7 @@ namespace Avalonia.Controls.Primitives
             if (_templateChild is not { } child) return 0;
             var names = new System.Buffers.ArrayBufferWriter<byte>();
             var (lengths, places) = (new List<int>(), new List<nint>());
-            foreach (var (name, element) in NameScope.NamesOf(_templateScope!))
+            foreach (var (name, element) in (_templateScope as NameScope ?? (_templateScope as ChildNameScope)?._inner)?._inner ?? [])
             {
                 if (element is not AvaloniaObject { NativeAddress: not 0 and var place }) continue;
                 lengths.Add((int)System.Text.Encoding.UTF8.GetBytes(name, names));

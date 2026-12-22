@@ -9,6 +9,5 @@ namespace Avalonia.Controls.Generators
     public partial class ItemContainerGenerator
     {
         private readonly ItemsControl _owner;
-        internal ItemContainerGenerator(ItemsControl owner) => _owner = owner;
     }
 }

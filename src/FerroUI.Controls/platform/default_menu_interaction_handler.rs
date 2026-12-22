@@ -507,7 +507,7 @@ impl DefaultMenuInteractionHandler {
 
     pub(crate) fn attach_core(&self, menu: Rc<dyn IMenu>) {
         if self.menu.borrow().is_some() {
-            panic!("DefaultMenuInteractionHandler is already attached.");
+            ferroui_base::refuse!(NotSupported, return, "DefaultMenuInteractionHandler is already attached.");
         }
 
         *self.menu.borrow_mut() = Some(menu.clone());
@@ -611,7 +611,7 @@ impl DefaultMenuInteractionHandler {
     pub(crate) fn detach_core(&self, menu: &dyn IMenu) {
         let attached = self.menu();
         let Some(attached) = attached.filter(|attached| same_menu_element(&**attached, menu)) else {
-            panic!("DefaultMenuInteractionHandler is not attached to the menu.");
+            ferroui_base::refuse!(NotSupported, return, "DefaultMenuInteractionHandler is not attached to the menu.");
         };
 
         let element = attached.element();

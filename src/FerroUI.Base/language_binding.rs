@@ -7,10 +7,10 @@
 //! in bulk ([`apply_effects`]), before anything looks ([`set_hooks`]).
 
 use crate::data::BindingPriority;
-use crate::input::input_extensions;
+use crate::input::{input_extensions, InputElement, KeyEventArgs};
 use crate::layout::Layoutable;
 use crate::type_system::ChangeHandlerLayer;
-use crate::{FerroObject, FerroProperty, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
+use crate::{FerroObject, FerroProperty, Ref, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
 use ferroui_system::task::{self, FirstPoll, JoinHandle};
 use std::cell::{Cell, RefCell};
 use std::future::Future;
@@ -90,6 +90,64 @@ pub(crate) fn advance_hearing() {
     HEARING.fetch_add(1, Ordering::Relaxed);
 }
 
+/// Where an element has what is above it, what is below it, and what holds for it and those above it, in bytes from its start: a binding
+/// reads the trees there, with no copy of them and no call for a step (docs/avalonia-shim-architecture.md, section 3.7). Only the thread of
+/// the interface may, as only that one changes them.
+///
+/// What is above is a weak reference: the first word is 0 for none, else the address of the counts of the other object, the first of which is
+/// 0 where the object is gone; the object is `object` bytes after them. The list of what is below is made with the first child: the
+/// word is 0 until then, and has the list `object` bytes after the address in it, as a [`ListView`](crate::collections::ListView).
+/// The items are references of `child` bytes, each of which begins with the address of the counts of an object that is there.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TreePlaces {
+    pub object: u32,
+    pub child: u32,
+    pub number: u32,
+    pub parent: u32,
+    pub templated_parent: u32,
+    pub logical_root: u32,
+    pub logical_children: u32,
+    pub is_initialized: u32,
+    pub visual_parent: u32,
+    pub presentation_source: u32,
+    pub visual_children: u32,
+    pub has_mirror_transform: u32,
+    pub is_effectively_visible: u32,
+    pub is_effectively_enabled: u32,
+    pub is_focused: u32,
+    pub is_keyboard_focus_within: u32,
+    pub is_pointer_over: u32,
+}
+
+impl TreePlaces {
+    /// Those every object has. The classes add theirs, each those of its own fields.
+    pub(crate) const OF_OBJECT: Self = Self {
+        object: COUNTS as u32,
+        child: std::mem::size_of::<crate::Ref<Visual>>() as u32,
+        number: FerroObject::NUMBER_PLACE as u32,
+        // SAFETY: numbers, which may be zero.
+        ..unsafe { std::mem::zeroed() }
+    };
+
+    /// Those of an element.
+    pub const ALL: Self = crate::input::InputElement::TREE_PLACES;
+}
+
+/// The two counts before an object that is shared.
+pub(crate) const COUNTS: usize = 2 * std::mem::size_of::<usize>();
+
+/// What a reference is made of, on which the reading in place rests; which of its words is the address, the tests see
+/// (`the_trees_are_read_where_they_are`).
+#[cfg(not(feature = "tagged-weak-references"))]
+const _: () = {
+    use crate::utilities::OptionCell;
+    use crate::{Ref, WeakRef};
+    use std::mem::size_of;
+    assert!(size_of::<Ref<Visual>>() == 2 * size_of::<usize>() && size_of::<OptionCell<WeakRef<Visual>>>() == 2 * size_of::<usize>());
+    assert!(size_of::<std::cell::OnceCell<crate::collections::FerroList<Ref<Visual>>>>() == size_of::<usize>());
+};
+
 /// The functions of a binding FerroUI calls.
 #[derive(Clone, Copy)]
 pub struct Hooks {
@@ -112,6 +170,9 @@ pub struct Hooks {
     /// each line. None for what it does not have. It is asked for the scheme [`ASSET_SCHEME`] and for embedded resources (`resm:`),
     /// before the assets of the crates.
     pub assets: fn(&url::Url, bool) -> Option<Vec<u8>>,
+    /// A key goes down: the binding runs the key bindings it has on the element with the focus and around it, before those of FerroUI and before
+    /// the event. One that takes the key marks the event as handled.
+    pub keys: fn(&Ref<InputElement>, &KeyEventArgs),
 }
 
 /// The scheme of the assets of a binding.
@@ -123,6 +184,13 @@ pub(crate) fn asset(uri: &url::Url, is_folder: bool) -> Option<Vec<u8>> {
         return None;
     }
     HOOKS.with(Cell::get).and_then(|hooks| (hooks.assets)(uri, is_folder))
+}
+
+/// Has the binding run its key bindings ([`Hooks::keys`]).
+pub(crate) fn run_key_bindings(element: &Ref<InputElement>, args: &KeyEventArgs) {
+    if let Some(hooks) = HOOKS.with(Cell::get) {
+        (hooks.keys)(element, args);
+    }
 }
 
 /// A poll of a task that waits for its turn.
