@@ -64,7 +64,7 @@ pub(crate) const DATA_CONTEXT_BEGINS: i32 = 9;
 pub(crate) const DATA_CONTEXT_ENDS: i32 = 10;
 /// The updates of a selecting control are over, for which .NET waited (`Record::updates`).
 pub(crate) const UPDATED: i32 = 11;
-/// A window is open that .NET did not show itself.
+/// A window is open.
 pub(crate) const OPENED: i32 = 12;
 
 /// There is an element, and .NET has no object for it.

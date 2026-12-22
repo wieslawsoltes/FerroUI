@@ -409,8 +409,11 @@ fn needs_container_slot(this: &ItemsControl, item: &Option<BoxedValue>, index: i
         }
         None => (original_table(this).needs_container_override)(this, item, index),
     };
-    // An item that is its own container is created by `create_container_slot` as well: the list of the
-    // items holds tokens, not elements. It has no key, so it is never given to another item.
+    // An item that is its own container comes from `create_container_slot` as well: the list of the items holds tokens, not elements. It has no
+    // key, so it is never given to another item.
+    if let Some(item) = item.as_ref().filter(|_| !needs).and_then(|item| item.downcast_ref::<ManagedItem>()) {
+        OWN_CONTAINER.with(|last| last.set(item.id));
+    }
     (true, key.filter(|_| needs))
 }
 
@@ -420,6 +423,14 @@ fn create_container_slot(
     index: i32,
     recycle_key: Option<RecycleKey>,
 ) -> Ref<Control> {
+    let is_own = |item: &&BoxedValue| item.downcast_ref::<ManagedItem>().is_some_and(|item| OWN_CONTAINER.with(|last| last.replace(-1)) == item.id);
+    if let Some(item) = item.as_ref().filter(is_own) {
+        let Some(own) = Control::from_boxed(item) else {
+            ferroui_base::refuse!(State, return ContentPresenter::new().upcast(), "An item that is its own container must be a control.")
+        };
+        own.set_value(crate::managed_content::own_container_property(), true);
+        return own;
+    }
     if let Some((peer, calls)) = managed(this.upcast()) {
         // SAFETY: as in `measure_slot`.
         if let Some(control) = control_of(unsafe { (calls.create_container)(peer.data, index) }) {
@@ -486,8 +497,13 @@ fn container_index_changed_slot(this: &ItemsControl, container: &Ref<Control>, o
     }
 }
 
-/// .NET hears of a container that is not used again, which it keeps no longer, and of others where somebody there does something with them.
+/// .NET hears of a container that is not used again, which it keeps no longer, and of others where somebody there does something with them. An item
+/// that is its own container has nothing from the control.
 fn clear_container_slot(this: &ItemsControl, container: &Ref<Control>) {
+    let own = crate::managed_content::own_container_property();
+    if container.is_set(own.as_property()) {
+        return container.clear_value(own);
+    }
     let is_reused = is_reused(container);
     match managed(this.upcast()).filter(|(peer, _)| !is_reused || peer.hooks & (HOOK_CONTAINERS | HOOK_PREPARED) != 0) {
         // SAFETY: as in `measure_slot`.
@@ -1034,37 +1050,7 @@ pub extern "C" fn ferro_avalonia_hear_signal(object: FerroHandle, member: i32) -
     status_of(|| hear_signal(&object, member))
 }
 
-/// What .NET does to a window itself, by the address of that: the one it shows or closes, and whether that has closed.
-#[derive(Clone, Copy, Default)]
-struct OwnAct {
-    shows: usize,
-    closes: usize,
-    has_closed: bool,
-}
-
-ferroui_base::ferro_thread_local! {
-    static OWN_ACT: Cell<OwnAct> = const { Cell::new(OwnAct { shows: 0, closes: 0, has_closed: false }) };
-}
-
-/// Runs what .NET does to a window, inside of which it may do something to another one. What became of the act.
-fn by_dotnet(act: OwnAct, run: impl FnOnce()) -> OwnAct {
-    struct Before(OwnAct);
-    impl Drop for Before {
-        fn drop(&mut self) {
-            OWN_ACT.with(|act| act.set(self.0));
-        }
-    }
-    let _before = Before(OWN_ACT.with(|own| own.replace(act)));
-    run();
-    OWN_ACT.with(Cell::get)
-}
-
-/// Shows a window for .NET, which knows that it is open and is not told.
-pub(crate) fn shown_by_dotnet(window: &Ref<Window>, show: impl FnOnce()) {
-    by_dotnet(OwnAct { shows: address_of(root(window)), ..OwnAct::default() }, show);
-}
-
-/// Tells .NET what becomes of a window, whoever does it: it keeps the object of an open one. What it does itself, it knows.
+/// Tells .NET what becomes of a window, whoever does it: it keeps the object of an open one.
 fn connect_window(window: &Ref<Window>) {
     let weak = window.downgrade();
     window
@@ -1083,12 +1069,7 @@ fn connect_window(window: &Ref<Window>) {
     window
         .closed(move || {
             let Some(window) = weak.upgrade() else { return };
-            let Some((peer, calls)) = managed(root(&window)) else { return };
-            let act = OWN_ACT.with(Cell::get);
-            if peer.hooks & HOOK_CLOSING == 0 && act.closes == address_of(root(&window)) {
-                // Nobody hears it now: the call that closes the window says so when it returns.
-                OWN_ACT.with(|own| own.set(OwnAct { has_closed: true, ..act }));
-            } else {
+            if let Some((peer, calls)) = managed(root(&window)) {
                 // SAFETY: as above.
                 unsafe { (calls.closed)(peer.data) };
             }
@@ -1097,31 +1078,11 @@ fn connect_window(window: &Ref<Window>) {
     let weak = window.downgrade();
     window
         .opened(move || {
-            let Some(window) = weak.upgrade() else { return };
-            if OWN_ACT.with(Cell::get).shows != address_of(root(&window)) {
+            if let Some(window) = weak.upgrade() {
                 crate::managed_trees::tell(root(&window), crate::managed_trees::OPENED, [std::ptr::null(); 3]);
             }
         })
         .detach();
-}
-
-/// Closes a window for the reason with a number, as its `close` does: who hears it may cancel it, unless that is to be ignored. 1: it has closed
-/// and .NET, where nobody heard it, was not told; 0: it was told, or the window stays; below 0: it failed. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_window_close(window: FerroHandle, reason: i32, is_programmatic: bool, ignore_cancel: bool) -> i64 {
-    use ferroui_controls::WindowCloseReason::{ApplicationShutdown, OSShutdown, OwnerWindowClosing, Undefined, WindowClosing};
-    let Some(window) = object_of(window).and_then(|object| object.cast::<Window>()) else {
-        return FERRO_BAD_HANDLE.into();
-    };
-    let Some(reason) = [Undefined, WindowClosing, OwnerWindowClosing, ApplicationShutdown, OSShutdown].into_iter().find(|known| *known as i32 == reason) else {
-        return FERRO_INVALID_ARGUMENT.into();
-    };
-    let mut has_closed = false;
-    let status = status_of(|| {
-        let act = OwnAct { closes: address_of(root(&window)), ..OwnAct::default() };
-        has_closed = by_dotnet(act, || window.close_core(reason, is_programmatic, ignore_cancel)).has_closed;
-    });
-    if status == FERRO_OK { has_closed.into() } else { status.into() }
 }
 
 /// Sets the scaling of a headless window: the layout rounds to its pixels. UI thread only.
@@ -1418,7 +1379,7 @@ impl ManagedItem {
 
     /// The element the item is. .NET is asked once for one after another, and not where its list says that none is an element.
     fn element(&self) -> Option<Ref<FerroObject>> {
-        if NO_ELEMENT.with(Cell::get) == self.id || !ITEMS.with(|items| items.borrow().get(&self.owner).is_some_and(|items| items.1 != LIST_OF_OBJECTS)) {
+        if NO_ELEMENT.with(Cell::get) == self.id || !ITEMS.with(|items| items.borrow().get(&self.owner).is_some_and(|items| items.list != LIST_OF_OBJECTS)) {
             return None;
         }
         let (peer, calls, index) = self.place().filter(|place| place.2 >= 0)?;
@@ -1491,13 +1452,15 @@ impl std::fmt::Display for ManagedItem {
 ferroui_base::ferro_thread_local! {
     /// The numbers of the records of those with items, as long as .NET holds them.
     static OWNERS: RefCell<Addresses<u32>> = RefCell::new(Addresses::default());
-    /// The items by their owner, and whether one may be an element.
-    static ITEMS: RefCell<Addresses<(Rc<FerroList<ManagedItem>>, i32)>> = RefCell::new(Addresses::default());
+    /// The items by their owner.
+    static ITEMS: RefCell<Addresses<Items>> = RefCell::new(Addresses::default());
     /// The item that was asked for last and is no element: what an item is does not change.
     static NO_ELEMENT: Cell<i64> = const { Cell::new(-1) };
     /// The items that leave with the change .NET tells now, by their owner.
     static LEAVING: RefCell<Addresses<Vec<ManagedItem>>> = RefCell::new(Addresses::default());
     static NEXT_ITEM: Cell<i64> = const { Cell::new(0) };
+    /// The item that was asked for last and is its own container.
+    static OWN_CONTAINER: Cell<i64> = const { Cell::new(-1) };
     /// The places of the items .NET wants to be selected when a control gets its items.
     static WANTED: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
     /// Where the item was that was looked for last.
@@ -1512,9 +1475,18 @@ pub(crate) fn owner_of(object: &FerroObject) -> usize {
     address
 }
 
+/// The items of a control as FerroUI knows them.
+struct Items {
+    tokens: Rc<FerroList<ManagedItem>>,
+    /// Which list they are of (`LIST_…`).
+    list: i32,
+    /// How many there are was told before the list said what has changed.
+    is_ahead: bool,
+}
+
 /// The items of a control, by its address.
 pub(crate) fn items_of(owner: usize) -> Option<Rc<FerroList<ManagedItem>>> {
-    ITEMS.with(|items| items.borrow().get(&owner).map(|items| items.0.clone()))
+    ITEMS.with(|items| items.borrow().get(&owner).map(|items| items.tokens.clone()))
 }
 
 fn while_leaving(owner: usize, leaving: Vec<ManagedItem>, change: impl FnOnce()) {
@@ -1542,7 +1514,7 @@ pub(crate) fn new_items(owner: usize, count: usize) -> Vec<ManagedItem> {
 /// How the items of .NET changed, as the arguments of the event of a collection have it: a list that is not there has a count of -1.
 #[derive(Clone, Copy)]
 pub(crate) struct ItemsChange {
-    /// `NotifyCollectionChangedAction` of .NET, [`ANOTHER_LIST`] or [`LIST_OF_OBJECTS`].
+    /// `NotifyCollectionChangedAction` of .NET, or one of `LIST_…`.
     pub(crate) action: i32,
     pub(crate) new_index: i32,
     pub(crate) new_count: i32,
@@ -1559,6 +1531,8 @@ const LIST_ANOTHER: i32 = 5;
 const LIST_OF_OBJECTS: i32 = 6;
 /// The one of the control itself, which an application puts items into.
 const LIST_OF_CONTROL: i32 = 7;
+/// None of these, but the one there is: it has another count of items, and says what has changed after this.
+const LIST_AHEAD: i32 = 8;
 
 /// Tells an items control, a box that completes what is typed, or a selection of its own how the items of .NET changed (`ItemsChange`), of which there
 /// are `count` now. UI thread only.
@@ -1577,14 +1551,21 @@ pub extern "C" fn ferro_avalonia_items_changed(
         return FERRO_TYPE_MISMATCH;
     }
     let key = owner_of(&object);
-    if let Some(items) = items_of(key).filter(|_| action < LIST_ANOTHER) {
-        return change_list(key, &items, change);
+    let is_ahead = action == LIST_AHEAD;
+    let is_change = action < LIST_ANOTHER || is_ahead;
+    if let Some(items) = items_of(key).filter(|_| is_change) {
+        let was_ahead = ITEMS.with(|all| all.borrow_mut().get_mut(&key).is_some_and(|items| std::mem::replace(&mut items.is_ahead, is_ahead)));
+        // The list says what was told ahead of it.
+        let is_known = was_ahead && usize::try_from(count) == Ok(items.count());
+        return if is_known { FERRO_OK } else { change_list(key, &items, change) };
     }
+    // The first items of a control are in a list of its own.
+    let list = if is_change { LIST_OF_CONTROL } else { action };
     status_of(|| {
         // Without a count there are no items to select from yet.
         let items = usize::try_from(count).ok().map(|count| Rc::new(FerroList::from_items(new_items(key, count))));
         ITEMS.with(|all| match &items {
-            Some(items) => drop(all.borrow_mut().insert(key, (items.clone(), action))),
+            Some(items) => drop(all.borrow_mut().insert(key, Items { tokens: items.clone(), list, is_ahead })),
             None => drop(all.borrow_mut().remove(&key)),
         });
         let source = items.map(ItemsSource::from);
@@ -1603,7 +1584,7 @@ pub extern "C" fn ferro_avalonia_items_changed(
 /// child of it. .NET is asked for the place of a marked one only.
 pub(crate) fn marked_items(control: &SelectingItemsControl) -> Vec<i32> {
     let key = address_of(control.upcast());
-    if ITEMS.with(|items| items.borrow().get(&key).is_none_or(|items| items.1 != LIST_OF_CONTROL || items.0.count() == 0)) {
+    if ITEMS.with(|items| items.borrow().get(&key).is_none_or(|items| items.list != LIST_OF_CONTROL || items.tokens.count() == 0)) {
         return Vec::new();
     }
     let is_selected = SelectingItemsControl::is_selected_property();
@@ -1644,21 +1625,22 @@ pub(crate) fn wanted_items(owner: usize) -> Option<Vec<ManagedItem>> {
     Some(places.iter().map(|place| usize::try_from(*place).ok().and_then(|place| items.get(place).cloned()).unwrap_or(ManagedItem { id: -1, owner })).collect())
 }
 
-/// Changes the items of a control. What does not say where the items are, or how many, makes all of them new.
+/// Changes the items of a control. What does not say where the items are, or how many, makes all of them new, as a change does after which there would be
+/// more items than there are, or fewer: a handler that heard of it before changed the list again.
 fn change_list(owner: usize, items: &FerroList<ManagedItem>, change: ItemsChange) -> FerroStatus {
     let range = |index: i32, count: i32| usize::try_from(index).ok().zip(usize::try_from(count).ok());
-    let held = items.count();
+    let (held, now) = (items.count(), usize::try_from(change.count).unwrap_or(0));
     let leave = |at: usize, count: usize, change: &dyn Fn()| while_leaving(owner, items.snapshot()[at..at + count].to_vec(), change);
     status_of(|| match (change.action, range(change.new_index, change.new_count), range(change.old_index, change.old_count)) {
-        (0, Some((at, count)), _) => items.insert_range(at.min(held), new_items(owner, count)),
-        (1, _, Some((at, count))) if at + count <= held => leave(at, count, &|| items.remove_range(at, count)),
+        (0, Some((at, count)), _) if held + count <= now => items.insert_range(at.min(held), new_items(owner, count)),
+        (1, _, Some((at, count))) if at + count <= held && held - count >= now => leave(at, count, &|| items.remove_range(at, count)),
         (2, Some((at, count)), Some((_, before))) if count == before && at + count <= held => leave(at, count, &|| {
             for (offset, item) in new_items(owner, count).into_iter().enumerate() {
                 items.set(at + offset, item);
             }
         }),
         (3, Some((target, _)), Some((at, count))) if at + count <= held => items.move_range(at, count, target),
-        _ => drop(items.replace_all(new_items(owner, usize::try_from(change.count).unwrap_or(0)))),
+        _ => drop(items.replace_all(new_items(owner, now))),
     })
 }
 

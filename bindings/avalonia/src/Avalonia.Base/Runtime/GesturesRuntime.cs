@@ -23,11 +23,4 @@ namespace Avalonia.Input.GestureRecognizers
             return removed != 0;
         }
     }
-
-    public abstract partial class GestureRecognizer
-    {
-        /// <summary>Gives the recognizer an event of the pointer it captured.</summary>
-        internal void PointerMovedInternal(PointerEventArgs e) => InputElement.Raise(FerroHandle, e);
-        internal void PointerReleasedInternal(PointerReleasedEventArgs e) => InputElement.Raise(FerroHandle, e);
-    }
 }
