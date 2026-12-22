@@ -61096,6 +61096,30 @@
       "law": "FerroLean.Bindings.Avalonia.TurnsWait.no_job_is_forgotten"
     },
     {
+      "id": "avalonia.dispatcher.asked_last_is_done",
+      "file": "bindings/avalonia/native/src/managed_jobs.rs",
+      "pattern": "let last = asked\\.timers\\(\\)\\.remove\\(&timer\\);\\s*if let Some\\(\\(priority, ticks\\)\\) = last \\{\\s*run_timer",
+      "law": "FerroLean.Bindings.Avalonia.TimersAsked.what_was_asked_last_is_done"
+    },
+    {
+      "id": "avalonia.dispatcher.asked_there_is_first",
+      "file": "bindings/avalonia/native/src/managed_jobs.rs",
+      "pattern": "Some\\(host\\) if host\\.timers\\(\\)\\.contains_key\\(&number\\) => \\{\\}",
+      "law": "FerroLean.Bindings.Avalonia.TimersAsked.no_tick_from_before"
+    },
+    {
+      "id": "avalonia.dispatcher.taken_back_on_its_thread",
+      "file": "bindings/avalonia/native/src/managed_jobs.rs",
+      "pattern": "if dispatcher\\.check_access\\(\\) \\{\\s*host\\.timers\\(\\)\\.remove\\(&timer\\);\\s*return run_timer",
+      "law": "FerroLean.Bindings.Avalonia.TimersAsked.left_there_a_stopped_timer_runs"
+    },
+    {
+      "id": "avalonia.dispatcher.one_job_for_many",
+      "file": "bindings/avalonia/native/src/managed_jobs.rs",
+      "pattern": "if host\\.timers\\(\\)\\.insert\\(timer, \\(priority, ticks\\)\\)\\.is_some\\(\\) \\{\\s*return;",
+      "law": "FerroLean.Bindings.Avalonia.TimersAsked.many_are_one_job"
+    },
+    {
       "id": "avalonia.dispatcher.joined_at_the_same_priority",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroJobs.cs",
       "pattern": "\\(seen >> 24 & 0x7F\\) == \\(uint\\)\\(priority - _places\\.First \\+ 1\\)",
@@ -61252,9 +61276,9 @@
       "law": "FerroLean.Bindings.Avalonia.ElementsThatLeft.the_count_is_the_number_of_marks"
     },
     {
-      "id": "avalonia.events_of_ferroui.static_table",
+      "id": "avalonia.events_of_ferroui.freed_with_its_subscription",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroFrameAndDispatcher.cs",
-      "pattern": "private static readonly ConcurrentDictionary<long, Action<ulong, long>> s_handlers = new\\(\\);",
+      "pattern": "FerroEvent\\.Heard, \\(void\\*\\)GCHandle\\.ToIntPtr\\(GCHandle\\.Alloc\\(handler\\)\\), FerroEvent\\.Released\\)",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {

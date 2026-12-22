@@ -101,6 +101,17 @@ class Unanswered(unittest.TestCase):
         self.assertEqual(verdicts("public int Size { get; } public Shape(int size) { Size = size; }")["Size"], None)
         self.assertEqual(verdicts("public int Size { get; } public string? Name { get; } public Shape(int size) { (Size, Name) = (size, null); }"), {"Size": None, "Name": None, "Shape": None})
 
+    def test_a_name_is_called_of_an_object_or_alone(self):
+        text = """class One { public virtual void OnShown(int by) { } public int Size { get; } protected override void OnGone() { base.OnGone(); }
+            void All() { OnSeen(); one?.Shown (2); return Width; Post(OnMade); var size = other . Height + 1; if (is_there) Say<int>(3); } }"""
+        found = unanswered.called(unanswered.plain(text))
+        self.assertLessEqual({"OnSeen", "Shown", "Width", "OnMade", "Height"}, found)
+        self.assertFalse({"OnShown", "Size", "OnGone", "All", "One"} & found)
+
+    def test_a_class_of_an_application_overrides_what_is_virtual(self):
+        own = types("namespace A { public class One { public virtual void M() { } public void N() { } protected abstract int P { get; } } public sealed class Two { public virtual void M() { } } }")
+        self.assertEqual([(one.name, member.name) for one in own.values() for member in one.members if unanswered.is_open(one, member)], [("A.One", "M"), ("A.One", "P")])
+
     def test_every_recorded_reason_is_a_sentence(self):
         for pattern, reason in json.loads(unanswered.RECORD.read_text(encoding="utf-8"))["right"].items():
             self.assertGreater(len(reason.split()), 4, pattern)
