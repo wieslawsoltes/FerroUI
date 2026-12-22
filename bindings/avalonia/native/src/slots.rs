@@ -10,24 +10,23 @@
 use crate::changes::Answers;
 use crate::managed::{leaf, managed_of};
 use crate::managed_object::{Form, ManagedObject};
-use crate::store::{answered, call, number_of, second_half, waits, Hearing, Source, Takes};
+use crate::store::{answered, call, number_of, second_half, waits, Hearing};
 use ferroui_base::animation::animators::{Animator, AnimatorBase};
 use ferroui_base::animation::{Animatable, AnimationError, AnimatorKeyFrame, IAnimator, ICustomAnimator};
-use ferroui_base::data::{BindingPriority, BindingValue, BindingValueType};
+use ferroui_base::data::BindingPriority;
 use ferroui_base::input::{ICommand, XYFocusNavigationModes};
 use ferroui_base::media::{Color, FontWeight, HslColor, HsvColor, IBrush};
 use ferroui_base::property_store::StoreLayout;
-use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject, ObservableExt};
-use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectExtensions, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Ref, RelativePoint, RelativeUnit, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector, WeakRef};
-use ferroui_base::EnumMembers;
+use ferroui_base::reactive::{IDisposable, IObservable, ObservableExt};
+use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectExtensions, FerroObjectImpl, FerroProperty, FerroPropertyRegistry, Point, Rect, Ref, RelativePoint, RelativeUnit, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector};
 use ferroui_capi::{ferro_property_id, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
 use ferroui_controls::{AssignedBinding, Control, GridLength, GridUnitType, Panel, SelectionMode};
 use std::any::{Any, TypeId};
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{Cell, OnceCell};
 use std::ffi::{c_char, c_void};
-use std::rc::{Rc, Weak};
+use std::rc::Rc;
 use std::mem::{offset_of, size_of};
 use std::sync::atomic::{AtomicPtr, AtomicU64, Ordering};
 
@@ -287,63 +286,17 @@ unsafe fn taken<T: Shared>(at: *const c_void) -> T {
     T::of(unsafe { at.cast::<T::Form>().read() })
 }
 
-/// The values of a source of .NET. Who listens later gets the last one.
-struct Values<T> {
-    this: Weak<Self>,
-    object: WeakRef<FerroObject>,
-    property: &'static FerroProperty,
-    last: RefCell<Option<BindingValue<T>>>,
-    listeners: LightweightSubject<BindingValue<T>>,
-}
-
-impl<T: Clone + 'static> Values<T> {
-    fn new(object: &FerroObject, property: &'static FerroProperty) -> Rc<Self> {
-        let object = object.to_weak();
-        Rc::new_cyclic(|this| Self { this: this.clone(), object, property, last: RefCell::new(None), listeners: LightweightSubject::new() })
-    }
-
-    fn give(&self, value: BindingValue<T>) {
-        *self.last.borrow_mut() = Some(value.clone());
-        self.listeners.on_next(value);
-    }
-}
-
-/// What a listener of a source holds.
-struct Listening<T> {
-    _values: Option<Rc<Values<T>>>,
-    subscription: Rc<dyn IDisposable>,
-}
-
-impl<T> IDisposable for Listening<T> {
-    fn dispose(&self) {
-        self.subscription.dispose();
-    }
-}
-
-impl<T: Shared + Clone + 'static> Takes for Values<T> {
-    fn take(&self, value: Option<BindingValue<*const c_void>>) {
-        match value {
-            // SAFETY: the source was opened for this type: the address is that of its form.
-            Some(value) => self.give(value.map(|value| unsafe { taken::<T>(value) })),
-            None => self.listeners.on_completed(),
+/// A value in a box: in `room`, where that is one of a value of its type and there is nothing to do for the value before, else in a new one, which
+/// comes back.
+#[inline(always)]
+fn boxed<T: PartialEq + 'static>(value: T, room: Option<&mut dyn Any>) -> Option<BoxedValue> {
+    if !std::mem::needs_drop::<T>() {
+        if let Some(room) = room.and_then(|room| room.downcast_mut::<T>()) {
+            *room = value;
+            return None;
         }
     }
-
-    fn target(&self) -> Option<(Ref<FerroObject>, &'static FerroProperty)> {
-        Some((self.object.upgrade()?, self.property))
-    }
-}
-
-impl<T: Clone + 'static> IObservable<BindingValue<T>> for Values<T> {
-    fn subscribe(&self, observer: Rc<dyn IObserver<BindingValue<T>>>) -> Rc<dyn IDisposable> {
-        let last = self.last.borrow().clone();
-        // Who listens keeps the source: .NET knows it weakly.
-        let subscription = Rc::new(Listening { _values: self.this.upgrade(), subscription: self.listeners.subscribe(observer.clone()) });
-        if let Some(last) = last {
-            observer.on_next(last);
-        }
-        subscription
-    }
+    Some(Rc::new(value))
 }
 
 /// What a change of a property has an effect on, where that is all that happens.
@@ -387,7 +340,6 @@ struct Typed {
     over: unsafe fn(&FerroObject, &'static FerroProperty, *mut c_void) -> Option<bool>,
     read: unsafe fn(&FerroObject, &'static FerroProperty, *mut c_void) -> bool,
     quiet: fn(&FerroObject, &'static FerroProperty) -> Option<Quiet>,
-    open: fn(&FerroObject, &'static FerroProperty, BindingPriority) -> Option<Source>,
     register: unsafe fn(&str, Option<&'static TypeInfo>, *const c_void, u32) -> &'static FerroProperty,
     give_default: unsafe fn(&'static FerroProperty, &'static TypeInfo, *const c_void) -> bool,
     coerce: fn(&'static FerroProperty, &'static TypeInfo, i32) -> bool,
@@ -400,7 +352,6 @@ impl Typed {
             over: over_as::<T>,
             read: read_as::<T>,
             quiet: quiet_as::<T>,
-            open: open_as::<T>,
             register: register_as::<T>,
             give_default: give_default_as::<T>,
             coerce: coerce_as::<T>,
@@ -471,13 +422,6 @@ fn quiet_as<T: Shared + StyledValue>(object: &FerroObject, property: &'static Fe
     let effects = effects_on(object, property, crate::managed::is_managed)?;
     let meta = if T::IS_FORM { slot_meta(property) } else { None };
     Some(Quiet { effects, meta, is_validated: is_validated(property), members: 0 })
-}
-
-/// [`open`] for a property with values of type `T`.
-fn open_as<T: Shared + StyledValue>(object: &FerroObject, property: &'static FerroProperty, priority: BindingPriority) -> Option<Source> {
-    let values = Values::<T>::new(object, property);
-    let lease = object.bind_value(property.as_styled::<T>()?, values.clone(), priority);
-    Some(Source { next: values, lease, is_kept: false })
 }
 
 /// [`register`] for a property with values of type `T`.
@@ -601,19 +545,6 @@ pub(crate) fn quiet(object: &FerroObject, property: &'static FerroProperty, kind
     by_kind!(kind, quiet_as, quiet, (object, property), None)
 }
 
-/// Opens a source of values of a property at a priority.
-///
-/// # Safety
-/// The source is given addresses of values of the type of `kind`.
-pub(crate) unsafe fn open(object: &FerroObject, property: &'static FerroProperty, kind: u32, priority: BindingPriority) -> Option<Source> {
-    if kind == ENUMERATION {
-        let members = property.members()?;
-        let values = Rc::new(EnumerationValues { object: object.to_weak(), property, members, priority, held: RefCell::new(None) });
-        return Some(Source { next: values.clone(), lease: values, is_kept: true });
-    }
-    by_kind!(kind, open_as, open, (object, property, priority), None)
-}
-
 /// Registers a property with values of the type of `kind`; with `coerces` .NET is asked for what each value is coerced to.
 ///
 /// # Safety
@@ -646,18 +577,46 @@ macro_rules! kinds {
             if property.members().is_some() { ENUMERATION } else { 0 }
         }
 
+        /// Whether a property has values of the type of `kind`.
+        pub(crate) fn is_of_kind(property: &FerroProperty, kind: u32) -> bool {
+            match kind {
+                $($number => property.property_type() == TypeId::of::<$type>(),)*
+                ENUMERATION => property.members().is_some(),
+                _ => false,
+            }
+        }
+
+        /// Whether a value of the type of `kind` is a number or several: nothing happens when it goes, so its box may stay for the next one.
+        pub(crate) fn is_plain(kind: u32) -> bool {
+            match kind {
+                $($number => !std::mem::needs_drop::<$type>(),)*
+                _ => false,
+            }
+        }
+
         /// Reads a value of the type of `kind`.
         ///
         /// # Safety
         /// `value` is the address of a value of the type of `kind`.
         pub(crate) unsafe fn take(property: &'static FerroProperty, kind: u32, value: *const c_void) -> Option<BoxedValue> {
-            match kind {
+            // SAFETY: the caller's.
+            unsafe { take_into(property, kind, value, None) }
+        }
+
+        /// [`take`] into a box of an earlier value, where nobody else has that ([`is_plain`]).
+        ///
+        /// # Safety
+        /// As [`take`].
+        pub(crate) unsafe fn take_into(property: &'static FerroProperty, kind: u32, value: *const c_void, mut before: Option<BoxedValue>) -> Option<BoxedValue> {
+            let room = before.as_mut().and_then(Rc::get_mut).map(|room| room as &mut dyn Any);
+            let made = match kind {
                 // SAFETY: the caller's.
-                $($number => Some(Rc::new(unsafe { taken::<$type>(value) })),)*
+                $($number => boxed(unsafe { taken::<$type>(value) }, room),)*
                 // SAFETY: the caller's; an enumeration is a number in 64 bits.
-                ENUMERATION => ferroui_base::language_binding::boxed_member(property, unsafe { value.cast::<i64>().read() }),
-                _ => None,
-            }
+                ENUMERATION => return ferroui_base::language_binding::boxed_member(property, unsafe { value.cast::<i64>().read() }),
+                _ => return None,
+            };
+            made.or(before)
         }
 
         /// The kind of a value, or 0 for one without a form both sides know apart from a property.
@@ -889,53 +848,6 @@ fn step(property: &'static FerroProperty, kind: u32, own: &ManagedObject, progre
         is_made.then(|| take(property, kind, out)).flatten()
     };
     made.unwrap_or_else(|| old_value.clone())
-}
-
-/// The values of a source for an enumeration, which the store takes as members: each replaces the one before at the priority.
-struct EnumerationValues {
-    object: WeakRef<FerroObject>,
-    property: &'static FerroProperty,
-    members: &'static EnumMembers,
-    priority: BindingPriority,
-    held: RefCell<Option<Rc<dyn IDisposable>>>,
-}
-
-impl EnumerationValues {
-    fn replace(&self, lease: Option<Rc<dyn IDisposable>>) {
-        // The new one is there before the old one goes: the property does not change in between.
-        let before = std::mem::replace(&mut *self.held.borrow_mut(), lease);
-        if let Some(before) = before {
-            before.dispose();
-        }
-    }
-}
-
-impl Takes for EnumerationValues {
-    fn target(&self) -> Option<(Ref<FerroObject>, &'static FerroProperty)> {
-        Some((self.object.upgrade()?, self.property))
-    }
-
-    fn is_over(&self) -> bool {
-        self.object.upgrade().is_none()
-    }
-
-    fn take(&self, value: Option<BindingValue<*const c_void>>) {
-        let (Some(object), Some(value)) = (self.object.upgrade(), value) else { return };
-        // SAFETY: the source was opened for an enumeration: the address is that of its number.
-        let member = value.to_optional().and_then(|value| self.members.member(unsafe { value.cast::<i64>().read() }));
-        match member {
-            Some(member) => self.replace(object.set_value_untyped(self.property, member, self.priority)),
-            None if value.value_type() == BindingValueType::DO_NOTHING => {}
-            None if self.priority == BindingPriority::LocalValue => object.clear_value_untyped(self.property),
-            None => self.replace(None),
-        }
-    }
-}
-
-impl IDisposable for EnumerationValues {
-    fn dispose(&self) {
-        self.replace(None);
-    }
 }
 
 /// Room for two values of every kind.

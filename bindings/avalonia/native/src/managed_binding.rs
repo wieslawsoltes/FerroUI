@@ -149,11 +149,6 @@ impl<T: 'static> Takes for Bound<T> {
             observer.on_next(value);
         }
     }
-
-    // Who asked for the values writes them.
-    fn target(&self) -> Option<(Ref<FerroObject>, &'static FerroProperty)> {
-        None
-    }
 }
 
 impl<T: 'static> IDisposable for Bound<T> {

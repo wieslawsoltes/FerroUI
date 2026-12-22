@@ -142,7 +142,7 @@ def page : String := String.intercalate "\n" (intro ++
   ["## Lifetimes", "", s!"Nothing may be freed while it is held, and what nobody holds is freed after at most {LifetimeRules.bound} turns of the collector and the dispatcher ({lawLink ``LifetimeRules.counts_return}). What breaks this today is named.", ""] ++
   lifeTable ++ ["", "Who holds whom:", ""] ++ flow "LR" holdBoxes holdArrows ++
   ["### Elements", ""] ++ group Lifetimes.today [.element, .netObject, .weakHandle, .record] ++
-  ["### Values", ""] ++ group Lifetimes.today [.place, .source, .enumSource, .styleFrame] ++
+  ["### Values", ""] ++ group Lifetimes.today [.place, .source, .styleFrame] ++
   ["### Templates, Bindings and Handlers", ""] ++ group Lifetimes.today [.template, .binding, .subscription] ++
   ["### Text, Pictures and Drawing", ""] ++ group Lifetimes.today [.text, .bitmap, .drawing] ++
   ["### Planned", ""] ++ group Lifetimes.planned [.island, .weakHandle] ++

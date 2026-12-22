@@ -13,11 +13,11 @@ use crate::managed_reports::given_back;
 use crate::managed_resources::managed_object;
 use crate::managed_trees::is_of_net;
 use crate::records::record_of;
-use crate::slots::{give, kind_beside, kind_of, move_direct, open, register_direct, Room, ELEMENT};
+use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Room, ELEMENT};
 use ferroui_base::animation::SignedDuration;
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingOperations, BindingPriority, BindingValue};
-use ferroui_base::language_binding::{boxed_value, concerns_classes, ends_with_binding, Hears, Marks};
+use ferroui_base::language_binding::{boxed_value, concerns_classes, ends_with_binding, GivenThere, GivenValues, Hears, Marks};
 use ferroui_base::media::{Geometry, IBrush, ITransform};
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::utilities::{DateTime, DateTimeOffset};
@@ -28,44 +28,41 @@ use ferroui_controls::Page;
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::ffi::{c_char, c_void};
-use std::rc::{Rc, Weak};
+use std::rc::Rc;
 
-/// What takes the values of a source.
+/// What takes the values .NET has for somebody besides the store.
 pub(crate) trait Takes {
     /// The next value; `None`: there are no more.
     fn take(&self, value: Option<BindingValue<*const c_void>>);
 
-    /// The object that gets the values, and its property.
-    fn target(&self) -> Option<(Ref<FerroObject>, &'static FerroProperty)>;
-
-    /// Whether the object that gets the values is gone, for a source the table keeps.
+    /// Whether the object that gets the values is gone.
     fn is_over(&self) -> bool {
         false
     }
 }
 
-/// A source of values: what takes the next one, and what ends it.
-pub(crate) struct Source {
-    pub(crate) next: Rc<dyn Takes>,
-    pub(crate) lease: Rc<dyn IDisposable>,
-    /// Whether the store of the object has no reference to `next`, so that the table here keeps it.
-    pub(crate) is_kept: bool,
-}
-
-/// A source in the table. The store owns it: what the store has dropped, with its object or because it ended, is gone.
-struct Entry {
-    next: Weak<dyn Takes>,
-    lease: Weak<dyn IDisposable>,
-    kept: Option<Source>,
+/// A source of values in the table.
+enum Entry {
+    /// The store of an object has it: what the store has dropped, with the object or because it ended, is gone. `kind` is that of the values, and
+    /// `before` the box of an earlier one, for the next.
+    Given { values: GivenValues, kind: u32, before: Option<BoxedValue> },
+    /// The table has it: what takes the next value, and what ends it.
+    Kept { next: Rc<dyn Takes>, lease: Rc<dyn IDisposable> },
 }
 
 impl Entry {
     fn is_gone(&self) -> bool {
-        match &self.kept {
-            Some(kept) => kept.next.is_over(),
-            None => self.lease.strong_count() == 0,
+        match self {
+            Self::Given { values, .. } => values.is_gone(),
+            Self::Kept { next, .. } => next.is_over(),
         }
     }
+}
+
+/// Who gets the next value of a source: apart from the table, which others change while they hear of the value.
+enum Next {
+    Given(GivenThere, u32, Option<BoxedValue>),
+    Kept(Rc<dyn Takes>),
 }
 
 /// The sources by their numbers: the place in 32 bits, above it how often the place was used, so that an old number never
@@ -411,7 +408,7 @@ pub(crate) const GIVEN: u64 = 4;
 
 /// Keeps what .NET ends with [`ferro_avalonia_store_end`]: its number.
 pub(crate) fn keep_lease(object: &FerroObject, lease: Rc<dyn IDisposable>) -> i64 {
-    keep(Source { next: Rc::new(WhileThere(object.to_weak())), lease, is_kept: true })
+    keep(Entry::Kept { next: Rc::new(WhileThere(object.to_weak())), lease })
 }
 
 /// Keeps what a property of .NET follows, and the one of FerroUI beside it, with what .NET has for that: its number.
@@ -427,7 +424,7 @@ pub(crate) fn keep_following(object: &FerroObject, own: Option<Rc<dyn BindingExp
 
 /// Keeps what takes the values .NET has for somebody besides the store, and what ends that: its number.
 pub(crate) fn keep_open(next: Rc<dyn Takes>, lease: Rc<dyn IDisposable>) -> i64 {
-    keep(Source { next, lease, is_kept: true })
+    keep(Entry::Kept { next, lease })
 }
 
 /// What the table here keeps as long as an object is there.
@@ -436,17 +433,12 @@ struct WhileThere(WeakRef<FerroObject>);
 impl Takes for WhileThere {
     fn take(&self, _: Option<BindingValue<*const c_void>>) {}
 
-    fn target(&self) -> Option<(Ref<FerroObject>, &'static FerroProperty)> {
-        None
-    }
-
     fn is_over(&self) -> bool {
         self.0.upgrade().is_none()
     }
 }
 
-fn keep(source: Source) -> i64 {
-    let entry = Entry { next: Rc::downgrade(&source.next), lease: Rc::downgrade(&source.lease), kept: source.is_kept.then_some(source) };
+fn keep(entry: Entry) -> i64 {
     SOURCES.with(|sources| sources.borrow_mut().add(entry))
 }
 
@@ -761,19 +753,23 @@ pub unsafe extern "C" fn ferro_avalonia_direct_changed(object: *const FerroObjec
     move_direct(unsafe { &*object }, property)
 }
 
-/// Opens a source of values of a property at a priority: an observable, a binding or one value of .NET. Its number until
-/// [`ferro_avalonia_store_end`], 0 for a failure. UI thread only.
+/// Opens a source of values of a property at a priority other than that of local values: an observable, a binding or one value of .NET. Its number
+/// until [`ferro_avalonia_store_end`], 0 for a failure. UI thread only.
 ///
 /// # Safety
 /// The addresses are those of an object and a property of FerroUI, whose values have the type of `kind`.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_store_open(object: *const FerroObject, property: *const FerroProperty, kind: u32, priority: i32) -> i64 {
     let Some(priority) = priority_of(priority) else { return 0 };
-    let mut opened = None;
     // SAFETY: the caller's.
-    let status = call(|| opened = unsafe { open(&*object, &*property, kind, priority) });
+    let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
+    if !is_of_kind(property, kind) {
+        return 0;
+    }
+    let mut opened = None;
+    let status = call(|| opened = GivenValues::new(object, property, priority));
     match opened {
-        Some(opened) if status == FERRO_OK => keep(opened),
+        Some(values) if status == FERRO_OK => keep(Entry::Given { values, kind, before: None }),
         _ => 0,
     }
 }
@@ -788,7 +784,7 @@ pub(crate) fn given<T>(state: i32, value: T) -> Option<BindingValue<T>> {
     }
 }
 
-/// Gives a source its next value: `state` is 0 for none (the property is as without the source), 1 to leave the value as
+/// Gives a source its next value: `state` is 0 for none (the property has its default value at the priority), 1 to leave the value as
 /// it is, 2 for `value`, and 3 when there are no more. 1 for a source that ended. `told` is as that of
 /// [`ferro_avalonia_slot_write`](crate::slots::ferro_avalonia_slot_write). UI thread only.
 ///
@@ -796,12 +792,36 @@ pub(crate) fn given<T>(state: i32, value: T) -> Option<BindingValue<T>> {
 /// `value` is the address of a value of the type the source was opened for, when `state` is 2; `told` is null or has room for nine numbers.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, value: *const c_void, told: *mut u64) -> FerroStatus {
-    let next = SOURCES.with(|sources| sources.borrow_mut().place(number).and_then(|(_, entry)| entry.as_ref()?.next.upgrade()));
-    // The object is gone, or its store ended the source: .NET takes back what it gave.
-    let Some(next) = next else { return 1 };
-    let status = settle_target(next.target(), told, || call(|| next.take(given(state, value))));
+    let next = SOURCES.with(|sources| match sources.borrow_mut().place(number)?.1.as_mut()? {
+        Entry::Given { values, kind, before } => Some(Next::Given(values.there()?, *kind, before.take())),
+        Entry::Kept { next, .. } => Some(Next::Kept(next.clone())),
+    });
+    let status = match next {
+        // The object is gone, or its store ended the source: .NET takes back what it gave.
+        None => return 1,
+        Some(Next::Kept(next)) => call(|| next.take(given(state, value))),
+        Some(Next::Given(there, kind, mut before)) => {
+            let status = settled(there.object(), there.property(), true, told, || {
+                call(|| match state {
+                    0 => drop(there.give(None)),
+                    1 => {}
+                    // SAFETY: the caller's.
+                    2 => before = there.give(unsafe { take_into(there.property(), kind, value, before.take()) }),
+                    _ => there.end(),
+                })
+            });
+            if is_plain(kind) {
+                SOURCES.with(|sources| {
+                    if let Some((_, Some(Entry::Given { before: place, .. }))) = sources.borrow_mut().place(number) {
+                        *place = before;
+                    }
+                });
+            }
+            status
+        }
+    };
     if state == 3 {
-        // What ended gives no more; its last value stays where the store keeps it.
+        // What ended gives no more.
         drop(SOURCES.with(|sources| sources.borrow_mut().take(number)));
     }
     status
@@ -814,20 +834,13 @@ pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, valu
 /// `told` is null or has room for nine numbers.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_store_end(number: i64, told: *mut u64) -> FerroStatus {
-    let ended = SOURCES.with(|sources| sources.borrow_mut().take(number));
-    let Some(entry) = ended else { return FERRO_OK };
-    let target = entry.next.upgrade().and_then(|next| next.target());
-    match entry.lease.upgrade().or_else(|| entry.kept.map(|source| source.lease)) {
-        Some(lease) => settle_target(target, told, || call(|| lease.dispose())),
+    match SOURCES.with(|sources| sources.borrow_mut().take(number)) {
+        Some(Entry::Given { values, .. }) => match values.there() {
+            Some(there) => settled(there.object(), there.property(), true, told, || call(|| there.end())),
+            None => FERRO_OK,
+        },
+        Some(Entry::Kept { lease, .. }) => call(|| lease.dispose()),
         None => FERRO_OK,
-    }
-}
-
-/// [`settled`] for the property a source gives its values.
-fn settle_target(target: Option<(Ref<FerroObject>, &'static FerroProperty)>, told: *mut u64, write: impl FnOnce() -> FerroStatus) -> FerroStatus {
-    match target {
-        Some((object, property)) => settled(&object, property, true, told, write),
-        None => write(),
     }
 }
 
