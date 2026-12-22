@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.ExceptionServices;
 
 namespace FerroUI.Avalonia.Interop;
@@ -18,11 +19,15 @@ public static partial class FerroJobs
     /// <summary>The time given to <see cref="SetTimer"/> is over.</summary>
     public static Action? Timer { get; set; }
 
-    /// <summary>The highest priority a job waits with, or one below <see cref="Lowest"/> for none. UI thread only.</summary>
-    public static int Next()
+    /// <summary>What waits for the thread of the interface.</summary>
+    private static class Places { internal static readonly JobPlaces All = FerroImports.JobPlaces(); }
+
+    /// <summary>The highest priority a job waits with, or one below <see cref="Lowest"/> for none: it is read. UI thread only.</summary>
+    public static unsafe int Next()
     {
         FerroCulture.Send();
-        return FerroImports.NextJob();
+        ref readonly var places = ref Places.All;
+        return Volatile.Read(ref *(byte*)places.HasReleased) != 0 ? places.Last : places.First + BitOperations.Log2(Volatile.Read(ref *places.Waiting));
     }
 
     /// <summary>Runs the jobs of both sides down to a priority, and throws what one of .NET threw. UI thread only.</summary>

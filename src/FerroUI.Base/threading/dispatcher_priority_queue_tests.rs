@@ -138,3 +138,44 @@ fn clear_empties_the_queue() {
     queue.enqueue(a.priority(), a.clone());
     assert!(Arc::ptr_eq(&queue.dequeue(), &a));
 }
+
+/// What a binding reads is the highest priority after each step.
+#[cfg(feature = "language-binding")]
+#[test]
+fn the_priorities_seen_are_those_of_the_queue() {
+    use std::sync::atomic::Ordering;
+    let _scope = Dispatcher::unit_test_scope();
+    let dispatcher = Dispatcher::current_dispatcher();
+    let mut queue = DispatcherPriorityQueue::new();
+    let seen = queue.seen_priorities();
+    let (lowest, highest) = (DispatcherPriority::INACTIVE.value(), DispatcherPriority::MAX_VALUE.value());
+    let mut chance = 11_u64;
+    let mut next = |below: usize| {
+        chance = chance.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F);
+        (chance >> 33) as usize % below
+    };
+    let mut queued: Vec<Arc<OperationCore>> = Vec::new();
+    for _ in 0..2000 {
+        let priority = DispatcherPriority::from_value(lowest + next((highest - lowest + 1) as usize) as i32);
+        match next(9) {
+            0..=3 => {
+                let item = operation(&dispatcher, priority);
+                queue.enqueue(priority, item.clone());
+                queued.push(item);
+            }
+            4..=5 if !queued.is_empty() => {
+                let item = queued.swap_remove(next(queued.len()));
+                queue.remove_item(&item);
+            }
+            6..=7 if !queued.is_empty() => queue.change_item_priority(&queued[next(queued.len())], priority),
+            _ if next(20) == 0 => {
+                queue.clear();
+                queued.clear();
+            }
+            _ => {}
+        }
+        let chains = seen.load(Ordering::Relaxed);
+        let max = DispatcherPriority::INVALID.value() + if chains == 0 { 0 } else { 31 - chains.leading_zeros() as i32 };
+        assert_eq!((chains == 0, max), (queue.peek().is_none(), queue.max_priority().value()));
+    }
+}

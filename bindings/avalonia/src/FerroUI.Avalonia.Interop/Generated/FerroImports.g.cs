@@ -804,6 +804,19 @@ public unsafe partial struct Counterpart
     public ulong Value;
 }
 
+/// <summary>Where .NET reads what waits for the thread of the interface.</summary>
+public unsafe partial struct JobPlaces
+{
+    /// <summary>A bit for each priority a job waits with, the lowest for <c>first</c>.</summary>
+    public uint* Waiting;
+    /// <summary>Whether handles wait to be taken back: what goes with one may make jobs, so that comes
+    /// first.</summary>
+    public bool* HasReleased;
+    public int First;
+    /// <summary>The highest priority.</summary>
+    public int Last;
+}
+
 /// <summary>Shared-memory command ring exposed directly to .NET 11 (<c>Span&lt;byte></c> + <c>Unsafe</c>).
 /// Pinned for the lifetime of the process; all fields are safe to read/write according to the UI-thread
 /// flush protocol.</summary>
@@ -3061,10 +3074,9 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_post_job")]
     public static partial int PostJob(int priority);
 
-    /// <summary>The highest priority a job waits with, one below the lowest where none does. UI thread
-    /// only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_next_job")]
-    public static partial int NextJob();
+    /// <summary>Where .NET reads the jobs that wait, for the life of the process. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_job_places")]
+    public static partial JobPlaces JobPlaces();
 
     /// <summary>Calls <c>function</c> once with <c>token</c>: with the time of the next frame of the window
     /// <c>top_level</c>, on the UI thread only, or with 0 for that as a job at normal priority, from any

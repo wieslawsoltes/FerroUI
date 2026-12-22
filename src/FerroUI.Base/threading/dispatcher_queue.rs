@@ -223,6 +223,14 @@ impl Dispatcher {
         notify
     }
 
+    /// The priorities with a queued job as they are now and will be: a bit for each, from [`DispatcherPriority::INVALID`] on. A binding reads them on the
+    /// thread of the dispatcher, without a call and without the lock: a job another thread queues at that moment is seen or not, as with it.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn waiting_priorities(&self) -> Arc<std::sync::atomic::AtomicU32> {
+        self.lock().queue.seen_priorities()
+    }
+
     /// Whether a job with at least the given priority is queued.
     pub fn has_jobs_with_priority(&self, priority: DispatcherPriority) -> bool {
         self.lock().queue.max_priority() >= priority

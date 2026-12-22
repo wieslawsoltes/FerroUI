@@ -428,11 +428,15 @@ What a caller sees is the same, with one difference, which is as in the original
 
 ### 3.8 What Waits, and What Is Shared
 
-Nine mechanisms save a call, a list or a walk where most changes need none. Each keeps the order of events that a handler of an application sees.
+Ten mechanisms save a call, a list or a walk where most changes need none. Each keeps the order of events that a handler of an application sees.
 
 **Effects that are none.** A value .NET writes itself may make a measure, an arrangement or a drawing invalid, which .NET notes for FerroUI. It
 looks at the element first: a measure that is not valid does not become it again, and what is in no window is not drawn. So the values of an
 element that is being made, and the second value one gets before the next layout, are notes no more, and no call follows for them.
+
+**Which jobs wait.** The dispatcher of .NET asks before each job whether one of FerroUI has a higher priority. The queue of FerroUI has one bit for each
+priority with a job, in a word that .NET reads: no call, no lock. A job that another thread adds at that moment is seen or not, as with the lock, and
+wakes the thread in any case. Handles that wait to be taken back come before all jobs, as they may make some; a second word says whether there are any.
 
 **Values that wait beside their object.** `Border.Background` and `TextBlock.Text` have two properties: the one of .NET, whose value is an object, and the one of FerroUI beside it, which draws. .NET writes the new object into its place, and beside it the color, or where the text is in a buffer both sides have (`Changes::texts`). FerroUI gives its property the value when it takes the notes, before anything looks at the layout or the drawing. The last of several values is enough, so this is only for properties whose handlers make something invalid or listen to the value itself (`may_wait`). Where anybody in FerroUI listens to the property of the object, or the object is watched, the value crosses at once as before. .NET tells its own handlers at once in both cases, so nothing public changes. A text has the time of the buffer it is in: it is read by its object or by nobody (`WaitingTexts.lean`).
 

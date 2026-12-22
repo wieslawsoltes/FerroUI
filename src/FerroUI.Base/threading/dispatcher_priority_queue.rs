@@ -1,3 +1,5 @@
+#[cfg(feature = "language-binding")]
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 
 use super::dispatcher_operation::OperationCore;
@@ -55,6 +57,9 @@ pub(crate) struct DispatcherPriorityQueue {
     free: Vec<usize>,
     priority_chains: [PriorityChain; CHAIN_COUNT],
     non_empty_chains: u32,
+    /// The same for a language binding, which reads it without the lock.
+    #[cfg(feature = "language-binding")]
+    seen_chains: Arc<AtomicU32>,
     head: Option<usize>,
     tail: Option<usize>,
 }
@@ -66,9 +71,23 @@ impl DispatcherPriorityQueue {
             free: Vec::new(),
             priority_chains: [PriorityChain::default(); CHAIN_COUNT],
             non_empty_chains: 0,
+            #[cfg(feature = "language-binding")]
+            seen_chains: Arc::default(),
             head: None,
             tail: None,
         }
+    }
+
+    fn set_non_empty_chains(&mut self, chains: u32) {
+        self.non_empty_chains = chains;
+        #[cfg(feature = "language-binding")]
+        self.seen_chains.store(chains, Ordering::Release);
+    }
+
+    /// The priorities with an item as they are now and will be: a bit for each, from [`DispatcherPriority::INVALID`] on.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn seen_priorities(&self) -> Arc<AtomicU32> {
+        self.seen_chains.clone()
     }
 
     fn max_chain(&self) -> Option<usize> {
@@ -235,7 +254,7 @@ impl DispatcherPriorityQueue {
         }
 
         self.priority_chains[chain].count += 1;
-        self.non_empty_chains |= 1 << chain;
+        self.set_non_empty_chains(self.non_empty_chains | 1 << chain);
     }
 
     fn remove_item_from_priority_chain(&mut self, slot: usize) {
@@ -275,7 +294,7 @@ impl DispatcherPriorityQueue {
         self.nodes[slot].priority_next = None;
         self.priority_chains[chain].count -= 1;
         if self.priority_chains[chain].count == 0 {
-            self.non_empty_chains &= !(1 << chain);
+            self.set_non_empty_chains(self.non_empty_chains & !(1 << chain));
         }
 
         self.nodes[slot].chain = None;
@@ -379,7 +398,7 @@ impl DispatcherPriorityQueue {
         self.nodes.clear();
         self.free.clear();
         self.priority_chains = [PriorityChain::default(); CHAIN_COUNT];
-        self.non_empty_chains = 0;
+        self.set_non_empty_chains(0);
         self.head = None;
         self.tail = None;
         operations
