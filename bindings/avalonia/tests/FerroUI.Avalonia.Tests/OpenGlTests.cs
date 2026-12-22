@@ -8,6 +8,7 @@ using Avalonia.Controls;
 using Avalonia.OpenGL;
 using Avalonia.OpenGL.Controls;
 using Avalonia.OpenGL.Egl;
+using Avalonia.Platform;
 using Avalonia.Rendering.Composition;
 using Avalonia.Skia;
 using FerroUI.Avalonia.Interop;
@@ -52,6 +53,138 @@ internal static unsafe partial class Program
         "glClearDepth" or "eglSetDamageRegionKHR" => 0,
         _ => (nint)(delegate* unmanaged[Stdcall]<void>)&Unused,
     };
+
+    private static nint s_current;
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static int Zero() => 0;
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static void One(int count, uint* names) => *names = 31;
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static int EglError() => 0x3009;
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static nint EglGetDisplay(nint display) => 9;
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static int EglInitialize(nint display, int* major, int* minor) { *major = 1; return 1; }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static int EglApi() => 0x30A0;
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static int EglChooseConfig(nint display, int* attributes, nint* configs, int size, int* count)
+    {
+        *count = 2;
+        for (int i = 0; configs != null && i < Math.Min(size, 2); i++) configs[i] = 10 + i;
+        return 1;
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static int EglConfigAttribute(nint display, nint config, int name, int* value) { *value = name == 0x3026 ? 8 : 4; return 1; }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static nint EglCreateContext(nint display, nint config, nint share, int* attributes)
+    {
+        s_gl.Add($"context {config}: {attributes[1]}.{attributes[3]}");
+        return share == 0 ? 30 : 0;
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static nint EglBuffer(nint display, nint config, int* attributes) => 20;
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static int EglMakeCurrent(nint display, nint draw, nint read, nint context) { s_current = context; return 1; }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static nint EglCurrentContext() => s_current;
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static nint EglCurrentDisplay() => s_current == 0 ? 0 : 9;
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static nint EglAddress(nint name) => EglFunction(Marshal.PtrToStringUTF8(name)!);
+
+    private static nint EglFunction(string name) => name switch
+    {
+        "glGetError" => (nint)(delegate* unmanaged[Stdcall]<int>)&Zero,
+        "glCreateMemoryObjectsEXT" or "glGenSemaphoresEXT" => (nint)(delegate* unmanaged[Stdcall]<int, uint*, void>)&One,
+        "glGetUnsignedBytei_vEXT" or "glGetUnsignedBytevEXT" or "glMemoryObjectParameterivEXT" => 0,
+        "eglGetError" => (nint)(delegate* unmanaged[Stdcall]<int>)&EglError,
+        "eglGetDisplay" => (nint)(delegate* unmanaged[Stdcall]<nint, nint>)&EglGetDisplay,
+        "eglInitialize" => (nint)(delegate* unmanaged[Stdcall]<nint, int*, int*, int>)&EglInitialize,
+        "eglQueryAPI" or "eglBindAPI" => (nint)(delegate* unmanaged[Stdcall]<int>)&EglApi,
+        "eglChooseConfig" => (nint)(delegate* unmanaged[Stdcall]<nint, int*, nint*, int, int*, int>)&EglChooseConfig,
+        "eglGetConfigAttrib" => (nint)(delegate* unmanaged[Stdcall]<nint, nint, int, int*, int>)&EglConfigAttribute,
+        "eglQueryString" => (nint)(delegate* unmanaged[Stdcall]<int>)&Zero,
+        "eglCreateContext" => (nint)(delegate* unmanaged[Stdcall]<nint, nint, nint, int*, nint>)&EglCreateContext,
+        "eglCreatePbufferSurface" => (nint)(delegate* unmanaged[Stdcall]<nint, nint, int*, nint>)&EglBuffer,
+        "eglMakeCurrent" => (nint)(delegate* unmanaged[Stdcall]<nint, nint, nint, nint, int>)&EglMakeCurrent,
+        "eglGetCurrentContext" or "eglGetCurrentSurface" => (nint)(delegate* unmanaged[Stdcall]<nint>)&EglCurrentContext,
+        "eglGetCurrentDisplay" => (nint)(delegate* unmanaged[Stdcall]<nint>)&EglCurrentDisplay,
+        "eglGetProcAddress" => (nint)(delegate* unmanaged[Stdcall]<nint, nint>)&EglAddress,
+        "eglQueryDmaBufFormatsEXT" or "eglQueryDmaBufModifiersEXT" => 0,
+        _ => GlFunction(name),
+    };
+
+    /// <summary>The display and the contexts an application makes with EGL, and what a context imports.</summary>
+    private static void TestEgl()
+    {
+        s_gl.Clear();
+        s_extensions = Marshal.StringToCoTaskMemUTF8("GL_EXT_memory_object GL_EXT_semaphore GL_EXT_memory_object_fd GL_EXT_semaphore_fd");
+        var egl = new EglInterface(EglFunction);
+        nint[]? offered = null;
+        EglDisplayCreationOptions Options(EglConfigProbeCallback choose) => new()
+        {
+            Egl = egl, SupportsMultipleContexts = true, SupportsContextSharing = true, ProbeConfig = choose, GlVersions = [new GlVersion(GlProfileType.OpenGLES, 2, 0)],
+        };
+        var display = new EglDisplay(Options((of, handle, configs) => { offered = of == egl && handle == 9 ? configs : null; return configs[1]; }));
+        Assert(display.Handle == 9 && display.Config == 11 && offered is [10, 11], $"The application chooses among the configurations: {display.Config} of {string.Join(", ", offered ?? [])}");
+        var refusal = new InvalidOperationException("none of them");
+        Assert(Caught<InvalidOperationException>(() => _ = new EglDisplay(Options((_, _, _) => throw refusal))) == refusal, "What it throws there comes to who makes the display");
+
+        var context = display.CreateContext(null);
+        Assert(context.Version == new GlVersion(GlProfileType.OpenGLES, 2, 0) && (context.SampleCount, context.StencilSize) == (4, 8) && context.OffscreenSurface?.DangerousGetHandle() == 20 && s_gl.Contains("context 11: 2.0"), $"A context is of the configuration: {string.Join("; ", s_gl)}");
+        using (context.MakeCurrent()) Assert(s_current == 30 && context.IsCurrent, "A context is current for as long as it is wanted");
+        Assert(s_current == 0 && !context.IsCurrent, "None is before and after that");
+        var failure = Caught<OpenGlException>(() => display.CreateContext(new EglContextOptions { ShareWith = context }));
+        Assert(failure?.ErrorCode == 0x3009 && failure.Message.StartsWith("eglCreateContext failed with error EGL_BAD_MATCH", StringComparison.Ordinal), $"What EGL refuses is said with its error: {failure}");
+
+        const string Descriptor = KnownPlatformGraphicsExternalImageHandleTypes.VulkanOpaquePosixFileDescriptor;
+        var imports = (IGlContextExternalObjectsFeature)context.TryGetFeature(typeof(IGlContextExternalObjectsFeature))!;
+        Assert(imports.SupportedImportableExternalImageTypes is [Descriptor] && imports.SupportedImportableExternalSemaphoreTypes.Count == 1 && imports.SupportedExportableExternalImageTypes.Count == 0 && imports.SupportedDmaBufFormats is null && imports.DeviceUuid is null, "A context says what it imports");
+        Assert(imports.GetSynchronizationCapabilities(Descriptor) == CompositionGpuImportedImageSynchronizationCapabilities.Semaphores && imports.GetSupportedFormatsForExternalMemoryType(Descriptor) is [PlatformGraphicsExternalImageFormat.R8G8B8A8UNorm], "And how its images are used");
+        var properties = new PlatformGraphicsExternalImageProperties { Width = 2, Height = 3, MemorySize = 24 };
+        s_gl.Clear();
+        using (context.MakeCurrent())
+        {
+            Assert(Caught<ArgumentException>(() => imports.ImportImage(new PlatformHandle(5, "another"), properties)) is not null, "A handle of another type is refused");
+            var dedicated = properties with { VulkanProperties = new PlatformGraphicsExternalImageVulkanProperties { IsDedicatedAllocation = true } };
+            Assert(Caught<NotSupportedException>(() => imports.ImportImage(new PlatformHandle(5, Descriptor), dedicated)) is not null, "Memory of one image alone needs its function");
+            var image = imports.ImportImage(new PlatformHandle(5, Descriptor), properties);
+            var semaphore = imports.ImportSemaphore(new PlatformHandle(6, Descriptor));
+            semaphore.WaitSemaphore(image);
+            semaphore.SignalSemaphore(image);
+            Assert(image.TextureId == 7 && image.TextureType == 0x0DE1 && image.InternalFormat == 0x8058 && image.Properties == properties, "An image is a texture with what it was imported with");
+            Assert(Caught<NotSupportedException>(() => image.AcquireKeyedMutex(0)) is not null && Caught<NotSupportedException>(() => semaphore.WaitTimelineSemaphore(image, 1)) is not null, "It has no mutex, and the semaphore no values");
+            semaphore.Dispose();
+            image.Dispose();
+            image.Dispose();
+        }
+        Assert(string.Join("; ", s_gl) == "gen 1; delete 1: 7", $"It is ended once: {string.Join("; ", s_gl)}");
+        context.Dispose();
+        display.Dispose();
+        Assert(display.IsLost && Caught<ObjectDisposedException>(() => _ = context.Context) is not null, "Both are gone after that");
+        Marshal.FreeCoTaskMem(s_extensions);
+
+        static T? Caught<T>(Action what) where T : Exception
+        {
+            try { what(); return null; }
+            catch (T e) { return e; }
+        }
+    }
 
     private sealed class Drawn : OpenGlControlBase
     {

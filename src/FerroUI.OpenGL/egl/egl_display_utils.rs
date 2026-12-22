@@ -3,7 +3,9 @@ use super::{EglConfigProbeCallback, EglDisplayCreationOptions, EglInterface};
 use crate::{GlProfileType, GlVersion, OpenGlError};
 use std::rc::Rc;
 
-pub(crate) struct EglDisplayUtils;
+/// The display of EGL, its configuration and its contexts, without an object for them.
+#[doc(hidden)]
+pub struct EglDisplayUtils;
 
 /// The interface the options of a display name.
 ///
@@ -27,25 +29,36 @@ struct VersionConfig {
 }
 
 impl EglDisplayUtils {
+    /// Creates the display the options describe.
+    ///
+    /// # Panics
+    /// Panics when the options name no interface.
     pub fn create_display(options: &EglDisplayCreationOptions) -> Result<isize, OpenGlError> {
         let egl = required_egl(&options.base.egl);
-        let display = match options.platform_type {
+        Self::get_display(&egl, options.platform_type, options.platform_display, options.platform_display_attrs.as_deref())
+    }
+
+    /// The display of EGL for one of a platform, whose attributes are terminated with
+    /// `EGL_NONE`; without a type of the platform the default display.
+    pub fn get_display(
+        egl: &EglInterface,
+        platform_type: Option<i32>,
+        platform_display: isize,
+        platform_display_attrs: Option<&[i32]>,
+    ) -> Result<isize, OpenGlError> {
+        let display = match platform_type {
             None => egl.get_display(0),
             Some(platform_type) => {
                 if !egl.is_get_platform_display_ext_available() {
                     return Err(OpenGlError::new("eglGetPlatformDisplayEXT is not supported by libegl"));
                 }
 
-                egl.get_platform_display_ext(
-                    platform_type,
-                    options.platform_display,
-                    options.platform_display_attrs.as_deref(),
-                )
+                egl.get_platform_display_ext(platform_type, platform_display, platform_display_attrs)
             }
         };
 
         if display == 0 {
-            return Err(OpenGlError::get_formatted_exception_for_egl("eglGetDisplay", &egl));
+            return Err(OpenGlError::get_formatted_exception_for_egl("eglGetDisplay", egl));
         }
         Ok(display)
     }
@@ -88,6 +101,9 @@ impl EglDisplayUtils {
         probe.unwrap()(egl, display, &configs)
     }
 
+    /// Initializes a display and finds a configuration for the first of the versions that has
+    /// one, OpenGL ES 3.0 and 2.0 where none are given. The probe chooses among those EGL
+    /// finds; without one it is the first.
     pub fn initialize_and_get_config(
         egl: &EglInterface,
         display: isize,
@@ -202,9 +218,58 @@ impl EglDisplayUtils {
 
         Err(OpenGlError::new("No suitable EGL config was found"))
     }
+
+    /// The surface a context without a window is made current with: 0 where EGL takes none,
+    /// and otherwise a buffer of one pixel, which the caller destroys.
+    pub fn create_offscreen_surface(
+        egl: &EglInterface,
+        display: isize,
+        config: &EglConfigInfo,
+    ) -> Result<isize, OpenGlError> {
+        // Check if eglMakeCurrent can work with EGL_NONE as read-write surfaces
+        let extensions = egl.query_string(display, EGL_EXTENSIONS);
+        if extensions.is_some_and(|extensions| extensions.contains("EGL_KHR_surfaceless_context")) {
+            return Ok(0);
+        }
+
+        // Attempt to create a PBuffer as a surface for offscreen rendering. Deviation: the
+        // original combines the bits with `|`, a test that never fails; the bit is tested
+        // with `&`, so a config without PBUFFER surfaces gets this error before the
+        // creation below fails with a less clear one.
+        if (config.surface_type() & EGL_PBUFFER_BIT) == 0 {
+            return Err(OpenGlError::new("Platform doesn't support EGL_KHR_surfaceless_context and PBUFFER surfaces"));
+        }
+
+        let attribs = [EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE];
+        match egl.create_pbuffer_surface(display, config.config(), Some(&attribs)) {
+            0 => Err(OpenGlError::get_formatted_exception_for_egl("eglCreatePBufferSurface", egl)),
+            surface => Ok(surface),
+        }
+    }
+
+    /// Creates a context of a configuration, which shares its objects with another one, 0 for
+    /// none. The API that is bound stays the one that was.
+    pub fn create_context(
+        egl: &EglInterface,
+        display: isize,
+        config: &EglConfigInfo,
+        share: isize,
+    ) -> Result<isize, OpenGlError> {
+        let previous_api = egl.query_api();
+        egl.bind_api(config.api());
+        let context = egl.create_context(display, config.config(), share, config.attributes());
+        // The error is asked for before another call takes it back.
+        let error = (context == 0).then(|| OpenGlError::get_formatted_exception_for_egl("eglCreateContext", egl));
+        if previous_api != EGL_NONE {
+            egl.bind_api(previous_api);
+        }
+        error.map_or(Ok(context), Err)
+    }
 }
 
-pub(crate) struct EglConfigInfo {
+/// The configuration a display has for its contexts.
+#[doc(hidden)]
+pub struct EglConfigInfo {
     config: isize,
     version: GlVersion,
     surface_type: i32,

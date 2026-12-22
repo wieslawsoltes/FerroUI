@@ -2324,7 +2324,7 @@ def csharp_entries(table: dict) -> list:
     before it is called, `first` is done before that, and a kind of `as` that is a function makes the value. `open` is the name the address has for generated code.
 
     One with `raises` is a kind of event of its class: `calls` takes `takes` and raises each of the events, which are written as `type: arguments`, and `of` makes the
-    object that subscribes to it (`FerroEvent.cs`)."""
+    object that subscribes to it (`FerroEvent.cs`). Where the function gives something it is what its one event gives."""
     out, events = [], {}
     for entry in table["entries"]:
         rust = callbacks().get(entry["type"], entry["type"])
@@ -2356,8 +2356,9 @@ def csharp_entries(table: dict) -> list:
         if "raises" in entry:
             raised = {name: row.split(": ", 1) for name, row in entry["raises"].items()}
             events.setdefault(entry["in"], []).extend(raised)
-            out += ["", *(f"    public event {kind}? {name};" for name, (kind, _) in raised.items()),
-                    f"    public void {entry['calls']}({entry.get('takes', '')})", "    {", *(f"        {name}?.Invoke({given});" for name, (_, given) in raised.items()), "    }", "",
+            says = [f"    public {returned} {entry['calls']}({entry.get('takes', '')}) => {name}?.Invoke({given}) ?? {answer};" for name, (_, given) in raised.items()] if gives else [
+                f"    public void {entry['calls']}({entry.get('takes', '')})", "    {", *(f"        {name}?.Invoke({given});" for name, (_, given) in raised.items()), "    }"]
+            out += ["", *(f"    public event {kind}? {name};" for name, (kind, _) in raised.items()), *says, "",
                     "    /// <summary>The one an object has, which subscribes when it is asked for the first time: the object, its handle and the function of the event.</summary>",
                     f"    public static {entry['in']} {entry['of']}(ref {entry['in']}? held, object owner, ulong handle, delegate*<ulong, void*, void*, void*, ulong*, int> subscribe)",
                     f"        => held ??= new(owner, handle, subscribe, ({imported(rust)})&{entry['name']});"]
@@ -2919,6 +2920,8 @@ def received(rust: str, at: int, wanted: str, rest: list = ()) -> tuple:
         return None, f"{given} == null ? null : new System.Globalization.CultureInfo(Encoding.UTF8.GetString({given}, (int)p{at + 1}))"
     if wanted == "message":
         return None, f"Metsys.Bson.Deserializer.Deserialize(new ReadOnlySpan<byte>(p{at + 1}, (int)p{at + 2}).ToArray(), global::Avalonia.DesignerSupport.Remote.HtmlTransport.HtmlWebSocketTransport.s_classes.GetByGuid(*(Guid*){given}))"
+    if wanted == "nint[]":
+        return None, f"new ReadOnlySpan<nint>({given}, (int)p{at + 1}).ToArray()"
     if wanted == "bool":
         return None, f"{given} != 0"
     if wanted == "Point":
@@ -2945,7 +2948,7 @@ def received(rust: str, at: int, wanted: str, rest: list = ()) -> tuple:
 
 def given_table(source: str, name: str, methods: dict) -> list:
     """The constructor of a class that gives FerroUI its functions, where the class has all of a table."""
-    called = {known: pascal(known) if "?." in text else ("Set" if text.startswith("set ") else "") + re.match(r"(?:get |set )?([\w.]+)(?:\(|\|| \+= )", text)[1].rpartition(".")[2] for known, text in methods.items()}
+    called = {known: pascal(known) if "?." in text else ("Set" if text.startswith("set ") else "") + re.match(r"(?:get |set |throw )?([\w.]+)(?:\(|\|| \+= )", text)[1].rpartition(".")[2] for known, text in methods.items()}
     for struct, body in re.findall(r"^pub struct (\w+) \{$(.*?)^\}$", source, re.S | re.M):
         giver = re.search(rf'extern "C" fn ferro_avalonia_(\w+)\(\w+: \*const {struct}\)', source)
         if giver and set(re.findall(r"^    pub (\w+): ", body, re.M)) == set(called):
@@ -2974,7 +2977,7 @@ RECEIVERS = [
 ]
 
 
-PACKAGE_USINGS = [f"using {space};" for space in ("System", "System.Runtime.CompilerServices", "System.Runtime.InteropServices", "Avalonia.Media", "FerroUI.Avalonia.Interop")]
+PACKAGE_USINGS = [f"using {space};" for space in ("System", "System.Runtime.CompilerServices", "System.Runtime.InteropServices", "System.Text", "Avalonia.Media", "FerroUI.Avalonia.Interop")]
 
 
 def starter(name: str, declared: tuple, method: str, owner: str) -> list:
@@ -3052,6 +3055,8 @@ def csharp_receivers(receivers: dict, before: list) -> str:
     `Type.Event += Call` has FerroUI hear an event by the number it gives (`heard_event`), and `Type.One|Other += Call` several. `set Type.Property(T*)` sets a
     property to a value that lies there, and `GCHandle.Free()` frees the handle. What one that is `logged` throws goes to the log, as nobody waits for it. With `handle` the answer is the handle of the object, and one that `gives Call` gives it to a call.
     `Class.Member?.Property to Type`, or with `(what it takes)` a method, asks the object a member has at the time (`answered_by`).
+    An answer that need not be there has a number for none after `or`, and one that is `kept` crosses as a handle that keeps it. `throw Type(…)` has the call that
+    is under way throw an exception made of what crosses.
     One that finds an object in a last parameter of its own answers with `out handle` the handle of it, 0 where it found none, and with `out Struct` whether it found one, which it writes at the last parameter as the struct.
     A class with all functions of a table gives it to FerroUI before it is used, for which it has a `Start`, and does what its `Started` has to do then."""
     out = []
@@ -3076,16 +3081,21 @@ def csharp_receivers(receivers: dict, before: list) -> str:
                 continue
             returned = "byte" if answers else imported(found[2] or "c_void")
             is_logged, text = text.endswith(" logged"), text.removesuffix(" logged")
+            is_kept, text = text.endswith(" kept"), text.removesuffix(" kept")
+            is_thrown, text = text.startswith("throw "), text.removeprefix("throw ")
+            text, _, none = text.partition(" or ")
             is_read, own, method, wanted, written, other, quiet, is_last, throws, gives, found_as = re.fullmatch(r"(get |set )?(?:([\w.]+)\.)?(\w+)\((.*?)\)(?: to ([\w.]+)| else (\d+)| (quiet)| (last)| throws (\w+)| finds| handle| gives (\w+)| out (\w+))?", text).groups()
             finds = text.endswith(" finds")
+            thrown_type, own = f"{own}.{method}", None if is_thrown else own
             at, patterns, arguments = (1, [], []) if own == "GCHandle" else (1, [received(rust[0], 0, own)[0]], []) if own else (0, [], [])
             for kind in filter(None, re.split(r", (?![^<]*>)(?![^{]*\})", wanted)):
                 pattern, argument = received(rust[at], at, kind, named[at:])
                 patterns += [pattern] if pattern else []
                 arguments.append(argument)
-                at += len(rust) - at if kind.endswith("}") else 3 if kind == "message" else 2 if kind.rstrip("?") in ("string", "Point", "CultureInfo") else 1
+                at += len(rust) - at if kind.endswith("}") else 3 if kind == "message" else 2 if kind.rstrip("?") in ("string", "Point", "CultureInfo", "nint[]") else 1
             assert at == len(rust) - bool(written or finds or found_as not in (None, "handle")), f"{owner}.{method} takes {at} of {len(rust)} parameters"
             call = f"{'GCHandle.FromIntPtr((nint)p0).' if own == 'GCHandle' else 'o0.' if own else ''}{method}" + (f" = *{arguments[0]}" if is_read == "set " else "" if is_read else f"({', '.join(arguments)})") + (" ? (byte)1 : (byte)0" if answers else "")
+            call = f"FerroElementBridge.Failed(new {thrown_type}({', '.join(arguments)}))" if is_thrown else f"(nint)FerroKnown.Keep({call})" if is_kept else f"{call} ?? {none}" if none else call
             call = f"{call}?.FerroHandle ?? 0" if text.endswith(" handle") else f"FerroImports.{gives}({call})" if gives else call
             call = f"*({written}*)p{at} = {call}" if written else call
             call = f"o0.{method}({', '.join(arguments)}, out var found) && NativeResources.Write(o0, found, p{at}) ? (byte)1 : (byte)0" if finds else call

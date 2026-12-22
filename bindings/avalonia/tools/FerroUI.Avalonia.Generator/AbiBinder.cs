@@ -187,17 +187,17 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     private string? AtIndex(Type owner, string? body, ParameterInfo[] index)
         => body != null && !IsKnown(owner) && index is [{ ParameterType.FullName: "System.Int32", Name: { } at }] && owner.GetProperty("Count") != null ? $"{{ if ((uint){Escape(at)} >= (uint)Count) throw new global::System.IndexOutOfRangeException();{body[1..]}" : body;
 
-    /// <summary>The function that subscribes to an event without arguments.</summary>
-    public string? Event(Type owner, EventInfo e)
+    /// <summary>The function that subscribes to an event: one without arguments, or one that says them as a number and a text (<paramref name="handler"/>).</summary>
+    public string? Event(Type owner, EventInfo e, string handler = "callback")
     {
         if (FormOf(owner).Type is not { } type || model.Members.GetValueOrDefault(type.Path)?.FirstOrDefault(i => i.Name == AbiModel.Snake(e.Name) && i.Function != null) is not { } item) return null;
-        if (!IsSubscription(item.Function!)) return null;
+        if (!IsSubscription(item.Function!, handler)) return null;
         Used.Add(item.Function!);
         return item.Function;
     }
 
-    /// <summary>Whether a function takes a handler without arguments and gives what ends the subscription.</summary>
-    private bool IsSubscription(string function) => model.Functions[function] is [{ Type: "FerroHandle" }, { Type: "callback" }, { Type: "void*" }, { }, { Type: "FerroHandle*" }];
+    /// <summary>Whether a function takes a handler, one without arguments where nothing else is said, and gives what ends the subscription.</summary>
+    private bool IsSubscription(string function, string handler) => model.Functions[function] is [{ Type: "FerroHandle" }, { Type: var takes }, { Type: "void*" }, { }, { Type: "FerroHandle*" }] && takes == handler;
 
     /// <summary>Gives an object a value that has no setter in the public API, as a constructor does.</summary>
     public string? Given(Type owner, PropertyInfo p, string value) => Bind(owner, ["set_" + AbiModel.Snake(p.Name)], false, [(value, p.PropertyType, false)], null, []);
@@ -205,8 +205,8 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     public string? Setter(Type owner, PropertyInfo p)
     {
         var body = SetterOf(owner, p);
-        // A value that crosses as its text has no way back: the object keeps what was set.
-        return body != null && (IsGiven(owner, p) ? PlaceOf(owner, p) : IsOwned(owner) && table.Texts.ContainsKey(p.PropertyType.FullName ?? "") ? Set : -1) is >= 0 and var place ? $"{body[..^2]} _ferro.Keep({place}, value); }}" : body;
+        // A value that crosses as its text has no way back: the object keeps what was set. An element has its object as long as somebody in .NET has it.
+        return body != null && (IsGiven(owner, p) || IsOwned(owner) && body.EndsWith(" }", StringComparison.Ordinal) && FormOf(p.PropertyType).Form == Form.Element ? PlaceOf(owner, p) : IsOwned(owner) && table.Texts.ContainsKey(p.PropertyType.FullName ?? "") ? Set : -1) is >= 0 and var place ? $"{body[..^2]} _ferro.Keep({place}, value); }}" : body;
     }
 
     private const int Set = 7;
@@ -316,7 +316,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     {
         bool pointer = c.EndsWith('*');
         var bare = c.Replace("const ", "").TrimEnd('*');
-        var type = bare switch { "FerroHandle" => "ulong", "char" or "bool" => "byte", "callback" or "FerroReleaseFn" or AbiModel.Kept => "void*", _ => Plain.GetValueOrDefault(bare) };
+        var type = bare switch { "FerroHandle" => "ulong", "char" or "bool" => "byte", "callback" or "FerroReleaseFn" or AbiModel.Kept or AbiModel.Weak or AbiModel.Said => "void*", _ => Plain.GetValueOrDefault(bare) };
         if (type != null) return pointer ? type + "*" : type;
         return pointer ? "void*" : _structs.TryGetValue(bare, out var known) ? LayoutOf(known) : _turned.ContainsKey(bare) ? "FerroAbi." + bare : OneNumber(bare) ?? throw new InvalidOperationException($"{c} has no type in C#");
     }
@@ -604,7 +604,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         public int Names, Results;
         public bool Text, IsOwn, OfElement;
         /// <summary>The object that keeps what the function is given of .NET, for as long as FerroUI has it.</summary>
-        public string Keeper = "global::Avalonia.Styling.NativeStyles.Values";
+        public string Keeper = "global::Avalonia.KeptValues.All";
         public string Name(string of) => $"{new string(of.TrimStart('@').TakeWhile(static c => char.IsLetterOrDigit(c) || c == '_').ToArray())}_{Names++}";
     }
 
@@ -749,6 +749,11 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             // A value that was given comes back as the object it was given as.
             if (item.Receiver == null && !returns.IsValueType && IsOwned(returns) && parameters.Where(p => !p.IsOut && p.Type == returns).Select(static p => Escape(p.Name)).ToArray() is { Length: > 0 } given)
                 value = $"FerroBound.Same({value}, {string.Join(", ", given)})";
+            // What FerroUI made of a value of .NET has that value with it, where a member gives it (`kept`): the properties of an image that was imported.
+            if (returns.IsInterface && table.Backed.TryGetValue(returns.FullName ?? "", out var by))
+                foreach (var one in returns.GetProperties().Where(one => table.Kept.GetValueOrDefault($"{returns.FullName}.{one.Name}") == BindTable.Given))
+                    if (parameters.FirstOrDefault(p => !p.IsOut && p.Type == one.PropertyType && AbiModel.Snake(p.Name) == AbiModel.Snake(one.Name)).Name is { } from)
+                        value = value.Replace($"new global::{returns.Namespace}.{by}(__result)", $"new global::{returns.Namespace}.{by}(__result) {{ {one.Name} = {Escape(from)} }}", StringComparison.Ordinal);
             // An own function gives no object where the one it is asked of stays as it is.
             if (item.Receiver != null && IsOwn(item) && returns == owner) value = value.Replace($"default({format(owner)})", "this", StringComparison.Ordinal);
             last = $"return {value};";
@@ -768,12 +773,13 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         if (last != null) sb.Append(' ').Append(last);
         var body = sb.Append(" }").ToString();
         // What goes by the elements there are sees all that .NET has set, and may run its handlers. What only reads a number does not.
-        return owner.Namespace == "Avalonia.Input" && IsOwned(owner) && !_leaves.Contains(item.Function!) ? ElementBinder.Entered(body) : body;
+        return (owner.Namespace == "Avalonia.Input" || owner.GetEvents(BindingFlags.Public | BindingFlags.Instance).Length > 0) && IsOwned(owner) && !_leaves.Contains(item.Function!) ? ElementBinder.Entered(body) : body;
     }
 
     /// <summary>What the next parameters of a function ask of an object, by the names of its properties: all of them, or for an own function those before
-    /// one the object has no property for. An own function may ask what is in a value the object need not have, under both names: `vulkan_properties_layout`.</summary>
-    private static (string Name, Type Type, bool IsOut)[] Asked(Type t, string e, AbiValue[] rest, bool isOwn)
+    /// one the object has no property for. An own function may ask what is in a value the object need not have, under both names: `vulkan_properties_layout`,
+    /// what only one class of an interface has, which is null for the others, and an object of .NET for itself.</summary>
+    private (string Name, Type Type, bool IsOut)[] Asked(Type t, string e, AbiValue[] rest, bool isOwn)
     {
         var asked = rest.Select(i => t.GetProperties().FirstOrDefault(o => AbiModel.Snake(o.Name) == i.Name) is { } own ? ($"{e}.{own.Name}", own.PropertyType, false) : isOwn ? Inside(t, e, i) : default).TakeWhile(static one => one.Item2 != null).ToArray();
         return isOwn || asked.Length == rest.Length ? asked : [];
@@ -784,8 +790,12 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     private static bool AsksOne(Type t, string name, AbiValue asks)
         => t.IsClass && asks.Shape == "option<>" && AbiModel.Snake(name) != asks.Name && t.GetProperties().Any(p => AbiModel.Snake(p.Name) == asks.Name && !p.PropertyType.IsValueType);
 
-    private static (string Name, Type Type, bool IsOut) Inside(Type t, string e, AbiValue asks)
+    private (string Name, Type Type, bool IsOut) Inside(Type t, string e, AbiValue asks)
     {
+        if (asks.Shape is AbiModel.Kept or AbiModel.Weak && asks.Name == AbiModel.Snake(e.TrimStart('@'))) return (e, t, false);
+        if (asks.Shape == AbiModel.Kept && t.IsInterface && t.Assembly.GetTypes().Where(t.IsAssignableFrom).SelectMany(static of => of.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            .Where(p => AbiModel.Snake(p.Name) == asks.Name).ToArray() is [{ } alone])
+            return ($"({e} as {format(alone.DeclaringType!)})?.{alone.Name}", alone.PropertyType, false);
         foreach (var p in t.GetProperties())
             if (Nullable(p.PropertyType) is { } value && asks.Name.StartsWith(AbiModel.Snake(p.Name) + "_", StringComparison.Ordinal) && value.GetProperties().FirstOrDefault(o => AbiModel.Snake(p.Name) + "_" + AbiModel.Snake(o.Name) == asks.Name) is { } of)
                 // What is not there is none, or the value of its type where the function does not ask whether it is.
@@ -886,6 +896,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             return true;
         }
         if (p.Type == AbiModel.Kept) { w.Arguments.Add($"global::FerroUI.Avalonia.Interop.FerroKnown.Keep({e})"); return true; }
+        if (p.Type == AbiModel.Weak) { w.Arguments.Add($"(void*)(nint)global::System.Runtime.InteropServices.GCHandle.Alloc({e}, global::System.Runtime.InteropServices.GCHandleType.Weak)"); return true; }
         if (p.Type == "bool") { if (t.FullName != "System.Boolean") return Fail($"bool from {t.Name}"); w.Arguments.Add($"(byte)({e} ? 1 : 0)"); return true; }
         // A template of .NET is known by its handle, which is a number.
         if (p.Type == "int64_t" && w.IsOwn && t.FullName == "Avalonia.Controls.Templates.IDataTemplate")
@@ -1026,9 +1037,10 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     }
 
     /// <summary>What makes a list or a dictionary of one text, which has a zero between its parts: those of a record in a list are the parameters of
-    /// its constructor.</summary>
+    /// its constructor. Those of an array have a zero after them, as they have on the way to FerroUI.</summary>
     private string? Parts(Type t, string text)
     {
+        if (t.IsArray && t.GetElementType()!.FullName == "System.String") return $"{text}.Split('\\0')[..^1]";
         if (!t.IsConstructedGenericType) return null;
         const string Linq = "global::System.Linq.Enumerable.";
         var (of, split) = (t.GetGenericArguments(), $"FerroBound.Split({text})");

@@ -314,7 +314,8 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{inner}private void Measure() {Binder!.Measure(t, of)}");
         }
         foreach (var p in all.SelectMany(static of => of.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)).Where(p => p.GetMethod is { IsAbstract: true } get && (get.IsPublic || _table.Internals.Contains($"{t.FullName}.{get.Name}")) && !_kernel.ExplicitMembers.Contains($"{key}::P:{p.Name}") && !all.SelectMany(Answered).Any(one => one.Of == p)))
-            if (measures?.GetProperties().FirstOrDefault(m => m.PropertyType == p.PropertyType && (m.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase) || m.Name == "Text" + p.Name)) is { } measured)
+            if (_table.Kept.GetValueOrDefault($"{t.FullName}.{p.Name}") == BindTable.Given) sb.AppendLine($"{inner}{overrides} {FormatType(p.PropertyType)} {Esc(p.Name)} {{ get; init; }}");
+            else if (measures?.GetProperties().FirstOrDefault(m => m.PropertyType == p.PropertyType && (m.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase) || m.Name == "Text" + p.Name)) is { } measured)
                 sb.AppendLine($"{inner}{overrides} {FormatType(p.PropertyType)} {Esc(p.Name)} => Measures.{measured.Name};");
             else if (Bound(of => Binder.Getter(of, p)) is { } reads)
             {
@@ -592,6 +593,11 @@ internal sealed partial class ShimEmitter
             if (!Certainly(sb, isMissable, () => Own(sb, t, idx.Length == 0 ? p.Name : "this[]", () => Emit(sb, true))) && isMissable) emittedPropNames.Remove(p.Name);
         }
 
+        // What an interface has an answer for of its own, FerroUI answers for the object of a class that says nothing of it.
+        if (_table.Views.ContainsKey(t.FullName ?? ""))
+            foreach (var p in t.GetInterfaces().SelectMany(static of => of.GetProperties(BindingFlags.Public | BindingFlags.Instance)).Where(p => p is { GetMethod.IsAbstract: false, SetMethod: null } && !emittedPropNames.Contains(p.Name)))
+                if (Binder!.Getter(t, p) is { } answers && answers.Contains("FerroAbi.", StringComparison.Ordinal)) sb.AppendLine($"{mIndent}{FormatType(p.PropertyType)} {FormatType(p.DeclaringType!)}.{Esc(p.Name)} {{ get {answers} }}");
+
         // 5. Events
         foreach (var e in t.GetEvents(declaredFlags).OrderBy(e => e.Name, StringComparer.Ordinal))
         {
@@ -807,8 +813,7 @@ internal sealed partial class ShimEmitter
         if (genName == "StyledProperty" && ft.IsGenericType && !isStaticOwner)
         {
             var valType = FormatType(ft.GetGenericArguments()[0]);
-            var registered = $"global::Avalonia.AvaloniaProperty.Register<{ownerType}, {valType}>(\"{propName}\"{known})";
-            return _table.Brought.TryGetValue(ft.GetGenericArguments()[0].FullName ?? "", out var brought) ? $"{brought}({registered})" : registered;
+            return Bringing(ft.GetGenericArguments()[0], $"global::Avalonia.AvaloniaProperty.Register<{ownerType}, {valType}>(\"{propName}\"{known})");
         }
         if (genName == "DirectProperty" && ft.IsGenericType && ft.GetGenericArguments().Length == 2)
         {
@@ -816,17 +821,20 @@ internal sealed partial class ShimEmitter
             var valType = FormatType(ft.GetGenericArguments()[1]);
             // The same property with another owner, by either of which its value is found.
             if (fact?.From is { } first) return $"global::{first}.AddOwner<{oType}>({DirectAccess(owner, propName)}{known.Replace("defaultValue:", "unsetValue:")})";
-            return $"global::Avalonia.AvaloniaProperty.RegisterDirect<{oType}, {valType}>(\"{propName}\", {DirectAccess(owner, propName)}{known.Replace("defaultValue:", "unsetValue:")})";
+            return Bringing(ft.GetGenericArguments()[1], $"global::Avalonia.AvaloniaProperty.RegisterDirect<{oType}, {valType}>(\"{propName}\", {DirectAccess(owner, propName)}{known.Replace("defaultValue:", "unsetValue:")})");
         }
         if (genName is "AttachedProperty" or "AvaloniaProperty" && ft.IsGenericType)
         {
             var valType = FormatType(ft.GetGenericArguments()[0]);
-            return isStaticOwner
+            return Bringing(ft.GetGenericArguments()[0], isStaticOwner
                 ? $"global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, {valType}>(\"{propName}\", typeof({ownerType}){known})"
-                : $"global::Avalonia.AvaloniaProperty.RegisterAttached<{ownerType}, global::Avalonia.AvaloniaObject, {valType}>(\"{propName}\"{known})";
+                : $"global::Avalonia.AvaloniaProperty.RegisterAttached<{ownerType}, global::Avalonia.AvaloniaObject, {valType}>(\"{propName}\"{known})");
         }
         return "default!";
     }
+
+    /// <summary>The registration of a property with values of a type that have code of their own (<c>brought</c> in bind.json): a program has it where it has such a property.</summary>
+    private string Bringing(Type value, string registered) => _table.Brought.TryGetValue(value.ToString(), out var brought) ? $"{brought}({registered})" : registered;
 
     /// <summary>Whether a value is an object of its own for each that has it.</summary>
     private static bool IsMade(string value) => value.StartsWith("new", StringComparison.Ordinal) && !value.StartsWith("new global::Avalonia.Media.Immutable", StringComparison.Ordinal)
@@ -1489,6 +1497,12 @@ internal sealed partial class ShimEmitter
         if (!adder.IsStatic && derivesInteractive && routedEventFields.TryGetValue(e.Name, out var reField))
         {
             sb.AppendLine($"{indent}{string.Join(" ", mods)} event {eType} {Esc(e.Name)} {{ add => AddHandler({reField.Name}, value); remove => RemoveHandler({reField.Name}, value); }}");
+            return;
+        }
+
+        if (!adder.IsStatic && Said(owner, e, eType, string.Join(" ", mods), indent) is { } said)
+        {
+            sb.Append(said);
             return;
         }
 

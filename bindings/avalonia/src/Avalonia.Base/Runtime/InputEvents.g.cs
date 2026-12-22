@@ -354,14 +354,14 @@ namespace Avalonia
     {
         /// <summary>The classes, each with its properties: a text, which a program need not compile.</summary>
         private const string Known =
-            "|Control=DataContext|ScrollViewer=Offset|ScrollContentPresenter=Offset|TabControl=SelectedContent,SelectedContentTemplate|Page=IsInNavigationPage,CurrentPage" +
-            "|NotificationCard=IsClosed|CalendarDayButton=Content|CalendarButton=Content|ToggleButton=IsChecked|ToggleSplitButton=IsChecked" +
-            "|RangeBase=Value,Minimum,Maximum,SmallChange,LargeChange|TextBox=Text,CaretIndex,SelectionStart,SelectionEnd|SelectableTextBlock=SelectionStart,SelectionEnd|AutoCompleteBox=Text,IsDropDownOpen,FilterMode|NumericUpDown=Value,Text" +
-            "|ListBox=Scroll|ListBoxItem=IsSelected|TabItem=IsSelected|TreeViewItem=IsSelected,IsExpanded|TableViewCell=Column" +
-            "|TableViewColumn=ActualWidth,CanUserEffectivelyResize|TableViewColumnHeader=Column|MenuItem=IsSelected,IsChecked,IsSubMenuOpen|ComboBox=IsDropDownOpen,Text,SelectionBoxItem|Expander=IsExpanded" +
-            "|SplitView=IsPaneOpen,DisplayMode|Popup=IsOpen|ToolTip=IsOpen|Calendar=SelectedDate,DisplayDate,DisplayMode|CalendarDatePicker=SelectedDate,Text,IsDropDownOpen" +
-            "|DatePicker=SelectedDate|TimePicker=SelectedTime|PipsPager=SelectedPageIndex,NumberOfPages|DrawerPage=IsOpen,DisplayMode|CommandBar=IsOpen" +
-            "|CommandBarButton=IsCompact,IsInOverflow,LabelPosition|CommandBarToggleButton=IsCompact,IsInOverflow,LabelPosition|CommandBarSeparator=IsCompact,IsInOverflow|ScrollBar=Visibility,ViewportSize,AllowAutoHide,IsVisible|ColorView=PaletteColors" +
+            "|Control=DataContext|ScrollViewer=Offset|ScrollContentPresenter=Offset|Page=IsInNavigationPage,CurrentPage|NotificationCard=IsClosed" +
+            "|CalendarDayButton=Content|CalendarButton=Content|ToggleButton=IsChecked|ToggleSplitButton=IsChecked|RangeBase=Value,Minimum,Maximum,SmallChange,LargeChange" +
+            "|TextBox=Text,CaretIndex,SelectionStart,SelectionEnd|SelectableTextBlock=SelectionStart,SelectionEnd|AutoCompleteBox=Text,IsDropDownOpen,FilterMode|NumericUpDown=Value,Text|ListBox=Scroll" +
+            "|ListBoxItem=IsSelected|TabItem=IsSelected|TreeViewItem=IsSelected,IsExpanded|TableViewCell=Column|TableViewColumn=ActualWidth,CanUserEffectivelyResize" +
+            "|TableViewColumnHeader=Column|MenuItem=IsSelected,IsChecked,IsSubMenuOpen|ComboBox=IsDropDownOpen,Text,SelectionBoxItem|Expander=IsExpanded|SplitView=IsPaneOpen,DisplayMode" +
+            "|Popup=IsOpen|ToolTip=IsOpen|Calendar=SelectedDate,DisplayDate,DisplayMode|CalendarDatePicker=SelectedDate,Text,IsDropDownOpen|DatePicker=SelectedDate" +
+            "|TimePicker=SelectedTime|PipsPager=SelectedPageIndex,NumberOfPages|DrawerPage=IsOpen,DisplayMode|CommandBar=IsOpen|CommandBarButton=IsCompact,IsInOverflow,LabelPosition" +
+            "|CommandBarToggleButton=IsCompact,IsInOverflow,LabelPosition|CommandBarSeparator=IsCompact,IsInOverflow|ScrollBar=Visibility,ViewportSize,AllowAutoHide,IsVisible|ColorView=PaletteColors" +
             "|";
 
         public static string[] Of(string type)

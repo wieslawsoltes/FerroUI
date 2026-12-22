@@ -56,7 +56,7 @@ namespace Avalonia.Controls
                 return true;
             }
             if (key is Type type && typeof(AvaloniaObject).IsAssignableFrom(type) && FerroClasses.Of(type) is var known && FerroClasses.ClassOf(known) == type) form.Class = (void*)known;
-            else (form.Object, form.Hash) = (NativeStyles.Keep(key), key.GetHashCode());
+            else (form.Object, form.Hash) = (KeptValues.Keep(key), key.GetHashCode());
             FerroImports.ResourceKey(number, &form);
             return form.Class != null;
         }
@@ -260,7 +260,7 @@ namespace Avalonia.Controls
                 : TryTake(target.PropertyType, made, out made));
             if (!isOne || owner != null && Equals(owner.GetValue(target), made)) return 0;
             if (owner is null && form->What == 2 && ReferenceEquals(made, value)) return 1;
-            form->Object = owner != null ? owner.KeepValue(made) : made is null ? default : NativeStyles.Keep(made);
+            form->Object = owner != null ? owner.KeepValue(made) : made is null ? default : KeptValues.Keep(made);
             return 2;
         }
     }

@@ -12,6 +12,7 @@ using Avalonia.Controls.Primitives.PopupPositioning;
 using Avalonia.Controls.Templates;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Input.GestureRecognizers;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
@@ -313,6 +314,61 @@ internal static partial class Program
         inlines.Again();
         Assert(told == 4 && block.Inlines!.Text == "two", $"The list says each change, got {told} and '{block.Inlines!.Text}'");
         window.Close();
+    }
+
+    /// <summary>A combo box whose class shows what it wants in the box.</summary>
+    private sealed class OwnCombo : ComboBox
+    {
+        public void Show(object? item) => SelectionBoxItem = item;
+    }
+
+    /// <summary>What FerroUI itself gives a direct property is what .NET reads and hears.</summary>
+    private static void TestDirectPropertiesOfFerro()
+    {
+        static List<object?> Told(AvaloniaObject of, AvaloniaProperty property)
+        {
+            var told = new List<object?>();
+            of.PropertyChanged += (_, e) => { if (e.Property == property) told.Add(e.NewValue); };
+            return told;
+        }
+
+        var item = new object();
+        var box = new OwnCombo { ItemsSource = new[] { "one", item } };
+        var shown = Told(box, ComboBox.SelectionBoxItemProperty);
+        box.SelectedIndex = 0;
+        Assert(box.SelectionBoxItem is "one", $"The box shows the item that is selected, got {box.SelectionBoxItem}");
+        box.SelectedIndex = 1;
+        Assert(ReferenceEquals(box.SelectionBoxItem, item) && shown.Count == 2, $"It is the object itself, and each one is told, got {box.SelectionBoxItem} and {string.Join(", ", shown)}");
+        box.Show("mine");
+        Assert(box.SelectionBoxItem is "mine", $"A class shows what it wants, got {box.SelectionBoxItem}");
+        box.SelectedItem = null;
+        Assert(box.SelectionBoxItem is null, $"Nothing is shown without an item, got {box.SelectionBoxItem}");
+
+        var template = new FuncDataTemplate<string>((text, _) => new TextBlock { Text = text });
+        var tabs = new TabControl { ContentTemplate = template, Items = { new TabItem { Header = "a", Content = "first" }, new TabItem { Header = "b", Content = item } } };
+        var contents = Told(tabs, TabControl.SelectedContentProperty);
+        var window = new Window { Width = 400, Height = 300, Content = tabs };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert(tabs.SelectedContent is "first" && ReferenceEquals(tabs.SelectedContentTemplate, template), $"The content is that of the first tab, got {tabs.SelectedContent} with {tabs.SelectedContentTemplate}");
+        tabs.SelectedIndex = 1;
+        Assert(ReferenceEquals(tabs.SelectedContent, item) && contents.Count > 0 && ReferenceEquals(contents[^1], item), $"Another tab has another content, got {tabs.SelectedContent} and {string.Join(", ", contents)}");
+        window.Close();
+
+        var pages = new CarouselPage();
+        var places = Told(pages, SelectingMultiPage.SelectedIndexProperty);
+        ((AvaloniaList<Page>)pages.Pages!).AddRange([new ContentPage(), new ContentPage()]);
+        Assert(pages.SelectedIndex == 0 && places is [0], $"The first page is selected with the pages, got {pages.SelectedIndex} and {string.Join(", ", places)}");
+        pages.SelectedIndex = 9;
+        Assert(pages.SelectedIndex == 0, $"There is no such page, got {pages.SelectedIndex}");
+        pages.SelectedIndex = 1;
+        Assert(pages.SelectedIndex == 1 && ReferenceEquals(pages.SelectedPage, ((AvaloniaList<Page>)pages.Pages!)[1]), $"The second page is selected, got {pages.SelectedIndex}");
+
+        var recognizer = new ScrollGestureRecognizer { CanVerticallyScroll = true };
+        Assert(recognizer is { CanVerticallyScroll: true, CanHorizontallyScroll: false, IsScrollInertiaEnabled: false } && recognizer.ScrollStartDistance > 0, $"A recognizer has its values, got {recognizer.ScrollStartDistance}");
+        var visualizer = new RefreshVisualizer { Orientation = RefreshVisualizerOrientation.Normal };
+        var container = new RefreshContainer { Visualizer = visualizer };
+        Assert(visualizer.Orientation == RefreshVisualizerOrientation.Normal && ReferenceEquals(container.Visualizer, visualizer), "A container has the visualizer it was given");
     }
 
     /// <summary>The pages .NET gives a page with several are those FerroUI shows, each change is told with what changed, and items have the pages of a template.</summary>

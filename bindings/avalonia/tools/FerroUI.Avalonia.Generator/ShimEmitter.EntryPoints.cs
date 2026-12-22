@@ -80,6 +80,8 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}    {{ {one.Address} = ({Signature(one)})({at} : {(one.IsOptional ? "0" : $"throw new global::System.EntryPointNotFoundException(\"{one.Address}\")")}); }}");
         }
         sb.AppendLine($"{indent}}}");
+        if (_table.Found.Contains(t.FullName ?? ""))
+            sb.AppendLine($"{indent}internal nint AddressOf(string name) => name switch {{ {string.Concat(all.SelectMany(static one => one.Names, static (one, named) => (named.Name, one.Address)).DistinctBy(static named => named.Name).Select(static named => $"\"{named.Name}\" => (nint){named.Address}, "))}_ => 0 }};");
         foreach (var one in all)
         {
             EmittedMembers++;

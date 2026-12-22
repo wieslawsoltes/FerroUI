@@ -381,7 +381,7 @@
         "TypeUtilities.IsNullableType"
       ],
       "replace": {
-        "{\n            const string implicitName…return null;\n        }": "=> fromType.GetMethods().FirstOrDefault(method => method.IsSpecialName && method.ReturnType == toType\n                && (operatorType.HasAllFlags(OperatorType.Implicit) && method.Name == \"op_Implicit\" || operatorType.HasAllFlags(OperatorType.Explicit) && method.Name == \"op_Explicit\"));",
+        "{\n            const string implicitName…return null;\n        }": "=> Array.Find(fromType.GetMethods(), method => method.IsSpecialName && method.ReturnType == toType\n                && (operatorType.HasAllFlags(OperatorType.Implicit) && method.Name == \"op_Implicit\" || operatorType.HasAllFlags(OperatorType.Explicit) && method.Name == \"op_Explicit\"));",
         "{\n            if (type.IsValueType || type == typeof(string))…return ReferenceEquals(a, b);\n        }": "=> type.IsValueType || type == typeof(string) ? Equals(a, b) : ReferenceEquals(a, b);",
         "public static bool AcceptsNull(Type type)": "/// <summary>A number as one of another type. Convert.ChangeType has dates and texts with it, and all that reads and writes them.</summary>\n        internal static object Number(IConvertible value, TypeCode to) => to switch\n        {\n            TypeCode.Boolean => value.ToBoolean(CultureInfo.InvariantCulture),\n            TypeCode.Char => value.ToChar(CultureInfo.InvariantCulture),\n            TypeCode.SByte => value.ToSByte(CultureInfo.InvariantCulture),\n            TypeCode.Byte => value.ToByte(CultureInfo.InvariantCulture),\n            TypeCode.Int16 => value.ToInt16(CultureInfo.InvariantCulture),\n            TypeCode.UInt16 => value.ToUInt16(CultureInfo.InvariantCulture),\n            TypeCode.Int32 => value.ToInt32(CultureInfo.InvariantCulture),\n            TypeCode.UInt32 => value.ToUInt32(CultureInfo.InvariantCulture),\n            TypeCode.Int64 => value.ToInt64(CultureInfo.InvariantCulture),\n            TypeCode.UInt64 => value.ToUInt64(CultureInfo.InvariantCulture),\n            TypeCode.Single => value.ToSingle(CultureInfo.InvariantCulture),\n            TypeCode.Double => value.ToDouble(CultureInfo.InvariantCulture),\n            TypeCode.Decimal => value.ToDecimal(CultureInfo.InvariantCulture),\n            _ => throw new InvalidCastException(),\n        };\n\n        public static bool AcceptsNull(Type type)",
         "result = Convert.ChangeType(value, to, CultureInfo.InvariantCulture);": "result = Number((IConvertible)value, Type.GetTypeCode(to));",
@@ -522,8 +522,7 @@
     },
     "Avalonia.Base/Reactive/Disposable.cs": {
       "without": [
-        "EmptyDisposable",
-        "AnonymousDisposable.IsDisposed"
+        "EmptyDisposable"
       ],
       "replace": {
         "public static IDisposable Empty => EmptyDisposable.Instance;": "public static IDisposable Empty { get; } = new AnonymousDisposable(static () => { });"
@@ -797,11 +796,8 @@
   },
   "Avalonia.Controls": {
     "Avalonia.Controls/ApplicationLifetimes/ClassicDesktopStyleApplicationLifetime.cs": {
-      "replace": {
-        "private CompositeDisposable? _globalEventsSubscriptions;": "private IDisposable[]? _globalEventsSubscriptions;",
-        "_globalEventsSubscriptions = new CompositeDisposable(": "_globalEventsSubscriptions =\n            [",
-        "HandleWindowClosed(window);\n                }));": "HandleWindowClosed(window);\n                })\n            ];",
-        "_globalEventsSubscriptions?.Dispose();": "foreach (var one in _globalEventsSubscriptions ?? []) one.Dispose();"
+      "only": {
+        "ClassicDesktopStyleApplicationLifetimeExtensions": "CreateLifetime SetupWithClassicDesktopLifetime StartWithClassicDesktopLifetime"
       }
     },
     "Avalonia.Controls/AppBuilder.cs": {
@@ -874,8 +870,8 @@
       },
       "replace": {
         "            HasErrorsProperty.Changed.Subscribe(HasErrorsChanged);\n": "",
-        "UnpackException(error)?.Select(UnpackDataValidationException).Where(e => e is not null).ToArray()!": "Among.Made(UnpackException(error), UnpackDataValidationException)!",
-        "(converter is null ? originalErrors : originalErrors?.Select(converter).Where(e => e is not null))?.ToArray()": "converter is null && originalErrors != null ? new List<object>(originalErrors).ToArray() : Among.Made(originalErrors, converter!)",
+        "UnpackException(error)?\n                .Select(UnpackDataValidationException)\n                .Where(e => e is not null)\n                .ToArray()!": "Among.Made(UnpackException(error), UnpackDataValidationException)!",
+        "(converter is null ?\n                originalErrors :\n                originalErrors?.Select(converter)\n                    .Where(e => e is not null))?\n                .ToArray()": "converter is null && originalErrors != null ? new List<object>(originalErrors).ToArray() : Among.Made(originalErrors, converter!)",
         "newErrors?.Any() == true": "newErrors is { Length: > 0 }",
         "exceptions.Where(x => !(x is BindingChainException)).ToArray()": "Array.FindAll(new List<Exception>(exceptions).ToArray(), static x => !(x is BindingChainException))"
       }
@@ -966,7 +962,7 @@
         "SelectingItemsControl": "_selection UpdateState _isSelectionChangeActive _selectedValueBindingEvaluator _oldSelectedIndex _selectedItemsBeforeReset SelectedIndex SelectedItem SelectedItems Selection TryGetExistingSelection GetOrCreateSelectionModel CreateDefaultSelectionModel BeginInit EndInit OnInitialized OnPropertyChanged OnItemsViewPreCollectionChanged OnSelectionModelPropertyChanged OnSelectionModelSelectionChanged OnSelectionModelLostSelection RaiseSelectionChanged SelectItemWithValue FindItemWithValue UpdateSelectedValueFromItem TryInitializeSelectionSource BeginUpdating EndUpdating GetSelectedValueBindingEvaluator ItemsControlFromItemContainer(Control)"
       },
       "replace": {
-        "            var route = BuildEventRoute(SelectionChangedEvent);\n            if (route.HasHandlers)\n": "            if (SelectionChangedEvent.ReachesAnybody)\n",
+        "            var route = BuildEventRoute(SelectionChangedEvent);\n\n            if (route.HasHandlers)\n": "            if (SelectionChangedEvent.ReachesAnybody)\n",
         "            if (change.Property == AutoScrollToSelectedItemProperty)\n            {\n                AutoScrollToSelectedItemIfNecessary(GetAnchorIndex());\n            }\n            else if (change.Property == IsVisibleProperty)\n            {\n                if (change.GetNewValue<bool>())\n                {\n                    AutoScrollToSelectedItemIfNecessary(GetAnchorIndex());\n                }\n            }\n            else if (change.Property == SelectionModeProperty && _selection is object)\n            {\n                var newValue = change.GetNewValue<SelectionMode>();\n                _selection.SingleSelect = !newValue.HasAllFlags(SelectionMode.Multiple);\n            }\n            else if (change.Property == WrapSelectionProperty)\n            {\n                WrapFocus = WrapSelection;\n            }\n            else ": "            ",
         "            if (e.PropertyName == nameof(ISelectionModel.AnchorIndex))\n            {\n                _hasScrolledToSelectedItem = false;\n\n                var anchorIndex = GetAnchorIndex();\n                KeyboardNavigation.SetTabOnceActiveElement(this, ContainerFromIndex(anchorIndex));\n                AutoScrollToSelectedItemIfNecessary(anchorIndex);\n            }\n            else ": "            ",
         "private void OnSelectionModelPropertyChanged(": "internal void OnSelectionModelPropertyChanged(",
@@ -1035,6 +1031,11 @@
     "Avalonia.Controls/Window.cs": {
       "only": {
         "Window": "PlatformImpl _dialogResult Show() Show(Window) ShowDialog(Window) Close() Close(object?)"
+      },
+      "replace": {
+        "ShowCore<object>(null, false);": "ShowCore(null);",
+        "ShowCore<object>(owner, false);": "ShowCore(owner);",
+        "ShowCore<TResult>(owner, true)!;": "ShowDialogCore<TResult>(owner);"
       }
     },
     "Avalonia.Controls/WindowBase.cs": {
@@ -1413,15 +1414,35 @@
     }
   },
   "Avalonia.OpenGL": {
+    "Avalonia.OpenGL/Egl/EglContext.cs": {
+      "replace": {
+        "&& EglExternalObjectsFeature.TryCreate(this)": "&& Features.ExternalObjectsOpenGlExtensionFeature.TryCreate(this)",
+        "private class RestoreContext : IDisposable…Monitor.Exit(_l);\n            }\n\n        }": "private sealed unsafe class RestoreContext(EglContext context, global::FerroUI.Avalonia.Interop.EglCurrent before) : IDisposable\n        {\n            public void Dispose()\n            {\n                var old = before;\n                global::FerroUI.Avalonia.Interop.FerroImports.EglRestore(context._disp.State.Handle, &old);\n                Monitor.Exit(context._lock);\n            }\n        }",
+        "public IDisposable MakeCurrent(EglSurface? surface)": "public unsafe IDisposable MakeCurrent(EglSurface? surface)",
+        "Monitor.Enter(_lock);\n            var success = false;…if(!success)\n                    Monitor.Exit(_lock);\n            }": "var (on, context) = ((surface ?? OffscreenSurface)?.DangerousGetHandle() ?? 0, Context);\n            global::FerroUI.Avalonia.Interop.EglCurrent before;\n            Monitor.Enter(_lock);\n            int error = global::FerroUI.Avalonia.Interop.FerroImports.EglMakeCurrent(_disp.State.Handle, on, context, &before);\n            if (error == 0)\n                return new RestoreContext(this, before);\n            Monitor.Exit(_lock);\n            if (error != EGL_CONTEXT_LOST)\n                throw OpenGlException.GetFormattedEglException(\"eglMakeCurrent\", error);\n            NotifyContextLost();\n            throw new PlatformGraphicsContextLostException();"
+      }
+    },
+    "Avalonia.OpenGL/Egl/EglDisplay.cs": {
+      "without": [
+        "EglDisplay.SupportsBufferAge",
+        "EglDisplay.SupportsPartialUpdate",
+        "EglDisplay.SupportsSwapBuffersWithDamageKhr",
+        "EglDisplay.SupportsSwapBuffersWithDamageExt"
+      ],
+      "replace": {
+        "private EglConfigInfo _config;": "private readonly global::FerroUI.Avalonia.Interop.EglConfigured _config;\n        internal readonly global::FerroUI.Avalonia.Interop.FerroOwned State;\n        static EglDisplay() => Features.ExternalObjectsOpenGlExtensionFeature.Start();",
+        "public EglDisplay(EglDisplayCreationOptions options) : this(EglDisplayUtils.CreateDisplay(options), options)\n        {\n            \n        }": "public EglDisplay(EglDisplayCreationOptions options) : this(Created(options), options)\n        {\n        }\n\n        private static unsafe IntPtr Created(EglDisplayCreationOptions options)\n        {\n            IntPtr display;\n            fixed (int* attributes = options.PlatformDisplayAttrs)\n                global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.EglDisplay(global::FerroUI.Avalonia.Interop.FerroKnown.Keep(options.Egl ?? new EglInterface()), options.PlatformType ?? -1, options.PlatformDisplay, attributes, options.PlatformDisplayAttrs?.Length ?? 0, &display));\n            return display;\n        }",
+        "public EglDisplay(IntPtr display, EglDisplayOptions options)": "public unsafe EglDisplay(IntPtr display, EglDisplayOptions options)",
+        "_config = EglDisplayUtils.InitializeAndGetConfig(…_egl.IsSwapBuffersWithDamageExtAvailable;": "var versions = options.GlVersions?.SelectMany(static one => (int[])[(int)one.Type, one.Major, one.Minor, one.IsCompatibilityProfile ? 1 : 0]).ToArray();\n            global::FerroUI.Avalonia.Interop.EglConfigured configured;\n            fixed (int* numbers = versions)\n                global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.EglConfigured(global::FerroUI.Avalonia.Interop.FerroKnown.Keep(_egl), global::FerroUI.Avalonia.Interop.FerroKnown.Keep(options.ProbeConfig), display, numbers, versions?.Length ?? -1, options.AllowPbufferOnlyConfigs, &configured));\n            _config = configured;\n            State = new(configured.State);",
+        "public EglContext CreateContext(EglContextOptions? options)": "public unsafe EglContext CreateContext(EglContextOptions? options)",
+        "if (offscreenSurface == null)\n                {…offscreenSurface?.Dispose();\n                    throw ex;\n                }": "IntPtr made = 0, ctx;\n                try\n                {\n                    global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.EglContext(State.Handle, share?.Context ?? 0, offscreenSurface == null ? &made : null, &ctx));\n                }\n                catch\n                {\n                    offscreenSurface?.Dispose();\n                    throw;\n                }\n                if (made != 0)\n                    offscreenSurface = new EglSurface(this, made);",
+        "_config.Version, _config.SampleCount": "new GlVersion((GlProfileType)_config.IsEs, _config.Major, _config.Minor, _config.IsCompatibility != 0), _config.SampleCount"
+      }
+    },
     "Avalonia.OpenGL/Egl/EglInterface.cs": {
       "only": {
         "EglInterface": "new(string) new() Load() Load(string)"
       }
-    },
-    "Avalonia.OpenGL/Features/ExternalObjectsOpenGlExtensionFeature.cs": {
-      "without": [
-        "ExternalObjectsInterface"
-      ]
     },
     "Avalonia.OpenGL/GlBasicInfoInterface.cs": {
       "only": {
@@ -1434,6 +1455,11 @@
       },
       "replace": {
         "using (var b = new Utf8Buffer(source))\n            {\n                var ptr = b.DangerousGetHandle();\n                var len = new IntPtr(b.ByteLen);": "var text = Encoding.UTF8.GetBytes(source + '\\0');\n            fixed (byte* at = text)\n            {\n                var ptr = (IntPtr)at;\n                var len = new IntPtr(text.Length - 1);"
+      }
+    },
+    "Avalonia.OpenGL/OpenGlException.cs": {
+      "replace": {
+        "private OpenGlException(string? message, int errorCode)": "internal OpenGlException(string? message, int? errorCode)"
       }
     }
   },

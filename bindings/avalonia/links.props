@@ -162,15 +162,9 @@
     <Linked Include="Avalonia.MicroCom/CallbackBase.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.OpenGL'">
-    <Linked Include="Avalonia.OpenGL/Egl/EglContext.cs" />
-    <Linked Include="Avalonia.OpenGL/Egl/EglDisplay.cs" />
-    <Linked Include="Avalonia.OpenGL/Egl/EglDisplayUtils.cs" />
-    <Linked Include="Avalonia.OpenGL/Egl/EglExternalObjectsFeature.Drm.cs" />
-    <Linked Include="Avalonia.OpenGL/Egl/EglExternalObjectsFeature.cs" />
     <Linked Include="Avalonia.OpenGL/Egl/EglImage.cs" />
     <Linked Include="Avalonia.OpenGL/Egl/EglPlatformGraphics.cs" />
     <Linked Include="Avalonia.OpenGL/Egl/EglSurface.cs" />
-    <Linked Include="Avalonia.OpenGL/OpenGlException.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Remote.Protocol'">
     <Linked Include="Avalonia.Remote.Protocol/DefaultMessageTypeResolver.cs" />

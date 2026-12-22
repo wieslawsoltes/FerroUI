@@ -37,6 +37,12 @@ pub struct StyleCalls {
     pub build: unsafe extern "C" fn(*const Form, *const FerroObject, i32, *mut c_void),
     /// Gives the element at an address the value of a setter whose property .NET keeps; the last argument says whether the style has an activator.
     pub apply: unsafe extern "C" fn(*const Form, *const FerroObject, bool),
+}
+
+/// What .NET answers about the objects FerroUI keeps for it, with a style of .NET or without one: a program without one has no code for [`StyleCalls`].
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct KeptCalls {
     /// Has .NET make its object for the element at an address, which FerroUI made.
     pub known: unsafe extern "C" fn(*const FerroObject),
     /// Whether two objects are equal; for a property .NET keeps, by its number, whether an object has a value equal to the second.
@@ -60,6 +66,7 @@ pub struct SetterForm {
 
 ferroui_base::ferro_thread_local! {
     static CALLS: Cell<Option<StyleCalls>> = const { Cell::new(None) };
+    static KEPT: Cell<Option<KeptCalls>> = const { Cell::new(None) };
 }
 
 /// Sets what .NET does for its styles. Once, before the first style. UI thread only.
@@ -70,6 +77,16 @@ ferroui_base::ferro_thread_local! {
 pub unsafe extern "C" fn ferro_avalonia_style_calls(calls: *const StyleCalls) {
     // SAFETY: the caller's.
     CALLS.with(|slot| slot.set(Some(unsafe { *calls })));
+}
+
+/// Sets what .NET answers about the objects FerroUI keeps for it. Once, before the first of them. UI thread only.
+///
+/// # Safety
+/// `calls` points to a table of functions that live as long as the process.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_kept_calls(calls: *const KeptCalls) {
+    // SAFETY: the caller's.
+    KEPT.with(|slot| slot.set(Some(unsafe { *calls })));
 }
 
 /// Has a style of .NET ask for its setters when it needs them; called when the object is made, and when its list changed.
@@ -210,7 +227,7 @@ impl ITemplate for Template {
 
 /// Has .NET make its object for an element FerroUI made, which keeps what .NET builds for it.
 pub(crate) fn make_known(element: &FerroObject) {
-    if let Some(calls) = for_call(CALLS.with(Cell::get)) {
+    if let Some(calls) = for_call(KEPT.with(Cell::get)) {
         // SAFETY: .NET gave the function; the element lives through the call.
         unsafe { (calls.known)(std::ptr::from_ref(element)) };
     }
@@ -317,7 +334,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_attach(style: *const FerroObject, 
 pub(crate) fn are_equal(one: &ManagedObject, other: &ManagedObject) -> bool {
     let (first, second) = (one.form(), other.form());
     // SAFETY: .NET gave the function; both forms live through the call.
-    one == other || first.number != 0 && second.number != 0 && for_call(CALLS.with(Cell::get)).is_some_and(|calls| unsafe { (calls.equal)(&first, &second, std::ptr::null_mut(), 0) })
+    one == other || first.number != 0 && second.number != 0 && for_call(KEPT.with(Cell::get)).is_some_and(|calls| unsafe { (calls.equal)(&first, &second, std::ptr::null_mut(), 0) })
 }
 
 /// What a selector of .NET wants a property to be. Objects are equal as .NET says, which is asked only for two that differ.
@@ -332,7 +349,7 @@ struct Expected {
 impl PropertyTest for Expected {
     fn is_match(&self, element: &StyledElement) -> bool {
         if self.number != 0 {
-            let (Some((data, _)), Some(calls), Some(wanted)) = (managed_of(element.upcast()), for_call(CALLS.with(Cell::get)), self.value.downcast_ref::<ManagedObject>()) else { return false };
+            let (Some((data, _)), Some(calls), Some(wanted)) = (managed_of(element.upcast()), for_call(KEPT.with(Cell::get)), self.value.downcast_ref::<ManagedObject>()) else { return false };
             let (none, wanted) = (Form::default(), wanted.form());
             // SAFETY: .NET gave the function and the data; both forms live through the call.
             return unsafe { (calls.equal)(&none, &wanted, data, self.number) };
