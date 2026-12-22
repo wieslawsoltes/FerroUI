@@ -18,7 +18,7 @@ namespace Avalonia.Styling
         private AvaloniaList<IAnimation>? _animations;
         public IList<IStyle> Children => _children ??= NativeResources.ListOf<IStyle>(this);
         public IList<SetterBase> Setters => _setters ??= Watched<SetterBase>();
-        public IList<IAnimation> Animations => _animations ??= Watched<IAnimation>();
+        public IList<IAnimation> Animations => _animations ??= WatchedAnimations();
 
         IReadOnlyList<IStyle> IStyle.Children => (IReadOnlyList<IStyle>? )_children ?? Array.Empty<IStyle>();
 

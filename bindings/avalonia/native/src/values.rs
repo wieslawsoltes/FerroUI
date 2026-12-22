@@ -4,7 +4,7 @@
 use crate::backend::cached_solid_brush;
 use crate::managed_binding::{ManagedBinding, ManagedConverter};
 use crate::managed_commands::ManagedCommand;
-use crate::managed_media::{guarded, slice, transitions_of};
+use crate::managed_media::{guarded, slice};
 use crate::managed_object::{Form, ManagedObject};
 use crate::members_bitmaps::bitmap_of;
 use crate::slots::Counterpart;
@@ -191,7 +191,7 @@ pub unsafe extern "C" fn ferro_avalonia_set_text(object: FerroHandle, property: 
         if of == TypeId::of::<Rc<dyn TextTrimming>>() {
             boxed(text_trimming_named(&read()).ok()?)
         } else if of == TypeId::of::<Option<Rc<dyn IPageTransition>>>() {
-            boxed(transitions_of(&read()))
+            boxed(crate::class_parts::page_transition(&*object_of(object)?, &read()))
         } else {
             None
         }
