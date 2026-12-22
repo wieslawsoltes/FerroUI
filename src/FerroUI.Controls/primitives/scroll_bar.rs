@@ -80,6 +80,8 @@ pub struct ScrollBar {
     is_dragging: Cell<bool>,
 }
 
+ferroui_base::ferro_cells!(ScrollBar { is_expanded });
+
 ferro_class!(ScrollBar: RangeBase);
 // The `markup:` part is declared here and not generated: the public methods of the class are
 // declared for markup, the commands of the context menu of the scroll bar in the control themes

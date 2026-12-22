@@ -12,7 +12,7 @@ pub mod content;
 
 use crate::primitives::SelectingItemsControl;
 use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};
-use crate::{ContentControl, Control, ItemsSource, TextBlock, TreeView};
+use crate::{ContentControl, Control, ItemsSource, SelectionMode, TextBlock, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
 use ferroui_base::data::model::INotifyPropertyChanged;
 use ferroui_base::data::BindingBase;
 use ferroui_base::language_binding::is_own;
@@ -84,6 +84,8 @@ pub struct Hooks {
     /// A control gives an element values that are from an object of the binding, as a table gives a cell those of the column, or takes them away.
     /// The function given does it, once: what the binding has beside them goes with them.
     pub copied: fn(&FerroObject, &[Copied<'_>], &mut dyn FnMut()),
+    /// So many updates of a control run now, in which what is to be selected waits: one began or ended.
+    pub updates: fn(&SelectingItemsControl, i32),
     /// Makes the binding of a content to the item an element of the binding shows, which is an object of the binding.
     pub item: fn() -> Rc<dyn BindingBase>,
     /// An element shows the value of a property of the control whose template it is in: what the binding has beside the two follows, after them.
@@ -150,6 +152,12 @@ pub(crate) fn bind_beside(target: &FerroObject, property: &'static FerroProperty
     HOOKS.with(Cell::get).and_then(|hooks| (hooks.bound)(target, property, from))
 }
 
+/// Whether the panel of a container gives it to another item after this one, and only hides it until then. An item of the binding that is its own
+/// container has no key.
+pub fn is_reused(container: &Control) -> bool {
+    [VirtualizingStackPanel::recycle_key_property(), VirtualizingCarouselPanel::recycle_key_property()].into_iter().any(|key| container.get_value(key).is_some())
+}
+
 /// Takes the theme, the template and the content away from a control an application gets from another one, with `write`.
 pub(crate) fn clear_content(control: &ContentControl, write: impl FnOnce()) {
     let properties = [StyledElement::theme_property().as_property(), ContentControl::content_template_property().as_property(), ContentControl::content_property().as_property()];
@@ -166,7 +174,7 @@ pub fn begin_update(control: &SelectingItemsControl) {
     control.begin_updating();
 }
 
-/// Ends the updates of a control. What is to be selected is for the binding to say, after [`take_source`].
+/// Ends an update the binding began. What is to be selected after the last one is for the binding to say, after [`take_source`].
 pub fn end_update(control: &SelectingItemsControl) {
     control.forget_update();
 }
@@ -192,6 +200,15 @@ pub fn select(control: &SelectingItemsControl, index: i32, is_untold: bool) -> i
 /// Runs another change of the binding, which it is told of, also where it makes this one below [`select`].
 pub fn told<R>(control: &SelectingItemsControl, change: impl FnOnce() -> R) -> R {
     control.change_untold(false, change)
+}
+
+/// Selects the items at these places, or the first of them where a control selects one only, unless some are selected.
+pub fn select_marked(control: &SelectingItemsControl, places: &[i32]) {
+    if places.is_empty() || control.selection().count() > 0 {
+        return;
+    }
+    let count = if control.selection_mode().contains(SelectionMode::MULTIPLE) { places.len() } else { 1 };
+    places[..count].iter().for_each(|place| control.selection().select(*place));
 }
 
 /// Selects the first item of a control where one is always selected and none is.

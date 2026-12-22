@@ -43,6 +43,8 @@ pub struct SelectableTextBlock {
     utf16_text: crate::text_block::Utf16TextCache,
 }
 
+ferroui_base::ferro_cells!(SelectableTextBlock { can_copy });
+
 ferro_class!(SelectableTextBlock: TextBlock);
 // The `markup:` part is declared here and not generated: the public methods of the class are
 // declared for markup, the command of the context menu of the text block in the control themes
