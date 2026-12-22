@@ -2225,7 +2225,7 @@ impl ValueStore {
 
     /// Priority of a property directly stored in this store (inline or rare), without checking inheritance.
     #[inline]
-    fn get_direct_priority(&self, property: &FerroProperty) -> Option<BindingPriority> {
+    pub(super) fn get_direct_priority(&self, property: &FerroProperty) -> Option<BindingPriority> {
         let id = property.id();
         if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
             return None;
@@ -2282,7 +2282,7 @@ impl ValueStore {
         index
     }
 
-    fn get_or_create_immediate_value_frame(
+    pub(super) fn get_or_create_immediate_value_frame(
         &self,
         owner: &FerroObject,
         property: &FerroProperty,

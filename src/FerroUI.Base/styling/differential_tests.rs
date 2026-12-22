@@ -321,7 +321,7 @@ impl World {
             6 => element.clear_value(large()),
             7 => {
                 let expression = data::BindingOperations::get_binding_expression_base(element, self.property(self.below(PROPERTIES + 1)));
-                self.say(format!(" {:?}", expression.map(|expression| expression.description())));
+                self.say(format!(" {:?}", expression.map(|expression| (expression.priority(), expression.as_untyped().map(|untyped| untyped.description())))));
             }
             8 => {
                 let trace = crate::diagnostics::PropertyValueTrace::read(element, self.property(self.below(PROPERTIES + 1)));
@@ -356,7 +356,7 @@ impl World {
     fn resource_step(&self, root: &Ref<TestRoot>) {
         let count = self.elements.borrow().len();
         let element: Ref<StyledElement> = if self.one_in(2) { root.clone().upcast() } else { self.elements.borrow()[self.below(count)].clone() };
-        let variant = |index| [ThemeVariant::light(), ThemeVariant::dark()][index].clone();
+        let variant = |index: usize| [ThemeVariant::light(), ThemeVariant::dark()][index].clone();
         self.is_loose.set(true);
         match self.below(6) {
             0..=2 => self.change_resource(&element.resources()),

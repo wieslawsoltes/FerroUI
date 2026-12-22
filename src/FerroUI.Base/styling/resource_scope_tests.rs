@@ -116,7 +116,7 @@ fn a_nearer_host_gives_its_elements_other_values() {
     assert_eq!(["near on"; 3].map(String::from).to_vec(), foos(&below));
     assert_eq!(["on"; 3].map(String::from).to_vec(), foos(&all));
     host.resources().clear();
-    below.iter().for_each(|element| element.classes().remove("on"));
+    below.iter().for_each(|element| assert!(element.classes().remove("on")));
     assert_eq!(["foo", "own", "foo"].map(String::from).to_vec(), foos(&below));
 }
 
