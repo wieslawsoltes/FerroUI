@@ -30,6 +30,12 @@ internal sealed partial class AbiBinder
         yield return $"internal {(owner.IsValueType ? "readonly " : "")}global::FerroUI.Avalonia.Interop.FerroOwned _ferro;";
         yield return $"internal {name}(ulong ferro) {{ _ferro = new(ferro); }}";
         yield return "ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;";
+        if (ItemsOf(owner) is { } item)
+        {
+            var list = format(item) + "[]";
+            yield return $"private {list} ReadItems() {Bind(owner, [table.Members[KeyOf(owner, "GetEnumerator", [])]], false, [], item.MakeArrayType(), []) ?? throw new InvalidOperationException($"{owner.FullName} has no items: {Why}")}";
+            yield return $"private {list} Items => _ferro.Kept({Set - 1}) is {list} known ? known : _ferro.Keep({Set - 1}, ReadItems());";
+        }
         if (!owner.IsValueType) { yield return "internal ulong FerroHandle => _ferro.Handle;"; yield break; }
         if (model.Members.GetValueOrDefault(FormOf(owner).Type!.Path)?.FirstOrDefault(static i => i.Name == "value_default" && i.Function != null) is not { } none) { yield return "internal ulong FerroHandle => _ferro.Handle;"; yield break; }
         Used.Add(none.Function!);
@@ -38,6 +44,11 @@ internal sealed partial class AbiBinder
         yield return "private global::FerroUI.Avalonia.Interop.FerroOwned Ferro => _ferro ?? t_none ?? None();";
         yield return "internal ulong FerroHandle => Ferro.Handle;";
     }
+
+    /// <summary>The type of the values of a list that is one object of FerroUI: they cross once, by the function its enumerator is of
+    /// (<c>members</c>).</summary>
+    private Type? ItemsOf(Type owner)
+        => IsOwned(owner) && table.Members.ContainsKey(KeyOf(owner, "GetEnumerator", [])) ? owner.GetInterfaces().FirstOrDefault(static i => i.Name == "IReadOnlyList`1" && i.GenericTypeArguments[0].IsValueType)?.GenericTypeArguments[0] : null;
 
     /// <summary>What compares the values of an owned type.</summary>
     private string? OwnedComparison(Type owner, MethodInfo m)
@@ -236,12 +247,14 @@ internal sealed partial class AbiBinder
             w.Arguments.Add($"{name}_first"); w.Arguments.Add($"{name}.Length");
             return true;
         }
-        bool areElements = FormOf(list.Item).Form == Form.Element;
-        if (bare != "FerroHandle" || !IsOwned(list.Item) && !areElements || list.IsSpan && !t.IsArray) return Fail($"list of {list.Item.Name}");
+        bool isWritten = t.Name == "Span`1" && !p.Type.StartsWith("const ", StringComparison.Ordinal), areElements = FormOf(list.Item).Form == Form.Element;
+        if (bare != "FerroHandle" || !IsOwned(list.Item) && !areElements || list.IsSpan && !t.IsArray && !isWritten) return Fail($"list of {list.Item.Name}");
         if (areElements) w.Before.Add("global::FerroUI.Avalonia.Interop.FerroChanges.TakeIfPending();");
         // The items stay alive until FerroUI has read their handles.
-        w.Before.Add($"var {name}_items = FerroBound.Items({e}).ToArray(); var {name} = global::System.Array.ConvertAll({name}_items, static item => item.FerroHandle);");
+        w.Before.Add($"var {name}_items = {(isWritten ? e : $"FerroBound.Items({e})")}.ToArray(); var {name} = global::System.Array.ConvertAll({name}_items, static item => item.FerroHandle);");
         w.After.Insert(0, $"global::System.GC.KeepAlive({name}_items);");
+        // FerroUI put the handles in another order: the items follow.
+        if (isWritten) w.After.Add($"for (int __at = 0; __at < {name}.Length; __at++) {{ ulong __handle = {name}[__at]; {e}[__at] = global::System.Array.Find({name}_items, item => item.FerroHandle == __handle)!; }}");
         w.Fixed.Add($"fixed (ulong* {name}_first = {name})");
         w.Arguments.Add($"{name}_first"); w.Arguments.Add($"{name}.Length");
         return true;

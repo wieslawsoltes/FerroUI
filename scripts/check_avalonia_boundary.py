@@ -36,7 +36,7 @@ IDS = ROOT / 'bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroIds.
 LIST = ROOT / 'bindings/avalonia/native/boundary.json'
 FLAGS = ROOT / 'bindings/avalonia/native/src/backend.rs'
 # What a library for this check can have (`ferro_avalonia_capabilities`) and what it can be linked to. Everything else is refused.
-HAS = re.compile(r'HEADLESS|VELLO|SHARED_\w+|THEME_\w+|FONTS_INTER|COLOR_PICKER|RUNTIME_MARKUP')
+HAS = re.compile(r'HEADLESS|VELLO|SHARED_\w+|THEME_\w+|COLOR_PICKER|RUNTIME_MARKUP')
 LINKED = re.compile(r'/usr/lib/\S+|/System/Library/Frameworks/(CoreFoundation|Foundation|CoreText|CoreGraphics|IOKit|Security)\.framework/\S+')
 DESKTOP = re.compile(r'/(AppKit|Cocoa|Carbon|UserNotifications|WebKit|HIToolbox|SkyLight|Metal|AVFoundation|UniformTypeIdentifiers|LaunchServices)\.framework/')
 # A text with such a name is a path, an address or a name of something outside of the process; the data of a path are its lines.

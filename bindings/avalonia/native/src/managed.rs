@@ -41,7 +41,7 @@ use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::primitives::{Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{AutoCompleteBox, Control, Flyout, ItemsControl, ItemsSource, Panel, TopLevel, TreeView, TreeViewItem, VirtualizingPanel, Window, WindowBaseImpl};
+use ferroui_controls::{Application, AutoCompleteBox, Control, Flyout, ItemsControl, ItemsSource, Panel, TopLevel, TreeView, TreeViewItem, VirtualizingPanel, Window};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
@@ -124,6 +124,7 @@ pub(crate) type Addresses<T> = HashMap<usize, T, std::hash::BuildHasherDefault<A
 ferroui_base::ferro_thread_local! {
     static CALLBACKS: Cell<Option<&'static ManagedCallbacks>> = const { Cell::new(None) };
     static SUBSCRIPTIONS: RefCell<Addresses<Subscriptions>> = RefCell::new(Addresses::default());
+    static TELL: Rc<dyn Fn(&ferroui_base::FerroPropertyChangedEventArgs<'_>)> = Rc::new(crate::store::changed_made);
     /// The handlers that tell the changes of an object FerroUI made, as long as .NET has one for it.
     static TOLD: RefCell<Addresses<u64>> = RefCell::new(Addresses::default());
     static TABLES: RefCell<HashMap<(usize, usize, u32), &'static PatchedHead>> = RefCell::new(HashMap::new());
@@ -851,6 +852,7 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
     let count = if can_wait { count } else { count.min(1) };
     let mut ready = 0;
     let is_style = ferroui_base::styling::StyleBase::TYPE.is_assignable_from(made_as);
+    let is_application = Application::TYPE.is_assignable_from(made_as);
     let connects = needs_connection(made_as) || managed.and_then(|class| class.hooks.get()).unwrap_or(0) & HOOK_SIGNALS != 0;
     status_of(|| {
         while ready < count {
@@ -887,6 +889,9 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
                 }
             }
             record.data.set(crate::managed_released::ferro_avalonia_unused_weak());
+            if is_application {
+                crate::managed_resources::begin(object);
+            }
             // SAFETY: the caller's.
             unsafe { made.add(ready as usize).write(Made { object: address, record, handle }) };
             ready += 1;
@@ -978,8 +983,8 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
         crate::managed_selection::listen();
     }
     if before.is_none() && class_of(&object).is_none() {
-        // An object FerroUI made: no table of a class of .NET tells its changes.
-        let handler = object.add_property_changed_handler(Rc::new(crate::store::changed_made));
+        // An object FerroUI made: no table of a class of .NET tells its changes. All of them have the same handler.
+        let handler = object.add_property_changed_handler(TELL.with(Rc::clone));
         if let Some(before) = TOLD.with(|told| told.borrow_mut().insert(address_of(&object), handler)) {
             object.remove_property_changed_handler(before);
         }
@@ -1170,15 +1175,6 @@ pub extern "C" fn ferro_avalonia_window_set_scaling(window: FerroHandle, scaling
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_window_set_scaling(_window: FerroHandle, _scaling: f64) -> FerroStatus {
     not_supported(NO_HEADLESS)
-}
-
-/// Hides a window. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_window_hide(window: FerroHandle) -> FerroStatus {
-    let Some(window) = object_of(window).and_then(|object| object.cast::<Window>()) else {
-        return FERRO_BAD_HANDLE;
-    };
-    status_of(|| WindowBaseImpl::hide(&*window))
 }
 
 /// The `GCHandle` of the .NET object of an element, null where it has none. UI thread only.

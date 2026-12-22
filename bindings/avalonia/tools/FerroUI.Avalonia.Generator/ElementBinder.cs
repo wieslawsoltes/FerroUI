@@ -188,6 +188,8 @@ internal static partial class ElementBinder
         // One that is a property of .NET's store has its value there.
         bool isStored = isSet && type.GetField(property!.Name + "Property", Own | BindingFlags.FlattenHierarchy) != null;
         if (property?.GetMethod is null || isStored || table.Idle.Contains($"{type.FullName}.{property.Name}")) return null;
+        // What a peer always says is a constant in the official code, and the same one in FerroUI: it needs no call.
+        if (AbiBinder.IsPeer(type) && idleBody.Value.Trim() is ("{ get => true; }" or "{ get => false; }")) return null;
         var read = binder.Getter(owner, property) ?? List(type, property.Name, property.PropertyType, binder, model);
         var write = isSet ? binder.Setter(owner, property) : "";
         if (isSet && owner == type && Environment.GetEnvironmentVariable("ELEMENT_WHY") != null) Console.WriteLine($"set {type.Name}.{property.Name}: {(read is null || write is null ? binder.Why : "bound")}");
@@ -265,5 +267,5 @@ internal static partial class ElementBinder
     [GeneratedRegex(@"^(        protected (?:internal )?virtual void On(\w+)\([^,()]* e\) )\{ \}$")] private static partial Regex Raiser();
     [GeneratedRegex(@"^    public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex ClassPattern();
     [GeneratedRegex(@"^        public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex InnerPattern();
-    [GeneratedRegex(@" (?:\{ return default!; \}|\{ \}|\{ get; (?:set; )?\}(?: = [^;]*;)?|\{ get => (?:default!|-?\d+|true|false); \}|\{ get => \[\]; \})\s*$")] private static partial Regex Idle();
+    [GeneratedRegex(@" (?:\{ (?:\w+ = default!; )*return default!; \}|\{ \}|\{ get; (?:set; )?\}(?: = [^;]*;)?|\{ get => (?:default!|-?\d+|true|false); \}|\{ get => \[\]; \})\s*$")] private static partial Regex Idle();
 }

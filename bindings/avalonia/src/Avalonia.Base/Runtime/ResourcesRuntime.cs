@@ -22,7 +22,7 @@ namespace Avalonia.Controls
         }
 
         /// <summary>The variant an element has, which is a question like that for a resource.</summary>
-        internal static ThemeVariant VariantOf(StyledElement element)
+        internal static ThemeVariant VariantOf(AvaloniaObject element)
             => ThemeVariant.Of(Answered(element.NativeAddress, 1UL << 62) is not 0 and var known ? (int)known - 1 : FerroImports.VariantOf((void*)element.NativeAddress)) ?? ThemeVariant.Default;
 
         /// <summary>The number of a key, by which FerroUI knows it until another key comes to its place: for the next call, that is, so it is the last argument
@@ -281,8 +281,8 @@ namespace Avalonia.Controls
 
         /// <summary>What the dictionary has itself, as it is now.</summary>
         private Dictionary<object, object?> _inner => Keys.ToDictionary(static key => key, key => this[key]);
-        bool ICollection<KeyValuePair<object, object?>>.Contains(KeyValuePair<object, object?> item) => TryGetValue(item.Key, out var value) && Equals(value, item.Value);
-        bool ICollection<KeyValuePair<object, object?>>.Remove(KeyValuePair<object, object?> item) => ((ICollection<KeyValuePair<object, object?>>)this).Contains(item) && Remove(item.Key);
+        bool ICollection<KeyValuePair<object, object>>.Contains(KeyValuePair<object, object> item) => TryGetValue(item.Key, out var value) && Equals(value, item.Value);
+        bool ICollection<KeyValuePair<object, object>>.Remove(KeyValuePair<object, object> item) => ((ICollection<KeyValuePair<object, object>>)this).Contains(item) && Remove(item.Key);
     }
 }
 

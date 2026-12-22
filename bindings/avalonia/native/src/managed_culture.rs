@@ -103,14 +103,44 @@ pub unsafe extern "C" fn ferro_avalonia_set_number_format(object: FerroHandle, p
     crate::values::give(object, property, Some(Rc::new(numbers_of(&mut Values(text.split(VALUES))))))
 }
 
-/// Has FerroUI write and read numbers and dates as a culture of .NET does, and take the language of another: `text` (UTF-8) has the
-/// names of the two, the conventions for numbers and, for the Gregorian calendar, those for dates. The thread that is or will be the
-/// UI thread only, best before it is: controls take the conventions when they are first used.
+/// What gives the conventions of the culture of a thread (`ferro_avalonia_set_conventions`), called in that thread.
+pub type FerroConventionsFn = Option<unsafe extern "C" fn()>;
+
+/// Has FerroUI write and read numbers and dates in this thread as a culture of .NET does, and take the language of another: `text` (UTF-8) has the names of
+/// the two. `conventions` is called when something is first written or read, which may be never.
+///
+/// # Safety
+/// `text` has `length` bytes, and `conventions` can be called as long as the thread runs.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_set_culture(text: *const c_char, length: i64, conventions: FerroConventionsFn) -> FerroStatus {
+    let Ok(length) = usize::try_from(length) else {
+        return FERRO_INVALID_ARGUMENT;
+    };
+    // SAFETY: the caller's.
+    let Ok(text) = std::str::from_utf8(unsafe { std::slice::from_raw_parts(text.cast(), length) }) else {
+        return FERRO_INVALID_ARGUMENT;
+    };
+    ferroui_capi::call(|| {
+        let mut names = Values(text.split(VALUES));
+        CultureInfo::set_current_formatting_with(CultureInfo::get_culture_info(names.text()), move || {
+            if let Some(conventions) = conventions {
+                // SAFETY: the caller's.
+                unsafe { conventions() }
+            }
+        });
+        set_current_ui_locale(CultureInfo::get_culture_info(names.text()).locale().clone());
+        if LAST.with_borrow(|last| last.as_ref().is_some_and(|last| last.name.is_none())) {
+            LAST.take();
+        }
+    })
+}
+
+/// Gives the culture this thread writes and reads with the conventions in `text` (UTF-8): those for numbers and, for the Gregorian calendar, those for dates.
 ///
 /// # Safety
 /// `text` has `length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_set_culture(text: *const c_char, length: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_set_conventions(text: *const c_char, length: i64) -> FerroStatus {
     let Ok(length) = usize::try_from(length) else {
         return FERRO_INVALID_ARGUMENT;
     };
@@ -120,19 +150,13 @@ pub unsafe extern "C" fn ferro_avalonia_set_culture(text: *const c_char, length:
     };
     ferroui_capi::call(|| {
         let mut values = Values(text.split(VALUES));
-        let formatting = CultureInfo::get_culture_info(values.text());
-        let language = CultureInfo::get_culture_info(values.text());
-        let mut formatting = formatting.with_number_format(numbers_of(&mut values));
+        let mut formatting = CultureInfo::current_formatting().with_number_format(numbers_of(&mut values));
         if values.number() == 1 {
             let mut dates = (*formatting.date_time_format()).clone();
             dates_of(&mut values, &mut dates);
             formatting = formatting.with_date_time_format(dates);
         }
         CultureInfo::set_current_formatting(formatting);
-        set_current_ui_locale(language.locale().clone());
-        if LAST.with_borrow(|last| last.as_ref().is_some_and(|last| last.name.is_none())) {
-            LAST.take();
-        }
     })
 }
 

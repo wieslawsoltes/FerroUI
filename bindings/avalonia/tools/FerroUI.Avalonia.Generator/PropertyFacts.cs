@@ -250,12 +250,24 @@ internal sealed class PropertyFacts
             var taken = constructor.GetParameters().Select(parameter => members.FirstOrDefault(m => string.Equals(m.Name, parameter.Name, StringComparison.OrdinalIgnoreCase) && m.PropertyType == parameter.ParameterType)).ToArray();
             if (taken.Any(member => member is null || Said(member) is null)) continue;
             var others = members.Where(m => !taken.Contains(m) && m.GetValue(value) is { } held && !IsDefault(held.GetType(), held)).ToArray();
-            if (others.Any(m => m.GetSetMethod() is null || Said(m) is null)) return null;
+            if (others.Any(m => m.GetSetMethod() is null || Said(m) is null)) continue;
             var set = others.Length == 0 ? "" : $" {{ {string.Join(", ", others.Select(m => $"{m.Name} = {Said(m)}"))} }}";
             return $"new {TypeName(type)}({string.Join(", ", taken.Select(m => Said(m!)))}){set}";
         }
-        return null;
+        // One of the objects a class shares is what its private constructor makes of one member of an enumeration.
+        if (type.GetConstructors(BindingFlags.NonPublic | BindingFlags.Instance).FirstOrDefault(IsMaker) is not { } maker || MadeOf(maker)!.GetValue(value) is not { } kind) return null;
+        var other = maker.Invoke([kind]);
+        return members.All(m => Plain(m, value) == Plain(m, other)) ? $"new {TypeName(type)}({Literal(kind)})" : null;
     }
+
+    /// <summary>Whether a private constructor makes the objects a class shares, each of one member of an enumeration.</summary>
+    public static bool IsMaker(ConstructorInfo c)
+        => c.IsPrivate && MadeOf(c) != null && c.DeclaringType!.GetProperties(BindingFlags.Public | BindingFlags.Static).Any(p => p.PropertyType == c.DeclaringType && p.GetSetMethod() is null);
+
+    /// <summary>The property that says which member a constructor was given.</summary>
+    private static PropertyInfo? MadeOf(ConstructorInfo c)
+        => c is { DeclaringType: { IsClass: true, ContainsGenericParameters: false } type } && c.GetParameters() is [{ ParameterType: { IsEnum: true } kind }]
+            && type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.PropertyType == kind && p.GetGetMethod() != null).ToArray() is [var only] ? only : null;
 
     private static string? Plain(PropertyInfo member, object of)
     {

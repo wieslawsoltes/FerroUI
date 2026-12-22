@@ -1,11 +1,14 @@
-//! The options of the platform without a screen for .NET, by the rules of [`crate::members`].
+//! The platform without a screen for .NET, its options and what its windows drew, by the rules of [`crate::members`].
 //!
-//! The platform reads them where the application changes them: they belong to no thread, and there is one copy.
+//! The platform reads the options where the application changes them: they belong to no thread, and there is one copy.
 
+use ferroui_base::media::imaging::WriteableBitmap;
+use ferroui_capi::images::issue_writeable;
 use ferroui_capi::shim::{self, Outcome};
-use ferroui_capi::{FerroHandle, FerroStatus};
+use ferroui_capi::{FerroHandle, FerroStatus, FERRO_NOT_SUPPORTED};
 use ferroui_capi_base::{opaque, FerroBasePixelFormat};
-use ferroui_headless::{FerroHeadlessPlatformOptions, IHeadlessTouchPointer, SharedHeadlessOptions};
+use ferroui_controls::TopLevel;
+use ferroui_headless::{FerroHeadlessPlatform, FerroHeadlessPlatformOptions, HeadlessWindowExtensions, IHeadlessTouchPointer, SharedHeadlessOptions};
 
 /// The options behind a handle.
 pub(crate) fn options(this: FerroHandle) -> Outcome<SharedHeadlessOptions> {
@@ -183,6 +186,57 @@ pub unsafe extern "C" fn ferro_avalonia_ferro_headless_platform_options_use_shar
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_ferro_headless_platform_options_set_use_shared_mouse_device(this: FerroHandle, has_value: bool, value: bool) -> FerroStatus {
     change(this, |options| options.use_shared_mouse_device = has_value.then_some(value))
+}
+
+/// Has `count` ticks of the clock go by, one where fewer are asked for, and runs the jobs that wait. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_ferro_headless_platform_force_render_timer_tick(count: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        FerroHeadlessPlatform::force_render_timer_tick(count.max(1));
+        crate::backend::run_jobs();
+        Ok(())
+    })
+}
+
+/// Gives a frame of a window as a bitmap of its own that `out` has the handle of, 0 where nothing was drawn yet.
+///
+/// # Safety
+/// `out` can be written.
+unsafe fn frame(object: FerroHandle, out: *mut FerroHandle, frame: impl FnOnce(&TopLevel) -> Option<WriteableBitmap>) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out) }?;
+        let window = shim::object::<TopLevel>(object)?;
+        if crate::backend::ferro_avalonia_active_renderer() == crate::backend::FERRO_RENDERER_HEADLESS_STUB {
+            return Err(shim::fault(FERRO_NOT_SUPPORTED, NOT_DRAWN));
+        }
+        out.set(frame(&window).map_or(0, issue_writeable));
+        Ok(())
+    })
+}
+
+/// What the original says of a frame nothing was drawn for.
+const NOT_DRAWN: &str = "To capture a rendered frame, make sure that headless application was initialized with '.UseSkia()' and disabled 'UseHeadlessDrawing' in the 'AvaloniaHeadlessPlatformOptions'.";
+
+/// Runs the jobs of a window, has its clock tick, and gives the frame it drew: a bitmap, 0 for none. UI thread only.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_headless_window_extensions_capture_rendered_frame(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { frame(object, out, HeadlessWindowExtensions::capture_rendered_frame) }
+}
+
+/// Gives the last frame a window drew: a bitmap, 0 for none. UI thread only.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_headless_window_extensions_get_last_rendered_frame(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    // SAFETY: the caller's.
+    unsafe { frame(object, out, HeadlessWindowExtensions::get_last_rendered_frame) }
 }
 
 /// Ends a touch: one that was not lifted is cancelled. The C ABI has the same for any `IDisposable`, but the handle stands for the touch only. UI thread

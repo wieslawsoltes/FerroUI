@@ -128,6 +128,9 @@ printing = []
 # Off-UI-thread bitmap decoding hook (`set_backend_bitmap_decoder`, #1908). On by default for Rust
 # apps (fat LTO strips it when unused); disabled in by-use C ABI builds without the `images` area.
 async-bitmap-decode = []
+# What only the binding of another language asks of the renderer: the canvas of a lease until it ends, without a function
+# that draws on it. Off, so that no application of Rust has it.
+language-binding = []
 # OpenGL / OpenGL ES / WebGL GPU interop contracts (`ferroui-opengl`). Disable with
 # `default-features = false` on platforms or software-only builds that do not use Ganesh on OpenGL.
 opengl = ["dep:ferroui-opengl"]
