@@ -3,6 +3,7 @@
 //!
 //! Each is reached through the part of its class ([`crate::class_parts`]), so a program the library is linked into has those of the classes it uses.
 
+use crate::store::taking;
 use ferroui_base::media::{DrawingGroup, GeometryGroup, GradientBrush, MediaCollection, PathFigure, PathFigures, PathGeometry, PathSegments, Points, PolyBezierSegment, PolyLineSegment, PolylineGeometry, TransformGroup};
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus, FERRO_TYPE_MISMATCH};
@@ -83,7 +84,7 @@ impl PartList for Figures {
     fn put(&self, index: i64, removed: i64, parts: &[FerroHandle]) -> FerroStatus {
         let figures = self.0.figures().unwrap_or_else(|| {
             let figures = PathFigures::new();
-            self.0.set_figures(Some(figures.clone()));
+            taking((*self.0).upcast(), PathGeometry::figures_property().as_property(), || self.0.set_figures(Some(figures.clone())));
             figures
         });
         figures.put(index, removed, parts)
@@ -105,7 +106,7 @@ impl PartList for Segments {
     fn put(&self, index: i64, removed: i64, parts: &[FerroHandle]) -> FerroStatus {
         let segments = self.0.segments().unwrap_or_else(|| {
             let segments = PathSegments::new();
-            self.0.set_segments(Some(segments.clone()));
+            taking((*self.0).upcast(), PathFigure::segments_property().as_property(), || self.0.set_segments(Some(segments.clone())));
             segments
         });
         segments.put(index, removed, parts)

@@ -18,7 +18,7 @@ use ferroui_base::animation::IPageTransition;
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
 use ferroui_base::interactivity::RoutedEvent;
 use ferroui_base::media::{DrawingGroup, GeometryGroup, GradientBrush, PathFigure, PathGeometry, PolyBezierSegment, PolyLineSegment, PolylineGeometry, TransformGroup};
-use ferroui_base::{BoxedValue, FerroObject, ObjectType, Ref, TypeIdentity, TypeInfo};
+use ferroui_base::{BoxedValue, FerroObject, ObjectType, Ref, StyledProperty, TypeIdentity, TypeInfo};
 use ferroui_controls::documents::Span;
 use ferroui_controls::embedding::EmbeddableControlRoot;
 use ferroui_controls::presenters::{ItemsPresenter, ScrollContentPresenter};
@@ -34,8 +34,8 @@ use std::rc::Rc;
 /// Finds a list of the children of an object by its number.
 type ListsOf = fn(&FerroObject, i32, &mut dyn FnMut(&dyn ChildList));
 
-/// Gives an object its items, or none.
-type GiveItems = fn(&FerroObject, Option<ItemsSource>);
+/// The property an object has the items .NET has for it in.
+pub(crate) type ItemsOf = fn() -> &'static StyledProperty<Option<ItemsSource>>;
 
 /// Reads a transition between pages from its text.
 type PageTransitionOf = fn(&str) -> Option<Rc<dyn IPageTransition>>;
@@ -57,8 +57,8 @@ pub(crate) struct ClassPart {
     patch: Option<unsafe fn(*mut u8, u32)>,
     /// Calls a function with the list of children that has this number, where only this class has it (`FerroTreeList` in .NET).
     lists: Option<ListsOf>,
-    /// Gives an object the items .NET has for it (`ferro_avalonia_items_changed`), where it is no items control.
-    items: Option<GiveItems>,
+    /// Where an object has the items of .NET (`ferro_avalonia_items_changed`), where it is no items control.
+    items: Option<ItemsOf>,
     /// Calls a function with the collection of an object that has its parts (`ferro_avalonia_set_parts`).
     parts: Option<PartsOf>,
     /// The container of the selected item, for a control that shows the content of it.
@@ -118,8 +118,8 @@ pub(crate) fn with_list(object: &FerroObject, which: i32, with: &mut dyn FnMut(&
     PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).filter_map(|part| part.lists).for_each(|lists| lists(object, which, with));
 }
 
-/// What gives an object the items .NET has for it; none for an items control, and for an object without items.
-pub(crate) fn items(object: &FerroObject) -> Option<GiveItems> {
+/// Where an object has the items of .NET; none for an items control, and for an object without items.
+pub(crate) fn items(object: &FerroObject) -> Option<ItemsOf> {
     PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).find_map(|part| part.items)
 }
 
@@ -184,7 +184,7 @@ class_parts! {
     ferro_avalonia_class_auto_complete_box: AutoCompleteBox {
         events: &[("TextChanged", || AutoCompleteBox::text_changed_event().as_routed_event())],
         connect: Some(|object| if let Some(control) = object.downcast_ref::<AutoCompleteBox>() { crate::managed_search::connect(object, control); }),
-        items: Some(|object, items| if let Some(control) = object.downcast_ref::<AutoCompleteBox>() { control.set_items_source(items); }),
+        items: Some(AutoCompleteBox::items_source_property),
     }
     ferro_avalonia_class_calendar_date_picker: CalendarDatePicker {
         connect: Some(|object| if let Some(picker) = object.downcast_ref::<CalendarDatePicker>() { crate::managed_search::connect_picker(object, picker); }),
@@ -234,7 +234,7 @@ class_parts! {
     ferro_avalonia_class_items_presenter: ItemsPresenter { views: Some(crate::managed_views::scrolls) }
     ferro_avalonia_class_multi_page: MultiPage {
         lists: Some(crate::managed_lists::lists_of_pages),
-        items: Some(|object, items| if let Some(page) = object.downcast_ref::<MultiPage>() { page.set_items_source(items); }),
+        items: Some(MultiPage::items_source_property),
     }
     ferro_avalonia_class_native_menu: NativeMenu { parts: Some(object_parts::items_of_menu) }
     ferro_avalonia_class_navigation_page: NavigationPage { page_transition: Some(transitions_of) }

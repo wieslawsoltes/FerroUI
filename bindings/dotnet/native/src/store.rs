@@ -197,7 +197,8 @@ ferroui_base::ferro_thread_local! {
     static BOTH: RefCell<Vec<(*const FerroObject, u32)>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Runs a write that gives a property of an object the value the one beside it has: its change does not go back there.
+/// Runs a write that gives a property of an object the value the one beside it has: its change does not go back there. Every write that sends on what .NET has is
+/// made in this or in [`both`], and one of what the binding needs there itself in [`shown::kept_there`]: any other one is a value of FerroUI, of which .NET is told.
 pub(crate) fn taking<T>(this: &FerroObject, property: &FerroProperty, write: impl FnOnce() -> T) -> T {
     let above = TAKING.replace((std::ptr::from_ref(this), property.id()));
     let answer = write();
@@ -352,6 +353,7 @@ fn has_same(this: &FerroObject, own: &'static FerroProperty, change: &FerroPrope
 fn clear(this: &FerroObject, own: &'static FerroProperty) {
     if this.value_priority(own) == BindingPriority::LocalValue {
         this.clear_value_untyped(own);
+        shown::is_no_more_kept(this, own);
     }
 }
 
@@ -507,9 +509,9 @@ pub(crate) fn written(object: &FerroObject, property: &FerroProperty, hearing: H
     WRITTEN.with(|written| {
         let above = written.get();
         written.set(Written { object, property: property.id(), hearing, has_changed: false, told, above: &above });
-        if above.hearing == Hearing::Beside && std::ptr::eq(above.object, object) && above.property == property.id() {
-            // What .NET writes from the other property is a value after the one that waits.
-            deliver(object, property, above.told);
+        if !above.object.is_null() {
+            // What .NET writes below another write, as in a handler of the property beside, is a value after the one that waits there.
+            deliver_all(object, property);
         }
         let status = write();
         let has_changed = written.replace(above).has_changed;
@@ -615,6 +617,16 @@ pub(crate) fn tell_given(this: &FerroObject, given: &Given) {
         if give(property, kind, (*now).as_any(), after.as_mut_ptr().cast()) {
             (calls.value_changed)(data, number_of(property), this.value_priority(property) as i32, 1 | i32::from(had) << 1 | 4, room.as_ptr().cast());
         }
+    }
+}
+
+/// Runs a write that answers with its change for who gave no room for one: .NET is told it when the write is done, before this returns.
+pub(crate) fn with_room(this: &FerroObject, property: &FerroProperty, write: impl FnOnce(*mut u64) -> FerroStatus) -> FerroStatus {
+    let mut room = [0; TOLD_NUMBERS];
+    let told = room.as_mut_ptr();
+    match write(told) {
+        FERRO_AVALONIA_TOLD => call(|| deliver(this, property, told)),
+        status => status,
     }
 }
 
@@ -986,7 +998,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_state(object: *const FerroObject, 
     let _leaf = leaf();
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
-    let property = own_beside(property).filter(|own| !has_own(object, property) && has_own(object, own)).unwrap_or(property);
+    let property = own_beside(property).filter(|own| !has_own(object, property) && shown::shows(object, own)).unwrap_or(property);
     let priority = object.value_priority(property);
     let state = if priority == BindingPriority::Unset { 255 } else { priority as i32 + 1 };
     state | i32::from(object.is_animating(property)) << 8 | i32::from(object.is_set(property)) << 9 | i32::from(object.value_is_overridden(property)) << 10

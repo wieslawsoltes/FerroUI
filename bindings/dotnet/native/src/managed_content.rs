@@ -499,7 +499,9 @@ pub unsafe extern "C" fn ferro_avalonia_member_template(control: *const FerroObj
     let Some(control) = (unsafe { (*control).downcast_ref::<ItemsControl>() }) else { return FERRO_TYPE_MISMATCH };
     call(|| {
         control.set_value(member_template_property(), if object.number != 0 { ManagedObject::new(object) } else { ManagedObject::default() });
-        control.set_item_template(template_numbered(template).map(|template| template as Rc<dyn IDataTemplate>));
+        // The template of the control has none of it: an application gives it that or the member.
+        let template = template_numbered(template).map(|template| Some(template as Rc<dyn IDataTemplate>));
+        crate::shown::kept_there(control.upcast(), ItemsControl::item_template_property(), template);
     })
 }
 
@@ -595,6 +597,9 @@ pub unsafe extern "C" fn ferro_avalonia_own_object(element: FerroHandle, id: i64
 fn read_own(element: FerroHandle, id: i64, form: &mut ValueForm) -> bool {
     // Its class may be one without the property.
     let Some((object, property)) = object_of(element).and_then(|object| property_of(&object, id).map(|property| (object, property))) else { return false };
+    if crate::shown::is_kept(&object, property) {
+        return false;
+    }
     read_value(&object, property, form).unwrap_or_else(|| read_text(element, id, form))
 }
 

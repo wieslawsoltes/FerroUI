@@ -61116,7 +61116,7 @@
     {
       "id": "dotnet.values.told_before_a_correction",
       "file": "bindings/dotnet/native/src/store.rs",
-      "pattern": "if above\\.hearing == Hearing::Beside && std::ptr::eq\\(above\\.object, object\\) && above\\.property == property\\.id\\(\\) \\{\\s*(?://[^\\n]*\\s*)*deliver\\(object, property, above\\.told\\);",
+      "pattern": "if !above\\.object\\.is_null\\(\\) \\{\\s*(?://[^\\n]*\\s*)*deliver_all\\(object, property\\);",
       "law": "FerroLean.Bindings.DotNet.SecondHalves.each_change_is_heard_once_and_in_order"
     },
     {

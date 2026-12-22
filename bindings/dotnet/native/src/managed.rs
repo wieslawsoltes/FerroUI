@@ -968,6 +968,7 @@ fn forget_held(address: usize) {
     crate::managed_resources::forget(address);
     crate::managed_search::forget(address);
     crate::managed_selection::forget(address);
+    crate::shown::forget_kept(address);
     crate::members_layout::forget(address);
     // Dropped outside the borrow: ending a subscription calls the element.
     let held = (
@@ -1698,10 +1699,10 @@ pub extern "C" fn ferro_avalonia_items_changed(
     if let Some(selection) = object.downcast_ref::<ManagedSelection>() {
         return selection.items_changed(change);
     }
-    let gives = crate::class_parts::items(&object);
-    if gives.is_none() && !object.is::<ItemsControl>() {
+    let of_control: crate::class_parts::ItemsOf = ItemsControl::items_source_property;
+    let Some(place) = crate::class_parts::items(&object).or_else(|| object.is::<ItemsControl>().then_some(of_control)) else {
         return FERRO_TYPE_MISMATCH;
-    }
+    };
     let key = owner_of(&object);
     let is_ahead = action == LIST_AHEAD;
     let is_change = action < LIST_ANOTHER || is_ahead;
@@ -1724,11 +1725,8 @@ pub extern "C" fn ferro_avalonia_items_changed(
         if let Some(control) = object.downcast_ref::<SelectingItemsControl>() {
             crate::managed_selection::select_wanted(control);
         }
-        if let Some(control) = object.downcast_ref::<ItemsControl>() {
-            control.set_items_source(source);
-        } else if let Some(give) = gives {
-            give(&object, source);
-        }
+        // The property of .NET has the list an application gave, which is none where it puts the items into the control.
+        crate::shown::kept_there(&object, place(), source.map(Some));
     })
 }
 

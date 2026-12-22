@@ -533,8 +533,10 @@ pub unsafe extern "C" fn ferro_avalonia_textblock_set_inlines(
     if block.is_none() && span.is_none() {
         return FERRO_TYPE_MISMATCH;
     }
+    // .NET has the list the runs are from.
+    let place = if block.is_some() { TextBlock::inlines_property().as_property() } else { Span::inlines_property().as_property() };
     if let Some(tb) = block.as_ref().filter(|_| count == 0) {
-        tb.set_inlines(None);
+        crate::store::taking(&obj, place, || tb.set_inlines(None));
         return FERRO_OK;
     }
     // SAFETY: the caller's; no array is needed for no elements.
@@ -549,11 +551,13 @@ pub unsafe extern "C" fn ferro_avalonia_textblock_set_inlines(
             }
         }
     }
-    if let Some(tb) = block {
-        tb.set_inlines(Some(inlines));
-    } else if let Some(span) = span {
-        span.set_inlines(inlines);
-    }
+    crate::store::taking(&obj, place, || {
+        if let Some(tb) = block {
+            tb.set_inlines(Some(inlines));
+        } else if let Some(span) = span {
+            span.set_inlines(inlines);
+        }
+    });
     FERRO_OK
 }
 

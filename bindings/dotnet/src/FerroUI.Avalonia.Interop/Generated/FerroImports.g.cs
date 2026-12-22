@@ -4482,7 +4482,8 @@ public static unsafe partial class FerroImports
     /// <summary>Writes an object of .NET to the property .NET has for it, and what it is in FerroUI to the
     /// property of FerroUI beside it, when the object has the value now. With no <c>value</c> .NET has the
     /// value already, and only FerroUI gets it. <c>told</c> is as that of <c>ferro_avalonia_slot_write</c>:
-    /// who hears the change hears it after both have the value. UI thread only.</summary>
+    /// who hears the change hears it after both have the value, with room for the answer and without. UI
+    /// thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_write_both")]
     public static partial int SlotWriteBoth(void* @object, void* property, FerroObjectForm* value, Counterpart* own, ulong* told);
 

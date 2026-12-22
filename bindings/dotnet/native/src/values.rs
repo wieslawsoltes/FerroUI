@@ -36,17 +36,17 @@ fn set_made(object: FerroHandle, property: i64, make: impl FnOnce(TypeId) -> Opt
     let owner = object_of(object)?;
     let property = property_of(&owner, property)?;
     let made = make(property.property_type())?;
-    Some(guarded(FERRO_INVALID_VALUE, || {
+    Some(crate::store::taking(&owner, property, || guarded(FERRO_INVALID_VALUE, || {
         owner.set_value_untyped(property, (*made).as_any(), BindingPriority::LocalValue);
         FERRO_OK
-    }))
+    })))
 }
 
 /// Sets a property that has values of the type of `value`.
 pub(crate) fn give<T: StyledValue>(object: FerroHandle, property: i64, value: T) -> FerroStatus {
     let Some(owner) = object_of(object) else { return FERRO_BAD_HANDLE };
     let Some(property) = property_of(&owner, property).and_then(|property| property.as_styled::<T>()) else { return FERRO_TYPE_MISMATCH };
-    call(|| owner.set_value(property, value))
+    crate::store::taking(&owner, property.as_property(), || call(|| owner.set_value(property, value)))
 }
 
 fn boxed<T: PartialEq + 'static>(value: T) -> Option<BoxedValue> {

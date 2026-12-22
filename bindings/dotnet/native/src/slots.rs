@@ -1282,7 +1282,7 @@ pub struct Counterpart {
 
 /// Writes an object of .NET to the property .NET has for it, and what it is in FerroUI to the property of FerroUI beside it, when the object has
 /// the value now. With no `value` .NET has the value already, and only FerroUI gets it. `told` is as that of [`ferro_avalonia_slot_write`]: who hears the
-/// change hears it after both have the value. UI thread only.
+/// change hears it after both have the value, with room for the answer and without. UI thread only.
 ///
 /// # Safety
 /// As [`ferro_avalonia_slot_write`], with the form of an object or null; `own` names a property of the classes of the object, and what it has the
@@ -1293,16 +1293,21 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
     let (object, own): (&FerroObject, &Counterpart) = unsafe { (&*object, &*own) };
     // SAFETY: the caller's; a property lives as long as the program.
     let given: Option<&'static FerroProperty> = unsafe { property.as_ref() };
+    if let Some(given) = given.filter(|_| told.is_null() && !value.is_null()) {
+        // SAFETY: the caller's.
+        return crate::store::with_room(object, given, |told| unsafe { ferro_avalonia_slot_write_both(object, property, value, own, told) });
+    }
     if let (Some(property), false) = (given, value.is_null()) {
         // SAFETY: the caller's; a property lives as long as the program.
         let beside: &'static FerroProperty = unsafe { &*own.property };
         // What the change that waits names stays until .NET has read it: what the other property does may have .NET take back what nobody has.
-        let before = property.as_styled::<ManagedObject>().filter(|_| !told.is_null()).map(|property| object.with_value(property, ManagedObject::clone));
+        let before = property.as_styled::<ManagedObject>().map(|property| object.with_value(property, ManagedObject::clone));
         // SAFETY: as above.
         let (status, has_changed) = crate::store::written(object, property, Hearing::Heard, told, || unsafe { write(object, property, 13, value.cast(), false) });
-        // The object may have the same value from another giver now, which is stronger than that of the other property. One an animation hides
-        // is told as such, and the other property gets what the object has.
-        if status != FERRO_OK || !has_changed && (waits(told) || object.value_priority(property) >= object.value_priority(beside)) {
+        // The object may have the same value from another giver now, which is stronger than that of the other property. The other property never gets one
+        // an animation hides: a change is told as such, and .NET gives it what the object has.
+        let is_hidden = object.value_priority(property) < BindingPriority::LocalValue;
+        if status != FERRO_OK || is_hidden || !has_changed && (waits(told) || object.value_priority(property) >= object.value_priority(beside)) {
             return answered(object, property, status, told);
         }
         let write_own = || second_half(object, property, told, || {

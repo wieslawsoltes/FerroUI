@@ -5,14 +5,15 @@
 //! ([`ferro_avalonia_told_value`]). Where both properties change one after the other, the first change waits as a note of what was shown, and is told with the
 //! second (`formal/FerroLean/Bindings/DotNet/Shown.lean`). Nothing is noted, kept or told for a property nobody in .NET hears.
 
-use crate::managed::{managed_of, status_of};
+use crate::managed::{address_of, managed_of, status_of, Addresses};
 use crate::managed_object::ManagedObject;
 use crate::managed_resources::{managed_object, ValueForm};
+use crate::records::hold as hold_record;
 use crate::slots::{give, Room, OBJECT};
-use crate::store::{deliver_all, has_own, hearing, is_given_beside, is_taking, net_beside, number_of, GIVEN};
+use crate::store::{deliver_all, has_own, hearing, is_given_beside, is_taking, net_beside, number_of, taking, GIVEN};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::language_binding::{boxed_value, default_value, holders, is_to_come, states_going, told_from, wait_for_state};
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, WeakRef};
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, StyledValue, WeakRef};
 use ferroui_capi::FERRO_OK;
 use std::cell::{Cell, RefCell};
 
@@ -79,6 +80,8 @@ ferroui_base::ferro_thread_local! {
     static NOTES: RefCell<Vec<Note>> = const { RefCell::new(Vec::new()) };
     static TOLD: RefCell<(u64, Vec<Told>)> = const { RefCell::new((0, Vec::new())) };
     static MARK: Cell<Option<Mark>> = const { Cell::new(None) };
+    /// The properties of FerroUI the binding keeps something in, by the addresses of their objects ([`kept_there`]).
+    static KEPT: RefCell<Addresses<Vec<u32>>> = RefCell::new(Addresses::default());
 }
 
 fn marked<T>(mark: Mark, write: impl FnOnce() -> T) -> T {
@@ -112,6 +115,60 @@ pub(crate) fn is_alone(this: &FerroObject, own: &FerroProperty) -> bool {
     mark_of(this, own).is_some_and(|mark| mark.is_alone)
 }
 
+/// Gives a property of FerroUI what the binding needs there and .NET does not have as its value, as the places of the items an application put into a control, or
+/// takes it back: .NET is told nothing of it and reads nothing of it, and without it the property shows again what a theme gives. It is for a property an object
+/// does not inherit.
+pub(crate) fn kept_there<T: StyledValue>(this: &FerroObject, property: &'static StyledProperty<T>, value: Option<T>) {
+    let (own, keeps) = (property.as_property(), value.is_some());
+    // A theme may have given it a value, which goes and comes with this.
+    let before = heard_beside(this, own).map(|net| (net, take_note(this, net).unwrap_or_else(|| shown(this, net, own))));
+    if keeps {
+        hold_record(this);
+        KEPT.with(|kept| {
+            let mut kept = kept.borrow_mut();
+            let all = kept.entry(address_of(this)).or_default();
+            if !all.contains(&own.id()) {
+                all.push(own.id());
+            }
+        });
+    }
+    taking(this, own, || silently(this, own, || match value {
+        Some(value) => this.set_value(property, value),
+        None => this.clear_value(property),
+    }));
+    if !keeps {
+        is_no_more_kept(this, own);
+    }
+    if let Some((net, before)) = before {
+        tell_shown(this, net, own, before);
+    }
+}
+
+/// Whether the binding keeps something in a property of FerroUI on an object, which is nothing for .NET.
+pub(crate) fn is_kept(this: &FerroObject, own: &FerroProperty) -> bool {
+    KEPT.with(|kept| kept.borrow().get(&address_of(this)).is_some_and(|all| all.contains(&own.id())))
+}
+
+/// The binding took back what it kept, or somebody took it away.
+pub(crate) fn is_no_more_kept(this: &FerroObject, own: &FerroProperty) {
+    KEPT.with(|kept| {
+        let mut kept = kept.borrow_mut();
+        if let Some(all) = kept.get_mut(&address_of(this)) {
+            all.retain(|id| *id != own.id());
+        }
+    });
+}
+
+/// Lets go of what is known of an object .NET has no more.
+pub(crate) fn forget_kept(address: usize) {
+    drop(KEPT.with(|kept| kept.borrow_mut().remove(&address)));
+}
+
+/// Whether a property of FerroUI has a value on an object itself that .NET may read in the one beside.
+pub(crate) fn shows(this: &FerroObject, own: &'static FerroProperty) -> bool {
+    has_own(this, own) && !is_kept(this, own)
+}
+
 /// The property of .NET beside one of FerroUI, where somebody hears what it shows on an object.
 pub(crate) fn heard_beside(this: &FerroObject, own: &'static FerroProperty) -> Option<&'static StyledProperty<ManagedObject>> {
     let net = net_beside(own)?.as_styled::<ManagedObject>()?;
@@ -121,7 +178,7 @@ pub(crate) fn heard_beside(this: &FerroObject, own: &'static FerroProperty) -> O
 
 /// Who gives what a property of .NET shows on an object: the nearest one with a value for it or for the property of FerroUI beside it, and whether it is that.
 pub(crate) fn giver(this: &FerroObject, net: &'static FerroProperty, own: &'static FerroProperty) -> Option<(Ref<FerroObject>, bool)> {
-    let is_of_own = |at: &FerroObject| if has_own(at, net) { Some(false) } else { has_own(at, own).then_some(true) };
+    let is_of_own = |at: &FerroObject| if has_own(at, net) { Some(false) } else { shows(at, own).then_some(true) };
     if net.inherits() && own.inherits() {
         holders(this, own).find_map(|holder| is_of_own(&holder).map(|is_own| (holder, is_own)))
     } else {
@@ -267,8 +324,8 @@ pub(crate) fn own_changed(this: &FerroObject, change: &FerroPropertyChangedEvent
     let at = origin.as_deref();
     let mark = at.and_then(|at| mark_of(at, own));
     let is_alone = mark.is_some_and(|mark| mark.is_alone);
-    // .NET writes it, and knows.
-    if !is_alone && (mark.is_some() || at.is_some_and(|at| is_taking(at, own) && !is_given_beside(at, own))) {
+    // .NET writes it, and knows, or the binding has something of its own there.
+    if !is_alone && (mark.is_some() || at.is_some_and(|at| is_taking(at, own) && !is_given_beside(at, own) || is_kept(at, own))) {
         return;
     }
     let is_hidden = giver(this, net.as_property(), own).is_some_and(|(holder, is_own)| !is_own && at.is_none_or(|at| !is_above(&holder, at)));
@@ -338,7 +395,7 @@ impl Sides {
             let is_from_above = |at: &FerroObject| old.form().number == 0
                 || change.property().inherits() && at.inheritance_parent().is_some_and(|parent| parent.with_value(net, |known| *known == old));
             match origin.as_deref().filter(|at| is_from_above(at)) {
-                Some(at) if has_own(at, own) => Shown::OfFerro(at.get_value_untyped(own)),
+                Some(at) if shows(at, own) => Shown::OfFerro(at.get_value_untyped(own)),
                 Some(at) => shown_above(at, net, own),
                 None => Shown::OfNet(old),
             }
