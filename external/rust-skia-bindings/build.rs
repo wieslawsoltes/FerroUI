@@ -60,6 +60,12 @@ fn main() -> Result<(), io::Error> {
             println!("STARTING BIND AGAINST SYSTEM SKIA");
 
             binaries_config.import(&search_path, false).unwrap();
+            if search_path
+                .join(binaries_config::GRAPHITE_METAL_OWNERSHIP_MARKER)
+                .is_file()
+            {
+                println!("cargo:graphite_metal_ownership=fixed");
+            }
 
             let definitions = skia_bindgen::definitions::from_env();
             generate_bindings(
@@ -110,11 +116,33 @@ fn main() -> Result<(), io::Error> {
         let build_skia = true;
 
         #[cfg(feature = "binary-cache")]
-        let build_skia = if cargo_target.system == "darwin" && features.graphite() && features["metal"] {
-            // Published m153 Graphite binaries leak retained MTL functions and
-            // descriptors. Build the reviewed source ownership fix on macOS.
-            cargo::warning("FerroUI Graphite Metal ownership fix: using patched Skia source");
-            true
+        let build_skia = if matches!(cargo_target.system.as_str(), "darwin" | "ios")
+            && features.graphite()
+            && features["metal"]
+        {
+            // Published upstream m153 Graphite binaries leak retained MTL functions and
+            // descriptors (#622). Allow a caller-supplied custom SKIA_BINARIES_URL archive only
+            // when it carries the verified ownership marker; otherwise build the patched source
+            // on both macOS and iOS.
+            let custom_url = cargo::env_var("SKIA_BINARIES_URL").is_some();
+            if custom_url && !build_support::binary_cache::try_prepare_download(&binaries_config) {
+                if binaries_config
+                    .output_directory
+                    .join(binaries_config::GRAPHITE_METAL_OWNERSHIP_MARKER)
+                    .is_file()
+                {
+                    println!("cargo:graphite_metal_ownership=fixed");
+                    false
+                } else {
+                    cargo::warning(
+                        "FerroUI Graphite Metal ownership fix: downloaded archive lacks marker, rebuilding from patched Skia source",
+                    );
+                    true
+                }
+            } else {
+                cargo::warning("FerroUI Graphite Metal ownership fix: using patched Skia source");
+                true
+            }
         } else {
             build_support::binary_cache::try_prepare_download(&binaries_config)
         };
@@ -157,6 +185,13 @@ fn main() -> Result<(), io::Error> {
             );
         }
     };
+
+    // Inform dependent crates (`ferroui-skia`) that these bindings export FerroUI's portable
+    // Graphite C shims (`C_Context_hasUnfinishedGpuWork`, `C_SkExecutor_*`, `C_PrecompileContext_*`,
+    // `C_Graphite_SetPipelineCachingCallback`) compiled directly against Skia's own headers.
+    if features.graphite() {
+        println!("cargo:graphite_shims=1");
+    }
 
     binaries_config.commit_to_cargo();
 

@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 188,
-  "total_public_types": 12435,
-  "total_public_functions": 72583,
+  "total_public_types": 12464,
+  "total_public_functions": 72715,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -520,6 +520,7 @@
         "dock-serializer",
         "dynamic-data",
         "fluent",
+        "graphite-vulkan",
         "haptics",
         "headless",
         "inking",
@@ -584,6 +585,7 @@
         "alerts",
         "autofill",
         "default",
+        "graphite-vulkan",
         "inspector-example",
         "live-inspector",
         "passkeys",
@@ -594,7 +596,7 @@
         "vulkan"
       ],
       "rs_files": 100,
-      "source_lines": 30182,
+      "source_lines": 30222,
       "public_type_count": 56,
       "public_fn_count": 151,
       "sample_types": [
@@ -755,9 +757,9 @@
         "ui-profiling"
       ],
       "rs_files": 1779,
-      "source_lines": 488688,
+      "source_lines": 488719,
       "public_type_count": 2493,
-      "public_fn_count": 5314,
+      "public_fn_count": 5316,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1411,9 +1413,9 @@
       "nuget_package": "FerroUI.Avalonia.Crates",
       "features": [],
       "rs_files": 7,
-      "source_lines": 171583,
+      "source_lines": 171641,
       "public_type_count": 207,
-      "public_fn_count": 11797,
+      "public_fn_count": 11801,
       "sample_types": [
         "FerroBaseAccentColorShades",
         "FerroBaseAndroidScrollPhysics",
@@ -1944,9 +1946,9 @@
         "x11"
       ],
       "rs_files": 130,
-      "source_lines": 126303,
-      "public_type_count": 194,
-      "public_fn_count": 8916,
+      "source_lines": 127136,
+      "public_type_count": 197,
+      "public_fn_count": 8975,
       "sample_types": [
         "FerroAndroidAndroidBackEvent",
         "FerroAndroidRangeInfo",
@@ -4206,6 +4208,7 @@
         "direct2d",
         "direct2d-runtime-shaders",
         "frame-capture",
+        "graphite-vulkan",
         "haptics",
         "image-fetcher",
         "passkeys",
@@ -4224,7 +4227,8 @@
         "trackpad-scroll",
         "vello",
         "vello-gpu",
-        "vello-hybrid"
+        "vello-hybrid",
+        "vulkan"
       ],
       "rs_files": 2,
       "source_lines": 398,
@@ -5129,16 +5133,18 @@
       "features": [
         "default",
         "harfbuzz",
-        "testing"
+        "testing",
+        "vulkan"
       ],
       "rs_files": 15,
-      "source_lines": 4823,
-      "public_type_count": 12,
-      "public_fn_count": 27,
+      "source_lines": 5073,
+      "public_type_count": 13,
+      "public_fn_count": 28,
       "sample_types": [
         "FerroHeadlessPlatform",
         "FerroHeadlessPlatformExtensions",
         "FerroHeadlessPlatformOptions",
+        "FerroHeadlessVulkanExtensions",
         "FerroTestApplicationAttribute",
         "FerroTestAssembly",
         "FerroTestIsolationAttribute",
@@ -5637,15 +5643,20 @@
       "category": "windowing-backend",
       "nuget_package": "FerroUI.Avalonia.Backends",
       "features": [
-        "example"
+        "example",
+        "vulkan"
       ],
-      "rs_files": 44,
-      "source_lines": 8980,
-      "public_type_count": 68,
-      "public_fn_count": 91,
+      "rs_files": 46,
+      "source_lines": 11354,
+      "public_type_count": 80,
+      "public_fn_count": 112,
       "sample_types": [
         "AutomaticRawEventGrouperDispatchQueue",
         "Context",
+        "DisplayModeCandidate",
+        "DisplayPlaneCandidate",
+        "DisplaySurfaceGeometry",
+        "DmaBufScanoutRing",
         "DrmCard",
         "DrmConnector",
         "DrmConnectorType",
@@ -5660,6 +5671,7 @@
         "DrmModeSubPixel",
         "DrmModeType",
         "DrmOutput",
+        "DrmOutputBackendPreference",
         "DrmOutputOptions",
         "DrmResources",
         "DrmScanout",
@@ -5678,19 +5690,17 @@
         "EvDevMultiTouchScreenDeviceDescription",
         "EvDevRawEvent",
         "EvDevSingleTouchScreen",
-        "EvDevTouchScreenDeviceDescription",
-        "Event",
-        "FbDevOutputOptions",
-        "FbMapping",
-        "FbdevOutput",
-        "FileFbDevice"
+        "EvDevTouchScreenDeviceDescription"
       ],
       "sample_functions": [
         "abs_x",
         "abs_y",
         "address",
+        "build_create_info",
         "card",
         "close",
+        "complete_pending_flip",
+        "compute",
         "connection",
         "connector_type",
         "connector_type_id",
@@ -5705,11 +5715,8 @@
         "dispatch_next",
         "dispose",
         "driver_name",
-        "dump",
-        "encoder",
-        "ev",
-        "event_grouper_dispatch_queue",
-        "event_types"
+        "drm_fourcc_to_vk_format",
+        "dump"
       ]
     },
     {
@@ -9226,10 +9233,10 @@
         "vulkan",
         "vulkan-interop"
       ],
-      "rs_files": 104,
-      "source_lines": 40945,
-      "public_type_count": 83,
-      "public_fn_count": 156,
+      "rs_files": 105,
+      "source_lines": 41980,
+      "public_type_count": 85,
+      "public_fn_count": 161,
       "sample_types": [
         "AutoReleasePool",
         "CanvasSource",
@@ -9256,6 +9263,7 @@
         "GraphiteGrContext",
         "GraphitePrewarmContext",
         "GraphiteVulkanContext",
+        "GraphiteVulkanExternalObjectsFeature",
         "GraphiteVulkanRenderTarget",
         "GraphiteVulkanSkiaGpu",
         "IDrawableBitmapImpl",
@@ -9269,8 +9277,7 @@
         "ISkiaPlatformGraphicsApiLease",
         "ISkiaSurface",
         "ImmutableBitmap",
-        "ImportedImage",
-        "ImportedSemaphore"
+        "ImportedImage"
       ],
       "sample_functions": [
         "add_disposable",
@@ -9296,7 +9303,7 @@
         "draw",
         "drawable_image",
         "effective_frame_pipelining_bands",
-        "event"
+        "effective_gpu_backend"
       ]
     },
     {
@@ -10352,12 +10359,13 @@
       "category": "rendering-backend",
       "nuget_package": "FerroUI.Avalonia.Backends",
       "features": [
+        "offscreen",
         "scene3d"
       ],
-      "rs_files": 38,
-      "source_lines": 10901,
-      "public_type_count": 146,
-      "public_fn_count": 165,
+      "rs_files": 39,
+      "source_lines": 12200,
+      "public_type_count": 151,
+      "public_fn_count": 191,
       "sample_types": [
         "IVulkanContextExternalObjectsFeature",
         "IVulkanDevice",
@@ -10371,6 +10379,11 @@
         "IVulkanRenderSession",
         "IVulkanRenderTarget",
         "IVulkanRenderTargetPlatformSurface",
+        "OffscreenFramePresentation",
+        "OffscreenVulkanGraphics",
+        "OffscreenVulkanOptions",
+        "OffscreenVulkanSurface",
+        "OffscreenVulkanSurfaceFactory",
         "Scene3DVkCounters",
         "Scene3DVkError",
         "Scene3DVkExecutor",
@@ -10393,12 +10406,7 @@
         "VkCommandBufferLevel",
         "VkCommandBufferUsageFlags",
         "VkCommandPool",
-        "VkCommandPoolCreateFlags",
-        "VkCommandPoolCreateInfo",
-        "VkComponentMapping",
-        "VkComponentSwizzle",
-        "VkCompositeAlphaFlagsKHR",
-        "VkDebugUtilsLabelEXT"
+        "VkCommandPoolCreateFlags"
       ],
       "sample_functions": [
         "abandon",
@@ -10431,7 +10439,7 @@
       "name": "ferroui-wayland",
       "pascal_name": "FerroUIWayland",
       "path": "src/FerroUI.Wayland",
-      "description": "The Wayland platform of FerroUI for Linux: toplevels and popups over xdg-shell, pointer, keyboard, touch and text input, clipboard and drag and drop, rendered through shared memory, EGL or a dmabuf swap chain",
+      "description": "The Wayland platform of FerroUI for Linux: toplevels and popups over xdg-shell, pointer, keyboard, touch and text input, clipboard and drag and drop, rendered through shared memory, EGL, a dmabuf swap chain or Vulkan",
       "category": "windowing-backend",
       "nuget_package": "FerroUI.Avalonia.Desktop",
       "features": [
@@ -10439,10 +10447,10 @@
         "example-check",
         "printing"
       ],
-      "rs_files": 91,
-      "source_lines": 22584,
-      "public_type_count": 153,
-      "public_fn_count": 336,
+      "rs_files": 93,
+      "source_lines": 23727,
+      "public_type_count": 159,
+      "public_fn_count": 350,
       "sample_types": [
         "AxisFrame",
         "ChangeCause",
@@ -10522,6 +10530,7 @@
       "features": [
         "angle",
         "default",
+        "graphite-vulkan",
         "native-d3d11",
         "passkeys",
         "printing",
@@ -10531,7 +10540,7 @@
         "vulkan"
       ],
       "rs_files": 164,
-      "source_lines": 56925,
+      "source_lines": 56987,
       "public_type_count": 217,
       "public_fn_count": 512,
       "sample_types": [
@@ -10694,10 +10703,11 @@
       "nuget_package": "FerroUI.Avalonia.Desktop",
       "features": [
         "example",
+        "graphite-vulkan",
         "printing"
       ],
       "rs_files": 97,
-      "source_lines": 31061,
+      "source_lines": 31087,
       "public_type_count": 196,
       "public_fn_count": 451,
       "sample_types": [
@@ -11515,5 +11525,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "ebd1ff38efbfe0eb"
+  "catalog_fingerprint": "63b9a9462413938a"
 }

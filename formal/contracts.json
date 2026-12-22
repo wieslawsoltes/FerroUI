@@ -16995,6 +16995,12 @@
       "pattern": "frame-capture = \\[\"ferroui-base/frame-capture\", \"ferroui-skia\\?/frame-capture\"\\]"
     },
     {
+      "id": "src.ferro_ui_desktop.graphite_vulkan_feature_opt_in",
+      "file": "src/FerroUI.Desktop/Cargo.toml",
+      "law": "FerroLean.Src.FerroUIDesktop.RootFiles.lib_module_exports_contract",
+      "pattern": "graphite-vulkan = \\[\"vulkan\", \"ferroui-skia\\?/graphite-vulkan\", \"ferroui-win32/graphite-vulkan\"\\]"
+    },
+    {
       "id": "src.ferro_ui_dialogs.about_ferro_dialog_xaml_about_ferro_dialog_type_contract",
       "file": "src/FerroUI.Dialogs/about_ferro_dialog_xaml.rs",
       "law": "FerroLean.Src.FerroUIDialogs.RootFiles.about_ferro_dialog_xaml_about_ferro_dialog_type_contract",
@@ -23335,6 +23341,12 @@
       "file": "src/FerroUI.Base/platform/i_platform_render_interface.rs",
       "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart01.platform_i_platform_render_interface_stride_align_idempotent",
       "pattern": "pub\\ fn\\ render_interface_supports_open_gl\\(\\)\\ \\->\\ bool\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_base.platform_i_platform_render_interface_gpu_caps_independent",
+      "file": "src/FerroUI.Base/platform/i_platform_render_interface.rs",
+      "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart01.platform_i_platform_render_interface_gpu_caps_independent",
+      "pattern": "pub\\ fn\\ render_interface_supports_vulkan\\(\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.memory_trim_level_enum",
@@ -42045,6 +42057,12 @@
       "pattern": "pub\\(crate\\)\\ struct\\ DeviceInfo\\ \\{"
     },
     {
+      "id": "src.ferro_ui_vulkan.interop_vulkan_device_create_optional_ext_filter",
+      "file": "src/FerroUI.Vulkan/interop/vulkan_device_create.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.InteropFiles.interop_vulkan_device_create_optional_ext_filter",
+      "pattern": "\"VK_KHR_driver_properties\""
+    },
+    {
       "id": "src.ferro_ui_vulkan.interop_vulkan_fence_vulkan_fence_type_contract",
       "file": "src/FerroUI.Vulkan/interop/vulkan_fence.rs",
       "law": "FerroLean.Src.FerroUIVulkan.InteropFiles.interop_vulkan_fence_vulkan_fence_type_contract",
@@ -43147,6 +43165,12 @@
       "pattern": "pub\\ enum\\ SkiaFramePipelining\\ \\{"
     },
     {
+      "id": "src.ferro_ui_skia.skia_options_gpu_backend_preference_precedence",
+      "file": "src/Skia/FerroUI.Skia/skia_options.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.skia_options_gpu_backend_preference_precedence",
+      "pattern": "pub\\ enum\\ SkiaGpuBackendPreference\\ \\{"
+    },
+    {
       "id": "src.ferro_ui_skia.skia_platform_skia_platform_type_contract",
       "file": "src/Skia/FerroUI.Skia/skia_platform.rs",
       "law": "FerroLean.Src.Skia.FerroUISkia.RootFilesPart02.skia_platform_skia_platform_type_contract",
@@ -43398,6 +43422,12 @@
       "file": "src/Skia/FerroUI.Skia/gpu/vulkan/graphite_vulkan.rs",
       "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_vulkan_graphite_vulkan_stride_align_idempotent",
       "pattern": "row_bytes:\\ usize,"
+    },
+    {
+      "id": "src.ferro_ui_skia.gpu_vulkan_graphite_vulkan_external_objects_feature_lifecycle_close_fail_clo",
+      "file": "src/Skia/FerroUI.Skia/gpu/vulkan/graphite_vulkan_external_objects_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_vulkan_graphite_vulkan_external_objects_feature_lifecycle_close_fail_closed",
+      "pattern": "pub\\ struct\\ GraphiteVulkanExternalObjectsFeature\\ \\{"
     },
     {
       "id": "src.ferro_ui_skia.gpu_vulkan_graphite_vulkan_gpu_lifecycle_close_fail_closed",
@@ -47123,6 +47153,12 @@
       "pattern": "pub\\ enum\\ AndroidRenderingMode\\ \\{"
     },
     {
+      "id": "src.ferro_ui_android.android_platform_vulkan_decoupled_from_egl",
+      "file": "src/Android/FerroUI.Android/android_platform.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootFiles.android_platform_vulkan_decoupled_from_egl",
+      "pattern": "let\\ supports_vulkan\\ =\\ ferroui_base::platform::render_interface_supports_vulkan\\(\\);"
+    },
+    {
       "id": "src.ferro_ui_android.android_runtime_platform_android_runtime_platform_services_type_contract",
       "file": "src/Android/FerroUI.Android/android_runtime_platform.rs",
       "law": "FerroLean.Src.Android.FerroUIAndroid.RootFiles.android_runtime_platform_android_runtime_platform_services_type_contract",
@@ -49829,6 +49865,12 @@
       "pattern": "pub\\ enum\\ X11RenderingMode\\ \\{"
     },
     {
+      "id": "src.ferro_ui_x11.x11_platform_vulkan_decoupled_from_opengl",
+      "file": "src/FerroUI.X11/x11_platform.rs",
+      "law": "FerroLean.Src.FerroUIX11.RootFilesPart01.x11_platform_vulkan_decoupled_from_opengl",
+      "pattern": "let\\ supports_vulkan\\ =\\ ferroui_base::platform::render_interface_supports_vulkan\\(\\);"
+    },
+    {
       "id": "src.ferro_ui_x11.x11_platform_lifetime_events_call_discriminants_valid",
       "file": "src/FerroUI.X11/x11_platform_lifetime_events.rs",
       "law": "FerroLean.Src.FerroUIX11.RootFilesPart01.x11_platform_lifetime_events_call_discriminants_valid",
@@ -50751,6 +50793,12 @@
       "file": "src/Windows/FerroUI.Win32/win32_gl_manager.rs",
       "law": "FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02.win32_gl_manager_win32_platform_graphics_kind_discriminants_valid",
       "pattern": "pub\\(crate\\)\\ enum\\ Win32PlatformGraphicsKind\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_win32.win32_gl_manager_vulkan_decoupled_from_opengl",
+      "file": "src/Windows/FerroUI.Win32/win32_gl_manager.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.RootFilesPart02.win32_gl_manager_vulkan_decoupled_from_opengl",
+      "pattern": "let\\ supports_vulkan\\ =\\ ferroui_base::platform::render_interface_supports_vulkan\\(\\);"
     },
     {
       "id": "src.ferro_ui_win32.win32_native_control_host_lifecycle_close_fail_closed",
@@ -62474,6 +62522,24 @@
       "description": "Without the feature the controls keep their drawn flyouts."
     },
     {
+      "id": "src.ferro_ui.graphite_vulkan_feature_opt_in",
+      "file": "src/FerroUI/Cargo.toml",
+      "pattern": "^graphite-vulkan = \\[\\\"vulkan\\\", \\\"ferroui-desktop\\?/graphite-vulkan\\\", \\\"ferroui-skia\\?/graphite-vulkan\\\"\\]",
+      "law": "FerroLean.Src.FerroUI.Facade.ferroui_facade_always_exports_core_triad"
+    },
+    {
+      "id": "src.ferro_ui_capi_base.render_interface_supports_vulkan_export",
+      "file": "src/FerroUI.CApi.Base/include/ferroui_base.h",
+      "pattern": "FerroStatus ferro_base_render_interface_supports_vulkan\\(bool\\* out\\);",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_header_ferro_slice_abi_layout"
+    },
+    {
+      "id": "src.ferro_ui_capi_platform.skia_gpu_backend_preference_enum",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_skia.h",
+      "pattern": "#define FERRO_SKIA_SKIA_GPU_BACKEND_PREFERENCE_GRAPHITE 1",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+    },
+    {
       "id": "notifications.capi_base.app_notification_setting_enum",
       "file": "src/FerroUI.CApi.Base/include/ferroui_base.h",
       "pattern": "#define FERRO_BASE_APP_NOTIFICATION_SETTING_UNSUPPORTED 6",
@@ -63739,6 +63805,42 @@
       "file": "src/Windows/FerroUI.Win32/input/keyboard_layout_table.rs",
       "law": "FerroLean.Src.Windows.FerroUIWin32.Upstream122.keyboard_layout_table_contract",
       "pattern": "const\\ SHIFT:\\ usize\\ =\\ 1;"
+    },
+    {
+      "id": "graphite.vulkan_offscreen_presentation_contract",
+      "file": "src/FerroUI.Vulkan/offscreen.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.RootFiles.offscreen_presentation_and_lifecycle_contract",
+      "pattern": "pub enum OffscreenFramePresentation"
+    },
+    {
+      "id": "graphite.wayland_vulkan_platform_graphics_contract",
+      "file": "src/FerroUI.Wayland/server/transient/rendering/wayland_vulkan_platform_graphics.rs",
+      "law": "FerroLean.Src.FerroUIWayland.ServerFilesPart02.server_transient_rendering_wayland_vulkan_platform_graphics_lifecycle_close_fail_closed",
+      "pattern": "pub struct WaylandVulkanPlatformGraphics"
+    },
+    {
+      "id": "graphite.wayland_vulkan_surface_contract",
+      "file": "src/FerroUI.Wayland/server/transient/rendering/wayland_vulkan_surface.rs",
+      "law": "FerroLean.Src.FerroUIWayland.ServerFilesPart02.server_transient_rendering_wayland_vulkan_surface_lifecycle_and_mode_contract",
+      "pattern": "pub struct WaylandVulkanSurface"
+    },
+    {
+      "id": "graphite.linuxfb_output_backend_selection_contract",
+      "file": "src/Linux/FerroUI.LinuxFramebuffer/output/output_backend_selection.rs",
+      "law": "FerroLean.Src.Linux.FerroUILinuxFramebuffer.OutputFiles.output_output_backend_selection_order_contract",
+      "pattern": "pub enum OutputBackendKind"
+    },
+    {
+      "id": "graphite.linuxfb_vulkan_drm_output_contract",
+      "file": "src/Linux/FerroUI.LinuxFramebuffer/output/vulkan_drm_output.rs",
+      "law": "FerroLean.Src.Linux.FerroUILinuxFramebuffer.OutputFiles.output_vulkan_drm_output_lifecycle_close_fail_closed",
+      "pattern": "pub struct VulkanDrmOutput"
+    },
+    {
+      "id": "graphite.headless_vulkan_window_surface_contract",
+      "file": "src/Headless/FerroUI.Headless/headless_window_surface.rs",
+      "law": "FerroLean.Src.Headless.FerroUIHeadless.RootFiles.headless_window_surface_vulkan_rgba_and_lifecycle_contract",
+      "pattern": "pub\\(crate\\) fn from_rgba"
     }
   ]
 }

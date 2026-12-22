@@ -46,7 +46,10 @@ impl WindowImplSink {
             surface_proxy: RefCell::new(None),
         });
 
-        let handle = client.create_top_level_handle(WXdgTopLevelEventSinkProxy::new(sink.clone(), Dispatcher::ui_thread()));
+        let handle = client.create_top_level_handle_with_metrics(
+            WXdgTopLevelEventSinkProxy::new(sink.clone(), Dispatcher::ui_thread()),
+            parent.base().surface_metrics(),
+        );
         let surface_proxy = handle.proxy;
         *sink.surface_proxy.borrow_mut() = Some(surface_proxy.clone());
         parent.set_surface(surface_proxy.clone(), handle.render_surfaces);
