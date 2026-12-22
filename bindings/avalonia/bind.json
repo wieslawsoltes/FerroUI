@@ -54,6 +54,8 @@
     "Avalonia.Controls.NativeMenuItem.HasClickHandlers()": "=> _click is { IsHeard: true };",
     "Avalonia.Controls.TreeViewItem.TreeViewOwner()": "=> global::Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<global::Avalonia.Controls.TreeView>(this);",
     "Avalonia.Input.Pointer.new(Int32,PointerType,Boolean)": "{ ulong made; FerroNative.Check(FerroImports.PointerNew(id, (int)type, isPrimary, GetType() == typeof(Pointer) ? null : &PlatformCaptureCalled, (void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(global::FerroUI.Avalonia.Interop.FerroWeak.For(this)), &made)); _ferro = new(made); }",
+    "Avalonia.Input.Cursor.new(Bitmap,PixelPoint)": "{ ulong made; FerroNative.Check(FerroAbi.ferro_avalonia_cursor_new_bitmap(FerroBound.NotNull(cursor).FerroHandle, hotSpot, &made)); GC.KeepAlive(cursor); _ferro = new(made); PlatformImpl = global::Avalonia.AvaloniaLocator.Current.GetService<global::Avalonia.Platform.ICursorFactory>()?.CreateCursor(cursor, hotSpot); }",
+    "Avalonia.Input.Cursor.PlatformImpl()": "=> field ??= global::System.Enum.TryParse<StandardCursorType>(ToString(), out var type) ? global::Avalonia.AvaloniaLocator.Current.GetService<global::Avalonia.Platform.ICursorFactory>()?.GetCursor(type) : null;",
     "Avalonia.Input.DragDropDevice.ProcessRawEvent(RawInputEventArgs)": "=> InputElement.Process(this, e);",
     "Avalonia.Input.KeyboardDevice.SetFocusedElement(IInputElement,NavigationMethod,KeyModifiers)": "=> SetFocusedElement(element, method, keyModifiers, true);",
     "Avalonia.Input.KeyboardDevice.ProcessRawEvent(RawInputEventArgs)": "=> InputElement.Process(this, e);",
@@ -670,6 +672,7 @@
     "Avalonia.Controls.Button.PerformClick",
     "Avalonia.Controls.SplitButton.InvokePrimary",
     "Avalonia.Controls.ToggleSplitButton.ToggleForAutomation",
+    "Avalonia.Input.Cursor.get_PlatformImpl",
     "Avalonia.Input.HoldingRoutedEventArgs.new(HoldingState,Point,PointerType,PointerEventArgs)",
     "Avalonia.Input.HoldingRoutedEventArgs.get_PointerEventArgs",
     "Avalonia.Input.Pointer.Capture",
@@ -818,7 +821,7 @@
     "Avalonia.Platform.Storage.IStorageProvider": "BclStorageProvider"
   },
   "heard": {
-    "Avalonia.Controls.TopLevel": "Avalonia.Platform.ITopLevelImpl platform.SetInputRoot(PresentationSource); FerroClipboards.Own(this)",
+    "Avalonia.Controls.TopLevel": "Avalonia.Platform.ITopLevelImpl platform.SetInputRoot(PresentationSource); FerroClipboards.Own(this); if (InsetsManager is { } insets) insets.SafeAreaChanged += (_, e) => FerroNative.Check(FerroImports.TopLevelSafeAreaChanged(FerroHandle, global::System.Runtime.CompilerServices.Unsafe.BitCast<Thickness, FerroBaseThickness>(e.SafeAreaPadding))); if (InputPane is { } pane) pane.StateChanged += (_, e) => { var (from, to) = (e.StartRect ?? default, e.EndRect); FerroNative.Check(FerroImports.TopLevelInputPaneChanged(FerroHandle, e.NewState == global::Avalonia.Controls.Platform.InputPaneState.Open, e.StartRect is null ? null : (FerroBaseRect*)&from, *(FerroBaseRect*)&to, e.AnimationDuration.Ticks, global::Avalonia.Animation.OwnTransitions.WordsOf(e.Easing as global::Avalonia.Animation.Easings.Easing))); }; FerroNative.Check(FerroImports.TopLevelHasPlatform(FerroHandle, InsetsManager is not null, InputPane is not null))",
     "Avalonia.Controls.Window": "Avalonia.Platform.IWindowImpl",
     "Avalonia.Controls.WindowBase": "Avalonia.Platform.IWindowBaseImpl"
   },
