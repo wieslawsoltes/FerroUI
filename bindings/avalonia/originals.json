@@ -1320,6 +1320,11 @@
         "Helper": "Epoch",
         "ExpressionHelper": "GetName GetMemberExpression ExpressionNameVisitor"
       }
+    },
+    "Avalonia.Remote.Protocol/BsonTcpTransport.cs": {
+      "only": {
+        "BsonTcpTransport": "CreateTransport"
+      }
     }
   },
   "Avalonia.OpenGL": {

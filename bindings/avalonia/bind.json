@@ -271,7 +271,8 @@
     "Avalonia.Rendering.Composition.Animations.ExpressionAnimation",
     "Avalonia.Rendering.Composition.Animations.ImplicitAnimationCollection",
     "Avalonia.Rendering.Composition.Animations.KeyFrameAnimation",
-    "Avalonia.Rendering.Composition.Transport.CompositionBatch"
+    "Avalonia.Rendering.Composition.Transport.CompositionBatch",
+    "Avalonia.Harfbuzz.HarfBuzzTextShaper"
   ],
   "inline": [
     "Avalonia.Input.KeyGesture",
@@ -768,7 +769,7 @@
     },
     "Avalonia.Wayland": {
       "Avalonia.AvaloniaWaylandPlatformExtensions.UseWayland": "windowing Wayland",
-      "Avalonia.AvaloniaWaylandPlatformExtensions.UseWaylandWithFallback": "windowing Wayland"
+      "Avalonia.AvaloniaWaylandPlatformExtensions.UseWaylandWithFallback": "windowing Wayland FerroUI.Wayland Linux A fallback windowing backend must be configured before calling UseWaylandWithFallback, e.g. via UseX11 or UsePlatformDetect."
     },
     "Avalonia.Win32": {
       "Avalonia.Win32ApplicationExtensions.UseWin32": "windowing Win32"
