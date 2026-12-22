@@ -209,7 +209,7 @@ All 7 end-to-end consumer projects were built and executed from `/tmp/ferroui_e2
 # 1. Build & verify host native binaries (including prebuilt skia-bindings feature check)
 python3 scripts/native_build.py build \
   --rid linux-x64 --crate both --flavor full,vello,headless \
-  --profile release-unwind --check-skia-features --out ./stage
+  --check-skia-features --out ./stage
 
 python3 scripts/native_build.py verify --stage ./stage --require-rids linux-x64
 
