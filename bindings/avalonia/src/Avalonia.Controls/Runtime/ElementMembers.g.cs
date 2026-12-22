@@ -701,6 +701,8 @@ namespace Avalonia.Controls
 {
     public partial class WindowBase
     {
+        public virtual void Hide() => FerroElementBridge.CallMember(FerroHandle, 121);
+        public virtual void Show() => FerroElementBridge.CallMember(FerroHandle, 122);
         protected virtual void IsVisibleChanged(AvaloniaPropertyChangedEventArgs e) => FerroElementBridge.CallMember(FerroHandle, 104);
         private System.EventHandler? _activatedHandlers;
         public event System.EventHandler? Activated { add { if (_activatedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 14); _activatedHandlers += value; } remove => _activatedHandlers -= value; }
@@ -713,7 +715,7 @@ namespace Avalonia.Controls
         protected virtual void OnResized(WindowResizedEventArgs e) => _resizedHandlers?.Invoke(this, e);
 
         private protected override FerroHooks OverriddenMembers() =>
-            base.OverriddenMembers() | (IsOfApplication((System.Action<AvaloniaPropertyChangedEventArgs>)IsVisibleChanged) ? FerroHooks.Members : 0) | (IsOfApplication((System.Action<WindowResizedEventArgs>)OnResized) ? FerroHooks.Signals : 0);
+            base.OverriddenMembers() | (IsOfApplication((System.Action<AvaloniaPropertyChangedEventArgs>)IsVisibleChanged) || IsOfApplication((System.Action)Hide) || IsOfApplication((System.Action)Show) ? FerroHooks.Members : 0) | (IsOfApplication((System.Action<WindowResizedEventArgs>)OnResized) ? FerroHooks.Signals : 0);
 
         internal override void ElementMemberWith(int member, System.Span<double> values)
         {
@@ -730,6 +732,8 @@ namespace Avalonia.Controls
             int value = member >> 16;
             switch (member & 0xFFFF)
             {
+                case 121: Hide(); break;
+                case 122: Show(); break;
                 case 14: _activatedHandlers?.Invoke(this, System.EventArgs.Empty); break;
                 case 15: _deactivatedHandlers?.Invoke(this, System.EventArgs.Empty); break;
                 case 23: _positionChangedHandlers?.Invoke(this, new PixelPointEventArgs(((Window)this).Position)); break;
@@ -852,6 +856,20 @@ namespace Avalonia.Controls
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<System.EventArgs>)OnOpened) ? FerroHooks.Signals : 0);
 
+        internal override void ElementMemberWith(int member, System.Span<double> values)
+        {
+            switch (member)
+            {
+                case 125: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var cursor = *__room != 0 ? global::System.Text.Encoding.UTF8.GetString(*(byte**)(__room + 1), (int)*(long*)((__room + 1) + 1)) : null; var element = *(__room + 3) != 0 ? (global::Avalonia.Input.IInputElement)At(*(nint*)((__room + 3) + 1))! : null; PlatformImpl?.SetCursor(cursor is null ? null : (element?.Cursor is { } own && own.ToString() == cursor ? own : global::Avalonia.Input.Cursor.Parse(cursor)).PlatformImpl); } break;
+                case 126: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); global::Avalonia.Thickness __answer = InsetsManager?.SafeAreaPadding ?? default; *(global::Avalonia.Thickness*)__room = __answer; } break;
+                case 127: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var preference = *(bool*)__room; if (InsetsManager is { } insets) insets.DisplayEdgeToEdgePreference = preference; } break;
+                case 128: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var color = *(global::Avalonia.Media.Color*)__room; if (InsetsManager is { } insets) insets.SystemBarColor = color; } break;
+                case 129: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); bool __answer = InputPane?.State == global::Avalonia.Controls.Platform.InputPaneState.Open; *(bool*)__room = __answer; } break;
+                case 130: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); global::Avalonia.Rect __answer = InputPane?.OccludedRect ?? default; *(global::Avalonia.Rect*)__room = __answer; } break;
+                default: base.ElementMemberWith(member, values); break;
+            }
+        }
+
         internal override void ElementMember(int member)
         {
             int value = member >> 16;
@@ -869,7 +887,7 @@ namespace Avalonia.Controls
 {
     public partial class AutoCompleteBox
     {
-        protected virtual void OnTextChanged(TextChangedEventArgs e) => ByEvent(this, this, e, FerroByEvent.Member + 99, TextChangedEvent);
+        protected virtual void OnTextChanged(TextChangedEventArgs e) => ByEvent(FerroHandle, this, e, FerroByEvent.Member + 99, TextChangedEvent);
         private System.EventHandler? _dropDownOpenedHandlers;
         public event System.EventHandler? DropDownOpened { add { if (_dropDownOpenedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 25); _dropDownOpenedHandlers += value; } remove => _dropDownOpenedHandlers -= value; }
         protected virtual void OnDropDownOpened(System.EventArgs e) => _dropDownOpenedHandlers?.Invoke(this, e);
@@ -954,16 +972,26 @@ namespace Avalonia.Controls
     {
         public abstract void Open();
         public abstract void Close();
-        protected virtual void OnSubmenuOpened(RoutedEventArgs e) => ByEvent(this, this, e, FerroByEvent.Member + 85, MenuItem.SubmenuOpenedEvent);
+        protected virtual void OnSubmenuOpened(RoutedEventArgs e) => ByEvent(FerroHandle, this, e, FerroByEvent.Member + 85, MenuItem.SubmenuOpenedEvent);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action)Open) || IsOfApplication((System.Action)Close) || IsOfApplication((System.Action<RoutedEventArgs>)OnSubmenuOpened) ? FerroHooks.Members : 0);
+
+        internal override void ElementMemberWith(int member, System.Span<double> values)
+        {
+            switch (member)
+            {
+                case 16397: { var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, long>(values); (InteractionHandler as global::Avalonia.Controls.Platform.DefaultMenuInteractionHandler)?.OnDelayRun((ulong)given[0], (long)given[1]); break; }
+                default: base.ElementMemberWith(member, values); break;
+            }
+        }
 
         internal override bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e)
         {
             switch (what - FerroByEvent.Member)
             {
                 case 85: OnSubmenuOpened(e); return true;
+                case >= 16384: return (InteractionHandler as global::Avalonia.Controls.Platform.DefaultMenuInteractionHandler)?.ByEvent(what, of, e) == true;
                 default: return base.ByEvent(what, of, e);
             }
         }
@@ -975,6 +1003,9 @@ namespace Avalonia.Controls
             {
                 case 46: Open(); break;
                 case 47: Close(); break;
+                case 16395: (InteractionHandler as global::Avalonia.Controls.Platform.DefaultMenuInteractionHandler)?.WindowDeactivated(TopLevel.GetTopLevel(this), System.EventArgs.Empty); break;
+                case 16398: InteractionHandler.Attach(this); break;
+                case 16399: InteractionHandler.Detach(this); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -1041,10 +1072,10 @@ namespace Avalonia.Controls
     public partial class Expander
     {
         protected virtual bool OnCoerceIsExpanded(bool value) { unsafe { double* __room = stackalloc double[9]; *(bool*)__room = value; FerroNative.Check(FerroImports.MemberWith(FerroHandle, 54, __room)); return *(bool*)__room; } }
-        protected virtual void OnCollapsed(RoutedEventArgs eventArgs) => ByEvent(this, this, eventArgs, FerroByEvent.Member + 91, CollapsedEvent);
-        protected virtual void OnCollapsing(CancelRoutedEventArgs eventArgs) => ByEvent(this, this, eventArgs, FerroByEvent.Member + 92, CollapsingEvent);
-        protected virtual void OnExpanded(RoutedEventArgs eventArgs) => ByEvent(this, this, eventArgs, FerroByEvent.Member + 93, ExpandedEvent);
-        protected virtual void OnExpanding(CancelRoutedEventArgs eventArgs) => ByEvent(this, this, eventArgs, FerroByEvent.Member + 94, ExpandingEvent);
+        protected virtual void OnCollapsed(RoutedEventArgs eventArgs) => ByEvent(FerroHandle, this, eventArgs, FerroByEvent.Member + 91, CollapsedEvent);
+        protected virtual void OnCollapsing(CancelRoutedEventArgs eventArgs) => ByEvent(FerroHandle, this, eventArgs, FerroByEvent.Member + 92, CollapsingEvent);
+        protected virtual void OnExpanded(RoutedEventArgs eventArgs) => ByEvent(FerroHandle, this, eventArgs, FerroByEvent.Member + 93, ExpandedEvent);
+        protected virtual void OnExpanding(CancelRoutedEventArgs eventArgs) => ByEvent(FerroHandle, this, eventArgs, FerroByEvent.Member + 94, ExpandingEvent);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<bool, bool>)OnCoerceIsExpanded) || IsOfApplication((System.Action<RoutedEventArgs>)OnCollapsed) || IsOfApplication((System.Action<CancelRoutedEventArgs>)OnCollapsing) || IsOfApplication((System.Action<RoutedEventArgs>)OnExpanded) || IsOfApplication((System.Action<CancelRoutedEventArgs>)OnExpanding) ? FerroHooks.Members : 0);
@@ -1077,10 +1108,10 @@ namespace Avalonia.Controls
     public partial class SplitView
     {
         protected virtual bool OnCoerceIsPaneOpen(bool value) { unsafe { double* __room = stackalloc double[9]; *(bool*)__room = value; FerroNative.Check(FerroImports.MemberWith(FerroHandle, 55, __room)); return *(bool*)__room; } }
-        protected virtual void OnPaneClosed(RoutedEventArgs args) => ByEvent(this, this, args, FerroByEvent.Member + 95, PaneClosedEvent);
-        protected virtual void OnPaneClosing(CancelRoutedEventArgs args) => ByEvent(this, this, args, FerroByEvent.Member + 96, PaneClosingEvent);
-        protected virtual void OnPaneOpened(RoutedEventArgs args) => ByEvent(this, this, args, FerroByEvent.Member + 97, PaneOpenedEvent);
-        protected virtual void OnPaneOpening(CancelRoutedEventArgs args) => ByEvent(this, this, args, FerroByEvent.Member + 98, PaneOpeningEvent);
+        protected virtual void OnPaneClosed(RoutedEventArgs args) => ByEvent(FerroHandle, this, args, FerroByEvent.Member + 95, PaneClosedEvent);
+        protected virtual void OnPaneClosing(CancelRoutedEventArgs args) => ByEvent(FerroHandle, this, args, FerroByEvent.Member + 96, PaneClosingEvent);
+        protected virtual void OnPaneOpened(RoutedEventArgs args) => ByEvent(FerroHandle, this, args, FerroByEvent.Member + 97, PaneOpenedEvent);
+        protected virtual void OnPaneOpening(CancelRoutedEventArgs args) => ByEvent(FerroHandle, this, args, FerroByEvent.Member + 98, PaneOpeningEvent);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Func<bool, bool>)OnCoerceIsPaneOpen) || IsOfApplication((System.Action<RoutedEventArgs>)OnPaneClosed) || IsOfApplication((System.Action<CancelRoutedEventArgs>)OnPaneClosing) || IsOfApplication((System.Action<RoutedEventArgs>)OnPaneOpened) || IsOfApplication((System.Action<CancelRoutedEventArgs>)OnPaneOpening) ? FerroHooks.Members : 0);
@@ -1123,7 +1154,7 @@ namespace Avalonia.Controls
         protected virtual void OnMinimumChanged(decimal oldValue, decimal newValue) { unsafe { double* __room = stackalloc double[9]; *(decimal*)__room = oldValue; *(decimal*)(__room + 2) = newValue; FerroNative.Check(FerroImports.MemberWith(FerroHandle, 80, __room)); } }
         protected virtual void OnTextChanged(string? oldValue, string? newValue) { unsafe { double* __room = stackalloc double[9]; *__room = oldValue is null ? 0 : 1; { var __text = FerroImports.PeerText(oldValue); *(byte**)(__room + 1) = (byte*)__text->Data; *(long*)((__room + 1) + 1) = __text->Whole; } *(__room + 3) = newValue is null ? 0 : 1; { var __text = FerroImports.PeerText(newValue); *(byte**)((__room + 3) + 1) = (byte*)__text->Data; *(long*)(((__room + 3) + 1) + 1) = __text->Whole; } FerroNative.Check(FerroImports.MemberWith(FerroHandle, 81, __room)); } }
         protected virtual void OnValueChanged(decimal? oldValue, decimal? newValue) { unsafe { double* __room = stackalloc double[9]; *__room = oldValue is null ? 0 : 1; *(decimal*)(__room + 1) = oldValue ?? 0; *(__room + 3) = newValue is null ? 0 : 1; *(decimal*)((__room + 3) + 1) = newValue ?? 0; FerroNative.Check(FerroImports.MemberWith(FerroHandle, 82, __room)); } }
-        protected virtual void OnSpin(SpinEventArgs e) => ByEvent(this, this, e, FerroByEvent.Member + 75, Spinner.SpinEvent);
+        protected virtual void OnSpin(SpinEventArgs e) => ByEvent(FerroHandle, this, e, FerroByEvent.Member + 75, Spinner.SpinEvent);
         protected virtual void OnNumberFormatChanged(System.Globalization.NumberFormatInfo? oldValue, System.Globalization.NumberFormatInfo? newValue) => FerroElementBridge.CallMember(FerroHandle, 83);
         protected virtual void OnTextConverterChanged(Avalonia.Data.Converters.IValueConverter? oldValue, Avalonia.Data.Converters.IValueConverter? newValue) => FerroElementBridge.CallMember(FerroHandle, 84);
         private System.EventHandler<SpinEventArgs>? _spinnedHandlers;
@@ -1226,9 +1257,9 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class Thumb
     {
-        protected virtual void OnDragStarted(VectorEventArgs e) => ByEvent(this, this, e, FerroByEvent.Member + 64, DragStartedEvent);
-        protected virtual void OnDragDelta(VectorEventArgs e) => ByEvent(this, this, e, FerroByEvent.Member + 65, DragDeltaEvent);
-        protected virtual void OnDragCompleted(VectorEventArgs e) => ByEvent(this, this, e, FerroByEvent.Member + 66, DragCompletedEvent);
+        protected virtual void OnDragStarted(VectorEventArgs e) => ByEvent(FerroHandle, this, e, FerroByEvent.Member + 64, DragStartedEvent);
+        protected virtual void OnDragDelta(VectorEventArgs e) => ByEvent(FerroHandle, this, e, FerroByEvent.Member + 65, DragDeltaEvent);
+        protected virtual void OnDragCompleted(VectorEventArgs e) => ByEvent(FerroHandle, this, e, FerroByEvent.Member + 66, DragCompletedEvent);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<VectorEventArgs>)OnDragStarted) || IsOfApplication((System.Action<VectorEventArgs>)OnDragDelta) || IsOfApplication((System.Action<VectorEventArgs>)OnDragCompleted) ? FerroHooks.Members : 0);
@@ -1250,8 +1281,8 @@ namespace Avalonia.Controls
 {
     public partial class Slider
     {
-        protected virtual void OnThumbDragStarted(VectorEventArgs e) => ByEvent(this, this, e, FerroByEvent.Member + 67, Primitives.Thumb.DragStartedEvent);
-        protected virtual void OnThumbDragCompleted(VectorEventArgs e) => ByEvent(this, this, e, FerroByEvent.Member + 68, Primitives.Thumb.DragCompletedEvent);
+        protected virtual void OnThumbDragStarted(VectorEventArgs e) => ByEvent(FerroHandle, this, e, FerroByEvent.Member + 67, Primitives.Thumb.DragStartedEvent);
+        protected virtual void OnThumbDragCompleted(VectorEventArgs e) => ByEvent(FerroHandle, this, e, FerroByEvent.Member + 68, Primitives.Thumb.DragCompletedEvent);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<VectorEventArgs>)OnThumbDragStarted) || IsOfApplication((System.Action<VectorEventArgs>)OnThumbDragCompleted) ? FerroHooks.Members : 0);
@@ -1295,7 +1326,7 @@ namespace Avalonia.Controls
     public partial class Spinner
     {
         protected virtual void OnValidSpinDirectionChanged(global::Avalonia.Controls.ValidSpinDirections oldValue, global::Avalonia.Controls.ValidSpinDirections newValue) { unsafe { double* __room = stackalloc double[9]; *(global::Avalonia.Controls.ValidSpinDirections*)__room = oldValue; *(global::Avalonia.Controls.ValidSpinDirections*)(__room + 1) = newValue; FerroNative.Check(FerroImports.MemberWith(FerroHandle, 72, __room)); } }
-        protected virtual void OnSpin(SpinEventArgs e) => ByEvent(this, this, e, FerroByEvent.Member + 71, SpinEvent);
+        protected virtual void OnSpin(SpinEventArgs e) => ByEvent(FerroHandle, this, e, FerroByEvent.Member + 71, SpinEvent);
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<SpinEventArgs>)OnSpin) || IsOfApplication((System.Action<global::Avalonia.Controls.ValidSpinDirections, global::Avalonia.Controls.ValidSpinDirections>)OnValidSpinDirectionChanged) ? FerroHooks.Members : 0);
@@ -1344,8 +1375,8 @@ namespace Avalonia.Controls
 {
     public partial class MenuItem
     {
-        protected virtual void OnClick(RoutedEventArgs e) => ByEvent(this, this, e, FerroByEvent.Member + 86, ClickEvent);
-        protected virtual void OnSubmenuOpened(RoutedEventArgs e) => ByEvent(this, this, e, FerroByEvent.Member + 87, SubmenuOpenedEvent);
+        protected virtual void OnClick(RoutedEventArgs e) => ByEvent(FerroHandle, this, e, FerroByEvent.Member + 86, ClickEvent);
+        protected virtual void OnSubmenuOpened(RoutedEventArgs e) => ByEvent(FerroHandle, this, e, FerroByEvent.Member + 87, SubmenuOpenedEvent);
         void Avalonia.Input.ICommandSource.CanExecuteChanged(object sender, System.EventArgs e) => FerroElementBridge.CallMember(FerroHandle, 106);
 
         private protected override FerroHooks OverriddenMembers() =>
@@ -1388,8 +1419,8 @@ namespace Avalonia.Controls
 {
     public partial class TreeViewItem
     {
-        protected virtual void OnHeaderDoubleTapped(TappedEventArgs e) => ByEvent(this, this, e, FerroByEvent.Member + 89, DoubleTappedEvent);
-        protected virtual void OnRequestBringIntoView(RequestBringIntoViewEventArgs e) => ByEvent(this, this, e, FerroByEvent.Member + 90, RequestBringIntoViewEvent);
+        protected virtual void OnHeaderDoubleTapped(TappedEventArgs e) => ByEvent(FerroHandle, this, e, FerroByEvent.Member + 89, DoubleTappedEvent);
+        protected virtual void OnRequestBringIntoView(RequestBringIntoViewEventArgs e) => ByEvent(FerroHandle, this, e, FerroByEvent.Member + 90, RequestBringIntoViewEvent);
 
         internal override bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e)
         {
@@ -1503,6 +1534,37 @@ namespace Avalonia.Controls
     }
 }
 
+namespace Avalonia.Controls.Primitives
+{
+    public partial class FlyoutBase
+    {
+        public abstract void Hide();
+        public abstract void ShowAt(global::Avalonia.Controls.Control placementTarget);
+
+        private protected override FerroHooks OverriddenMembers() =>
+            base.OverriddenMembers() | (IsOfApplication((System.Action<global::Avalonia.Controls.Control>)ShowAt) || IsOfApplication((System.Action)Hide) ? FerroHooks.Members : 0);
+
+        internal override void ElementMemberWith(int member, System.Span<double> values)
+        {
+            switch (member)
+            {
+                case 123: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); ShowAt((global::Avalonia.Controls.Control)At(*(nint*)__room)!); } break;
+                default: base.ElementMemberWith(member, values); break;
+            }
+        }
+
+        internal override void ElementMember(int member)
+        {
+            int value = member >> 16;
+            switch (member & 0xFFFF)
+            {
+                case 124: Hide(); break;
+                default: base.ElementMember(member); break;
+            }
+        }
+    }
+}
+
 namespace Avalonia.Controls
 {
     public partial class Menu
@@ -1556,5 +1618,71 @@ namespace Avalonia.Controls
     public partial class TabbedPage
     {
         protected override void ApplySelectedIndex(int index) { unsafe { double* __room = stackalloc double[9]; *(int*)__room = index; FerroNative.Check(FerroImports.MemberWith(FerroHandle, 60, __room)); } }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class Window
+    {
+        public override void Hide() => FerroElementBridge.CallMember(FerroHandle, 121);
+    }
+}
+
+namespace Avalonia.Controls.Platform
+{
+    public partial class DefaultMenuInteractionHandler
+    {
+        /// <summary>What a class of an application overrides, a bit for each member.</summary>
+        private uint Overridden => GetType() == typeof(DefaultMenuInteractionHandler) ? 0 :
+            (AvaloniaObject.IsOfApplication((System.Action<object?, FocusChangedEventArgs>)GotFocus) ? 1u : 0) |
+            (AvaloniaObject.IsOfApplication((System.Action<object?, RoutedEventArgs>)LostFocus) ? 2u : 0) |
+            (AvaloniaObject.IsOfApplication((System.Action<object?, KeyEventArgs>)KeyDown) ? 4u : 0) |
+            (AvaloniaObject.IsOfApplication((System.Action<object?, RoutedEventArgs>)AccessKeyPressed) ? 8u : 0) |
+            (AvaloniaObject.IsOfApplication((System.Action<object?, RoutedEventArgs>)PointerEntered) ? 16u : 0) |
+            (AvaloniaObject.IsOfApplication((System.Action<object?, PointerEventArgs>)PointerMoved) ? 32u : 0) |
+            (AvaloniaObject.IsOfApplication((System.Action<object?, RoutedEventArgs>)PointerExited) ? 64u : 0) |
+            (AvaloniaObject.IsOfApplication((System.Action<object?, PointerPressedEventArgs>)PointerPressed) ? 128u : 0) |
+            (AvaloniaObject.IsOfApplication((System.Action<object?, PointerReleasedEventArgs>)PointerReleased) ? 256u : 0) |
+            (AvaloniaObject.IsOfApplication((System.Action<object?, RoutedEventArgs>)MenuOpened) ? 512u : 0) |
+            (AvaloniaObject.IsOfApplication((System.Action<object?, PointerPressedEventArgs>)RootPointerPressed) ? 1024u : 0) |
+            (AvaloniaObject.IsOfApplication((System.Action<object?, System.EventArgs>)WindowDeactivated) ? 2048u : 0);
+
+        protected internal virtual void GotFocus(object? sender, FocusChangedEventArgs e) { InputElement.ByEvent(FerroHandle, sender as Visual, e, FerroByEvent.Member + 16384, InputElement.GotFocusEvent); System.GC.KeepAlive(_ferro); }
+        protected internal virtual void LostFocus(object? sender, RoutedEventArgs e) { InputElement.ByEvent(FerroHandle, sender as Visual, e, FerroByEvent.Member + 16385, MenuItem.PointerEnteredItemEvent); System.GC.KeepAlive(_ferro); }
+        protected internal virtual void KeyDown(object? sender, KeyEventArgs e) { InputElement.ByEvent(FerroHandle, sender as Visual, e, FerroByEvent.Member + 16386, InputElement.KeyDownEvent); System.GC.KeepAlive(_ferro); }
+        protected internal virtual void AccessKeyPressed(object? sender, RoutedEventArgs e) { InputElement.ByEvent(FerroHandle, sender as Visual, e, FerroByEvent.Member + 16387, MenuItem.PointerEnteredItemEvent); System.GC.KeepAlive(_ferro); }
+        protected internal virtual void PointerEntered(object? sender, RoutedEventArgs e) { InputElement.ByEvent(FerroHandle, sender as Visual, e, FerroByEvent.Member + 16388, MenuItem.PointerEnteredItemEvent); System.GC.KeepAlive(_ferro); }
+        protected internal virtual void PointerMoved(object? sender, PointerEventArgs e) { InputElement.ByEvent(FerroHandle, sender as Visual, e, FerroByEvent.Member + 16389, InputElement.PointerMovedEvent); System.GC.KeepAlive(_ferro); }
+        protected internal virtual void PointerExited(object? sender, RoutedEventArgs e) { InputElement.ByEvent(FerroHandle, sender as Visual, e, FerroByEvent.Member + 16390, MenuItem.PointerEnteredItemEvent); System.GC.KeepAlive(_ferro); }
+        protected internal virtual void PointerPressed(object? sender, PointerPressedEventArgs e) { InputElement.ByEvent(FerroHandle, sender as Visual, e, FerroByEvent.Member + 16391, InputElement.PointerPressedEvent); System.GC.KeepAlive(_ferro); }
+        protected internal virtual void PointerReleased(object? sender, PointerReleasedEventArgs e) { InputElement.ByEvent(FerroHandle, sender as Visual, e, FerroByEvent.Member + 16392, InputElement.PointerReleasedEvent); System.GC.KeepAlive(_ferro); }
+        protected internal virtual void MenuOpened(object? sender, RoutedEventArgs e) { InputElement.ByEvent(FerroHandle, sender as Visual, e, FerroByEvent.Member + 16393, MenuItem.PointerEnteredItemEvent); System.GC.KeepAlive(_ferro); }
+        protected internal virtual void RootPointerPressed(object? sender, PointerPressedEventArgs e) { InputElement.ByEvent(FerroHandle, sender as Visual, e, FerroByEvent.Member + 16394, InputElement.PointerPressedEvent); System.GC.KeepAlive(_ferro); }
+        protected internal virtual void WindowDeactivated(object? sender, System.EventArgs e) { FerroCalls.HandlerBase(FerroHandle, 16395, 0); System.GC.KeepAlive(_ferro); }
+        protected internal virtual void RawInput(Avalonia.Input.Raw.RawInputEventArgs e) { FerroCalls.HandlerBase(FerroHandle, 16396, (int?)(e as Avalonia.Input.Raw.RawPointerEventArgs)?.Type ?? -1); System.GC.KeepAlive(_ferro); }
+        internal void OnDelayRun(ulong action, long ticks) => DelayRun(new FerroOwned(action).Run, System.TimeSpan.FromTicks(ticks));
+        public void Attach(MenuBase menu) { FerroCalls.HandlerAttach(FerroHandle, menu.FerroHandle); System.GC.KeepAlive(_ferro); }
+        public void Detach(MenuBase menu) { FerroCalls.HandlerDetach(FerroHandle, menu.FerroHandle); System.GC.KeepAlive(_ferro); }
+
+        /// <summary>A member FerroUI calls by an event, which the class overrides.</summary>
+        internal bool ByEvent(FerroByEvent what, Visual sender, RoutedEventArgs e)
+        {
+            switch (what - FerroByEvent.Member)
+            {
+                case 16384: GotFocus(sender, (FocusChangedEventArgs)e); return true;
+                case 16385: LostFocus(sender, e); return true;
+                case 16386: KeyDown(sender, (KeyEventArgs)e); return true;
+                case 16387: AccessKeyPressed(sender, e); return true;
+                case 16388: PointerEntered(sender, e); return true;
+                case 16389: PointerMoved(sender, (PointerEventArgs)e); return true;
+                case 16390: PointerExited(sender, e); return true;
+                case 16391: PointerPressed(sender, (PointerPressedEventArgs)e); return true;
+                case 16392: PointerReleased(sender, (PointerReleasedEventArgs)e); return true;
+                case 16393: MenuOpened(sender, e); return true;
+                case 16394: RootPointerPressed(sender, (PointerPressedEventArgs)e); return true;
+                default: return false;
+            }
+        }
     }
 }
