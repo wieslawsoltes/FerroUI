@@ -100,13 +100,6 @@ namespace Avalonia.Media
                 DrawEllipseCore(brush, pen, rect);
         }
 
-        public virtual void DrawText(FormattedText text, Point origin)
-        {
-            _ = text ?? throw new ArgumentNullException(nameof(text));
-            ((FerroDrawingContext)this).DrawText(text.FerroHandle, origin);
-            GC.KeepAlive(text);
-        }
-
         public record struct PushedState : IDisposable
         {
             private readonly DrawingContext _context;

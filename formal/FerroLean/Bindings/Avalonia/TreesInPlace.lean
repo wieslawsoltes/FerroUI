@@ -198,14 +198,14 @@ theorem steps_keep_the_place (steps : List Step) (a : Nat) :
 theorem an_old_address_finds_no_other (m : Memory) (steps : List Step) (a : Nat) (held : m.mine = some a) :
     above (run m steps) a = some (m.who a) ∨ above (run m steps) a = none := by
   by_cases gone : (run m steps).strong a = 0
-  · exact .inr (if_pos gone)
-  · exact .inl ((if_neg gone).trans (congrArg some (steps_keep_the_place steps a m held).1))
+  · exact .inr (ite_eq_left gone)
+  · exact .inl ((ite_eq_right gone).trans (congrArg some (steps_keep_the_place steps a m held).1))
 
 /-- Who is gone stays gone. -/
 theorem nobody_comes_back (m : Memory) (steps : List Step) (a : Nat) (held : m.mine = some a) (gone : above m a = none) : above (run m steps) a = none := by
   by_cases none_left : m.strong a = 0
-  · exact if_pos ((steps_keep_the_place steps a m held).2 none_left)
-  · exact absurd ((if_neg none_left : above m a = some (m.who a)).symm.trans gone) (Option.some_ne_none _)
+  · exact ite_eq_left ((steps_keep_the_place steps a m held).2 none_left)
+  · exact absurd ((ite_eq_right none_left : above m a = some (m.who a)).symm.trans gone) (Option.some_ne_none _)
 
 /-- Counterexample: a bare address, which no reference keeps. The object goes, another one comes to its place, and the address finds that one. -/
 theorem a_bare_address_finds_another :

@@ -226,7 +226,9 @@ animated rules, and the values it looked up by key.
   elements at a place found for a theme variant, until a resource changes, so that most look up nothing.
   A change is told in the order in which the setters first gave the element a value. That is the order of a
   look for an element whose classes did not turn since and that has no value over one of the setters; the
-  others have the state of a set that knows the order (`History`), one for all that came the same way. Rules
+  others have the state of a set that knows the order (`History`), one for all that came the same way. The
+  way another element found (`StyleState::turn`) is only noted where no setter gives its first value on it
+  (`keeps_order`), so the first turn of an element may go the longer way, and the next ones do not. Rules
   that give one property a resource and a binding are not shared: which of them gives the value is known by
   the element alone.
 - **Animations of rules** (`RuleAnimations`): a trigger per animated rule, told whether the rule is on
@@ -307,7 +309,7 @@ build (`scripts/perf/style-engine.py`, 190 cases on real controls of three theme
 - A visual subscribes to the invalidation of the brushes, pens, transforms, geometries and effects of
   its render-affecting properties. It puts one handler, made once, in the list of the media object and
   keeps the token; a change of brush moves a token, with no closure, disposable or subscription made and
-  freed for each value (`Visual::update_affects_render_subscription`, `media::invalidation_list`). The
+  freed for each value (`Visual::follow_value`, `media::invalidation_list`). The
   new engine on its own, before and after: pointer over 43,202 to 36,874, select 34,785 to 30,071,
   focus 66,512 to 60,103 instructions; allocations of pointer over 28 to 16 blocks.
 - A property selector compares the value the store lends (section 6).

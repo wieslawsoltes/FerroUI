@@ -85,7 +85,6 @@ internal partial class BindingExpression : UntypedBindingExpressionBase, IDescri
         }
     }
 
-    public Type? SourceType => (LeafNode as ISettableNode)?.ValueType;
     public TimeSpan Delay => _uncommon?._delay ?? default;
     public IValueConverter? Converter => _uncommon?._converter;
     public CultureInfo ConverterCulture => _uncommon?._converterCulture ?? CultureInfo.CurrentCulture;

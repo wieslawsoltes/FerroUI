@@ -50,6 +50,8 @@ pub struct ScrollContentPresenter {
     zoom: Cell<f64>,
 }
 
+ferroui_base::ferro_cells!(ScrollContentPresenter { extent, viewport });
+
 /// What a scroll content presenter keeps beside its extent, viewport and zoom: the logical
 /// scrolling, the gestures, the scroll anchor, the snap points and the owner
 /// (`ScrollContentPresenter::state`).
@@ -869,7 +871,17 @@ impl ScrollContentPresenter {
             ),
             same(ContentPresenter::content_property().as_property(), ContentPresenter::content_property().as_property()),
         ];
+        #[cfg(feature = "language-binding")]
+        let shows_content = !self.is_set(ContentPresenter::content_property().as_property());
         let followed = self.follow_unset(fo(&owner), BindingPriority::Template, &rows);
+        #[cfg(feature = "language-binding")]
+        let followed: Rc<dyn IDisposable> = {
+            let content = ContentPresenter::content_property().as_property();
+            match shows_content.then(|| crate::language_binding::bind_beside(fo(self), content, fo(&owner))).flatten() {
+                Some(beside) => Rc::new(CompositeDisposable::from_disposables([followed, beside])),
+                None => followed,
+            }
+        };
         *self.state.owner_subscriptions.borrow_mut() = Some(followed);
     }
 

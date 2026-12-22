@@ -471,7 +471,7 @@ enum Heard {
 }
 
 /// A question to an object about a property.
-type Question = fn(&FerroObject, &'static FerroProperty) -> bool;
+pub(crate) type Question = fn(&FerroObject, &'static FerroProperty) -> bool;
 
 /// The questions kept for a class: more than these are answered with yes.
 type Questions = [Option<Question>; 3];
@@ -794,6 +794,20 @@ impl PropertyChangedObservable {
         }
     }
 
+    /// Whether an object of `class` may hear a change of the property that reaches it from an ancestor, as far as the class goes: where it may,
+    /// [`hears_inherited`](Self::hears_inherited) is asked for the object. `asks` answers for a condition of a class or of a handler: whether an object
+    /// has to be asked it.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn may_hear_inherited(&self, class: &'static TypeInfo, property: &'static FerroProperty, asks: impl Fn(Question) -> bool) -> bool {
+        let Some(hearing) = &self.hearing else { return true };
+        match hearing.of_class(class, property) {
+            Heard::Yes => true,
+            Heard::No => false,
+            Heard::One(question) => asks(question),
+            Heard::While(questions) => hearing.asked.borrow()[usize::from(questions)].iter().flatten().any(|question| asks(*question)),
+        }
+    }
+
     fn subscribe_for(
         &'static self,
         target: Option<&'static TypeIdentity>,
@@ -866,7 +880,8 @@ impl PropertyChangedObservable {
     }
 
     /// As [`add_class_handler`](Self::add_class_handler), for a handler that does nothing but make something of the
-    /// object invalid: `effect` (`language_binding::MEASURE` and its neighbours) says what, with `TOLD_LATER` (0x80) where it also looks at the value.
+    /// object invalid: `effect` (`language_binding::MEASURE` and its neighbours) says what: 1 the measure, 2 the arrangement, 4 the drawing, 8 what
+    /// the compositor reads. With `FOLLOWED` (0x80) where it also looks at the value.
     pub(crate) fn add_class_effect<TTarget: ObjectType>(
         &'static self,
         effect: u8,
@@ -925,6 +940,13 @@ impl PropertyChangedObservable {
     #[cfg(feature = "language-binding")]
     #[inline]
     pub(crate) fn effects_on_class(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<u8> {
+        self.all_effects_on_class(class, property, is_own).filter(|effects| effects & crate::language_binding::FOLLOWED == 0)
+    }
+
+    /// As [`effects_on_class`](Self::effects_on_class), with `language_binding::FOLLOWED` where a handler looks at the value too.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn all_effects_on_class(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<u8> {
         let known = self.settled.borrow().iter().find(|(of, _)| std::ptr::eq(*of, class)).map(|(_, effects)| *effects);
         known.unwrap_or_else(|| self.find_effects_on(class, property, is_own))
     }
@@ -932,7 +954,7 @@ impl PropertyChangedObservable {
     #[cfg(feature = "language-binding")]
     #[cold]
     fn find_effects_on(&self, class: &'static crate::TypeInfo, property: &'static FerroProperty, is_own: fn(&crate::TypeInfo) -> bool) -> Option<u8> {
-        let effects = crate::language_binding::find_effects(class, property, is_own);
+        let effects = crate::language_binding::find_all_effects(class, property, is_own);
         let mut settled = self.settled.borrow_mut();
         if settled.len() >= 32 {
             settled.clear();

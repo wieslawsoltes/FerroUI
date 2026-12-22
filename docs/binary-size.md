@@ -319,35 +319,65 @@ program runs and can ask it for any class, so it has the tables of types and who
 decided by its flavor (docs/avalonia-build-configuration.md). A program that is compiled ahead can be linked with the static library
 instead, where the linker keeps what the program uses.
 
-macOS arm64, stripped, every feature the system has (`all-macos`). These libraries were built on different days while the binding grew,
-before its exports were narrowed: they show the order of size of a profile, not the exact effect of one.
+macOS arm64, stripped, every feature the system has (`all-macos`):
 
 | Profile | State of | Bytes |
 | --- | --- | ---: |
-| `fast-release`: no link-time optimization, unwinds; for tests | 22 December | 90,951,144 |
+| `fast-release`: no link-time optimization, unwinds; for tests | 22 December | 93,041,400 |
+| `dist-unwind`: whole-program optimization, unwinds; what the packages ship | 22 December, the same source | 72,111,208 |
+| `dist-unwind` | 20 December | 63,220,536 |
 | `release-unwind`: thin link-time optimization, unwinds | 19 December | 82,232,488 |
-| `dist-unwind`: whole-program optimization, unwinds; what the packages ship | 20 December | 63,220,536 |
+
+The library of 20 December is not the same library in a smaller form: since then `all-macos` has the remote protocol, the support for
+designers, the dialogs, OpenGL and the bodies for a binding, and the binding itself is three times as many files.
 
 For comparison: a Rust hello world with the profile `dist` has 16.04 MB (Vello) or 9.59 MB (Quartz); the three native libraries of the
 official packages have 20,237,824 bytes for two processors each, 9,670,144 of them for arm64. The published folder of the comparison
-application has 77,639,742 bytes with FerroUI.Avalonia and 38,331,760 with the official packages.
+application had 77,639,742 bytes with the library of 20 December, and has 38,331,760 with the official packages.
 
-Of the `fast-release` library 61,366,128 bytes are code and 15,099,892 are tables that only unwinding needs (`__eh_frame` 8,697,540,
-`__gcc_except_tab` 4,668,952, `__unwind_info` 1,733,400). By crate, code with its tables (link map of 20 December, MB): `ferroui_base` 21.2,
-`ferroui_controls` 10.3, the generated C ABI 9.0, the three themes beside Fluent and Simple 15.4, `ferroui_themes_fluent` 2.2, the
-Inter fonts 1.9, `ferroui_themes_simple` 1.7, XAML at run time 3.5 (`ferroui_markup_xaml_loader`, `ferroui_markup_xaml`, `xamlx`), the
-colour picker 0.9.
+The library that ships (`dist-unwind`, 22 December), by section: code (`__text`) 46,827,604; constants 11,220,700; the tables only unwinding
+needs 12,100,804 (`__eh_frame` 6,138,320, `__gcc_except_tab` 4,607,596, `__unwind_info` 1,354,888). By crate, code with its constants and
+tables, from the link map (`__unwind_info` is one table for all and counted as native):
+
+| Part | Bytes |
+| --- | ---: |
+| `ferroui_base` | 18,592,011 |
+| `ferroui_controls` | 9,325,619 |
+| The themes WinUI, Material and macOS | 9,000,662 |
+| The standard library of Rust, made for the types of the others (`core`, `alloc`, `std`, `hashbrown`) | 7,060,077 |
+| Skia and HarfBuzz | 4,754,006 |
+| The C ABI, all its crates | 2,947,378 |
+| The binding | 2,106,026 |
+| XAML at run time (`ferroui_markup_xaml_loader`, `xamlx`), without `ferroui_markup_xaml` | 2,103,641 |
+| Other native code, with `__unwind_info` | 2,024,656 |
+| The Inter fonts | 1,880,323 |
+| Vello with its text and drawing crates | 1,757,192 |
+| The colour picker | 1,336,271 |
+| The Fluent theme | 1,203,635 |
+| `ferroui_markup_xaml` | 1,056,125 |
+| The Simple theme | 895,540 |
+| Media, dialogs, remote protocol, designer support, headless, Quartz | 1,316,372 |
+| All other crates | 3,311,325 |
+
+In `ferroui_base`, 14,881,604 bytes are code: 2.08 MB are the values of bindings (`data::core`), 1.35 MB `StyledProperty`, 1.29 MB the
+composition, 1.28 MB the store of values, 0.92 MB its effective values and 1.13 MB animation. Much of it is one function made again for
+each type: 1,091 forms of `nullable_operation` have 464,300 bytes, 2,376 of `__property_first_use` 413,880.
 
 What keeps code in this library, and what decides it:
 
-- **Exports.** The library exports the functions the C# of the packages imports, 271 at present, three more the tests count with, and none of the C ABI for other languages
-  (`scripts/avalonia_linker.py` reads the names from the C#). A function that is not exported and not called is dropped. That is so on macOS, Linux and
-  Android, and on Windows since the module definition is narrowed too, which has not been built there yet.
-  In the link map of 20 December 10,763 functions of the C ABI, 7.18 MB of code, are there only because they are exported; what they reach
-  comes on top.
+- **Exports.** The library exports the functions the C# imports, some 280 with those of the tests, and none of the C ABI for other languages
+  (`scripts/avalonia_linker.py` reads the names from the C#). A function that is not exported and not called is dropped. No library of the
+  table is narrowed in this way: the two of 22 December have 3,390 exports. `fast-release` was linked without the script, and for
+  `dist-unwind` the script did not find the list of exports, which rustc gives as two arguments on macOS, `-Wl,-exported_symbols_list` and
+  `-Wl,<file>`. It finds both forms now, and a link of the library without a list is an error; the effect is not measured yet. 1,889 of the
+  exported functions, 1,093,288 bytes of code, are named neither by the C# nor by the binding; what only they reach comes on top. On Windows
+  the module definition is narrowed in the same way, which has not been built there yet.
 - **Every class.** The feature `all-types` keeps the constructors, properties and markup support of all classes and all units of the
   themes. The libraries .NET loads have it. The sets `linked-<system>` are without it: a class is there when the program calls its entry
   (section 3.7, "by use"; docs/c-abi.md, section 16).
+- **Relocations.** A library for macOS 11.0 has a list of all pointers in its constants, 254,680 bytes in the library of 22 December, and all
+  of them are changed when it is loaded. For macOS 12.0, which the packages need at least, the linker writes chained fixups instead. The last
+  link asks for 12.0 now (`scripts/avalonia_linker.py`); the difference is not measured yet.
 - **Renderers and themes.** The set `standard-<system>` has Skia alone and the themes Fluent and Simple: 94 crates on macOS instead of 163.
   Its size is not measured yet.
 

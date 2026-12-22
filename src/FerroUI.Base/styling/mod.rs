@@ -47,6 +47,8 @@ mod style_queries;
 mod style_query;
 mod style_query_comparison_operator;
 mod styles;
+#[cfg(feature = "language-binding")]
+pub(crate) mod surroundings;
 mod template_selector;
 mod theme_variant;
 mod type_name_and_class_selector;

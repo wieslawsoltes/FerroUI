@@ -23,8 +23,6 @@ namespace Avalonia
             Owner = ownerType;
         }
 
-        internal abstract TValue InvokeGetter(AvaloniaObject instance);
-        internal abstract void InvokeSetter(AvaloniaObject instance, BindingValue<TValue> value);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public new DirectPropertyMetadata<TValue> GetMetadata(Type type) => CastMetadata(base.GetMetadata(type));
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -33,21 +31,6 @@ namespace Avalonia
         private static DirectPropertyMetadata<TValue> CastMetadata(AvaloniaPropertyMetadata metadata)
         {
             return Unsafe.As<DirectPropertyMetadata<TValue>>(metadata);
-        }
-
-        internal override void RouteClearValue(AvaloniaObject o)
-        {
-            o.ClearValue<TValue>(this);
-        }
-
-        internal override object? RouteGetValue(AvaloniaObject o)
-        {
-            return o.GetValue<TValue>(this);
-        }
-
-        internal override object? RouteGetBaseValue(AvaloniaObject o)
-        {
-            return o.GetValue<TValue>(this);
         }
 
         internal override IDisposable? RouteSetValue(AvaloniaObject o, object? value, BindingPriority priority)
@@ -74,16 +57,6 @@ namespace Avalonia
             var value = GetValue(entry, o);
             var bindingValue = new BindingValue<TValue>(value);
             o.SetDirectValueUnchecked(this, bindingValue);
-        }
-
-        internal override void RouteSetCurrentValue(AvaloniaObject o, object? value)
-        {
-            RouteSetValue(o, value, BindingPriority.LocalValue);
-        }
-
-        internal override IDisposable RouteBind(AvaloniaObject o, IObservable<object?> source, BindingPriority priority)
-        {
-            return o.Bind(this, source);
         }
 
         private TValue GetValue(IValueEntry entry, AvaloniaObject o) => IValueEntry.TryGetValue<TValue>(entry, out var value) ? value : GetMetadata(o).UnsetValue;

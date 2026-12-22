@@ -3,6 +3,7 @@
 use super::found::ALONE;
 use crate::controls::{ResourceDictionary, ResourceKey};
 use crate::data::{BindingBase, BindingExpressionBase, ResourceFound};
+use crate::language_binding::{set_hooks, Hears, Hooks, Marks};
 use crate::layout::Layoutable;
 use crate::reactive::Subscription;
 use crate::styling::test_support::*;
@@ -220,12 +221,13 @@ fn what_elements_share_is_what_each_of_them_finds() {
 /// Four properties that follow a resource, each by a rule of its own: the first always, the others with a class. What one change of the theme variant
 /// tells an element that went `way`, by the numbers of the properties: `+n` and `-n` turn a class, `n!` gives the element a value of its own and `n?`
 /// takes it off. With `reacts` the first change that is told has a handler give another property a value, and take it off again.
-fn told_after(way: &[&str], reacts: bool, alone: bool) -> Vec<usize> {
+fn told_after(way: &[&str], reacts: bool, alone: bool, is_known: bool) -> Vec<usize> {
     ALONE.set(alone);
     let (root, asked) = (TestRoot::new(), looks());
     let properties = [Layoutable::min_width_property(), Visual::opacity_property(), Class1::double_property(), Layoutable::min_height_property()];
-    const KEYS: [&str; 4] = ["none", "one", "two", "three"];
-    for (at, property) in properties.iter().enumerate() {
+    // The last rule is for the property of the one before it.
+    const KEYS: [&str; 5] = ["none", "one", "two", "three", "four"];
+    for (at, property) in properties.iter().chain(&properties[3..]).enumerate() {
         let style = if at == 0 { Style::with_selector(Selectors::of_type_info(None, Class1::TYPE)) } else { on_class(KEYS[at]) };
         follow(&style, property.as_property(), KEYS[at], asked);
         root.styles().add(&style);
@@ -236,21 +238,31 @@ fn told_after(way: &[&str], reacts: bool, alone: bool) -> Vec<usize> {
         root.resources().add_theme_dictionary(variant, &themed);
     }
     root.set_value(ThemeVariant::requested_theme_variant_property(), Some(ThemeVariant::light()));
-    let element = Class1::new();
     // What comes before `in` is so when the element comes into the tree.
-    for step in way {
-        let number = |text: &str| text.parse::<usize>().expect("a number");
-        match step.split_at(1) {
-            ("i", _) => set_child(&root, &element),
-            ("+", class) => element.classes().add(KEYS[number(class)]),
-            ("-", class) => assert!(element.classes().remove(KEYS[number(class)])),
-            (at, "!") => element.set_value(properties[number(at)], 0.75),
-            (at, _) => element.clear_value(properties[number(at)]),
+    let go = |element: &Ref<Class1>| {
+        for step in way {
+            let number = |text: &str| text.parse::<usize>().expect("a number");
+            match step.split_at(1) {
+                ("i", _) => set_child(&root, element),
+                ("+", class) => element.classes().add(KEYS[number(class)]),
+                ("-", class) => assert!(element.classes().remove(KEYS[number(class)])),
+                (at, "!") => element.set_value(properties[number(at)], 0.75),
+                (at, _) => element.clear_value(properties[number(at)]),
+            }
+            if element.is_attached_to_logical_tree() {
+                element.apply_styling();
+            }
         }
-        if element.is_attached_to_logical_tree() {
-            element.apply_styling();
-        }
-    }
+    };
+    // Another element goes there before: where nobody hears the changes, this one takes the ways that one found.
+    let first = is_known.then(|| {
+        set_hooks(quiet_binding());
+        let first = Class1::new();
+        go(&first);
+        first
+    });
+    let element = Class1::new();
+    go(&element);
     let told: Rc<RefCell<Vec<usize>>> = Rc::default();
     let hearers: Vec<Subscription> = (0..4)
         .map(|at| {
@@ -266,7 +278,7 @@ fn told_after(way: &[&str], reacts: bool, alone: bool) -> Vec<usize> {
         })
         .collect();
     root.set_value(ThemeVariant::requested_theme_variant_property(), Some(ThemeVariant::dark()));
-    drop(hearers);
+    drop((hearers, first));
     ALONE.set(false);
     let now = properties.map(|property| element.get_value(property));
     assert!(told.borrow().iter().all(|at| now[*at] == 0.5), "{way:?}: {now:?}");
@@ -276,7 +288,7 @@ fn told_after(way: &[&str], reacts: bool, alone: bool) -> Vec<usize> {
 /// A listener hears of a change of resources in the order in which the setters first gave the element a value.
 #[test]
 fn a_change_of_resources_is_told_in_the_order_in_which_the_setters_gave_values() {
-    let ways: [(&[&str], &[usize]); 11] = [
+    let ways: [(&[&str], &[usize]); 13] = [
         // All at once: the strongest rule first.
         (&["+1", "+2", "+3", "in"], &[3, 2, 1, 0]),
         // One after the other.
@@ -293,10 +305,34 @@ fn a_change_of_resources_is_told_in_the_order_in_which_the_setters_gave_values()
         // One that came over it later leaves its place.
         (&["+1", "in", "1!", "1?"], &[1, 0]),
         (&["+1", "in", "1!"], &[0]),
+        // A rule that was on under a stronger one gives its first value when that one goes: after those that gave one before.
+        (&["+1", "+3", "+4", "in", "-4"], &[1, 0, 3]),
+        (&["+1", "+3", "+4", "in", "-4", "+4", "-4"], &[1, 0, 3]),
     ];
-    for (way, told) in ways {
-        for (reacts, alone) in [(false, false), (false, true), (true, false), (true, true)] {
-            assert_eq!(told_after(way, reacts, alone), told, "{way:?}, a handler: {reacts}, each element by itself: {alone}");
+    crate::property_store::take_turns();
+    for is_known in [false, true] {
+        for (way, told) in ways {
+            for (reacts, alone) in [(false, false), (false, true), (true, false), (true, true)] {
+                let (by, case) = (told_after(way, reacts, alone, is_known), format!("a handler: {reacts}, each element by itself: {alone}, a known way: {is_known}"));
+                assert_eq!(by, told, "{way:?}, {case}");
+            }
         }
+    }
+    assert_ne!(crate::property_store::take_turns(), 0, "no way was known");
+}
+
+/// A binding that hears no change.
+fn quiet_binding() -> &'static Hooks {
+    &Hooks {
+        watch: |_, _| {},
+        look: || {},
+        is_own: |_| false,
+        hears: |_, _| false,
+        hearer: |_| Some((1, Marks::default())),
+        hears_on: |_, _| Hears::No,
+        hears_inherited: |_, _| true,
+        asks_inherited: |_, _| true,
+        assets: |_, _| None,
+        keys: |_, _| {},
     }
 }

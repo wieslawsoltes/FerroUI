@@ -29,6 +29,9 @@ pub struct Styles {
     owner_changed: HandlerList<dyn Fn()>,
     /// Whether the engine made something of the collection.
     known: super::engine::Known,
+    /// How many of the styles are no lists themselves.
+    #[cfg(feature = "language-binding")]
+    rules: std::cell::Cell<usize>,
 }
 
 ferro_class!(Styles: FerroObject);
@@ -73,6 +76,8 @@ impl Styles {
             collection_changed: HandlerList::new(),
             owner_changed: HandlerList::new(),
             known: Default::default(),
+            #[cfg(feature = "language-binding")]
+            rules: Default::default(),
         }
     }
 
@@ -133,6 +138,10 @@ impl Styles {
     /// style rule. A theme that exposes only `ControlTheme` resources has `false` here, allowing
     /// subtree attachment to skip style candidate evaluation.
     pub fn has_any_rules(&self) -> bool {
+        #[cfg(feature = "language-binding")]
+        if self.rules.get() != 0 {
+            return true;
+        }
         if self.styles.count() == 0 {
             return false;
         }
@@ -146,6 +155,17 @@ impl Styles {
             }
         }
         false
+    }
+
+    /// The number of the list, for one who keeps something of it: the list tells its changes from now on, and so do the lists in it.
+    #[cfg(feature = "language-binding")]
+    pub(super) fn number_with_lists(&self) -> u32 {
+        for style in self.styles.snapshot().iter() {
+            if let Some(nested) = style.as_object().and_then(|object| object.downcast_ref::<Styles>()) {
+                nested.number_with_lists();
+            }
+        }
+        super::engine::list_number(self)
     }
 
     /// The owner of the collection.
@@ -468,18 +488,41 @@ impl Styles {
         }
     }
 
+    /// A host has styles now, or has none any more.
+    #[cfg(not(feature = "language-binding"))]
+    fn hosts_may_change(&self, e: &NotifyCollectionChangedEventArgs<'_, Rc<dyn IStyle>>) {
+        let count = self.count();
+        let added = e.new_items.len() as isize - e.old_items.len() as isize;
+        // Below an element that is in no tree nobody knows its hosts.
+        let is_known = || self.owner().is_none_or(|owner| owner.as_element().is_none_or(|owner| owner.is_attached_to_logical_tree()));
+        if (count == 0) != (count as isize - added == 0) && is_known() {
+            super::engine::hosts_changed();
+        }
+    }
+
+    /// A host has rules now, or has none any more: with the first or the last one of a list, or with a list in it. It concerns nobody where no record
+    /// was made with the list (`surroundings::Surroundings`), as in an element that gets its styles before it comes into a tree.
+    #[cfg(feature = "language-binding")]
+    fn hosts_may_change(&self, e: &NotifyCollectionChangedEventArgs<'_, Rc<dyn IStyle>>) {
+        let is_list = |style: &Rc<dyn IStyle>| style.as_object().is_some_and(|object| object.is::<Styles>());
+        let rules = |items: &[Rc<dyn IStyle>]| items.iter().filter(|style| !is_list(style)).count();
+        let (old, new) = (rules(e.old_items), rules(e.new_items));
+        let before = self.rules.get();
+        let now = before + new - old;
+        self.rules.set(now);
+        let has_lists = old < e.old_items.len() || new < e.new_items.len();
+        if (self.known.is_known() || super::surroundings::is_open()) && (has_lists || (before == 0) != (now == 0)) {
+            super::engine::hosts_changed();
+        }
+    }
+
     fn on_collection_changed(&self, e: &NotifyCollectionChangedEventArgs<'_, Rc<dyn IStyle>>) {
         if e.action == NotifyCollectionChangedAction::Reset {
             crate::refuse!(State, return, "Reset should not be called on Styles.");
         }
 
         self.known.touched();
-        let count = self.count();
-        let added = e.new_items.len() as isize - e.old_items.len() as isize;
-        if (count == 0) != (count as isize - added == 0) && !self.owner().is_some_and(|owner| owner.as_element().is_some_and(|owner| !owner.is_attached_to_logical_tree())) {
-            // A host has styles now, or has none any more. Below an element that is in no tree nobody knows its hosts.
-            super::engine::hosts_changed();
-        }
+        self.hosts_may_change(e);
         let list = self.known.list();
         if list != 0 && e.action != NotifyCollectionChangedAction::Move {
             e.old_items.iter().for_each(|item| super::engine::unmark(&**item));

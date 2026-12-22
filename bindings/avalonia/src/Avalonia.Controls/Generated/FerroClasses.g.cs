@@ -224,7 +224,6 @@
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("537", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.WindowDrawnDecorationsContent_), typeof(global::Avalonia.Controls.Chrome.WindowDrawnDecorationsContent))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("538", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.WindowNotificationManager_), typeof(global::Avalonia.Controls.Notifications.WindowNotificationManager))]
 [assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("539", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.WrapPanel_), typeof(global::Avalonia.Controls.WrapPanel))]
-[assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>("545", typeof(global::FerroUI.Avalonia.Generated.Avalonia_Controls_Map.TableViewRowAutomationPeer_), typeof(global::Avalonia.Automation.Peers.TableViewRowAutomationPeer))]
 
 namespace FerroUI.Avalonia.Generated
 {
@@ -454,7 +453,6 @@ namespace FerroUI.Avalonia.Generated
         internal sealed class WindowDrawnDecorationsContent_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_window_drawn_decorations_content(); public override object? Make() => new global::Avalonia.Controls.Chrome.WindowDrawnDecorationsContent(); }
         internal sealed class WindowNotificationManager_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_window_notification_manager(); public override object? Make() => new global::Avalonia.Controls.Notifications.WindowNotificationManager(); }
         internal sealed class WrapPanel_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => ferro_type_wrap_panel(); public override object? Make() => new global::Avalonia.Controls.WrapPanel(); }
-        internal sealed class TableViewRowAutomationPeer_ : global::FerroUI.Avalonia.Interop.FerroClass { public override void Enter() => (); }
 
         [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern long ferro_type_access_text();
         [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern long ferro_type_adorner_layer();
@@ -680,7 +678,6 @@ namespace FerroUI.Avalonia.Generated
         [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern long ferro_type_window_drawn_decorations_content();
         [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern long ferro_type_window_notification_manager();
         [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern long ferro_type_wrap_panel();
-        [global::System.Runtime.InteropServices.DllImport(global::FerroUI.Avalonia.Interop.FerroNative.LibraryName, ExactSpelling = true)] private static extern long ();
     }
 }
 

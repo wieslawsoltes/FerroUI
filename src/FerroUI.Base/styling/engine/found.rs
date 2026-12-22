@@ -343,6 +343,21 @@ impl StyleState {
         StateRef::new(&set, state)
     }
 
+    /// Whether every element that goes from here to `to`, a state of the same rules, by its classes keeps the order it knows: no setter of a resource gives
+    /// it its first value there.
+    pub(super) fn keeps_order(&self, to: &StyleState) -> bool {
+        if !to.set().has_found() {
+            return true;
+        }
+        match to.set().history() {
+            None => self.follows.0 == to.follows.0,
+            Some(history) => {
+                let mut words = to.follows.0.iter().zip(&self.follows.0).zip(&history.has);
+                words.all(|((now, before), told)| now & !before & !told == 0)
+            }
+        }
+    }
+
     /// The state `to` as an element has it that goes there from here: it knows which setters of resources gave the element a value, and in which order.
     /// `edge`: what tells the change of classes that leads there; none for other rules, which are told by a look at every property. `is_covered`: something
     /// of the element is before all rules for some property. `is_hidden`: whether it is for the property of a setter.
@@ -351,19 +366,15 @@ impl StyleState {
             return to;
         }
         let from = from.filter(|from| from.set().has_found());
-        let is_known = match (from, edge, to.set().history()) {
-            (None, None, _) => {
+        let is_known = match (from, edge) {
+            (None, None) => {
                 let mut all = to.set().resources.iter().enumerate().filter(|(at, _)| is_on(&to.follows.0, *at));
                 !is_covered(to.follows.1) || !all.any(|(_, resource)| is_hidden(resource))
             }
-            (None, Some(_), _) => false,
+            (None, Some(_)) => false,
             // The rules are as they were, and all that give a value were told before.
-            (Some(from), None, _) => std::ptr::eq(from.set().layout(), to.set().layout()) && from.set().history().is_none() && from.follows.0 == to.follows.0,
-            (Some(from), Some(_), None) => from.follows.0 == to.follows.0,
-            (Some(from), Some(_), Some(history)) => {
-                let mut words = to.follows.0.iter().zip(&from.follows.0).zip(&history.has);
-                words.all(|((now, before), told)| now & !before & !told == 0)
-            }
+            (Some(from), None) => std::ptr::eq(from.set().layout(), to.set().layout()) && from.set().history().is_none() && from.follows.0 == to.follows.0,
+            (Some(from), Some(_)) => from.keeps_order(&to),
         };
         if is_known {
             return to;

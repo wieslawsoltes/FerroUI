@@ -264,12 +264,21 @@ impl Classes {
         }
     }
 
-    /// Removes the class at a place, of either kind.
+    /// Adds a class of either kind that is not there and that the host language has for the element already: everybody hears of it but the host
+    /// language ([`tell_of`](Self::tell_of)).
     #[cfg(feature = "language-binding")]
     #[doc(hidden)]
-    pub fn take_at(&self, index: usize) {
+    pub fn add_given(&self, name: &str) {
+        self.0.items.add(name.to_string());
+        self.notify_here_of(name, true);
+    }
+
+    /// Removes the class at a place, of either kind, that the host language has no more, as [`add_given`](Self::add_given) adds one.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn take_given(&self, index: usize) {
         let name = self.0.items.take_at(index);
-        self.notify_of(&name, false);
+        self.notify_here_of(&name, false);
     }
 
     /// Removes style classes from the collection.
@@ -394,6 +403,11 @@ impl Classes {
         if let Some(tell) = self.0.told.get() {
             tell(name, is_there);
         }
+        self.notify_here_of(name, is_there);
+    }
+
+    /// [`notify_of`](Self::notify_of) for those that are not the host language.
+    fn notify_here_of(&self, name: &str, is_there: bool) {
         let (mask, epoch, is_twice) = self.0.mask.get();
         let asked = self.0.asked.get();
         if asked == 0 || epoch != engine::names_epoch() || is_twice {
@@ -542,10 +556,16 @@ mod tests {
         let heard = Rc::new(RefCell::new(Vec::new()));
         let told = heard.clone();
         target.tell_of(Rc::new(move |name, is_there| told.borrow_mut().push((name.to_string(), is_there))));
-        target.take_at(1);
+        let count = Rc::new(Cell::new(0));
+        let counted = count.clone();
+        target.add_listener(Rc::new(move || counted.set(counted.get() + 1)));
+        target.take_given(1);
+        target.add_given("given");
+        assert_eq!((heard.borrow().len(), count.get()), (0, 2), "the host language has them, the others hear of them");
         target.add_pseudo(":baz");
+        target.remove("given");
         assert_eq!(*target.snapshot(), ["foo", ":baz"]);
-        assert_eq!(*heard.borrow(), [(":bar".to_string(), false), (":baz".to_string(), true)]);
+        assert_eq!(*heard.borrow(), [(":baz".to_string(), true), ("given".to_string(), false)]);
     }
 
     #[test]

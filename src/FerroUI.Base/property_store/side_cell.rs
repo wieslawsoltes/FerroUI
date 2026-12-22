@@ -180,6 +180,29 @@ impl SideCell {
         unsafe { self.peek_state() }.map(StyleState::hold)
     }
 
+    /// Has another state of the same set in the place of the one there is: the hold is one on the set, and stays.
+    ///
+    /// # Safety
+    /// `to` is a state of the set of the state there is.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub unsafe fn turn_state(&self, to: std::ptr::NonNull<StyleState>) {
+        if self.is_state() {
+            return self.word.set(to.as_ptr().cast::<u8>().map_addr(|word| word | IS_STATE));
+        }
+        let style = if self.is_template() {
+            // SAFETY: nothing takes the part out while its state is replaced.
+            unsafe { self.template() }.map(|part| &part.style)
+        } else {
+            self.get().map(|rare| &rare.style)
+        };
+        if let Some((style, state)) = style.and_then(|style| Some((style, style.take()?))) {
+            state.into_raw();
+            // SAFETY: the hold on the set that the other state gave away.
+            style.set(Some(unsafe { StateRef::from_raw(to.as_ptr()) }));
+        }
+    }
+
     pub fn set_state(&self, state: Option<StateRef>) {
         if let Some(rare) = self.get() {
             return rare.style.set(state);

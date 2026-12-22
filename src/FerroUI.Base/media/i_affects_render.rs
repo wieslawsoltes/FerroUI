@@ -108,7 +108,7 @@ pub fn affects_render_source(value: &dyn Any) -> Option<&dyn IAffectsRender> {
 /// The handler list of the media object a property value holds, with the object, where the object keeps one of its own:
 /// a brush, pen, transform, geometry or effect that [`affects_render_source`] finds. A visual puts its one handler in the
 /// list and keeps the token, with no handler and no disposable made for each value
-/// (`Visual::update_affects_render_subscription`).
+/// (`Visual::follow_value`).
 pub(crate) fn invalidation_list_of_value(value: &dyn Any) -> Option<(&FerroObject, &HandlerList<dyn Fn()>)> {
     if let Some(value) = value.downcast_ref::<Option<Rc<dyn IBrush>>>() {
         let object = value.as_ref()?.as_object()?;

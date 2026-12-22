@@ -146,6 +146,8 @@ pub struct TopLevel {
     opened_popups: RefCell<Vec<Ref<crate::primitives::Popup>>>,
 }
 
+ferroui_base::ferro_cells!(TopLevel { client_size });
+
 ferro_class! {
     TopLevel: ContentControl, virtuals TopLevelImpl: ContentControlImpl {
         /// Handles a closed notification from the platform implementation.
@@ -751,6 +753,7 @@ impl TopLevel {
         *self.keyboard_navigation_handler.borrow_mut() =
             try_get_service::<dyn IKeyboardNavigationHandler>(dependency_resolver);
         *self.global_styles.borrow_mut() = try_get_service::<dyn IGlobalStyles>(dependency_resolver);
+        self.styling_parent_changed();
         *self.application_theme_host.borrow_mut() = try_get_service::<dyn IThemeVariantHost>(dependency_resolver);
 
         let weak = this.downgrade();

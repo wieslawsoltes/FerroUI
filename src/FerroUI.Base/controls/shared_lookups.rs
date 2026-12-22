@@ -10,8 +10,6 @@ use super::{ResourceKey, ResourceValue};
 use crate::data::core::{ValueType, ValueTypes};
 #[cfg(feature = "language-binding")]
 use super::WeakResourceHost;
-#[cfg(feature = "language-binding")]
-use crate::styling::{IStyleHost, StyleHostRef};
 use crate::styling::ThemeVariant;
 use crate::{BoxedValue, DoNothingType, UnsetValueType};
 use rustc_hash::FxHashMap;
@@ -40,7 +38,6 @@ crate::ferro_thread_local! {
     static ELEMENTS: Cell<u64> = const { Cell::new(1) };
     /// Counts the new parents of elements with others below them.
     static PLACES: Cell<u64> = const { Cell::new(0) };
-    static NEAREST: RefCell<Option<Nearest>> = const { RefCell::new(None) };
 }
 
 /// An element may have another answer than before.
@@ -70,14 +67,6 @@ pub(crate) fn versions() -> (u64, u64) {
     (CHANGES.get(), PLACES.get())
 }
 
-/// Where the elements below the last parent look for resources first: most that ask are beside each other.
-#[cfg(feature = "language-binding")]
-struct Nearest {
-    parent: crate::WeakRef<crate::StyledElement>,
-    versions: (u64, u64),
-    place: Option<WeakResourceHost>,
-}
-
 /// Where a look for a resource begins to find some: at the element, or at the next host above it that may have resources. None where there is none.
 /// Two elements with the same place find the same for the same variant of the theme.
 #[cfg(feature = "language-binding")]
@@ -85,28 +74,7 @@ pub(crate) fn place_of(element: &crate::StyledElement) -> Option<WeakResourceHos
     if element.may_have_resources() {
         return Some(WeakResourceHost::Element(element.to_ref().downgrade()));
     }
-    let parent = match element.styling_parent()? {
-        StyleHostRef::Element(parent) => parent,
-        host => return Some(host.to_resource_host().downgrade()),
-    };
-    let now = versions();
-    let known = NEAREST.with(|nearest| {
-        let nearest = nearest.borrow();
-        nearest.as_ref().filter(|nearest| nearest.versions == now && nearest.parent.points_at(&parent)).map(|nearest| nearest.place.clone())
-    });
-    known.unwrap_or_else(|| {
-        let mut above = Some(StyleHostRef::Element(parent.clone()));
-        while let Some(StyleHostRef::Element(host)) = &above {
-            if host.may_have_resources() {
-                break;
-            }
-            above = host.styling_parent();
-        }
-        let place = above.map(|host| host.to_resource_host().downgrade());
-        let nearest = Nearest { parent: parent.downgrade(), versions: now, place: place.clone() };
-        NEAREST.with(|last| *last.borrow_mut() = Some(nearest));
-        place
-    })
+    element.surroundings().resources().clone()
 }
 
 /// Whether two places are one.

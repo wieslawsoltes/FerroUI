@@ -57,12 +57,12 @@
   </Target>
 
   <!-- An application compiled ahead of time has the library in it when the package brings its archive (.a, on Windows .lib), or `FerroUIStaticLibrary`
-       says where one is: the C# then calls the functions themselves (`FerroUI.Avalonia.IsLinked`, a switch the compiler puts in place of the
+       (which the package of the system sets) says where one is: the C# then calls the functions themselves (`FerroUI.Avalonia.IsLinked`, a switch the compiler puts in place of the
        property), and the linker leaves out what the application does not use. -->
   <Target Name="FerroUIConfigureNativeAotStaticLink"
           BeforeTargets="_PrepareTrimConfiguration;ComputeIlcCompileInputs;SetupOSSpecificProps;LinkNative"
           Condition="'$(PublishAot)' == 'true'">
-    <ItemGroup>
+    <ItemGroup Condition="'$(FerroUIIsLinked)' != 'true'">
       <_FerroStaticLib Include="@(NativeCopyLocalItems)"
                        Condition="('%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)' == 'libferroui_avalonia.a' or '%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)' == 'ferroui_avalonia.lib') and Exists('%(NativeCopyLocalItems.FullPath)')" />
       <_FerroStaticLib Include="@(RuntimeTargetsCopyLocalItems)"
@@ -72,7 +72,17 @@
       <_FerroStaticLib Remove="@(_FerroStaticLib)" />
       <_FerroStaticLib Include="$(FerroUIStaticLibrary)" />
     </ItemGroup>
-    <ItemGroup Condition="'@(_FerroStaticLib)' != ''">
+    <!-- On iOS the package has given the archive to the linker already (`NativeReference`). -->
+    <PropertyGroup Condition="'@(_FerroStaticLib)' != ''">
+      <FerroUIIsLinked>true</FerroUIIsLinked>
+    </PropertyGroup>
+    <!-- Where the compiler begins to look for the classes the application uses (`FerroClassMap`). -->
+    <PropertyGroup Condition="'$(FerroUIIsLinked)' == 'true' and '$(TypeMapEntryAssembly)' == ''">
+      <TypeMapEntryAssembly>FerroUI.Avalonia.Interop</TypeMapEntryAssembly>
+    </PropertyGroup>
+    <Warning Condition="'$(FerroUIIsLinked)' == 'true' and '$(TypeMapEntryAssembly)' != 'FerroUI.Avalonia.Interop'"
+             Text="TypeMapEntryAssembly is $(TypeMapEntryAssembly): it has to name the assemblies of FerroUI.Avalonia, or the application has none of their classes (docs/avalonia-build-configuration.md)." />
+    <ItemGroup Condition="'$(FerroUIIsLinked)' == 'true'">
       <RuntimeHostConfigurationOption Include="FerroUI.Avalonia.IsLinked" Value="true" Trim="true" />
       <DirectPInvoke Include="ferroui_avalonia" />
       <NativeLibrary Include="@(_FerroStaticLib)" />
@@ -81,6 +91,25 @@
     <ItemGroup Condition="'@(_FerroStaticLib)' != '' and $(RuntimeIdentifier.StartsWith('osx'))">
       <NativeFramework Include="AppKit;ApplicationServices;AVFoundation;Carbon;Cocoa;CoreGraphics;CoreMedia;CoreText;CoreVideo;ImageIO;IOKit;IOSurface;Metal;MetalKit;OpenGL;QuartzCore;UniformTypeIdentifiers" />
       <NativeSystemLibrary Include="c++" />
+      <!-- The classes of Objective-C are found by their names while the program runs; the frameworks nothing calls are not loaded with it. -->
+      <LinkerArg Include="-Wl,-ObjC;-Wl,-dead_strip_dylibs" />
+    </ItemGroup>
+    <ItemGroup Condition="'@(_FerroStaticLib)' != '' and $(RuntimeIdentifier.StartsWith('linux'))">
+      <NativeSystemLibrary Include="fontconfig;freetype;stdc++" />
+    </ItemGroup>
+    <ItemGroup Condition="'@(_FerroStaticLib)' != '' and $(RuntimeIdentifier.StartsWith('win'))">
+      <SdkNativeLibrary Include="d3d11.lib;dwmapi.lib;dxgi.lib;gdi32.lib;imm32.lib;opengl32.lib;shell32.lib;userenv.lib;usp10.lib;uxtheme.lib" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The program has the library in it: none beside it. -->
+  <Target Name="FerroUILeaveOutSharedLibraries"
+          AfterTargets="ComputeResolvedFilesToPublishList"
+          DependsOnTargets="FerroUIConfigureNativeAotStaticLink"
+          Condition="'$(PublishAot)' == 'true'">
+    <ItemGroup Condition="'@(_FerroStaticLib)' != ''">
+      <ResolvedFileToPublish Remove="%(ResolvedFileToPublish.Identity)"
+                             Condition="'%(Filename)' == 'libferroui_avalonia' or '%(Filename)' == 'ferroui_avalonia' or '%(Filename)' == 'libferroui_skia_capi' or '%(Filename)' == 'ferroui_skia_capi'" />
     </ItemGroup>
   </Target>
 </Project>

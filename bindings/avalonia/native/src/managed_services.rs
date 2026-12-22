@@ -21,7 +21,7 @@ use ferroui_base::reactive::IDisposable;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{FerroObject, Ref, Visual};
 use ferroui_capi::{
-    bitmap_of_handle, object_of, shim, FerroHandle, FerroStatus, FERRO_ACCESS_DENIED, FERRO_CANCELED, FERRO_ERROR, FERRO_INVALID_ARGUMENT,
+    object_of, shim, FerroHandle, FerroStatus, FERRO_ACCESS_DENIED, FERRO_CANCELED, FERRO_ERROR, FERRO_INVALID_ARGUMENT,
     FERRO_INVALID_STATE, FERRO_NOT_SUPPORTED, FERRO_OK,
 };
 use ferroui_capi_base::opaque;
@@ -443,9 +443,9 @@ mod files {
                 there(bookmarked.filter(|item| item.is_directory() == (asked == FERRO_ASKS_OPEN_FOLDER_BOOKMARK)))
             }
             FERRO_ASKS_TRY_GET_FILE_FROM_PATH | FERRO_ASKS_TRY_GET_FOLDER_FROM_PATH => {
-                let kind = if asked == FERRO_ASKS_TRY_GET_FOLDER_FROM_PATH { FileSystemInfo::directory } else { FileSystemInfo::file };
+                let kind = |path: String| if asked == FERRO_ASKS_TRY_GET_FOLDER_FROM_PATH { FileSystemInfo::directory(path) } else { FileSystemInfo::file(path) };
                 let local = Url::parse(path).ok().map(|address| StorageProviderHelpers::local_path(&address));
-                there(local.map(|path| kind(&path)).filter(FileSystemInfo::exists))
+                there(local.map(|path| kind(path)).filter(FileSystemInfo::exists))
             }
             _ => {
                 use WellKnownFolder::{Desktop, Documents, Downloads, Music, Pictures, Videos};
@@ -781,7 +781,7 @@ pub unsafe extern "C" fn ferro_avalonia_data_answer(question: i64, gives: i32, p
         FERRO_GIVES_BYTES => Some(Rc::new(Rc::<[u8]>::from(bytes))),
         FERRO_GIVES_TEXT => Some(Rc::new(text())),
         FERRO_GIVES_FILE => files::item_at(&text()).map(|item| Rc::new(item) as Rc<dyn Any>),
-        FERRO_GIVES_PICTURE => bitmap_of_handle(picture).map(|picture| Rc::new(Rc::new(picture)) as Rc<dyn Any>),
+        FERRO_GIVES_PICTURE => crate::members_bitmaps::bitmap_of(picture).map(|picture| Rc::new(Rc::new(picture)) as Rc<dyn Any>),
         _ => None,
     };
     question.answer.replace(Some(if gives == FERRO_GIVES_FAILURE { Err(text()) } else { Ok(value) }));

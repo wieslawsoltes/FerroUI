@@ -11,9 +11,13 @@ export: the C# gets their addresses from `ferro_avalonia_bound`.
     python3 scripts/avalonia_linker.py --list      the functions the C# sources import
     FERROUI_LINKER=<linker>                        the linker that is called; without it `cc`, on Windows `link.exe`
 
+The library is for macOS 12, the lowest version the packages have a framework for (`net11.0-macos12.0`), and not for the 11.0 of a program
+in Rust. From 12 on the linker writes chained fixups: smaller, and a page of constants is changed when it is first touched, not all of them when
+the library is loaded. It is changed in the arguments of this link alone: MACOSX_DEPLOYMENT_TARGET would have Skia built anew.
+
 On Windows rustc starts it through `scripts/avalonia_linker.bat`, as it can not start a Python file there.
 
-A list without functions of FerroUI (a build script, a macro) is left alone.
+A list without functions of FerroUI (a build script, a macro) is left alone; the library itself without a list is an error.
 """
 
 import os
@@ -29,7 +33,6 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = tuple(ROOT / "bindings" / place for place in ("avalonia/src", "skia/src", "avalonia/tests", "avalonia/benchmarks"))
 # An entry point is a text; a name in a comment is none.
 NAME = re.compile(r'"(ferro_[a-z0-9_]+)"')
-LIST = re.compile(r"^(?:-Wl,(?:-exported_symbols_list,|--version-script=)|/DEF:)(.+)$")
 
 
 def called():
@@ -69,19 +72,57 @@ def arguments(given):
             yield one
 
 
+def lists(given):
+    """The paths of the lists of exports in the arguments: of macOS, ELF and Windows. An argument for the linker behind `cc` comes as `-Wl,a,b`,
+    as `-Wl,a` and `-Wl,b`, or after `-Xlinker`."""
+    plain = []
+    for one in arguments(given):
+        if one.startswith("-Wl,"):
+            plain += one.split(",")[1:]
+        elif one != "-Xlinker":
+            plain.append(one)
+    for one, after in zip(plain, [*plain[1:], ""]):
+        if one in ("-exported_symbols_list", "--version-script"):
+            yield after
+        elif one.startswith(("--version-script=", "/DEF:")):
+            yield re.split("[=:]", one, maxsplit=1)[1]
+
+
+# The library as the output of the link.
+LIBRARY = re.compile(r"(?:^|[/\\:])(?:lib)?ferroui_avalonia\.(?:dylib|so|dll)$")
+# The lowest version of macOS the library is for.
+MACOS = "12.0"
+VERSION = re.compile(r"^(-mmacosx?-version-min=|(?:--target=)?[a-z0-9_]+-apple-macosx?)[0-9.]+$")
+
+
+def for_macos(given):
+    """The arguments for `cc` with the version of macOS of this library where they name one, as an option or in the name of a target, also in a
+    response file, which is changed in its place."""
+    for one in given:
+        if one.startswith("@") and os.path.isfile(one[1:]) and not (data := Path(one[1:]).read_bytes()).startswith(b"\xff\xfe"):
+            Path(one[1:]).write_text("\n".join(VERSION.sub(rf"\g<1>{MACOS}", line) for line in data.decode("utf-8").split("\n")), encoding="utf-8")
+    return [VERSION.sub(rf"\g<1>{MACOS}", one) for one in given]
+
+
 def main():
     if sys.argv[1:] == ["--list"]:
         print("\n".join(sorted(called())))
         return 0
     given = sys.argv[1:]
-    paths = [match.group(1) for match in map(LIST.match, arguments(given)) if match]
-    for path in paths:
+    found = False
+    for path in lists(given):
         text = Path(path).read_text(encoding="utf-8")
         if "ferro_avalonia_api_table" in text:
             Path(path).write_text(narrowed(text, called()), encoding="utf-8")
+            found = True
+    plain = list(arguments(given))
+    if not found and any(LIBRARY.search(one) for one in plain):
+        # A library with every function of the C ABI looks as good as one without, and is some megabytes larger.
+        some = [one[:200] for one in plain if re.search("symbol|version-script|DEF:|^-Wl|^-Xlinker", one)]
+        raise SystemExit(f"rustc gave no list of the exports of the library: {some}")
     # rustc puts the folder of the linker of Visual Studio first in the PATH it gives this process.
     linker = os.environ.get("FERROUI_LINKER") or (shutil.which("link.exe") or "link.exe" if os.name == "nt" else "cc")
-    return subprocess.run([linker, *given]).returncode
+    return subprocess.run([linker, *for_macos(given)]).returncode
 
 
 if __name__ == "__main__":

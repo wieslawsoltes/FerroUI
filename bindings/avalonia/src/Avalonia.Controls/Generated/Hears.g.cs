@@ -8,7 +8,6 @@ namespace Avalonia.Controls
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedDate")] partial class CalendarDatePicker { }
     [global::FerroUI.Avalonia.Interop.FerroHears("DisplayMemberBinding", "ItemTemplate", "SelectionBoxItemTemplate")] partial class ComboBox { }
     [global::FerroUI.Avalonia.Interop.FerroHears("PrimaryCommands", "SecondaryCommands")] partial class CommandBar { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("Command")] partial class Control { }
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedDate")] partial class DatePicker { }
     [global::FerroUI.Avalonia.Interop.FerroHears("DisplayMemberBinding", "ItemTemplate", "ItemsSource")] partial class ItemsControl { }
     [global::FerroUI.Avalonia.Interop.FerroHears("ItemsSource")] partial class MenuFlyout { }
@@ -18,7 +17,7 @@ namespace Avalonia.Controls
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedPageIndex")] partial class PipsPager { }
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedTime")] partial class TimePicker { }
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedItem", "SelectedItems")] partial class TreeView { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("IsVisible", "Owner")] partial class Window { }
+    [global::FerroUI.Avalonia.Interop.FerroHears("Owner")] partial class Window { }
 }
 
 namespace Avalonia.Controls.Documents
@@ -37,10 +36,4 @@ namespace Avalonia.Controls.Primitives
     [global::FerroUI.Avalonia.Interop.FerroHears("SelectedValue", "SelectedValueBinding")] partial class SelectingItemsControl { }
     [global::FerroUI.Avalonia.Interop.FerroHears("Template")] partial class TemplatedControl { }
     [global::FerroUI.Avalonia.Interop.FerroHears("IsChecked")] partial class ToggleButton { }
-}
-
-namespace Avalonia.Controls.Shapes
-{
-    [global::FerroUI.Avalonia.Interop.FerroHears("Points")] partial class Polygon { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("Points")] partial class Polyline { }
 }

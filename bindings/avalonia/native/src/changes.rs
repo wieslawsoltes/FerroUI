@@ -12,7 +12,7 @@ use crate::store::own_beside;
 use ferroui_base::language_binding::{apply_effects, hearing_version, may_wait, set_hooks, Hooks, Marks};
 use ferroui_base::media::IBrush;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::{FerroObject, FerroProperty, ObjectType, Ref, TypeInfo};
+use ferroui_base::{FerroObject, FerroProperty, Ref, TypeInfo};
 use ferroui_capi::{call, FerroStatus};
 use ferroui_controls::TextBlock;
 use std::cell::{Cell, RefCell};
@@ -80,7 +80,7 @@ pub extern "C" fn ferro_avalonia_hearing_version() -> *const u32 {
 
 /// Has FerroUI tell this thread of listeners and before it looks at a layout.
 pub(crate) fn listen() {
-    set_hooks(&Hooks { watch, look: take, is_own: is_managed, hears: crate::store::hears, hearer: crate::store::hearer, hears_on: crate::store::hears_on, assets: crate::managed_fonts::asset, keys: crate::managed_input::run_key_bindings });
+    set_hooks(&Hooks { watch, look: take, is_own: is_managed, hears: crate::store::hears, hearer: crate::store::hearer, hears_on: crate::store::hears_on, hears_inherited: crate::store::hears_inherited, asks_inherited: crate::store::asks_inherited, assets: crate::managed_fonts::asset, keys: crate::managed_input::run_key_bindings });
 }
 
 /// An object hears more than it did.
