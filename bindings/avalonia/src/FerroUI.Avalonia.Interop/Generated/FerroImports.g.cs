@@ -2272,11 +2272,11 @@ public static unsafe partial class FerroImports
         fixed (int* __indexes = &MemoryMarshal.GetReference(indexes)) return SelectionEvent(control, what, __indexes, indexes.Length, joined);
     }
 
-    /// <summary>What FerroUI decides by an event (<c>BY_EVENT_…</c>): <c>base.</c> of the members a control
-    /// has for it, those of the class that has the rules where <c>control</c> is 0, and for a container its
-    /// owner's, with what an application overrides. Whether the event is handled is written back.
-    /// <c>root</c> is an element of the tree the position of an event an application made is one of the root
-    /// of. UI thread only.</summary>
+    /// <summary>What FerroUI decides, or does, by an event (<c>BY_EVENT_…</c>): <c>base.</c> of the members
+    /// a control has for it, those of the class that has the rules where <c>control</c> is 0, and for a
+    /// container its owner's, with what an application overrides. Whether the event is handled is written
+    /// back. <c>root</c> is an element of the tree the position of an event an application made is one of
+    /// the root of. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_by_event")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool ByEvent(ulong control, ulong of, FerroInputEvent* @event, ulong root, int what);
@@ -3839,11 +3839,11 @@ public static unsafe class FerroCalls
         FerroNative.Check(result);
     }
 
-    /// <summary>What FerroUI decides by an event (<c>BY_EVENT_…</c>): <c>base.</c> of the members a control
-    /// has for it, those of the class that has the rules where <c>control</c> is 0, and for a container its
-    /// owner's, with what an application overrides. Whether the event is handled is written back.
-    /// <c>root</c> is an element of the tree the position of an event an application made is one of the root
-    /// of. UI thread only.</summary>
+    /// <summary>What FerroUI decides, or does, by an event (<c>BY_EVENT_…</c>): <c>base.</c> of the members
+    /// a control has for it, those of the class that has the rules where <c>control</c> is 0, and for a
+    /// container its owner's, with what an application overrides. Whether the event is handled is written
+    /// back. <c>root</c> is an element of the tree the position of an event an application made is one of
+    /// the root of. UI thread only.</summary>
     public static bool ByEvent(ulong control, ulong of, FerroInputEvent* @event, ulong root, int what)
     {
         FerroElementBridge.Enter();
