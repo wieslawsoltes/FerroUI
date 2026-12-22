@@ -8998,7 +8998,10 @@ of the patchwork (tier 20, Rust) that was 7.5 % of the render thread's own time 
 A solid draw now sets the values on the kept paint where it is (`KeptPaint`) and draws with a
 reference to it. Only a draw with a shader or dashes has a paint of its own (`DrawPaint::Own`), from
 the cache of paints and back to it, reset. A kept paint never has anything but the values of a solid
-draw, so nothing has to be reset or remembered as unknown between two of them.
+draw, so nothing has to be reset or remembered as unknown between two of them. Text that is drawn
+together with other text needs no paint of its own: the kept one is given the colour of a glyph run
+only when the run is drawn by itself (`TextPaint`), so the rectangles before and after a label find
+the paint as they left it.
 
 No call of Skia is added; the values and their order are the same. Tests: those of section 9.31 and
 `kept_paints_draw_what_fresh_paints_draw_through_solid_gradient_dashed_and_option_changes`.
@@ -9038,5 +9041,41 @@ corners), `a_moved_transform_is_the_product_with_the_translation`, and the asser
 - *Rectangles in a list of our own, drawn by the bands without a picture.* It would spare the render
   thread the recorder for them, by estimate a tenth of its time, and would be a second recorder beside
   the one of Skia, with its own rules for clips and order.
+
+Not measured yet.
+
+### 9.117 What a clip that waits costs
+
+A clip that cuts nothing never reaches Skia (section 9.113), but the drawing context still pushed and
+popped it as a value of about 500 bytes, moved several times: the shape with a second copy of its
+rounded rectangle in double precision, the transform three times (as FerroUI has it, as the device
+has it, and as a matrix of 16 numbers for the canvas), and the arcs of its corners. A frame of tiles
+that clip does that 28,000 times.
+
+A held clip is now under 200 bytes, and what only a few are asked for is made then:
+
+- The matrix of the canvas is made when a canvas is given it. A drawing that is merged with others
+  (short text) and a clip that is never applied need none.
+- The transform of the context is kept beside that of the device only where the two differ (a context
+  that draws at another resolution).
+- A clip keeps one rectangle of the pixels it does not touch. The arcs are worked out for a draw that
+  is not inside that rectangle.
+- A fill of the shape of its clip is known by the numbers Skia was given for the clip, in single
+  precision, not by a second copy.
+
+**Rounded clips inside rounded clips wait, too.** On a GPU surface a rounded clip inside another, or one
+with corners of different kinds, is a clip shader (`rounded_rect_coverage`), and it was made and
+applied for every push, with programs of their own for the draws below it. A card with rounded corners
+that holds rounded parts has one for each part. Such a clip is now a shape like the others
+(`ClipShape::Coverage`) and becomes a shader when a draw needs it. It counts as cutting nothing one
+pixel further in than the others. At a point that is at least a pixel and a half inside, the shader
+gives full coverage: the function of the corner is convex, so its value over the length of its
+gradient is never closer to zero than the distance to the arc, and the ramp of the coverage ends half
+a pixel inside. A fill of the same shape is not exempt from it, because a shader multiplies the
+coverage of the edge where the clip stack of Graphite joins the two shapes.
+
+Tests: `clip_shaders_that_wait_for_a_draw_they_change_give_the_pixels_of_those_set_at_once` (300 random
+scenes), `a_clip_shader_keeps_the_pixels_that_are_one_further_in`, `a_held_clip_is_small`, and those of
+section 9.113.
 
 Not measured yet.

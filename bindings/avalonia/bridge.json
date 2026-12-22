@@ -2570,6 +2570,23 @@
         "fields": { "Fps": "int", "ShouldRenderOnUIThread": "bool as should_render_on_ui_thread" }
       }
     },
+    "Avalonia.Vulkan": {
+      "Avalonia.Vulkan.VulkanOptions": {
+        "is": "ferroui_vulkan::VulkanOptions",
+        "where": "any(all(target_os = \"linux\", any(feature = \"x11\", feature = \"wayland\")), all(windows, feature = \"win32\"), all(target_os = \"android\", feature = \"android\"))",
+        "fields": {
+          "VulkanInstanceCreationOptions.ApplicationName": "text?", "VulkanInstanceCreationOptions.VulkanVersion": "version ferroui_vulkan::Version",
+          "VulkanInstanceCreationOptions.InstanceExtensions": "texts", "VulkanInstanceCreationOptions.EnabledLayers": "texts",
+          "VulkanInstanceCreationOptions.UseDebug": "bool", "VulkanInstanceCreationOptions.RequireSurfaceExtension": "bool",
+          "VulkanDeviceCreationOptions.DeviceExtensions": "texts", "VulkanDeviceCreationOptions.PreferDiscreteGpu": "bool",
+          "VulkanDeviceCreationOptions.RequireComputeBit": "bool", "VulkanDeviceCreationOptions.RequireSwapchainExtension": "bool"
+        },
+        "without": {
+          "VulkanInstanceCreationOptions.CustomGetProcAddressDelegate": "FerroUI opens the Vulkan of the system.",
+          "CustomSharedDevice": "FerroUI makes the device its renderer draws with."
+        }
+      }
+    },
     "Avalonia.Win32": {
       "Avalonia.Win32PlatformOptions": {
         "is": "ferroui_win32::Win32PlatformOptions", "where": "all(windows, feature = \"win32\")",

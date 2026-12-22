@@ -3,10 +3,15 @@
 
   The setters of styles that follow a resource (`styling::engine::found`). An element goes to a state with the resources
   it finds. One that asks at a place and for a theme variant that were asked for before gets the same state without a
-  look, while nothing changed since (`shared_lookups::versions`): every change of a resource, of who has it, or of a place
-  above elements has a number of its own.
+  look, while nothing changed since (`shared_lookups::version`): every change of a resource, or of who has it, has a number
+  of its own. A place is the element itself, where it may have resources, and the record of the hosts above it
+  (`shared_lookups::Place`). One that is moved is at another place then, and nothing changed for anybody
+  (`Surroundings.what_is_found_at_a_place_is_the_same`).
 
   Whoever asks has what a look would find now, whatever was changed and asked before.
+
+  A change of resources is told in the order in which the setters first gave the element a value. Its state knows that
+  order (`found::History`), and says nothing where it is the order of a look at those that give a value now.
 -/
 
 namespace FerroLean.Src.FerroUIBase.FoundResources
@@ -87,5 +92,49 @@ theorem what_is_shared_is_what_a_look_finds (steps : List Step) (q : Question) :
     | nil => exact fun w k => k
     | cons s rest ih => exact fun w k => ih _ (step_is_kept w k s)
   exact who_asks_has_it _ (all steps {} ⟨fun _ h => by simp at h, fun _ h => by simp at h⟩) q
+
+/-- What a state knows: the setters of resources that give a value now, in the order of a look, and the order in which
+setters were told, where that is another one. -/
+structure Known where
+  gives : List Nat
+  history : Option (List Nat)
+
+/-- The order in which the setters of an element were told. -/
+def Known.told (k : Known) : List Nat := k.history.getD k.gives
+
+/-- Setters give a value, one after the other: each has its place from the first time on. -/
+def add (told : List Nat) : List Nat → List Nat
+  | [] => told
+  | a :: rest => add (if a ∈ told then told else told ++ [a]) rest
+
+/-- The state an element goes to, where the setters `next` give a value on the way and `gives` do then. -/
+def reached (k : Known) (gives next : List Nat) : Known :=
+  { gives := gives, history := if add k.told next = gives then none else some (add k.told next) }
+
+theorem told_of_reached (k : Known) (gives next : List Nat) : (reached k gives next).told = add k.told next := by
+  show ((if add k.told next = gives then none else some (add k.told next)).getD gives) = add k.told next
+  by_cases c : add k.told next = gives
+  · rw [if_pos c]; exact c.symm
+  · rw [if_neg c]; rfl
+
+/-- Where all that give a value did so before, the order stays, and nothing has to be written down. -/
+theorem nothing_new_leaves_the_order (told next : List Nat) (all : ∀ a ∈ next, a ∈ told) : add told next = told := by
+  induction next with
+  | nil => rfl
+  | cons a rest ih =>
+    unfold add
+    rw [if_pos (all a (by simp))]
+    exact ih (fun b hb => all b (by simp [hb]))
+
+/-- Whatever way an element came, its state knows the order in which entries of its own would have been made. -/
+theorem told_as_entries_were_made (ways : List (List Nat × List Nat)) :
+    (ways.foldl (fun k way => reached k way.1 way.2) ⟨[], none⟩).told = ways.foldl (fun told way => add told way.2) [] := by
+  have all : ∀ (ways : List (List Nat × List Nat)) (k : Known),
+      (ways.foldl (fun k way => reached k way.1 way.2) k).told = ways.foldl (fun told way => add told way.2) k.told := by
+    intro ways
+    induction ways with
+    | nil => intro k; rfl
+    | cons way rest ih => intro k; rw [List.foldl_cons, List.foldl_cons, ih, told_of_reached]
+  exact all ways ⟨[], none⟩
 
 end FerroLean.Src.FerroUIBase.FoundResources
