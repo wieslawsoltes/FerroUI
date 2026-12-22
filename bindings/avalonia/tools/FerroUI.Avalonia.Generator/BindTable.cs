@@ -79,6 +79,8 @@ internal sealed class BindTable
     public HashSet<string> There { get; private init; } = [];
     /// <summary>The classes only .NET makes objects of, and others have a property of: a program uses them where it makes one.</summary>
     public HashSet<string> MadeByNet { get; private init; } = [];
+    /// <summary>What a property with values of a type is given to when it is registered: it brings what only those values need, and returns the property.</summary>
+    public Dictionary<string, string> Brought { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>What a class does before it gives FerroUI a text to make one of its objects of.</summary>
     public Dictionary<string, string> First { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The properties FerroUI writes objects of .NET to before anybody in .NET has asked for one, by their class.</summary>
@@ -155,6 +157,8 @@ internal sealed class BindTable
     /// <summary>Members that are one function of FerroUI, which takes what the arguments and the fields of the object say, by the names of its parameters: the
     /// function, and after a bar what happens with its answer {0}.</summary>
     public Dictionary<string, string> Fed { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Static classes whose methods turn a value into one of another package, with the Rust file that has a function for each (<c>ShimEmitter.Turned.cs</c>).</summary>
+    public Dictionary<string, string> Turned { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Formats of FerroUI that are providers of formats in .NET.</summary>
     public HashSet<string> Formats { get; private init; } = [];
     /// <summary>What a class gives the class above it for a parameter none of its own constructors has: <c>type=Wheel</c>.</summary>
@@ -203,6 +207,7 @@ internal sealed class BindTable
             Asked = [.. Names("asked")],
             AtOnce = [.. Names("at_once")],
             Backed = Read("backed"),
+            Brought = Read("brought"),
             Calls = Table("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal),
             Cells = cells.ToDictionary(static c => c.Groups[1].Value, static c => c.Groups[2].Value, StringComparer.Ordinal),
             Compared = Read("compared"),
@@ -257,6 +262,7 @@ internal sealed class BindTable
             Through = Read("through"),
             Told = Read("told"),
             Trees = Read("trees"),
+            Turned = Read("turned"),
             Twins = Read("twins"),
             Unchanging = Read("unchanging"),
             Unset = Read("unset"),

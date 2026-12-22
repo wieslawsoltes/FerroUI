@@ -14,7 +14,7 @@ namespace Avalonia.DesignerSupport.Remote.HtmlTransport
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void HearCalled(void* p0, byte p1, byte* p2, byte* p3, long p4)
         {
-            try { if (FerroReceivers.At((nint)p0) is HtmlWebSocketTransport o0) Hear(o0, p1 != 0, (Guid*)p2, p3, (int)p4); }
+            try { if (FerroReceivers.At((nint)p0) is HtmlWebSocketTransport o0) Hear(o0, p1 != 0, Metsys.Bson.Deserializer.Deserialize(new ReadOnlySpan<byte>(p3, (int)p4).ToArray(), global::Avalonia.DesignerSupport.Remote.HtmlTransport.HtmlWebSocketTransport.s_classes.GetByGuid(*(Guid*)p2))); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         /// <summary>Serves the page of the previewer at an address, and tells <c>hear</c> where once it
@@ -23,6 +23,33 @@ namespace Avalonia.DesignerSupport.Remote.HtmlTransport
         {
             ulong made;
             FerroNative.Check(FerroImports.HtmlTransport(address, &HearCalled, owner is null ? null : (void*)GCHandle.ToIntPtr(GCHandle.Alloc(owner)), &made));
+            return new(made);
+        }
+    }
+}
+
+namespace Avalonia.DesignerSupport.Remote
+{
+    unsafe partial class RemoteDesignerEntryPoint
+    {
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void SendCalled(void* p0, byte* p1, byte* p2, long p3)
+        {
+            try { if (FerroReceivers.At((nint)p0) is Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection o0) o0.Send(Metsys.Bson.Deserializer.Deserialize(new ReadOnlySpan<byte>(p2, (int)p3).ToArray(), global::Avalonia.DesignerSupport.Remote.HtmlTransport.HtmlWebSocketTransport.s_classes.GetByGuid(*(Guid*)p1))); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void SendCalled(void* p0, long p1, int p2, int p3, int p4, int p5, double p6, double p7, byte* p8, long p9)
+        {
+            try { if (FerroReceivers.At((nint)p0) is Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection o0) o0.Send(new Avalonia.Remote.Protocol.Viewport.FrameMessage { SequenceId = p1, Format = (Avalonia.Remote.Protocol.Viewport.PixelFormat)p2, Width = p3, Height = p4, Stride = p5, DpiX = p6, DpiY = p7, Data = new ReadOnlySpan<byte>(p8, (int)p9).ToArray() }); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        /// <summary>The connection of a previewer, which its platform is started with
+        /// (<c>FERRO_WINDOWING_PREVIEWER</c>). Any thread.</summary>
+        private static FerroOwned Previewer(Avalonia.Remote.Protocol.IAvaloniaRemoteTransportConnection? owner)
+        {
+            ulong made;
+            FerroNative.Check(FerroImports.Previewer(&SendCalled, &SendCalled, owner is null ? null : (void*)GCHandle.ToIntPtr(GCHandle.Alloc(owner)), &made));
             return new(made);
         }
     }

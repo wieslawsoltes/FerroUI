@@ -70,7 +70,7 @@ FLAG_PRESERVE_INVARIANCE = 1
 
 # The kinds of device the crate carries a table for: the SDK, the language Skia asks for (Metal
 # 2.3) and the oldest system, and the minimum flag of the compiler for it. Keep the names in step
-# with `table_platform` of `src/Skia/FerroUI.Skia/build.rs`.
+# with `table_platform` of `src/Skia/FerroUI.Skia.Graphite/build.rs`.
 PLATFORMS = {
     "macos-apple": ("macosx", "macos-metal2.3", "-mmacosx-version-min=", "11.0"),
     "ios-apple": ("iphoneos", "ios-metal2.3", "-mios-version-min=", "14.0"),
@@ -87,7 +87,7 @@ METAL_MIN_OS = {
 }
 
 # Where the crate keeps its tables.
-CRATE_TABLES = Path(__file__).resolve().parents[2] / "src/Skia/FerroUI.Skia/gpu/metal/libraries"
+CRATE_TABLES = Path(__file__).resolve().parents[2] / "src/Skia/FerroUI.Skia.Graphite/metal/libraries"
 
 
 def key(text: bytes) -> int:

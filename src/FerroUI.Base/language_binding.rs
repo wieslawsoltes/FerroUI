@@ -777,6 +777,11 @@ pub fn member_slot(object: &FerroObject, property: &'static FerroProperty, is_ow
     Some(MemberSlot { effects: effects_of(object, property, is_own)?, meta, count })
 }
 
+/// Whether the values of `property` are coerced on the objects of the class of `object`: a binding that keeps a value beside it asks what became of the one it gave.
+pub fn is_coerced(object: &FerroObject, property: &'static FerroProperty) -> bool {
+    property.coerces(|| object.get_type())
+}
+
 /// Whether a property refuses some values: a binding writes only what it has checked in the same way.
 pub fn is_validated<T: StyledValue>(property: &'static StyledProperty<T>) -> bool {
     property.is_validated()

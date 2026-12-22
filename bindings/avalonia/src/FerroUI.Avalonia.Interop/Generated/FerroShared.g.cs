@@ -24,6 +24,9 @@ public enum FerroWindowingBackend
     LinuxFramebuffer = 9,
     HeadlessVnc = 10,
     WinUI = 11,
+    /// <summary>The window of a previewer, whose frames go to the designer over the connection of .NET
+    /// (<c>managed_previewer.rs</c>).</summary>
+    Previewer = 12,
 }
 
 /// <summary>What draws (<c>FERRO_RENDERER_*</c>).</summary>
@@ -843,6 +846,18 @@ unsafe partial class FerroEvent
         try { (GCHandle.FromIntPtr((nint)userData).Target as FerroEvent)?.Raise(); }
         catch (Exception e) { FerroElementBridge.Failed(e); }
     }
+
+    public event EventHandler? Raised;
+    public event EventHandler<EventArgs>? RaisedWith;
+    public void Raise()
+    {
+        Raised?.Invoke(_owner, EventArgs.Empty);
+        RaisedWith?.Invoke(_owner, EventArgs.Empty);
+    }
+
+    /// <summary>The one an object has, which subscribes when it is asked for the first time: the object, its handle and the function of the event.</summary>
+    public static FerroEvent Of(ref FerroEvent? held, object owner, ulong handle, delegate*<ulong, void*, void*, void*, ulong*, int> subscribe)
+        => held ??= new(owner, handle, subscribe, (delegate* unmanaged[Cdecl]<void*, void>)&OnRaised);
 }
 
 unsafe partial class FerroEvent
@@ -850,9 +865,19 @@ unsafe partial class FerroEvent
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void OnNamed(void* userData, byte* name, long length)
     {
-        try { (GCHandle.FromIntPtr((nint)userData).Target as FerroEvent)?.Raise(new ReadOnlySpan<byte>(name, (int)length)); }
+        try { (GCHandle.FromIntPtr((nint)userData).Target as FerroEvent)?.Raise(Encoding.UTF8.GetString(new ReadOnlySpan<byte>(name, (int)length))); }
         catch (Exception e) { FerroElementBridge.Failed(e); }
     }
+
+    public event System.ComponentModel.PropertyChangedEventHandler? Named;
+    public void Raise(string name)
+    {
+        Named?.Invoke(_owner, new(name));
+    }
+
+    /// <summary>The one an object has, which subscribes when it is asked for the first time: the object, its handle and the function of the event.</summary>
+    public static FerroEvent OfNames(ref FerroEvent? held, object owner, ulong handle, delegate*<ulong, void*, void*, void*, ulong*, int> subscribe)
+        => held ??= new(owner, handle, subscribe, (delegate* unmanaged[Cdecl]<void*, byte*, long, void>)&OnNamed);
 }
 
 unsafe partial class FerroEvent
@@ -863,6 +888,16 @@ unsafe partial class FerroEvent
         try { (GCHandle.FromIntPtr((nint)userData).Target as FerroEvent)?.Raise(at, removed, added); }
         catch (Exception e) { FerroElementBridge.Failed(e); }
     }
+
+    public event Action<int, int, int>? Placed;
+    public void Raise(int at, int removed, int added)
+    {
+        Placed?.Invoke(at, removed, added);
+    }
+
+    /// <summary>The one an object has, which subscribes when it is asked for the first time: the object, its handle and the function of the event.</summary>
+    public static FerroEvent OfPlaces(ref FerroEvent? held, object owner, ulong handle, delegate*<ulong, void*, void*, void*, ulong*, int> subscribe)
+        => held ??= new(owner, handle, subscribe, (delegate* unmanaged[Cdecl]<void*, int, int, int, void>)&OnPlaced);
 }
 
 unsafe partial class FerroEvent
@@ -904,6 +939,12 @@ unsafe partial class FerroEvent
     public static void* Released => (delegate* unmanaged[Cdecl]<void*, void>)&OnReleased;
 }
 
+unsafe partial class FerroEvent
+{
+    /// <summary>Somebody hears one of the events.</summary>
+    public bool IsHeard => Raised != null || RaisedWith != null || Named != null || Placed != null;
+}
+
 /// <summary>The platform the windows are of (<c>FERRO_WINDOWING_*</c>). An application says here which it uses: a program the library is linked into has those alone, and any other has all.</summary>
 public static class FerroWindowings
 {
@@ -919,9 +960,10 @@ public static class FerroWindowings
     public static FerroWindowingBackend LinuxFramebuffer { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_linux_framebuffer(); return FerroWindowingBackend.LinuxFramebuffer; } }
     public static FerroWindowingBackend HeadlessVnc { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_headless(); return FerroWindowingBackend.HeadlessVnc; } }
     public static FerroWindowingBackend WinUI { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_headless(); return FerroWindowingBackend.WinUI; } }
+    public static FerroWindowingBackend Previewer { get { if (FerroAbi.IsLinked) Linked.ferro_avalonia_offer_windowing_previewer(); return FerroWindowingBackend.Previewer; } }
 
     /// <summary>One that is not known before the program runs: it has all of them.</summary>
-    public static FerroWindowingBackend Of(FerroWindowingBackend one) => !FerroAbi.IsLinked ? one : one switch { FerroWindowingBackend.Auto => Auto, FerroWindowingBackend.Headless => Headless, FerroWindowingBackend.X11 => X11, FerroWindowingBackend.Wayland => Wayland, FerroWindowingBackend.Win32 => Win32, FerroWindowingBackend.MacOSNative => MacOSNative, FerroWindowingBackend.Android => Android, FerroWindowingBackend.IOS => IOS, FerroWindowingBackend.Browser => Browser, FerroWindowingBackend.LinuxFramebuffer => LinuxFramebuffer, FerroWindowingBackend.HeadlessVnc => HeadlessVnc, FerroWindowingBackend.WinUI => WinUI, _ => one };
+    public static FerroWindowingBackend Of(FerroWindowingBackend one) => !FerroAbi.IsLinked ? one : one switch { FerroWindowingBackend.Auto => Auto, FerroWindowingBackend.Headless => Headless, FerroWindowingBackend.X11 => X11, FerroWindowingBackend.Wayland => Wayland, FerroWindowingBackend.Win32 => Win32, FerroWindowingBackend.MacOSNative => MacOSNative, FerroWindowingBackend.Android => Android, FerroWindowingBackend.IOS => IOS, FerroWindowingBackend.Browser => Browser, FerroWindowingBackend.LinuxFramebuffer => LinuxFramebuffer, FerroWindowingBackend.HeadlessVnc => HeadlessVnc, FerroWindowingBackend.WinUI => WinUI, FerroWindowingBackend.Previewer => Previewer, _ => one };
 
     private static class Linked
     {
@@ -935,6 +977,7 @@ public static class FerroWindowings
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_ios();
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_browser();
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_linux_framebuffer();
+        [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_windowing_previewer();
     }
 }
 
