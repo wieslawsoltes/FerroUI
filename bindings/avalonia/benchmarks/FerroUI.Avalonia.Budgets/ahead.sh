@@ -7,7 +7,7 @@ cp -R "$from" "$2"; cp -R "$from" "$3"
 ours=$(cd "$from" && ls Avalonia*.dll FerroUI.Avalonia.dll FerroUI.Avalonia.[A-Z]*.dll 2>/dev/null | grep -v Budgets | sort -u)
 set -- "$2" "$3"
 for one in $ours; do
-    "$CROSSGEN" "$from/$one" -o "$1/$one" -r "$framework" -r "$from" --targetos "$os" --targetarch "$arch" -O > "$1/$one.log" || { tail -3 "$1/$one.log"; exit 1; }
+    "$CROSSGEN" "$from/$one" -o "$1/$one" -r "$framework/*.dll" -r "$from/*.dll" --targetos "$os" --targetarch "$arch" -O > "$1/$one.log" || { tail -3 "$1/$one.log"; exit 1; }
 done
 inputs=""; for one in $ours; do inputs="$inputs $from/$one"; done
-"$CROSSGEN" $inputs -o "$2" -r "$framework" -r "$from" --targetos "$os" --targetarch "$arch" -O --inputbubble > "$2/together.log" || { tail -3 "$2/together.log"; exit 1; }
+"$CROSSGEN" $inputs -o "$2" -r "$framework/*.dll" -r "$from/*.dll" --targetos "$os" --targetarch "$arch" -O --inputbubble > "$2/together.log" || { tail -3 "$2/together.log"; exit 1; }

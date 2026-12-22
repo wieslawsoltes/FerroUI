@@ -15,10 +15,10 @@ use crate::managed_trees::is_of_net;
 use crate::records::record_of;
 use crate::slots::{ferro_avalonia_counterpart_kind, give, kind_of, open, put, Room, ELEMENT};
 use ferroui_base::data::core::ValueTypes;
-use ferroui_base::data::{BindingPriority, BindingValue};
+use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
 use ferroui_base::language_binding::{boxed_value, concerns_classes};
 use ferroui_base::media::IBrush;
-use ferroui_base::reactive::IDisposable;
+use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, WeakRef};
 use ferroui_capi::{known_handle, FerroStatus, FERRO_OK};
 use std::any::Any;
@@ -364,6 +364,17 @@ const WEAKER: i32 = 8;
 /// Keeps what .NET ends with [`ferro_avalonia_store_end`]: its number.
 pub(crate) fn keep_lease(object: &FerroObject, lease: Rc<dyn IDisposable>) -> i64 {
     keep(Source { next: Rc::new(WhileThere(object.to_weak())), lease, is_kept: true })
+}
+
+/// Keeps what a property of .NET follows, and the one of FerroUI beside it, with what .NET has for that: its number.
+pub(crate) fn keep_following(object: &FerroObject, own: Option<Rc<dyn BindingExpressionBase>>, following: Rc<dyn BindingExpressionBase>, expression: ManagedObject) -> i64 {
+    keep_lease(object, Disposable::create(move || {
+        following.dispose();
+        if let Some(own) = own {
+            own.dispose();
+        }
+        drop(expression);
+    }))
 }
 
 /// Keeps what takes the values .NET has for somebody besides the store, and what ends that: its number.

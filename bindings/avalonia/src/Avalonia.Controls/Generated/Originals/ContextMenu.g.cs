@@ -18,7 +18,7 @@ using Avalonia.Styling;
 
 namespace Avalonia.Controls
 {
-    public partial class ContextMenu
+    public partial class ContextMenu : ISetterValue
     {
         void ISetterValue.Initialize(SetterBase setter)
         {

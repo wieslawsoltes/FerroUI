@@ -19,7 +19,7 @@ using Avalonia.Threading;
 
 namespace Avalonia
 {
-    public partial class Application
+    public partial class Application : IGlobalStyles
     {
         private DataTemplates? _dataTemplates;
         private Styles? _styles;

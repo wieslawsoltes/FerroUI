@@ -11,22 +11,6 @@ using Avalonia.VisualTree;
 
 namespace Avalonia.Layout
 {
-    public enum HorizontalAlignment
-    {
-        Stretch,
-        Left,
-        Center,
-        Right,
-    }
-
-    public enum VerticalAlignment
-    {
-        Stretch,
-        Top,
-        Center,
-        Bottom,
-    }
-
     public partial class Layoutable
     {
         public virtual void ApplyTemplate()

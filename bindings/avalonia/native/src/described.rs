@@ -9,11 +9,13 @@
 //! one, a relative length as a number and its unit.
 
 use crate::managed_media::give;
+use ferroui_base::media::effects::Effect;
 use ferroui_base::media::{Color, IBrush, IEffect, ITransform};
 use ferroui_base::{Matrix, RelativePoint, RelativeUnit};
-use ferroui_capi::{object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED};
+use ferroui_capi::{object_of, property_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED};
 use ferroui_capi_base::FerroSlice;
 use std::any::TypeId;
+use std::ffi::c_char;
 use std::rc::Rc;
 
 fn number(color: Color) -> f64 {
@@ -114,6 +116,24 @@ pub unsafe extern "C" fn ferro_avalonia_describe(object: FerroHandle, property: 
     };
     let Some(numbers) = numbers else {
         return FERRO_NOT_SUPPORTED;
+    };
+    // SAFETY: the caller's.
+    unsafe { give(numbers, out) }
+}
+
+/// The effect a text names (`blur(2)`, `drop-shadow(1 2 3 red)`), as numbers. A text that names none is an invalid argument. It calls nobody.
+///
+/// # Safety
+/// `text` has `length` bytes of UTF-8, `out` can be written; `ferro_slice_release` gives the numbers back.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_effect_parse(text: *const c_char, length: i64, out: *mut FerroSlice) -> FerroStatus {
+    let (false, Ok(length)) = (text.is_null(), usize::try_from(length)) else {
+        return FERRO_INVALID_ARGUMENT;
+    };
+    // SAFETY: the caller's.
+    let text = String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(text.cast(), length) });
+    let Some(numbers) = Effect::parse(&text).ok().and_then(|effect| describe_effect(&*effect)) else {
+        return FERRO_INVALID_ARGUMENT;
     };
     // SAFETY: the caller's.
     unsafe { give(numbers, out) }

@@ -15,9 +15,6 @@ internal sealed partial class ShimEmitter
     /// <summary>Whether the official code of a member is to be taken as what it says, though its class has its work done by FerroUI (<c>says</c>).</summary>
     private bool IsSaid(Type owner, MethodBase m) => _table.Says.Contains($"{owner.FullName}.{(m.IsConstructor ? "new" : m.Name)}");
 
-    /// <summary>What applications see, and the internal types linked source needs (<c>internals</c>).</summary>
-    private bool IsWritten(Type t) => IsVisible(t) || _table.Internals.Contains(t.FullName ?? "");
-
     /// <summary>`OnOpened` raises `Opened`, an event of its class that is not routed: with the arguments it takes, or with those made of what it takes.</summary>
     private string? Raising(Type owner, MethodInfo m)
     {
@@ -47,7 +44,7 @@ internal sealed partial class ShimEmitter
         => owner.GetField($"_{char.ToLowerInvariant(property.Name[0])}{property.Name[1..]}", Declared) is { } field && field.FieldType == property.PropertyType ? field : null;
 
     /// <summary>The field of a list that is made when somebody asks for it: the only one of its type, for a property that only gives it.</summary>
-    private static FieldInfo? MadeWhenAsked(Type owner, PropertyInfo property)
+    private FieldInfo? MadeWhenAsked(Type owner, PropertyInfo property)
         => property.SetMethod is null && property.GetMethod is { IsStatic: false, IsAbstract: false } && !IsPlain(owner, property) && property.GetIndexParameters().Length == 0
             && property.PropertyType is { IsClass: true, IsAbstract: false } list && list.GetInterfaces().Any(static i => i.FullName == "System.Collections.IList") && list.GetConstructor([]) != null
             && owner.GetFields(Declared).Where(f => f.FieldType == list).ToArray() is [{ IsInitOnly: false } field] ? field : null;
@@ -69,7 +66,7 @@ internal sealed partial class ShimEmitter
     }
 
     /// <summary>`IsClassesInitialized`: whether somebody asked for the list `Classes`.</summary>
-    private static string? Initialized(Type owner, PropertyInfo asked)
+    private string? Initialized(Type owner, PropertyInfo asked)
         => asked.PropertyType.FullName == "System.Boolean" && asked.Name.StartsWith("Is", StringComparison.Ordinal) && asked.Name.EndsWith("Initialized", StringComparison.Ordinal)
             && owner.GetProperty(asked.Name[2..^"Initialized".Length], Declared) is { } list && MadeWhenAsked(owner, list) is { } field ? field.Name + " != null" : null;
 

@@ -308,14 +308,14 @@ An observable or a style of .NET gives a property one value after another at a p
 
 ### Bindings
 
-A binding is an expression of .NET, that of the official package: its path, mode, fallback, converter and errors concern objects of .NET alone. Its values go into the slot of the property, or into a source of the store. FerroUI asks for one where it has the setter, as in a style.
+A binding is an expression of .NET, that of the official package: its mode, fallback, converter and errors concern objects of .NET alone. FerroUI reads its path once for each text, and finds the ancestor or the templated parent it starts at. Its values go into the slot of the property, or into a source of the store. FerroUI follows a resource and a property of the templated parent by itself, and asks for an expression where it has the setter, as in a style.
 
 - **Who has it:** .NET. **Who writes it:** .NET. **Thread:** UI thread. **Kept alive by:** .NET; FerroUI has a weak handle.
 - **Form:** expressions of .NET, whose values go into the slot of the property; FerroUI has the number of one where it has the setter.
 - **Cost:**
   - The source of a binding changes: 0 crossings, 80 bytes of .NET; planned 0 crossings, 0 bytes of .NET
 - **Laws:** [`an_old_number_finds_no_other_source`](../formal/FerroLean/Bindings/Avalonia/SourceTable.lean).
-- **Code:** [`BindingCalls`](../bindings/avalonia/native/src/managed_binding.rs), [`BoundValues`](../bindings/avalonia/native/src/managed_binding.rs), [`NativeBindings`](../bindings/avalonia/src/Avalonia.Base/Runtime/BindingRuntime.cs), [`ValueSource`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs).
+- **Code:** [`BindingCalls`](../bindings/avalonia/native/src/managed_binding.rs), [`BoundValues`](../bindings/avalonia/native/src/managed_binding.rs), [`ferro_avalonia_path`](../bindings/avalonia/native/src/managed_paths.rs), [`ferro_avalonia_element_follow`](../bindings/avalonia/native/src/managed_elements.rs), [`NativeBindings`](../bindings/avalonia/src/Avalonia.Base/Runtime/BindingRuntime.cs), [`ValueSource`](../bindings/avalonia/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs).
 - **Tests:** [`TestDataBinding`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestInlinesAndMultiBindingInpc`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs).
 - **Source contracts:** `avalonia.bindings.asked_for_with_a_number` in [contracts.json](../formal/contracts.json).
 - **Open:** A number goes through the expression in a box, which the collector takes.

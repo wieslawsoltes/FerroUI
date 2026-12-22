@@ -819,14 +819,15 @@ def with_spans(name: str, returned: str, rust: str, arguments: list, doc: list) 
     return ["", *doc, f"    public static {returned} {name}({', '.join(taken)})", "    {", *(f"        {one}" for one in before), f"        {''.join(pins)}{call}", "    }"] if pins else []
 
 
-def with_list(name: str, returned: str, arguments: list, doc: list) -> list:
+def with_list(name: str, returned: str, rust: str, arguments: list, doc: list) -> list:
     """A function that gives a list (`FerroSlice`) returns the items too, and throws where it fails."""
-    *taken, last = arguments or [""]
-    if returned != "int" or last != "FerroSlice* @out" or any("*" in argument and not argument.startswith("void*") for argument in taken):
+    if returned != "int" or not arguments or arguments[-1] != "FerroSlice* @out":
         return []
-    passed = "".join(argument.rsplit(" ", 1)[1] + ", " for argument in taken)
-    return ["", *doc, f"    public static T[] {name}<T>({', '.join(taken).replace('[MarshalAs(UnmanagedType.U1)] ', '')}) where T : unmanaged", "    {",
-            "        FerroSlice items;", f"        FerroNative.Check({name}({passed}&items));", "        return items.Take<T>();", "    }"]
+    taken, passed, pins, before = spans_of(rust, arguments[:-1], True)
+    if any("*" in argument and not argument.startswith("void*") for argument in taken):
+        return []
+    return ["", *doc, f"    public static T[] {name}<T>({', '.join(taken)}) where T : unmanaged", "    {", *(f"        {one}" for one in before),
+            "        FerroSlice items;", f"        {''.join(pins)}FerroNative.Check({name}({''.join(one + ', ' for one in passed)}&items));", "        return items.Take<T>();", "    }"]
 
 
 def guarded(name: str, returned: str, rust: str, arguments: list, doc: list, how: str) -> list:
@@ -879,7 +880,7 @@ def csharp_imports(table: dict) -> str:
                 functions.append("    [return: MarshalAs(UnmanagedType.U1)]")
             functions.append(f"    public static partial {returned} {pascal(found[3])}({', '.join(arguments)});")
             functions += with_spans(pascal(found[3]), returned, found[4], arguments, documentation(found[1], "    "))
-            functions += with_list(pascal(found[3]), returned, arguments, documentation(found[1], "    "))
+            functions += with_list(pascal(found[3]), returned, found[4], arguments, documentation(found[1], "    "))
             if found[3] in table["guarded"]:
                 calls += guarded(pascal(found[3]), returned, f"{found[4]} {(found[5] or '').strip()}", arguments, documentation(found[1], "    "), table["guarded"][found[3]])
     return "\n".join([
@@ -1469,6 +1470,17 @@ def received(rust: str, at: int, wanted: str) -> tuple:
     return (None, f"{held} as {wanted[:-1]}") if wanted.endswith("?") else (f"{held} is {wanted} o{at}", f"o{at}")
 
 
+def given_table(source: str, name: str, methods: dict) -> list:
+    """The constructor of a class that gives FerroUI its functions, where the class has all of a table."""
+    called = {known: re.match(r"\w+", text)[0] for known, text in methods.items()}
+    for struct, body in re.findall(r"^pub struct (\w+) \{$(.*?)^\}$", source, re.S | re.M):
+        giver = re.search(rf'extern "C" fn ferro_avalonia_(\w+)\(\w+: \*const {struct}\)', source)
+        if giver and set(re.findall(r"^    pub (\w+): ", body, re.M)) == set(called):
+            pointers = ", ".join(f"{pascal(known)} = &{method}Called" for known, method in called.items())
+            return [f"        static {name}()", "        {", f"            var calls = new {struct} {{ {pointers} }};", f"            FerroImports.{pascal(giver[1])}(&calls);", "        }"]
+    return []
+
+
 RECEIVERS = [
     "namespace FerroUI.Avalonia.Interop",
     "{",
@@ -1484,12 +1496,13 @@ RECEIVERS = [
 def csharp_receivers(receivers: dict, before: list) -> str:
     """What FerroUI calls in .NET through a function it was given: one that takes what crosses, turns it into what the method of .NET
     takes, and keeps what that throws from crossing back. An object is given by its weak handle or by its form; the method is not called for
-    one that is gone. After `else` is the number of the argument such a call gives back."""
+    one that is gone. After `else` is the number of the argument such a call gives back. A class with all functions of a table gives it to
+    FerroUI before it is used."""
     out = []
     for owner, (file, methods) in receivers.items():
         source = (ROOT / "bindings/avalonia/native/src" / file).read_text(encoding="utf-8")
         space, _, name = owner.rpartition(".")
-        out += ["", f"namespace {space}", "{", f"    unsafe partial class {name}", "    {"]
+        out += ["", f"namespace {space}", "{", f"    unsafe partial class {name}", "    {", *given_table(source, name, methods)]
         for known, text in methods.items():
             found = re.search(rf'\b{known}(?::| =)\s*(?:Option<)?(?:unsafe )?extern "C" fn\((.*?)\)(?: -> (\w+))?', source, re.S)
             rust = [re.sub(r"^\s*\w+: ", "", argument).strip() for argument in found[1].split(",") if argument.strip()]

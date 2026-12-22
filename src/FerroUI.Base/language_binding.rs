@@ -7,6 +7,7 @@
 //! in bulk ([`apply_effects`]), before anything looks ([`set_hooks`]).
 
 use crate::data::BindingPriority;
+use crate::input::input_extensions;
 use crate::layout::Layoutable;
 use crate::type_system::ChangeHandlerLayer;
 use crate::{FerroObject, FerroProperty, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
@@ -354,6 +355,12 @@ pub fn apply_effects(object: &FerroObject, effects: u8) {
 
 /// Keeps the casts above honest: what is laid out is drawn.
 const _: fn(&Layoutable) -> &Visual = |element| element.upcast();
+
+/// Which elements an input hit test finds: elements that take input, are shown and in a tree, and with `enabled_only` those that are
+/// enabled too.
+pub fn input_filter(enabled_only: bool) -> fn(&Visual) -> bool {
+    input_extensions::hit_test_filter(enabled_only)
+}
 
 #[cfg(test)]
 #[path = "language_binding_tests.rs"]

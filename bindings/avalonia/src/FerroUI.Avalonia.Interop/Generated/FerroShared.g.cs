@@ -82,30 +82,11 @@ public enum FerroCapabilities : ulong
     ThemeMacOS = 1UL << 20,
     FontsInter = 1UL << 21,
     ColorPicker = 1UL << 22,
-    PngCapture = 1UL << 23,
     RuntimeMarkup = 1UL << 24,
     SkiaCapi = 1UL << 25,
     SkiaCustomDraw = 1UL << 26,
     IOS = 1UL << 27,
     Browser = 1UL << 28,
-}
-
-/// <summary>How the platform without a screen places its windows (<c>flags</c> of <c>ferro_avalonia_init_backend</c>).</summary>
-[Flags]
-public enum FerroHeadless : ulong
-{
-    None = 0,
-    /// <summary><c>flags</c> of <c>ferro_avalonia_init_backend</c>: windows of the headless platform stay
-    /// where they are.</summary>
-    Fixed = 1,
-    /// <summary>Places of the headless platform are in units, not in pixels.</summary>
-    Logical = 2,
-    /// <summary>Popups of the headless platform have windows of their own.</summary>
-    Popups = 4,
-    /// <summary>The windows of the headless platform have one mouse, or with the next bit each its own; with
-    /// neither it is as the platform decides.</summary>
-    OneMouse = 8,
-    OwnMouse = 16,
 }
 
 /// <summary>What a record of the shared ring is (<c>FERRO_RING_OP_*</c>).</summary>
@@ -291,6 +272,73 @@ public enum FerroScrollMember
     /// <summary>FerroUI listens to <c>ScrollInvalidated</c> from now on: .NET calls
     /// <c>ferro_avalonia_scroll_invalidated</c>.</summary>
     Listen = 13,
+}
+
+/// <summary>What a number in the JSON of a message stands for (<c>FERRO_BSON_*</c>).</summary>
+public enum FerroBson
+{
+    /// <summary>The bits of a <c>double</c>.</summary>
+    Double = 1,
+    /// <summary>The place of the 16 bytes of a <c>Guid</c>.</summary>
+    Guid = 3,
+    /// <summary>The place of bytes.</summary>
+    Bytes = 5,
+    /// <summary>The milliseconds since 1970 of a time.</summary>
+    Time = 9,
+    /// <summary>The place of the text of a regular expression: the number of its options, a zero, the
+    /// pattern.</summary>
+    Regex = 11,
+    /// <summary>A <c>long</c>.</summary>
+    Int64 = 18,
+}
+
+/// <summary>What is asked of a file or a folder (<c>FERRO_STORAGE_*</c>).</summary>
+public enum FerroStorage
+{
+    /// <summary>The name of an item.</summary>
+    Name = 0,
+    /// <summary>The address of an item.</summary>
+    Address = 1,
+    /// <summary>The bookmark of an item.</summary>
+    Bookmark = 2,
+    /// <summary>The size of an item, and when it was made and changed: ticks of .NET. Nothing for an item
+    /// that is not there.</summary>
+    Properties = 3,
+    /// <summary>Deletes an item, a folder with all that is in it.</summary>
+    Delete = 4,
+    /// <summary>The folder an item is in.</summary>
+    Parent = 5,
+    /// <summary>Moves an item into the folder of the argument.</summary>
+    Move = 6,
+    /// <summary>The items of a folder, its folders first.</summary>
+    Items = 7,
+    /// <summary>The file of a folder with the name of the argument.</summary>
+    File = 8,
+    /// <summary>The folder of a folder with the name of the argument.</summary>
+    Folder = 9,
+    /// <summary>Makes an empty file in a folder.</summary>
+    NewFile = 10,
+    /// <summary>Makes a folder in a folder.</summary>
+    NewFolder = 11,
+    /// <summary>The item a path is of, when it is there.</summary>
+    Find = 12,
+    /// <summary>The item a bookmark is of, when it is there.</summary>
+    OpenBookmark = 13,
+    /// <summary>The folder of the system with the number of the argument (<c>WellKnownFolder</c>).</summary>
+    KnownFolder = 14,
+}
+
+/// <summary>What an answer about files is: the character before its text (<c>FERRO_FOUND_*</c>).</summary>
+public enum FerroFound
+{
+    /// <summary>The character before the path of a file in an answer.</summary>
+    File = 1,
+    /// <summary>The character before the path of a folder in an answer.</summary>
+    Folder = 2,
+    /// <summary>The character before the message of an error of files in an answer.</summary>
+    Error = 3,
+    /// <summary>The character before the message of an answer to somebody who may not do it.</summary>
+    Denied = 4,
 }
 
 /// <summary>What a call of the C ABI answers: 0, or why it failed.</summary>
