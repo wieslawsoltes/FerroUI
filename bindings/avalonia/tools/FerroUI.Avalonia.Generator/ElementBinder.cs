@@ -220,7 +220,7 @@ internal static partial class ElementBinder
 
     /// <summary>A member that gives one object has a place for it (<c>kept</c>), as what a template reads of a control has, which keeps it for those who listen
     /// to it. What is set is that object from then on, once FerroUI has taken it.</summary>
-    private static (string Read, string Write) Kept(Type type, PropertyInfo property, string read, string write, BindTable table)
+    internal static (string Read, string Write) Kept(Type type, PropertyInfo property, string read, string write, BindTable table)
     {
         if ((table.Kept.GetValueOrDefault($"{type.FullName}.{property.Name}") ?? (property.PropertyType.Name.EndsWith("TemplateSettings", StringComparison.Ordinal) ? "field" : null)) is not { } place) return (read, write);
         read = $"{{ if ({place} is {{ }} __kept) return __kept; {read[2..].Replace("return ", $"return {place} = ")}";

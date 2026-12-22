@@ -51,6 +51,7 @@ pub struct WindowImpl {
 
 impl WindowImpl {
     pub(crate) fn new(factory: ComPtr<IFerroNativeFactory>, opts: FerroNativePlatformOptions) -> Rc<WindowImpl> {
+        ferroui_base::start_time!(Window);
         let this = Rc::new_cyclic(|weak_self| WindowImpl {
             weak_self: weak_self.clone(),
             base: WindowBaseImpl::new(factory.clone()),

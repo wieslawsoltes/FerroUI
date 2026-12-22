@@ -37,7 +37,8 @@ use ferroui_base::{
     Size, StyledElementImpl, StyledProperty, StyledPropertyMetadata, StyledPropertyOptions,
     Thickness, Vector, Visual, VisualImpl, VisualImplExt, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::ops::Range;
 use std::rc::Rc;
 

@@ -26,7 +26,8 @@ use crate::{
 };
 use std::any::Any;
 use smallvec::SmallVec;
-use std::cell::{Cell, OnceCell, RefCell, UnsafeCell};
+use ferroui_system::cell::RefCell;
+use std::cell::{Cell, OnceCell, UnsafeCell};
 use std::rc::{Rc, Weak};
 
 #[cfg(feature = "language-binding")]

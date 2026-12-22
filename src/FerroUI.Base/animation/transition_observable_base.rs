@@ -55,7 +55,7 @@ impl<T: 'static, F: Fn(f64) -> T + 'static> TransitionObservableBase<T, F> {
 impl<T: 'static, F: Fn(f64) -> T + 'static> IObservable<T> for TransitionObservableBase<T, F> {
     fn subscribe(&self, observer: Rc<dyn IObserver<T>>) -> Rc<dyn IDisposable> {
         self.core.subscribe(observer, || self.subscribed());
-        self.this.upgrade().expect("the observable is alive while it is being subscribed to")
+        ferroui_system::expected!(self.this.upgrade(), "the observable is alive while it is being subscribed to")
     }
 }
 

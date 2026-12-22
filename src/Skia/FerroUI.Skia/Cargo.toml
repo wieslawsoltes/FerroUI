@@ -60,7 +60,7 @@ printing = ["ferroui-skia-core/printing"]
 async-bitmap-decode = ["ferroui-skia-core/async-bitmap-decode"]
 # What only the binding of another language asks of the renderer: the canvas of a lease until it ends, without a function
 # that draws on it. Off, so that no application of Rust has it.
-language-binding = ["ferroui-skia-core/language-binding"]
+language-binding = ["ferroui-skia-core/language-binding", "ferroui-skia-graphite?/language-binding"]
 # OpenGL / OpenGL ES / WebGL GPU interop contracts (`ferroui-opengl`).
 opengl = ["dep:ferroui-opengl"]
 # Metal GPU interop contracts (`ferroui-metal`).

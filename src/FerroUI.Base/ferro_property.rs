@@ -13,7 +13,8 @@ use crate::{
     StyledValue, TypeIdentity, TypeInfo,
 };
 use std::any::{Any, TypeId};
-use std::cell::{Cell, OnceCell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::{Cell, OnceCell};
 use std::collections::HashMap;
 use std::fmt;
 use std::hash::{BuildHasherDefault, Hash, Hasher};
@@ -1280,7 +1281,7 @@ impl FerroProperty {
     }
 
     pub(crate) fn styled_codec(&self) -> &'static dyn crate::styled_property::StyledCodec {
-        *self.styled_codec.get().expect("a styled property has a codec")
+        *ferroui_system::expected!(self.styled_codec.get(), "a styled property has a codec")
     }
 
     pub(crate) fn set_routes(&self, routes: &'static dyn PropertyRoutes) {
@@ -1305,7 +1306,7 @@ impl FerroProperty {
 
     #[inline]
     pub(crate) fn routes(&self) -> &'static dyn PropertyRoutes {
-        *self.routes.get().expect("property is not fully registered")
+        *ferroui_system::expected!(self.routes.get(), "property is not fully registered")
     }
 
     /// The class an attached property is declared for: the `THost` of its

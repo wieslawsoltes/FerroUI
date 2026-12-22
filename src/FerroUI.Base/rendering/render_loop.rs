@@ -98,6 +98,7 @@ impl DefaultRenderLoop {
     }
 
     fn timer_tick(&self, _time: Duration) {
+        crate::count_activity!(ticks);
         if self.in_tick.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst).is_ok() {
             let _in_tick = InTickGuard(&self.in_tick);
 

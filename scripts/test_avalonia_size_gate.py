@@ -11,13 +11,21 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import avalonia_size_gate as gate  # noqa: E402
 
-FULL = {"ferroui-base": {"full-reflection", "full-themes", "type-tables", "language-binding"}, "ferroui-capi": {"markup"}}
+FULL = {"ferroui-base": {"full-reflection", "full-themes", "type-tables", "language-binding", "compiled-documents", "named-members"},
+        "ferroui-capi": {"markup"}}
 
 
 class SizeGate(unittest.TestCase):
     def test_a_linked_library_names_no_class(self):
-        self.assertEqual(gate.judge_features("linked-macos", {"ferroui-base": {"language-binding"}}), [])
+        self.assertEqual(gate.judge_features("linked-macos", {"ferroui-base": {"language-binding", "compiled-documents"}}), [])
         self.assertIn("keeps every class", gate.judge_features("linked-macos", FULL)[0])
+
+    def test_a_declaration_keeps_what_its_documents_ask_for(self):
+        base = FULL["ferroui-base"]
+        self.assertIn("typed-path-metadata", gate.judge_features("all-macos", FULL | {"ferroui-base": base | {"typed-path-metadata"}})[0])
+        for wrong in (base - {"compiled-documents"}, base - {"named-members"}):
+            self.assertIn("own-markup", gate.judge_features("all-macos", FULL | {"ferroui-base": wrong})[0])
+        self.assertIn("own-markup", gate.judge_features("linked-macos", {"ferroui-base": {"compiled-documents", "named-members"}})[0])
 
     def test_a_loaded_library_finds_every_class(self):
         self.assertEqual(gate.judge_features("all-macos", FULL | {"ferroui-vello": set()}), [])
@@ -28,7 +36,8 @@ class SizeGate(unittest.TestCase):
         self.assertIn("ferroui-vello", gate.judge_features("standard-linux", FULL | {"ferroui-vello": set()})[0])
 
     def test_a_loaded_library_loads_documents_of_ferroui_alone(self):
-        self.assertIn("own-markup", gate.judge_features("standard-linux", {"ferroui-base": FULL["ferroui-base"]})[0])
+        without = gate.judge_features("standard-linux", {"ferroui-base": FULL["ferroui-base"] - {"named-members"}})
+        self.assertIn("without own-markup", without[0])
 
     def test_what_ships_does_not_unwind(self):
         profiles = {"release": {"panic": "abort", "lto": "thin"}, "dist": {"inherits": "release", "lto": "fat"},

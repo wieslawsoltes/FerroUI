@@ -9166,3 +9166,78 @@ The laws are `TemplateShape.lean`, `FollowedRows.one_place_for_many` and
 `ferro_object_tests_get_observable.rs`.
 
 Not measured yet.
+
+### 9.120 What a first window is drawn with is made while the application starts
+
+**What a start does.** The table has the parts of a start in the order in which they begin, with the
+thread each was on. The counters that time them came with this section, so the times are those that
+were known before it, of an application in Rust (milliseconds since the start of the process) and of
+one in .NET without a screen; a dash is a part nobody had timed alone.
+
+| Part | Needs of the application | Thread before | Time |
+| --- | --- | --- | ---: |
+| The library is loaded, its table read | | UI | 5.4 + 1.2 ms (.NET) |
+| The culture of .NET is sent | | UI | 2.9 to 3.6 ms (.NET) |
+| The platform of the system starts | | UI | 39 to 94 ms |
+| Device and queue | nothing | UI | 94 to 102 ms |
+| Shader libraries, context of the renderer | the device | UI | - |
+| Pipelines of the records | the context | pool | beside the rest |
+| Theme, application, view | all of it | UI | - |
+| List of the fonts of the system, first face | nothing | UI, in the first layout | 13 ms |
+| First layout, first record | the view, the fonts | UI | - |
+| The window is in front | the view | UI | 178 ms |
+| First texture of the screen | the window | drawing | 222 ms |
+| First frame handed to the screen | the pipelines, the glyphs | drawing | 235 ms |
+
+**What changed**, for the binding of another language (feature `language-binding`): the device, the
+context and the fonts are begun with the first call into the library that says which platform and
+which renderer the application has, on two threads that end with their work.
+
+- `ferroui-start` makes the device and its queue, hands them over, and goes on with the shader
+  libraries, the context and the keys of the pipelines, which the pool then makes
+  (`ferroui_native::ahead::begin`, `ferroui_skia::start_ahead::metal_context`). The platform takes the
+  device when it asks whether there is one, and no longer makes the context on the UI thread
+  (section 9.83): the drawing thread takes it with the first frame.
+- `ferroui-fonts` reads the list of the fonts and finds the face an application has that names none.
+  All font managers of the process have that one list; each thread that shaped text had read its own.
+
+It is not the drawing thread that does this: it does not exist yet, and it is the one that needs all
+of them at once. Everything stays on the GPU, the first frame too; nothing is drawn sooner in another
+way.
+
+**Who waits.** `MadeAhead` (`utilities/made_ahead.rs`) is a place for one value: promised before its
+thread is started, given once. Who asks while it is being made waits for the rest of it; who asks
+where nobody promised it, or where the thread ended without it, makes it as before. So a machine
+without Metal, an application that asks for another way to draw, a second device and a second window
+take the way they always took.
+
+**Who pays.** Nothing is begun by the platform without a screen, nor by a program that loads the
+library for something else. An application with a desktop but without a window has the device and the
+context, as before, when they were made on its UI thread. No thread is joined: a process that ends
+does not wait for them.
+
+**The switch.** `FERROUI_FIRST_FRAME=prewarm` leaves all of it to the platform, as it was, and `wait`
+to the first frame; so one library shows both. An application in Rust has none of this: it builds its
+first view in the time in which .NET compiles its own.
+
+**The counters.** `FERROUI_START_TIMES=1` (or the name of a file) prints each part with when it began
+and ended, how long it was going on, how often, and whether another thread did it
+(`diagnostics/start_times.rs`), once the system says that the first frame is on the screen. The places
+are no code without `language-binding` or `perf-counters`, and one load of a flag after the second frame.
+
+**A window at rest** wakes no thread: `Activity` counts the turns of the UI thread, its timers, the
+ticks of the render loop and the frames for as long as the program runs, and .NET reads the four
+numbers where they are (`ferro_avalonia_activity`). The test for windows (`DesktopTest rest`) opens
+one with a text, a button and a box, waits ten seconds and fails where one of them changed. The timer
+of .NET that ends its pause of the collector after five seconds is ended with the second frame, when
+the pause is over.
+
+Other systems read the fonts ahead as well; their devices are made by their platforms as before.
+
+**Tests.** `made_ahead.rs` (nobody waits for what was not promised, nor for a thread that ended; of
+eight who ask one has it), `start_times.rs` (what goes on inside itself counts once),
+`metal.rs::the_first_graphics_take_the_device_that_was_made_ahead`,
+`start_ahead.rs::nothing_is_begun_without_a_screen`, `DesktopTest ends` (a program that sets the
+application up and ends while the threads are at work).
+
+Not measured yet.

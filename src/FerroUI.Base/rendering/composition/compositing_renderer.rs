@@ -16,7 +16,8 @@ use crate::utilities::{HandlerList, ReleaseAtRest};
 use crate::visual::CompositionItemPlacements;
 use crate::{Matrix, Point, Rect, Ref, Size, Visual, WeakRef};
 use std::any::{Any, TypeId};
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -938,6 +939,7 @@ impl CompositingRenderer {
     }
 
     fn update_core(&self) {
+        crate::start_time!(Record);
         self.queued_update.set(false);
         // Before anything is synchronized: a visual that is still out of the tree lets go of
         // its composition visual here, and its former parent is synchronized below.

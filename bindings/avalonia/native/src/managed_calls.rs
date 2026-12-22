@@ -65,6 +65,8 @@ pub const HOOK_CLOSING: u32 = 1 << 27;
 pub const HOOK_UPDATING: u32 = 1 << 28;
 /// The class overrides `MeasureCore`, `ArrangeCore` or, where it has no template by its class, `ApplyTemplate`.
 pub const HOOK_CORE: u32 = 1 << 29;
+/// The class implements `IFocusScope`, `ICustomKeyboardNavigation` or `ICustomHitTest`.
+pub const HOOK_INTERFACES: u32 = 1 << 30;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]

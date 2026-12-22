@@ -50,12 +50,28 @@ impl PresentationSource {
 
     /// Converts a point from client to screen coordinates.
     pub fn point_to_screen(&self, point: Point) -> Option<PixelPoint> {
-        self.platform_impl().map(|platform_impl| platform_impl.point_to_screen(point))
+        let platform_impl = self.platform_impl()?;
+        #[cfg(feature = "language-binding")]
+        if let Some(place) = self.given_platform().and_then(|given| given.point_to_screen(point)) {
+            return Some(place);
+        }
+        Some(platform_impl.point_to_screen(point))
     }
 
     /// Converts a point from screen to client coordinates.
     pub fn point_to_client(&self, point: PixelPoint) -> Option<Point> {
-        self.platform_impl().map(|platform_impl| platform_impl.point_to_client(point))
+        let platform_impl = self.platform_impl()?;
+        #[cfg(feature = "language-binding")]
+        if let Some(place) = self.given_platform().and_then(|given| given.point_to_client(point)) {
+            return Some(place);
+        }
+        Some(platform_impl.point_to_client(point))
+    }
+
+    /// The platform a language binding has for the top-level, which knows where that is.
+    #[cfg(feature = "language-binding")]
+    fn given_platform(&self) -> Option<Rc<dyn crate::language_binding::GivenPlatform>> {
+        self.focus_root.upgrade()?.downcast_ref::<crate::TopLevel>()?.given_platform().cloned()
     }
 
     pub(super) fn handle_scaling_changed(&self, scaling: f64) {
