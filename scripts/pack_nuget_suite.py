@@ -177,26 +177,14 @@ def render_per_rid_targets(pkg_id: str, plat: dict, lib_stem: str, staged_files:
 </Project>
 """
 
-    # Desktop (Linux/Windows/macOS): if static archive is bundled, register NativeAOT DirectPInvoke fallback
-    has_static = any(f["role"] == "static" for f in staged_files)
-    if has_static:
-        static_name = next(f["name"] for f in staged_files if f["role"] == "static")
-        extra_apple = ""
-        if os_name == "macos":
-            fw_items = "\n".join(
-                f'      <LinkerArg Include="-framework {fw}" />'
-                for fw in plat.get("apple_frameworks", [])
-            )
-            extra_apple = "\n" + fw_items
+    # Desktop (Linux/Windows/macOS): an application that is compiled ahead of time for this system has the library in it, where the
+    # package brings the archive (FerroUI.Avalonia.Deploy.targets).
+    static_name = next((f["name"] for f in staged_files if f["role"] == "static"), None)
+    if static_name and lib_stem == "ferroui_avalonia":
         return f"""<Project>
-  <Target Name="FerroUIStaticLink_{pkg_id.replace('.', '_').replace('-', '_')}"
-          BeforeTargets="SetupOSSpecificProps;LinkNative"
-          Condition="'$(PublishAot)' == 'true' and '$(RuntimeIdentifier)' == '{rid}'">
-    <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)..\\runtimes\\{rid}\\native\\{static_name}')">
-      <DirectPInvoke Include="{lib_stem}" />
-      <NativeLibrary Include="$(MSBuildThisFileDirectory)..\\runtimes\\{rid}\\native\\{static_name}" />{extra_apple}
-    </ItemGroup>
-  </Target>
+  <PropertyGroup Condition="'$(PublishAot)' == 'true' and '$(RuntimeIdentifier)' == '{rid}' and '$(FerroUIStaticLibrary)' == ''">
+    <FerroUIStaticLibrary>$(MSBuildThisFileDirectory)../static/{rid}/{static_name}</FerroUIStaticLibrary>
+  </PropertyGroup>
 </Project>
 """
     return None
@@ -373,7 +361,9 @@ def pack_native_family(
             files: list[tuple[str, str]] = []
             for fentry in manifest["files"]:
                 src = rdir / fentry["name"]
-                files.append((str(src), f"runtimes/{rid}/native/{fentry['name']}"))
+                # Everything in `runtimes` is copied beside the application: an archive a desktop program is linked with stays out of it.
+                folder = f"static/{rid}" if fentry["role"] == "static" and plat["desktop"] else f"runtimes/{rid}/native"
+                files.append((str(src), f"{folder}/{fentry['name']}"))
             files.append((str(rdir / "ferroui-native-manifest.json"), f"runtimes/{rid}/native/ferroui-native-manifest.json"))
             notices = rdir / "THIRD-PARTY-NOTICES.txt"
             if notices.is_file():

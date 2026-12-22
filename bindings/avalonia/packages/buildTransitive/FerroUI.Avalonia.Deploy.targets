@@ -57,7 +57,7 @@
   </Target>
 
   <!-- An application compiled ahead of time has the library in it when the package brings its archive (.a, on Windows .lib), or `FerroUIStaticLibrary`
-       says where one is: the C# then calls the functions themselves (`FerroUI.Avalonia.IsLinked`, a switch the compiler puts in place of the
+       (which the package of the system sets) says where one is: the C# then calls the functions themselves (`FerroUI.Avalonia.IsLinked`, a switch the compiler puts in place of the
        property), and the linker leaves out what the application does not use. -->
   <Target Name="FerroUIConfigureNativeAotStaticLink"
           BeforeTargets="_PrepareTrimConfiguration;ComputeIlcCompileInputs;SetupOSSpecificProps;LinkNative"
@@ -87,6 +87,17 @@
     <ItemGroup Condition="'@(_FerroStaticLib)' != '' and $(RuntimeIdentifier.StartsWith('osx'))">
       <NativeFramework Include="AppKit;ApplicationServices;AVFoundation;Carbon;Cocoa;CoreGraphics;CoreMedia;CoreText;CoreVideo;ImageIO;IOKit;IOSurface;Metal;MetalKit;OpenGL;QuartzCore;UniformTypeIdentifiers" />
       <NativeSystemLibrary Include="c++" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The program has the library in it: none beside it. -->
+  <Target Name="FerroUILeaveOutSharedLibraries"
+          AfterTargets="ComputeResolvedFilesToPublishList"
+          DependsOnTargets="FerroUIConfigureNativeAotStaticLink"
+          Condition="'$(PublishAot)' == 'true'">
+    <ItemGroup Condition="'@(_FerroStaticLib)' != ''">
+      <ResolvedFileToPublish Remove="%(ResolvedFileToPublish.Identity)"
+                             Condition="'%(Filename)' == 'libferroui_avalonia' or '%(Filename)' == 'ferroui_avalonia' or '%(Filename)' == 'libferroui_skia_capi' or '%(Filename)' == 'ferroui_skia_capi'" />
     </ItemGroup>
   </Target>
 </Project>
