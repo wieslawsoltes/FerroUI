@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.GestureRecognizers;
 using Avalonia.Input.Raw;
+using Avalonia.Interactivity;
 using Avalonia.Rendering;
 using Avalonia.VisualTree;
 using FerroUI.Avalonia.Interop;
@@ -81,6 +82,13 @@ namespace Avalonia.Input
         internal static void PointerReleasedInternal(this GestureRecognizer recognizer, PointerReleasedEventArgs e) => InputElement.Raise(recognizer.FerroHandle, e);
     }
 
+    /// <summary>The event of an access key, as the handler of upstream raises it on the elements that have the key.</summary>
+    internal sealed class AccessKeyEventArgs(string key, bool isMultiple) : RoutedEventArgs(InputElement.AccessKey)
+    {
+        public string Key => key;
+        public bool IsMultiple => isMultiple;
+    }
+
     internal static class PointerCompat
     {
         internal static void CaptureLost(this Pointer pointer, CaptureSource source) => pointer.Capture(null, source);
@@ -111,9 +119,14 @@ namespace Avalonia.Controls.Primitives
         }
     }
 
-    internal static class ToolTipCompat
+    internal static class PopupCompat
     {
         /// <summary>What shows an open tool tip.</summary>
-        extension(ToolTip tip) { internal IPopupHost? PopupHost => tip.FindAncestorOfType<OverlayPopupHost>() ?? TopLevel.GetTopLevel(tip) as IPopupHost; }
+        extension(ToolTip tip) { internal IPopupHost? PopupHost => HostOf(tip); }
+
+        /// <summary>What shows an open popup.</summary>
+        extension(Popup popup) { internal IPopupHost? Host => popup is { IsOpen: true, Child: { } child } ? HostOf(child) : null; }
+
+        private static IPopupHost? HostOf(Visual shown) => shown.FindAncestorOfType<OverlayPopupHost>() ?? TopLevel.GetTopLevel(shown) as IPopupHost;
     }
 }

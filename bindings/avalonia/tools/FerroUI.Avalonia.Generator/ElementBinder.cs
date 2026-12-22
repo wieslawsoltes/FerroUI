@@ -68,13 +68,15 @@ internal static partial class ElementBinder
         var of = property.PropertyType;
         // An object only .NET knows, or a template, is read as the value FerroUI has of its property; an interface an element has is made of the element.
         bool isObject = get.Success && of.FullName is "System.Object" or "Avalonia.Controls.Templates.IDataTemplate";
-        if (set.Success ? !table.There.Contains(type.FullName!) && !table.There.Contains($"{type.FullName}.{name}") : !isObject && !of.IsValueType && of.FullName != "System.String" && binder.FormOf(of).Form != Form.Element && !table.Made.ContainsKey(of.FullName!)) return false;
+        // The internal setter a test asks for (`internals`): the property itself can not be set, and FerroUI has the value.
+        bool isAsked = set.Groups[3].Value == "internal ";
+        if (set.Success ? !isAsked && !table.There.Contains(type.FullName!) && !table.There.Contains($"{type.FullName}.{name}") : !isObject && !of.IsValueType && of.FullName != "System.String" && binder.FormOf(of).Form != Form.Element && !table.Made.ContainsKey(of.FullName!)) return false;
         if ((isObject ? $"=> ({format(of)})global::Avalonia.Controls.NativeResources.Own(this, {name}Property.FerroPropertyId);" : binder.Getter(type, property)) is not { } read || (set.Success ? binder.Setter(type, property) : "") is not { } write) return false;
         (read, write) = Kept(type, property, read, write, table);
         for (int above = at - 1; !ClassPattern().IsMatch(lines[above]); above--)
         {
             if (DirectField().Match(lines[above]) is not { Success: true } field || field.Groups[2].Value != name) continue;
-            lines[above] = lines[above].Replace($"static _ => {field.Groups[3].Value}, null", $"static o => o.{name}, {(set.Success ? $"static (o, v) => o.{name} = v" : "null")}").TrimEnd(';') + ".InFerro();";
+            lines[above] = lines[above].Replace($"static _ => {field.Groups[3].Value}, null", $"static o => o.{name}, {(set.Success && !isAsked ? $"static (o, v) => o.{name} = v" : "null")}").TrimEnd(';') + ".InFerro();";
             break;
         }
         lines[at] = $"{((get.Success ? get : set).Groups[1].Value + name).Replace("        ", "        unsafe ")} {{ get {Flushed(read)} {(set.Success ? $"{set.Groups[3].Value}set {Entered(write)} " : "")}}}";

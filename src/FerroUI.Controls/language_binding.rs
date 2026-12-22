@@ -10,14 +10,15 @@
 
 pub mod content;
 
+use crate::presenters::ScrollContentPresenter;
 use crate::primitives::SelectingItemsControl;
 use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};
-use crate::{ContentControl, Control, ItemsSource, SelectionMode, TextBlock, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
+use crate::{ContentControl, Control, ItemsSource, ScrollViewer, SelectionMode, TableViewColumn, TableViewColumnHeader, TextBlock, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
 use ferroui_base::data::model::INotifyPropertyChanged;
 use ferroui_base::data::BindingBase;
 use ferroui_base::language_binding::is_own;
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, StyledElement};
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, Size, StyledElement};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -167,6 +168,31 @@ pub(crate) fn clear_content(control: &ContentControl, write: impl FnOnce()) {
 /// The binding of a content to the item of an object of the binding.
 pub(crate) fn item_binding(object: &FerroObject) -> Option<Rc<dyn BindingBase>> {
     hooks_of(object).map(|hooks| (hooks.item)())
+}
+
+/// Gives a scroll viewer the extent of its content, as its presenter does.
+pub fn set_extent(viewer: &ScrollViewer, value: Size) {
+    viewer.set_extent(value);
+}
+
+/// Gives a scroll viewer the size of its viewport, as its presenter does.
+pub fn set_viewport(viewer: &ScrollViewer, value: Size) {
+    viewer.set_viewport(value);
+}
+
+/// Has a presenter take the scroll viewer above it, which it does by itself when it comes into a tree.
+pub fn attach_to_scroll_viewer(presenter: &ScrollContentPresenter) {
+    presenter.attach_to_scroll_viewer();
+}
+
+/// Gives a column of a table the width the layout found for it.
+pub fn set_actual_width(column: &TableViewColumn, value: f64) {
+    column.set_actual_width(value);
+}
+
+/// Gives the header of a column its column, as the presenter of the headers does.
+pub fn set_header_column(header: &TableViewColumnHeader, column: Option<Ref<TableViewColumn>>) {
+    header.set_column(column);
 }
 
 /// Begins an update of a control: what is selected waits for its end.

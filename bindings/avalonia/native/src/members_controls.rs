@@ -5,8 +5,12 @@ use ferroui_base::reactive::Subscription;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_capi::shim::{self, FerroReleaseFn};
 use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus};
-use ferroui_capi_base::opaque;
-use ferroui_controls::{Application, Design, NativeMenu, NativeMenuItem, NativeMenuItemBase, RefreshCompletionDeferral, TrayIcon, TrayIcons};
+use ferroui_capi_base::{opaque, FerroBaseSize};
+use ferroui_controls::language_binding;
+use ferroui_controls::presenters::ScrollContentPresenter;
+use ferroui_controls::{
+    Application, Design, NativeMenu, NativeMenuItem, NativeMenuItemBase, RefreshCompletionDeferral, ScrollViewer, TableViewColumn, TableViewColumnHeader, TrayIcon, TrayIcons,
+};
 use std::ffi::{c_char, c_void};
 use ferroui_controls::documents::Inline;
 
@@ -247,6 +251,51 @@ pub extern "C" fn ferro_avalonia_design_set_is_design_mode(value: bool) -> Ferro
     shim::run(|| {
         shim::ui()?;
         Design::set_is_design_mode(value);
+        Ok(())
+    })
+}
+
+/// Gives a scroll viewer the extent of its content without a presenter. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_scroll_viewer_set_extent(object: FerroHandle, value: FerroBaseSize) -> FerroStatus {
+    shim::run(|| {
+        language_binding::set_extent(&*shim::object::<ScrollViewer>(object)?, value.into_rust()?);
+        Ok(())
+    })
+}
+
+/// Gives a scroll viewer the size of its viewport without a presenter. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_scroll_viewer_set_viewport(object: FerroHandle, value: FerroBaseSize) -> FerroStatus {
+    shim::run(|| {
+        language_binding::set_viewport(&*shim::object::<ScrollViewer>(object)?, value.into_rust()?);
+        Ok(())
+    })
+}
+
+/// Has a presenter take the scroll viewer above it before both are in a window. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_scroll_content_presenter_attach_to_scroll_viewer(object: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        language_binding::attach_to_scroll_viewer(&*shim::object::<ScrollContentPresenter>(object)?);
+        Ok(())
+    })
+}
+
+/// Gives a column of a table the width it has, without a layout. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_table_view_column_set_actual_width(object: FerroHandle, value: f64) -> FerroStatus {
+    shim::run(|| {
+        language_binding::set_actual_width(&*shim::object::<TableViewColumn>(object)?, value);
+        Ok(())
+    })
+}
+
+/// Gives the header of a column its column, or none for 0, without the presenter of the headers. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_table_view_column_header_set_column(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        language_binding::set_header_column(&*shim::object::<TableViewColumnHeader>(object)?, shim::optional_object::<TableViewColumn>(value)?);
         Ok(())
     })
 }

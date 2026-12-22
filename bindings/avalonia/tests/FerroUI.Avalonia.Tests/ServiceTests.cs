@@ -1271,7 +1271,7 @@ internal static partial class Program
 
     private static void TestPointersAndFocus()
     {
-        var target = new Button { Width = 40, Height = 20 };
+        var target = new Button { Width = 40, Height = 20, HorizontalAlignment = HorizontalAlignment.Center };
         var window = new Window { Width = 100, Height = 100, Content = target };
         window.Show();
         var told = new List<IPointer>();
