@@ -185,9 +185,9 @@ private def formatJson : String := Id.run do
     "  }\n" ++
     "}\n"
 
-/-- What is written from the model of FerroUI.Avalonia, by its path in the repository. -/
+/-- What is written from the model of FerroUI.DotNet, by its path in the repository. -/
 private def bindingFiles : List (String × String) := [
-  ("docs/avalonia-boundary-map.md", FerroLean.Bindings.Avalonia.BoundaryPage.page),
+  ("docs/dotnet-boundary-map.md", FerroLean.Bindings.Avalonia.BoundaryPage.page),
   ("docs/performance-map.md", FerroLean.Performance.WorkloadPage.page),
   ("formal/avalonia_budgets.json", FerroLean.Bindings.Avalonia.Operations.budgets),
   ("formal/style_vectors.txt", FerroLean.Src.FerroUIBase.StyleCases.vectors 0 200),

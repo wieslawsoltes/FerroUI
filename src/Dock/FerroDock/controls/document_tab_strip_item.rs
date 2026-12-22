@@ -149,6 +149,7 @@ ferro_properties! {impl DocumentTabStripItem {
 }}
 impl DocumentTabStripItem {
     /// Constructs the native source class state for inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TabStripItem::construct(),
@@ -159,7 +160,7 @@ impl DocumentTabStripItem {
     }
     /// Creates an original source tab item.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets IsActive.
     pub fn is_active(&self) -> bool {

@@ -64,7 +64,7 @@ impl LightDismissOverlayLayer {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self { base: Border::construct(), registrations: RefCell::new(Vec::new()) })
+        instantiate!(Self { base: Border::construct(), registrations: RefCell::new(Vec::new()) })
     }
 
     /// The element of the most recent registration that still receives

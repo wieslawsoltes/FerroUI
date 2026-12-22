@@ -488,7 +488,7 @@ impl Control {
     });
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The state few controls have, made when the first of it is set.

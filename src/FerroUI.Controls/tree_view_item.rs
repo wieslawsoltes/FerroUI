@@ -451,6 +451,7 @@ impl TreeViewItem {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: HeaderedItemsControl::construct(),
@@ -466,7 +467,7 @@ impl TreeViewItem {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn on_is_expanded_changed(&self, args: &FerroPropertyChangedEventArgs<'_>) {

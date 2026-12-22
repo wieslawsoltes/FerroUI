@@ -96,13 +96,14 @@ ferroui_base::ferro_properties! { impl HyperlinkButton {
 
 impl HyperlinkButton {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Button::construct() }
     }
 
     /// Creates a hyperlink button.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// A value indicating whether the `NavigateUri` has been visited.

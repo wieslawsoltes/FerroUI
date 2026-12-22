@@ -115,6 +115,7 @@ impl FerroObjectImpl for CompletionList {
     }
 }
 impl CompletionList {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -130,7 +131,7 @@ impl CompletionList {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     ferro_routed_event!(
         pub fn insertion_requested_event() -> RoutedEvent<CompletionInsertionRequestedEventArgs> {

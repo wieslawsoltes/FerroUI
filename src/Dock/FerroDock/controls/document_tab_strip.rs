@@ -153,6 +153,7 @@ impl VisualImpl for DocumentTabStrip {
 }
 impl DocumentTabStrip {
     /// Constructs the native source class state for inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TabStrip::construct(),
@@ -173,7 +174,7 @@ impl DocumentTabStrip {
     }
     /// Creates the original document tab strip.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     fn static_constructor() {
         ferroui_base::data::core::ValueTypes::register_interface_object::<

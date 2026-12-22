@@ -76,7 +76,7 @@ pub fn create_container_for_native_item(
 
 impl NativeMenuBarPresenter {
     pub(crate) fn new() -> Ref<Self> {
-        instantiate(Self { base: Menu::construct() })
+        instantiate!(Self { base: Menu::construct() })
     }
 
     pub(crate) fn create_container_for_native_item(
@@ -217,6 +217,6 @@ impl ItemsControlImpl for NativeMenuItemPresenter {
 
 impl NativeMenuItemPresenter {
     fn new() -> Ref<Self> {
-        instantiate(Self { base: MenuItem::construct() })
+        instantiate!(Self { base: MenuItem::construct() })
     }
 }

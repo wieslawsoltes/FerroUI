@@ -1,4 +1,4 @@
-//! What a drawing context holds back from its canvas changes no pixel (docs/avalonia-shim-architecture.md, "What the
+//! What a drawing context holds back from its canvas changes no pixel (docs/dotnet-architecture.md, "What the
 //! renderer is not told"): random scenes, drawn with the clips that wait for a draw they change and with the glyph
 //! runs that are merged, against the same scenes given to the canvas at once.
 

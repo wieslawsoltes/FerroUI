@@ -78,7 +78,7 @@ impl Interactive {
     crate::ferro_construct!(#[inline(never)] Interactive { base: Layoutable::construct(), event_handlers: OnceCell::new() });
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The number of handlers currently attached to all interactives of the

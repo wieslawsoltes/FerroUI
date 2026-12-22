@@ -856,6 +856,7 @@ impl RichEditBox {
             },
         ).detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -897,7 +898,7 @@ impl RichEditBox {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub const TEMPLATE_PARTS: &'static [TemplatePartAttribute] = &[

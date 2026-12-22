@@ -60,6 +60,7 @@ pub extern "C" fn ferro_avalonia_watch_classes(element: FerroHandle) -> FerroSta
 /// `element` is the address of an element, and `names` has `count` numbers.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_classes_set(element: *const FerroObject, names: *const i32, count: i32) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let (element, names) = unsafe { (&*element, if count == 0 { &[][..] } else { std::slice::from_raw_parts(names, count as usize) }) };
     let Some(element) = element.downcast_ref::<StyledElement>() else { return FERRO_TYPE_MISMATCH };

@@ -73,6 +73,7 @@ impl RibbonScrollPanel {
             .add_class_handler::<Self>(|this, e| this.content_changed(e))
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -84,7 +85,7 @@ impl RibbonScrollPanel {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn content(&self) -> Option<Ref<Control>> {
         self.get_value(Self::content_property())

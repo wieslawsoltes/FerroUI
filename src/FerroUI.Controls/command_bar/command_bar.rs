@@ -682,6 +682,7 @@ impl CommandBar {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -711,7 +712,7 @@ impl CommandBar {
 
     /// Creates a command bar.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the read-only collection of primary commands currently visible

@@ -54,6 +54,7 @@ ferro_class_info!(RibbonGroupItemsPanel {
     },
 });
 impl RibbonGroupItemsPanel {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -69,7 +70,7 @@ impl RibbonGroupItemsPanel {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn items_layout(&self) -> RibbonGroupItemsLayout {
         self.items_layout.get()

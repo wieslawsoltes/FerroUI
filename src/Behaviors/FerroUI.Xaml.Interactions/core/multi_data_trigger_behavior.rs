@@ -167,6 +167,7 @@ fn is_unset(value: Option<&BoxedValue>) -> bool {
 
 impl MultiDataTriggerBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: StyledElementTrigger::construct(),
@@ -182,7 +183,7 @@ impl MultiDataTriggerBehavior {
 
     /// Creates a trigger.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the collection of conditions that must all be satisfied before actions are

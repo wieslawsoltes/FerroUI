@@ -127,6 +127,7 @@ ferroui_base::ferro_overrides! {
 
 impl AutoScrollToBottomBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: StyledElementBehaviorOfT::construct(<Control as StaticType>::TYPE),
@@ -138,7 +139,7 @@ impl AutoScrollToBottomBehavior {
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the items source to monitor for changes.

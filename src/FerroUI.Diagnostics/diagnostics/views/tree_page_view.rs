@@ -142,6 +142,7 @@ impl TreePageView {
     /// The URI of the document of the class.
     pub const DOCUMENT_URI: &'static str = "ferres://FerroUI.Diagnostics/diagnostics/views/TreePageView.xaml";
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: UserControl::construct(),
@@ -162,7 +163,7 @@ impl TreePageView {
     /// constructor in the original).
     pub fn new() -> Ref<Self> {
         crate::register_types();
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         Self::initialize_component(&this);
         *this.tree.borrow_mut() = Some(this.get_control::<TreeDataGrid>("tree"));
         this

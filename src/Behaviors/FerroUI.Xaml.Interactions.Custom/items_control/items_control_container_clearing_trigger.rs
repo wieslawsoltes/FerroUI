@@ -52,6 +52,7 @@ ferroui_base::ferro_overrides! {
 
 impl ItemsControlContainerClearingTrigger {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: StyledElementTriggerOfT::construct(<ItemsControl as StaticType>::TYPE),
@@ -61,7 +62,7 @@ impl ItemsControlContainerClearingTrigger {
 
     /// Creates a trigger.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn items_control_on_container_clearing(&self, e: &ContainerClearingEventArgs) {

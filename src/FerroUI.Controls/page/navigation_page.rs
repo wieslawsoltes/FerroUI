@@ -1034,6 +1034,7 @@ impl NavigationPage {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: MultiPage::construct(),
@@ -1089,7 +1090,7 @@ impl NavigationPage {
 
     /// Initializes a new instance of the navigation page.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The navigation page as the navigation service of the pages it hosts.

@@ -41,6 +41,7 @@ ferro_properties! {impl DockTarget {
 }}
 impl DockTarget {
     /// Constructs the original base and zero target inset for a derived target.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: DockTargetBase::construct(),
@@ -49,7 +50,7 @@ impl DockTarget {
     }
     /// Creates the local dock target.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets the local selector/indicator inset within the adorner.
     pub fn target_margin(&self) -> Thickness {

@@ -139,6 +139,7 @@ ferro_properties! { impl InfoBadge {
 
 impl InfoBadge {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -149,7 +150,7 @@ impl InfoBadge {
 
     /// Creates an info badge.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the number the badge shows (-1: the icon or the dot).

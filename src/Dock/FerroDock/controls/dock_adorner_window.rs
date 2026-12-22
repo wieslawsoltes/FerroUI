@@ -42,6 +42,7 @@ ferro_properties! {impl DockAdornerWindow {
 }}
 impl DockAdornerWindow {
     /// Constructs the original native window base.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Window::construct(ferroui_controls::platform::PlatformManager::create_window()),
@@ -49,7 +50,7 @@ impl DockAdornerWindow {
     }
     /// Creates an unshown adorner host.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets the factory inherited by a visual scope.
     pub fn get_factory(element: &StyledElement) -> Option<Rc<dyn IDockAdornerWindowFactory>> {

@@ -49,13 +49,14 @@ ferroui_base::ferro_overrides! {
 
 impl SelectListBoxItemOnPointerMovedBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementBehaviorOfT::construct(<Control as StaticType>::TYPE), pointer_moved: RefCell::new(None) }
     }
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn remove_handler(&self) {

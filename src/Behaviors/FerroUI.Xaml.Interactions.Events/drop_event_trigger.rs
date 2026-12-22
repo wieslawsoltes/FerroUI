@@ -56,13 +56,14 @@ ferroui_base::ferro_overrides! {
 
 impl DropEventTrigger {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: InteractiveTriggerBase::construct(), on_drop_handler: Cell::new(None) }
     }
 
     /// Creates a trigger.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn on_drop(&self, e: &dyn IRoutedEventArgs) {

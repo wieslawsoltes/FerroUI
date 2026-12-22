@@ -1173,12 +1173,13 @@ ferro_properties! {
 
 impl ConnectedAnimationProxy {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub(crate) fn construct() -> Self {
         Self { base: Border::construct(), progress_callback: RefCell::new(None) }
     }
 
     pub(crate) fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the progress of the flight.

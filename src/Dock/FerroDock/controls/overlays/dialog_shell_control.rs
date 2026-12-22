@@ -36,6 +36,7 @@ ferro_properties! {impl DialogShellControl {
 }}
 impl DialogShellControl {
     /// Constructs the native base and source property defaults.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -43,7 +44,7 @@ impl DialogShellControl {
     }
     /// Creates the source dialog shell.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets Title.
     pub fn title(&self) -> Option<String> {

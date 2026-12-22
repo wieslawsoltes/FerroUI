@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- What the loader of documents finds in the runtime by name, where no code of .NET says that it is in use. A trimmed program that keeps the loader has these
-     (FerroUIChooseMarkupLoader in FerroUI.Avalonia.Deploy.targets). The members are those FerroUI calls (`ask("<type>", "<member>", …)` in managed_markup.rs,
+     (FerroUIChooseMarkupLoader in FerroUI.DotNet.Deploy.targets). The members are those FerroUI calls (`ask("<type>", "<member>", …)` in managed_markup.rs,
      markup_nodes.rs and markup_types.rs); the types without members are those a document may name or the compiler of documents asks for before the first one;
      and a text in a document becomes a value by the Parse of its type. scripts/test_native_packaging.py compares the names with those in the sources. -->
 <linker>

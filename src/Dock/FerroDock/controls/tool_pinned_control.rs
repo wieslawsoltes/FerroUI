@@ -71,6 +71,7 @@ ferro_properties! {impl ToolPinnedControl {
 }}
 impl ToolPinnedControl {
     /// Constructs the native source class for inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ItemsControl::construct(),
@@ -78,7 +79,7 @@ impl ToolPinnedControl {
     }
     /// Creates the source pinned-tools container.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets Orientation.
     pub fn orientation(&self) -> Orientation {

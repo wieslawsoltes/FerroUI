@@ -67,6 +67,7 @@ impl DragPreviewWindow {
     ///
     /// # Panics
     /// Panics when no windowing platform is registered.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Window::construct(PlatformManager::create_window()) }
     }
@@ -76,6 +77,6 @@ impl DragPreviewWindow {
     /// # Panics
     /// Panics when no windowing platform is registered.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }

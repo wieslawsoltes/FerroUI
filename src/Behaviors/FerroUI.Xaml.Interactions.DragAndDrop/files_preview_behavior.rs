@@ -58,13 +58,14 @@ impl DragAndDropEventsBehaviorImpl for FilesPreviewBehavior {
 
 impl FilesPreviewBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: DragAndDropEventsBehavior::construct(), preview_files: RefCell::new(None) }
     }
 
     /// Creates the behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the collection of files currently previewed (created on first use).

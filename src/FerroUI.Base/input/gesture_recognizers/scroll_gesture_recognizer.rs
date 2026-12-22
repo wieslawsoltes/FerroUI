@@ -385,7 +385,7 @@ crate::ferro_properties! { impl ScrollGestureRecognizer {
 
 impl ScrollGestureRecognizer {
     pub fn new() -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: GestureRecognizer::construct(),
             can_horizontally_scroll: Cell::new(false),
             can_vertically_scroll: Cell::new(false),

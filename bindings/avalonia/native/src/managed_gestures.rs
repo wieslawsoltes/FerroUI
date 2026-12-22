@@ -25,7 +25,7 @@ ferroui_base::ferro_impl_classes!(ManagedRecognizer: FerroObjectImpl, StyledElem
 
 impl ManagedRecognizer {
     fn new() -> Ref<Self> {
-        ferroui_base::instantiate(Self { base: GestureRecognizer::construct() })
+        ferroui_base::instantiate!(Self { base: GestureRecognizer::construct() })
     }
 }
 

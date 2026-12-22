@@ -50,13 +50,14 @@ ferroui_base::ferro_overrides! {
 
 impl ButtonUploadFileBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: UploadFileBehaviorBase::construct(), click: RefCell::new(None) }
     }
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn remove_click_handler(&self) {
