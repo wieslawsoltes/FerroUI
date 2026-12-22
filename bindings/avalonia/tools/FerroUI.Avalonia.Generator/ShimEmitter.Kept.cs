@@ -100,13 +100,18 @@ internal sealed partial class ShimEmitter
     /// <summary>The accessors of a property that is more than its value, with the field before them where it has one.</summary>
     private (string Field, string Accessors)? KeptProperty(Type owner, PropertyInfo p, string initial)
     {
+        // An awaiter is asked once and always goes on later.
+        if (p.Name == "IsCompleted" && IsAwaited(owner)) return ("", "=> false;");
         if (KeptBy(owner) is { } kept && kept.GetProperties().Where(o => o.PropertyType == p.PropertyType && o.Name.EndsWith(p.Name, StringComparison.Ordinal)).ToArray() is [var passed])
             return ("", $"{{ get => {AbiBinder.Kept}.{Esc(passed.Name)}; {(p.GetSetMethod() == null ? "" : $"set => {AbiBinder.Kept}.{Esc(passed.Name)} = value; ")}}}");
         // One of several properties: the others can not be set then.
         if (_table.Either.TryGetValue(owner.FullName ?? "", out var either) && either.Split(' ') is var names && Array.IndexOf(names, p.Name) is >= 0 and var at)
             return (at == 0 ? "internal int _chosen;" : "", $"{{ get; set {{ if (_chosen is not (0 or {at + 1})) throw new global::System.InvalidOperationException(\"You can only set either {string.Join(" or ", names)}.\"); _chosen = {at + 1}; field = value; }} }}{initial}");
+        string sets = p.GetSetMethod() is { } setter && IsInitOnlySetter(setter) ? "init" : "set";
         if (InRange(owner, p, "value") is { } value && p.GetSetMethod() != null)
-            return ($"private {FormatType(p.PropertyType)} {FieldOf(p)}{(initial.Length > 0 ? initial : ";")}", $"{{ get => {FieldOf(p)}; set => {FieldOf(p)} = {value}; }}");
+            return ($"private {FormatType(p.PropertyType)} {FieldOf(p)}{(initial.Length > 0 ? initial : ";")}", $"{{ get => {FieldOf(p)}; {sets} => {FieldOf(p)} = {value}; }}");
+        if (_table.Unset.TryGetValue($"{owner.FullName}.{p.Name}", out var otherwise))
+            return ("", $"{{ get => {(p.PropertyType.IsValueType ? "field != default ? field :" : "field ??")} {otherwise}; {(p.GetSetMethod() == null ? "" : sets + "; ")}}}");
         if (p.GetGetMethod() is not { } getter || p.GetSetMethod() != null) return null;
         if (getter.IsStatic && owner.GetField($"<{p.Name}>k__BackingField", BindingFlags.NonPublic | BindingFlags.Static) != null)
         {
@@ -135,7 +140,9 @@ internal sealed partial class ShimEmitter
         string number = p.PropertyType.IsEnum ? $"(int){value}" : value, least = parts[0], most = parts[1];
         if (parts.Length < 3) return $"global::System.Math.Clamp({number}, {least}, {most})";
         var said = string.Join(" && ", new[] { least.Length > 0 ? $"{number} >= {least}" : "", most.Length > 0 ? $"{number} <= {most}" : "" }.Where(static s => s.Length > 0));
-        return $"{said} ? {value} : throw new global::System.ArgumentException(\"{parts[2]}\")";
+        if (p.PropertyType.Name == "Nullable`1") said = $"{value} is null || {said}";
+        bool isOfRange = p.GetSetMethod() is { } set && _plain.Exception(set) == "ArgumentOutOfRangeException";
+        return $"{said} ? {value} : throw new global::System.{(isOfRange ? $"ArgumentOutOfRangeException(\"value\", {value}, " : "ArgumentException(")}\"{parts[2]}\")";
     }
 
     // ---- Constructors ----------------------------------------------------------------------------------------------------------

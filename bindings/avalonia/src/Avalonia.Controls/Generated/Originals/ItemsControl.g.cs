@@ -28,6 +28,16 @@ namespace Avalonia.Controls
         private ItemContainerGenerator? _itemContainerGenerator;
         private EventHandler<ChildIndexChangedEventArgs>? _childIndexChanged;
         private IDataTemplate? _displayMemberItemTemplate;
+        public ItemsControl()
+        {
+            _items.SourceChanged += (_, _) =>
+            {
+                _isSourceNew = true;
+                OnItemsViewSourceChanged();
+            };
+            _items.CollectionChanged += OnItemsViewCollectionChanged;
+        }
+
         public ItemContainerGenerator ItemContainerGenerator => _itemContainerGenerator ??= new ItemContainerGenerator(this);
 
         [Content]
