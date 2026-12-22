@@ -395,7 +395,7 @@ namespace Avalonia
             var known = (void*)FerroClasses.Of(type);
             if (known == null) return;
             var metadata = GetMetadata(type);
-            if (metadata.CoerceValue is not null) FerroImports.PropertyCoerce(_place.Slot.Address, known, _place.Slot.Kind, Id);
+            if (metadata.CoerceValue is not null) FerroCoercers.Give(this, _place.Slot.Address, known, _place.Slot.Kind, Id);
             if (HasObjects || _place.Slot.Kind == 1 || !s_defaults.TryGetValue(type, out var others) || Array.IndexOf(others.ToArray(), this) < 0) return;
             ulong* room = stackalloc ulong[4];
             ToSlot(metadata.DefaultValue, room);

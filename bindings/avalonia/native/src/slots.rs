@@ -398,7 +398,6 @@ struct Typed {
     quiet: fn(&FerroObject, &'static FerroProperty) -> Option<Quiet>,
     register: unsafe fn(&str, Option<&'static TypeInfo>, *const c_void, u32) -> &'static FerroProperty,
     give_default: unsafe fn(&'static FerroProperty, &'static TypeInfo, *const c_void) -> bool,
-    coerce: fn(&'static FerroProperty, &'static TypeInfo, i32) -> bool,
 }
 
 impl Typed {
@@ -410,7 +409,6 @@ impl Typed {
             quiet: quiet_as::<T>,
             register: register_as::<T>,
             give_default: give_default_as::<T>,
-            coerce: coerce_as::<T>,
         }
     }
 }
@@ -420,6 +418,12 @@ static BY_USE: [AtomicPtr<Typed>; KINDS] = [const { AtomicPtr::new(std::ptr::nul
 
 /// One more than the last kind.
 const KINDS: usize = 38;
+
+/// [`coerce_as`] for the type of one kind.
+type Coercer = fn(&'static FerroProperty, &'static TypeInfo, i32) -> bool;
+
+/// What has .NET coerce the values of a type, by their kinds: that is code for each type (10 kB), and few types have a property with a function for it (`coercers!`).
+static COERCERS: [AtomicPtr<Coercer>; KINDS] = [const { AtomicPtr::new(std::ptr::null_mut()) }; KINDS];
 
 fn typed(kind: u32) -> Option<&'static Typed> {
     // SAFETY: a place is null or has a table that lives as long as the program.
@@ -622,7 +626,17 @@ unsafe fn give_default(property: &'static FerroProperty, class: &'static TypeInf
 
 /// Has .NET coerce the values of a property for the objects of a class: whether the property has values of the type of `kind`.
 fn coerce(property: &'static FerroProperty, class: &'static TypeInfo, kind: u32, number: i32) -> bool {
-    by_kind!(kind, coerce_as, coerce, (property, class, number), false)
+    match kind {
+        // An enumeration .NET has, an object of .NET, and an element: the types of these say nothing of which there are in a program.
+        12 => coerce_as::<i64>(property, class, number),
+        OBJECT => coerce_as::<ManagedObject>(property, class, number),
+        16 => coerce_as::<Option<Ref<Control>>>(property, class, number),
+        other => {
+            // SAFETY: a place is null or has a function that lives as long as the program.
+            let coercer = COERCERS.get(other as usize).and_then(|place| unsafe { place.load(Ordering::Acquire).as_ref() });
+            coercer.is_some_and(|coerce| coerce(property, class, number))
+        }
+    }
 }
 
 macro_rules! kinds {
@@ -866,9 +880,10 @@ macro_rules! kinds_by_use {
             BY_USE[$number].store(std::ptr::from_ref(&TYPED).cast_mut(), Ordering::Release);
         })*
 
-        /// Offers what is done with the values of every type.
+        /// Offers what is done with the values of every type, and what has .NET coerce them.
         pub(crate) fn all_kinds() {
             $($function();)*
+            all_coercers();
         }
 
         // Each kind is in `by_kind!`, which has twelve, or here; 1 is an enumeration.
@@ -901,6 +916,62 @@ kinds_by_use! {
     33 => SignedDuration: ferro_avalonia_kind_time;
     34 => Option<SignedDuration>: ferro_avalonia_kind_maybe_time;
     35 => Duration: ferro_avalonia_kind_duration;
+}
+
+/// The functions .NET calls before it has the values of the first property of a type coerced ([`COERCERS`]): a program the library is linked into has them for the types it has
+/// such a function for.
+macro_rules! coercers {
+    ($($number:literal => $type:ty: $function:ident;)*) => {
+        $(#[doc = concat!("Offers what has .NET coerce values of `", stringify!($type), "`. Never fails. Any thread.")]
+        #[no_mangle]
+        pub extern "C" fn $function() {
+            static COERCER: Coercer = coerce_as::<$type>;
+            COERCERS[$number].store(std::ptr::from_ref(&COERCER).cast_mut(), Ordering::Release);
+        })*
+
+        fn all_coercers() {
+            $($function();)*
+        }
+
+        // Each kind is here but the three of `coerce`; 1 is an enumeration.
+        const _: () = assert!([$($number),*].len() + 3 == KINDS - 2);
+    };
+}
+
+coercers! {
+    2 => f64: ferro_avalonia_coerces_f64;
+    3 => bool: ferro_avalonia_coerces_bool;
+    4 => i32: ferro_avalonia_coerces_i32;
+    5 => Thickness: ferro_avalonia_coerces_thickness;
+    6 => CornerRadius: ferro_avalonia_coerces_corner_radius;
+    7 => Rect: ferro_avalonia_coerces_rect;
+    8 => Point: ferro_avalonia_coerces_point;
+    9 => Size: ferro_avalonia_coerces_size;
+    10 => Vector: ferro_avalonia_coerces_vector;
+    11 => Color: ferro_avalonia_coerces_color;
+    14 => Decimal: ferro_avalonia_coerces_decimal;
+    15 => Option<Decimal>: ferro_avalonia_coerces_maybe_decimal;
+    17 => FontWeight: ferro_avalonia_coerces_font_weight;
+    18 => GridLength: ferro_avalonia_coerces_grid_length;
+    19 => RelativePoint: ferro_avalonia_coerces_relative_point;
+    20 => Option<bool>: ferro_avalonia_coerces_maybe_bool;
+    21 => HsvColor: ferro_avalonia_coerces_hsv_color;
+    22 => HslColor: ferro_avalonia_coerces_hsl_color;
+    23 => f32: ferro_avalonia_coerces_f32;
+    24 => u8: ferro_avalonia_coerces_u8;
+    25 => i16: ferro_avalonia_coerces_i16;
+    26 => u16: ferro_avalonia_coerces_u16;
+    27 => u32: ferro_avalonia_coerces_u32;
+    28 => u64: ferro_avalonia_coerces_u64;
+    29 => DateTime: ferro_avalonia_coerces_date;
+    30 => Option<DateTime>: ferro_avalonia_coerces_maybe_date;
+    31 => DateTimeOffset: ferro_avalonia_coerces_date_offset;
+    32 => Option<DateTimeOffset>: ferro_avalonia_coerces_maybe_date_offset;
+    33 => SignedDuration: ferro_avalonia_coerces_time;
+    34 => Option<SignedDuration>: ferro_avalonia_coerces_maybe_time;
+    35 => Duration: ferro_avalonia_coerces_duration;
+    36 => SelectionMode: ferro_avalonia_coerces_selection_mode;
+    37 => XYFocusNavigationModes: ferro_avalonia_coerces_focus_modes;
 }
 
 /// The steps of .NET (`own`) from one value of a property to another one, by the progress.
