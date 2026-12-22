@@ -54,6 +54,91 @@ internal static partial class Program
         }
     }
 
+    /// <summary>An element that counts what is asked of it.</summary>
+    private sealed class CountedElement : Control
+    {
+        public int Measured, Arranged;
+        public Size Wanted = new(10, 5);
+        protected override Size MeasureOverride(Size availableSize) { Measured++; return Wanted; }
+        protected override Size ArrangeOverride(Size finalSize) { Arranged++; return finalSize; }
+    }
+
+    /// <summary>A panel of an application, one child under the other.</summary>
+    private sealed class PilePanel : Panel
+    {
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            var (width, height) = (0d, 0d);
+            foreach (var child in Children)
+            {
+                child.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+                (width, height) = (Math.Max(width, child.DesiredSize.Width), height + child.DesiredSize.Height);
+            }
+            return new Size(width, height);
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            double y = 0;
+            foreach (var child in Children)
+            {
+                child.Arrange(new Rect(0, y, finalSize.Width, child.DesiredSize.Height));
+                y += child.DesiredSize.Height;
+            }
+            return finalSize;
+        }
+    }
+
+    /// <summary>A measure and an arrangement that would do nothing do nothing, whatever was written just before is taken in first, and what is no size and no place is
+    /// refused.</summary>
+    private static void TestAMeasureThatHolds()
+    {
+        var children = Enumerable.Range(0, 5).Select(static _ => new CountedElement()).ToArray();
+        var panel = new PilePanel();
+        panel.Children.AddRange(children);
+        var window = new Window { Width = 100, Height = 100, Content = panel };
+        window.Show();
+        window.UpdateLayout();
+        foreach (var child in children) (child.Measured, child.Arranged) = (0, 0);
+
+        // Only the one that changed is measured, and those below it are placed again.
+        children[1].Wanted = new Size(10, 8);
+        children[1].InvalidateMeasure();
+        children[1].InvalidateMeasure();
+        window.UpdateLayout();
+        Assert(string.Join(" ", children.Select(static c => c.Measured)) == "0 1 0 0 0", $"One is measured: {string.Join(" ", children.Select(static c => c.Measured))}");
+        Assert(string.Join(" ", children.Select(static c => c.Bounds.Y)) == "0 5 13 18 23", $"All are in their places: {string.Join(" ", children.Select(static c => c.Bounds.Y))}");
+
+        // At the same size and place there is nothing to do, at another there is.
+        var one = new CountedElement();
+        var (size, place) = (new Size(50, 50), new Rect(0, 0, 50, 50));
+        one.Measure(size);
+        one.Measure(size);
+        one.Arrange(place);
+        one.Arrange(place);
+        Assert((one.Measured, one.Arranged) == (1, 1), $"Once at the same size: {one.Measured}, {one.Arranged}");
+        one.Measure(new Size(60, 50));
+        one.Arrange(new Rect(0, 0, 60, 50));
+        Assert((one.Measured, one.Arranged) == (2, 2), $"Again at another size: {one.Measured}, {one.Arranged}");
+
+        // What was written waits for FerroUI: a measure takes it in first.
+        one.MinWidth = 30;
+        one.Measure(new Size(60, 50));
+        Assert(one.Measured == 3 && one.DesiredSize.Width == 30, $"With a value written just before: {one.Measured}, {one.DesiredSize}");
+
+        Assert(Refused(() => one.Measure(new Size(double.NaN, 5))) == "Cannot call Measure using a size with NaN values.", "What is no size is refused");
+        foreach (var bad in new[] { new Rect(0, 0, double.NaN, 5), new Rect(double.PositiveInfinity, 0, 5, 5), new Rect(0, 0, -1, 5) })
+            Assert(Refused(() => one.Arrange(bad)) == "Invalid Arrange rectangle.", $"{bad} is refused");
+        window.Close();
+
+        static string? Refused(Action action)
+        {
+            try { action(); }
+            catch (InvalidOperationException e) { return e.Message; }
+            return null;
+        }
+    }
+
     /// <summary>The child of a decorator is one value that both sides have: it is written once, and read as the object it is.</summary>
     private static void TestAChildIsOneValue()
     {
@@ -134,6 +219,20 @@ internal static partial class Program
         window.Show();
         Dispatcher.UIThread.RunJobs();
         FerroChanges.TakeIfPending();
+
+        // What has no layout yet, or is in no window, has nothing that could become invalid.
+        var apart = new Border { Width = 10, MinHeight = 5, Opacity = .5, ClipToBounds = true };
+        Assert(FerroChanges.Waiting == 0, "Nothing waits for an element without a layout");
+        apart.Measure(new Size(100, 100));
+        apart.Arrange(new Rect(0, 0, 100, 100));
+        apart.Opacity = .7;
+        Assert(FerroChanges.Waiting == 0, "Nobody draws it");
+        apart.Width = 20;
+        Assert(FerroChanges.Waiting == 1 && !apart.IsMeasureValid, "Its measure was valid");
+        apart.Height = 30;
+        Assert(FerroChanges.Waiting == 0, "It is not any more");
+        apart.Measure(new Size(100, 100));
+        Assert(apart.DesiredSize == new Size(20, 30), $"Both values are in the next measure: {apart.DesiredSize}");
 
         // The layout follows, through each way to ask for it.
         border.Width = 40;

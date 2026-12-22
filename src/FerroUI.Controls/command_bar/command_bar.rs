@@ -1,3 +1,4 @@
+use ferroui_base::utilities::SharedSort;
 use super::{
     CommandBarButton, CommandBarDefaultLabelPosition, CommandBarOverflowButtonVisibility, CommandBarSeparator,
     CommandBarToggleButton, ICommandBarElement,
@@ -1149,7 +1150,7 @@ impl CommandBar {
                     .map(|(index, item)| (index, Self::get_dynamic_overflow_order(&**item)))
                     .collect();
 
-                prioritized.sort_by(|a, b| a.1.cmp(&b.1).then(a.0.cmp(&b.0)));
+                prioritized.sort_shared_by(|a, b| a.1.cmp(&b.1).then(a.0.cmp(&b.0)));
 
                 // The set of the visible indices: one flag for each command.
                 let mut visible_indices = vec![false; primary_commands.len()];

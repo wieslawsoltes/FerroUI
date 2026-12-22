@@ -1,7 +1,7 @@
-use crate::animation::animators::{interpolation_handler, Animator};
+use crate::animation::animators::{interpolation_handler, value_of_frame, Animator, AnimatorBase};
 use crate::animation::easings::Easing;
 use crate::animation::{
-    Animatable, Animation, Clock, FillMode, IClock, IterationType, PlayState, PlaybackDirection,
+    Animatable, Animation, AnimatorKeyFrame, Clock, FillMode, IClock, IterationType, PlayState, PlaybackDirection,
     SignedDuration,
 };
 use crate::data::BindingPriority;
@@ -78,13 +78,155 @@ fn check_iteration_count(value: u64) -> Result<(), AnimationError> {
     Ok(())
 }
 
+/// What a run does with the values it animates. This is the only part of a run that is compiled
+/// for each value type; the time, the states and the subscriptions of a run are
+/// [`AnimationRun`], which is the same for all (docs/binary-size.md, section 4.39).
+pub(crate) trait RunValues {
+    /// The part that does not know the type.
+    fn run(&self) -> &AnimationRun;
+
+    /// The key frames and the target property.
+    fn animator(&self) -> &AnimatorBase;
+
+    /// Reads the value that stands in for what no key frame covers.
+    fn update_neutral_value(&self, control: &Animatable);
+
+    /// Takes the value of the key frame a run starts at.
+    fn take_initial_value(&self, frame: &AnimatorKeyFrame);
+
+    /// Interpolates the key frames at the eased position `position`: the last value of the run.
+    fn move_to(&self, position: f64);
+
+    /// Gives the observer the last value.
+    fn publish_last_value(&self);
+
+    /// Gives the observer the value of the key frame a run starts at.
+    fn publish_initial_value(&self);
+
+    /// Writes the last value to the target property for good.
+    fn apply_final_fill(&self);
+
+    fn publish_completed(&self);
+
+    fn publish_error(&self, error: ObservableError);
+}
+
 /// Handles interpolation and time-related functions for keyframe
 /// animations: one run of one animator of an animation on one control. It
 /// is the observable that is bound to the animated property.
 pub(crate) struct AnimationInstance<A: Animator> {
     this: Weak<AnimationInstance<A>>,
+    run: AnimationRun,
     core: SingleSubscriberObservableBase<A::Value>,
     animator: Rc<A>,
+    neutral_value: RefCell<A::Value>,
+    last_interp_value: RefCell<A::Value>,
+    initial_kf_value: RefCell<A::Value>,
+}
+
+impl<A: Animator> AnimationInstance<A> {
+    /// Creates the instance. Panics when a setting of the animation is
+    /// invalid.
+    pub(crate) fn new(
+        animation: Ref<Animation>,
+        control: &Ref<Animatable>,
+        animator: Rc<A>,
+        base_clock: Rc<dyn IClock>,
+        on_complete: Option<Rc<dyn Fn()>>,
+        should_pause_on_invisible: bool,
+        visual_target: Option<&Ref<Visual>>,
+    ) -> Rc<Self> {
+        Rc::new_cyclic(|this: &Weak<Self>| Self {
+            this: this.clone(),
+            run: AnimationRun::new(
+                this.clone(),
+                animation,
+                control,
+                base_clock,
+                on_complete,
+                should_pause_on_invisible,
+                visual_target,
+            ),
+            core: SingleSubscriberObservableBase::new(),
+            animator,
+            neutral_value: RefCell::default(),
+            last_interp_value: RefCell::default(),
+            initial_kf_value: RefCell::default(),
+        })
+    }
+}
+
+impl<A: Animator> RunValues for AnimationInstance<A> {
+    fn run(&self) -> &AnimationRun {
+        &self.run
+    }
+
+    fn animator(&self) -> &AnimatorBase {
+        self.animator.base()
+    }
+
+    fn update_neutral_value(&self, control: &Animatable) {
+        *self.neutral_value.borrow_mut() = self.animator.neutral_value(control);
+    }
+
+    fn take_initial_value(&self, frame: &AnimatorKeyFrame) {
+        let value = value_of_frame(&*self.animator, frame).unwrap_or_else(|| self.neutral_value.borrow().clone());
+        *self.initial_kf_value.borrow_mut() = value;
+    }
+
+    fn move_to(&self, position: f64) {
+        let neutral_value = self.neutral_value.borrow().clone();
+        let value = interpolation_handler(&*self.animator, position, &neutral_value);
+        *self.last_interp_value.borrow_mut() = value;
+    }
+
+    fn publish_last_value(&self) {
+        let value = self.last_interp_value.borrow().clone();
+        self.core.publish_next(value);
+    }
+
+    fn publish_initial_value(&self) {
+        let value = self.initial_kf_value.borrow().clone();
+        self.core.publish_next(value);
+    }
+
+    fn apply_final_fill(&self) {
+        let value = self.last_interp_value.borrow().clone();
+        let property = self.animator.base().styled_property::<A::Value>();
+        if let Some(control) = self.run.target_control.upgrade() {
+            control.set_value(property, value);
+        }
+    }
+
+    fn publish_completed(&self) {
+        self.core.publish_completed(|| self.run.unsubscribed(self));
+    }
+
+    fn publish_error(&self, error: ObservableError) {
+        self.core.publish_error(error, || self.run.unsubscribed(self));
+    }
+}
+
+impl<A: Animator> IObservable<A::Value> for AnimationInstance<A> {
+    fn subscribe(&self, observer: Rc<dyn IObserver<A::Value>>) -> Rc<dyn IDisposable> {
+        self.core.subscribe(observer, || self.run.subscribed(self));
+        self.this
+            .upgrade()
+            .expect("the instance is alive while it is being subscribed to")
+    }
+}
+
+impl<A: Animator> IDisposable for AnimationInstance<A> {
+    fn dispose(&self) {
+        self.core.dispose(|| self.run.unsubscribed(self));
+    }
+}
+
+/// The part of a run that does not know the type of its values: the time, the states and the
+/// subscriptions. Its methods get the values they work on as `values`, the instance that embeds
+/// it.
+pub(crate) struct AnimationRun {
+    this: Weak<dyn RunValues>,
     animation: Ref<Animation>,
     // Weak: the control's value store owns the binding that owns this
     // instance.
@@ -98,13 +240,10 @@ pub(crate) struct AnimationInstance<A: Animator> {
     base_clock: Rc<dyn IClock>,
     clock: RefCell<Option<Rc<Clock>>>,
     ease_func: RefCell<Easing>,
-    neutral_value: RefCell<A::Value>,
     fill_mode: Cell<FillMode>,
     is_first_frame: Cell<bool>,
     scoped_fill_complete: Cell<bool>,
     is_in_first_initial_delay: Cell<bool>,
-    last_interp_value: RefCell<A::Value>,
-    initial_kf_value: RefCell<A::Value>,
     iteration_count: Cell<Option<i64>>,
     initial_delay: Cell<SignedDuration>,
     iteration_delay: Cell<SignedDuration>,
@@ -123,31 +262,28 @@ pub(crate) struct AnimationInstance<A: Animator> {
 
 /// Holds the instance strongly: a running animation stays alive until it
 /// completes or is disposed, whether or not its subscription is kept.
-struct StepObserver<A: Animator>(Rc<AnimationInstance<A>>);
+struct StepObserver(Rc<dyn RunValues>);
 
-impl<A: Animator> IObserver<SignedDuration> for StepObserver<A> {
+impl IObserver<SignedDuration> for StepObserver {
     fn on_next(&self, value: SignedDuration) {
-        self.0.step(value);
+        self.0.run().step(&*self.0, value);
     }
 }
 
-impl<A: Animator> AnimationInstance<A> {
-    /// Creates the instance. Panics when a setting of the animation is
-    /// invalid.
-    pub(crate) fn new(
+impl AnimationRun {
+    /// Panics when a setting of the animation is invalid.
+    fn new(
+        this: Weak<dyn RunValues>,
         animation: Ref<Animation>,
         control: &Ref<Animatable>,
-        animator: Rc<A>,
         base_clock: Rc<dyn IClock>,
         on_complete: Option<Rc<dyn Fn()>>,
         should_pause_on_invisible: bool,
         visual_target: Option<&Ref<Visual>>,
-    ) -> Rc<Self> {
+    ) -> Self {
         let ease_func = animation.easing();
-        let instance = Rc::new_cyclic(|this| Self {
-            this: this.clone(),
-            core: SingleSubscriberObservableBase::new(),
-            animator,
+        let run = Self {
+            this,
             animation,
             target_control: control.downgrade(),
             visual_target: visual_target.map(Ref::downgrade),
@@ -159,13 +295,10 @@ impl<A: Animator> AnimationInstance<A> {
             base_clock,
             clock: RefCell::new(None),
             ease_func: RefCell::new(ease_func),
-            neutral_value: RefCell::new(A::Value::default()),
             fill_mode: Cell::new(FillMode::None),
             is_first_frame: Cell::new(true),
             scoped_fill_complete: Cell::new(false),
             is_in_first_initial_delay: Cell::new(true),
-            last_interp_value: RefCell::new(A::Value::default()),
-            initial_kf_value: RefCell::new(A::Value::default()),
             iteration_count: Cell::new(None),
             initial_delay: Cell::new(SignedDuration::ZERO),
             iteration_delay: Cell::new(SignedDuration::ZERO),
@@ -180,11 +313,11 @@ impl<A: Animator> AnimationInstance<A> {
             time_of_last_change: Cell::new(SignedDuration::ZERO),
             anim_time_of_last_change: Cell::new(0.0),
             should_pause_on_invisible,
-        });
-        if let Err(error) = instance.fetch_properties() {
+        };
+        if let Err(error) = run.fetch_properties() {
             panic!("{error}");
         }
-        instance
+        run
     }
 
     fn fetch_properties(&self) -> Result<(), AnimationError> {
@@ -221,7 +354,7 @@ impl<A: Animator> AnimationInstance<A> {
         Ok(())
     }
 
-    fn unsubscribed(&self) {
+    fn unsubscribed(&self, values: &dyn RunValues) {
         // Guard against reentrancy: `do_complete` can trigger `unsubscribed`
         // via the completion action's disposal chain, and then the completion
         // itself calls it again.
@@ -230,8 +363,7 @@ impl<A: Animator> AnimationInstance<A> {
 
         // Animation may have been stopped before it has finished.
         if self.can_apply_final_fill() && !self.animation.keeps_fill_at_animation_priority() {
-            let value = self.last_interp_value.borrow().clone();
-            self.apply_final_fill(value);
+            values.apply_final_fill();
         }
 
         let property_changed_sub = self.property_changed_sub.borrow_mut().take();
@@ -255,7 +387,7 @@ impl<A: Animator> AnimationInstance<A> {
         }
     }
 
-    fn subscribed(&self) {
+    fn subscribed(&self, values: &dyn RunValues) {
         let clock = Clock::with_parent(&self.base_clock);
         *self.clock.borrow_mut() = Some(clock.clone());
         let Some(this) = self.this.upgrade() else {
@@ -296,7 +428,7 @@ impl<A: Animator> AnimationInstance<A> {
             let this = self.this.clone();
             let subscription = visual.detached_from_visual_tree(move |_| {
                 if let Some(this) = this.upgrade() {
-                    this.do_complete(false);
+                    this.run().do_complete(&*this, false);
                 }
             });
             *self.detached_sub.borrow_mut() = Some(subscription);
@@ -304,20 +436,20 @@ impl<A: Animator> AnimationInstance<A> {
 
         if let Some(control) = self.target_control.upgrade() {
             let this = self.this.clone();
-            let property = self.animator.base().property();
+            let property = values.animator().property();
             let subscription = control.property_changed(move |e| {
                 if Some(e.property()) == property && e.priority() > BindingPriority::Animation {
                     if let Some(this) = this.upgrade() {
-                        this.update_neutral_value();
+                        this.run().update_neutral_value(&*this);
                     }
                 }
             }).detach();
             *self.property_changed_sub.borrow_mut() = Some(Subscription::new(subscription));
         }
-        self.update_neutral_value();
+        self.update_neutral_value(values);
     }
 
-    pub(crate) fn step(&self, frame_tick: SignedDuration) {
+    fn step(&self, values: &dyn RunValues, frame_tick: SignedDuration) {
         let paused = self
             .clock
             .borrow()
@@ -330,13 +462,12 @@ impl<A: Animator> AnimationInstance<A> {
         // The animated object is gone without the animation having been
         // disposed: end it, which releases the clock.
         if self.target_control.upgrade().is_none() {
-            self.do_complete(true);
+            self.do_complete(values, true);
             return;
         }
 
-        if let Err(error) = self.internal_step(frame_tick) {
-            let error: ObservableError = Rc::new(error);
-            self.core.publish_error(error, || self.unsubscribed());
+        if let Err(error) = self.internal_step(values, frame_tick) {
+            values.publish_error(Rc::new(error));
         }
     }
 
@@ -344,14 +475,7 @@ impl<A: Animator> AnimationInstance<A> {
         matches!(self.fill_mode.get(), FillMode::Forward | FillMode::Both)
     }
 
-    fn apply_final_fill(&self, interpolated_value: A::Value) {
-        let property = self.animator.base().styled_property::<A::Value>();
-        if let Some(control) = self.target_control.upgrade() {
-            control.set_value(property, interpolated_value);
-        }
-    }
-
-    fn do_complete(&self, stop_as_is: bool) {
+    fn do_complete(&self, values: &dyn RunValues, stop_as_is: bool) {
         let scoped_fill = self.animation.keeps_fill_at_animation_priority();
         if scoped_fill && self.scoped_fill_complete.replace(true) {
             return;
@@ -365,17 +489,14 @@ impl<A: Animator> AnimationInstance<A> {
                 self.is_alternating_playback_direction(),
                 self.iteration_count.get().map(|count| count + 1),
             );
-            let value =
-                self.find_edge_value(self.is_anim_time_going_backwards(), is_iteration_reversed);
-            *self.last_interp_value.borrow_mut() = value;
+            self.move_to_edge(values, self.is_anim_time_going_backwards(), is_iteration_reversed);
         }
 
         if scoped_fill && self.can_apply_final_fill() {
             // Keep the original binding/frame after the clock completes. Creating a new
             // value frame here would incorrectly raise an older program above a newer one.
-            self.core
-                .publish_next(self.last_interp_value.borrow().clone());
-            self.unsubscribed();
+            values.publish_last_value();
+            self.unsubscribed(values);
             if let Some(on_complete) = &self.on_complete_action {
                 on_complete();
             }
@@ -384,34 +505,32 @@ impl<A: Animator> AnimationInstance<A> {
         if let Some(on_complete) = &self.on_complete_action {
             on_complete();
         }
-        self.core.publish_completed(|| self.unsubscribed());
+        values.publish_completed();
     }
 
-    fn do_initial_delay(&self) {
+    fn do_initial_delay(&self, values: &dyn RunValues) {
         if self.is_in_first_initial_delay.get()
             && !matches!(self.fill_mode.get(), FillMode::Backward | FillMode::Both)
         {
             return;
         }
 
-        let value = self.initial_kf_value.borrow().clone();
-        self.core.publish_next(value);
+        values.publish_initial_value();
     }
 
-    fn do_iteration_delay(&self, is_iteration_reversed: bool) {
-        let value = self.find_edge_value(false, is_iteration_reversed);
-        *self.last_interp_value.borrow_mut() = value.clone();
-        self.core.publish_next(value);
+    fn do_iteration_delay(&self, values: &dyn RunValues, is_iteration_reversed: bool) {
+        self.move_to_edge(values, false, is_iteration_reversed);
+        values.publish_last_value();
     }
 
-    fn do_play_states(&self) {
+    fn do_play_states(&self, values: &dyn RunValues) {
         let clock_stopped = self
             .clock
             .borrow()
             .as_ref()
             .is_some_and(|clock| clock.play_state() == PlayState::Stop);
         if clock_stopped || self.base_clock.play_state() == PlayState::Stop {
-            self.do_complete(true);
+            self.do_complete(values, true);
         }
 
         if self.is_first_frame.get() {
@@ -422,7 +541,7 @@ impl<A: Animator> AnimationInstance<A> {
                 PlaybackDirection::Reverse | PlaybackDirection::AlternateReverse
             ));
 
-            let base = self.animator.base();
+            let base = values.animator();
             let count = base.count();
             assert!(count != 0, "Sequence contains no elements");
             let initial_key_frame = if self.time_moves_backwards.get() {
@@ -430,10 +549,7 @@ impl<A: Animator> AnimationInstance<A> {
             } else {
                 base.get(0)
             };
-            let initial_value = initial_key_frame
-                .with_value(|value| value.and_then(|value| self.animator.typed_value(value)))
-                .unwrap_or_else(|| self.neutral_value.borrow().clone());
-            *self.initial_kf_value.borrow_mut() = initial_value;
+            values.take_initial_value(&initial_key_frame);
 
             self.is_first_frame.set(false);
         }
@@ -452,25 +568,25 @@ impl<A: Animator> AnimationInstance<A> {
         }
     }
 
-    fn find_edge_value(
+    /// Moves the values to the end of an iteration that the time runs to.
+    fn move_to_edge(
         &self,
+        values: &dyn RunValues,
         is_anim_time_going_backwards: bool,
         is_iteration_reversed: bool,
-    ) -> A::Value {
+    ) {
         let final_ease_value = if is_anim_time_going_backwards ^ is_iteration_reversed {
             0.0
         } else {
             1.0
         };
-        self.interpolate(final_ease_value)
+        self.move_to(values, final_ease_value);
     }
 
     /// Eases `normalized` and interpolates the key frames at the result.
-    fn interpolate(&self, normalized: f64) -> A::Value {
+    fn move_to(&self, values: &dyn RunValues, normalized: f64) {
         let ease_func = self.ease_func.borrow().clone();
-        let eased_time = ease_func.ease(normalized);
-        let neutral_value = self.neutral_value.borrow().clone();
-        interpolation_handler(&*self.animator, eased_time, &neutral_value)
+        values.move_to(ease_func.ease(normalized));
     }
 
     fn is_anim_time_going_backwards(&self) -> bool {
@@ -535,8 +651,8 @@ impl<A: Animator> AnimationInstance<A> {
         }
     }
 
-    fn internal_step(&self, time: SignedDuration) -> Result<(), AnimationError> {
-        self.do_play_states();
+    fn internal_step(&self, values: &dyn RunValues, time: SignedDuration) -> Result<(), AnimationError> {
+        self.do_play_states(values);
         if self.scoped_fill_complete.get() {
             return Ok(());
         }
@@ -590,7 +706,7 @@ impl<A: Animator> AnimationInstance<A> {
         if self.initial_delay.get() > SignedDuration::ZERO {
             let is_currently_inside_delay = self.apply_initial_delay(&mut anim_time_positive);
             if is_currently_inside_delay {
-                self.do_initial_delay();
+                self.do_initial_delay(values);
                 return Ok(());
             }
             self.is_in_first_initial_delay.set(false);
@@ -603,7 +719,7 @@ impl<A: Animator> AnimationInstance<A> {
         // An iteration with no duration can't be interpolated, no matter how long the
         // delay between iterations is: end the animation and snap to its final value.
         if iter_duration <= 0 {
-            self.do_complete(false);
+            self.do_complete(values, false);
             return Ok(());
         }
 
@@ -634,18 +750,18 @@ impl<A: Animator> AnimationInstance<A> {
 
         // End animation when limit is reached.
         if iters_until_end.is_some_and(|iters| iters <= 0) {
-            self.do_complete(false);
+            self.do_complete(values, false);
             return Ok(());
         }
 
         if iter_time > iter_duration && iter_time <= iter_duration_total && iter_delay > 0 {
             // The last iteration's trailing delay should be skipped.
             if iters_until_end.is_some_and(|iters| iters <= 1) {
-                self.do_complete(false);
+                self.do_complete(values, false);
                 return Ok(());
             }
 
-            self.do_iteration_delay(playback_reversed);
+            self.do_iteration_delay(values, playback_reversed);
         } else if iter_time <= iter_duration {
             // Ease and interpolate.
             let mut normalized = iter_time as f64 / iter_duration as f64;
@@ -653,32 +769,15 @@ impl<A: Animator> AnimationInstance<A> {
                 normalized = 1.0 - normalized;
             }
 
-            let value = self.interpolate(normalized);
-            *self.last_interp_value.borrow_mut() = value.clone();
-            self.core.publish_next(value);
+            self.move_to(values, normalized);
+            values.publish_last_value();
         }
         Ok(())
     }
 
-    fn update_neutral_value(&self) {
-        let Some(control) = self.target_control.upgrade() else {
-            return;
-        };
-        *self.neutral_value.borrow_mut() = self.animator.neutral_value(&control);
-    }
-}
-
-impl<A: Animator> IObservable<A::Value> for AnimationInstance<A> {
-    fn subscribe(&self, observer: Rc<dyn IObserver<A::Value>>) -> Rc<dyn IDisposable> {
-        self.core.subscribe(observer, || self.subscribed());
-        self.this
-            .upgrade()
-            .expect("the instance is alive while it is being subscribed to")
-    }
-}
-
-impl<A: Animator> IDisposable for AnimationInstance<A> {
-    fn dispose(&self) {
-        self.core.dispose(|| self.unsubscribed());
+    fn update_neutral_value(&self, values: &dyn RunValues) {
+        if let Some(control) = self.target_control.upgrade() {
+            values.update_neutral_value(&control);
+        }
     }
 }

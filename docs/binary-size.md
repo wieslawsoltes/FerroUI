@@ -659,6 +659,15 @@ is left out:
   build scripts too, and an application in a workspace of its own does not read the
   framework's configuration.
 
+**Why a library that unwinds has `__eh_frame` beside `__unwind_info` on macOS.** The compact record of a function on arm64 (4 bytes and a
+place in an index) says which registers its prologue saved. It cannot say how the stack looks in the middle of an epilogue. With
+unwinding the code generator writes asynchronous tables, which describe each instruction, epilogues included, so the linker finds almost
+no function whose table fits the compact form: it keeps the full record in `__eh_frame` and gives the index an entry that points to it.
+The library of FerroUI.Avalonia (`fast-release`, 22 December 2026) has 8,856,380 bytes of `__eh_frame`, 4,834,624 of `__gcc_except_tab`
+(which landing pad belongs to which call) and 1,765,224 of `__unwind_info` in 93,041,400. Tables that describe calls only would be enough
+for a panic; `-Zuse-sync-unwind` asks for them and is not in stable Rust. With `panic = "abort"` the functions of the workspace have no
+such tables at all, which is the larger part of what aborting saves: the rest is the code of the landing pads.
+
 ### 4.8 Class tables are constants (#569)
 
 A class's table of virtual members was built at run time by `Subclassable::build_vtable`, a

@@ -453,10 +453,7 @@ fn address(object: &FerroObject) -> usize {
     object as *const FerroObject as usize
 }
 
-fn has_local<T>(object: &FerroObject, property: &'static ferroui_base::StyledProperty<Option<T>>) -> bool
-where
-    Option<T>: ferroui_base::StyledValue,
-{
+fn has_local<T: ferroui_base::StyledValue>(object: &FerroObject, property: &'static ferroui_base::StyledProperty<Option<T>>) -> bool {
     object.get_local_value(property).flatten().is_some()
 }
 

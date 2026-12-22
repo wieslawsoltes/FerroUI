@@ -1,3 +1,4 @@
+use ferroui_system::collections::SharedSort;
 use std::borrow::Cow;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
@@ -135,7 +136,7 @@ impl FontManager {
         // the choice (the last one) is deterministic.
         let mut entries: Vec<(&String, &FontFamily)> = font_family_mappings.iter().collect();
 
-        entries.sort_by(|a, b| a.0.cmp(b.0));
+        entries.sort_shared_by(|a, b| a.0.cmp(b.0));
 
         let mut mappings: Vec<(String, FontFamily)> = Vec::with_capacity(entries.len());
 

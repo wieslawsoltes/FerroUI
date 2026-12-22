@@ -26,7 +26,7 @@ use std::rc::Rc;
 #[derive(Clone)]
 pub struct AnyInteraction(Rc<dyn ErasedInteraction>);
 
-ferroui_base::styled_value!(AnyInteraction);
+ferroui_base::styled_value!(shared AnyInteraction);
 
 /// The operations of an interaction whose types are erased.
 trait ErasedInteraction {

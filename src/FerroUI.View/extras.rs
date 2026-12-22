@@ -38,7 +38,7 @@ pub fn px(size: f64) -> GridLength {
 #[derive(Clone, Debug, PartialEq)]
 pub struct GridLengths(Rc<[GridLength]>);
 
-ferroui_base::styled_value!(GridLengths);
+ferroui_base::styled_value!(shared GridLengths);
 
 impl Deref for GridLengths {
     type Target = [GridLength];

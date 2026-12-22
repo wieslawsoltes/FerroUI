@@ -156,7 +156,10 @@ impl ControlImpl for ScrollViewer {
     }
 }
 
-impl FerroObjectImpl for ScrollViewer {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ScrollViewer {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "Offset" | "Extent" | "Viewport").into();
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -181,7 +184,7 @@ impl FerroObjectImpl for ScrollViewer {
             this.coerce_value(Self::offset_property().as_property());
         }
     }
-}
+} }
 
 impl InputElementImpl for ScrollViewer {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {

@@ -264,7 +264,7 @@ ferro_class_info!(Calendar {
 
 ferro_impl_classes!(Calendar: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl);
 
-impl FerroObjectImpl for Calendar {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for Calendar {
     /// Initializes a new instance of the [`Calendar`] class.
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -275,7 +275,7 @@ impl FerroObjectImpl for Calendar {
         let _ = this.blackout_dates.set(CalendarBlackoutDatesCollection::new(&this_ref));
         let _ = this.selected_dates.set(SelectedDatesCollection::new(&this_ref));
     }
-}
+} }
 
 impl InputElementImpl for Calendar {
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {

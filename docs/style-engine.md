@@ -139,9 +139,11 @@ arranged or drawn again as the property says, and that is all.
 - *What is known.* For a property and a class of elements, the effects are the bits `MEASURE`,
   `ARRANGE` and `RENDER` that its handlers stated. They are known only where every handler of the
   property states its effect (`add_class_effect`), every class of the element has no handler of changes
-  or states that it does not react to the property (`never_reacts_to`), and the property neither
-  inherits nor notifies nor is direct. A property keeps
-  the answer for up to 32 classes (`effects_on_class`), and drops them when a handler comes, goes or
+  or states that it does not react to the property (`binding_reactions`; a test holds the statement
+  against the handler), and the property neither inherits nor notifies. A class that reacts for some
+  elements only states a question, one for all classes of an element: whether the size of a control is
+  heard, for its bounds. A property keeps
+  the answer for up to 32 classes (`settled_on_class`), and drops them when a handler comes, goes or
   states its effect.
 - *What is asked for each element.* Whether somebody listens to that property of it (`Marks`: two
   marks for a property, one of 64 for the lower part of its number and one of 32 for the upper part;

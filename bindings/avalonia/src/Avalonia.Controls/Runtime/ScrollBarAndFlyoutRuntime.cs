@@ -4,7 +4,7 @@ namespace Avalonia.Controls.Primitives
     /// <summary>FerroUI shows a flyout, and asks an own one of an application for what is in it.</summary>
     public abstract partial class FlyoutBase
     {
-        private protected override void OnNativeObjectCreated(ulong handle) => FerroElementBridge.Attach(handle, Weak, FerroHooks.Template);
+        protected override void OnNativeHandleCreated(ulong handle) => FerroElementBridge.Attach(handle, Weak, FerroHooks.Template);
 
         internal override bool ElementPopupEvent(int what)
         {

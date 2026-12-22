@@ -14,7 +14,7 @@ pub struct FlexBasis {
     kind: FlexBasisKind,
 }
 
-ferroui_base::styled_value!(FlexBasis);
+ferroui_base::styled_value!(shared FlexBasis);
 
 impl FlexBasis {
     /// A basis that represents the "auto" value, which means the size of the
