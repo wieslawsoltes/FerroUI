@@ -1363,6 +1363,7 @@ IMPORTED = {
     "FerroAvaloniaApiTable": "FerroAvaloniaApiTableNative", "Bound": "nint",
     # What .NET has by its address only.
     "Binding": "void", "BindingPath": "void", "Link": "void", "FerroProperty": "void", "FerroObject": "void", "StyleBase": "void", "TypeInfo": "void",
+    "Jobs": "void", "DispatcherFrame": "void", "DispatcherTimer": "void",
     "Form": "FerroObjectForm", "ObjectData": "void*", "Color": "void",
     # The structs with another name in C#.
     "FerroSignalTable": "FerroSignalTableNative", "FerroAvaloniaRing": "FerroAvaloniaRingNative",
@@ -1997,7 +1998,7 @@ def csharp_frames() -> list:
 def csharp_entries(table: dict) -> list:
     """The functions of .NET FerroUI has the address of (`entries`): each has the parameters of the Rust type of the callback, calls a method of its
     class with them, memory with its length as a span, and gives what that throws to `failed`. With `object` the method is one of the object whose weak
-    handle comes first; with `answer` it returns nothing, and that is the answer. `given` is the call of the table that takes the address, once, and
+    handle comes first; with `answer` it returns nothing, and that is the answer, as `fails` is where it threw. `given` is the call of the table that takes the address, once, and
     `open` the name the address has for generated code."""
     out = []
     for entry in table["entries"]:
@@ -2016,10 +2017,11 @@ def csharp_entries(table: dict) -> list:
         target = f"(GCHandle.FromIntPtr((nint){arguments[0][0]}).Target as {entry['object']})?." if entry.get("object") else ""
         call, answer = f"{target}{entry['calls']}({', '.join(passed)})", entry.get("answer", "0")
         gives = returned != "void" and "answer" not in entry
-        out += [f"{'sealed ' if entry.get('object') else ''}unsafe partial class {entry['in']}", "{", "    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]",
+        call += f" ?? {answer}" if gives and entry.get("object") else ""
+        out += [f"unsafe partial class {entry['in']}", "{", "    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]",
                 f"    private static {'byte' if returned == 'bool' else returned} {entry['name']}({taken})", "    {",
                 f"        try {{ {'return ' if gives else ''}{call}{' ? (byte)1 : (byte)0' if gives and returned == 'bool' else ''}; }}",
-                f"        catch (Exception e) {{ {entry.get('failed', 'FerroElementBridge.Failed')}(e); }}", *([] if returned == "void" else [f"        return {answer};"]), "    }"]
+                f"        catch (Exception e) {{ {entry.get('failed', 'FerroElementBridge.Failed')}(e); }}", *([] if returned == "void" else [f"        return {entry.get('fails', answer)};"]), "    }"]
         if "given" in entry:
             out += ["", f"    /// <summary>Gives FerroUI the address of <see cref=\"{entry['name']}\"/>.</summary>",
                     f"    internal static void Install() => FerroNative.Check(FerroNative.Api->{pascal(entry['given'])}((void*)({imported(entry['type'])})&{entry['name']}));"]
