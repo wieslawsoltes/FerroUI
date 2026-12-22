@@ -515,7 +515,7 @@ public unsafe partial struct ResourceCalls
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, ValueForm*, void> Native;
     /// <summary>Makes a resource a value of a property of .NET, by its number: 0 when it is none, 1 when it
     /// is one as it is, and 2 for the object written in its place.</summary>
-    public delegate* unmanaged[Cdecl]<int, ValueForm*, byte> Adapt;
+    public delegate* unmanaged[Cdecl]<int, ValueForm*, int> Adapt;
     /// <summary>Tells an object what it watches: the resources changed (1, with the number of the change),
     /// the variant (2), or the owner (4).</summary>
     public delegate* unmanaged[Cdecl]<void*, int, int, void> Told;
@@ -2696,7 +2696,7 @@ public static unsafe partial class FerroImports
     public static partial int ProviderOwn(void* provider, void* host, FerroObjectForm* owner, [MarshalAs(UnmanagedType.U1)] bool isAdded);
 
     /// <summary>Puts a resource into a dictionary for the number of a key, in the place of the one there
-    /// unless <c>is_new</c>: an argument that is not valid is a key that is there already. UI thread
+    /// unless <c>is_new</c>, for which a key that is there already is no valid argument. UI thread
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_dictionary_put")]
     public static partial int DictionaryPut(void* dictionary, int key, ValueForm* value, [MarshalAs(UnmanagedType.U1)] bool isNew);
@@ -3650,12 +3650,12 @@ public static unsafe class FerroCalls
     }
 
     /// <summary>Puts a resource into a dictionary for the number of a key, in the place of the one there
-    /// unless <c>is_new</c>: an argument that is not valid is a key that is there already. UI thread
+    /// unless <c>is_new</c>, for which a key that is there already is no valid argument. UI thread
     /// only.</summary>
-    public static int DictionaryPut(void* dictionary, int key, ValueForm* value, bool isNew)
+    public static void DictionaryPut(void* dictionary, int key, ValueForm* value, bool isNew)
     {
         FerroElementBridge.Enter();
-        try { return FerroImports.DictionaryPut(dictionary, key, value, isNew); }
+        try { FerroNative.Check(FerroImports.DictionaryPut(dictionary, key, value, isNew)); }
         finally { FerroElementBridge.Leave(); }
     }
 
@@ -3712,6 +3712,14 @@ public static unsafe class FerroCalls
     {
         FerroElementBridge.Enter();
         try { FerroNative.Check(FerroImports.ResourcesWatch(@object, what)); }
+        finally { FerroElementBridge.Leave(); }
+    }
+
+    /// <summary>Gives a style its setters, in their order. UI thread only.</summary>
+    public static void StyleSetters(void* style, SetterForm* setters, int count)
+    {
+        FerroElementBridge.Enter();
+        try { if (FerroImports.StyleSetters(style, setters, count) is not 0 and var status) FerroBound.ThrowOperation(status); }
         finally { FerroElementBridge.Leave(); }
     }
 

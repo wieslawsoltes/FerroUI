@@ -16,9 +16,5 @@ namespace Avalonia.Styling
 
         public ControlTheme(Type targetType) => TargetType = targetType;
         public override string ToString() => TargetType?.Name ?? "ControlTheme";
-        internal override void SetParent(StyleBase? parent)
-        {
-            throw new InvalidOperationException("ControlThemes cannot be added as a nested style.");
-        }
     }
 }
