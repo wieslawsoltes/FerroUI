@@ -2541,6 +2541,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-dawn"
+version = "0.7.0-preview.1"
+dependencies = [
+ "bitflags 2.13.2",
+ "ferroui-base",
+ "ferroui-render3d",
+]
+
+[[package]]
 name = "ferroui-dependency-injection"
 version = "0.7.0-preview.1"
 dependencies = [
