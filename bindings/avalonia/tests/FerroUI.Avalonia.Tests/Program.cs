@@ -107,6 +107,7 @@ internal static partial class Program
         Run("60. Key Bindings Before the Key, Handlers That Go, and a Captured Pointer", TestKeyBindingsAndCaptures);
         Run("61. Pointers and the Focus Are FerroUI's", TestPointersAndFocus);
         Run("62. The Devices of the Input", TestInputDevices);
+        Run("63. The Clients of Text Controls for the Input Method", TestTextInputClients);
         Run("70. What FerroUI Gave an Element Is Found Beside All Other Values", TestWhatFerroGaveIsFound);
         Run("71. What Properties of an Application Affect", TestWhatPropertiesAffect);
         Run("72. Automation Peers of an Application, and Trees That Change While They Are Read", TestPeersAndWalks);

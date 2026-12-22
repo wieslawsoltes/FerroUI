@@ -11,8 +11,10 @@ use crate::managed_calls::ManagedCallbacks;
 use crate::managed_events::{self as events, InputEvent};
 use crate::managed_media::give;
 use crate::managed_services::data_of_drag;
+use crate::managed_text_input as text_input;
 use crate::managed_trees::visual_root;
 use ferroui_base::input::gesture_recognizers::GestureRecognizer;
+use ferroui_base::input::text_input::{TextInputMethodClientRequeryRequestedEventArgs, TextInputMethodClientRequestedEventArgs};
 use ferroui_base::input::{
     ContextRequestedEventArgs, DragDropEffects, DragEventArgs, FindNextElementOptions, FocusChangedEventArgs, FocusChangingEventArgs, HoldingRoutedEventArgs, IPointer,
     InputElement, Key, KeyDeviceType, KeyEventArgs, KeyModifiers, KnownPlatformKeyInfoFormats, MouseButton, NavigationMethod, PhysicalKey, PlatformKeyInfo,
@@ -27,7 +29,7 @@ use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_
 use ferroui_capi_base::{enums, opaque, FerroBasePointerPointProperties, FerroBaseRect, FerroSlice};
 use ferroui_controls::{Button, DrawerClosingEventArgs, MenuItem, NativeMenuItem, RefreshCompletionDeferral, RefreshRequestedEventArgs, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, SplitButton, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs, TrayIcon};
 use std::cell::{Cell, RefCell, UnsafeCell};
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 use std::rc::{Rc, Weak};
 
 /// An event being routed that .NET knows.
@@ -71,6 +73,8 @@ ferroui_base::ferro_thread_local! {
     /// The plain events .NET knows, in the order of their numbers.
     static PLAIN: RefCell<Vec<RoutedEvent>> = const { RefCell::new(Vec::new()) };
     static POINTERS: RefCell<Vec<(i32, Weak<dyn IPointer>)>> = const { RefCell::new(Vec::new()) };
+    /// The texts of the event .NET raises, by their places ([`ferro_avalonia_event_text`]).
+    static TEXTS: RefCell<[Vec<u8>; 4]> = const { RefCell::new([const { Vec::new() }; 4]) };
 }
 
 // ---- the objects --------------------------------------------------------------------------------
@@ -448,6 +452,8 @@ fn write(args: &dyn IRoutedEventArgs, event: &mut InputEvent) {
         event.count = drag.drag_effects().bits();
     } else if let Some(request) = args.downcast_ref::<RequestBringIntoViewEventArgs>() {
         event.contact = values_of(request.target_rect());
+    } else if let Some(asked) = args.downcast_ref::<TextInputMethodClientRequestedEventArgs>() {
+        text_input::write(asked, &mut event.client);
     }
 }
 
@@ -460,6 +466,8 @@ fn take(args: &dyn IRoutedEventArgs, event: &mut InputEvent, before: i32) {
         drag.set_drag_effects(DragDropEffects::from_bits_truncate(event.count));
     } else if let Some(request) = args.downcast_ref::<RequestBringIntoViewEventArgs>() {
         request.set_target_rect(rect_of(event));
+    } else if let Some(asked) = args.downcast_ref::<TextInputMethodClientRequestedEventArgs>() {
+        text_input::take(asked, &mut event.client);
     } else if let Some(focus) = args.downcast_ref::<FocusChangingEventArgs>().filter(|_| event.handled & 4 != 0) {
         // What a handler of .NET says is the handle of the element the focus goes to.
         let element = object_of(event.new_focus as FerroHandle).and_then(|object| object.cast::<InputElement>());
@@ -845,6 +853,35 @@ pub(crate) fn pointer_for(event: &InputEvent) -> Rc<dyn IPointer> {
     pointer_with(event.pointer).unwrap_or_else(|| Pointer::new(event.pointer, PointerType::Mouse, false))
 }
 
+/// Gives an event .NET raises one of its texts: a copy, which is there until the next text of the same place, null for none. The places: 0 the text, or the
+/// symbol of the key, 1 the text the key types, 2 the one it has without the modifiers, 3 the name of the platform. UI thread only.
+///
+/// # Safety
+/// `event` can be written, and `text` has the bytes its length says.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_event_text(event: *mut InputEvent, place: i32, text: *const c_char, length: i64) {
+    let given = if text.is_null() {
+        (std::ptr::null(), 0)
+    } else {
+        // SAFETY: the caller's.
+        let bytes = unsafe { std::slice::from_raw_parts(text.cast::<u8>(), length as usize) };
+        TEXTS.with(|texts| {
+            let kept = &mut texts.borrow_mut()[place as usize & 3];
+            kept.clear();
+            kept.extend_from_slice(bytes);
+            (kept.as_ptr(), length)
+        })
+    };
+    // SAFETY: the caller's.
+    let event = unsafe { &mut *event };
+    match place {
+        0 => (event.text, event.text_length) = given,
+        1 => (event.key_text, event.key_text_length) = given,
+        2 => (event.alternate_text, event.alternate_text_length) = given,
+        _ => (event.platform, event.platform_length) = given,
+    }
+}
+
 /// A text of an event of .NET, `None` for none.
 ///
 /// # Safety
@@ -1010,6 +1047,12 @@ unsafe fn args_for(event: &InputEvent, element: &Ref<Interactive>, root: Option<
         let mut request = RequestBringIntoViewEventArgs::with_event(&known);
         request.target_object = object_of(event.new_focus as FerroHandle).and_then(|object| object.cast::<Visual>());
         Box::new(request)
+    } else if known.event_args_is::<TextInputMethodClientRequestedEventArgs>() {
+        let asked = TextInputMethodClientRequestedEventArgs::new();
+        asked.set_routed_event(Some(&known));
+        Box::new(asked)
+    } else if known.event_args_is::<TextInputMethodClientRequeryRequestedEventArgs>() {
+        Box::new(TextInputMethodClientRequeryRequestedEventArgs::with_event())
     } else if known.event_args_is::<TextChangedEventArgs>() {
         Box::new(TextChangedEventArgs::with_event(&known))
     } else if known.event_args_is::<TextChangingEventArgs>() {
@@ -1076,7 +1119,7 @@ pub unsafe extern "C" fn ferro_avalonia_input_raise(element: FerroHandle, event:
     });
     // SAFETY: the route is over: nobody else has the event.
     let last = unsafe { &*routed.get() };
-    (event.handled, event.count, event.contact) = (last.handled, last.count, last.contact);
+    (event.handled, event.count, event.contact, event.client) = (last.handled, last.count, last.contact, last.client);
     write(&*args, event);
     if is_known { status } else { not_supported("the recognizer does not take this event") }
 }
@@ -1180,7 +1223,7 @@ pub(crate) mod tests {
         // .NET is only for handlers of .NET, which get the arguments it made.
         let others = [events::HOLDING, events::DRAG_ENTER, events::DRAG_OVER, events::DRAG_LEAVE, events::DROP];
         let gestures = ["Pinch", "PinchEnded", "PullGesture", "PullGestureEnded", "ScrollGesture", "ScrollGestureEnded", "ScrollGestureInertiaStarting", "SwipeGesture", "SwipeGestureEnded"];
-        let named = [("SplitView", "PaneClosing"), ("TextBox", "TextChanged"), ("TextBox", "TextChanging"), ("Expander", "Expanding"), ("Button", "Click"), ("RefreshVisualizer", "RefreshRequested")];
+        let named = [("SplitView", "PaneClosing"), ("TextBox", "TextChanged"), ("TextBox", "TextChanging"), ("Expander", "Expanding"), ("Button", "Click"), ("RefreshVisualizer", "RefreshRequested"), ("InputElement", "TextInputMethodClientRequested"), ("InputMethod", "TextInputMethodClientRequeryRequested")];
         let named = gestures.map(|name| ("InputElement", name)).into_iter().chain(named).map(|(owner, name)| plain_number(owner, name).unwrap_or_else(|| panic!("no {name}")));
         for kind in (0..=events::SIZE_CHANGED).filter(|kind| !others.contains(kind)).chain(named) {
             let known = event_of(kind).unwrap();

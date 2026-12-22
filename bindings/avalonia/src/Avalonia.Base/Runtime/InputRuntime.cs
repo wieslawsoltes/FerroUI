@@ -215,20 +215,6 @@ namespace Avalonia.Input
 
         // ---- what the arguments are made of (`InputArguments.g.cs`) ----
 
-        /// <summary>The memory of the texts of an event .NET raises, by their places: FerroUI copies them when it makes its arguments.</summary>
-        private static readonly (nint At, int Length)[] s_texts = new (nint, int)[4];
-
-        internal static unsafe nint Put(int place, string? text, out long length)
-        {
-            length = 0;
-            if (text is null) return 0;
-            ref var room = ref s_texts[place];
-            int most = Encoding.UTF8.GetMaxByteCount(text.Length);
-            if (room.Length < most) room = ((nint)NativeMemory.Realloc((void*)room.At, (nuint)most), most);
-            length = Encoding.UTF8.GetBytes(text, new Span<byte>((void*)room.At, most));
-            return room.At;
-        }
-
         internal static Visual? ElementOf(nint data) => FerroElementBridge.ElementOfData(data) as Visual;
         internal static nint HandleOf(object? element) => (nint)((element as Visual)?.FerroHandle ?? 0);
         internal static unsafe string? TextOf(nint at, long length) => at == 0 ? null : Encoding.UTF8.GetString((byte*)at, (int)length);
@@ -260,6 +246,25 @@ namespace Avalonia.Input
             if (s_known.Count > 16) s_known.Clear();
             return s_known[number] = pointer;
         }
+    }
+}
+
+namespace Avalonia.Input.TextInput
+{
+    /// <summary>The clients of the text controls, which the input method asks (`managed_text_input.rs`).</summary>
+    internal static unsafe partial class NativeTextInput
+    {
+        /// <summary>The client an event has: the one that is there, or another that came.</summary>
+        internal static TextInputMethodClient? Of(in FerroObjectForm form, TextInputMethodClient? there)
+            => Is(there, form) ? there : form.Serial != 0 ? default(FerroHeld).Read(in form, 0) as TextInputMethodClient : form.Number != 0 ? new FerroTextClient(form.Number) : null;
+
+        internal static void Give(TextInputMethodClient? client, ref FerroObjectForm form)
+        {
+            if (!Is(client, form)) form = client is null ? default : client is FerroTextClient known ? new(known.FerroHandle, 0) : Styling.NativeStyles.Keep(client);
+        }
+
+        private static bool Is(TextInputMethodClient? client, in FerroObjectForm form)
+            => form.Serial != 0 ? client != null && client == default(FerroHeld).Read(in form, 0) : client is FerroTextClient known ? known.FerroHandle == form.Number : client is null && form.Number == 0;
     }
 }
 

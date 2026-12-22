@@ -994,6 +994,34 @@ public unsafe partial struct DataCalls
     public delegate* unmanaged[Cdecl]<void*, void> Release;
 }
 
+/// <summary>What .NET does with the client of a text control.</summary>
+public unsafe partial struct TextClientCalls
+{
+    /// <summary>The visual that shows the text, by its handle; 0 for none.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, ulong> View;
+    /// <summary>Whether the control shows a text that is not there yet.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte> SupportsPreedit;
+    /// <summary>Whether it gives the text around the cursor.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte> SupportsSurrounding;
+    /// <summary>Has it give that text to <c>ferro_avalonia_text_client_text</c>.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void> Surrounding;
+    /// <summary>Where the cursor is, in the element that has the focus.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, double*, void> Cursor;
+    /// <summary>The start and the end of the selection.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, int*, void> Selection;
+    /// <summary>Sets them.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, int*, void> Select;
+    /// <summary>Shows a text that is not there yet, null for none.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte*, long, void> Preedit;
+    /// <summary>The same with the place of the cursor in it, −1 for none.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte*, long, int, void> PreeditAt;
+    /// <summary>Copies, cuts, pastes or selects all.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, int, void> Act;
+    /// <summary>Adds the listener with a number to the events of the client, which tells each with
+    /// <c>ferro_avalonia_text_client_changed</c>, or takes it away.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, long, byte, void> Hear;
+}
+
 /// <summary>What .NET calls of FerroUI beside the table of functions.</summary>
 public static unsafe partial class FerroImports
 {
@@ -1128,6 +1156,22 @@ public static unsafe partial class FerroImports
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_member_with")]
     public static partial int MemberWith(ulong element, int member, void* value);
+
+    /// <summary>Gives an event .NET raises one of its texts: a copy, which is there until the next text of
+    /// the same place, null for none. The places: 0 the text, or the symbol of the key, 1 the text the key
+    /// types, 2 the one it has without the modifiers, 3 the name of the platform. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_event_text")]
+    public static partial void EventText(FerroInputEvent* @event, int place, byte* text, long length);
+
+    /// <summary>Gives an event .NET raises one of its texts: a copy, which is there until the next text of
+    /// the same place, null for none. The places: 0 the text, or the symbol of the key, 1 the text the key
+    /// types, 2 the one it has without the modifiers, 3 the name of the platform. UI thread only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static void EventText(FerroInputEvent* @event, int place, string? text)
+    {
+        long __length = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) EventText(@event, place, __text, __length);
+    }
 
     /// <summary>All points of a pointer since the event before, for the event with the number
     /// <c>sequence</c> while it is routed: those the platform put together into one event, and the one of
@@ -3297,6 +3341,31 @@ public static unsafe partial class FerroImports
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pointer_new")]
     public static partial int PointerNew(int id, int type, [MarshalAs(UnmanagedType.U1)] bool isPrimary, delegate* unmanaged[Cdecl]<void*, void*, void> captured, void* data, delegate* unmanaged[Cdecl]<void*, void> release, ulong* @out);
+
+    /// <summary>Sets what .NET does with the clients of its text controls. Once, before the first
+    /// one.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_client_calls")]
+    public static partial void TextClientCalls(TextClientCalls* calls);
+
+    /// <summary>The text around the cursor, which .NET was asked for (<c>surrounding</c>). UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_client_text")]
+    public static partial void TextClientText(byte* text, long length);
+
+    /// <summary>The text around the cursor, which .NET was asked for (<c>surrounding</c>). UI thread
+    /// only.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static void TextClientText(string? text)
+    {
+        long __length = 0;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) TextClientText(__text, __length);
+    }
+
+    /// <summary>The client of .NET with a number tells what changed: 0 the visual that shows the text, 1 the
+    /// rectangle of the cursor, 2 the text around it, 3 the selection; or asks: 4 to begin again, 5 for the
+    /// keyboard on the screen. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_client_changed")]
+    public static partial int TextClientChanged(long number, int what);
 }
 
 /// <summary>Those of them that may run code of .NET, whose exceptions they throw.</summary>
@@ -3898,5 +3967,16 @@ public static unsafe class FerroCalls
         int result = FerroImports.AnimationRun(animation, target, number);
         FerroElementBridge.Leave();
         if (result != 0) FerroBound.ThrowOperation(result);
+    }
+
+    /// <summary>The client of .NET with a number tells what changed: 0 the visual that shows the text, 1 the
+    /// rectangle of the cursor, 2 the text around it, 3 the selection; or asks: 4 to begin again, 5 for the
+    /// keyboard on the screen. UI thread only.</summary>
+    public static void TextClientChanged(long number, int what)
+    {
+        FerroElementBridge.Enter();
+        int result = FerroImports.TextClientChanged(number, what);
+        FerroElementBridge.Leave();
+        FerroNative.Check(result);
     }
 }

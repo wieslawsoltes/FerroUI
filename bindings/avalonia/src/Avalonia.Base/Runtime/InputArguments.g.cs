@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Avalonia.Input;
+using Avalonia.Input.TextInput;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using FerroUI.Avalonia.Interop;
@@ -12,7 +13,7 @@ namespace Avalonia.Interactivity
 {
     /// <summary>What there is to know of a class of arguments of the events FerroUI routes: how .NET makes them, what of them FerroUI gets where .NET
     /// raises them, and what a handler may change, from FerroUI and back.</summary>
-    internal sealed record InputArguments(InputArguments.Maker Make, InputArguments.Reader Read, InputArguments.Taker? Take = null, InputArguments.Giver? Give = null)
+    internal sealed unsafe record InputArguments(InputArguments.Maker Make, InputArguments.Reader Read, InputArguments.Taker? Take = null, InputArguments.Giver? Give = null)
     {
         internal delegate RoutedEventArgs Maker(RoutedEvent routedEvent, Visual? source, in FerroInputEvent input);
         internal delegate bool Reader(RoutedEventArgs args, ref FerroInputEvent input, ref Visual? root);
@@ -50,6 +51,8 @@ namespace Avalonia.Interactivity
             type == typeof(ScrollGestureEventArgs) ? OfScrollGestureEventArgs() :
             type == typeof(ScrollGestureEndedEventArgs) ? OfScrollGestureEndedEventArgs() :
             type == typeof(ScrollGestureInertiaStartingEventArgs) ? OfScrollGestureInertiaStartingEventArgs() :
+            type == typeof(TextInputMethodClientRequestedEventArgs) ? OfTextInputMethodClientRequestedEventArgs() :
+            type == typeof(TextInputMethodClientRequeryRequestedEventArgs) ? OfTextInputMethodClientRequeryRequestedEventArgs() :
             Others?.Invoke(type);
 
         private static InputArguments OfRoutedEventArgs() => new(
@@ -64,11 +67,11 @@ namespace Avalonia.Interactivity
 
         private static InputArguments OfKeyEventArgs() => new(
             static (routedEvent, source, in input) => new KeyEventArgs() { Key = (Key)input.Key, PhysicalKey = (PhysicalKey)input.PhysicalKey, KeyModifiers = (KeyModifiers)input.Modifiers, KeyDeviceType = (KeyDeviceType)input.Device, KeySymbol = InputElement.TextOf(input.Text, input.TextLength)!, KeyText = InputElement.TextOf(input.KeyText, input.KeyTextLength)!, AlternateKeyText = InputElement.TextOf(input.AlternateText, input.AlternateTextLength)!, ConsumedModifiers = input.Consumed < 0 ? null : (KeyModifiers)input.Consumed, PlatformKeyInfo = input.Reported == 0 ? null : new PlatformKeyInfo(InputElement.TextOf(input.Platform, input.PlatformLength)!) { ScanCode = (input.Reported & 2) != 0 ? input.ScanCode : null, VirtualKey = (input.Reported & 4) != 0 ? input.VirtualKey : null, Modifiers = (input.Reported & 8) != 0 ? input.PlatformModifiers : null } },
-            static (args, ref input, ref root) => { if (args is not KeyEventArgs e) return false; input.Key = (int)e.Key; input.PhysicalKey = (int)e.PhysicalKey; input.Modifiers = (int)e.KeyModifiers; input.Device = (int)e.KeyDeviceType; input.Text = InputElement.Put(0, e.KeySymbol, out input.TextLength); input.KeyText = InputElement.Put(1, e.KeyText, out input.KeyTextLength); input.AlternateText = InputElement.Put(2, e.AlternateKeyText, out input.AlternateTextLength); input.Consumed = (int?)e.ConsumedModifiers ?? -1; if (e.PlatformKeyInfo is { } platform) { input.Platform = InputElement.Put(3, platform.Format, out input.PlatformLength); input.ScanCode = platform.ScanCode ?? 0; input.VirtualKey = platform.VirtualKey ?? 0; input.PlatformModifiers = platform.Modifiers ?? 0; input.Reported = 1 | (platform.ScanCode is null ? 0 : 2) | (platform.VirtualKey is null ? 0 : 4) | (platform.Modifiers is null ? 0 : 8); } return true; });
+            static (args, ref input, ref root) => { if (args is not KeyEventArgs e) return false; input.Key = (int)e.Key; input.PhysicalKey = (int)e.PhysicalKey; input.Modifiers = (int)e.KeyModifiers; input.Device = (int)e.KeyDeviceType; FerroImports.EventText((FerroInputEvent*)Unsafe.AsPointer(ref input), 0, e.KeySymbol); FerroImports.EventText((FerroInputEvent*)Unsafe.AsPointer(ref input), 1, e.KeyText); FerroImports.EventText((FerroInputEvent*)Unsafe.AsPointer(ref input), 2, e.AlternateKeyText); input.Consumed = (int?)e.ConsumedModifiers ?? -1; if (e.PlatformKeyInfo is { } platform) { FerroImports.EventText((FerroInputEvent*)Unsafe.AsPointer(ref input), 3, platform.Format); input.ScanCode = platform.ScanCode ?? 0; input.VirtualKey = platform.VirtualKey ?? 0; input.PlatformModifiers = platform.Modifiers ?? 0; input.Reported = 1 | (platform.ScanCode is null ? 0 : 2) | (platform.VirtualKey is null ? 0 : 4) | (platform.Modifiers is null ? 0 : 8); } return true; });
 
         private static InputArguments OfTextInputEventArgs() => new(
             static (routedEvent, source, in input) => new TextInputEventArgs() { Text = InputElement.TextOf(input.Text, input.TextLength)! },
-            static (args, ref input, ref root) => { if (args is not TextInputEventArgs e) return false; input.Text = InputElement.Put(0, e.Text, out input.TextLength); return true; });
+            static (args, ref input, ref root) => { if (args is not TextInputEventArgs e) return false; FerroImports.EventText((FerroInputEvent*)Unsafe.AsPointer(ref input), 0, e.Text); return true; });
 
         private static InputArguments OfFocusChangedEventArgs() => new(
             static (routedEvent, source, in input) => new FocusChangedEventArgs(routedEvent) { OldFocusedElement = (InputElement.ElementOf(input.OldFocus) as IInputElement)!, NewFocusedElement = (InputElement.ElementOf(input.NewFocus) as IInputElement)!, NavigationMethod = (NavigationMethod)input.Count, KeyModifiers = (KeyModifiers)input.Modifiers },
@@ -164,14 +167,24 @@ namespace Avalonia.Interactivity
             static (routedEvent, source, in input) => new ScrollGestureInertiaStartingEventArgs(input.Count, new Vector(input.DeltaX, input.DeltaY)),
             static (args, ref input, ref root) => { if (args is not ScrollGestureInertiaStartingEventArgs e) return false; input.Count = e.Id; (input.DeltaX, input.DeltaY) = (e.Inertia.X, e.Inertia.Y); return true; });
 
+        private static InputArguments OfTextInputMethodClientRequestedEventArgs() => new(
+            static (routedEvent, source, in input) => new TextInputMethodClientRequestedEventArgs(),
+            static (args, ref input, ref root) => args is TextInputMethodClientRequestedEventArgs,
+            static (args, in input) => { var e = (TextInputMethodClientRequestedEventArgs)args; e.Client = NativeTextInput.Of(in input.Client, e.Client); },
+            static (args, ref input) => { var e = (TextInputMethodClientRequestedEventArgs)args; NativeTextInput.Give(e.Client, ref input.Client); });
+
+        private static InputArguments OfTextInputMethodClientRequeryRequestedEventArgs() => new(
+            static (routedEvent, source, in input) => new TextInputMethodClientRequeryRequestedEventArgs(),
+            static (args, ref input, ref root) => args is TextInputMethodClientRequeryRequestedEventArgs);
+
         /// <summary>Writes a raw event as FerroUI reads it, its class as the kind (`ferro_avalonia_device_process`). False: only .NET has such events.</summary>
         internal static bool Raw(global::Avalonia.Input.Raw.RawInputEventArgs raw, ref FerroInputEvent input)
         {
             (input.Timestamp, input.Handled) = (raw.Timestamp, raw.Handled ? 1 : 0);
             switch (raw)
             {
-                case global::Avalonia.Input.Raw.RawKeyEventArgs e: input.Kind = 1; input.Count = (int)e.Type; input.Key = (int)e.Key; input.Modifiers = (int)e.Modifiers; input.PhysicalKey = (int)e.PhysicalKey; input.Text = InputElement.Put(0, e.KeySymbol, out input.TextLength); input.Device = (int)e.KeyDeviceType; input.KeyText = InputElement.Put(1, e.KeyText, out input.KeyTextLength); input.AlternateText = InputElement.Put(2, e.AlternateKeyText, out input.AlternateTextLength); input.Consumed = (int?)e.ConsumedModifiers ?? -1; if (e.PlatformKeyInfo is { } platform) { input.Platform = InputElement.Put(3, platform.Format, out input.PlatformLength); input.ScanCode = platform.ScanCode ?? 0; input.VirtualKey = platform.VirtualKey ?? 0; input.PlatformModifiers = platform.Modifiers ?? 0; input.Reported = 1 | (platform.ScanCode is null ? 0 : 2) | (platform.VirtualKey is null ? 0 : 4) | (platform.Modifiers is null ? 0 : 8); } return true;
-                case global::Avalonia.Input.Raw.RawTextInputEventArgs e: input.Kind = 2; input.Text = InputElement.Put(0, e.Text, out input.TextLength); return true;
+                case global::Avalonia.Input.Raw.RawKeyEventArgs e: input.Kind = 1; input.Count = (int)e.Type; input.Key = (int)e.Key; input.Modifiers = (int)e.Modifiers; input.PhysicalKey = (int)e.PhysicalKey; FerroImports.EventText((FerroInputEvent*)Unsafe.AsPointer(ref input), 0, e.KeySymbol); input.Device = (int)e.KeyDeviceType; FerroImports.EventText((FerroInputEvent*)Unsafe.AsPointer(ref input), 1, e.KeyText); FerroImports.EventText((FerroInputEvent*)Unsafe.AsPointer(ref input), 2, e.AlternateKeyText); input.Consumed = (int?)e.ConsumedModifiers ?? -1; if (e.PlatformKeyInfo is { } platform) { FerroImports.EventText((FerroInputEvent*)Unsafe.AsPointer(ref input), 3, platform.Format); input.ScanCode = platform.ScanCode ?? 0; input.VirtualKey = platform.VirtualKey ?? 0; input.PlatformModifiers = platform.Modifiers ?? 0; input.Reported = 1 | (platform.ScanCode is null ? 0 : 2) | (platform.VirtualKey is null ? 0 : 4) | (platform.Modifiers is null ? 0 : 8); } return true;
+                case global::Avalonia.Input.Raw.RawTextInputEventArgs e: input.Kind = 2; FerroImports.EventText((FerroInputEvent*)Unsafe.AsPointer(ref input), 0, e.Text); return true;
                 case global::Avalonia.Input.Raw.RawMouseWheelEventArgs e: input.Kind = 3; (input.DeltaX, input.DeltaY) = (e.Delta.X, e.Delta.Y); input.Count = (int)e.Type; input.Modifiers = (int)e.InputModifiers; (input.X, input.Y) = (e.Position.X, e.Position.Y); input.Properties = new() { Twist = e.Point.Twist, Pressure = e.Point.Pressure, XTilt = e.Point.XTilt, YTilt = e.Point.YTilt, ContactRect = Unsafe.BitCast<Rect, FerroBaseRect>(e.Point.ContactRect) }; input.Transfer = e.RawPointerId; input.OldFocus = InputElement.HandleOf(e.InputHitTestResult.Item1); input.NewFocus = InputElement.HandleOf(e.InputHitTestResult.Item2); return true;
                 case global::Avalonia.Input.Raw.RawPointerGestureEventArgs e: input.Kind = 4; (input.DeltaX, input.DeltaY) = (e.Delta.X, e.Delta.Y); input.Count = (int)e.Type; input.Modifiers = (int)e.InputModifiers; (input.X, input.Y) = (e.Position.X, e.Position.Y); input.Properties = new() { Twist = e.Point.Twist, Pressure = e.Point.Pressure, XTilt = e.Point.XTilt, YTilt = e.Point.YTilt, ContactRect = Unsafe.BitCast<Rect, FerroBaseRect>(e.Point.ContactRect) }; input.Transfer = e.RawPointerId; input.OldFocus = InputElement.HandleOf(e.InputHitTestResult.Item1); input.NewFocus = InputElement.HandleOf(e.InputHitTestResult.Item2); return true;
                 case global::Avalonia.Input.Raw.RawPointerEventArgs e: input.Kind = 5; input.Count = (int)e.Type; input.Modifiers = (int)e.InputModifiers; (input.X, input.Y) = (e.Position.X, e.Position.Y); input.Properties = new() { Twist = e.Point.Twist, Pressure = e.Point.Pressure, XTilt = e.Point.XTilt, YTilt = e.Point.YTilt, ContactRect = Unsafe.BitCast<Rect, FerroBaseRect>(e.Point.ContactRect) }; input.Transfer = e.RawPointerId; input.OldFocus = InputElement.HandleOf(e.InputHitTestResult.Item1); input.NewFocus = InputElement.HandleOf(e.InputHitTestResult.Item2); return true;

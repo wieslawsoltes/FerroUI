@@ -176,6 +176,7 @@
   ],
   "backed": {
     "Avalonia.Media.TextFormatting.TextLine": "NativeTextLine",
+    "Avalonia.Input.TextInput.TextInputMethodClient": "FerroTextClient",
     "Avalonia.Styling.Selector": "KnownSelector",
     "Avalonia.Headless.IHeadlessTouchPointer": "FerroTouchPointer",
     "Avalonia.Platform.Storage.IStorageBookmarkFile": "FerroStorageFile",
