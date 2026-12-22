@@ -433,9 +433,9 @@ namespace Avalonia.Controls
 {
     public unsafe partial record struct AcrylicPlatformCompensationLevels : global::System.IEquatable<global::Avalonia.Controls.AcrylicPlatformCompensationLevels>
     {
-        private double _transparent_level;
-        private double _blur_level;
-        private double _acrylic_blur_level;
+        internal double _transparent_level;
+        internal double _blur_level;
+        internal double _acrylic_blur_level;
         public AcrylicPlatformCompensationLevels(double transparent, double blurred, double acrylic) { global::Avalonia.Controls.AcrylicPlatformCompensationLevels __result; FerroAbi.Check(FerroAbi.ferro_acrylic_platform_compensation_levels_new_by_value(transparent, blurred, acrylic, &__result)); this = __result; }
         public double TransparentLevel { get => _transparent_level; }
         public double BlurLevel { get => _blur_level; }
@@ -1583,8 +1583,8 @@ namespace Avalonia.Controls
     }
     public readonly unsafe partial struct FlexBasis : global::System.IEquatable<global::Avalonia.Controls.FlexBasis>
     {
-        private readonly double _value;
-        private readonly global::Avalonia.Controls.FlexBasisKind _kind;
+        internal readonly double _value;
+        internal readonly global::Avalonia.Controls.FlexBasisKind _kind;
         public FlexBasis(double value) { global::Avalonia.Controls.FlexBasis __result; FerroAbi.Check(FerroAbi.ferro_flex_basis_absolute_by_value(value, &__result)); this = __result; }
         public FlexBasis(double value, global::Avalonia.Controls.FlexBasisKind kind) { this._value = value; this._kind = kind; }
         public static global::Avalonia.Controls.FlexBasis Auto { get { global::Avalonia.Controls.FlexBasis __result; FerroAbi.Check(FerroAbi.ferro_flex_basis_auto_by_value(&__result)); return __result; } }
@@ -1708,8 +1708,8 @@ namespace Avalonia.Controls
     }
     public unsafe partial struct GridLength : global::System.IEquatable<global::Avalonia.Controls.GridLength>
     {
-        private int _type;
-        private double _value;
+        internal int _type;
+        internal double _value;
         public GridLength(double value) { global::Avalonia.Controls.GridLength __result; FerroAbi.Check(FerroAbi.ferro_grid_length_from_pixels_by_value(value, &__result)); this = __result; }
         public GridLength(double value, global::Avalonia.Controls.GridUnitType type) { global::Avalonia.Controls.GridLength __result; FerroAbi.CheckArgument(FerroAbi.ferro_grid_length_new_by_value(value, (int)type, &__result)); this = __result; }
         public static global::Avalonia.Controls.GridLength Auto { get { global::Avalonia.Controls.GridLength __result; FerroAbi.Check(FerroAbi.ferro_grid_length_auto_by_value(&__result)); return __result; } }

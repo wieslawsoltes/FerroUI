@@ -1,6 +1,6 @@
 {
-  "lines": 65430,
-  "unexplained": 42100,
+  "lines": 63342,
+  "unexplained": 37512,
   "kept": {
     "Avalonia.Controls/Templates/Func*.cs": "A template made of functions of the application: .NET keeps them, and FerroUI asks for the match and the control of each content.",
     "Avalonia.Controls/Templates/DataTemplateExtensions.cs": "It asks the templates of the application in turn, which are objects of .NET: in FerroUI each question would be a call back.",
