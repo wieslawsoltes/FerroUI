@@ -248,7 +248,7 @@ def csharp(table: dict, calls: list) -> str:
     out += ["}", "", "public static unsafe partial class FerroElementBridge", "{",
             "    private static FerroManagedCallbacks Callbacks => new()", "    {"]
     out += [f"        {pascal(call.name)} = &On{pascal(call.name)}," for call in calls]
-    out += ["    };", "", "    private static object? ObjectOf(void* data) => data != null ? GCHandle.FromIntPtr((nint)data).Target : null;", ""]
+    out += ["    };", "", "    public static object? ObjectOf(void* data) => data != null ? GCHandle.FromIntPtr((nint)data).Target : null;", ""]
     for call in calls:
         out += call.receiver()
     out += wrapped(table["wrappers"])

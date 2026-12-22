@@ -20,6 +20,7 @@ use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectImpl, Ferro
 use ferroui_base::EnumMembers;
 use ferroui_capi::{object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_base::utilities::Decimal;
+use ferroui_controls::templates::{IControlTemplate, IDataTemplate};
 use ferroui_controls::{Control, GridLength, GridUnitType};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
@@ -821,11 +822,12 @@ pub struct Counterpart {
     /// The number of the property among those of the classes of an object.
     pub id: i64,
     /// 0: none; 1: the color of a brush, or a color; 2: what a handle stands for; 3: a text; 4: a number; 5: a state; 6: a whole number, as
-    /// that of a member of an enumeration; 7: several numbers.
+    /// that of a member of an enumeration; 7: several numbers;
+    /// 8: the object of .NET itself; 9: the template with a number, none for 0.
     pub kind: i32,
     /// The units of a text in UTF-16, or how many numbers there are.
     pub length: i32,
-    /// The color, the handle, the bits of the number, or the address of the text or of the numbers.
+    /// The color, the handle, the number or its bits, or the address of the text, of the numbers or of the form of an object.
     pub value: u64,
 }
 
@@ -839,9 +841,11 @@ pub struct Counterpart {
 pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObject, property: *const FerroProperty, value: *const Form, own: *const Counterpart) -> FerroStatus {
     // SAFETY: the caller's.
     let (object, own): (&FerroObject, &Counterpart) = unsafe { (&*object, &*own) };
-    if !value.is_null() {
-        // SAFETY: the caller's; properties live as long as the program.
-        let (property, beside): (&'static FerroProperty, &'static FerroProperty) = unsafe { (&*property, &*own.property) };
+    // SAFETY: the caller's; a property lives as long as the program.
+    let given: Option<&'static FerroProperty> = unsafe { property.as_ref() };
+    if let (Some(property), false) = (given, value.is_null()) {
+        // SAFETY: the caller's; a property lives as long as the program.
+        let beside: &'static FerroProperty = unsafe { &*own.property };
         // SAFETY: as above.
         let (status, has_changed) = crate::store::written(object, property, true, || unsafe { write(object, property, 13, value.cast(), false) });
         // The object may have the same value from another giver now, which is stronger than that of the other property.
@@ -850,21 +854,34 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
         }
     }
     // SAFETY: the caller's.
-    unsafe { crate::values::give_counterpart(object, own) }
+    unsafe { crate::values::give_counterpart(object, own, given) }
 }
 
-/// Whether a property of FerroUI takes what [`ferro_avalonia_slot_write_both`] gives it: 1 for brushes, 3 for texts, 0 for neither.
+/// The objects and the templates .NET gives in another way: an item is a number of FerroUI, the parameter of a command and a tag stay in
+/// .NET, and the data context goes to what is below an element by itself.
+const GIVEN_OTHERWISE: [&str; 8] =
+    ["DataContext", "SelectedItem", "SelectedValue", "CommandParameter", "ItemTemplate", "SelectionBoxItemTemplate", "PageTemplate", "Tag"];
+
+/// Whether a property of FerroUI takes what [`ferro_avalonia_slot_write_both`] gives it: 1 for brushes, 3 for texts, 8 for any object, 9 for
+/// templates of data and of controls, 0 for none of them.
 ///
 /// # Safety
 /// `property` is a property of FerroUI.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_counterpart_kind(property: *const FerroProperty) -> i32 {
     // SAFETY: the caller's.
-    let of = unsafe { &*property }.property_type();
+    let property = unsafe { &*property };
+    let of = property.property_type();
     if of == TypeId::of::<Option<Rc<dyn IBrush>>>() {
         1
     } else if of == TypeId::of::<Option<String>>() || of == TypeId::of::<String>() {
         3
+    } else if GIVEN_OTHERWISE.contains(&property.name()) {
+        0
+    } else if of == TypeId::of::<Option<BoxedValue>>() {
+        8
+    } else if of == TypeId::of::<Option<Rc<dyn IDataTemplate>>>() || of == TypeId::of::<Option<Rc<dyn IControlTemplate>>>() {
+        9
     } else {
         0
     }

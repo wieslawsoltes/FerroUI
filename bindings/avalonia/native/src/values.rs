@@ -57,7 +57,7 @@ fn text_of(units: &[u16]) -> String {
 ///
 /// # Safety
 /// `own` names a property of the classes of the object, and what it has the address of is there through the call.
-pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart) -> FerroStatus {
+pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, given: Option<&'static FerroProperty>) -> FerroStatus {
     // SAFETY: the caller's; a property lives as long as the program.
     let property: Option<&'static FerroProperty> = unsafe { own.property.as_ref() };
     let (id, number) = (own.id, own.value as i64);
@@ -76,7 +76,31 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart) -
                     return object.set_value(property, Some(text_of(units())));
                 } else if let Some(property) = property.as_styled::<String>() {
                     return object.set_value(property, text_of(units()));
+                } else if let Some(property) = property.as_styled::<Option<BoxedValue>>() {
+                    return object.set_value(property, Some(Rc::new(text_of(units())) as BoxedValue));
                 }
+            }
+            (8, Some(property)) => {
+                // One that is no value of the object, but the default of its class, comes with its form.
+                // SAFETY: the caller's.
+                let form = unsafe { (own.value as *const Form).as_ref() };
+                let known = form.map(|form| ManagedObject::new(*form)).or_else(|| object.get_value_untyped(given?).downcast_ref::<ManagedObject>().cloned());
+                if let (Some(property), Some(known)) = (property.as_styled::<Option<BoxedValue>>(), known) {
+                    object.set_value(property, Some(Rc::new(known) as BoxedValue));
+                }
+                return;
+            }
+            (9, Some(property)) => {
+                let template = crate::managed::template_numbered(number);
+                if let Some(property) = property.as_styled::<Option<Rc<dyn IDataTemplate>>>() {
+                    object.set_value(property, template.map(|template| template as Rc<dyn IDataTemplate>));
+                } else if let Some(property) = property.as_styled::<Option<Rc<dyn IControlTemplate>>>() {
+                    if template.is_some() {
+                        crate::managed::hear_template(object);
+                    }
+                    object.set_value(property, template.map(|template| template as Rc<dyn IControlTemplate>));
+                }
+                return;
             }
             (0, Some(property)) if !property.is_direct() => return object.clear_value_untyped(property),
             _ => {}

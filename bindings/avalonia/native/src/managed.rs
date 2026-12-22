@@ -37,7 +37,7 @@ use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf, 
 use ferroui_controls::{AutoCompleteBox, ComboBox, Control, Flyout, ItemsControl, ItemsSource, Panel, ScrollViewer, TabControl, TopLevel, TreeViewItem, Window, WindowBaseImpl};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
-use std::ffi::{c_char, c_void};
+use std::ffi::c_void;
 use std::rc::{Rc, Weak};
 
 type VisualTable = <Visual as ObjectType>::VTable;
@@ -888,6 +888,13 @@ pub extern "C" fn ferro_avalonia_managed_attach(handle: FerroHandle, data: *mut 
     FERRO_OK
 }
 
+/// An object got a template of .NET: it asks when that is applied.
+pub(crate) fn hear_template(object: &FerroObject) {
+    if let Some((record, handle)) = record_of(object).filter(|record| record.hooks.get() & HOOK_TEMPLATE == 0).zip(ferroui_capi::known_handle(object)) {
+        ferro_avalonia_managed_attach(handle, record.data.get(), HOOK_TEMPLATE);
+    }
+}
+
 /// Whether [`connect`] does anything for the objects of a class that have no events FerroUI tells (`HOOK_SIGNALS`).
 fn needs_connection(class: &'static TypeInfo) -> bool {
     let known: [&TypeInfo; 4] = [Window::TYPE, ferroui_controls::TabItem::TYPE, ferroui_controls::primitives::FlyoutBase::TYPE, ferroui_controls::ContextMenu::TYPE];
@@ -1092,9 +1099,16 @@ pub extern "C" fn ferro_avalonia_layout_events(handle: FerroHandle, event: i32, 
 
 // ---- the templates ------------------------------------------------------------------------------
 
-/// A template of .NET: of a control, or of the panel of an items control.
-struct ManagedTemplate {
-    data: *mut c_void,
+/// A template of .NET: of a control, of data (`managed_content.rs`), or of the panel of an items control.
+pub(crate) struct ManagedTemplate {
+    pub(crate) data: *mut c_void,
+    /// A data template that takes the control it built before, as it said when it was last asked.
+    pub(crate) recycles: Cell<bool>,
+}
+
+/// The template with a number of [`ferro_avalonia_template_create`].
+pub(crate) fn template_numbered(number: i64) -> Option<Rc<ManagedTemplate>> {
+    TEMPLATES.with(|templates| templates.borrow().get(&number).cloned())
 }
 
 impl ITemplateWithParam<Ref<TemplatedControl>, Option<TemplateResult<Ref<Control>>>> for ManagedTemplate {
@@ -1143,7 +1157,7 @@ impl ITemplateOf<Option<Ref<Panel>>> for ManagedTemplate {
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_template_create(data: *mut c_void) -> i64 {
     let id = NEXT_TEMPLATE.with(|next| next.replace(next.get() + 1));
-    TEMPLATES.with(|templates| templates.borrow_mut().insert(id, Rc::new(ManagedTemplate { data })));
+    TEMPLATES.with(|templates| templates.borrow_mut().insert(id, Rc::new(ManagedTemplate { data, recycles: Cell::new(false) })));
     id
 }
 
@@ -1177,15 +1191,6 @@ pub unsafe extern "C" fn ferro_avalonia_shape_transform(handle: FerroHandle, out
     })
 }
 
-/// Makes the child of a content presenter from its content now, in a logical tree or not. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_content_update(handle: FerroHandle) -> FerroStatus {
-    match object_of(handle).and_then(|object| object.cast::<ContentPresenter>()) {
-        Some(presenter) => status_of(|| presenter.update_child()),
-        None => FERRO_BAD_HANDLE,
-    }
-}
-
 /// Sets the template of a templated control (`kind` 0) or of the panel of an items control (`kind` 1):
 /// the number of one, 0 for none, negative for the one its theme gives it. UI thread only.
 #[no_mangle]
@@ -1193,7 +1198,7 @@ pub extern "C" fn ferro_avalonia_set_template(handle: FerroHandle, kind: i32, te
     let Some(object) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };
-    let managed = TEMPLATES.with(|templates| templates.borrow().get(&template).cloned());
+    let managed = template_numbered(template);
     if template > 0 && managed.is_none() {
         return FERRO_INVALID_ARGUMENT;
     }
@@ -1232,37 +1237,31 @@ pub extern "C" fn ferro_avalonia_set_template(handle: FerroHandle, kind: i32, te
     })
 }
 
-/// Registers an element under `name` (UTF-8) in the name scope of the template being built (`scope`, as
-/// `build_template` was given it). UI thread only.
+/// Registers the names of a template of .NET in the name scope it is built in (`scope`, as `build_template` was given it). The names are
+/// UTF-8, one after the other, each as long as `lengths` says. UI thread only.
 ///
 /// # Safety
-/// `name` has `length` bytes.
+/// `lengths` and `elements`, the addresses of objects, have `count` entries, and `names` the bytes of all.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_scope_register(
-    scope: i64,
-    name: *const c_char,
-    length: i64,
-    element: FerroHandle,
-) -> FerroStatus {
-    if name.is_null() || length < 0 {
-        return FERRO_NULL_POINTER;
-    }
-    // SAFETY: the caller's.
-    let bytes = unsafe { std::slice::from_raw_parts(name.cast::<u8>(), length as usize) };
-    let Ok(name) = std::str::from_utf8(bytes) else {
-        return FERRO_INVALID_ARGUMENT;
-    };
-    let Some(element) = object_of(element) else {
-        return FERRO_BAD_HANDLE;
-    };
+pub unsafe extern "C" fn ferro_avalonia_scope_fill(scope: i64, names: *const u8, lengths: *const i32, elements: *const *const c_void, count: i32) -> FerroStatus {
     let scope = SCOPES.with(|scopes| usize::try_from(scope - 1).ok().and_then(|at| scopes.borrow().get(at).cloned()));
     let Some(scope) = scope else {
         return FERRO_INVALID_ARGUMENT;
     };
-    match scope.0.try_register(name, element) {
-        Ok(()) => FERRO_OK,
-        Err(_) => FERRO_INVALID_ARGUMENT,
+    let (mut names, mut status) = (names, FERRO_OK);
+    for at in 0..count as usize {
+        // SAFETY: the caller's.
+        let (name, element) = unsafe {
+            let length = *lengths.add(at) as usize;
+            let name = std::slice::from_raw_parts(names, length);
+            names = names.add(length);
+            (name, (*(*elements.add(at)).cast::<FerroObject>()).to_ref())
+        };
+        if !std::str::from_utf8(name).is_ok_and(|name| scope.0.try_register(name, element).is_ok()) {
+            status = FERRO_INVALID_ARGUMENT;
+        }
     }
+    status
 }
 
 // ---- the items ----------------------------------------------------------------------------------

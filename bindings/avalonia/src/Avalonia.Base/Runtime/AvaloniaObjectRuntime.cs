@@ -212,7 +212,7 @@ namespace Avalonia
         internal void AddPropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler, AvaloniaProperty? property)
         {
             if (property is null) return;
-            if (property == StyledElement.ParentProperty || property == StyledElement.TemplatedParentProperty || property == Visual.VisualParentProperty) OnPlacesRequested();
+            if (property == StyledElement.ParentProperty || property == StyledElement.TemplatedParentProperty || property == Visual.VisualParentProperty || property is { IsDirect: true, Name: "Child" }) OnPlacesRequested();
             if (property.Name == "Bounds") OnBoundsRequested();
             // Who sets a direct property tells its change itself.
             if (!property.IsDirect) Hear(property);
@@ -425,7 +425,7 @@ namespace Avalonia
             var record = (FerroRecord*)_record;
             // Where nobody in .NET hears the change, one call gives both properties their value.
             bool isBoth = StyledProperty<T>.HasObjects && property.OwnKind != 0 && !isCurrent && record != null && TakesSync(property) && !HearsAll && !record->IsHeard(slot.Id) && !record->IsWatched(slot.Id)
-                && !AvaloniaProperty.IsTold(property.AnswerFor(this, record->Class)) && GivesBeside(property, value, (FerroObjectForm*)room);
+                && !AvaloniaProperty.IsTold(property.AnswerFor(this, record->Class)) && (property.OwnKind < 8 || !EqualityComparer<T>.Default.Equals(GetValue(property), value)) && GivesBeside(property, value, (FerroObjectForm*)room);
             if (!isBoth) FerroNative.Check(FerroImports.SlotWrite(There, slot.Address, slot.Kind, room, isCurrent));
             if (!StyledProperty<T>.HasObjects) return;
             GC.KeepAlive(value);
@@ -533,11 +533,16 @@ namespace Avalonia
         {
             var (kind, bits, text) = Beside(property, value);
             if (kind < 0) return false;
+            // No template is not the template of a theme.
+            if (kind == 0 && property.OwnKind == 9 && (kept != null || IsSet(property))) kind = 9;
+            FerroObjectForm form;
+            // The default of its class is no value of the object.
+            if (kind == 8 && kept == null && !IsSet(property)) { form = KeepValue(value); bits = (ulong)&form; }
             var matrix = kind == 7 ? (Matrix)(object)value! : default;
             fixed (char* chars = text)
             {
                 var own = new Counterpart { Property = property.Own, Id = property.FerroPropertyId, Kind = kind, Value = text != null ? (ulong)chars : kind == 7 ? (ulong)&matrix : bits, Length = text?.Length ?? sizeof(Matrix) / sizeof(double) };
-                FerroNative.Check(FerroImports.SlotWriteBoth(There, kept != null ? property.Slot.Address : null, kept, &own));
+                FerroNative.Check(FerroImports.SlotWriteBoth(There, kept != null || kind == 8 ? property.Slot.Address : null, kept, &own));
             }
             GC.KeepAlive(value);
             FerroFreed.Take();
@@ -550,7 +555,9 @@ namespace Avalonia
             if (typeof(T) == typeof(double)) return (4, Unsafe.As<T, ulong>(ref value), null);
             if (typeof(T) == typeof(bool)) return (5, Unsafe.As<T, byte>(ref value), null);
             if (typeof(T) == typeof(int)) return (6, (ulong)Unsafe.As<T, int>(ref value), null);
-            if (property.OwnKind == 3 && value is string given) return (3, 0, given);
+            if (property.OwnKind is 3 or 8 && value is string given) return (3, 0, given);
+            if (property.OwnKind >= 8 && (object?)value is { } own and not UnsetValueType)
+                return property.OwnKind == 9 ? (9, (ulong)FerroElementBridge.TemplateId(own), null) : own is StyledElement { FerroHandle: not 0 and var element } ? (2, element, null) : (8, 0, null);
             bool isRead = property.FerroKind is FerroPropKind.String or FerroPropKind.Parsed or FerroPropKind.Enum;
             return (object?)value switch
             {

@@ -10,8 +10,9 @@ namespace Avalonia
     /// <summary>What an element has above it.</summary>
     internal enum FerroTree { Parent, VisualParent, TemplatedParent, InheritanceParent, LogicalRoot, VisualRoot, InteractiveParent }
 
-    /// <summary>The lists of what is below an element: the last are the children of a panel, which are in both others.</summary>
-    internal enum FerroBelow { Logical, Visual, Panel }
+    /// <summary>The lists of what an element has: those below it, the children of a panel, which are in both of these, the columns and rows of a grid, and the
+    /// inlines of a text.</summary>
+    internal enum FerroBelow { Logical, Visual, Panel, Columns, Rows, Inlines }
 
     public partial class AvaloniaObject
     {
@@ -102,6 +103,7 @@ namespace Avalonia
         private readonly AvaloniaList<T> _list;
         /// <summary>The next change of the list comes from FerroUI.</summary>
         private bool _isTaking;
+        private bool _isFollowing;
         /// <summary>FerroUI makes a change of the list, and tells it again.</summary>
         private bool _isGiving;
         private int _told;
@@ -112,9 +114,29 @@ namespace Avalonia
             list.CollectionChanged += OnChanged;
         }
 
+        /// <summary>The list as its owner gives it: that of an element FerroUI made, or of one in a template, may have changed in FerroUI.</summary>
+        internal static TList Of<TList>([System.Diagnostics.CodeAnalysis.NotNull] ref ChildrenLink<T>? link, StyledElement owner, FerroBelow which) where TList : AvaloniaList<T>, new()
+        {
+            link ??= new(owner, which, new TList());
+            if (owner.IsOfTemplate) link.Read();
+            return (TList)link._list;
+        }
+
+        /// <summary>Gives the owner another list, or none.</summary>
+        internal static void Put(ref ChildrenLink<T>? link, StyledElement owner, FerroBelow which, AvaloniaList<T>? list)
+        {
+            if (ReferenceEquals(link?._list, list)) return;
+            if (link != null) link._list.CollectionChanged -= link.OnChanged;
+            link = list is null ? null : new(owner, which, list);
+            owner.ChangeBelow(which, 0, owner.Below(which), list);
+            if (which == FerroBelow.Inlines && list is { Count: > 0 }) link!.Follow();
+        }
+
         /// <summary>FerroUI changes the children too.</summary>
         internal unsafe void Follow()
         {
+            if (_isFollowing) return;
+            _isFollowing = true;
             Read();
             FerroNative.Check(FerroImports.TreeWatch((void*)_owner.NativeAddress, (int)_which));
         }
@@ -181,6 +203,8 @@ namespace Avalonia
                 else _owner.ChangeBelow(_which, PlaceOf(e.NewItems is { Count: > 0 } ? e.NewStartingIndex : e.OldStartingIndex), e.OldItems, e.NewItems);
             }
             finally { _isGiving = wasGiving; }
+            // FerroUI has no inlines beside a text that is set later.
+            if (_which == FerroBelow.Inlines) Follow();
             // A handler that heard of the change made others.
             if (!wasGiving && _told - told > own) Read();
         }
@@ -198,6 +222,8 @@ namespace Avalonia
     public partial class StyledElement
     {
         private bool IsInLogicalTree => (TreeState & 1) != 0;
+        /// <summary>FerroUI made this element, or a template of its control, whose parts it writes to.</summary>
+        internal bool IsOfTemplate => _isMadeInFerro || TemplatedParent != null;
         public bool IsInitialized => (TreeState & 4) != 0;
         bool ILogical.IsAttachedToLogicalTree => IsInLogicalTree;
 

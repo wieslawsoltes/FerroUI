@@ -12,6 +12,37 @@ namespace Avalonia.Controls.Documents
 {
     public partial class InlineCollection
     {
+        public string? Text
+        {
+            get
+            {
+                if (Count == 0)
+                {
+                    return null;
+                }
+
+                var builder = StringBuilderCache.Acquire();
+                foreach (var inline in this)
+                {
+                    inline.AppendText(builder);
+                }
+
+                return StringBuilderCache.GetStringAndRelease(builder);
+            }
+        }
+
+        public void Add(string text)
+        {
+            if (InlineHost is TextBlock textBlock && !textBlock.HasComplexContent)
+            {
+                textBlock.Text += text;
+            }
+            else
+            {
+                Add(new Run(text));
+            }
+        }
+
         public void Add(Control control)
         {
             Add(new InlineUIContainer(control));

@@ -13,17 +13,41 @@ namespace Avalonia.Controls.Primitives
 {
     public partial class HeaderedItemsControl
     {
-        public ContentPresenter? HeaderPresenter { get; private set; }
-
-        protected virtual bool RegisterContentPresenter(ContentPresenter presenter)
+        private IDisposable? _itemsBinding;
+        protected override void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
         {
-            if (presenter.Name == "PART_HeaderPresenter")
+            base.OnAttachedToLogicalTree(e);
+            if (_prepareItemContainerOnAttach is not null)
             {
-                HeaderPresenter = presenter;
-                return true;
+                PrepareItemContainer(_prepareItemContainerOnAttach);
+                _prepareItemContainerOnAttach = null;
+            }
+        }
+
+        internal void PrepareItemContainer(ItemsControl parent)
+        {
+            _itemsBinding?.Dispose();
+            _itemsBinding = null;
+            var item = Header;
+            if (item is null)
+            {
+                _prepareItemContainerOnAttach = null;
+                return;
             }
 
-            return false;
+            var headerTemplate = HeaderTemplate ?? parent.ItemTemplate;
+            if (headerTemplate is null)
+            {
+                if (((ILogical)this).IsAttachedToLogicalTree)
+                    headerTemplate = this.FindDataTemplate(item);
+                else
+                    _prepareItemContainerOnAttach = parent;
+            }
+
+            if (headerTemplate is ITreeDataTemplate treeTemplate && treeTemplate.Match(item))
+            {
+                _itemsBinding = treeTemplate.BindChildren(this, ItemsSourceProperty, item);
+            }
         }
     }
 }

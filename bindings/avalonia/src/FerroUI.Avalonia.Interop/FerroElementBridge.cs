@@ -173,10 +173,8 @@ public static unsafe partial class FerroElementBridge
 
     private static readonly ConditionalWeakTable<object, Template> s_templates = new();
 
-    private static long TemplateId(object? template) => template is null ? 0 : s_templates.GetValue(template, static t => new Template(t)).Id;
-
-    /// <summary>Sets the template of a control; <paramref name="useTheme"/> gives it back the one of its theme.</summary>
-    public static void SetControlTemplate(ulong handle, object? template, bool useTheme) => SetTemplate(handle, 0, useTheme ? -1 : TemplateId(template));
+    /// <summary>The number of a template, 0 for none.</summary>
+    public static long TemplateId(object? template) => template is null ? 0 : s_templates.GetValue(template, static t => new Template(t)).Id;
 
     /// <summary>Sets a template without a control: <paramref name="kind"/> 1 makes the panel of an items control, 2 the title of a day of
     /// a calendar, 3 what shows that an element has the focus, 4 the same for all elements of a layer.</summary>

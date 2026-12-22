@@ -30,6 +30,7 @@ internal static partial class ElementBinder
             if (line.StartsWith("namespace ", StringComparison.Ordinal)) space = line[10..].Trim();
             else if (ClassPattern().Match(line) is { Success: true } found) type = types.GetValueOrDefault($"{space}.{found.Groups[1].Value}");
             else if (line is "    }") type = null;
+            else if (type != null && Direct(type, lines, i, binder, model, format)) continue;
             else if (type != null && Idle().Match(line) is { Success: true } body && !line.Contains(" virtual ", StringComparison.Ordinal) && !line.Contains(" override ", StringComparison.Ordinal) && !line.Contains(" abstract ", StringComparison.Ordinal))
                 lines[i] = Body(type, table.Through.TryGetValue(type.FullName!, out var through) ? assembly.GetType(through)! : type, line, body, binder, model, format, table.Idle) ?? line;
         }
@@ -56,6 +57,21 @@ internal static partial class ElementBinder
             else if (Raiser().Match(lines[i]) is { Success: true } raiser && events.Contains(raiser.Groups[2].Value)) lines[i] = $"{raiser.Groups[1].Value}=> {raiser.Groups[2].Value}?.Invoke(this, e);";
         }
     }
+
+    /// <summary>A direct property without a setter that has an object of FerroUI reads it there.</summary>
+    private static bool Direct(Type type, string[] lines, int at, AbiBinder binder, AbiModel model, Func<Type, string> format)
+    {
+        if (DirectGet().Match(lines[at]) is not { Success: true } get) return false;
+        var name = get.Groups[2].Value;
+        if (type.GetField(name + "Property", Own)?.FieldType.Name != "DirectProperty`2" || type.GetProperty(name, Own) is not { } property || binder.FormOf(property.PropertyType).Form != Form.Element) return false;
+        var line = $"{get.Groups[1].Value}{name} {{ get => default!; }}";
+        if (Body(type, type, line, Idle().Match(line), binder, model, format, NoneIdle) is not { } read) return false;
+        lines[at] = read;
+        for (int above = at - 1; !ClassPattern().IsMatch(lines[above]); above--) lines[above] = lines[above].Replace($"(\"{name}\", static _ => default!, null", $"(\"{name}\", static o => o.{name}, null");
+        return true;
+    }
+
+    private static readonly HashSet<string> NoneIdle = [];
 
     /// <summary>A direct property that can be set has its accessors: its value is kept, given to FerroUI and told.</summary>
     private static void Direct(string[] lines)
@@ -137,7 +153,10 @@ internal static partial class ElementBinder
         var read = binder.Getter(owner, property) ?? List(type, property.Name, property.PropertyType, binder, model, format);
         var write = isSet ? binder.Setter(owner, property) : "";
         if (isSet && owner == type && Environment.GetEnvironmentVariable("ELEMENT_WHY") != null) Console.WriteLine($"set {type.Name}.{property.Name}: {(read is null || write is null ? binder.Why : "bound")}");
-        return read is null || write is null ? null : $"{start} {{ get {Flushed(read)} {(isSet ? "set " + Flushed(write) + " " : "")}}}";
+        if (read is null || write is null) return null;
+        // What a template reads of a control is one object as long as the control lives, which keeps it for those who listen to it.
+        if (property.PropertyType.Name.EndsWith("TemplateSettings", StringComparison.Ordinal)) read = read.Replace("{ ", "{ if (field is { } __kept) return __kept; ").Replace("return FerroObjects", "return field = FerroObjects");
+        return $"{start} {{ get {Flushed(read)} {(isSet ? "set " + Flushed(write) + " " : "")}}}";
     }
 
     /// <summary>What .NET has sent before arrives before the call.</summary>
@@ -188,6 +207,7 @@ var rest = head[from..];
 
     [GeneratedRegex(@"DirectProperty<[^,]*, (.*)> (\w+)Property = .*?RegisterDirect<.*?>\(""\w+"", static _ => (.*?), null")] private static partial Regex DirectField();
     [GeneratedRegex(@"^(.* )(\w+) \{ get => GetValue\(\2Property\); (protected |private protected |internal )?set => SetValue\(\2Property, value\); \}")] private static partial Regex DirectSet();
+    [GeneratedRegex(@"^(.* )(\w+) \{ get => GetValue\(\2Property\); \}$")] private static partial Regex DirectGet();
     [GeneratedRegex(@"^        public event global::System\.EventHandler(?:<.*>)? (\w+);$")] private static partial Regex PlainEvent();
     [GeneratedRegex(@"^(        protected (?:internal )?virtual void On(\w+)\([^,()]* e\) )\{ \}$")] private static partial Regex Raiser();
     [GeneratedRegex(@"^    public (?:abstract |sealed |unsafe )*partial class (\w+)")] private static partial Regex ClassPattern();

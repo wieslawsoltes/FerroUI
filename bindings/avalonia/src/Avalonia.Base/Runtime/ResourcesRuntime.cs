@@ -66,13 +66,22 @@ namespace Avalonia.Controls
             form->What = form->Kind != 0 ? 1 : 2;
         }
 
-        private static object? Read(ValueForm* form) => form->What switch
+        /// <summary>The content or the template FerroUI gave an element of its own.</summary>
+        internal static object? Own(AvaloniaObject target, long property)
+        {
+            ValueForm form = default;
+            FerroNative.Check(FerroImports.OwnObject(target.FerroHandle, property, &form));
+            return Read(&form);
+        }
+
+        internal static object? Read(ValueForm* form) => form->What switch
         {
             1 => PlainValues.Read(form->Kind, &form->Value),
             2 => ObjectAt(&form->Object),
             3 => Encoding.UTF8.GetString(form->Text, (int)form->Length),
             4 => FerroObjects.Take<AvaloniaObject>(form->Value),
             6 => new ImmutableSolidColorBrush(Color.FromUInt32((uint)form->Value), BitConverter.UInt64BitsToDouble(form->Second)),
+            7 => FerroElementBridge.ObjectOf((void*)form->Value),
             _ => null,
         };
 

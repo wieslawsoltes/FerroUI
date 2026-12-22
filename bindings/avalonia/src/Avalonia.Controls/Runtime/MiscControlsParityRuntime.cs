@@ -1,114 +1,37 @@
 #nullable enable
 using Avalonia.Controls.Platform;
+using Avalonia.Controls.Presenters;
 using FerroAbi = FerroUI.Abi.Avalonia_Controls.FerroAbi;
 
 namespace Avalonia.Controls
 {
     public partial class Control
     {
-        private Avalonia.Controls.Templates.DataTemplates? _dataTemplates { get => OfControl?.DataTemplates; set => MakeOfControl().DataTemplates = value; }
+        private Avalonia.Controls.Templates.DataTemplates? _dataTemplates { get => OfControl?.DataTemplates; set => MakeOfControl().DataTemplates = Templates.NativeContent.Tie(this, value!); }
     }
 
 }
 
 namespace Avalonia.Controls.Primitives
 {
-    /// <summary>The items of a container that shows a part of a tree: its data template says which they are.</summary>
-    internal struct TreeItems
+    public partial class HeaderedItemsControl
     {
-        private IDisposable? _binding;
-        private ItemsControl? _waiting;
+        /// <summary>The items control whose container this is, until this is in the tree, where the data templates are.</summary>
+        private ItemsControl? _prepareItemContainerOnAttach { get; set { field = value; if (value != null) HearTrees(); } }
 
-        public void Prepare(Control container, ItemsControl parent, object? item, Avalonia.Controls.Templates.IDataTemplate? headerTemplate, AvaloniaProperty itemsSource)
-        {
-            _binding?.Dispose();
-            _binding = null;
-            _waiting = null;
-            if (item == null) return;
-            var template = headerTemplate ?? parent.ItemTemplate;
-            if (template == null)
-            {
-                if (((ILogical)container).IsAttachedToLogicalTree) template = Avalonia.Controls.Presenters.ContentPresenter.FindDataTemplate(container, item);
-                else
-                {
-                    _waiting = parent;
-                    container.WaitForTree();
-                }
-            }
-            if (template is Avalonia.Controls.Templates.ITreeDataTemplate tree && tree.Match(item)) _binding = tree.BindChildren(container, itemsSource, item);
-        }
-
-        public void Attached(Control container, object? item, Avalonia.Controls.Templates.IDataTemplate? headerTemplate, AvaloniaProperty itemsSource)
-        {
-            if (_waiting is { } parent) Prepare(container, parent, item, headerTemplate, itemsSource);
-        }
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((Func<ContentPresenter, bool>)RegisterContentPresenter) ? FerroHooks.Presenters : 0);
+        internal override bool ElementRegisterPresenter(nint presenter) => RegisterContentPresenter((ContentPresenter)At(presenter)!);
+        protected virtual bool RegisterContentPresenter(ContentPresenter presenter) => Templates.NativeContent.Register(this, presenter);
     }
 
     public partial class HeaderedSelectingItemsControl
     {
-        private Avalonia.Controls.ContentSlot? _headerSlot;
-        private TreeItems _treeItems;
+        /// <summary>The items control whose container this is, until this is in the tree, where the data templates are.</summary>
+        private ItemsControl? _prepareItemContainerOnAttach { get; set { field = value; if (value != null) HearTrees(); } }
 
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == HeaderProperty || change.Property == HeaderTemplateProperty || change.Property == TemplateProperty) BuildHeader();
-        }
-
-        private void BuildHeader() => Avalonia.Controls.ContentSlot.Update(ref _headerSlot, this, HeaderProperty, FerroIds.Properties.Header, Header, HeaderTemplate, Template == null);
-
-        private protected override void BuildWaiting()
-        {
-            base.BuildWaiting();
-            BuildHeader();
-            _treeItems.Attached(this, Header, HeaderTemplate, ItemsSourceProperty);
-        }
-
-        internal void PrepareItemContainer(ItemsControl parent) => _treeItems.Prepare(this, parent, Header, HeaderTemplate, ItemsSourceProperty);
-    }
-
-    public partial class HeaderedContentControl
-    {
-        private Avalonia.Controls.ContentSlot? _headerSlot;
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == HeaderProperty || change.Property == HeaderTemplateProperty || change.Property == TemplateProperty) BuildHeader();
-        }
-
-        private void BuildHeader() => Avalonia.Controls.ContentSlot.Update(ref _headerSlot, this, HeaderProperty, FerroIds.Properties.Header, Header, HeaderTemplate, Template == null);
-
-        private protected override void BuildWaiting()
-        {
-            base.BuildWaiting();
-            BuildHeader();
-        }
-    }
-
-    public partial class HeaderedItemsControl
-    {
-        private Avalonia.Controls.ContentSlot? _headerSlot;
-        private TreeItems _treeItems;
-
-        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnOwnPropertyChanged(change);
-            if (change.Property == HeaderProperty || change.Property == HeaderTemplateProperty || change.Property == TemplateProperty) BuildHeader();
-        }
-
-        private void BuildHeader() => Avalonia.Controls.ContentSlot.Update(ref _headerSlot, this, HeaderProperty, FerroIds.Properties.Header, Header, HeaderTemplate, Template == null);
-
-        private protected override void BuildWaiting()
-        {
-            base.BuildWaiting();
-            BuildHeader();
-            _treeItems.Attached(this, Header, HeaderTemplate, ItemsSourceProperty);
-        }
-
-        internal void PrepareItemContainer(ItemsControl parent) => _treeItems.Prepare(this, parent, Header, HeaderTemplate, ItemsSourceProperty);
-
-        internal override bool RegisterPresenter(Avalonia.Controls.Presenters.ContentPresenter presenter) => RegisterContentPresenter(presenter);
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | (IsOfApplication((Func<ContentPresenter, bool>)RegisterContentPresenter) ? FerroHooks.Presenters : 0);
+        internal override bool ElementRegisterPresenter(nint presenter) => RegisterContentPresenter((ContentPresenter)At(presenter)!);
+        protected virtual bool RegisterContentPresenter(ContentPresenter presenter) => Templates.NativeContent.Register(this, presenter);
     }
 }
 

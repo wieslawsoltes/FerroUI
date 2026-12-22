@@ -10,8 +10,10 @@ namespace Avalonia.Controls
         static TabControl() => SelectedItemProperty.Changed.AddClassHandler<TabControl>(static (tabs, _) => tabs.UpdateSelectedContent());
 
         // A transition starts when both contents have their places.
-        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.Arrange;
+        private protected override FerroHooks OverriddenMembers() => base.OverriddenMembers() | FerroHooks.Arrange | FerroHooks.Presenters;
 
-        internal override bool RegisterPresenter(ContentPresenter presenter) => RegisterContentPresenter(presenter);
+        // FerroUI shows the content itself in a template of its own.
+        internal override unsafe bool ElementRegisterPresenter(nint presenter)
+            => (Template is null ? null : At(presenter) as ContentPresenter) is { } part ? RegisterContentPresenter(part) : FerroImports.PresenterRegister((void*)NativeAddress, (void*)presenter);
     }
 }
