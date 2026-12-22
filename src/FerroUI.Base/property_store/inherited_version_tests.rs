@@ -4,6 +4,7 @@ use super::inherited_version;
 use super::value_store::INHERITED_CHANGES;
 use crate::media::FlowDirection;
 use crate::{FerroObject, Ref, Upcast, Visual};
+use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 
 fn version() -> u64 {
@@ -17,8 +18,8 @@ fn holder(object: &FerroObject) -> u64 {
     unsafe { at.cast::<u64>().read_unaligned() }
 }
 
-/// Values set, cleared and moved with their parents at random: an object with the holder and the version of the last look, and no value of its
-/// own, inherits what that look found.
+/// Values set and cleared, and objects moved with what is below them, at random: an object with the holder and the version of a look at another
+/// one, and no value of its own, inherits what that look found.
 #[test]
 fn an_inherited_value_is_the_one_seen_while_holder_and_version_stay() {
     let property = Visual::flow_direction_property().as_property();
@@ -30,25 +31,16 @@ fn an_inherited_value_is_the_one_seen_while_holder_and_version_stay() {
         (seed % below as u64) as usize
     };
     let visuals: Vec<Ref<Visual>> = (0..24).map(|_| Visual::new()).collect();
-    let mut parents: Vec<Option<usize>> = vec![None; visuals.len()];
-    let (mut seen, mut again) = (None::<(u64, u64, FlowDirection)>, 0);
+    let (mut seen, mut again, mut inherited) = (HashMap::<(u64, u64), FlowDirection>::new(), 0, 0);
     for _ in 0..6000 {
         let at = next(visuals.len());
         match next(5) {
             0 => visuals[at].set_flow_direction(FlowDirection::RightToLeft),
             1 => visuals[at].set_flow_direction(FlowDirection::LeftToRight),
             2 => visuals[at].clear_value_untyped(property),
-            _ => {
-                if let Some(parent) = parents[at].take() {
-                    visuals[parent].visual_children().remove(&visuals[at]);
-                }
-                // Parents have lower numbers, so that no visual is its own ancestor.
-                if at > 0 {
-                    let parent = next(at);
-                    visuals[parent].visual_children().add(visuals[at].clone());
-                    parents[at] = Some(parent);
-                }
-            }
+            // Parents have lower numbers, so that no visual is its own ancestor.
+            _ if at > 0 && next(4) > 0 => visuals[at].set_inheritance_parent(&visuals[next(at)]),
+            _ => visuals[at].set_inheritance_parent(None),
         }
         for visual in &visuals {
             let object: &FerroObject = (**visual).upcast();
@@ -57,16 +49,14 @@ fn an_inherited_value_is_the_one_seen_while_holder_and_version_stay() {
             }
             let now = (holder(object), version());
             let value = visual.flow_direction();
-            match seen {
-                Some((holder, version, seen)) if (holder, version) == now => {
-                    assert_eq!(seen, value);
-                    again += 1;
-                }
-                _ => seen = Some((now.0, now.1, value)),
+            if let Some(before) = seen.insert(now, value) {
+                assert_eq!(before, value);
+                again += 1;
+                inherited += usize::from(now.0 != 0);
             }
         }
     }
-    assert!(again > 1000, "looks were answered by the one before: {again}");
+    assert!(inherited > 1000 && again > inherited, "looks another one answered: {again}, below a holder: {inherited}");
 }
 
 /// An element that comes below a holder, or below another one, is no other version: its holder says it. A holder that moves with what is below it
@@ -82,14 +72,14 @@ fn only_a_holder_that_moves_is_another_version() {
     assert_eq!(holder(object), 0);
     let before = changes();
     let below = [&first, &second].map(|parent| {
-        parent.visual_children().add(child.clone());
+        child.set_inheritance_parent(parent);
         let holder = holder(object);
-        parent.visual_children().remove(&child);
+        child.set_inheritance_parent(None);
         holder
     });
     assert!(below[0] != 0 && below[1] != 0 && below[0] != below[1]);
     assert_eq!((holder(object), changes()), (0, before));
-    first.visual_children().add(second.clone());
+    second.set_inheritance_parent(&first);
     let moved = changes();
     assert_ne!(moved, before);
     drop(first);
