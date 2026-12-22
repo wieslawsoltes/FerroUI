@@ -14,7 +14,7 @@ use ferroui_capi::{handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HAN
 use ferroui_controls::automation::peers::*;
 use ferroui_controls::automation::provider::*;
 use ferroui_controls::automation::*;
-use ferroui_controls::{AutoCompleteBox, Button, Calendar, CalendarDatePicker, CarouselPage, ComboBox, ContentControl, ContentPage, Control, DatePicker, DrawerPage, ItemsControl, Label, ListBox, MenuItem, NativeMenuBar, NavigationPage, NumericUpDown, PipsPager, RadioButton, ScrollViewer, Slider, SplitButton, TabbedPage, TableViewRow, TextBlock, TextBox, TimePicker, ToggleSplitButton, ToolTip, TreeView, TreeViewItem, UserControl, Window, WindowBase};
+use ferroui_controls::{AutoCompleteBox, Button, Calendar, CalendarDatePicker, CarouselPage, ComboBox, ContentControl, ContentPage, Control, DatePicker, DrawerPage, ItemsControl, Label, ListBox, MenuItem, NativeMenuBar, NavigationPage, NumericUpDown, PipsPager, RadioButton, ScrollViewer, SelectionMode, Slider, SplitButton, TabbedPage, TableViewRow, TextBlock, TextBox, TimePicker, ToggleSplitButton, ToolTip, TreeView, TreeViewItem, UserControl, Window, WindowBase};
 use ferroui_controls::embedding::EmbeddableControlRoot;
 use ferroui_controls::primitives::{CalendarDayButton, Popup, PopupRoot, RangeBase, ScrollBar, SelectingItemsControl, Thumb, ToggleButton};
 use std::cell::{Cell, RefCell};

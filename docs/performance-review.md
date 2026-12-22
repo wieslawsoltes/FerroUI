@@ -107,6 +107,22 @@ A frame takes 44, 14 and 61 ms of processor time over all threads, with the offi
 The two rounds differ by 2% in frames and 5% in the first frame. All rows of a grid have their own heights here.
 (A table that stood here before had been measured with an older build, in which the rows were equal.)
 
+**The start against the official packages**, the same program with a page of common controls and no screen
+(`benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> start`), a process of its own for each turn, the middle of ten turns
+in milliseconds:
+
+| Until | Official | Ours | Factor | Ours, compiled ahead | Factor |
+| --- | --- | --- | --- | --- | --- |
+| the program begins | 19.3 | 23.7 | 0.81x | 23.9 | 0.81x |
+| the application is set up, from there | 50.8 | 49.7 | 1.02x | 28.0 | 1.81x |
+| the first window is shown and closed, from there | 338.8 | 74.1 | 4.57x | 33.9 | 9.99x |
+| a second window is shown and closed, from there | 11.0 | 3.8 | 2.89x | 3.7 | 2.97x |
+| all of it | 419.3 | 153.2 | 2.74x | 89.3 | 4.70x |
+
+*Compiled ahead* is what an application gets with `PublishReadyToRun`: the assemblies have machine code beside their own,
+which `ahead.sh` makes for the measurement. Compiling them together gives no more than each for itself. The time before the program begins is the host of .NET, which looks at each assembly beside the program: this one has 36 of ours, as it
+refers to every package, and 19 of the official ones.
+
 **The start against the same application in Rust**, from the start of the program to the first frame, without the
 tools of the comparison, the median of several second starts:
 
