@@ -61486,6 +61486,12 @@
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
+      "id": "avalonia.input.an_overridden_member_has_a_bit",
+      "file": "bindings/avalonia/native/src/members_menus.rs",
+      "pattern": "if self\\.0 & 1 << \\(member - events::HANDLER\\) == 0 \\{ None \\} else \\{ menu_of\\(handler\\) \\}",
+      "law": "FerroLean.Bindings.Avalonia.MenuHandlers.a_bit_for_each_member"
+    },
+    {
       "id": "avalonia.layout_results.read_in_place",
       "file": "bindings/avalonia/src/FerroUI.Avalonia.Interop/Generated/FerroManagedCalls.g.cs",
       "pattern": "DesiredSize\\(nint element\\) \\{ FerroChanges\\.TakeIfPending\\(\\); return ref \\*\\(FerroSize\\*\\)\\(element \\+ s_desiredSize\\);",
@@ -61502,6 +61508,12 @@
       "file": "bindings/avalonia/native/src/managed_media.rs",
       "pattern": "let parts = unsafe \\{ slice\\(parts, count\\) \\};",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
+    },
+    {
+      "id": "avalonia.media.every_plane_has_its_number",
+      "file": "bindings/avalonia/native/src/members_interop.rs",
+      "pattern": "let items = unsafe \\{ shim::slice\\(items, count\\) \\}\\?;[\\s\\S]{0,120}?if items\\.len\\(\\) < planes\\.max\\(1\\) as usize \\{\\s*return Err\\(",
+      "law": "FerroLean.Bindings.Avalonia.PicturesOfCards.every_plane_has_its_number"
     },
     {
       "id": "avalonia.pixels.locked_in_place",
@@ -61796,6 +61808,12 @@
       "file": "src/FerroUI.Controls/window.rs",
       "pattern": "let Some\\(dialog\\) = dialog else \\{ return ended\\(\\) \\};[\\s\\S]{0,160}?from_disposables\\(\\[dialog, Disposable::create\\(ended\\)\\]\\)",
       "law": "FerroLean.Bindings.Avalonia.DialogEnds.the_end_calls_everybody_once"
+    },
+    {
+      "id": "avalonia.popups.the_first_platform_stays",
+      "file": "src/FerroUI.Controls/top_level.rs",
+      "pattern": "fn set_given_platform\\(&self, platform: Rc<dyn crate::language_binding::GivenPlatform>\\) \\{\\s*let _ = self\\.given_platform\\.set\\(platform\\);",
+      "law": "FerroLean.Bindings.Avalonia.WindowPlatforms.the_first_platform_stays"
     },
     {
       "id": "avalonia.object_of_an_element.a_number_for_one_class",
