@@ -33,7 +33,7 @@ namespace Avalonia
         public virtual void Initialize() { }
         public virtual void OnFrameworkInitializationCompleted() { }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
-        public virtual void RegisterServices() { }
+        public virtual void RegisterServices() => global::Avalonia.AvaloniaLocator.CurrentMutable.Bind<global::Avalonia.Controls.IGlobalDataTemplates>().ToConstant(this).Bind<global::Avalonia.Styling.IGlobalStyles>().ToConstant(this).Bind<global::Avalonia.Styling.IThemeVariantHost>().ToConstant(this);
         public object? TryGetFeature(global::System.Type featureType) { return default!; }
     }
     public static unsafe partial class ClassicDesktopStyleApplicationLifetimeExtensions
@@ -4873,8 +4873,17 @@ namespace Avalonia.Controls
         South = unchecked((int)6),
         SouthEast = unchecked((int)7),
     }
-    public partial class WindowIcon
+    public unsafe partial class WindowIcon : global::FerroUI.Avalonia.Interop.IFerroOwned
     {
+        internal global::FerroUI.Avalonia.Interop.FerroOwned _ferro;
+        internal WindowIcon(ulong ferro) { _ferro = new(ferro); }
+        ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;
+        internal ulong FerroHandle => _ferro.Handle;
+        public WindowIcon(global::Avalonia.Media.Imaging.Bitmap bitmap) { ulong __result; FerroAbi.Check(FerroAbi.ferro_avalonia_window_icon_new_bitmap(FerroBound.NotNull(bitmap).FerroHandle, &__result)); global::System.GC.KeepAlive(bitmap); _ferro = new(__result); }
+        public WindowIcon(string fileName) { global::System.ReadOnlySpan<byte> global_0 = global::System.IO.File.ReadAllBytes(fileName); ulong __result; fixed (byte* global_0_first = global_0) FerroAbi.Check(FerroAbi.ferro_avalonia_window_icon_new(global_0_first, global_0.Length, &__result)); _ferro = new(__result); }
+        public WindowIcon(global::System.IO.Stream stream) { global::System.ReadOnlySpan<byte> global_0 = global::Avalonia.Media.Imaging.Bitmap.ReadAll(stream); ulong __result; fixed (byte* global_0_first = global_0) FerroAbi.Check(FerroAbi.ferro_avalonia_window_icon_new(global_0_first, global_0.Length, &__result)); _ferro = new(__result); }
+        protected internal WindowIcon() { }
+        public void Save(global::System.IO.Stream stream) { global::System.ArgumentNullException.ThrowIfNull(stream); global::FerroUI.Avalonia.Interop.FerroSlice __bytes; FerroAbi.Check(FerroAbi.ferro_avalonia_window_icon_save(FerroHandle, &__bytes)); global::System.GC.KeepAlive(_ferro); stream.Write(__bytes.Take<byte>()); }
     }
     public enum WindowResizeReason : int
     {

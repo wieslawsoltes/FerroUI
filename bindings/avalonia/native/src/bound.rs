@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1050] = [
+static TABLE: [Bound; 1053] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
@@ -359,6 +359,9 @@ static TABLE: [Bound; 1050] = [
     Bound(crate::members_windows::ferro_avalonia_window_handle_extend_client_area_to_decorations_changed as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_handle_got_input_when_disabled as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_handle_window_state_changed as *const ()),
+    Bound(crate::members_bitmaps::ferro_avalonia_window_icon_new as *const ()),
+    Bound(crate::members_bitmaps::ferro_avalonia_window_icon_new_bitmap as *const ()),
+    Bound(crate::members_bitmaps::ferro_avalonia_window_icon_save as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_position as *const ()),
     Bound(crate::members_windows::ferro_avalonia_window_set_position as *const ()),
     Bound(crate::members_bitmaps::ferro_avalonia_writeable_bitmap_decode as *const ()),
@@ -1808,7 +1811,7 @@ mod absent {
 }
 
 /// A number that differs when the functions, or what they take, do.
-pub const FINGERPRINT: u64 = 395862799290347233;
+pub const FINGERPRINT: u64 = 7165806892969623360;
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]

@@ -2499,8 +2499,7 @@
       "FontFeatureForm",
       "ferro_avalonia_font_features",
       "ferro_avalonia_points",
-      "ferro_avalonia_set_numbers",
-      "ferro_avalonia_icon_of"
+      "ferro_avalonia_set_numbers"
     ],
     "bindings/avalonia/native/src/managed_raw.rs": [
       "ferro_avalonia_device_process"

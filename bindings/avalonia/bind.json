@@ -165,6 +165,7 @@
     "Avalonia.Media.FormattedText",
     "Avalonia.Media.GlyphRun",
     "Avalonia.Media.GlyphTypeface",
+    "Avalonia.Controls.WindowIcon",
     "Avalonia.Media.Imaging.Bitmap",
     "Avalonia.Media.Imaging.RenderTargetBitmap",
     "Avalonia.Media.Imaging.WriteableBitmap",
@@ -461,7 +462,8 @@
     "Avalonia.Controls.ToggleSplitButton.ToggleForAutomation"
   ],
   "ours": [
-    "Avalonia.Media.Imaging.Bitmap"
+    "Avalonia.Media.Imaging.Bitmap",
+    "Avalonia.Controls.WindowIcon"
   ],
   "sent": {
     "Avalonia.Media.TextFormatting.TextParagraphProperties": "FerroTextParagraph",
