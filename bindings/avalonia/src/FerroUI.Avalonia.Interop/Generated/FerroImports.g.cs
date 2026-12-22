@@ -2533,9 +2533,10 @@ public static unsafe partial class FerroImports
 
     /// <summary>What FerroUI decides, or does, by an event (<c>BY_EVENT_…</c>): <c>base.</c> of the members
     /// a control has for it, those of the class that has the rules where <c>control</c> is 0, and for a
-    /// container its owner's, with what an application overrides. Whether the event is handled is written
-    /// back. <c>root</c> is an element of the tree the position of an event an application made is one of
-    /// the root of. UI thread only.</summary>
+    /// container its owner's, with what an application overrides. For a member of a handler
+    /// (<c>HANDLER_…</c>) <c>control</c> is that of the handler, and <c>of</c> the element that heard the
+    /// event, or 0. Whether the event is handled is written back. <c>root</c> is an element of the tree the
+    /// position of an event an application made is one of the root of. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_by_event")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool ByEvent(ulong control, ulong of, FerroInputEvent* @event, ulong root, int what);
@@ -3850,6 +3851,36 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pointer_new")]
     public static partial int PointerNew(int id, int type, [MarshalAs(UnmanagedType.U1)] bool isPrimary, delegate* unmanaged[Cdecl]<void*, void*, void> captured, void* @object, ulong* @out);
 
+    /// <summary>Makes the handler of a menu for an object of .NET. <c>overridden</c> has the bits of the
+    /// members its class overrides, and with <c>delays</c> it has the function that runs actions after a
+    /// delay. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_handler_new")]
+    public static partial int HandlerNew([MarshalAs(UnmanagedType.U1)] bool isContextMenu, uint overridden, [MarshalAs(UnmanagedType.U1)] bool delays, ulong* @out);
+
+    /// <summary>Runs what a delay function of .NET was given, which can run it again. UI thread
+    /// only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_run")]
+    public static partial int Run(ulong action);
+
+    /// <summary>What a handler does by a member without a routed event: <c>HANDLER_WINDOW_DEACTIVATED</c>,
+    /// or <c>HANDLER_RAW_INPUT</c>, for which <c>value</c> is the type of the event of a pointer, -1 for
+    /// another. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_handler_base")]
+    public static partial int HandlerBase(ulong @this, int member, int value);
+
+    /// <summary>Attaches a handler to a menu. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_handler_attach")]
+    public static partial int HandlerAttach(ulong @this, ulong menu);
+
+    /// <summary>Detaches a handler from the menu it is attached to. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_handler_detach")]
+    public static partial int HandlerDetach(ulong @this, ulong menu);
+
+    /// <summary>Gives a menu of .NET the handler an application made it with: its handle, or 0 for one of a
+    /// class that has none of FerroUI. Once for a menu, when it is made. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_handler_give")]
+    public static partial int HandlerGive(ulong menu, ulong handler);
+
     /// <summary>Sets what .NET does with the clients of its text controls. Once, before the first
     /// one.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_text_client_calls")]
@@ -4141,9 +4172,10 @@ public static unsafe class FerroCalls
 
     /// <summary>What FerroUI decides, or does, by an event (<c>BY_EVENT_…</c>): <c>base.</c> of the members
     /// a control has for it, those of the class that has the rules where <c>control</c> is 0, and for a
-    /// container its owner's, with what an application overrides. Whether the event is handled is written
-    /// back. <c>root</c> is an element of the tree the position of an event an application made is one of
-    /// the root of. UI thread only.</summary>
+    /// container its owner's, with what an application overrides. For a member of a handler
+    /// (<c>HANDLER_…</c>) <c>control</c> is that of the handler, and <c>of</c> the element that heard the
+    /// event, or 0. Whether the event is handled is written back. <c>root</c> is an element of the tree the
+    /// position of an event an application made is one of the root of. UI thread only.</summary>
     public static bool ByEvent(ulong control, ulong of, FerroInputEvent* @event, ulong root, int what)
     {
         FerroElementBridge.Enter();
@@ -4538,6 +4570,45 @@ public static unsafe class FerroCalls
     {
         FerroElementBridge.Enter();
         int result = FerroImports.JobsRun(jobs, how, least);
+        FerroElementBridge.Leave();
+        FerroNative.Check(result);
+    }
+
+    /// <summary>Runs what a delay function of .NET was given, which can run it again. UI thread
+    /// only.</summary>
+    public static void Run(ulong action)
+    {
+        FerroElementBridge.Enter();
+        int result = FerroImports.Run(action);
+        FerroElementBridge.Leave();
+        FerroNative.Check(result);
+    }
+
+    /// <summary>What a handler does by a member without a routed event: <c>HANDLER_WINDOW_DEACTIVATED</c>,
+    /// or <c>HANDLER_RAW_INPUT</c>, for which <c>value</c> is the type of the event of a pointer, -1 for
+    /// another. UI thread only.</summary>
+    public static void HandlerBase(ulong @this, int member, int value)
+    {
+        FerroElementBridge.Enter();
+        int result = FerroImports.HandlerBase(@this, member, value);
+        FerroElementBridge.Leave();
+        FerroNative.Check(result);
+    }
+
+    /// <summary>Attaches a handler to a menu. UI thread only.</summary>
+    public static void HandlerAttach(ulong @this, ulong menu)
+    {
+        FerroElementBridge.Enter();
+        int result = FerroImports.HandlerAttach(@this, menu);
+        FerroElementBridge.Leave();
+        FerroNative.Check(result);
+    }
+
+    /// <summary>Detaches a handler from the menu it is attached to. UI thread only.</summary>
+    public static void HandlerDetach(ulong @this, ulong menu)
+    {
+        FerroElementBridge.Enter();
+        int result = FerroImports.HandlerDetach(@this, menu);
         FerroElementBridge.Leave();
         FerroNative.Check(result);
     }
