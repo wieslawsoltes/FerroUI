@@ -1896,16 +1896,18 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hit_test")]
     public static partial FerroHit* HitTest(ulong visual, double x, double y, ulong geometry, [MarshalAs(UnmanagedType.U1)] bool first, int elements, void* state, delegate* unmanaged[Cdecl]<void*, void*, byte> filter, int* count);
 
-    /// <summary>Selects rows of a tree, instead of all others or beside them: one change, of which .NET is
-    /// told once. A row that is not in the tree yet joins when it comes. UI thread only.</summary>
+    /// <summary>Selects rows of a tree: one change, of which .NET is told once. The first <c>others</c> of
+    /// them are selected no more; with -1, all that are selected are not. A row that is not shown yet is one
+    /// of its owner's items (<c>item_that_is</c>). UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_tree_select")]
-    public static partial int TreeSelect(ulong tree, ulong* rows, int count, [MarshalAs(UnmanagedType.U1)] bool isInstead);
+    public static partial int TreeSelect(ulong tree, ulong* rows, int count, int others);
 
-    /// <summary>Selects rows of a tree, instead of all others or beside them: one change, of which .NET is
-    /// told once. A row that is not in the tree yet joins when it comes. UI thread only.</summary>
-    public static int TreeSelect(ulong tree, ReadOnlySpan<ulong> rows, bool isInstead)
+    /// <summary>Selects rows of a tree: one change, of which .NET is told once. The first <c>others</c> of
+    /// them are selected no more; with -1, all that are selected are not. A row that is not shown yet is one
+    /// of its owner's items (<c>item_that_is</c>). UI thread only.</summary>
+    public static int TreeSelect(ulong tree, ReadOnlySpan<ulong> rows, int others)
     {
-        fixed (ulong* __rows = &MemoryMarshal.GetReference(rows)) return TreeSelect(tree, __rows, rows.Length, isInstead);
+        fixed (ulong* __rows = &MemoryMarshal.GetReference(rows)) return TreeSelect(tree, __rows, rows.Length, others);
     }
 
     /// <summary>What the selection of a control is, by the numbers above up to <c>SELECTION_IS_SELECTED</c>.
@@ -3147,12 +3149,13 @@ public static unsafe class FerroCalls
         finally { FerroElementBridge.Leave(); }
     }
 
-    /// <summary>Selects rows of a tree, instead of all others or beside them: one change, of which .NET is
-    /// told once. A row that is not in the tree yet joins when it comes. UI thread only.</summary>
-    public static void TreeSelect(ulong tree, ReadOnlySpan<ulong> rows, bool isInstead)
+    /// <summary>Selects rows of a tree: one change, of which .NET is told once. The first <c>others</c> of
+    /// them are selected no more; with -1, all that are selected are not. A row that is not shown yet is one
+    /// of its owner's items (<c>item_that_is</c>). UI thread only.</summary>
+    public static void TreeSelect(ulong tree, ReadOnlySpan<ulong> rows, int others)
     {
         FerroElementBridge.Enter();
-        try { fixed (ulong* __rows = &MemoryMarshal.GetReference(rows)) FerroNative.Check(FerroImports.TreeSelect(tree, __rows, rows.Length, isInstead)); }
+        try { fixed (ulong* __rows = &MemoryMarshal.GetReference(rows)) FerroNative.Check(FerroImports.TreeSelect(tree, __rows, rows.Length, others)); }
         finally { FerroElementBridge.Leave(); }
     }
 
