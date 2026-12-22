@@ -83,7 +83,7 @@ only what these reach.
 The assemblies have machine code beside their own, and start 1.7 times faster (155.8 to 91.2 ms, above). An assembly compiled for itself has no
 code for a generic class of another one with its own types: the property of an enumeration of `Avalonia.Controls` is a class of `Avalonia.Base`
 with a type of `Avalonia.Controls`, and .NET compiles its methods at every start, some 500 until the first window is there. So the packages tell
-the compiler that their assemblies come together (`--inputbubble`), and the application gets such code for its own types as well; the time that
+the compiler that their assemblies come together (`--inputbubble`, `--compilebubblegenerics`), and the application gets such code for its own types as well; the time that
 saves is **not measured yet**. The published assemblies then belong to each other: `FerroUICompilesAsOne` = `false` leaves it out, for somebody who
 replaces a single one of them in a published folder. `PublishReadyToRunComposite` makes one file of all of them and gives no more in the same
 measurement; without `SelfContained` the SDK ignores it.

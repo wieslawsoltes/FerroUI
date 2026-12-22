@@ -808,6 +808,7 @@
   "Avalonia.Controls": {
     "Avalonia.Controls/AppBuilder.cs": {
       "replace": {
+        "private AppBuilder()\n        {\n        }": "private AppBuilder() => FerroNative.LoadAhead(Platform.AssetUris.Register);",
         "ToConstant(options);": "ToConstant(options);\n                (options as IFerroOptions)?.Give();",
         "ToFunc(options);": "ToFunc(options);\n                if (typeof(T).IsAssignableTo(typeof(IFerroOptions))) (options() as IFerroOptions)?.Give();"
       }

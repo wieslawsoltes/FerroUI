@@ -65,7 +65,7 @@
       <_FerroAsOne Include="@(_ReadyToRunAssembliesToReference)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^(Avalonia|FerroUI)([.]|$)'))" />
     </ItemGroup>
     <PropertyGroup Condition="'@(_FerroAsOne)' != ''">
-      <PublishReadyToRunCrossgen2ExtraArgs>$(PublishReadyToRunCrossgen2ExtraArgs);--inputbubble;@(_FerroAsOne->'--inputbubbleref:"%(FullPath)"')</PublishReadyToRunCrossgen2ExtraArgs>
+      <PublishReadyToRunCrossgen2ExtraArgs>$(PublishReadyToRunCrossgen2ExtraArgs);--inputbubble;--compilebubblegenerics;@(_FerroAsOne->'--inputbubbleref:"%(FullPath)"')</PublishReadyToRunCrossgen2ExtraArgs>
     </PropertyGroup>
   </Target>
 

@@ -81,9 +81,35 @@ public static unsafe partial class FerroNative
     [ModuleInitializer]
     internal static void Resolve()
     {
-        if (!FerroAbi.IsLinked) NativeLibrary.SetDllImportResolver(typeof(FerroNative).Assembly, static (name, assembly, search) => name != LibraryName ? 0 : s_library != 0 ? s_library : s_library = Find(assembly, search));
+        if (!FerroAbi.IsLinked) NativeLibrary.SetDllImportResolver(typeof(FerroNative).Assembly, static (name, assembly, search) =>
+        {
+            if (name != LibraryName) return 0;
+            if (s_library == 0 && s_ahead?.IsAlive == true)
+            {
+                Interlocked.Exchange(ref s_meanwhile, null)?.Invoke();
+                s_ahead.Join();
+            }
+            return s_library != 0 ? s_library : s_library = Find(assembly, search);
+        });
     }
 #pragma warning restore CA2255
+
+    private static Thread? s_ahead;
+    private static Action? s_meanwhile;
+
+    /// <summary>An application begins, which needs the library: a thread of its own loads it, and this one goes on. Where this one needs it first, it does
+    /// <paramref name="meanwhile"/> before it waits, which is something every application does and which calls nothing of the library.</summary>
+    public static void LoadAhead(Action meanwhile)
+    {
+        if (FerroAbi.IsLinked || OperatingSystem.IsBrowser() || s_library != 0 || Interlocked.CompareExchange(ref s_meanwhile, meanwhile, null) != null || s_ahead != null) return;
+        s_ahead = new Thread(static () =>
+        {
+            try { s_library = Find(typeof(FerroNative).Assembly, null); }
+            // Whoever needs the library looks for it again, and is told.
+            catch (Exception) { }
+        }) { IsBackground = true };
+        s_ahead.Start();
+    }
 
     /// <summary>The library that is given, that of the application, or that of a build of FerroUI the application is in.</summary>
     private static nint Find(Assembly assembly, DllImportSearchPath? search)
