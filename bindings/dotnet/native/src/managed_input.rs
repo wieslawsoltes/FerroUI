@@ -30,7 +30,7 @@ use ferroui_base::utilities::DateTime;
 use ferroui_base::{BoxedValue, FerroObject, FerroPropertyChangedEventArgs, ObjectType, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual};
 use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
 use ferroui_capi_base::{enums, opaque, FerroBaseDateTime, FerroBasePointerPointProperties, FerroBaseRect, FerroSlice};
-use ferroui_controls::{DrawerClosingEventArgs, PageSelectionChangedEventArgs, PastingFromClipboardEventArgs, RefreshCompletionDeferral, RefreshRequestedEventArgs, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs};
+use ferroui_controls::{DrawerClosingEventArgs, Page, PageSelectionChangedEventArgs, PastingFromClipboardEventArgs, RefreshCompletionDeferral, RefreshRequestedEventArgs, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs};
 use std::cell::{Cell, RefCell, UnsafeCell};
 use std::ffi::{c_char, c_void};
 use std::rc::{Rc, Weak};
