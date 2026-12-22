@@ -60976,9 +60976,21 @@
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
-      "id": "avalonia.tree.second_list",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/StylingAndVisualRuntime.cs",
-      "pattern": "object\\? _visual;",
+      "id": "avalonia.tree.read_as_weak_handles",
+      "file": "bindings/avalonia/native/src/managed_trees.rs",
+      "pattern": "record_of\\(object\\)\\.map\\(\\|record\\| record\\.data\\.get\\(\\) as isize\\)",
+      "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
+    },
+    {
+      "id": "avalonia.tree.changed_with_one_call",
+      "file": "bindings/avalonia/native/src/managed_trees.rs",
+      "pattern": "list\\.insert_range\\(at\\.min\\(list\\.count\\(\\)\\), coming\\)",
+      "law": "FerroLean.Bindings.Avalonia.OperationLaws.attach_crossings"
+    },
+    {
+      "id": "avalonia.tree.told_to_a_list_that_follows",
+      "file": "bindings/avalonia/native/src/managed_trees.rs",
+      "pattern": "\\(calls\\.children_changed\\)\\(data, which, at, removed as i32, added as i32\\)",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
@@ -61138,9 +61150,9 @@
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {
-      "id": "avalonia.popups.told_when_attached",
+      "id": "avalonia.popups.told_when_it_opens",
       "file": "bindings/avalonia/native/src/managed_popups.rs",
-      "pattern": "\\(calls\\.attached\\)\\(data, root\\.unwrap_or_default\\(\\), attached\\)",
+      "pattern": "flyout\\.opened\\(plain\\(OPENED\\)\\)",
       "law": "FerroLean.Bindings.Avalonia.BoundaryPlaces.every_boundary_has_its_places"
     },
     {

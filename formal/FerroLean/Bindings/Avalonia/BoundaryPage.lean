@@ -38,7 +38,7 @@ def testsFile (test : String) : String := "bindings/avalonia/tests/FerroUI.Avalo
   if ["TestRefusedValues", "TestConverters", "TestManyChildren", "TestNotifications", "TestEventsOfControls", "TestSpans", "TestThreading",
     "TestOneQueue", "TestElementsThatLeft", "TestBuiltPartsLive", "TestLayers"].contains test then "ServiceTests.cs"
   else if test.startsWith "TestStyles" then "StyleTests.cs"
-  else if test ∈ ["TestQuietWrites", "TestInheritedValues", "TestWhoGivesAValue"] then "StateTests.cs" else "Program.cs"
+  else if test ∈ ["TestQuietWrites", "TestInheritedValues", "TestWhoGivesAValue", "TestAChildIsOneValue", "TestShownStaysWithoutHolders"] then "StateTests.cs" else "Program.cs"
 def lawLink (n : Lean.Name) : String :=
   let parts := n.toString.splitOn "."
   link ("`" ++ parts.getLast! ++ "`") ("formal/" ++ String.intercalate "/" parts.dropLast ++ ".lean")
@@ -145,7 +145,7 @@ def page : String := String.intercalate "\n" (intro ++
   ["### Templates, Bindings and Handlers", ""] ++ group Lifetimes.today [.template, .binding, .subscription] ++
   ["### Text, Pictures and Drawing", ""] ++ group Lifetimes.today [.text, .bitmap, .drawing] ++
   ["### Planned", ""] ++ group Lifetimes.planned [.island, .weakHandle] ++
-  ["## Costs", "", s!"Counted by the model; tests read the same numbers from {link "avalonia_budgets.json" "formal/avalonia_budgets.json"}. {link "FerroUI.Avalonia.Budgets" "bindings/avalonia/benchmarks/FerroUI.Avalonia.Budgets/README.md"} counts the crossings and the bytes of a program that runs, and measures most of the times. Attaching an element and taking it away are 23 calls there, of which the model knows four: the rest is work nobody has accounted for yet.", ""] ++ costTable ++
+  ["## Costs", "", s!"Counted by the model; tests read the same numbers from {link "avalonia_budgets.json" "formal/avalonia_budgets.json"}. {link "FerroUI.Avalonia.Budgets" "bindings/avalonia/benchmarks/FerroUI.Avalonia.Budgets/README.md"} counts the crossings and the bytes of a program that runs, and measures most of the times. An element that is added to a panel, and taken away with the others, is {attachedAndTakenAway.calls} call and {attachedAndTakenAway.netShort} bytes there (22 December 2026).", ""] ++ costTable ++
   ["", s!"Weights, measured on an {machine}:", ""] ++ head ["What", "Time", "Measured with", "When, last commit before"] ++
   weights.map (fun w => row [w.what, tenths w.tenths, if w.real then "the library" else "a model of it", w.when_]) ++
   ["", "## What to Do Next", "", s!"The steps that pay the debts, by what they save when {wall.name}: {grouped wall.elements} elements with {wall.values} values, of which {wall.objects} is an object, and {wall.styles} style with {wall.setters} values for each. Beside it: {list.name}. Savings overlap, and are not to be added.", ""] ++ rankingTable ++ [""])

@@ -2,7 +2,7 @@
   "suite": "FerroUI.Avalonia",
   "operations": [
     {"operation": "make_elements", "sizes": {"elements": 1000},
-     "today": {"calls": 16, "leafCalls": 0, "callbacks": 0, "inPlace": 2000, "copied": 0, "netShort": 0, "netKept": 208000, "rustKept": 1088000, "gcHandles": 1000, "finalizers": 0},
+     "today": {"calls": 16, "leafCalls": 0, "callbacks": 0, "inPlace": 2000, "copied": 0, "netShort": 0, "netKept": 144000, "rustKept": 1088000, "gcHandles": 1000, "finalizers": 0},
      "planned": {"calls": 1, "leafCalls": 0, "callbacks": 0, "inPlace": 3000, "copied": 0, "netShort": 0, "netKept": 58000, "rustKept": 984000, "gcHandles": 1, "finalizers": 0}},
     {"operation": "set_value_unheard", "sizes": {"writes": 1},
      "today": {"calls": 0, "leafCalls": 0, "callbacks": 0, "inPlace": 3, "copied": 0, "netShort": 0, "netKept": 0, "rustKept": 0, "gcHandles": 0, "finalizers": 0},
@@ -23,7 +23,7 @@
      "today": {"calls": 1, "leafCalls": 0, "callbacks": 0, "inPlace": 0, "copied": 16, "netShort": 0, "netKept": 0, "rustKept": 0, "gcHandles": 0, "finalizers": 0},
      "planned": {"calls": 1, "leafCalls": 0, "callbacks": 0, "inPlace": 0, "copied": 4, "netShort": 0, "netKept": 0, "rustKept": 0, "gcHandles": 0, "finalizers": 0}},
     {"operation": "attach_tree", "sizes": {"elements": 1000, "styles": 1, "setters": 2},
-     "today": {"calls": 2000, "leafCalls": 0, "callbacks": 0, "inPlace": 0, "copied": 0, "netShort": 0, "netKept": 16000, "rustKept": 0, "gcHandles": 0, "finalizers": 0},
+     "today": {"calls": 1000, "leafCalls": 0, "callbacks": 0, "inPlace": 0, "copied": 8000, "netShort": 0, "netKept": 8000, "rustKept": 0, "gcHandles": 0, "finalizers": 0},
      "planned": {"calls": 1, "leafCalls": 0, "callbacks": 0, "inPlace": 2000, "copied": 0, "netShort": 0, "netKept": 0, "rustKept": 0, "gcHandles": 0, "finalizers": 0}},
     {"operation": "layout", "sizes": {"elements": 1000, "overrides": 10, "children": 50},
      "today": {"calls": 100, "leafCalls": 0, "callbacks": 20, "inPlace": 0, "copied": 3040, "netShort": 0, "netKept": 0, "rustKept": 0, "gcHandles": 0, "finalizers": 0},

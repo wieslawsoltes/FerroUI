@@ -42,9 +42,9 @@ theorem frame_crossings (n other writes : Nat) :
     omega
 
 /-- What .NET keeps for `n` bare elements is linear in both designs, with these constants. The goal of the architecture
-    is less than 100 bytes: today misses it by a factor of more than two. -/
+    is less than 100 bytes: today needs 144. -/
 theorem kept_memory_of_elements (n : Nat) :
-    (today.makeElements n).netKept = 208 * n ∧ (planned.makeElements n).netKept = 58 * n := by
+    (today.makeElements n).netKept = 144 * n ∧ (planned.makeElements n).netKept = 58 * n := by
   constructor
   · simp [today, times_eq, add_eq, Cost.times, Cost.add, elementBytes]
     omega
@@ -58,24 +58,19 @@ theorem collector_work_for_elements (n : Nat) :
     ((planned.makeElements n).gcHandles = 1 ∧ (planned.makeElements n).finalizers = 0) := by
   simp [today, planned, times_eq, add_eq, Cost.times, Cost.add]
 
-/-- A tree crosses twice for each element, in the plan once in all. -/
+/-- A tree crosses once for each element that is added alone, in the plan once in all. -/
 theorem attach_crossings (n styles setters : Nat) :
-    (today.attachTree n styles setters).crossings = n * 2 ∧ (planned.attachTree n styles setters).crossings = 1 := by
+    (today.attachTree n styles setters).crossings = n ∧ (planned.attachTree n styles setters).crossings = 1 := by
   simp [today, planned, times_eq, add_eq, Cost.times, Cost.add, Cost.crossings]
 
 theorem attach_memory (n styles setters : Nat) :
-    (today.attachTree n styles setters).netKept = n * 16 ∧ (planned.attachTree n styles setters).netKept = 0 := by
+    (today.attachTree n styles setters).netKept = n * 8 ∧ (planned.attachTree n styles setters).netKept = 0 := by
   simp [today, planned, times_eq, add_eq, Cost.times, Cost.add, childPlaceBytes]
 
 /-- Styles of plain values cost .NET nothing, however many match and however many values they give: neither when a tree is
     attached nor when a class turns them. -/
 theorem plain_styles_cost_net_nothing (n styles setters : Nat) :
     today.attachTree n styles setters = today.attachTree n 0 0 ∧ today.changeClass styles setters 0 = today.changeClass 0 0 0 := ⟨rfl, rfl⟩
-
-/-- A value of a style that is an object of .NET does: it nearly doubles the calls of an element that comes and goes. -/
-theorem an_object_of_a_style_costs_each_element :
-    (attachedAndTakenAway + objectOfAStyle).calls = 7 ∧ (attachedAndTakenAway + objectOfAStyle).callbacks = 2 ∧
-    (attachedAndTakenAway + objectOfAStyle).netShort = 1312 := by decide
 
 /-- The bounds are read where FerroUI has them. -/
 theorem bounds_cost_no_call : today.readBounds.crossings = 0 ∧ today.readBounds.netBytes = 0 := by decide

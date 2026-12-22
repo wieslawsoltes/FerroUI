@@ -12,19 +12,17 @@ import FerroLean.Bindings.Avalonia.CostModel
 namespace FerroLean.Bindings.Avalonia.OperationCosts
 open FerroLean.Bindings.Avalonia.CostModel
 
-/-- The object of a border and the one that owns its handle. -/
-def elementBytes : Nat := 208
+/-- What .NET keeps for a border: the budget "make an element". -/
+def elementBytes : Nat := 144
 /-- An object of FerroUI, and its record. -/
 def nativeElementBytes : Nat := 1024 + 64
 /-- The arguments of `PropertyChanged`. -/
 def argsBytes : Nat := 80
-/-- A value of a style that is an object .NET keeps beside FerroUI, as a brush: what the budgets count more for an element that
-    is attached and taken away. -/
-def objectOfAStyle : Cost := { calls := 3, callbacks := 2, netShort := 208 }
-/-- What they count for any element, with or without a style of plain values. -/
-def attachedAndTakenAway : Cost := { calls := 4, netShort := 1104 }
-/-- The two lists of children of a parent with their arrays, for each child. -/
-def childPlaceBytes : Nat := 16
+/-- What the budgets count for an element that is added to a panel, and taken away with all others: the same without a style, with
+    one of plain values, and with one that gives a brush. -/
+def attachedAndTakenAway : Cost := { calls := 1, netShort := 120 }
+/-- The place of a child in the children of a panel. An element that shows one child has it as a value, and no list. -/
+def childPlaceBytes : Nat := 8
 /-- The bounds: four numbers. -/
 def boundsBytes : Nat := 32
 /-- The object of an element in an island, with its place there. -/
@@ -87,8 +85,8 @@ def today : Design where
   updateBinding := { inPlace := 3, netShort := 120 }
   -- The class as a text. FerroUI turns the values of its styles.
   changeClass _ _ heard := ({ calls := 1, copied := 16 } : Cost) + heard * ({ callbacks := 1, copied := 64, netShort := argsBytes } : Cost)
-  -- The child, and the parent it inherits from.
-  attachTree n _ _ := n * ({ calls := 2, netKept := childPlaceBytes } : Cost)
+  -- The children of a panel, added one at a time: the address of each. A range goes with one call.
+  attachTree n _ _ := n * ({ calls := 1, copied := 8, netKept := childPlaceBytes } : Cost)
   layout _ overrides kids := overrides * ({ callbacks := 2, copied := 64 } : Cost) + kids * ({ calls := 2, copied := 48 } : Cost)
   readBounds := { inPlace := 1, copied := boundsBytes }
   scroll rows bindings :=

@@ -96,15 +96,15 @@ theorem filled_border_is_explained :
     makeWeight.tenths + 5 * quietWeight.tenths < filledWeight.tenths ∧
     filledWeight.tenths * 6 ≤ (makeWeight.tenths + 5 * quietWeight.tenths) * 7 := by decide
 
-/-- Of the four calls the budgets count for an element that comes and goes, the model knows the two it comes with. The
-    1,104 bytes are given out and not kept; whose they are is not known. -/
-theorem attaching_is_half_explained :
-    attachedAndTakenAway.calls = 4 ∧ (today.attachTree 1 1 2).crossings = 2 ∧ (today.attachTree 1 1 2).netKept = 16 := by decide
+/-- The budgets count one call for an element that comes and goes, and the model has it: those that go together go with one. The 120
+    bytes are given out and not kept. -/
+theorem attaching_is_explained :
+    attachedAndTakenAway.calls = (today.attachTree 1 1 2).crossings ∧ (today.attachTree 1 1 2).netKept = 8 := by decide
 
-/-- What .NET keeps: the object of the element with its handle, and its place in two lists. Styles leave nothing. -/
+/-- What .NET keeps: the object of the element with its handle, and its place among the children of a panel. Styles leave nothing. -/
 theorem kept_by_the_wall :
-    (today.makeElements wall.elements).netKept = 73216000 ∧ (styleCost today wall).2 = 0 ∧
+    (today.makeElements wall.elements).netKept = 50688000 ∧ (styleCost today wall).2 = 0 ∧
     ((today.makeElements wall.elements + today.attachTree wall.elements wall.styles wall.setters).netKept
-      = 224 * wall.elements) := by decide
+      = 152 * wall.elements) := by decide
 
 end FerroLean.Bindings.Avalonia.LoadsAndWeights

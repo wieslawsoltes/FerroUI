@@ -34,7 +34,7 @@ def about : Area → String
   | .styles => "The styles and themes that .NET loads are objects of FerroUI, which matches them and shares their values between the elements. A style gives its setters once, when it first matches an element, and again after they changed. FerroUI asks .NET for what only it knows: an object a template builds, a resource, whether two objects are equal, and to run an animation."
   | .classes => "Each side has the list of the classes of an element. A change goes to the other side as a text."
   | .markup => "FerroUI reads markup and builds its tree of nodes. It asks .NET for the types, and has .NET make the objects and set what is no property of FerroUI."
-  | .tree => "FerroUI has the tree that is laid out and drawn. .NET has two lists of children for each parent as well, and tells each change."
+  | .tree => "FerroUI has the logical and the visual tree. .NET asks who is above an element each time a member is read, and has a list of the children for a panel, and for others where somebody asked for one. Such a list gives its changes to FerroUI, and takes those FerroUI makes. What happens in a tree is told to a class that overrides the member for it, and to an element with a handler."
   | .items => "The items belong to the application. FerroUI decides which are shown, and asks .NET for a container when one comes into view and when one leaves."
   | .selection => "FerroUI has the selection of a control and of a model. .NET asks it, and is told the indexes of what came and what went."
   | .input => "FerroUI routes an event once, and tells the .NET objects on the route that have a handler or an override. All of them see one struct."
@@ -59,10 +59,11 @@ def about : Area → String
 /-- What is still open, beside the rules that are broken. -/
 def stillOpen : Area → String
   | .values => "In a program compiled ahead of time the override of OnPropertyChanged is not found, and a class that has a second member of the name throws. Find may ask the flag for rare values in place of the pointer to the block, compare before it looks at the filter, and answer IsSet, IsAnimating, the priority and the base value for what is in a slot; clearing a property without its bit needs no call."
+  | .tree => "The children of a panel are a list of .NET beside the one of FerroUI, with a reference for each: 8 bytes. Elements that are added one at a time cross once each"
   | .sources => "A source of an enumeration whose object is gone waits for the sweep of a full table."
   | .bindings => "A number goes through the expression in a box, which the collector takes."
   | .selection => "Each change numbers all items of the list anew to find the indexes of those that changed, so selecting one costs as much as the list is long."
-  | .styles => "A value of a style that is an object .NET keeps beside FerroUI still costs each element: 3 calls, 2 calls of .NET and 208 bytes to attach it and take it away. The laws and the vectors are about the engine in Rust; that .NET gives it the same styles is tested, not proven."
+  | .styles => "The laws and the vectors are about the engine in Rust; that .NET gives it the same styles is tested, not proven."
   | .commandRing => "The bytes are copied before they are drawn, so that a brush that asks .NET can add new ones."
   | .drawing => "An operation with the handle of an object is a call of its own, because the object may change after it; text is always one. The records are not measured."
   | .layoutOverrides => "A second measure with the same size still calls .NET; the size may be compared first."

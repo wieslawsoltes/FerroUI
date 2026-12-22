@@ -61,13 +61,13 @@ private def interop (file name : String) : Option CodePlace := some ⟨"bindings
 def today : List Life := [
   { kind := .element, title := "Element of FerroUI", holders := "its .NET object by a counted handle, its parent", bytes := "1,024 in FerroUI"
     stages := [⟨"held by its .NET object", true⟩, ⟨"in the tree as well", true⟩, ⟨"handle in the queue", false⟩, gone]
-    turns := [⟨0, 1, .asked, "added to a parent", .ui, native "managed" "ferro_avalonia_visual_insert"⟩,
-      ⟨1, 0, .asked, "removed", .ui, native "managed" "ferro_avalonia_visual_remove"⟩,
+    turns := [⟨0, 1, .asked, "added to a parent", .ui, native "managed_trees" "ferro_avalonia_tree_change"⟩,
+      ⟨1, 0, .asked, "removed", .ui, native "managed_trees" "ferro_avalonia_tree_change"⟩,
       ⟨0, 2, .collector, "its memory is gone, and the look after the collection queues the handle", .any, interop "FerroElements" "Look"⟩,
       ⟨2, 3, .dispatcher, "64 are released with a call", .ui, interop "FerroFrameAndDispatcher" "DrainPendingReleases"⟩] },
-  { kind := .netObject, title := ".NET object of an element", holders := "the application, the .NET lists of its parent", bytes := "208 in .NET"
+  { kind := .netObject, title := ".NET object of an element", holders := "the application, the children of a panel, the element that shows it", bytes := "144 in .NET"
     stages := [⟨"referred to", true⟩, ⟨"nobody refers to it", false⟩, gone]
-    turns := [⟨0, 1, .asked, "the last reference goes", .ui, base "StylingAndVisual" "OnVisualChildrenChanged"⟩,
+    turns := [⟨0, 1, .asked, "the last reference goes", .ui, base "Trees" "LetGo"⟩,
       ⟨1, 2, .collector, "collected; FerroUI keeps only a weak handle", .any, base "AvaloniaObject" "InitializeNativeHandle"⟩] },
   { kind := .weakHandle, title := "Weak handle", holders := "FerroUI, the forms of objects its object kept", bytes := "8 in the runtime, for ever"
     stages := [⟨"stands for the object", true⟩, ⟨"stands for nothing; forms may name it", false⟩, ⟨"freed", false⟩]
