@@ -165,15 +165,15 @@ private def textChunk2 : List FerroTextUnit := [
 ]
 
 private def textChunk3 : List FerroTextUnit := [
-  ⟨"src/Pretext/FerroUI.Pretext.Contracts", .pretext, 4, "FerroLean.Src.Skia.FerroUISkia.Root.glyph_run_offset_preserves_width"⟩,
+  ⟨"src/Pretext/FerroUI.Pretext.Contracts", .pretext, 4, "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"⟩,
   ⟨"src/Pretext/FerroUI.Pretext.Layout", .pretext, 7, "FerroLean.Src.FerroUIBase.MediaPart02.caret_rect_width_nonneg"⟩,
   ⟨"src/Pretext/FerroUI.Pretext.Media", .pretext, 5, "FerroLean.Src.FerroUIBase.MediaPart03.bidi_l2_reverse_involutive"⟩,
   ⟨"src/ProGPU/FerroUI.ProGPU.Rust/text", .backendProGpuRust, 12, "FerroLean.Src.HarfBuzz.FerroUIHarfBuzz.Root.plain_ascii_rejects_kerx_and_trak"⟩,
   ⟨"src/ProGPU/FerroUI.ProGPU/text", .backendProGpu, 13, "FerroLean.Src.HarfBuzz.FerroUIHarfBuzz.Root.plain_ascii_rejects_kerx_and_trak"⟩,
-  ⟨"src/Quartz/FerroUI.Quartz/fonts.rs", .backendQuartz, 1, "FerroLean.Src.Skia.FerroUISkia.Root.glyph_run_offset_preserves_width"⟩,
-  ⟨"src/Skia/FerroUI.Skia/text", .backendSkia, 41, "FerroLean.Src.Skia.FerroUISkia.Root.glyph_run_offset_preserves_width"⟩,
-  ⟨"src/Vello/FerroUI.Vello/text", .backendVello, 34, "FerroLean.Src.Skia.FerroUISkia.Root.glyph_run_offset_preserves_width"⟩,
-  ⟨"src/Windows/FerroUI.Direct2D/fonts.rs", .backendDirect2D, 1, "FerroLean.Src.Skia.FerroUISkia.Root.glyph_run_offset_preserves_width"⟩,
+  ⟨"src/Quartz/FerroUI.Quartz/fonts.rs", .backendQuartz, 1, "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"⟩,
+  ⟨"src/Skia/FerroUI.Skia.Core/text", .backendSkia, 38, "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"⟩,
+  ⟨"src/Vello/FerroUI.Vello/text", .backendVello, 34, "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"⟩,
+  ⟨"src/Windows/FerroUI.Direct2D/fonts.rs", .backendDirect2D, 1, "FerroLean.Src.Skia.FerroUISkiaCore.Root.glyph_run_offset_preserves_width"⟩,
   ⟨"src/Windows/FerroUI.Win32/text_input", .platformIme, 8, "FerroLean.Src.Windows.FerroUIWinUI.Root.core_text_range_always_ordered"⟩,
   ⟨"src/Windows/FerroUI.WinUI/core_text", .platformIme, 9, "FerroLean.Src.Windows.FerroUIWinUI.Root.core_text_range_always_ordered"⟩,
   ⟨"src/iOS/FerroUI.iOS/text_input_responder.rs", .platformIme, 1, "FerroLean.Src.FerroUIBase.MediaPart03.utf16_surrogate_bijection"⟩

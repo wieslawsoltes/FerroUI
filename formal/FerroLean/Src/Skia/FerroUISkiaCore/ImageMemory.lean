@@ -1,8 +1,8 @@
 /-!
-  # FerroLean.Src.Skia.FerroUISkia.ImageMemory
+  # FerroLean.Src.Skia.FerroUISkiaCore.ImageMemory
 
   Formal proofs of the image memory optimization invariants in
-  `src/Skia/FerroUI.Skia/image_memory.rs`, `gpu/graphite/graphite_gr_context.rs`,
+  `src/Skia/FerroUI.Skia.Core/image_memory.rs`, `gpu/graphite/graphite_gr_context.rs`,
   `gpu/ganesh/ganesh_gr_context.rs`, `gpu/graphite/pipelined_layer.rs`,
   `immutable_bitmap.rs`, and `writeable_bitmap_impl.rs`:
   1. VT-S3-FIFO inactive GPU budgets (`32/16/12 MiB`) stay strictly below GPUI's `64 MiB` cache on
@@ -19,7 +19,7 @@
      (`LockedFramebuffer` pointer soundness) and strictly shrinks CPU RAM on compaction.
 -/
 
-namespace FerroLean.Src.Skia.FerroUISkia.ImageMemory
+namespace FerroLean.Src.Skia.FerroUISkiaCore.ImageMemory
 
 def mib : Nat := 1024 * 1024
 def gpuiCacheCapBytes : Nat := 64 * mib
@@ -168,24 +168,6 @@ theorem skia_managed_image_id_disjoint_from_skia (skiaId rawLowBits : Nat)
   omega
 
 -- ---------------------------------------------------------------------------
--- Graphite Band Recorder Budget Tightening
--- ---------------------------------------------------------------------------
-
-def bandRecorderBudgetDesktop : Nat := 16 * mib
-def bandRecorderBudgetMobile : Nat := 8 * mib
-def legacyBandRecorderBudgetDesktop : Nat := 64 * mib
-def legacyBandRecorderBudgetMobile : Nat := 32 * mib
-
-/-- Graphite pipelined band recorder budgets are reduced 4x vs legacy caps and stay strictly
-    below GPUI's 64 MiB cache. -/
-theorem skia_band_recorder_budget_reduced_4x :
-    4 * bandRecorderBudgetDesktop = legacyBandRecorderBudgetDesktop ∧
-    4 * bandRecorderBudgetMobile = legacyBandRecorderBudgetMobile ∧
-    bandRecorderBudgetDesktop < gpuiCacheCapBytes ∧
-    bandRecorderBudgetMobile < gpuiCacheCapBytes := by
-  decide
-
--- ---------------------------------------------------------------------------
 -- Cold-Compressed CPU Backing & LockedFramebuffer Pin-Count Soundness
 -- ---------------------------------------------------------------------------
 
@@ -235,4 +217,4 @@ theorem skia_cold_backing_strict_ram_reduction (rawBytes encodedBytes qoiBytes :
     encodedBytes < rawBytes ∧ qoiBytes < rawBytes := by
   omega
 
-end FerroLean.Src.Skia.FerroUISkia.ImageMemory
+end FerroLean.Src.Skia.FerroUISkiaCore.ImageMemory

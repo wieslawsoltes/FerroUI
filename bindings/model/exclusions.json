@@ -3339,24 +3339,9 @@
       "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
     },
     {
-      "kind": "function",
-      "path": "ferroui_skia::gpu::dawn::native_offscreen_dawn_graphics",
-      "reason": "Opt-in Skia Graphite Dawn offscreen/native surface helper (#2422, behind feature = \"graphite-dawn\"); internal to the Rust Graphite Dawn runtime."
-    },
-    {
-      "kind": "function",
-      "path": "ferroui_skia::gpu::dawn::native_offscreen_dawn_surface",
-      "reason": "Opt-in Skia Graphite Dawn offscreen/native surface helper (#2422, behind feature = \"graphite-dawn\"); internal to the Rust Graphite Dawn runtime."
-    },
-    {
-      "kind": "function",
-      "path": "ferroui_skia::gpu::dawn::wait_for_shared_dawn_device",
-      "reason": "Opt-in Skia Graphite Dawn offscreen/native surface helper (#2422, behind feature = \"graphite-dawn\"); internal to the Rust Graphite Dawn runtime."
-    },
-    {
-      "kind": "function",
-      "path": "ferroui_skia::gpu::dawn::readback_shared_dawn_texture",
-      "reason": "Opt-in Skia Graphite Dawn offscreen/native surface helper (#2422, behind feature = \"graphite-dawn\"); internal to the Rust Graphite Dawn runtime."
+      "kind": "trait_method",
+      "path": "ferroui_skia::gpu::open_gl::IGlSkiaSpecificOptionsFeature::use_native_skia_gr_gl_interface",
+      "reason": "Re-exported Skia OpenGL backend trait method from ferroui-skia-core (#2423); raw Skia GL interface selection stays behind the Rust Skia interop layer."
     }
   ]
 }

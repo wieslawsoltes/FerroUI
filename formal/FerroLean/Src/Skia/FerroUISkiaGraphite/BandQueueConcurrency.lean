@@ -1,15 +1,15 @@
 /-!
-# Deep Skia Graphite `band_queue.rs` MPSC Concurrency Proofs (`src/Skia/FerroUI.Skia`)
+# Deep Skia Graphite `band_queue.rs` MPSC Concurrency Proofs (`src/Skia/FerroUI.Skia.Graphite`)
 
 Formalizes the spin-then-park mutex + atomic MPSC protocol of
-`src/Skia/FerroUI.Skia/gpu/graphite/band_queue.rs` (`SPINS = 32`, `len`, `senders`,
+`src/Skia/FerroUI.Skia.Graphite.Graphite/graphite/band_queue.rs` (`SPINS = 32`, `len`, `senders`,
 `parked`, `receiver_alive`) and proves:
 1. Zero lost wakeups on `Sender::send` and final `Sender::drop` when receiver is parked.
 2. Clean termination (`recv` returns `none` without parking when `items = 0 ∧ senders = 0`).
 3. Queue length & sender count conservation across send/recv/clone/drop transitions.
 -/
 
-namespace FerroLean.Src.Skia.FerroUISkia.BandQueueConcurrency
+namespace FerroLean.Src.Skia.FerroUISkiaGraphite.BandQueueConcurrency
 
 def bandQueueSpins : Nat := 32
 
@@ -95,4 +95,4 @@ theorem band_queue_recv_preserves_wf (s : BandQueueState) :
       simp [hne]
       omega
 
-end FerroLean.Src.Skia.FerroUISkia.BandQueueConcurrency
+end FerroLean.Src.Skia.FerroUISkiaGraphite.BandQueueConcurrency

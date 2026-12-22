@@ -552,10 +552,10 @@ private def handleLine (line : String) : String :=
     | some idx => toString idx
     | none => "none"
   | ["band_queue_send", items, senders, alive, parked] =>
-    let st : FerroLean.Src.Skia.FerroUISkia.BandQueueConcurrency.BandQueueState :=
+    let st : FerroLean.Src.Skia.FerroUISkiaGraphite.BandQueueConcurrency.BandQueueState :=
       { items := items.toNat?.getD 0, senders := senders.toNat?.getD 0,
         receiverAlive := alive == "1", parked := parked == "1" }
-    let (st', ok, wake) := FerroLean.Src.Skia.FerroUISkia.BandQueueConcurrency.sendStep st
+    let (st', ok, wake) := FerroLean.Src.Skia.FerroUISkiaGraphite.BandQueueConcurrency.sendStep st
     s!"{st'.items} {if ok then 1 else 0} {if wake then 1 else 0}"
   | ["vulkan_next_slot", cur, cnt] =>
     toString (FerroLean.Src.FerroUIVulkan.SwapchainFence.nextFrameSlot (cur.toNat?.getD 0) (cnt.toNat?.getD 0))
