@@ -86,6 +86,7 @@
     "Avalonia.Media.Imaging.RenderTargetBitmap.Dispose()": "=> base.Dispose();",
     "Avalonia.Media.FontManager.new(IFontManagerImpl)": "{ if (platformImpl is not null) throw new global::System.NotSupportedException(\"FerroUI finds the glyphs of fonts itself: those of a font manager of .NET are none of its typefaces.\"); }",
     "Avalonia.Media.TextFormatting.ShapedBuffer.Dispose()": "=> _ferro.Release();",
+    "Avalonia.Media.TextFormatting.TextLayout.Dispose()": "=> _ferro.Release();",
     "Avalonia.Media.TextFormatting.ShapedTextRun.Dispose()": "=> _ferro.Release();",
     "Avalonia.Media.TextFormatting.ShapedTextRun.Text()": "=> ShapedBuffer.Text;",
     "Avalonia.Controls.Converters.EnumToBoolConverter.Convert(Object,Type,Object,CultureInfo)": "=> Equals(value, parameter);",
@@ -477,7 +478,8 @@
       "ferro_keyboard_navigation_handler_get_next",
       "ferro_styled_element_apply_styling",
       "ferro_font_manager_current",
-      "ferro_visual_set_bounds"
+      "ferro_visual_set_bounds",
+      "ferro_visual_set_has_mirror_transform"
     ],
     "Avalonia.Controls": [
       "ferro_popup_child",

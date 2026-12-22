@@ -636,7 +636,7 @@ namespace Avalonia.Controls
         {
             switch (member)
             {
-                case 10: { var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, nint>(values); _selectedDatesChangedHandlers?.Invoke(this, new SelectionChangedEventArgs(Primitives.SelectingItemsControl.SelectionChangedEvent, FerroAbi.FerroBaseDateTime.List(given[0], given[1]), FerroAbi.FerroBaseDateTime.List(given[2], given[3]))); break; }
+                case 10: { var given = System.Runtime.InteropServices.MemoryMarshal.Cast<double, nint>(values); _selectedDatesChangedHandlers?.Invoke(this, new SelectionChangedEventArgs(Primitives.SelectingItemsControl.SelectionChangedEvent, global::FerroUI.Abi.Avalonia_Controls.FerroAbi.FerroBaseDateTime.List(given[0], given[1]), global::FerroUI.Abi.Avalonia_Controls.FerroAbi.FerroBaseDateTime.List(given[2], given[3]))); break; }
                 default: base.ElementMemberWith(member, values); break;
             }
         }
