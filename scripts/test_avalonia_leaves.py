@@ -56,7 +56,7 @@ class Leaves(unittest.TestCase):
 
     def test_what_is_more_than_reckoning(self):
         for body in ("COUNT.with(|count| count.get())", "TABLE.lock().len()", "NEXT.fetch_add(1)", "Dispatcher::current().run_jobs()", "(self.function)(self.x)", "other(self.x)", "far(self.x)",
-                     "format!(\"{}\", self.x).len()", "static NEXT: Cell<i32> = Cell::new(1); NEXT.get()"):
+                     "format!(\"{}\", self.x).len()", "static NEXT: Cell<i32> = Cell::new(1); NEXT.get()", "if self.x < 0.0 { refuse!(Range, 0.0, \"negative\") } else { self.x }"):
             self.assertNotEqual(reckons("impl Sample { fn asked(&self) -> f64 { %s } } fn far(x: f64) -> f64 { HANDLERS.with(|all| all.len()) }" % body), "", body)
 
     def test_a_function_without_an_answer_is_none(self):

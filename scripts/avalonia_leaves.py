@@ -13,6 +13,9 @@ clock takes a number, and runs every handler. So its source has to say it. There
   source, and what is not has to be among the names below, which were looked at. Another name is an error that says who calls it.
 - The functions of the table of the binding that are in the C ABI are named in `bridge.json`, and are followed in the same way.
 
+What refuses something (`refuse!`) is none: it has the dispatcher look later whether somebody took the refusal, and the loop of an application may be
+one of .NET.
+
 What a source does not show is the last reference to an object going away, and what a handler of FerroUI does with a change. A leaf changes nothing that
 has handlers, and what it holds is held by who gave it. A build with debug assertions ends where a leaf runs and something gets at the functions of .NET
 (`for_call` in `managed.rs`), and `--check` sees that nothing gets at them in another way.
@@ -67,7 +70,7 @@ LOOKED_AT = frozenset("""
     children snapshot opened_popups navigation_stack modal_stack language_binding::known_inlines Span::inlines TextBlock::text_property bounds
     render_scaling Marks::of value_priority is_animating is_set value_is_overridden with_value ThemeVariant::actual_theme_variant_property
     language_binding::put_member_over may_have_resources resource_answers_version selected_index anchor_index single_select ranges_enabled is_selected
-    node binding::selected selection_mode IndexRange::get_at IndexRange::from_index binding::model_of as_internal_selection_model commit_select
+    node binding::selected selection_mode IndexRange::get_at IndexRange::get_count IndexRange::from_index binding::model_of as_internal_selection_model commit_select
     commit_deselect base_on_items_added ItemsView::window MarkupType::registered_types ferroui_skia_capi::ferro_skia_api_table class_parts::with_list
     shim::run shim::out opaque::get_rc composition_type_name type_name code_page_coverage is_primary IEasing::ease SpringEasing::with_values KeySplineSolver::new get_spline_progress
     WeakRef::upgrade Form::default thread::check thread::guard
@@ -195,7 +198,7 @@ def reckons(crate: str, name: str, member: str) -> str:
         if not found:
             return f"{owner.split('/')[-1]}::{name}"
         for one in found:
-            if macro := re.search(r"\b(?!matches|debug_assert|debug_assert_eq|assert|refuse|unless_refused|unreachable)(\w+)!", one.body):
+            if macro := re.search(r"\b(?!matches|debug_assert|debug_assert_eq|assert|unreachable)(\w+)!", one.body):
                 return f"{macro[0]} in {one.name}"
             if POINTER.search(one.body) or re.search(r"(?<!')\bstatic\b|\bdyn\b|&mut self", one.head + one.body):
                 return f"a function it was given, or a state, in {one.name}"
