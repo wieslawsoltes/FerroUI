@@ -6,7 +6,6 @@
     "Avalonia.Controls/Templates/DataTemplateExtensions.cs": "It asks the templates of the application in turn, which are objects of .NET: in FerroUI each question would be a call back.",
     "Avalonia.Controls/ItemCollection.cs": "The list of the items of an application, which are objects of .NET, or the view of the list the application gave: applications use it as `IList`.",
     "Avalonia.Controls/Controls.cs": "A list of .NET applications add controls to: it only says which items it takes.",
-    "Avalonia.Controls/Mixins/*.cs": "Generic by the class of the application that attaches them: handlers of .NET for a property and for events of that class.",
     "Avalonia.Controls/LoggingExtensions.cs": "The sink of the log is made of functions, a writer or `Trace` of the application.",
     "Avalonia.Controls/NativeMenu.Export.cs": "The exporter is an object of the platform the window of .NET has, and it tells an event of .NET whether it took the menu.",
     "Avalonia.Controls/PullToRefresh/*.cs": "The deferral counts who still works on an answer, on any thread, and calls the function it was given.",

@@ -53,9 +53,8 @@ namespace Avalonia.Controls.Templates
         /// <summary>Converts with a converter of FerroUI (managed_convert.rs). A value it has no form for crosses as its place, and may come back as such.</summary>
         internal static object? Convert(int converter, IList<object?>? values, object? parameter, ReadOnlySpan<double> settings)
         {
-            // No converter takes more than four values. The parameter of one in markup is the text of a number, which those read that have use for it.
+            // No converter takes more than four values. The parameter of one in markup is the text of a number.
             object?[] given = [.. (values ?? []).Take(5), parameter];
-            var text = parameter is string words ? System.Text.Encoding.UTF8.GetBytes(words) : null;
             var forms = stackalloc ValueForm[given.Length + 1];
             for (int i = 0; i < given.Length; i++)
             {
@@ -64,12 +63,7 @@ namespace Avalonia.Controls.Templates
                 forms[i].What = forms[i].Kind != 0 ? 1 : 2;
             }
             var result = forms + given.Length;
-            fixed (double* set = settings)
-            fixed (byte* first = text)
-            {
-                if (text != null) (result[-1].What, result[-1].Text, result[-1].Length) = (3, first, text.Length);
-                FerroNative.Check(FerroImports.Convert(converter, set, forms, given.Length - 1, result));
-            }
+            FerroNative.Check(FerroImports.Convert(converter, settings, forms, given.Length - 1, parameter as string, result));
             return result->What switch { 8 => AvaloniaProperty.UnsetValue, 9 => given[(int)result->Value], _ => NativeResources.Read(result) };
         }
     }

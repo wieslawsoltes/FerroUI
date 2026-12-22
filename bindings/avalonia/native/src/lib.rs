@@ -41,6 +41,7 @@ mod managed_gestures;
 mod managed_made;
 pub mod managed_markup;
 pub mod managed_object;
+mod managed_mixins;
 mod managed_pages;
 mod managed_paths;
 mod managed_range;
@@ -221,6 +222,7 @@ mod tests {
         managed_input::tests::an_event_gets_the_arguments_of_its_class();
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
+        managed_mixins::tests::a_class_of_dotnet_is_selectable();
         managed_reports::tests::an_element_has_the_classes_of_dotnet();
         managed_reports::tests::what_a_class_gives_an_element_reaches_dotnet();
         managed_reports::tests::none_is_a_value_where_the_default_is_another();

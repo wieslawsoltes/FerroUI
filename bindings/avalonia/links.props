@@ -425,8 +425,6 @@
     <Linked Include="Avalonia.Controls/ItemCollection.cs" />
     <Linked Include="Avalonia.Controls/ItemsSourceView.cs" />
     <Linked Include="Avalonia.Controls/LoggingExtensions.cs" />
-    <Linked Include="Avalonia.Controls/Mixins/PressedMixin.cs" />
-    <Linked Include="Avalonia.Controls/Mixins/SelectableMixin.cs" />
     <Linked Include="Avalonia.Controls/Page/PageNavigationExtensions.cs" />
     <Linked Include="Avalonia.Controls/Page/PageSelectionChangedEventArgs.cs" />
     <Linked Include="Avalonia.Controls/Platform/ScreenHelper.cs" />

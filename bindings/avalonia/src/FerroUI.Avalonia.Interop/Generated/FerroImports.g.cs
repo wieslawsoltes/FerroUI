@@ -1527,12 +1527,28 @@ public static unsafe partial class FerroImports
     /// times a number (whether the bottom has it, the number, and whether the left, the right and the top
     /// have it), and 5 for the indent of an item of a tree. The numbers at <c>settings</c> are what is set
     /// of the object, in the order of the names of its properties. The form at <c>values</c> after the last
-    /// of the <c>count</c> values is the parameter; a value with the kind of an enumeration is the
-    /// visibility of a scroll bar, and <c>what</c> is 2 for one FerroUI has no form for. The <c>what</c> of
-    /// the result is 8 for no value, and 9 for one of those given, whose place is its <c>value</c>. UI
-    /// thread only.</summary>
+    /// of the <c>count</c> values is the parameter, unless that is a text, at <c>text</c>, which else is
+    /// null. A value with the kind of an enumeration is the visibility of a scroll bar, and <c>what</c> is 2
+    /// for one FerroUI has no form for. The <c>what</c> of the result is 8 for no value, and 9 for one of
+    /// those given, whose place is its <c>value</c>. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_convert")]
-    public static partial int Convert(int converter, double* settings, ValueForm* values, int count, ValueForm* result);
+    public static partial int Convert(int converter, double* settings, int settingCount, ValueForm* values, int count, byte* text, int textLength, ValueForm* result);
+
+    /// <summary>Converts with one of the converters FerroUI has. <c>converter</c> is 0 for the mask of a
+    /// border with a gap, 1 for the visibility of the buttons that scroll a menu, 2 for the filter of the
+    /// radii of corners (which corners, the scale), 3 for the radius of one corner (which), 4 for a margin
+    /// times a number (whether the bottom has it, the number, and whether the left, the right and the top
+    /// have it), and 5 for the indent of an item of a tree. The numbers at <c>settings</c> are what is set
+    /// of the object, in the order of the names of its properties. The form at <c>values</c> after the last
+    /// of the <c>count</c> values is the parameter, unless that is a text, at <c>text</c>, which else is
+    /// null. A value with the kind of an enumeration is the visibility of a scroll bar, and <c>what</c> is 2
+    /// for one FerroUI has no form for. The <c>what</c> of the result is 8 for no value, and 9 for one of
+    /// those given, whose place is its <c>value</c>. UI thread only.</summary>
+    public static int Convert(int converter, ReadOnlySpan<double> settings, ValueForm* values, int count, string? text, ValueForm* result)
+    {
+        long __textLength = 0;
+        fixed (double* __settings = &MemoryMarshal.GetReference(settings)) fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) return Convert(converter, __settings, settings.Length, values, count, __text, (int)__textLength, result);
+    }
 
     /// <summary>Has FerroUI tell .NET the changes of the property <c>id</c> of one element under the number
     /// <c>number</c>: one that a control of FerroUI writes to, as a part of its template. UI thread
@@ -1909,6 +1925,16 @@ public static unsafe partial class FerroImports
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_element_follow")]
     public static partial long ElementFollow(void* element, int tree, void* @class, [MarshalAs(UnmanagedType.U1)] bool asked, int level, FerroObjectForm* askedBy);
+
+    /// <summary>Gives the controls of a class the pseudo class <c>:pressed</c> while a pointer presses them.
+    /// UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_mixin_pressed")]
+    public static partial int MixinPressed(void* @class);
+
+    /// <summary>Gives the controls of a class the pseudo class <c>:selected</c> while a property of two
+    /// states says so, and has them raise an event when that changes. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_mixin_selectable")]
+    public static partial int MixinSelectable(void* @class, void* property);
 
     /// <summary>Gives FerroUI the metadata of an assembly .NET has loaded, which gets the next index; one
     /// without any has a length of 0. Any thread.</summary>
