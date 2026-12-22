@@ -3,7 +3,6 @@
        Directory.Build.targets adds them to the compilation, and the generator writes nothing for the types they declare
        (docs/avalonia-shim-architecture.md, section 4.5). -->
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Base'">
-    <Linked Include="Avalonia.Base/AvaloniaLocator.cs" />
     <Linked Include="Avalonia.Base/AvaloniaPropertyChangedExtensions.cs" />
     <Linked Include="Avalonia.Base/AvaloniaPropertyMetadata.cs" />
     <Linked Include="Avalonia.Base/ClassBindingManager.cs" />
@@ -121,6 +120,7 @@
     <Linked Include="Avalonia.Controls/ItemsSourceView.cs" />
     <Linked Include="Avalonia.Controls/LoggingExtensions.cs" />
     <Linked Include="Avalonia.Controls/Page/PageNavigationExtensions.cs" />
+    <Linked Include="Avalonia.Controls/Platform/PlatformManager.cs" />
     <Linked Include="Avalonia.Controls/Platform/ScreenHelper.cs" />
     <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositionerPopupImplHelper.cs" />
     <Linked Include="Avalonia.Controls/SystemFontAppBuilderExtension.cs" />
@@ -162,6 +162,9 @@
     <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Regular.ttf" Address="/Assets/Inter-Regular.ttf" />
     <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-SemiBold.ttf" Address="/Assets/Inter-SemiBold.ttf" />
     <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Thin.ttf" Address="/Assets/Inter-Thin.ttf" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Browser'">
+    <Linked Include="Browser/Avalonia.Browser/BrowserSingleViewLifetime.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Headless'">
   </ItemGroup>

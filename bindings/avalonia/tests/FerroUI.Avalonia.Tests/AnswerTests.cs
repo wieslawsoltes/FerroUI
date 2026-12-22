@@ -153,6 +153,57 @@ internal static partial class Program
         Assert(typeface.TextShaperTypeface is not null, "A typeface is one of the shaper");
         Assert(new GlyphTypeface(platform, FontSimulations.None).GlyphCount == typeface.GlyphCount, "A typeface is made of one of the platform");
     }
+
+    /// <summary>Settings of an application, in which a tap may move far.</summary>
+    private sealed class WideTaps : DefaultPlatformSettings
+    {
+        public int Asked;
+        public override Size GetTapSize(PointerType type) { Asked++; return base.GetTapSize(type) * 50; }
+    }
+
+    /// <summary>FerroUI goes by the key gestures an application changes, and by the settings it has instead of those of the platform.</summary>
+    private static void TestSettingsOfAnApplication()
+    {
+        int taps = 0;
+        var box = new TextBox { Text = "one two", Width = 100, Height = 30, HorizontalAlignment = HorizontalAlignment.Left };
+        var border = new Border { Width = 100, Height = 100, Background = Brushes.Red, HorizontalAlignment = HorizontalAlignment.Left };
+        border.Tapped += (_, _) => taps++;
+        var window = new Window { Width = 200, Height = 200, Content = new StackPanel { Children = { box, border } } };
+        window.Show();
+        box.Focus();
+        var keys = Application.Current!.PlatformSettings!.HotkeyConfiguration;
+        Assert(ReferenceEquals(keys, Application.Current.PlatformSettings.HotkeyConfiguration), "The key gestures are one object");
+        var own = new KeyGesture(Key.J, KeyModifiers.Control);
+        keys.SelectAll.Add(own);
+        window.KeyPress(Key.J, RawInputModifiers.Control, PhysicalKey.J, null);
+        Assert(box.SelectedText == "one two", $"A gesture an application adds selects all: '{box.SelectedText}'");
+        keys.SelectAll.Remove(own);
+        box.ClearSelection();
+        window.KeyPress(Key.J, RawInputModifiers.Control, PhysicalKey.J, null);
+        Assert(box.SelectedText is null or "", $"One it takes away does not: '{box.SelectedText}'");
+
+        void Drag()
+        {
+            window.MouseMove(new Point(10, 60));
+            window.MouseDown(new Point(10, 60), MouseButton.Left);
+            window.MouseMove(new Point(80, 60));
+            window.MouseUp(new Point(80, 60), MouseButton.Left);
+        }
+
+        Drag();
+        Assert(taps == 0, "A pointer that moves far does not tap");
+        var settings = new WideTaps();
+        using (AvaloniaLocator.EnterScope())
+        {
+            AvaloniaLocator.CurrentMutable.Bind<IPlatformSettings>().ToConstant(settings);
+            Drag();
+            Assert(taps == 1 && settings.Asked > 0, $"The settings of an application say how far: {taps}, {settings.Asked}");
+        }
+        Drag();
+        Assert(taps == 1, "Without them those of the platform do");
+        window.Close();
+    }
+
     private sealed class KeyedButton : Button
     {
         public int Keys { get; private set; }
@@ -220,6 +271,19 @@ internal static partial class Program
         }
     }
 
+    /// <summary>An element that makes its child when its template is applied.</summary>
+    private sealed class MakesItsChild : Decorator
+    {
+        public int Applied;
+
+        public override void ApplyTemplate()
+        {
+            base.ApplyTemplate();
+            Applied++;
+            Child ??= new Border { Width = 30, Height = 20 };
+        }
+    }
+
     /// <summary>The layout calls an override of <c>MeasureCore</c> and of <c>ArrangeCore</c>, and what the class of FerroUI does is behind <c>base</c>.</summary>
     private static void TestLayoutCores()
     {
@@ -239,6 +303,10 @@ internal static partial class Program
         Assert(narrow.Bounds == new Rect(10, 10, 7, 40), $"The bounds an element gives itself are its bounds: {narrow.Bounds}");
         Assert(told.SequenceEqual([new Rect(10, 10, 80, 40), new Rect(10, 10, 7, 40)]), $"Both changes of the bounds are told: {string.Join(" ", told)}");
         Refuses<InvalidOperationException>(() => new PlacesItself { Fails = true }.Measure(new Size(200, 100)), "What an override throws comes to who measures");
+
+        var makes = new MakesItsChild();
+        makes.Measure(new Size(200, 100));
+        Assert(makes.DesiredSize == new Size(30, 20) && makes.Applied == 1, $"An element makes its children before it is measured: {makes.DesiredSize}, {makes.Applied}");
 
         var window = new CountingWindow { Width = 100, Height = 80, Content = new Button() };
         window.Show();

@@ -3,12 +3,12 @@
 //! What a control takes from the one around it (a scroll bar from its scroll viewer) are several properties of one source
 //! at one priority. As bindings each has an observable, an observer, an entry, a subscription and a handler of its own.
 //! Here each has an entry in the value store, which says what the entry of a binding says at the same moments, and all of
-//! them have one handler at the source.
+//! them have one place among those that hear the source.
 
 use super::{IValueEntry, ImmediateValueFrame, ValueFrame, ValueStore};
 use crate::data::BindingPriority;
 use crate::reactive::IDisposable;
-use crate::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, WeakRef};
+use crate::{BoxedValue, FerroObject, FerroProperty, WeakRef};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -112,16 +112,21 @@ impl IValueEntry for FollowEntry {
 }
 
 /// The rows of one target that follow one source, until it is disposed or dropped.
-struct Followed {
+pub(crate) struct Followed {
     source: WeakRef<FerroObject>,
-    /// The subscriptions at the source: one for each row, whose tokens follow each other.
+    /// The subscription at the source for all rows, each of which has a token: they follow each other.
     first: Cell<u64>,
-    count: u32,
+    /// The properties of the source, one for each row.
+    sources: Box<[u32]>,
     entries: RefCell<Vec<Rc<FollowEntry>>>,
 }
 
 impl Followed {
-    fn source_changed(&self, property: &FerroProperty) {
+    pub fn sources(&self) -> &[u32] {
+        &self.sources
+    }
+
+    pub fn source_changed(&self, property: &FerroProperty) {
         let mut next = 0;
         loop {
             // Whoever hears of a value may end all of this.
@@ -143,7 +148,7 @@ impl IDisposable for Followed {
     fn dispose(&self) {
         let entries = std::mem::take(&mut *self.entries.borrow_mut());
         if let (Some(source), first @ 1..) = (self.source.upgrade(), self.first.take()) {
-            source.remove_property_changed_handlers(first, self.count);
+            source.remove_property_changed_handlers(first, self.sources.len() as u32);
         }
         for entry in entries {
             entry.dispose();
@@ -154,7 +159,7 @@ impl IDisposable for Followed {
 impl Drop for Followed {
     fn drop(&mut self) {
         if let (Some(source), first @ 1..) = (self.source.upgrade(), self.first.take()) {
-            source.remove_property_changed_handlers(first, self.count);
+            source.remove_property_changed_handlers(first, self.sources.len() as u32);
         }
     }
 }
@@ -174,20 +179,13 @@ impl ValueStore {
         let followed = Rc::new(Followed {
             source: source.to_weak(),
             first: Cell::new(0),
-            count: rows.len() as u32,
+            sources: rows.iter().map(|row| row.source.id()).collect(),
             entries: RefCell::new(Vec::with_capacity(rows.len())),
         });
         if rows.is_empty() {
             return followed;
         }
-        let weak = Rc::downgrade(&followed);
-        let handler: Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)> = Rc::new(move |e| {
-            if let Some(followed) = weak.upgrade() {
-                followed.source_changed(e.property());
-            }
-        });
-        let sources: smallvec::SmallVec<[u32; 16]> = rows.iter().map(|row| row.source.id()).collect();
-        followed.first.set(source.add_property_changed_handlers(&sources, &handler));
+        followed.first.set(source.add_rows_that_follow(&followed));
         for row in rows {
             if self.is_set(row.property) {
                 continue;

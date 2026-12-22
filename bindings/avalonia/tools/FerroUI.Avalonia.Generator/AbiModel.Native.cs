@@ -12,6 +12,8 @@ internal sealed partial class AbiModel
 {
     /// <summary>Where these functions are.</summary>
     public const string Own = "crate::members";
+    /// <summary>An object of an application, which the function gets a handle of that keeps it alive (<c>Kept</c>).</summary>
+    public const string Kept = "Kept";
     /// <summary>The shape of a handle whose type only the function says.</summary>
     public const string AnyObject = "handle";
 

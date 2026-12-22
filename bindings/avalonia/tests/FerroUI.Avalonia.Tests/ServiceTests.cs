@@ -734,6 +734,27 @@ internal static partial class Program
         ui.RunJobs();
         Assert(ran[^1] == "loop over", "A loop inside a job ends");
 
+        // A timer ticks until it is stopped: a handler gives it another interval, and another thread starts it again.
+        int ticks = 0;
+        ui.Post(() =>
+        {
+            var frame = new DispatcherFrame();
+            var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(1), DispatcherPriority.Normal, (sender, _) =>
+            {
+                var ticking = (DispatcherTimer)sender!;
+                if (++ticks == 3) ticking.Interval = TimeSpan.Zero;
+                if (ticks == 6) { ticking.Stop(); Task.Run(ticking.Start); }
+                if (ticks != 9) return;
+                ticking.IsEnabled = false;
+                frame.Continue = false;
+            });
+            ui.PushFrame(frame);
+            Assert(!timer.IsEnabled && timer.Interval == TimeSpan.Zero, "The timer has what its handler gave it");
+        });
+        ui.RunJobs();
+        ui.RunJobs();
+        Assert(ticks == 9, $"A timer that was stopped ticks no more, got {ticks} ticks");
+
         foreach (var mode in new[] { ShutdownMode.OnLastWindowClose, ShutdownMode.OnMainWindowClose, ShutdownMode.OnExplicitShutdown })
         {
             // What still waits when the application ends belongs to this round.
@@ -1271,7 +1292,7 @@ internal static partial class Program
 
     private static void TestPointersAndFocus()
     {
-        var target = new Button { Width = 40, Height = 20 };
+        var target = new Button { Width = 40, Height = 20, HorizontalAlignment = HorizontalAlignment.Center };
         var window = new Window { Width = 100, Height = 100, Content = target };
         window.Show();
         var told = new List<IPointer>();

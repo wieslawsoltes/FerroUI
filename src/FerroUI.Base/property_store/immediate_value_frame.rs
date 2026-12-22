@@ -1,6 +1,6 @@
-use super::{BindingEntry, BindingSource, BoxedBindingEntry, FrameType, IValueEntry, ValueFrame, ValueFrameBase};
+use super::{BindingEntry, BindingSource, BoxedBindingEntry, BoxedSource, FrameType, IValueEntry, ValueFrame, ValueFrameBase};
 use crate::data::BindingPriority;
-use crate::reactive::{IDisposable, IObservable};
+use crate::reactive::IDisposable;
 use super::effective_value::box_stored;
 use crate::{BoxedValue, FerroProperty, StyledProperty, StyledValue};
 use std::any::Any;
@@ -33,7 +33,7 @@ impl ImmediateValueFrame {
     pub(crate) fn add_boxed_binding(
         &self,
         property: &'static FerroProperty,
-        source: Rc<dyn IObservable<BoxedValue>>,
+        source: BoxedSource,
     ) -> Rc<BoxedBindingEntry> {
         let owner = self.base.owner().expect("frame has no owner");
         let frame: Rc<dyn ValueFrame> = self.this.upgrade().expect("frame is alive");

@@ -75,7 +75,7 @@ internal sealed class PropertyFacts
         }
     }
 
-    public static PropertyFacts Read(string directory, IEnumerable<string> assemblies)
+    public static PropertyFacts Read(string directory, IEnumerable<string> assemblies, PropertyFacts before)
     {
         var context = new Context(directory);
         var facts = new PropertyFacts();
@@ -134,7 +134,32 @@ internal sealed class PropertyFacts
 
         foreach (var type in loaded.SelectMany(TypesOf).Where(type => !type.ContainsGenericParameters && !type.IsEnum && !type.IsInterface && !type.Name.StartsWith('<') && type.Namespace?.StartsWith("CompiledAvaloniaXaml", StringComparison.Ordinal) != true && !typeof(Delegate).IsAssignableFrom(type) && Runs(type)).OrderBy(Depth).ThenBy(type => type.FullName, StringComparer.Ordinal))
             facts.AddValues(type, field => property.IsAssignableFrom(field) || routed.IsAssignableFrom(field));
+        facts.Keep(before, loaded.SelectMany(TypesOf).Select(static type => type.FullName!.Replace('+', '.')).ToHashSet(StringComparer.Ordinal));
         return facts;
+    }
+
+    /// <summary>Takes over what was known of the types that are not in the assemblies: a package that is for one platform only is not always among them.</summary>
+    private void Keep(PropertyFacts before, HashSet<string> types)
+    {
+        bool IsElsewhere(string member)
+        {
+            var name = member.Split(':')[0].Replace('+', '.');
+            for (int end = name.LastIndexOf('.'); end > 0; end = name.LastIndexOf('.', end - 1))
+                if (types.Contains(name[..end])) return false;
+            return !types.Contains(name);
+        }
+
+        foreach (var (name, fact) in before.Events) if (IsElsewhere(name)) Events.TryAdd(name, fact);
+        foreach (var (name, fact) in before.Properties) if (IsElsewhere(name)) Properties.TryAdd(name, fact);
+        foreach (var (name, value) in before.Values) if (IsElsewhere(name)) Values.TryAdd(name, value);
+        foreach (var text in before.Unknown) if (IsElsewhere(text)) Unknown.Add(text);
+        foreach (var (assembly, all) in before.Overrides)
+        {
+            var kept = all.Where(one => IsElsewhere(one.Type)).ToList();
+            if (kept.Count == 0) continue;
+            if (Overrides.TryGetValue(assembly, out var there)) there.AddRange(kept);
+            else Overrides.Add(assembly, kept);
+        }
     }
 
     private static int Depth(Type type) => type.BaseType is { } above ? Depth(above) + 1 : 0;
@@ -214,8 +239,12 @@ internal sealed class PropertyFacts
     private static string? Expression(object? value, Type kind)
     {
         if (value is null || value.GetType() is var type && IsDefault(type, value)) return null;
-        // What is said of this machine and of this program is no value of the class.
-        if (value is string text && text.Length != 0 && (text == CultureInfo.InstalledUICulture.Name || text == Assembly.GetEntryAssembly()?.GetName().Name)) return null;
+        // What is said of this machine is no value of the class, and the name of this program is that of the one that runs.
+        if (value is string text && text.Length != 0)
+        {
+            if (text == CultureInfo.InstalledUICulture.Name) return null;
+            if (text == Assembly.GetEntryAssembly()?.GetName().Name) return "global::System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name";
+        }
         if (Literal(value) is { } literal && !literal.StartsWith(TypeName(type) + ".", StringComparison.Ordinal)) return literal;
         if (value is Array { Length: 0 }) return "[]";
         if (value is Version version) return $"new {TypeName(type)}({version.ToString().Replace(".", ", ")})";

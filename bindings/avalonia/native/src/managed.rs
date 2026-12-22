@@ -25,15 +25,16 @@ use ferroui_base::layout::{Layoutable, MeasureHold};
 use ferroui_base::media::{DrawingContext, Geometry};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::styling::ITemplate;
-use ferroui_base::{BoxedValue, ChangeHandlerLayer, FerroObject, FerroObjectVTable, InheritedReaction, InheritedReactions, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual, WeakRef};
+use ferroui_base::{refusal, BoxedValue, ChangeHandlerLayer, FerroObject, FerroObjectVTable, InheritedReaction, InheritedReactions, ObjectType, Rect, Ref, Size, StyledElement, TypeIdentity, TypeInfo, Upcast, Visual, WeakRef};
 use ferroui_capi::{
-    handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT,
+    handle_of, object_of, shim, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 use ferroui_controls::automation::peers::AutomationPeer;
 use ferroui_controls::generators::RecycleKey;
 use ferroui_controls::language_binding::is_reused;
 use ferroui_controls::shapes::Shape;
+use ferroui_controls::platform::PlatformManager;
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::primitives::{Popup, PopupFlyoutBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
@@ -149,12 +150,12 @@ fn peer_of(object: &FerroObject) -> Option<Peer> {
 /// Is there as long as a leaf runs ([`leaf`]).
 pub(crate) struct Leaf;
 
-#[cfg(test)]
+#[cfg(any(test, debug_assertions))]
 thread_local! {
     static LEAVES: Cell<usize> = const { Cell::new(0) };
 }
 
-#[cfg(test)]
+#[cfg(any(test, debug_assertions))]
 impl Drop for Leaf {
     fn drop(&mut self) {
         LEAVES.with(|running| running.set(running.get() - 1));
@@ -162,19 +163,27 @@ impl Drop for Leaf {
 }
 
 /// A leaf runs: a function that reads, calls nobody and waits for nobody, so that .NET calls it without telling its collector. The generator
-/// of the imports knows a leaf by this call at its start, and a test ends where one gets at the functions of .NET.
+/// of the imports knows a leaf by this call at its start. `scripts/avalonia_leaves.py` looks at all it reaches in the source, and a build with
+/// debug assertions ends where one gets at the functions of .NET ([`for_call`]).
 #[inline(always)]
 pub(crate) fn leaf() -> Leaf {
-    #[cfg(test)]
+    #[cfg(any(test, debug_assertions))]
     LEAVES.with(|running| running.set(running.get() + 1));
     Leaf
 }
 
+/// The functions of .NET, as they were given, for who calls one of them now. The process of .NET would end where a leaf runs, without a word of
+/// which: a build with debug assertions says it here. Every table of functions of .NET is read through this.
+#[inline(always)]
+pub(crate) fn for_call<T>(functions: T) -> T {
+    #[cfg(any(test, debug_assertions))]
+    LEAVES.with(|running| assert_eq!(running.get(), 0, "a function .NET calls as a leaf calls .NET"));
+    functions
+}
+
 #[inline]
 pub(crate) fn callbacks() -> Option<&'static ManagedCallbacks> {
-    #[cfg(test)]
-    LEAVES.with(|running| assert_eq!(running.get(), 0, "a function .NET calls as a leaf calls .NET"));
-    CALLBACKS.with(Cell::get)
+    for_call(CALLBACKS.with(Cell::get))
 }
 
 /// The .NET object of an object and the functions of .NET, for what calls it.
@@ -844,7 +853,7 @@ pub struct Made {
 }
 
 /// Makes `count` objects of FerroUI for objects of .NET whose class is `class`, and writes where they are to `made`: how many there
-/// are, fewer for a failure, and one of what may not wait until .NET asks for it. The record of one has a weak `GCHandle` nobody uses, where there is
+/// are, fewer for a failure, and one of what may not wait until .NET asks for it; the status of the failure where there is none. The record of one has a weak `GCHandle` nobody uses, where there is
 /// one, else .NET writes one there. The object of a class
 /// that can not be made is one of the nearest class above it that can. UI thread only.
 ///
@@ -866,7 +875,11 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
     let is_style = made_as.derives_from(ferroui_base::styling::StyleBase::IDENTITY);
     let is_application = made_as.derives_from(Application::IDENTITY);
     let connects = needs_connection(made_as) || managed.and_then(|class| class.hooks.get()).unwrap_or(0) & HOOK_SIGNALS != 0;
-    status_of(|| {
+    let before = refusal::count();
+    let status = status_of(|| {
+        if !can_wait && !PlatformManager::can_make(made_as) {
+            return;
+        }
         while ready < count {
             let maker = managed.and_then(|class| class.maker.get());
             let object = match maker {
@@ -879,6 +892,10 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
                 }
                 None => make_first(made_as, managed),
             };
+            // One without a part it needs goes, and .NET hears what that is.
+            if refusal::since(before) {
+                return;
+            }
             let address: *const FerroObject = &*object;
             let Some(handle) = ferroui_capi::handle_of(object) else { return };
             // SAFETY: the handle keeps the object.
@@ -906,7 +923,11 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
             ready += 1;
         }
     });
-    ready
+    match (ready, status) {
+        (0, FERRO_OK) => shim::run(|| Err(shim::fault(FERRO_INVALID_STATE, "FerroUI can not make the object of a class."))),
+        (0, status) => status,
+        _ => ready,
+    }
 }
 
 /// An element has all its first values: it is initialized, as by the end of its markup. UI thread only.
@@ -956,6 +977,8 @@ fn forget_held(address: usize) {
 /// `callbacks` points to a table of functions that live as long as the process.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_managed_callbacks(callbacks: *const ManagedCallbacks) -> FerroStatus {
+    #[cfg(feature = "headless")]
+    ferroui_base::language_binding::set_stand_ins(ferroui_headless::stand_in);
     if callbacks.is_null() {
         return FERRO_NULL_POINTER;
     }

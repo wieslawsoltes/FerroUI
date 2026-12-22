@@ -1078,25 +1078,22 @@ impl ServerCompositor {
         self.ui_thread_is_inside_render.get()
     }
 
-    /// Panics when the caller may not access the objects of the compositor
+    /// Refused when the caller may not access the objects of the compositor
     /// (see [`check_access`](Self::check_access)).
     pub fn verify_access(&self) {
         if !self.check_access() {
-            panic!("This object can be only accessed under compositor lock");
+            crate::refuse!(State, return, "This object can be only accessed under compositor lock");
         }
     }
 
     /// [`verify_access`](Self::verify_access) of a compositor that may be
     /// gone: no frame of a compositor that is gone is being rendered.
-    /// Returns the compositor.
-    pub fn verify_access_of(compositor: Option<&Rc<ServerCompositor>>) -> Rc<ServerCompositor> {
-        match compositor {
-            Some(compositor) => {
-                compositor.verify_access();
-                compositor.clone()
-            }
-            None => panic!("This object can be only accessed under compositor lock"),
-        }
+    /// Returns the compositor, or `None` where that was refused.
+    pub fn verify_access_of(compositor: Option<&Rc<ServerCompositor>>) -> Option<Rc<ServerCompositor>> {
+        let Some(compositor) = compositor.filter(|compositor| compositor.check_access()) else {
+            crate::refuse!(State, return None, "This object can be only accessed under compositor lock");
+        };
+        Some(compositor.clone())
     }
 
     /// Runs one frame: applies the pending batches, runs the global passes

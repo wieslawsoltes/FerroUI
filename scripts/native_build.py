@@ -26,6 +26,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -85,6 +86,16 @@ def sha256_file(path: Path) -> str:
 
 def profile_dir_name(profile: str) -> str:
     return "debug" if profile == "dev" else profile
+
+
+def profile_setting(profile: str, key: str, profiles: dict | None = None):
+    """A setting of a profile of the workspace, its own or the one of the profile it inherits from; None where only Cargo has one."""
+    if profiles is None:
+        profiles = tomllib.loads((REPO_ROOT / "Cargo.toml").read_text(encoding="utf-8"))["profile"]
+    settings = profiles.get(profile, {})
+    if key in settings or "inherits" not in settings:
+        return settings.get(key)
+    return profile_setting(settings["inherits"], key, profiles)
 
 
 def cargo_target_dir() -> Path:
@@ -331,9 +342,12 @@ def build_one(
         cmd.append("--no-default-features")
     if features:
         cmd += ["--features", features]
+    # An option of Cargo, not of rustc after the `--`: Cargo optimizes the whole program only when it knows that no rlib is made, which the
+    # manifest of the crate names too.
+    cmd += ["--crate-type", ",".join(crate_types)]
 
     link_args, rustc_args = ([], []) if primary_is_static else dynamic_link_args(plat, lib_stem)
-    cmd += ["--", "--crate-type", ",".join(crate_types), *rustc_args]
+    cmd += ["--", *rustc_args]
     for arg in link_args:
         cmd += ["-C", f"link-arg={arg}"]
 
@@ -350,6 +364,8 @@ def build_one(
             env["FERROUI_LINKER"] = platform_linker
         # rustc starts a batch file on Windows, but no Python file.
         env["FERROUI_PYTHON"] = sys.executable
+        if profile_setting(profile, "lto"):
+            env["FERROUI_WHOLE_PROGRAM"] = "1"
         cmd += ["-C", f"linker={REPO_ROOT / 'scripts' / ('avalonia_linker.bat' if os.name == 'nt' else 'avalonia_linker.py')}"]
 
     print(f"[native_build] {crate_key} ({effective_flavor}) -> {plat['rid']} [{rust_target}] profile={profile}")

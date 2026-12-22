@@ -14,7 +14,7 @@ namespace FerroUI.Avalonia.Generator;
 /// <summary>Members of the official assemblies that only say something of the public API in other words: a constant, a call of
 /// another member, a cast. Their code is a line without a branch over members that applications could call too, so it is a fact
 /// of the API as the default of a property is. Anything else has no answer here.</summary>
-internal sealed class PlainCode(Func<Type, string> format, Func<string, string> escape, Func<object?, Type, string> literal, Func<Type, bool> keeps, Func<MethodBase, bool> isWritten, Func<Type, bool> isPresent, Func<MemberInfo, bool> isThere)
+internal sealed class PlainCode(Func<Type, string> format, Func<string, string> escape, Func<object?, Type, string> literal, Func<Type, bool> keeps, Func<MethodBase, bool> isWritten, Func<Type, bool> isPresent, Func<MemberInfo, bool> isThere, Action<MethodBase> names)
 {
     private readonly Dictionary<string, (PEReader Image, MetadataReader Reader)> _images = new(StringComparer.Ordinal);
 
@@ -381,6 +381,7 @@ internal sealed class PlainCode(Func<Type, string> format, Func<string, string> 
         }
         bool mine = owner.IsAssignableFrom(from.DeclaringType);
         if (!(IsKnown(called) || mine && (called.IsFamily || called.IsFamilyOrAssembly))) throw new NotPlain();
+        names(called);
         var target = called.IsStatic ? format(owner) : null;
         if (target == null)
         {

@@ -9,8 +9,9 @@ namespace FerroUI.Avalonia.Generator;
 internal static class ClassMapEmitter
 {
     /// <param name="madeByNet">The classes a program uses where it makes an object of them: the type alone is in every program, as another class has a property of it.</param>
+    /// <param name="written">The properties FerroUI writes objects of .NET to before anybody in .NET has asked for one.</param>
     /// <param name="makes">How the object of a class is made; null for one that has none of its own.</param>
-    public static string Emit(Assembly assembly, FerroApiModel ferro, IReadOnlySet<string> linked, Func<Type, string> format, IReadOnlySet<string> madeByNet, Func<Type, string?> makes)
+    public static string Emit(Assembly assembly, FerroApiModel ferro, IReadOnlySet<string> linked, Func<Type, string> format, IReadOnlySet<string> madeByNet, IReadOnlyDictionary<string, string> written, Func<Type, string?> makes)
     {
         var name = $"{assembly.GetName().Name!.Replace('.', '_')}_Map";
         var classes = assembly.GetTypes().Where(t => t is { IsVisible: true, IsGenericType: false, IsInterface: false, IsValueType: false } && !linked.Contains(t.FullName!) && ferro.Classes.TryGetValue(t.Name, out var of) && of.Entry is not null)
@@ -25,6 +26,7 @@ internal static class ClassMapEmitter
             map.Append($"[assembly: global::System.Runtime.InteropServices.TypeMap<global::FerroUI.Avalonia.Interop.FerroClassMap>(\"{of.Id}\", typeof({entry}), typeof({(isMade ? entry : format(type))}))]\n");
             if (isMade) entries.Append($"namespace {type.Namespace}\n{{\n    partial class {type.Name}\n    {{\n        internal override global::System.Type? ClassEntry => typeof({entry});\n    }}\n}}\n");
             var make = makes(type) is { } body ? $" public override object? Make() => {body};" : "";
+            if (written.TryGetValue(type.FullName!, out var properties)) make += $" public override void Place() {{ {string.Concat(properties.Split(' ').Select(one => $"_ = {format(type)}.{one}Property.Slot; "))}}}";
             // With what the binding has for this class and for those above it.
             var needs = ferro.PartsOf(of).ToArray();
             parts.UnionWith(needs);

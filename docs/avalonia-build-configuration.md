@@ -165,15 +165,18 @@ The same command builds for every platform: `--rid` names it, and `--profile` ta
 four things a plain `cargo build` does not:
 
 - `FERROUI_CAPI_FUNCTIONS`: of the C ABI only the functions this library names are compiled.
-- the linker `scripts/avalonia_linker.py`: only the functions the C# imports by name are exported, some 280 with those of the tests, so that the linker drops
+- the linker `scripts/avalonia_linker.py`: only the functions the C# imports by name are exported, 294 with those of the tests, so that the linker drops
   what nothing reaches. The others the C# calls are in a table of addresses. On Windows rustc starts it through
-  `scripts/avalonia_linker.bat`; no library has been built there with it yet, so its effect is **not measured**.
+  `scripts/avalonia_linker.bat`; no library has been built there with it yet.
 - the version of macOS: the same script links the library for macOS 12.0, the lowest version the packages have a framework for
   (`net11.0-macos12.0`; the runtime of .NET 11 itself needs 14.0), where a program in Rust is for 11.0. From 12.0 on the linker writes
   chained fixups in place of the older relocations: they are smaller, and a page of constants is changed when it is first touched, not all
-  of them when the library is loaded. The effect on size and start is **not measured yet**. Do not set `MACOSX_DEPLOYMENT_TARGET` for this:
+  of them when the library is loaded. The effect on the start is **not measured yet**. Do not set `MACOSX_DEPLOYMENT_TARGET` for this:
   it applies to every crate and has Skia built again.
 - the flags that strip the library without breaking its layout.
+- `--crate-type cdylib` as an option of Cargo. In a build of your own put it before the `--`: after it, Cargo goes by the manifest, which names
+  an `rlib` too, and leaves link-time optimization out without a word. With `FERROUI_WHOLE_PROGRAM=1`, which the script sets, the linker refuses
+  such a library.
 
 ### 2.1 Profiles
 
@@ -182,26 +185,29 @@ four things a plain `cargo build` does not:
 | `fast-release` | working on the library | none | unwinds | stripped by the build tool |
 | `release` | programs in Rust with names in a backtrace | thin, 16 units | ends the process | kept |
 | `release-unwind` | `release` for a host that catches panics | thin, 16 units | unwinds | kept |
-| `dist` | programs in Rust, shipped | fat, 1 unit | ends the process | stripped |
-| `dist-unwind` | `dist` for a host that catches panics; what the packages ship | fat, 1 unit | unwinds | stripped |
+| `dist` | what ships: programs in Rust, the packages | fat, 1 unit | ends the process | stripped |
+| `dist-unwind` | `dist` for a host that catches panics | fat, 1 unit | unwinds | stripped |
+| `browser-unwind` | the browser: the link of a module for .NET needs exceptions | thin, 1 unit | unwinds | kept |
 
-The library in each of them, macOS arm64, all features of the packages:
+The library, macOS arm64. All of them were built **without the link-time optimization of their profile**, which Cargo had left out
+([binary-size.md](binary-size.md), section 3.8); the build has it since, and that size is **not measured yet**:
 
-| Profile | Library | State |
-|---|---:|---|
-| `fast-release` | 93.04 MB | 22 December 2026 |
-| `dist-unwind` | 72.11 MB | 22 December 2026, the same source |
-| `dist-unwind` | 63.22 MB | 20 December 2026, with fewer features and a smaller binding |
-| `release-unwind` | 82.23 MB | 19 December 2026, with fewer features and a smaller binding |
+| Profile | Features | Library | State |
+|---|---|---:|---|
+| `dist` | `standard` | 36.22 MB | 22 December 2026, evening |
+| `fast-release` | `full` | 93.04 MB | 22 December 2026 |
+| `dist-unwind` | `full` | 72.11 MB | 22 December 2026, the same source |
+| `dist-unwind` | `full` | 63.22 MB | 20 December 2026, with fewer features and a smaller binding |
+| `release-unwind` | `full` | 82.23 MB | 19 December 2026, with fewer features and a smaller binding |
 
-All four have every function of the C ABI they contain among their exports. The build leaves only those the C# imports since then; a library
-built that way is not measured yet. What the 72.11 MB consist of is in [binary-size.md](binary-size.md), section 3.8.
+The four of `full` have every function of the C ABI they contain among their exports, `standard` only those the C# imports. `full` with `dist` is
+**not measured yet**. What the 36.22 and the 72.11 MB consist of is in [binary-size.md](binary-size.md), section 3.8.
 
 ### 2.2 Abort or unwinding
 
-The packages ship a library that unwinds (`dist-unwind`). One that aborts at a panic (`dist`) is smaller, as it needs no tables for
-unwinding. **It has not been built and tested for FerroUI.Avalonia yet:** its size is not measured, and what this section says of it follows
-from the code and the platforms.
+The packages ship a library that ends the program at a panic (`dist`), on all systems but the browser. It needs no tables for unwinding, which
+were 12.1 of the 72.11 MB, and no code that cleans up on the way. **State:** the library is built and measured on macOS arm64. The suites have
+not been run with it yet, and one case is open (below). What this section says otherwise follows from the code and the platforms.
 
 **What an application causes is a result in both.** A wrong argument, a null, an index out of range, a second parent, a value of another
 type, a handle of an object that is gone, a call from another thread, an operation the state refuses: the function returns a status with its
@@ -218,15 +224,24 @@ work, and the call that was around the code throws it again with its own stack t
 | What tells of it | an exception in .NET with the text of the panic (`FERRO_PANIC`) | standard error has the thread, the place in the source and the text; the crash report of the system has the signal (`SIGABRT`, on Windows a fail-fast exception) and the native stack, which the symbols name (2.4) |
 | `AppDomain.UnhandledException` | as for any exception nobody handles | not raised, as for any other end of a process by native code |
 
+A panic on a thread of FerroUI, the one that renders or one that decodes an image, ends the program too; in a library that unwinds it is
+written to the log and the next frame or image goes on. An overflow of the stack and memory that runs out end the program in both. A designer
+that runs the application in a process of its own loses that process, not itself.
+
+**Open.** What asks for a part of the platform before `AppBuilder` has set one up (a window, a cursor, a bitmap) is still a panic in
+`FerroLocator` and ends the program. With the original it is an `InvalidOperationException`, and it has to be one here before this library ships.
+
+To see whether an application meets a fault, run its tests with a library that unwinds (`dist-unwind` or `fast-release`): each panic writes
+`panicked at` with its place to standard error, and each of them would end the program with the library that ships.
+
 **Native code against the C ABI.** A function that returns `FerroStatus` returns `FERRO_OK` or a negative status, and `ferro_last_error` has
 the text of the last failure on the same thread until the next one; a call that succeeds leaves it as it is, so look at the status first
 ([c-abi.md](c-abi.md), section 5). A callback FerroUI calls returns the same and never throws, unwinds or jumps
 (`longjmp`) through FerroUI, in both forms: a panic of Rust or an exception of C++ is caught in the callback and returned as a status. A
 library in Rust that links the C ABI as a crate has the panic strategy of the program that links it.
 
-**To choose**, for a library of your own: abort for an application, where a fault of the library should end the program with a report, once
-the suites pass with it; unwinding for a tool that runs code it does not trust and has to survive a fault of the library, as a designer or a
-previewer does.
+**To choose**, for a library of your own: abort for an application, where a fault of the library should end the program with a report; unwinding
+for a tool that runs code it does not trust and has to survive a fault of the library, as a designer or a previewer does.
 
 ### 2.3 Features and flavors
 
@@ -236,11 +251,11 @@ A flavor is a set of features of the crate `ferroui-avalonia-native`; `bindings/
 | Flavor | Renderers | Library | Package |
 |---|---|---:|---:|
 | `full` | Skia, Vello | 92.66 MB | 31 MB |
-| `standard` | Skia; every control, the themes Fluent and Simple | not measured yet | not measured yet |
+| `standard` | Skia; every control, the themes Fluent and Simple | not measured on Linux; 36.22 MB on macOS arm64 with `dist` | not measured yet |
 | `vello` | Vello | 64.05 MB | 22 MB |
 | `headless` | Vello on the processor, no window system | 55.56 MB | 19 MB |
 
-`quartz` (macOS, iOS), `direct2d` (Windows) and `progpu` have no measurement yet, nor has any flavor on macOS or Windows.
+`quartz` (macOS, iOS), `direct2d` (Windows) and `progpu` have no measurement yet, nor has any flavor on Windows.
 
 ### 2.4 Symbols for crash reports
 

@@ -107,12 +107,16 @@ namespace Avalonia.Media
         }
 
         /// <summary>FerroUI draws the records after this. Those that name an object of .NET are drawn while that lives.</summary>
-        private static void Render(ICustomDrawOperation operation, FerroImmediateDrawing* drawing)
+        internal static void Render(object drawn, FerroImmediateDrawing* drawing)
         {
             var context = t_free ?? new();
             (t_free, context._level) = (null, 0);
             context.Records.Drawing = drawing;
-            try { operation.Render(context); }
+            try
+            {
+                if (drawn is ICustomDrawOperation operation) operation.Render(context);
+                else ((Rendering.Composition.CompositionCustomVisualHandler)drawn).OnRender(context);
+            }
             finally
             {
                 context._feature?.Dispose();

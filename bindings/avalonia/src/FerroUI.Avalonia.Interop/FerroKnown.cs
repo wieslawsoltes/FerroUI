@@ -11,7 +11,7 @@ public static unsafe class FerroKnown
     {
         if (handle == 0) return null!;
         nint weak = FerroImports.KnownAs(handle, 0);
-        if (weak != 0) GCHandle.FromIntPtr(weak).Target = of;
+        if (weak != 0) { var known = GCHandle.FromIntPtr(weak); known.Target = of; }
         else FerroImports.KnownAs(handle, GCHandle.ToIntPtr(GCHandle.Alloc(of, GCHandleType.Weak)));
         return new(handle);
     }
@@ -26,6 +26,10 @@ public static unsafe class FerroKnown
         _ = FerroAbi.ferro_opaque_release(handle);
         return known;
     }
+
+    /// <summary>The handle FerroUI has of an object of an application until it has no use for that (<c>Kept</c> in Rust), 0 for none, and the object of one.</summary>
+    public static void* Keep(object? of) => of is null ? null : (void*)GCHandle.ToIntPtr(GCHandle.Alloc(of));
+    public static T? Kept<T>(void* handle) where T : class => handle == null ? null : GCHandle.FromIntPtr((nint)handle).Target as T;
 
     /// <summary>What ends a task when FerroUI has done what it is of: a function for <c>FerroEvent.Ended</c>, which gets the status and the handle of what came of it.</summary>
     public static void* Ends<T>(TaskCompletionSource<T> task, Func<ulong, T> made)
