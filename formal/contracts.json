@@ -62869,6 +62869,30 @@
       "file": "src/Headless/FerroUI.Headless/headless_window_surface.rs",
       "law": "FerroLean.Src.Headless.FerroUIHeadless.RootFiles.headless_window_surface_vulkan_rgba_and_lifecycle_contract",
       "pattern": "pub\\(crate\\) fn from_rgba"
+    },
+    {
+      "id": "dawn.context_lifecycle_contract",
+      "file": "src/FerroUI.Dawn/dawn_context.rs",
+      "law": "FerroLean.Src.FerroUIDawn.RootFiles.dawn_context_lifecycle_close_fail_closed",
+      "pattern": "pub struct DawnContext"
+    },
+    {
+      "id": "dawn.offscreen_presentation_contract",
+      "file": "src/FerroUI.Dawn/offscreen.rs",
+      "law": "FerroLean.Src.FerroUIDawn.RootFiles.offscreen_presentation_and_lifecycle_contract",
+      "pattern": "pub enum OffscreenFramePresentation"
+    },
+    {
+      "id": "dawn.skia_graphite_dawn_contract",
+      "file": "src/Skia/FerroUI.Skia/gpu/dawn/graphite_dawn.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_dawn_graphite_dawn_non_yielding_and_lifecycle_contract",
+      "pattern": "pub struct GraphiteDawnContext"
+    },
+    {
+      "id": "dawn.skia_graphite_dawn_gpu_contract",
+      "file": "src/Skia/FerroUI.Skia/gpu/dawn/graphite_dawn_gpu.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkia.GpuFilesPart02.gpu_dawn_graphite_dawn_gpu_lifecycle_close_fail_closed",
+      "pattern": "pub struct GraphiteDawnSkiaGpu"
     }
   ]
 }

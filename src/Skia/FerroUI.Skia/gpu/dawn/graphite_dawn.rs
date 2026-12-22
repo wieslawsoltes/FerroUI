@@ -121,7 +121,8 @@ pub(crate) fn make_context_with_budget(
     }
 }
 
-/// Builds Graphite `ContextOptions` with ordered recordings and `gpu_budget_bytes`.
+/// Builds Graphite `ContextOptions` with ordered recordings, `gpu_budget_bytes`, the shared
+/// pipeline thread pool (on yielding contexts), and the pipeline caching callback.
 fn ordered_recordings_options(
     gpu_budget_bytes: usize,
     is_yielding: bool,
@@ -133,38 +134,16 @@ fn ordered_recordings_options(
             .cast::<skia_bindings::skgpu_graphite_ContextOptions>();
         native.fRequireOrderedRecordings = true;
         native.fGpuBudgetInBytes = gpu_budget_bytes;
-        #[cfg(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)))]
+        #[cfg(any(target_vendor = "apple", ferro_skia_graphite_shims))]
         if is_yielding {
-            native.fExecutor = apple_pipeline_executor().cast();
+            native.fExecutor = crate::gpu::graphite::pipeline_executor().cast();
         }
-        #[cfg(not(all(target_vendor = "apple", not(ferro_skia_apple_ganesh))))]
+        #[cfg(not(any(target_vendor = "apple", ferro_skia_graphite_shims)))]
         let _ = is_yielding;
     }
+    #[cfg(any(target_vendor = "apple", ferro_skia_graphite_shims))]
+    crate::gpu::graphite::pipeline_record::attach_caching_callback(&mut options);
     options
-}
-
-#[cfg(all(target_vendor = "apple", not(ferro_skia_apple_ganesh)))]
-fn apple_pipeline_executor() -> *mut c_void {
-    unsafe extern "C" {
-        fn ferroui_skia_pipeline_executor_new(threads: c_int) -> *mut c_void;
-    }
-    static EXECUTOR: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    *EXECUTOR.get_or_init(|| {
-        let threads = std::env::var("FERROUI_PIPELINE_THREADS")
-            .ok()
-            .and_then(|value| value.trim().parse::<i32>().ok())
-            .unwrap_or_else(|| {
-                std::thread::available_parallelism()
-                    .map_or(2, |cores| cores.get() as i32)
-                    .clamp(1, 8)
-            })
-            .clamp(0, 64);
-        if threads == 0 {
-            return 0;
-        }
-        // SAFETY: returns a process-lived `SkExecutor*` or null.
-        unsafe { ferroui_skia_pipeline_executor_new(threads) as usize }
-    }) as *mut c_void
 }
 
 /// Maps a [`DawnTextureFormat`] to the matching Skia [`ColorType`] for Graphite surface wrapping.
