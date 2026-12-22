@@ -207,7 +207,8 @@ namespace Avalonia.Media.TextFormatting
 
         public override void Justify(JustificationProperties justificationProperties)
         {
-            FerroNative.Check(FerroImports.TextJustify(FerroHandle, justificationProperties.Width));
+            justificationProperties.Justify(this);
+            FerroNative.Check(FerroImports.TextJustify(FerroHandle));
             _isMeasured = false;
         }
 

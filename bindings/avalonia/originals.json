@@ -484,6 +484,20 @@
         " : ICollection<IDisposable>, IDisposable": " : IDisposable"
       }
     },
+    "Avalonia.Base/Reactive/LightweightObservableBase.cs": {
+      "replace": {
+        "private List<IObserver<T>>? _observers = new List<IObserver<T>>();": "private List<object>? _observers = new();",
+        "IObserver<T>[]? observers = null;": "object[]? observers = null;",
+        "switch (count)…default:": "switch (count)\n                    {\n                        case 3:\n                            observer2 = System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(_observers[2]);\n                            goto case 2;\n                        case 2:\n                            observer1 = System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(_observers[1]);\n                            goto case 1;\n                        case 1:\n                            observer0 = System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(_observers[0]);\n                            break;\n                        case 0:\n                            return;\n                        default:",
+        "ArrayPool<IObserver<T>>.Shared.Rent(count)": "ArrayPool<object>.Shared.Rent(count)",
+        "observers[i].OnNext(value);": "System.Runtime.CompilerServices.Unsafe.As<IObserver<T>>(observers[i]).OnNext(value);",
+        "ArrayPool<IObserver<T>>.Shared.Return(observers)": "ArrayPool<object>.Shared.Return(observers)",
+        "{\n                IObserver<T>[] observers;": "{\n                object[] observers;",
+        "{\n\n                IObserver<T>[] observers;": "{\n\n                object[] observers;",
+        "foreach (var observer in observers)\n                {\n                    observer.OnCompleted();": "foreach (IObserver<T> observer in observers)\n                {\n                    observer.OnCompleted();",
+        "foreach (var observer in observers)\n                {\n                    observer.OnError(error);": "foreach (IObserver<T> observer in observers)\n                {\n                    observer.OnError(error);"
+      }
+    },
     "Avalonia.Base/Reactive/Observable.cs": {
       "only": {
         "Observable": "Create Subscribe Select SingleValue Return Empty SingleValueImpl ReturnImpl EmptyImpl CreateWithDisposableObservable"
@@ -1305,6 +1319,11 @@
       "only": {
         "Helper": "Epoch",
         "ExpressionHelper": "GetName GetMemberExpression ExpressionNameVisitor"
+      }
+    },
+    "Avalonia.Remote.Protocol/BsonTcpTransport.cs": {
+      "only": {
+        "BsonTcpTransport": "CreateTransport"
       }
     }
   },
