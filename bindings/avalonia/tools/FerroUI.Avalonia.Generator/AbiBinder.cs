@@ -234,6 +234,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         sb.AppendLine("        internal static void CheckArgument(int status) { if (status != 0) FerroBound.ThrowArgument(status); }");
         sb.AppendLine("        internal static void CheckOperation(int status) { if (status != 0) FerroBound.ThrowOperation(status); }");
         var linked = new StringBuilder();
+        // Where code is compiled as it runs, a function the collector is not told about is looked for when a method that names it is compiled, called or
+        // not. A method of its own has the name, and only a program the library is linked into calls (and inlines) it.
+        var leaves = new StringBuilder();
         foreach (var name in used)
         {
             var ps = model.Functions[name];
@@ -243,9 +246,15 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
             bool isLeaf = _leaves.Contains(name) || ps.All(p => p.Type is not ("FerroHandle" or "FerroHandle*" or "const FerroHandle*" or "const char*" or "char*" or "callback"));
             string declared = string.Join(", ", types.Zip(names, static (t, n) => $"{t} {n}")), given = string.Join(", ", names);
             sb.AppendLine($"        internal static int {name}({declared}) => IsLinked ? Linked.{name}({given}) : ((delegate* unmanaged[{(isLeaf ? "Cdecl, SuppressGCTransition" : "Cdecl")}]<{string.Concat(types.Select(static t => t + ", "))}int>)s_table[{Index(table, name)}])({given});");
-            linked.AppendLine($"            {Import}{(isLeaf ? ", global::System.Runtime.InteropServices.SuppressGCTransition" : "")}] internal static extern int {name}({declared});");
+            if (isLeaf)
+            {
+                linked.AppendLine($"            internal static int {name}({declared}) => Leaf.{name}({given});");
+                leaves.AppendLine($"            {Import}, global::System.Runtime.InteropServices.SuppressGCTransition] internal static extern int {name}({declared});");
+            }
+            else linked.AppendLine($"            {Import}] internal static extern int {name}({declared});");
         }
         sb.AppendLine().AppendLine("        private static class Linked").AppendLine("        {").Append(linked).AppendLine("        }");
+        if (leaves.Length > 0) sb.AppendLine().AppendLine("        private static class Leaf").AppendLine("        {").Append(leaves).AppendLine("        }");
         sb.AppendLine("    }");
         EmitMaths(sb);
         return sb.AppendLine("}").ToString();
@@ -395,6 +404,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     /// <summary>What the object of FerroUI does when a callback of a platform is called: its method `handle_…`, as a lambda.</summary>
     public string? Handler(Type owner, PropertyInfo callback)
     {
+        if (table.Net.TryGetValue(KeyOf(owner, callback.Name, []), out var net)) return net;
         var call = callback.PropertyType.GetMethod("Invoke")!;
         var ps = call.GetParameters().Select(static p => (p.Name!, p.ParameterType, false)).ToArray();
         return Bind(owner, ["handle_" + AbiModel.Snake(callback.Name)], false, ps, call.ReturnType.FullName == "System.Void" ? null : call.ReturnType, []) is { } body

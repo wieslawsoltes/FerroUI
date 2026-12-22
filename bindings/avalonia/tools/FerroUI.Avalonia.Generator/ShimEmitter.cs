@@ -240,15 +240,23 @@ internal sealed partial class ShimEmitter
         return $"{one[0]}Property.Changed.AddClassHandler<global::Avalonia.Controls.TopLevel>(static (window, change) => (window.PlatformImpl{ways} as {FormatType(to)})?.{one[2]}(change.GetNewValue<{TypeOf(to.GetMethod(one[2])!.GetParameters()[0])}>())); ";
     }
 
+    /// <summary>The platform in .NET a class of windows is given (`heard` in `bind.json`), and what a window does with it beside hearing it.</summary>
+    private bool IsHeard(Type t, out string by, out string more)
+    {
+        var known = _table.Heard.GetValueOrDefault(t.FullName ?? "", "").Split(' ', 2);
+        (by, more) = (known[0], known is [_, var does] ? does : "");
+        return by.Length > 0;
+    }
+
     /// <summary>Has FerroUI's window hear what its platform in .NET says: each callback of the platform there is a method for.</summary>
-    private string Hear(Type t, string by)
+    private string Hear(Type t, string by, string more)
     {
         var platform = t.Assembly.GetType(by) ?? throw new InvalidDataException($"heard: there is no {by}");
         var says = new StringBuilder();
         foreach (var callback in platform.GetProperties().Where(static p => p.SetMethod != null && p.PropertyType.GetMethod("Invoke") != null))
             if (Binder!.Handler(t, callback) is { } hears) says.Append($" platform.{callback.Name} = {hears};");
             else Binder.Unbound.Add($"{by}.{callback.Name}: {Binder.Why}");
-        return $"private unsafe void Hear({FormatType(platform)} platform) {{{says} }}";
+        return $"private unsafe void Hear({FormatType(platform)} platform) {{{says}{(more.Length > 0 ? $" {more};" : "")} }}";
     }
 
     /// <summary>The member of an abstract class that raises one of its events: `RaiseChanged` for `Changed`, `RequestReset` for `ResetRequested`.</summary>
@@ -260,14 +268,14 @@ internal sealed partial class ShimEmitter
     /// is told what it says. One that takes more is the same.</summary>
     private string? Heard(Type t, ConstructorInfo c)
     {
-        if (!_table.Heard.TryGetValue(t.FullName ?? "", out var by) || c.GetParameters() is not [{ } given, .. var more] || given.ParameterType.FullName != by) return null;
+        if (!IsHeard(t, out var by, out _) || c.GetParameters() is not [{ } given, .. var more] || given.ParameterType.FullName != by) return null;
         var platform = Esc(given.Name!);
         return more.Length > 0 ? $" : this({platform}) {{ }}" : $"{FormatCarryingBaseCall(t.BaseType!, c)} {{ {(PlatformOf(t) is { } own ? $"{own.Name} = {platform}; " : "")}if ({platform} != null) Hear({platform}); }}";
     }
 
     /// <summary>The property of a window that keeps its platform; those of the classes below show it.</summary>
     private PropertyInfo? PlatformOf(Type t)
-        => _table.Heard.TryGetValue(t.FullName ?? "", out var by) ? t.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).FirstOrDefault(p => p.PropertyType.FullName == by && p.SetMethod != null) : null;
+        => IsHeard(t, out var by, out _) ? t.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).FirstOrDefault(p => p.PropertyType.FullName == by && p.SetMethod != null) : null;
 
     /// <summary>The class behind an abstract class or an interface: it owns the object of FerroUI and asks it for what that leaves open.</summary>
     private void EmitBacked(StringBuilder sb, Type t, string name, string indent)
@@ -478,7 +486,7 @@ internal sealed partial class ShimEmitter
             foreach (var (name, _) in routedEventFields.Where(pair => pair.Value == f).ToArray()) routedEventFields.Remove(name);
         }
 
-        if (_table.Heard.TryGetValue(t.FullName ?? "", out var heard)) sb.AppendLine(mIndent + Hear(t, heard));
+        if (IsHeard(t, out var heard, out var more)) sb.AppendLine(mIndent + Hear(t, heard, more));
         if (_table.Told.TryGetValue(t.FullName ?? "", out var told))
             sb.AppendLine($"{mIndent}static {Esc(bareName)}() {{ {string.Concat(told.Split('|').Select(one => Told(t, one.Split(' '))))}}}");
         if (t.FullName == "Avalonia.Media.Colors")
@@ -660,15 +668,14 @@ internal sealed partial class ShimEmitter
         sb.AppendLine($"{indent}{string.Join(" ", mods)} {fType} {Esc(f.Name)}{init};");
     }
 
-    /// <summary>What the classes of this assembly do before their first object, as in the original: they give properties of others another default, and hear
-    /// events (<c>handled</c> of <c>bind.json</c>).</summary>
+    /// <summary>What the classes of this assembly do before their first object, as in the original: they give properties of others another default.</summary>
     public string? EmitStarts(Assembly assembly)
     {
         var defaults = _facts.Overrides.Values.SelectMany(static all => all).ToLookup(static one => one.Type);
-        var starts = defaults.Select(static of => of.Key).Union(_table.Handled.Keys).Where(type => !_kernel.LinkedTypes.Contains(type) && assembly.GetType(type) != null)
+        var starts = defaults.Select(static of => of.Key).Where(type => !_kernel.LinkedTypes.Contains(type) && assembly.GetType(type) != null)
             .Order(StringComparer.Ordinal).Select(Start).ToArray();
         return starts.Length == 0 ? null : $$"""
-            // <auto-generated>FerroUI.Avalonia.Generator, from bindings/avalonia/model/avalonia-properties.json and bindings/avalonia/bind.json</auto-generated>
+            // <auto-generated>FerroUI.Avalonia.Generator, from bindings/avalonia/model/avalonia-properties.json</auto-generated>
             #nullable enable
 
             {{string.Join("\n\n", starts)}}
@@ -680,8 +687,7 @@ internal sealed partial class ShimEmitter
             var name = type[(type.LastIndexOf('.') + 1)..];
             // A property the class declares for itself too has the default there; that comes before the first object with the static constructor.
             var says = defaults[type].Where(one => _facts.Properties.GetValueOrDefault($"{type}{one.Property[one.Property.LastIndexOf('.')..]}Property")?.From != one.Property + "Property")
-                .Select(one => $"global::{one.Property}Property.OverrideDefaultValue(typeof({name}), {one.Default});")
-                .Concat(_table.Handled.GetValueOrDefault(type, "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(one => $"{one}Event.AddClassHandler<{name}>(static (x, e) => x.On{one}(e));"));
+                .Select(one => $"global::{one.Property}Property.OverrideDefaultValue(typeof({name}), {one.Default});");
             return $$"""
                 namespace {{type[..^(name.Length + 1)]}}
                 {

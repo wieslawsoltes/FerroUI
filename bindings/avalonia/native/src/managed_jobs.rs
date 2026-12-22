@@ -166,13 +166,13 @@ pub extern "C" fn ferro_avalonia_call_once(top_level: FerroHandle, is_end: bool,
     status
 }
 
-/// Runs the jobs of both sides down to the priority `least`. UI thread only.
+/// Runs the jobs of both sides down to the priority `least`, or to one of .NET that fails: .NET throws it, and the others stay. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_run_jobs(least: i32) -> FerroStatus {
     let Ok(least) = DispatcherPriority::try_from(least) else {
         return FERRO_INVALID_ARGUMENT;
     };
-    run(None, |dispatcher| dispatcher.run_jobs(Some(least)))
+    run(None, |dispatcher| dispatcher.run_jobs_while(Some(least), || !JOBS.with_borrow(|jobs| jobs.has_failed)))
 }
 
 /// Whether the platform can run a loop inside its own. UI thread only.
@@ -296,6 +296,6 @@ pub(crate) mod tests {
             FERRO_OK
         );
         assert_eq!(TURNS.with_borrow(Vec::len), 4);
-        assert!(next() < DispatcherPriority::MINIMUM_ACTIVE_VALUE.value());
+        assert!(next() <= DispatcherPriority::INACTIVE.value());
     }
 }

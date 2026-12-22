@@ -12,6 +12,7 @@ use ferroui_base::input::{FocusManager, IInputDevice, IInputRoot, InputElement, 
 use ferroui_base::{Point, Rect, Ref, Vector};
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH};
 use ferroui_capi_base::{enums, opaque};
+use ferroui_controls::TopLevel;
 use std::ffi::c_void;
 use std::rc::Rc;
 
@@ -93,7 +94,7 @@ fn device_of(device: FerroHandle) -> Option<Rc<dyn IInputDevice>> {
 ///
 /// # Safety
 /// The texts of the event have the bytes their lengths say.
-unsafe fn raw_args(event: &InputEvent, device: Rc<dyn IInputDevice>, root: Rc<dyn IInputRoot>) -> Option<Box<dyn IRawInputEventArgs>> {
+unsafe fn raw_args(event: &InputEvent, device: Rc<dyn IInputDevice>, root: Rc<dyn IInputRoot>) -> Option<Rc<dyn IRawInputEventArgs>> {
     let modifiers = RawInputModifiers::from_bits_truncate(event.modifiers);
     let (time, position, delta) = (event.timestamp, Point::new(event.x, event.y), Vector::new(event.delta_x, event.delta_y));
     let kind = enums::raw_pointer_event_type_from(event.count);
@@ -107,7 +108,7 @@ unsafe fn raw_args(event: &InputEvent, device: Rc<dyn IInputDevice>, root: Rc<dy
         args.set_raw_pointer_id(event.transfer);
         args.set_input_hit_test_result(element(event.old_focus), element(event.new_focus));
     };
-    let args: Box<dyn IRawInputEventArgs> = match event.kind {
+    let args: Rc<dyn IRawInputEventArgs> = match event.kind {
         events::RAW_KEY_EVENT_ARGS => {
             let type_ = if event.count == 0 { RawKeyEventType::KeyDown } else { RawKeyEventType::KeyUp };
             let (key, physical_key) = (enums::key_from(event.key).unwrap_or_default(), enums::physical_key_from(event.physical_key).unwrap_or_default());
@@ -121,24 +122,24 @@ unsafe fn raw_args(event: &InputEvent, device: Rc<dyn IInputDevice>, root: Rc<dy
                 args.set_platform_key_info(platform_key_of(event));
             }
             args.set_consumed_modifiers((event.consumed >= 0).then(|| RawInputModifiers::from_bits_truncate(event.consumed)));
-            Box::new(args)
+            Rc::new(args)
         }
         // SAFETY: the caller's.
-        events::RAW_TEXT_INPUT_EVENT_ARGS => Box::new(RawTextInputEventArgs::new(device, time, root, unsafe { text_at(event.text, event.text_length) }.unwrap_or_default())),
+        events::RAW_TEXT_INPUT_EVENT_ARGS => Rc::new(RawTextInputEventArgs::new(device, time, root, unsafe { text_at(event.text, event.text_length) }.unwrap_or_default())),
         events::RAW_MOUSE_WHEEL_EVENT_ARGS => {
             let args = RawMouseWheelEventArgs::new(device, time, root, position, delta, modifiers);
             pointed(&args);
-            Box::new(args)
+            Rc::new(args)
         }
         events::RAW_POINTER_GESTURE_EVENT_ARGS => {
             let args = RawPointerGestureEventArgs::new(device, time, root, kind.ok()?, position, delta, modifiers);
             pointed(&args);
-            Box::new(args)
+            Rc::new(args)
         }
         events::RAW_POINTER_EVENT_ARGS => {
             let args = RawPointerEventArgs::new(device, time, root, kind.ok()?, position, modifiers);
             pointed(&args);
-            Box::new(args)
+            Rc::new(args)
         }
         _ => return None,
     };
@@ -147,13 +148,14 @@ unsafe fn raw_args(event: &InputEvent, device: Rc<dyn IInputDevice>, root: Rc<dy
 
 /// Has a device process a raw event of .NET, and tells whether it is handled; or with `asks` only finds the pointer the device has for it, whose number is
 /// `pointer` then, −1 for none. `root` and `focus` are the elements of the root the event names, 0 for one .NET does not know: the one the input goes to and
-/// the one that gets the keys where nothing has the focus. [`FERRO_NOT_SUPPORTED`](ferroui_capi::FERRO_NOT_SUPPORTED): FerroUI has no such event; [`FERRO_TYPE_MISMATCH`]: it is none for
-/// the device. UI thread only.
+/// the one that gets the keys where nothing has the focus. With `window` the event is one of the platform that window has in .NET: it takes the way of the
+/// events of its own platform, by the element at the place and the input manager; one that is closed takes none. [`FERRO_NOT_SUPPORTED`](ferroui_capi::FERRO_NOT_SUPPORTED): FerroUI
+/// has no such event; [`FERRO_TYPE_MISMATCH`]: it is none for the device. UI thread only.
 ///
 /// # Safety
 /// `event` points to an event whose texts live through the call.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_device_process(device: FerroHandle, event: *mut InputEvent, root: FerroHandle, focus: FerroHandle, asks: bool) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_device_process(device: FerroHandle, event: *mut InputEvent, root: FerroHandle, focus: FerroHandle, window: FerroHandle, asks: bool) -> FerroStatus {
     if event.is_null() {
         return FERRO_NULL_POINTER;
     }
@@ -163,6 +165,7 @@ pub unsafe extern "C" fn ferro_avalonia_device_process(device: FerroHandle, even
     let (Some(device), Some(root)) = (device_of(device), root_of(element(root), element(focus))) else {
         return FERRO_BAD_HANDLE;
     };
+    let platform = object_of(window).and_then(|object| object.cast::<TopLevel>()).map(|window| window.platform_impl());
     // SAFETY: the caller's.
     let Some(args) = (unsafe { raw_args(event, device.clone(), root) }) else {
         return not_supported("FerroUI has no such raw event");
@@ -181,7 +184,14 @@ pub unsafe extern "C" fn ferro_avalonia_device_process(device: FerroHandle, even
                 remember_pointer(event, &pointer);
             }
         } else {
-            device.process_raw_event(&*args);
+            match platform {
+                None => device.process_raw_event(&*args),
+                Some(platform) => {
+                    if let Some(input) = platform.and_then(|platform| platform.input()) {
+                        input(args.clone());
+                    }
+                }
+            }
             event.handled = i32::from(state.handled());
         }
     })
@@ -191,6 +201,8 @@ pub unsafe extern "C" fn ferro_avalonia_device_process(device: FerroHandle, even
 pub(crate) mod tests {
     use super::*;
     use crate::managed_input::empty_event;
+    #[cfg(all(feature = "headless", feature = "skia"))]
+    use ferroui_base::input::raw::RawPointerEventType;
     use ferroui_base::input::{Key, KeyModifiers, NavigationMethod};
     use ferroui_base::Upcast;
     use ferroui_capi::{handle_of, FERRO_OK};
@@ -212,12 +224,30 @@ pub(crate) mod tests {
             platform: name.as_ptr(), platform_length: name.len() as i64, ..empty_event()
         };
         // SAFETY: the event and its texts live through the calls.
-        let process = |device, event: &mut InputEvent, asks| unsafe { ferro_avalonia_device_process(device, event, root, root, asks) };
+        let process = |device, event: &mut InputEvent, asks| unsafe { ferro_avalonia_device_process(device, event, root, root, 0, asks) };
         assert_eq!(process(keyboard, &mut event, false), FERRO_OK);
         assert_eq!(*told.borrow(), [(Key::A, Some("a".to_owned()), Some(("Own", Some(0))))]);
         assert_eq!(process(touch, &mut event, false), FERRO_TYPE_MISMATCH);
         assert_eq!(process(root, &mut event, false), FERRO_BAD_HANDLE);
         let mut touched = InputEvent { kind: events::RAW_POINTER_EVENT_ARGS, pointer: 7, transfer: 3, ..empty_event() };
         assert_eq!((process(touch, &mut touched, true), touched.pointer), (FERRO_OK, -1));
+    }
+
+    /// The input of a platform of .NET takes the way of that of the window's own platform: a press of the first extra button asks to go back, and an event of
+    /// the device alone does not. Needs the UI thread and a platform of windows.
+    #[cfg(all(feature = "headless", feature = "skia"))]
+    pub(crate) fn the_input_of_a_platform_of_dotnet_takes_the_way_of_the_window() {
+        let (window, mouse) = (ferroui_controls::Window::new(), opaque::insert_rc(MouseDevice::new()));
+        let asked = Rc::new(std::cell::Cell::new(0));
+        let heard = asked.clone();
+        let _heard = window.back_requested(move |_, _| heard.set(heard.get() + 1));
+        let of = handle_of(window.clone().upcast()).unwrap();
+        let mut event = InputEvent { kind: events::RAW_POINTER_EVENT_ARGS, count: RawPointerEventType::XButton1Down as i32, ..empty_event() };
+        // SAFETY: the event lives through the calls.
+        let mut process = |platform| unsafe { ferro_avalonia_device_process(mouse, &mut event, of, of, platform, false) };
+        assert_eq!((process(0), asked.get()), (FERRO_OK, 0));
+        assert_eq!((process(of), asked.get()), (FERRO_OK, 1));
+        window.close();
+        assert_eq!((process(of), asked.get()), (FERRO_OK, 1));
     }
 }

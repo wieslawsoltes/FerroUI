@@ -9,7 +9,7 @@
 use crate::managed::{address_of, callbacks, change_interest, interest_of, not_supported, peer_data, status_of};
 use crate::managed_calls::ManagedCallbacks;
 use crate::managed_events::{self as events, InputEvent};
-use crate::managed_media::give;
+use crate::managed_media::{give, slice};
 use crate::managed_released::reuse;
 use crate::managed_services::data_of_drag;
 use crate::managed_text_input as text_input;
@@ -25,10 +25,10 @@ use ferroui_base::input::{
     TextInputEventArgs, VectorEventArgs, XYFocusNavigationStrategy,
 };
 use ferroui_base::interactivity::{CancelRoutedEventArgs, IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutingStrategies};
-use ferroui_base::{FerroObject, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual};
+use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Point, Rect, Ref, Size, StyledElement, Upcast, Vector, Visual};
 use ferroui_capi::{known_handle, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH};
 use ferroui_capi_base::{enums, opaque, FerroBasePointerPointProperties, FerroBaseRect, FerroSlice};
-use ferroui_controls::{DrawerClosingEventArgs, RefreshCompletionDeferral, RefreshRequestedEventArgs, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs};
+use ferroui_controls::{DrawerClosingEventArgs, PastingFromClipboardEventArgs, RefreshCompletionDeferral, RefreshRequestedEventArgs, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinDirection, SpinEventArgs, TextChangedEventArgs, TextChangingEventArgs, TransitionCompletedEventArgs};
 use std::cell::{Cell, RefCell, UnsafeCell};
 use std::ffi::{c_char, c_void};
 use std::rc::{Rc, Weak};
@@ -73,6 +73,8 @@ ferroui_base::ferro_thread_local! {
     static EVENTS: RefCell<Vec<Option<&'static FerroRoutedEvent>>> = const { RefCell::new(Vec::new()) };
     /// The plain events .NET knows, in the order of their numbers.
     static PLAIN: RefCell<Vec<RoutedEvent>> = const { RefCell::new(Vec::new()) };
+    /// The changes of properties members of .NET are being told, the innermost last ([`Told`]).
+    static CHANGES: RefCell<Vec<*const FerroPropertyChangedEventArgs<'static>>> = const { RefCell::new(Vec::new()) };
     /// The pointers .NET was told or made, the last one of a number last.
     static POINTERS: RefCell<Vec<KnownPointer>> = const { RefCell::new(Vec::new()) };
     /// The texts of the event .NET raises, by their places ([`ferro_avalonia_event_text`]).
@@ -300,6 +302,8 @@ fn read(args: &dyn IRoutedEventArgs, kind: i32, sequence: i64) -> InputEvent {
     } else if let Some(request) = args.downcast_ref::<RefreshRequestedEventArgs>() {
         // The arguments .NET makes own the handle.
         event.transfer = opaque::insert_rc(request.deferral().clone()) as i64;
+    } else if let Some(pasting) = args.downcast_ref::<PastingFromClipboardEventArgs>() {
+        event.count = crate::managed_clipboard::pasted_from(pasting);
     } else if let Some(drag) = args.downcast_ref::<DragEventArgs>() {
         // The position is one in the target, which is the source.
         if let Some(target) = args.as_routed_event_args().source().and_then(|source| source.cast::<Visual>()) {
@@ -367,10 +371,23 @@ pub(crate) fn active_args(sequence: i64, body: impl FnOnce(&dyn IRoutedEventArgs
     }
 }
 
-/// The number of the event of arguments, by which .NET knows it.
+/// The number of the event of arguments, by which .NET knows it. A plain event .NET did not ask for yet has one from now on.
 fn number_of_args(args: &dyn IRoutedEventArgs) -> Option<i32> {
     let event = args.as_routed_event_args().routed_event()?;
-    (0..PLAIN_EVENTS).map_while(|number| Some((number, event_of(number)?))).find(|(_, known)| *known == event).map(|(number, _)| number)
+    let known = (0..PLAIN_EVENTS).map_while(|number| Some((number, event_of(number)?))).find(|(_, known)| *known == event);
+    Some(known.map_or_else(|| number_of_plain(event), |(number, _)| number))
+}
+
+/// The number of a plain event.
+fn number_of_plain(event: RoutedEvent) -> i32 {
+    PLAIN.with(|plain| {
+        let mut plain = plain.borrow_mut();
+        let at = plain.iter().position(|known| *known == event).unwrap_or_else(|| {
+            plain.push(event);
+            plain.len() - 1
+        });
+        PLAIN_EVENTS + at as i32
+    })
 }
 
 /// Asks .NET something about an event, which it knows by the time of its route. `None`: .NET does not know such events.
@@ -406,10 +423,10 @@ pub(crate) unsafe fn args_of<T>(event: &mut InputEvent, element: &Ref<Visual>, r
             &*made
         }
     };
-    let routed = args.as_routed_event_args();
-    routed.set_handled(event.handled & 1 != 0);
+    let before = i32::from(args.as_routed_event_args().handled()) | i32::from(canceled(args) == Some(true)) << 1;
+    take(args, event, before);
     let result = body(args);
-    event.handled = i32::from(routed.handled());
+    write(args, event);
     Some(result)
 }
 
@@ -673,12 +690,7 @@ fn plain_number(owner: &str, name: &str) -> Option<i32> {
     if RAISED_IN_NET.contains(&(owner, name)) {
         return None;
     }
-    let event = events::plain_event(owner, name).or_else(|| ferroui_capi::routed_event_of(owner, name))?;
-    PLAIN.with(|plain| {
-        let mut plain = plain.borrow_mut();
-        plain.push(event);
-        Some(PLAIN_EVENTS + plain.len() as i32 - 1)
-    })
+    crate::class_parts::event(owner, name).or_else(|| ferroui_capi::routed_event_of(owner, name)).map(number_of_plain)
 }
 
 /// The event `name` of the class `owner`; null where FerroUI has no such event. UI thread
@@ -816,7 +828,7 @@ pub(crate) fn overridden_with<T: Copy, const N: usize>(object: &FerroObject, mem
     true
 }
 
-/// A value a member takes or answers with, in the room of four numbers its call has (`given` and `answers` in `members`): at the start of a number, in
+/// A value a member takes or answers with, in the room of numbers its call has (`given` and `answers` in `members`): at the start of a number, in
 /// the form .NET has it in, except that a value there may be none of has a number before it that says whether there is one.
 pub(crate) trait Laid: Sized {
     /// How many numbers it has.
@@ -871,10 +883,65 @@ impl Laid for ferroui_controls::NavigationType {
 impl Laid for ferroui_base::Point {
     const NUMBERS: usize = 2;
     fn lay(self, room: &mut [f64]) {
-        (room[0], room[1]) = (self.x(), self.y());
+        (room[0], room[1]) = (self.x, self.y);
     }
     fn taken(room: &[f64]) -> Option<Self> {
         Some(ferroui_base::Point::new(room[0], room[1]))
+    }
+}
+
+impl Laid for Size {
+    const NUMBERS: usize = 2;
+    fn lay(self, room: &mut [f64]) {
+        (room[0], room[1]) = (self.width, self.height);
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        Some(Size::new(room[0], room[1]))
+    }
+}
+
+impl Laid for ferroui_controls::ValidSpinDirections {
+    const NUMBERS: usize = 1;
+    fn lay(self, room: &mut [f64]) {
+        self.bits().lay(room);
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        i32::taken(room).map(Self::from_bits_truncate)
+    }
+}
+
+impl Laid for ferroui_base::input::NavigationDirection {
+    const NUMBERS: usize = 1;
+    fn lay(self, room: &mut [f64]) {
+        enums::navigation_direction_to(self).lay(room);
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        i32::taken(room).and_then(|number| enums::navigation_direction_from(number).ok())
+    }
+}
+
+/// An element: .NET gets its address, which finds the object there, and gives the handle of the object.
+impl<T: ObjectType + Upcast<FerroObject>> Laid for Ref<T> {
+    const NUMBERS: usize = 1;
+    fn lay(self, room: &mut [f64]) {
+        room[0] = f64::from_bits(address_of((*self).upcast()) as u64);
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        object_of(room[0].to_bits())?.cast()
+    }
+}
+
+/// A text, as UTF-8: where it is, and how many bytes it has. One for .NET is kept until two others came, which is as many as a call has; .NET reads it
+/// before anything else runs.
+impl Laid for String {
+    const NUMBERS: usize = 2;
+    fn lay(self, room: &mut [f64]) {
+        let (text, length) = crate::managed_automation::keep(self);
+        (room[0], room[1]) = (f64::from_bits(text as u64), f64::from_bits(length as u64));
+    }
+    fn taken(room: &[f64]) -> Option<Self> {
+        // SAFETY: .NET keeps the text it gives as long as the call runs (`PeerText`).
+        unsafe { text_at(room[0].to_bits() as *const u8, room[1].to_bits() as i64) }
     }
 }
 
@@ -931,8 +998,8 @@ impl<A: Laid, B: Laid> Laid for (A, B) {
     }
 }
 
-/// The numbers the room of a call has.
-pub(crate) const ROOM: usize = 4;
+/// The numbers the room of a call has: two values there may be none of, each as long as a decimal or a text.
+pub(crate) const ROOM: usize = 6;
 
 /// As [`asked_member`], for a member that takes values or answers with one that is no `bool` (`given` and `answers` in `members`). `None`: there is no object, or
 /// it gave no answer.
@@ -949,7 +1016,7 @@ pub(crate) fn asked_with<G: Laid, A: Laid>(object: &FerroObject, member: i32, gi
 /// Has the FerroUI class of an element do a member that takes values or answers with one, for .NET: what `asked_with` asks, the other way.
 ///
 /// # Safety
-/// `room` has the four numbers of a call, with what the member takes.
+/// `room` has the numbers of a call ([`ROOM`]), with what the member takes.
 pub(crate) unsafe fn answer_with<G: Laid, A: Laid>(room: *mut c_void, call: impl FnOnce(G) -> A) {
     const { assert!(G::NUMBERS <= ROOM && A::NUMBERS <= ROOM) };
     // SAFETY: the caller's; .NET waits for the answer, so nobody else has the room meanwhile. It lies on its stack, where a number is.
@@ -958,6 +1025,32 @@ pub(crate) unsafe fn answer_with<G: Laid, A: Laid>(room: *mut c_void, call: impl
     call(given).lay(&mut numbers);
     // SAFETY: as above.
     unsafe { room.cast::<[f64; ROOM]>().write_unaligned(numbers) };
+}
+
+/// The change of a property a member of .NET is told, for `base.` of it, which gets it back ([`again`]) while the member runs.
+pub(crate) struct Told;
+
+impl Told {
+    pub(crate) fn of(change: &FerroPropertyChangedEventArgs<'_>) -> Self {
+        // SAFETY: only the lifetime is changed: the change leaves the list with this value, which the slot that has it drops before it returns.
+        let change = unsafe { std::mem::transmute::<*const FerroPropertyChangedEventArgs<'_>, *const FerroPropertyChangedEventArgs<'static>>(change) };
+        CHANGES.with(|changes| changes.borrow_mut().push(change));
+        Self
+    }
+}
+
+impl Drop for Told {
+    fn drop(&mut self) {
+        CHANGES.with(|changes| changes.borrow_mut().pop());
+    }
+}
+
+/// Gives `body` the change the innermost member of .NET is being told. There is none where an application calls such a member itself.
+pub(crate) fn again(body: impl FnOnce(&FerroPropertyChangedEventArgs<'_>)) {
+    if let Some(change) = CHANGES.with(|changes| changes.borrow().last().copied()) {
+        // SAFETY: the changes in the list live (`Told`).
+        body(unsafe { &*change });
+    }
 }
 
 /// Tells .NET an event with values of an object, by its number in `members`.
@@ -986,7 +1079,7 @@ pub extern "C" fn ferro_avalonia_member(element: FerroHandle, member: i32) -> Fe
 /// [`ferro_avalonia_member`] for a member that changes a value in its place, or takes and answers with values. UI thread only.
 ///
 /// # Safety
-/// `value` is a value of the type the member takes, or room for four numbers with what it takes.
+/// `value` is a value of the type the member takes, or the room of a call with what it takes.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_member_with(element: FerroHandle, member: i32, value: *mut c_void) -> FerroStatus {
     let Some(object) = object_of(element) else {
@@ -1032,20 +1125,20 @@ pub(crate) fn pointer_for(event: &InputEvent) -> Rc<dyn IPointer> {
 /// `event` can be written, and `text` has the bytes its length says.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_event_text(event: *mut InputEvent, place: i32, text: *const c_char, length: i64) {
+    // SAFETY: the caller's.
+    let Some(event) = (unsafe { event.as_mut() }) else { return };
     let given = if text.is_null() {
         (std::ptr::null(), 0)
     } else {
         // SAFETY: the caller's.
-        let bytes = unsafe { std::slice::from_raw_parts(text.cast::<u8>(), length as usize) };
+        let bytes = unsafe { slice(text.cast::<u8>(), length) };
         TEXTS.with(|texts| {
             let kept = &mut texts.borrow_mut()[place as usize & 3];
             kept.clear();
             kept.extend_from_slice(bytes);
-            (kept.as_ptr(), length)
+            (kept.as_ptr(), bytes.len() as i64)
         })
     };
-    // SAFETY: the caller's.
-    let event = unsafe { &mut *event };
     match place {
         0 => (event.text, event.text_length) = given,
         1 => (event.key_text, event.key_text_length) = given,

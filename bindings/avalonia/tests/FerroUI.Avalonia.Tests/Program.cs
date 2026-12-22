@@ -128,6 +128,9 @@ internal static partial class Program
         Run("87. What an Operation of an Application Draws", TestOperations);
         Run("88. Members With Values That an Application Overrides", TestMembersWithValues);
         Run("89. Handles of Native Controls That an Application Makes", TestHandlesOfNativeControls);
+        Run("90. Members That Take an Event", TestMembersWithEvents);
+        Run("91. Members That Take Texts, Elements and Changes", TestMembersWithElements);
+        Run("92. Sources of Commands Ask Them Again", TestCommandSources);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -577,6 +580,18 @@ internal static partial class Program
                 o.Theme = FerroThemeKind.Fluent;
             })
             .WithInterFont()
+            // What an application says of the parts of FerroUI is taken by each, also where the platform is another.
+            .With(new FontManagerOptions
+            {
+                DefaultFamilyName = "fonts:Inter#Inter",
+                FontFallbacks = [new FontFallback { FontFamily = "Inter", UnicodeRange = new UnicodeRange(0x370, 0x3FF) }],
+                FontFamilyMappings = new Dictionary<string, FontFamily> { ["Known"] = "Inter", ["Other"] = FontFamily.Default },
+            })
+            .With(new Avalonia.Rendering.Composition.CompositionOptions { MaxDirtyRects = 8 })
+            .With(static () => new DispatcherOptions { InputStarvationTimeout = TimeSpan.FromMilliseconds(500) })
+            .With(new SkiaOptions { UseStencilBuffers = false })
+            .With(new Avalonia.Vulkan.VulkanOptions { VulkanInstanceCreationOptions = { ApplicationName = "Test", EnabledLayers = { "one", "two" } } })
+            .With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.Wgl], WinUICompositionBackdropCornerRadius = 8 })
             .SetupWithoutStarting();
 
         Assert(builder.Instance is TestApp, "AppBuilder created Application instance");
