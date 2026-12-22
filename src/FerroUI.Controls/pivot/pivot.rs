@@ -45,7 +45,8 @@ use ferroui_base::{
     FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref, Size, StyledElementImpl,
     StyledProperty, Vector3D, Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -597,6 +598,7 @@ impl Pivot {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let mut machine = PivotStateMachine::new();
         machine.initialize(0, 0, false);
@@ -618,7 +620,7 @@ impl Pivot {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub fn title(&self) -> Option<BoxedValue> {

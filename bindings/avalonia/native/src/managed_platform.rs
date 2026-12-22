@@ -8,10 +8,10 @@ use ferroui_base::platform::{DefaultPlatformSettings, IPlatformSettings, Platfor
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{FerroLocator, LocatorExtensions, Size, Upcast};
-use ferroui_controls::platform::Screen;
-use ferroui_controls::TopLevel;
 use ferroui_capi::{object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_VALUE, FERRO_OK};
 use ferroui_capi_base::{enums, FerroSlice};
+use ferroui_controls::platform::{PlatformManager, Screen};
+use ferroui_controls::{Design, TopLevel};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -225,12 +225,29 @@ pub unsafe extern "C" fn ferro_avalonia_platform_watch(changed: unsafe extern "C
 
 // ---- what an application says instead ----------------------------------------------------------------------------------
 
-/// What .NET says instead of the platform: a setting (`FERRO_PLATFORM_*`), the kind of pointer, and where it gives the bytes of its numbers, or of
-/// a text, with `ferro_avalonia_asset_give`. It gives nothing where the application has nothing of its own.
-type Ask = unsafe extern "C" fn(i32, i32, *mut c_void);
+/// What an application says instead of the platform. Each function writes its answer, or gives its bytes with `ferro_avalonia_asset_give`, and returns whether
+/// it did: the application may have nothing of its own.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PlatformAsks {
+    /// The theme, the contrast and the three accent colors (kind 30 of [`crate::described`]).
+    pub colors: unsafe extern "C" fn(*mut c_void) -> bool,
+    /// How far a pointer of a kind (0 a mouse, 1 a finger, 2 a pen) may move in a tap.
+    pub tap_size: unsafe extern "C" fn(i32, *mut [f64; 2]) -> bool,
+    /// How far apart the taps of a double tap may be.
+    pub double_tap_size: unsafe extern "C" fn(i32, *mut [f64; 2]) -> bool,
+    /// How long after a tap another one makes a double tap, in ticks of 100 nanoseconds.
+    pub double_tap_time: unsafe extern "C" fn(i32, *mut i64) -> bool,
+    /// How long a pointer is held for a press that is long, in ticks of 100 nanoseconds.
+    pub hold_time: unsafe extern "C" fn(*mut i64) -> bool,
+    /// The language of the user, a text.
+    pub language: unsafe extern "C" fn(*mut c_void) -> bool,
+    /// The key gestures, as [`numbers_of`] writes them.
+    pub hotkeys: unsafe extern "C" fn(*mut c_void) -> bool,
+}
 
 ferroui_base::ferro_thread_local! {
-    static ASK: Cell<Option<Ask>> = const { Cell::new(None) };
+    static ASKS: Cell<Option<PlatformAsks>> = const { Cell::new(None) };
     /// The settings of the application, which are asked for in place of those of the platform.
     static OWN: RefCell<Option<Rc<OwnSettings>>> = const { RefCell::new(None) };
     /// The key gestures of the platform, since those of the application are asked for in place of them.
@@ -239,27 +256,44 @@ ferroui_base::ferro_thread_local! {
     static OWN_KEYS: RefCell<Option<(Vec<u8>, Rc<PlatformHotkeyConfiguration>)>> = const { RefCell::new(None) };
 }
 
-fn asked(setting: i32, pointer: PointerType) -> Option<Vec<u8>> {
-    let ask = ASK.with(Cell::get)?;
+/// Sets what is asked of .NET for the settings of an application. UI thread only.
+///
+/// # Safety
+/// `calls` points to a table of functions that live as long as the process.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_platform_asks(calls: *const PlatformAsks) {
+    // SAFETY: the caller's.
+    ASKS.with(|asks| asks.set(Some(unsafe { *calls })));
+}
+
+/// The bytes of an answer of the application.
+fn asked(of: fn(&PlatformAsks) -> unsafe extern "C" fn(*mut c_void) -> bool) -> Option<Vec<u8>> {
+    let asks = ASKS.with(Cell::get)?;
     let mut said: Option<Vec<u8>> = None;
     // SAFETY: .NET gave the function, and `said` lives through the call.
-    unsafe { ask(setting, enums::pointer_type_to(pointer), (&raw mut said).cast()) };
+    unsafe { of(&asks)((&raw mut said).cast()) };
     said
 }
 
-/// The numbers of a setting of the application.
-fn asked_numbers<const COUNT: usize>(setting: i32, pointer: PointerType) -> Option<[f64; COUNT]> {
-    let said = asked(setting, pointer).filter(|said| said.len() == COUNT * 8)?;
-    let mut numbers = [0.0; COUNT];
-    for (number, bytes) in numbers.iter_mut().zip(said.chunks_exact(8)) {
-        *number = f64::from_ne_bytes(bytes.try_into().unwrap_or_default());
-    }
-    Some(numbers)
+/// A size of the application for a kind of pointer.
+fn asked_size(of: fn(&PlatformAsks) -> unsafe extern "C" fn(i32, *mut [f64; 2]) -> bool, pointer: PointerType) -> Option<Size> {
+    let asks = ASKS.with(Cell::get)?;
+    let mut size = [0.0; 2];
+    // SAFETY: .NET gave the function, and `size` lives through the call.
+    unsafe { of(&asks)(enums::pointer_type_to(pointer), &raw mut size) }.then(|| Size::new(size[0], size[1]))
+}
+
+/// A time of the application, which `ask` writes in ticks of 100 nanoseconds; none for one below 0.
+fn asked_time(ask: impl FnOnce(&PlatformAsks, *mut i64) -> bool) -> Option<Duration> {
+    let asks = ASKS.with(Cell::get)?;
+    let mut ticks = 0;
+    let ticks = ask(&asks, &raw mut ticks).then_some(ticks)?;
+    u64::try_from(ticks).ok().map(|ticks| Duration::from_nanos(ticks.saturating_mul(100)))
 }
 
 /// The key gestures of the application, which can change its lists at any time: they are the same object as long as nothing of them is another.
 fn asked_hotkeys() -> Option<Rc<PlatformHotkeyConfiguration>> {
-    let said = asked(FERRO_PLATFORM_HOTKEYS, PointerType::Mouse)?;
+    let said = asked(|asks| asks.hotkeys)?;
     OWN_KEYS.with(|known| {
         let mut known = known.borrow_mut();
         if !known.as_ref().is_some_and(|(numbers, _)| *numbers == said) {
@@ -287,24 +321,21 @@ fn heard<F: ?Sized + 'static>(handlers: &Rc<HandlerList<F>>, handler: Rc<F>) -> 
 
 impl IPlatformSettings for OwnSettings {
     fn get_tap_size(&self, type_: PointerType) -> Size {
-        asked_numbers(FERRO_PLATFORM_TAP_SIZE, type_).map_or_else(|| self.platform.get_tap_size(type_), |[width, height]| Size::new(width, height))
+        asked_size(|asks| asks.tap_size, type_).unwrap_or_else(|| self.platform.get_tap_size(type_))
     }
 
     fn get_double_tap_size(&self, type_: PointerType) -> Size {
-        asked_numbers(FERRO_PLATFORM_DOUBLE_TAP_SIZE, type_)
-            .map_or_else(|| self.platform.get_double_tap_size(type_), |[width, height]| Size::new(width, height))
+        asked_size(|asks| asks.double_tap_size, type_).unwrap_or_else(|| self.platform.get_double_tap_size(type_))
     }
 
     fn get_double_tap_time(&self, type_: PointerType) -> Duration {
-        asked_numbers(FERRO_PLATFORM_DOUBLE_TAP_TIME, type_)
-            .and_then(|[seconds]| Duration::try_from_secs_f64(seconds).ok())
-            .unwrap_or_else(|| self.platform.get_double_tap_time(type_))
+        // SAFETY: .NET gave the function, and the place for the answer lives through the call.
+        asked_time(|asks, ticks| unsafe { (asks.double_tap_time)(enums::pointer_type_to(type_), ticks) }).unwrap_or_else(|| self.platform.get_double_tap_time(type_))
     }
 
     fn hold_wait_duration(&self) -> Duration {
-        asked_numbers(FERRO_PLATFORM_HOLD_TIME, PointerType::Mouse)
-            .and_then(|[seconds]| Duration::try_from_secs_f64(seconds).ok())
-            .unwrap_or_else(|| self.platform.hold_wait_duration())
+        // SAFETY: as above.
+        asked_time(|asks, ticks| unsafe { (asks.hold_time)(ticks) }).unwrap_or_else(|| self.platform.hold_wait_duration())
     }
 
     fn hotkey_configuration(&self) -> Rc<PlatformHotkeyConfiguration> {
@@ -312,9 +343,7 @@ impl IPlatformSettings for OwnSettings {
     }
 
     fn preferred_application_language(&self) -> String {
-        asked(FERRO_PLATFORM_LANGUAGE, PointerType::Mouse)
-            .and_then(|said| String::from_utf8(said).ok())
-            .unwrap_or_else(|| self.platform.preferred_application_language())
+        asked(|asks| asks.language).and_then(|said| String::from_utf8(said).ok()).unwrap_or_else(|| self.platform.preferred_application_language())
     }
 
     fn animations_enabled(&self) -> bool {
@@ -331,7 +360,12 @@ impl IPlatformSettings for OwnSettings {
 
     fn get_color_values(&self) -> PlatformColorValues {
         let platform = self.platform.get_color_values();
-        let Some([variant, contrast, accents @ ..]) = asked_numbers::<5>(FERRO_PLATFORM_COLORS, PointerType::Mouse) else {
+        let said = asked(|asks| asks.colors).unwrap_or_default();
+        let numbers: Vec<f64> = said.chunks_exact(8).map(|bytes| f64::from_ne_bytes(bytes.try_into().unwrap_or_default())).collect();
+        let &[_, variant, contrast, ref accents @ ..] = numbers.as_slice() else {
+            return platform;
+        };
+        let Ok(accents) = <[f64; 3]>::try_from(accents) else {
             return platform;
         };
         let [first, second, third] = accents.map(|color| Color::from_uint32(color as u32));
@@ -370,17 +404,13 @@ impl IPlatformSettings for OwnSettings {
     }
 }
 
-/// Has FerroUI ask .NET from now on, in place of the platform there is: for the key gestures (`FERRO_PLATFORM_HOTKEYS`) or for the settings (any
-/// other number). A platform that starts later has its own again. UI thread only.
-///
-/// # Safety
-/// `ask` can be called until the application ends.
+/// Has FerroUI ask .NET ([`PlatformAsks`]) from now on, in place of the platform there is: for the key gestures or for the settings. A platform that starts
+/// later has its own again. UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_platform_own(which: i32, ask: unsafe extern "C" fn(i32, i32, *mut c_void)) -> FerroStatus {
+pub extern "C" fn ferro_avalonia_platform_own(is_keys: bool) -> FerroStatus {
     crate::managed::status_of(|| {
-        ASK.with(|known| known.set(Some(ask)));
         let platform = platform();
-        if which == FERRO_PLATFORM_HOTKEYS {
+        if is_keys {
             let keys = platform.is_some().then(hotkeys);
             PLATFORM_KEYS.with(|known| known.borrow_mut().clone_from(&keys));
             FerroLocator::current_mutable().bind::<PlatformHotkeyConfiguration>().to_func(move || asked_hotkeys().or_else(|| keys.clone()));
@@ -482,4 +512,22 @@ pub extern "C" fn ferro_avalonia_screen_of(window: FerroHandle) -> i32 {
         screens.all().iter().position(|screen| Rc::ptr_eq(screen, &shown))
     });
     place.map_or(-1, |place| place as i32)
+}
+
+/// Whether windows are made as those of a designer (`PlatformManager.DesignerMode`). Never fails. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_is_designer_mode() -> bool {
+    PlatformManager::is_designer_mode()
+}
+
+/// Has windows made as those of a designer from now on, or not any more. Never fails. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_set_is_designer_mode(value: bool) {
+    PlatformManager::set_is_designer_mode(value);
+}
+
+/// Says that the application runs in a designer (`Design.IsDesignMode`). Never fails. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_set_is_design_mode(value: bool) {
+    Design::set_is_design_mode(value);
 }

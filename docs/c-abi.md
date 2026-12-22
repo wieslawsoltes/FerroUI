@@ -1055,7 +1055,7 @@ full bindings register nothing. `samples/CApi/hello_world.c` and `gauge.c` call 
 
 A library that sets its platform up itself, without the feature `desktop`, has the units with the feature `theme-units`: the program
 calls the entries of its classes, then `ferroui_capi::register_theme_units()` once, and a Fluent theme made after that, by its type or its
-URI, applies those units. The library of FerroUI.Avalonia is one (docs/avalonia-build-configuration.md).
+URI, applies those units. The library of FerroUI.DotNet is one (docs/dotnet-build-configuration.md).
 
 A class written in another language (section 15) needs no entry: its registration registers it,
 and its default constructor is registered beside its type, so it is created in both modes.

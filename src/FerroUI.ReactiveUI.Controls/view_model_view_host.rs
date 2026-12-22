@@ -103,6 +103,7 @@ ferro_properties! {
 
 impl ViewModelViewHost {
     /// Field initialisation.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TransitioningContentControl::construct(),
@@ -113,7 +114,7 @@ impl ViewModelViewHost {
 
     /// Creates the host.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The view model whose view is shown (`ViewModel`).

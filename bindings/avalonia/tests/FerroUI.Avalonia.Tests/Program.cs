@@ -42,7 +42,7 @@ internal static partial class Program
 
     private static int Main()
     {
-        Console.WriteLine($"FerroUI.Avalonia Integration & Runtime Test Suite (.NET {Environment.Version})");
+        Console.WriteLine($"FerroUI.DotNet Integration & Runtime Test Suite (.NET {Environment.Version})");
         Console.WriteLine("========================================================================");
 
         Run("01. Native C ABI & Capabilities", TestNativeCapabilities);
@@ -157,6 +157,19 @@ internal static partial class Program
         Run("116. Handlers of the Input of Menus", TestHandlersOfMenus);
         Run("117. What a Property Refuses, and What It Does with a Value", TestValuesOfProperties);
         Run("118. Templates of a Style for What FerroUI Made", TestTemplatesForFerro);
+        Run("119. Dates and Times", TestDatesAndTimes);
+        Run("120. Callbacks for a Window of Windows", TestCallbacksOfWindows);
+        Run("121. The Arguments of an Event Go with Its Route", TestRoutesThatEnd);
+        Run("122. What Is Above an Element or a Row", TestAncestors);
+        Run("123. A Panel of an Application Hears Its Children", TestChildrenAreHeard);
+        Run("124. The Platform of an Application Says Where Its Window Is", TestPlaceOfAnApplication);
+        Run("125. The Pages an Application Gives a Page", TestPagesOfAPage);
+        Run("126. Events of the Parts of a Picker and a Calendar", TestEventsOfParts);
+        Run("127. Members a Class Has Through an Interface Only", TestMembersOfInterfaces);
+        Run("128. FerroUI Routes the Events of an Application", TestRoutesOfAnApplication);
+        Run("129. Direct Properties FerroUI Gives Their Values", TestDirectPropertiesOfFerro);
+        Run("130. A Display and Contexts of EGL", TestEgl);
+        Run("131. The Mask of a Text Box, and the Old Name of a Property", TestMaskOfABox);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -556,7 +569,7 @@ internal static partial class Program
     {
         var win = new Window
         {
-            Title = "FerroUI.Avalonia Headless Render Test",
+            Title = "FerroUI.DotNet Headless Render Test",
             Width = 640,
             Height = 400,
             Background = Brushes.SlateBlue,
@@ -571,7 +584,7 @@ internal static partial class Program
                     Spacing = 12,
                     Children =
                     {
-                        new TextBlock { Text = "FerroUI.Avalonia .NET 11", FontSize = 24, Foreground = Brushes.Navy },
+                        new TextBlock { Text = "FerroUI.DotNet .NET 11", FontSize = 24, Foreground = Brushes.Navy },
                         new Button { Content = "Interactive Button", Width = 200, Height = 40 },
                         new ProgressBar { Value = 65, Maximum = 100, Height = 12 },
                         new CheckBox { Content = "Zero-Copy Shared Memory", IsChecked = true },
@@ -1365,7 +1378,11 @@ internal static partial class Program
         Assert(slider.Value == 1 && model.Level == 1, $"A slider reaches the model, got {slider.Value}, {model.Level}");
         int selections = 0;
         list.SelectionChanged += (_, _) => selections++;
-        Click(At(list.ContainerFromIndex(1)!));
+        var row = list.ContainerFromIndex(1)!;
+        string seen = "nothing";
+        list.AddHandler(InputElement.PointerPressedEvent, (_, e) => seen = $"{(e.Source as Visual)?.GetVisualAncestors().OfType<ListBoxItem>().FirstOrDefault()?.Content} of {e.Source}, handled {e.Handled}", handledEventsToo: true);
+        Click(At(row));
+        Assert(seen.StartsWith("two") && seen.EndsWith("handled True"), $"The second row handles a press at {At(row)}, got {seen}; rows at {string.Join(", ", list.GetRealizedContainers().Select(At))}");
         Assert(list.SelectedIndex == 1 && model.Index == 1 && (string?)list.SelectedItem == "two" && selections == 1, $"A selection reaches the model, got {list.SelectedIndex}, {model.Index}, {list.SelectedItem}, {selections}");
         model.Name = "z"; model.Level = 4; model.Index = 2;
         Assert(box.Text == "z" && slider.Value == 4 && list.SelectedIndex == 2, "The model reaches the elements");

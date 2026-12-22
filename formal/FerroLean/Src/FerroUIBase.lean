@@ -160,3 +160,11 @@ import FerroLean.Src.FerroUIBase.RefusedCalls
 import FerroLean.Src.FerroUIBase.TurnHosts
 import FerroLean.Src.FerroUIBase.GivenValues
 import FerroLean.Src.FerroUIBase.SharedBoxes
+import FerroLean.Src.FerroUIBase.SlabTaken
+import FerroLean.Src.FerroUIBase.CompactSlotAtOnce
+import FerroLean.Src.FerroUIBase.DirectAccessors
+import FerroLean.Src.FerroUIBase.TypeNames
+import FerroLean.Src.FerroUIBase.StoredCalls
+import FerroLean.Src.FerroUIBase.RefusedImports
+import FerroLean.Src.FerroUIBase.MadeAhead
+import FerroLean.Src.FerroUIBase.StartTimes

@@ -3,7 +3,8 @@ use crate::items_source::{unbox_item, ItemsChangedEventArgs, ItemsChangedHandler
 use crate::items_source_view::{ItemsSourceView, ItemsSourceViewOf};
 use ferroui_base::collections::NotifyCollectionChangedAction;
 use ferroui_base::{BoxedValue, PropertyValue};
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
 /// The overridable members of [`SelectionNodeBase`].

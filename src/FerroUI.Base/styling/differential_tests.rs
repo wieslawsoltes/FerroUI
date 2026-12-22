@@ -314,7 +314,13 @@ impl World {
                     _ => parent.set_value(anything(), self.any_value()),
                 }
             }
-            5 => element.set_value(large(), Thickness::uniform(40.0)),
+            5 => {
+                element.set_value(large(), Thickness::uniform(40.0));
+                // The only local value, as often as not.
+                if self.one_in(2) {
+                    element.clear_value(large());
+                }
+            }
             6 => element.clear_value(large()),
             7 => {
                 let expression = data::BindingOperations::get_binding_expression_base(element, self.property(self.below(PROPERTIES + 1)));

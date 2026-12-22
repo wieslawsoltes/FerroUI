@@ -52,7 +52,7 @@ impl LayoutableImpl for TextSelectorLayer {
 
 impl TextSelectorLayer {
     pub fn new() -> Ref<Self> {
-        instantiate(Self { base: Canvas::construct(), available_size: Cell::new(Size::default()) })
+        instantiate!(Self { base: Canvas::construct(), available_size: Cell::new(Size::default()) })
     }
 
     /// The size the layer was last arranged with.

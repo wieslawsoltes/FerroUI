@@ -18,7 +18,7 @@ namespace Avalonia.Animation
 
         bool IAnimator.Step(int property, double progress, nint old, nint next, nint result)
         {
-            var (values, of) = (NativeStyles.Values, (StyledProperty<T>)AvaloniaProperty.OfNumber(property));
+            var (values, of) = (KeptValues.All, (StyledProperty<T>)AvaloniaProperty.OfNumber(property));
             of.WriteGiven(values, Interpolate(progress, values.FromForm(of, (void*)old), values.FromForm(of, (void*)next)), (void*)result);
             return true;
         }
@@ -193,6 +193,13 @@ namespace Avalonia.Animation
         [return: NotNullIfNotNull(nameof(own))]
         public static string? WordsOf(object? own)
             => own is null ? null : OwnAssemblies.Contains(own.GetType()) ? ((IFerroWords)own).Words : $"{(own is IProgressPageTransition ? "progress" : "own")}:{NumberOf(own)}";
+
+        /// <summary>A property with transitions as its values has those of an application known by a number.</summary>
+        public static StyledProperty<IPageTransition?> Bring(StyledProperty<IPageTransition?> property)
+        {
+            AvaloniaObject.WordsOf = static value => value is IPageTransition ? WordsOf(value) : null;
+            return property;
+        }
 
         /// <summary>The same for an easing: only one an application writes, and only that, needs what runs animations.</summary>
         [return: NotNullIfNotNull(nameof(own))]

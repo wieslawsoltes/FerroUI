@@ -80,7 +80,7 @@ impl RadioMenuFlyoutItem {
             .detach();
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: ToggleMenuFlyoutItem::construct(),
             cached_checked: Cell::new(false),
             cached_group: RefCell::new(Some(String::new())),

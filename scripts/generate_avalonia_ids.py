@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The numbers of the C ABI for `FerroUI.Avalonia` (.NET): reads the API model
+"""The numbers of the C ABI for `FerroUI.DotNet` (.NET): reads the API model
 (`bindings/model/ferroui-api.json`) and writes `FerroIds.g.cs`, the types, properties and events with
 the numbers the native library knows them by, and the fingerprint of that list. It also writes
 `added_types.rs`: the classes of the crates that are a feature of the library, which the model does not

@@ -23,6 +23,7 @@ namespace A
         public int Size => _all.Count;
         public int Width { get => _width; set => SetAndRaise(WidthProperty, ref _width, value); }
         public int Plain { get { return _plain; } set { _plain = value; } }
+        public string? Label { get => Name; set => Name = value; }
         public virtual void OnSeen() { }
         public virtual void OnShown(object by) { Raise(by); }
         public T Find<T>(string name, Func<int, T> make = null) where T : class, new() => make(1);
@@ -62,7 +63,7 @@ class Unanswered(unittest.TestCase):
         self.assertEqual(sorted(found), ["A.Place", "A.Shape", "A.Shape.Part"])
         self.assertEqual(found["A.Shape"].bases, ["Base", "IShape"])
         self.assertEqual([member.name for member in found["A.Shape"].members],
-                         ["_all", "Empty", "Shape", "Name", "Size", "Width", "Plain", "OnSeen", "OnShown", "Find", "TryGet", "this", "operator!=", "operator==", "Last", "Shape", "OnKey"])
+                         ["_all", "Empty", "Shape", "Name", "Size", "Width", "Plain", "Label", "OnSeen", "OnShown", "Find", "TryGet", "this", "operator!=", "operator==", "Last", "Shape", "OnKey"])
         self.assertEqual(next(member for member in found["A.Shape"].members if member.name == "Find").parameters, ("name", "make"))
         self.assertEqual([(member.name, member.does) for member in found["A.Place"].members], [("X", {"get": ";", "set": ";"}), ("Y", {"get": ";", "set": ";"})])
 
@@ -100,6 +101,7 @@ class Unanswered(unittest.TestCase):
 
     def test_a_property_in_places_only(self):
         self.assertEqual(verdicts("public string? Name { get; set; } public int Width { get; set; } public int Plain { get; set; }"), {"Name": None, "Width": "kept", "Plain": None})
+        self.assertEqual(verdicts("public string? Label { get; set; }"), {"Label": "kept"})
         self.assertEqual(verdicts("public int Width { get; set; } private void Give() => Call(Width);")["Width"], None)
         self.assertEqual(verdicts('public int Width { get; set; } public override string ToString() => $"{Width}";')["Width"], "kept")
         self.assertEqual(verdicts("public int Size { get; } public Shape() { }")["Size"], "unset")

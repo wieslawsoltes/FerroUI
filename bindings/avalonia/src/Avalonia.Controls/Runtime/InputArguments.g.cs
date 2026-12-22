@@ -9,6 +9,9 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using FerroUI.Avalonia.Interop;
 
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 18", typeof(Avalonia.Controls.InputArgumentsOfControls.Kind18), typeof(Func<Avalonia.AvaloniaObject, Avalonia.Controls.GridLength, Avalonia.Controls.GridLength>))]
+[assembly: System.Runtime.InteropServices.TypeMap<FerroClassMap>("coerces 36", typeof(Avalonia.Controls.InputArgumentsOfControls.Kind36), typeof(Func<Avalonia.AvaloniaObject, Avalonia.Controls.SelectionMode, Avalonia.Controls.SelectionMode>))]
+
 namespace Avalonia.Controls
 {
     internal static unsafe class InputArgumentsOfControls
@@ -19,6 +22,10 @@ namespace Avalonia.Controls
             ValueKind<GridLength>.Given = ValueKind<GridLength>.Length;
             InputArguments.Others += Of;
         }
+
+        // `FerroCoercers`, for the types of this assembly.
+        [Kind18] internal sealed class Kind18 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_grid_length(); }
+        [Kind36] internal sealed class Kind36 : FerroClass { public override void Enter() => FerroKinds.ferro_avalonia_coerces_selection_mode(); }
 
         /// <summary>What there is to know of a class of arguments: a program compiles the methods of those it uses.</summary>
         private static InputArguments? Of(Type type, string? name = null)
@@ -50,14 +57,14 @@ namespace Avalonia.Controls
         private static InputArguments OfRequestBringIntoViewEventArgs() => new(
             static (routedEvent, source, in input) => new RequestBringIntoViewEventArgs() { TargetObject = (InputElement.ElementOf(input.NewFocus) as Visual)! },
             static (args, ref input, ref root) => { if (args is not RequestBringIntoViewEventArgs e) return false; input.NewFocus = InputElement.HandleOf(e.TargetObject); return true; },
-            static (args, in input) => { var e = (RequestBringIntoViewEventArgs)args; e.TargetRect = Unsafe.BitCast<FerroRect, Rect>(input.Contact); },
-            static (args, ref input) => { var e = (RequestBringIntoViewEventArgs)args; input.Contact = Unsafe.BitCast<Rect, FerroRect>(e.TargetRect); });
+            static (args, in input) => { if (args is not RequestBringIntoViewEventArgs e) return; e.TargetRect = Unsafe.BitCast<FerroRect, Rect>(input.Contact); },
+            static (args, ref input) => { if (args is not RequestBringIntoViewEventArgs e) return; input.Contact = Unsafe.BitCast<Rect, FerroRect>(e.TargetRect); });
 
         private static InputArguments OfDrawerClosingEventArgs() => new(
             static (routedEvent, source, in input) => new DrawerClosingEventArgs(routedEvent),
             static (args, ref input, ref root) => args is DrawerClosingEventArgs,
-            static (args, in input) => { var e = (DrawerClosingEventArgs)args; e.Cancel = (input.Handled & 2) != 0; },
-            static (args, ref input) => { var e = (DrawerClosingEventArgs)args; if (e.Cancel) input.Handled |= 2; });
+            static (args, in input) => { if (args is not DrawerClosingEventArgs e) return; e.Cancel = (input.Handled & 2) != 0; },
+            static (args, ref input) => { if (args is not DrawerClosingEventArgs e) return; if (e.Cancel) input.Handled |= 2; });
 
         private static InputArguments OfSizeChangedEventArgs() => new(
             static (routedEvent, source, in input) => new SizeChangedEventArgs(routedEvent, (source as Interactive)!, new Size(input.X, input.Y), new Size(input.DeltaX, input.DeltaY)),

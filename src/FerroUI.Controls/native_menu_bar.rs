@@ -99,12 +99,13 @@ impl NativeMenuBar {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: TemplatedControl::construct(), menu: RefCell::new(None), subscriptions: RefCell::new(None) }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn subscribe_to_toplevel(&self, top_level: &Ref<TopLevel>, menu: &Ref<MenuBase>) {

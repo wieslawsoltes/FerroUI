@@ -29,7 +29,8 @@ use ferroui_base::{
     VisualTreeAttachmentEventArgs, WeakRef,
 };
 use std::any::Any;
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -824,6 +825,7 @@ impl VirtualizingStackPanel {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: VirtualizingPanel::construct(),
@@ -892,7 +894,7 @@ impl VirtualizingStackPanel {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the axis along which items are laid out.

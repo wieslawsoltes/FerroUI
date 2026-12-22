@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime;
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -29,7 +31,7 @@ internal static class Start
         return 0;
     }
 
-    private static void Show(bool isDrawn)
+    internal static void Show(bool isDrawn)
     {
         var window = new Window { Width = 800, Height = 600, Content = Page() };
         window.Show();
@@ -42,14 +44,26 @@ internal static class Start
     private static Control Page()
     {
         var page = new StackPanel { Spacing = 8, Margin = new Thickness(12) };
-        page.Children.Add(new TextBlock { Text = "Settings", FontSize = 24, FontWeight = FontWeight.Bold });
-        page.Children.Add(new TextBox { Text = "A name", Width = 240 });
-        page.Children.Add(new CheckBox { Content = "Remember", IsChecked = true });
-        page.Children.Add(new Slider { Maximum = 100, Value = 40 });
-        page.Children.Add(new ComboBox { ItemsSource = new[] { "One", "Two", "Three" }, SelectedIndex = 1 });
-        page.Children.Add(new ProgressBar { Value = 30 });
-        page.Children.Add(new TabControl { ItemsSource = new[] { new TabItem { Header = "First", Content = "Text" }, new TabItem { Header = "Second" } } });
-        page.Children.Add(new ListBox { ItemsSource = Enumerable.Range(0, 100).Select(static i => $"Item {i}").ToArray(), Height = 160 });
+        for (int i = 0; i < s_controls.Length; i++) page.Children.Add(Made(i));
+        return page;
+    }
+
+    private static readonly string[] s_controls = ["a title", "a text box", "a check box", "a slider", "a combo box", "a progress bar", "a tab control", "a list of 100 items", "a border with three buttons"];
+
+    /// <summary>One control of the page, by its place in the names above.</summary>
+    private static Control Made(int place)
+    {
+        switch (place)
+        {
+            case 0: return new TextBlock { Text = "Settings", FontSize = 24, FontWeight = FontWeight.Bold };
+            case 1: return new TextBox { Text = "A name", Width = 240 };
+            case 2: return new CheckBox { Content = "Remember", IsChecked = true };
+            case 3: return new Slider { Maximum = 100, Value = 40 };
+            case 4: return new ComboBox { ItemsSource = new[] { "One", "Two", "Three" }, SelectedIndex = 1 };
+            case 5: return new ProgressBar { Value = 30 };
+            case 6: return new TabControl { ItemsSource = new[] { new TabItem { Header = "First", Content = "Text" }, new TabItem { Header = "Second" } } };
+            case 7: return new ListBox { ItemsSource = Enumerable.Range(0, 100).Select(static i => $"Item {i}").ToArray(), Height = 160 };
+        }
         var buttons = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto") };
         for (int i = 0; i < 3; i++)
         {
@@ -57,8 +71,72 @@ internal static class Start
             Grid.SetColumn(button, i);
             buttons.Children.Add(button);
         }
-        page.Children.Add(new Border { BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Child = buttons });
-        return page;
+        return new Border { BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Child = buttons };
+    }
+
+    /// <summary>What each step of the first window takes, and beside it the same step of a second one: milliseconds, the methods .NET compiled meanwhile and the
+    /// milliseconds that took, the bytes it allocated, and the pages of memory the program touched for the first time. The window is there before it gets its content.</summary>
+    public static int Parts(bool isDrawn)
+    {
+        var steps = new List<(string Name, Took First, Took Second)>();
+        for (int turn = 0; turn < 2; turn++)
+        {
+            int at = 0;
+            var before = Took.Now();
+            void Step(string name)
+            {
+                var took = Took.Now().Since(before);
+                if (turn == 0) steps.Add((name, took, default));
+                else steps[at] = steps[at] with { Second = took };
+                at++;
+                before = Took.Now();
+            }
+            // What the measuring itself needs is compiled in a step of its own.
+            Step("(measuring)");
+            var window = new Window { Width = 800, Height = 600 };
+            Step("the window");
+            window.Show();
+            Step("it is shown");
+            Dispatcher.UIThread.RunJobs();
+            Step("its jobs have run");
+            var page = new StackPanel { Spacing = 8, Margin = new Thickness(12) };
+            Step("a panel");
+            for (int i = 0; i < s_controls.Length; i++)
+            {
+                page.Children.Add(Made(i));
+                Step(s_controls[i]);
+            }
+            window.Content = page;
+            Step("Window.Content = the panel");
+            Dispatcher.UIThread.RunJobs();
+            Step("it is styled and laid out");
+            if (isDrawn) using (var frame = window.CaptureRenderedFrame()) if (frame is null) throw new InvalidOperationException("Nothing was drawn.");
+            Step("it is drawn");
+            window.Close();
+            Dispatcher.UIThread.RunJobs();
+            Step("the window is closed");
+        }
+        Console.WriteLine($"{"",-30}{"ms",8}{"compiled",10}{"its ms",8}{"kB",8}{"pages",8}{"the second",14}{"compiled",10}{"its ms",8}{"kB",8}{"pages",8}");
+        steps.Add(("all of it", steps.Aggregate(default(Took), static (sum, s) => sum.And(s.First)), steps.Aggregate(default(Took), static (sum, s) => sum.And(s.Second))));
+        foreach (var (name, first, second) in steps)
+            Console.WriteLine(FormattableString.Invariant($"{name,-30}{first.Time,8:0.00}{first.Methods,10}{first.Compiling,8:0.00}{first.Bytes / 1000.0,8:0.0}{first.Pages,8}{second.Time,14:0.00}{second.Methods,10}{second.Compiling,8:0.00}{second.Bytes / 1000.0,8:0.0}{second.Pages,8}"));
+        return 0;
+    }
+
+    /// <summary>Where this thread is: the time, what .NET compiled for it, what it allocated, and the pages of the program.</summary>
+    private readonly record struct Took(double Time, long Methods, double Compiling, long Bytes, long Pages)
+    {
+        public static Took Now() => new(Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency, JitInfo.GetCompiledMethodCount(true), JitInfo.GetCompilationTime(true).TotalMilliseconds, GC.GetAllocatedBytesForCurrentThread(), Touched());
+        public Took Since(Took other) => new(Time - other.Time, Methods - other.Methods, Compiling - other.Compiling, Bytes - other.Bytes, Pages - other.Pages);
+        public Took And(Took other) => new(Time + other.Time, Methods + other.Methods, Compiling + other.Compiling, Bytes + other.Bytes, Pages + other.Pages);
+
+        private static long Touched()
+        {
+            long[] usage = new long[18];
+            return !OperatingSystem.IsWindows() && getrusage(0, usage) == 0 ? usage[8] + usage[9] : 0;
+        }
+
+        [DllImport("libc")] private static extern int getrusage(int who, [Out] long[] usage);
     }
 
     /// <summary>The times of several programs beside each other: the first is what the others are compared with.</summary>

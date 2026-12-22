@@ -1,0 +1,509 @@
+name: NuGet
+
+# Multi-platform native build, granular NuGet packaging, zero-Rust consumer smoke tests
+# (FerroUI.DotNet + dual-track SkiaSharp v3 & v4 + Skia Graphite), GitHub Release asset
+# attachment, and gated NuGet.org publishing for FerroUI.DotNet.* and FerroUI.SkiaSharp.* (.NET 11).
+#
+# Runs only on explicit `workflow_dispatch`, `workflow_call`, or `dotnet-v*` release tags so
+# pull requests incur zero extra CI runner usage (docs/dotnet-native-packaging.md, docs/release.md).
+
+# DISABLED: the `dotnet-v*` tag trigger and `workflow_call` are removed, and the `verify` job, which
+# every other job needs, never runs. To enable it again, revert the commit that added this note.
+
+on:
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: Platform set to build ('desktop' = 6 desktop RIDs, 'all' = all 11 RIDs incl. Android, iOS, Browser)
+        type: choice
+        default: desktop
+        options:
+          - desktop
+          - all
+      include_flavors:
+        description: Also build granular slim zero-Skia native flavor packages (Vello, Headless, Direct2D, Quartz, ProGPU)
+        type: boolean
+        default: true
+      include_static:
+        description: Bundle static archives (.a/.lib) alongside desktop shared libraries for NativeAOT DirectPInvoke
+        type: boolean
+        default: false
+      dotnet_version:
+        description: FerroUI.DotNet.* NuGet package version (empty = bindings/native-platforms.json default)
+        type: string
+        default: ''
+      skia_version:
+        description: FerroUI.SkiaSharp.* v3 NuGet package version (empty = bindings/native-platforms.json default)
+        type: string
+        default: ''
+      skia_v4_version:
+        description: FerroUI.SkiaSharp v4 (+ Graphite) NuGet package version (empty = bindings/native-platforms.json default)
+        type: string
+        default: ''
+      publish:
+        description: Push verified NuGet packages to NuGet.org and create/update GitHub Release (requires 'nuget' environment approval + NUGET_API_KEY)
+        type: boolean
+        default: false
+
+concurrency:
+  group: nuget-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  RUST_BACKTRACE: 1
+
+jobs:
+  # 0. Fast preflight gate: verify tag/manifest version alignment, README table, and packaging unit tests
+  verify:
+    name: Verify versions, matrix & metadata
+    if: ${{ false }} # disabled, see the note at the top
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      dotnet_version: ${{ steps.versions.outputs.dotnet_version }}
+      skia_version: ${{ steps.versions.outputs.skia_version }}
+      skia_v4_version: ${{ steps.versions.outputs.skia_v4_version }}
+      platforms: ${{ steps.versions.outputs.platforms }}
+      include_flavors: ${{ steps.versions.outputs.include_flavors }}
+      include_static: ${{ steps.versions.outputs.include_static }}
+      publish: ${{ steps.versions.outputs.publish }}
+      release_tag: ${{ steps.versions.outputs.release_tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Verify NuGet metadata, README table & packaging tests
+        run: |
+          python3 scripts/release/nuget_packages.py check
+          scripts/release/readme-nuget-table.sh --check
+          python3 -m unittest discover -s scripts/release -p 'test_nuget_*.py'
+          python3 scripts/test_native_packaging.py
+      - name: Resolve and validate release versions
+        id: versions
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          IN_PLATFORMS: ${{ inputs.platforms }}
+          IN_FLAVORS: ${{ inputs.include_flavors }}
+          IN_STATIC: ${{ inputs.include_static }}
+          IN_AV: ${{ inputs.dotnet_version }}
+          IN_SK: ${{ inputs.skia_version }}
+          IN_SK4: ${{ inputs.skia_v4_version }}
+          IN_PUBLISH: ${{ inputs.publish }}
+        run: |
+          set -euo pipefail
+          def_av="$(python3 scripts/release/nuget_packages.py version --field dotnet)"
+          def_sk="$(python3 scripts/release/nuget_packages.py version --field skia)"
+          def_sk4="$(python3 scripts/release/nuget_packages.py version --field skia_v4)"
+
+          av="${IN_AV:-$def_av}"
+          sk="${IN_SK:-$def_sk}"
+          sk4="${IN_SK4:-$def_sk4}"
+          platforms="${IN_PLATFORMS:-desktop}"
+          include_flavors="${IN_FLAVORS:-true}"
+          include_static="${IN_STATIC:-false}"
+          publish="${IN_PUBLISH:-false}"
+
+          if [ "$EVENT" = "push" ]; then
+            tag_ver="${REF_NAME#dotnet-v}"
+            if [ "$tag_ver" != "$def_av" ]; then
+              echo "::error::Tag $REF_NAME names version $tag_ver, but bindings/native-platforms.json is at $def_av (run scripts/release/set-nuget-version.sh first)"
+              exit 1
+            fi
+            av="$def_av"
+            platforms="all"
+            include_flavors="true"
+            publish="true"
+          fi
+
+          release_tag="dotnet-v$av"
+          {
+            echo "dotnet_version=$av"
+            echo "skia_version=$sk"
+            echo "skia_v4_version=$sk4"
+            echo "platforms=$platforms"
+            echo "include_flavors=$include_flavors"
+            echo "include_static=$include_static"
+            echo "publish=$publish"
+            echo "release_tag=$release_tag"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### FerroUI .NET 11 NuGet Release Plan"
+            echo "- **FerroUI.DotNet:** \`$av\`"
+            echo "- **SkiaSharp v3 shim:** \`$sk\`"
+            echo "- **SkiaSharp v4 (+ Graphite) shim:** \`$sk4\`"
+            echo "- **Platforms:** \`$platforms\` | **Slim flavors:** \`$include_flavors\` | **Static NativeAOT:** \`$include_static\`"
+            echo "- **Publish to NuGet.org & GitHub Release (\`$release_tag\`):** \`$publish\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # 1. Build all 6 desktop native RIDs (Linux x64/arm64, Windows x64/arm64, macOS arm64/x64)
+  native-desktop:
+    name: Native Desktop (${{ matrix.rid }})
+    needs: verify
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: linux-x64,   target: x86_64-unknown-linux-gnu,  runner: ubuntu-24.04,   slim_flavors: 'vello,headless' }
+          - { rid: linux-arm64, target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm, slim_flavors: 'vello,headless' }
+          - { rid: win-x64,     target: x86_64-pc-windows-msvc,    runner: windows-2025,   slim_flavors: 'vello,headless,direct2d' }
+          - { rid: win-arm64,   target: aarch64-pc-windows-msvc,   runner: windows-11-arm, slim_flavors: 'vello,headless,direct2d' }
+          - { rid: osx-arm64,   target: aarch64-apple-darwin,      runner: macos-15,       slim_flavors: 'vello,headless,quartz' }
+          - { rid: osx-x64,     target: x86_64-apple-darwin,       runner: macos-15,       slim_flavors: 'vello,headless,quartz' }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          key: dotnet-native-${{ matrix.rid }}
+      - name: Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libfontconfig1-dev libfreetype6-dev pkg-config
+      - name: Build and stage native binaries (${{ matrix.rid }})
+        shell: bash
+        env:
+          INCLUDE_FLAVORS: ${{ needs.verify.outputs.include_flavors }}
+          INCLUDE_STATIC: ${{ needs.verify.outputs.include_static }}
+          SLIM_FLAVORS: ${{ matrix.slim_flavors }}
+        run: |
+          set -euo pipefail
+          python=python3; command -v python3 >/dev/null || python=python
+          static_args=()
+          if [ "$INCLUDE_STATIC" = "true" ]; then static_args+=(--include-static); fi
+          "$python" scripts/native_build.py build \
+            --rid "${{ matrix.rid }}" --crate both --flavor full \
+            --check-skia-features --out native-stage "${static_args[@]}"
+          if [ "$INCLUDE_FLAVORS" = "true" ]; then
+            IFS=',' read -ra flvs <<< "$SLIM_FLAVORS"
+            for f in "${flvs[@]}"; do
+              "$python" scripts/native_build.py build \
+                --rid "${{ matrix.rid }}" --crate dotnet --flavor "$f" \
+                --out native-stage "${static_args[@]}"
+            done
+          fi
+          "$python" scripts/native_build.py verify --stage native-stage --require-rids "${{ matrix.rid }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-stage-${{ matrix.rid }}
+          path: native-stage/**
+          if-no-files-found: error
+          retention-days: 14
+
+  # 2. Build all 5 mobile & browser native RIDs (Android arm64/x64, iOS device/sim arm64, Browser WASM)
+  native-mobile-browser:
+    name: Native Mobile/Browser (${{ matrix.rid }})
+    needs: verify
+    if: needs.verify.outputs.platforms == 'all'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: android-arm64,      target: aarch64-linux-android,     runner: ubuntu-24.04, kind: android, slim_flavors: 'vello' }
+          - { rid: android-x64,        target: x86_64-linux-android,      runner: ubuntu-24.04, kind: android, slim_flavors: 'vello' }
+          - { rid: ios-arm64,          target: aarch64-apple-ios,         runner: macos-15,     kind: ios,     slim_flavors: 'quartz' }
+          - { rid: iossimulator-arm64, target: aarch64-apple-ios-sim,     runner: macos-15,     kind: ios,     slim_flavors: 'quartz' }
+          - { rid: browser-wasm,       target: wasm32-unknown-emscripten, runner: ubuntu-24.04, kind: browser, slim_flavors: 'vello' }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        if: matrix.kind != 'browser'
+        with:
+          targets: ${{ matrix.target }}
+      - uses: ./.github/actions/browser-toolchain
+        if: matrix.kind == 'browser'
+        with:
+          cache-key: dotnet-browser
+      - name: Android NDK setup
+        if: matrix.kind == 'android'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" \
+            "ndk;28.2.13676358" > /dev/null
+      - name: Build and stage native binaries (${{ matrix.rid }})
+        shell: bash
+        env:
+          INCLUDE_FLAVORS: ${{ needs.verify.outputs.include_flavors }}
+          SLIM_FLAVORS: ${{ matrix.slim_flavors }}
+        run: |
+          set -euo pipefail
+          python3 scripts/native_build.py build \
+            --rid "${{ matrix.rid }}" --crate both --flavor full \
+            --check-skia-features --out native-stage
+          if [ "$INCLUDE_FLAVORS" = "true" ]; then
+            IFS=',' read -ra flvs <<< "$SLIM_FLAVORS"
+            for f in "${flvs[@]}"; do
+              python3 scripts/native_build.py build \
+                --rid "${{ matrix.rid }}" --crate dotnet --flavor "$f" \
+                --out native-stage
+            done
+          fi
+          python3 scripts/native_build.py verify --stage native-stage --require-rids "${{ matrix.rid }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-stage-${{ matrix.rid }}
+          path: native-stage/**
+          if-no-files-found: error
+          retention-days: 14
+
+  # 3. Assemble full granular NuGet suite (FerroUI.DotNet + dual SkiaSharp v3 & v4) and run unit tests
+  pack-nuget:
+    name: Assemble, Test & Verify Granular NuGet Suite
+    needs: [verify, native-desktop, native-mobile-browser]
+    if: always() && needs.verify.result == 'success' && needs.native-desktop.result == 'success' && (needs.native-mobile-browser.result == 'success' || needs.native-mobile-browser.result == 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # The projects compile files of it unchanged (bindings/avalonia/links.props); no plain checkout fetches it.
+      - name: Upstream source
+        run: git submodule update --init --checkout --depth 1 third_party/Avalonia
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Linux runtime libs for managed test suite
+        run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libfontconfig1 libfreetype6
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: native-stage-*
+          path: native-stage
+          merge-multiple: true
+      - name: Verify staged binaries, pack the NuGets of FerroUI.DotNet and SkiaSharp v3/v4 & verify DAG
+        shell: bash
+        env:
+          REQ_RIDS: ${{ needs.verify.outputs.platforms }}
+          AV_VER: ${{ needs.verify.outputs.dotnet_version }}
+          SK_VER: ${{ needs.verify.outputs.skia_version }}
+          SK4_VER: ${{ needs.verify.outputs.skia_v4_version }}
+        run: |
+          set -euo pipefail
+          python3 scripts/native_build.py verify --stage native-stage --require-rids "$REQ_RIDS"
+          python3 scripts/pack_nuget_suite.py \
+            --native-stage native-stage \
+            --out nuget-out \
+            --require-rids "$REQ_RIDS" \
+            --dotnet-version "$AV_VER" \
+            --skia-version "$SK_VER" \
+            --skia-v4-version "$SK4_VER"
+          python3 scripts/push_nuget_suite.py --dir nuget-out --dry-run
+
+          # Run managed unit test suites against freshly staged linux-x64 native libraries
+          export FERROUI_AVALONIA_NATIVE_PATH="$(pwd)/native-stage/dotnet/full/linux-x64/libferroui_avalonia.so"
+          export FERROUI_SKIA_NATIVE_PATH="$(pwd)/native-stage/skia/full/linux-x64/libferroui_skia_capi.so"
+          dotnet run --project bindings/skia/tests/FerroUI.SkiaSharp.Tests/FerroUI.SkiaSharp.Tests.csproj -c Release --nologo
+          dotnet run --project bindings/avalonia/tests/FerroUI.Avalonia.Tests/FerroUI.Avalonia.Tests.csproj -c Release --nologo
+
+          # Create compressed release bundle archive + SHA-256 for GitHub Release attachment
+          archive="ferroui-dotnet-nuget-${AV_VER}.tar.gz"
+          mkdir -p release-bundle
+          tar -czf "release-bundle/$archive" -C nuget-out .
+          (cd release-bundle && sha256sum "$archive" > "${archive}.sha256")
+          cp nuget-out/SHA256SUMS.txt nuget-out/nuget-release-manifest.json release-bundle/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ferroui-nuget-suite
+          path: |
+            nuget-out/*.nupkg
+            nuget-out/SHA256SUMS.txt
+            nuget-out/nuget-release-manifest.json
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ferroui-nuget-release-bundle
+          path: release-bundle/**
+          if-no-files-found: error
+          retention-days: 30
+
+  # 4. Zero-Rust-toolchain NuGet consumer smoke tests (FerroUI.DotNet + SkiaSharp v3 AND SkiaSharp v4 + Graphite)
+  smoke-test-nuget:
+    name: Zero-Build NuGet Consumer Smoke (${{ matrix.rid }})
+    needs: pack-nuget
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: linux-x64,   runner: ubuntu-24.04 }
+          - { rid: linux-arm64, runner: ubuntu-24.04-arm }
+          - { rid: win-x64,     runner: windows-2025 }
+          - { rid: osx-arm64,   runner: macos-15 }
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ferroui-nuget-suite
+          path: local-nuget
+      - name: Linux runtime libs
+        if: runner.os == 'Linux'
+        run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libfontconfig1 libfreetype6
+      - name: Restore, run, and publish FerroUI.DotNet + SkiaSharp v3 consumer without Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          python=python3; command -v python3 >/dev/null || python=python
+          av_ver="$("$python" -c "import json; print(json.load(open('local-nuget/nuget-release-manifest.json'))['dotnet_version'])")"
+          mkdir -p smoke-app
+          cat > smoke-app/SmokeApp.csproj <<EOF
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>Exe</OutputType>
+              <TargetFramework>net11.0</TargetFramework>
+              <Nullable>enable</Nullable>
+            </PropertyGroup>
+            <ItemGroup>
+              <PackageReference Include="FerroUI.DotNet.Desktop" Version="$av_ver" />
+              <PackageReference Include="FerroUI.DotNet.Headless" Version="$av_ver" />
+            </ItemGroup>
+          </Project>
+          EOF
+          cat > smoke-app/Program.cs <<'EOF'
+          using System;
+          using Avalonia;
+          using Avalonia.Controls;
+          using Avalonia.Headless;
+          using FerroUI.Avalonia.Interop;
+          using SkiaSharp;
+
+          AppBuilder.Configure<Application>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
+          var win = new Window { Width = 320, Height = 200, Content = new TextBlock { Text = "Zero-Build NuGet OK" } };
+          win.Show();
+          using var surface = SKSurface.Create(new SKImageInfo(64, 64));
+          surface.Canvas.Clear(SKColors.CornflowerBlue);
+          using var img = surface.Snapshot();
+          using var png = img.Encode(SKEncodedImageFormat.Png, 100);
+          if (png == null || png.Size < 64) throw new Exception("Skia PNG encode failed");
+          Console.WriteLine($"SMOKE_V3_OK rid={FerroNative.CurrentPortableRid} lib={FerroNative.LoadedLibraryPath} pngBytes={png.Size}");
+          EOF
+          FEED="$(cd local-nuget && pwd)"
+          NUGET_PACKAGES="$(pwd)/smoke-pkgs" dotnet restore smoke-app/SmokeApp.csproj --source "$FEED" --source https://api.nuget.org/v3/index.json --nologo
+          NUGET_PACKAGES="$(pwd)/smoke-pkgs" dotnet run --no-restore --project smoke-app/SmokeApp.csproj -c Release --nologo
+          NUGET_PACKAGES="$(pwd)/smoke-pkgs" dotnet publish --no-restore smoke-app/SmokeApp.csproj -c Release -r "${{ matrix.rid }}" --no-self-contained -o smoke-pub --nologo
+          test "$(find smoke-pub -iname '*libskiasharp*' | wc -l)" -eq 0
+      - name: Restore, run, and publish SkiaSharp v4 (+ Graphite) consumer without Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          python=python3; command -v python3 >/dev/null || python=python
+          sk4_ver="$("$python" -c "import json; print(json.load(open('local-nuget/nuget-release-manifest.json'))['skia_v4_version'])")"
+          mkdir -p smoke-skia-v4
+          cat > smoke-skia-v4/SmokeSkiaV4.csproj <<EOF
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>Exe</OutputType>
+              <TargetFramework>net11.0</TargetFramework>
+              <Nullable>enable</Nullable>
+            </PropertyGroup>
+            <ItemGroup>
+              <PackageReference Include="FerroUI.SkiaSharp" Version="$sk4_ver" />
+            </ItemGroup>
+          </Project>
+          EOF
+          cat > smoke-skia-v4/Program.cs <<'EOF'
+          using System;
+          using SkiaSharp;
+
+          using var pb = new SKPathBuilder();
+          pb.MoveTo(4, 4);
+          pb.CubicTo(20, 4, 44, 60, 60, 60);
+          using var path = pb.Detach();
+          using var surface = SKSurface.Create(new SKImageInfo(64, 64));
+          surface.Canvas.Clear(SKColors.Black);
+          using var paint = new SKPaint { Color = SKColors.LimeGreen, Style = SKPaintStyle.Stroke, StrokeWidth = 2, IsAntialias = true };
+          surface.Canvas.DrawPath(path, paint);
+          using var img = surface.Snapshot();
+          using var webp = SKWebpEncoder.Encode(img.PeekPixels(), new SKWebpEncoderOptions(SKWebpEncoderCompression.Lossless, 100));
+          if (webp == null || webp.Size < 32) throw new Exception("Skia v4 WebP encode failed");
+          bool mtlAvail = SKGraphiteContext.IsBackendAvailable(SKGraphiteBackend.Metal);
+          Console.WriteLine($"SMOKE_V4_OK asm={typeof(SKSurface).Assembly.GetName().Version} webpBytes={webp.Size} graphiteMetal={mtlAvail}");
+          EOF
+          FEED="$(cd local-nuget && pwd)"
+          NUGET_PACKAGES="$(pwd)/smoke-v4-pkgs" dotnet restore smoke-skia-v4/SmokeSkiaV4.csproj --source "$FEED" --source https://api.nuget.org/v3/index.json --nologo
+          NUGET_PACKAGES="$(pwd)/smoke-v4-pkgs" dotnet run --no-restore --project smoke-skia-v4/SmokeSkiaV4.csproj -c Release --nologo
+          NUGET_PACKAGES="$(pwd)/smoke-v4-pkgs" dotnet publish --no-restore smoke-skia-v4/SmokeSkiaV4.csproj -c Release -r "${{ matrix.rid }}" --no-self-contained -o smoke-v4-pub --nologo
+          test "$(find smoke-v4-pub -iname '*libskiasharp*' | wc -l)" -eq 0
+
+  # 5. Gated NuGet.org push (strict bottom-up (id, version) DAG) + GitHub Release creation & asset attachment
+  publish-nuget:
+    name: Publish to NuGet.org & GitHub Release
+    needs: [verify, pack-nuget, smoke-test-nuget]
+    if: needs.verify.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    environment: nuget
+    permissions:
+      contents: write
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ferroui-nuget-suite
+          path: nuget-out
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ferroui-nuget-release-bundle
+          path: release-bundle
+      - name: Push NuGet packages in dependency order
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          python3 scripts/push_nuget_suite.py \
+            --dir nuget-out \
+            --source https://api.nuget.org/v3/index.json
+      - name: Create or update GitHub Release and attach release bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.verify.outputs.release_tag }}
+          AV_VER: ${{ needs.verify.outputs.dotnet_version }}
+          SK_VER: ${{ needs.verify.outputs.skia_version }}
+          SK4_VER: ${{ needs.verify.outputs.skia_v4_version }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            options=(
+              --repo "$GITHUB_REPOSITORY"
+              --target "$GITHUB_SHA"
+              --title "FerroUI.DotNet $AV_VER & FerroUI.SkiaSharp $SK_VER / $SK4_VER"
+              --generate-notes
+            )
+            case "$AV_VER" in *-*) options+=(--prerelease) ;; esac
+            gh release create "$TAG" "${options[@]}"
+          fi
+          gh release upload "$TAG" \
+            release-bundle/*.tar.gz \
+            release-bundle/*.tar.gz.sha256 \
+            release-bundle/SHA256SUMS.txt \
+            release-bundle/nuget-release-manifest.json \
+            --repo "$GITHUB_REPOSITORY" --clobber

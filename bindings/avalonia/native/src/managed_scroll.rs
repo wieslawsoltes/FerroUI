@@ -133,7 +133,7 @@ impl ILogicalScrollable for ManagedScrollable {
 }
 
 /// The .NET half of a control whose class has the hook, made when a scroll viewer asks for it first.
-fn managed_scrollable(object: &FerroObject) -> Option<&dyn ILogicalScrollable> {
+fn managed_scrollable(object: &FerroObject) -> Option<&(dyn ILogicalScrollable + 'static)> {
     let address = managed::address_of(object);
     if let Some(found) = SCROLLABLES.with(|all| all.borrow().get(&address).copied()) {
         return Some(found);

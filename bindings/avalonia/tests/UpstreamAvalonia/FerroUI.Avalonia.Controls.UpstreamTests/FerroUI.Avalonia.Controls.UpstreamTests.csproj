@@ -22,8 +22,9 @@
     <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/**/*.cs" Link="Upstream/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Properties/AssemblyInfo.cs" />
   </ItemGroup>
-  <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes -->
-  <ItemGroup>
+  <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes; scripts/avalonia_left_out.py finds those that compile -->
+  <Import Project="$(LeftOut)" Condition="'$(LeftOut)' != ''" />
+  <ItemGroup Condition="'$(LeftOut)' == ''">
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Automation/AtSpiAccessibleHandlerTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Automation/AtSpiChildrenDiffTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Automation/CalendarAutomationPeerTests.cs" />
@@ -35,7 +36,6 @@
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ButtonTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/CalendarDatePickerTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/CalendarTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/CarouselPageTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ClassesTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ConnectedAnimationTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ContextMenuTests.cs" />
@@ -67,14 +67,12 @@
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Shapes/ShapeTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/SplitButtonTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TabControlTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TabbedPageTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TextBlockTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TextSelectionCanvasTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ThemeVariantTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TopLevelPaintTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TrayIconTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TreeViewTests.cs" />
-    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Utils/AncestorFinderTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Utils/BindingEvaluatorTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Utils/HotKeyManagerTests.cs" />
     <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Utils/SafeEnumerableHashSetTests.cs" />

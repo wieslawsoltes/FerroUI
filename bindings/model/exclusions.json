@@ -85,6 +85,22 @@
     {
       "crate": "ferroui_dawn",
       "reason": "Opt-in cross-platform Google Dawn (WebGPU) platform graphics contract crate added in #2415 after the initial C ABI coverage waves; raw WebGPU handles stay behind the Rust/Skia Graphite Dawn interop layer."
+    },
+    {
+      "crate": "ferroui_skia_core",
+      "reason": "Modular Skia raster/core crate split from ferroui-skia in #2423; its public C ABI surface is exposed through the backwards-compatible ferroui_skia facade area without duplicating C ABI symbols."
+    },
+    {
+      "crate": "ferroui_skia_graphite",
+      "reason": "Modular Skia Graphite GPU driver crate (Metal and Vulkan) split from ferroui-skia in #2423; native GPU driver types stay behind the Rust/Skia backend layer and ferroui_skia facade."
+    },
+    {
+      "crate": "ferroui_skia_dawn",
+      "reason": "Opt-in Skia Graphite Dawn (WebGPU) driver crate split from ferroui-skia in #2423; raw WebGPU/Skia handles are internal to the Rust Graphite Dawn bridge."
+    },
+    {
+      "crate": "ferroui_skia_ganesh",
+      "reason": "Modular Skia Ganesh GPU driver crate (OpenGL/GLES, Vulkan, and Apple Metal) split from ferroui-skia in #2423; native GPU driver types stay behind the Rust/Skia backend layer and ferroui_skia facade."
     }
   ],
   "rules": [
@@ -2097,219 +2113,24 @@
       "reason": "Wayland Vulkan platform surface/graphics (#2407) (not generated yet: behind #[cfg(target_os = \"linux\")]); not part of the cross-platform C ABI."
     },
     {
+      "kind": "trait_method",
+      "path": "ferroui_skia::gpu::ISkiaGpu::collect_public_features",
+      "reason": "Internal GPU driver hook (#2423) collecting TypeId-keyed Rust context features for SkiaContext; not part of the C ABI."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_skia::gpu::ISkiaGpu::draw_scene_3d",
+      "reason": "Internal GPU driver 3D scene dispatch hook (#2423, behind feature = \"media3d\"); not part of the C ABI."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_skia::gpu::ISkiaGrContext::drawable_image_with_token",
+      "reason": "Internal GPU texture-cache hook (#2423) taking a Rust FnMut closure; not part of the C ABI."
+    },
+    {
       "kind": "function",
       "path": "ferroui_skia::gpu::dawn::selects_dawn",
       "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "const",
-      "path": "ferroui_skia::gpu::dawn::OBJECT_INSTANCE",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "const",
-      "path": "ferroui_skia::gpu::dawn::OBJECT_ADAPTER",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "const",
-      "path": "ferroui_skia::gpu::dawn::OBJECT_DEVICE",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "const",
-      "path": "ferroui_skia::gpu::dawn::OBJECT_QUEUE",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "const",
-      "path": "ferroui_skia::gpu::dawn::OBJECT_TEXTURE",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "const",
-      "path": "ferroui_skia::gpu::dawn::OBJECT_TEXTURE_VIEW",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "const",
-      "path": "ferroui_skia::gpu::dawn::OBJECT_SURFACE",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "const",
-      "path": "ferroui_skia::gpu::dawn::OBJECT_BUFFER",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "struct",
-      "path": "ferroui_skia::gpu::dawn::AsyncReadPixelsResult",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "function",
-      "path": "ferroui_skia::gpu::dawn::set_native_procs",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "function",
-      "path": "ferroui_skia::gpu::dawn::graphite_backend_texture",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "struct",
-      "path": "ferroui_skia::gpu::dawn::GraphiteDawnContext",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "struct",
-      "path": "ferroui_skia::gpu::dawn::NativeDawnDevice",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "struct",
-      "path": "ferroui_skia::gpu::dawn::NativeDawnDeviceFactory",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "function",
-      "path": "ferroui_skia::gpu::dawn::create_native_dawn_context",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "struct",
-      "path": "ferroui_skia::gpu::dawn::NativeDawnSurface",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "struct",
-      "path": "ferroui_skia::gpu::dawn::GraphiteDawnExternalObjectsFeature",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "struct",
-      "path": "ferroui_skia::gpu::dawn::GraphiteDawnSkiaGpu",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "struct",
-      "path": "ferroui_skia::gpu::dawn::GraphiteDawnRenderTarget",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "constructor",
-      "path": "ferroui_skia::gpu::dawn::GraphiteDawnContext::new",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_skia::gpu::dawn::GraphiteDawnContext::recorder",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_skia::gpu::dawn::GraphiteDawnContext::wrap_texture",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_skia::gpu::dawn::GraphiteDawnContext::make_surface",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_skia::gpu::dawn::GraphiteDawnContext::flush",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_skia::gpu::dawn::GraphiteDawnContext::read_pixels_async",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_skia::gpu::dawn::GraphiteDawnContext::poll",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_skia::gpu::dawn::GraphiteDawnContext::read_pixels",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_skia::gpu::dawn::GraphiteDawnContext::is_lost",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "static_method",
-      "path": "ferroui_skia::gpu::dawn::NativeDawnDevice::new",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "constructor",
-      "path": "ferroui_skia::gpu::dawn::NativeDawnDeviceFactory::new",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "constructor",
-      "path": "ferroui_skia::gpu::dawn::NativeDawnDeviceFactory::per_context",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_skia::gpu::dawn::NativeDawnSurface::present",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_skia::gpu::dawn::NativeDawnSurface::unconfigure",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "constructor",
-      "path": "ferroui_skia::gpu::dawn::GraphiteDawnExternalObjectsFeature::new",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "static_method",
-      "path": "ferroui_skia::gpu::dawn::GraphiteDawnSkiaGpu::try_new",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_skia::gpu::dawn::GraphiteDawnSkiaGpu::dawn",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_skia::gpu::dawn::GraphiteDawnSkiaGpu::gr_context",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_skia::gpu::graphite::GraphiteGrContext::is_dawn",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn GPU backend interop item (#2416); raw Dawn/Skia handles are internal to the Rust Graphite Dawn bridge."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_skia::gpu::graphite::GraphiteGrContext::is_yielding",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn async-polling/readback method (#2416); internal to the Rust Graphite Dawn runtime."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_skia::gpu::graphite::GraphiteGrContext::poll_async_work",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn async-polling/readback method (#2416); internal to the Rust Graphite Dawn runtime."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_skia::gpu::graphite::GraphiteGrContext::has_unfinished_gpu_work",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn async-polling/readback method (#2416); internal to the Rust Graphite Dawn runtime."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_skia::gpu::graphite::GraphiteGrContext::async_read_pixels",
-      "reason": "Opt-in feature-gated Skia Graphite Dawn async-polling/readback method (#2416); internal to the Rust Graphite Dawn runtime."
     },
     {
       "kind": "const",
@@ -3457,26 +3278,6 @@
       "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
     },
     {
-      "kind": "function",
-      "path": "ferroui_skia::gpu::dawn::native_offscreen_dawn_graphics",
-      "reason": "Opt-in Skia Graphite Dawn offscreen/native surface helper (#2422, behind feature = \"graphite-dawn\"); internal to the Rust Graphite Dawn runtime."
-    },
-    {
-      "kind": "function",
-      "path": "ferroui_skia::gpu::dawn::native_offscreen_dawn_surface",
-      "reason": "Opt-in Skia Graphite Dawn offscreen/native surface helper (#2422, behind feature = \"graphite-dawn\"); internal to the Rust Graphite Dawn runtime."
-    },
-    {
-      "kind": "function",
-      "path": "ferroui_skia::gpu::dawn::wait_for_shared_dawn_device",
-      "reason": "Opt-in Skia Graphite Dawn offscreen/native surface helper (#2422, behind feature = \"graphite-dawn\"); internal to the Rust Graphite Dawn runtime."
-    },
-    {
-      "kind": "function",
-      "path": "ferroui_skia::gpu::dawn::readback_shared_dawn_texture",
-      "reason": "Opt-in Skia Graphite Dawn offscreen/native surface helper (#2422, behind feature = \"graphite-dawn\"); internal to the Rust Graphite Dawn runtime."
-    },
-    {
       "kind": "struct",
       "path": "ferroui_headless::SharedHeadlessOptions",
       "reason": "The options of the platform without a screen, one copy shared by the binding library and the platform (behind feature = \"language-binding\"); the C ABI reads and writes them through the handle of the binding library's own functions."
@@ -3500,6 +3301,11 @@
       "kind": "method",
       "path": "ferroui_headless::SharedHeadlessOptions::used_by",
       "reason": "The options of the platform without a screen, one copy shared by the binding library and the platform (behind feature = \"language-binding\"); the C ABI reads and writes them through the handle of the binding library's own functions."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_skia::gpu::open_gl::IGlSkiaSpecificOptionsFeature::use_native_skia_gr_gl_interface",
+      "reason": "Re-exported Skia OpenGL backend trait method from ferroui-skia-core (#2423); raw Skia GL interface selection stays behind the Rust Skia interop layer."
     }
   ]
 }

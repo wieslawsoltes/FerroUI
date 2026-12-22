@@ -119,13 +119,14 @@ pub(crate) mod attach_actions {
 
 impl Case {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElement::construct() }
     }
 
     /// Creates a case.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the value compared with the switch value. This is a property of the object

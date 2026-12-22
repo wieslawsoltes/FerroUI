@@ -98,6 +98,18 @@ markup-functions = []
 # paths of types and the accessor functions of property definitions
 # (`metadata::property_accessors`). Applications do not enable it and pay nothing for it.
 compiler-metadata = ["markup-functions"]
+# The typed path hook of every declared property (`MarkupProperty::typed_path_element`), with which a
+# binding whose path is that property is evaluated without boxing. Only a path that is built at run
+# time from the metadata asks the metadata for it: the run-time XAML loader enables the feature. What
+# the markup compiler writes names the typed functions itself, and the declarations it reads by name
+# have the hook in every build (docs/binary-size.md, section 4.41).
+typed-path-metadata = []
+# For the library of a language that compiles its documents and runs its bindings itself: the declarations
+# of the framework keep neither their constructors with arguments nor their methods nor their static
+# properties, which only a document or a binding of FerroUI finds by name. Only such a library enables it,
+# and `named-members` beside it where it loads documents of FerroUI at run time after all (the same section).
+compiled-documents = []
+named-members = []
 # The performance counters (`diagnostics::perf_counters`): property changes raised and listened
 # to, virtual calls by member, styles evaluated and matched, resource lookups, bindings and text
 # layouts created. For measuring only: without the feature the counting sites are no code and

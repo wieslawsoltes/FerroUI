@@ -233,7 +233,7 @@ impl PopupRoot {
         dependency_resolver: Option<Rc<dyn IFerroDependencyResolver>>,
     ) -> Ref<Self> {
         let window_base_impl: Rc<dyn IWindowBaseImpl> = platform_impl.clone();
-        instantiate(Self {
+        instantiate!(Self {
             base: WindowBase::construct_with_resolver(window_base_impl, dependency_resolver),
             popup_impl: RefCell::new(Some(platform_impl)),
             parent_top_level: parent.downgrade(),

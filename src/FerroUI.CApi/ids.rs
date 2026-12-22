@@ -43,18 +43,8 @@ struct Names {
 }
 
 impl Names {
-    /// The table with the names of the model, in its order: the ID of `names[i]` is `i + 1`.
-    fn of_model(names: &'static [&'static str]) -> Self {
-        let mut table = Names { list: Vec::with_capacity(names.len()), map: HashMap::with_capacity(names.len()) };
-        for &name in names {
-            table.list.push(name);
-            table.map.insert(name, table.list.len() as u32);
-        }
-        table
-    }
-
-    /// The table with newline-separated packed model names (`api_ids::EVENT_NAMES_PACKED`, #2242).
-    #[allow(dead_code)]
+    /// The table with the names of the model, in its order: the ID of the first one is 1. They are packed, separated by newlines
+    /// (`api_ids::PROPERTY_NAMES_PACKED`, `EVENT_NAMES_PACKED`, #2242): a table of strings has an address for each, which the loader has to write.
     fn of_packed(count: usize, packed: &'static str) -> Self {
         let mut table = Names { list: Vec::with_capacity(count), map: HashMap::with_capacity(count) };
         if !packed.is_empty() {
@@ -124,7 +114,7 @@ impl Types {
     }
 }
 
-static PROPERTY_NAMES: LazyLock<Mutex<Names>> = LazyLock::new(|| Mutex::new(Names::of_model(&api_ids::PROPERTY_NAMES)));
+static PROPERTY_NAMES: LazyLock<Mutex<Names>> = LazyLock::new(|| Mutex::new(Names::of_packed(api_ids::PROPERTY_COUNT, api_ids::PROPERTY_NAMES_PACKED)));
 static EVENT_NAMES: LazyLock<Mutex<Names>> = LazyLock::new(|| {
     Mutex::new(match event_selection::SELECTED_EVENTS {
         Some((ids, packed)) => Names::of_selected(api_ids::EVENT_COUNT, ids, packed),

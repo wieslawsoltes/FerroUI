@@ -1,5 +1,6 @@
 use super::{Disposable, IDisposable, IObservable, IObserver, ObservableError};
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
 struct Inner<T> {

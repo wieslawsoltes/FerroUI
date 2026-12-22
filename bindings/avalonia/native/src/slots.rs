@@ -20,7 +20,8 @@ use ferroui_base::property_store::StoreLayout;
 use ferroui_base::reactive::{IDisposable, IObservable, ObservableExt};
 use ferroui_base::{BoxedValue, CornerRadius, FerroObject, FerroObjectExtensions, FerroObjectImpl, FerroProperty, Point, Rect, Ref, RelativePoint, RelativeUnit, Size, StyledPropertyMetadata, StyledPropertyOptions, StyledValue, Thickness, TypeInfo, Upcast, Vector};
 use ferroui_capi::{ferro_property_id, object_of, property_named, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
-use ferroui_base::utilities::Decimal;
+use ferroui_base::animation::SignedDuration;
+use ferroui_base::utilities::{DateTime, DateTimeKind, DateTimeOffset, Decimal};
 use ferroui_controls::chrome::IWindowDrawnDecorationsTemplate;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
 use ferroui_controls::{AssignedBinding, Control, GridLength, GridUnitType, Panel, SelectionMode};
@@ -30,6 +31,7 @@ use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 use std::mem::{offset_of, size_of};
 use std::sync::atomic::{AtomicPtr, AtomicU64, Ordering};
+use std::time::Duration;
 
 /// An enumeration: its number, in 64 bits.
 pub(crate) const ENUMERATION: u32 = 1;
@@ -38,9 +40,12 @@ const NUMBER: u32 = 4;
 /// The number of a direct property nobody has given another value.
 static NO_CHANGE: i32 = 0;
 /// The place of an object of .NET.
-const OBJECT: u32 = 13;
+pub(crate) const OBJECT: u32 = 13;
 /// The first kind of flags (`flags!`), which come last: .NET has their types from the property.
-pub(crate) const FLAGS: u32 = 29;
+pub(crate) const FLAGS: u32 = 36;
+/// The kind of a time of .NET, and the one of a time that is never below zero: .NET has one type for the two.
+const TIME: u32 = 33;
+const DURATION: u32 = 35;
 /// The kind of an element, as the child of a decorator.
 pub(crate) const ELEMENT: u32 = 16;
 
@@ -51,7 +56,8 @@ const _: () = {
     assert!(size_of::<Rect>() == 32 && offset_of!(Rect, x) == 0 && offset_of!(Rect, height) == 24);
     assert!(size_of::<HsvColor>() == 32 && offset_of!(HsvColor, a) == 0 && offset_of!(HsvColor, h) == 8 && offset_of!(HsvColor, s) == 16 && offset_of!(HsvColor, v) == 24);
     assert!(size_of::<HslColor>() == 32 && offset_of!(HslColor, a) == 0 && offset_of!(HslColor, h) == 8 && offset_of!(HslColor, s) == 16 && offset_of!(HslColor, l) == 24);
-    assert!(size_of::<MaybeDecimal>() == 24 && offset_of!(MaybeDecimal, value) == 8);
+    assert!(size_of::<Maybe<ManagedDecimal>>() == 24 && offset_of!(Maybe<ManagedDecimal>, value) == 8 && offset_of!(Maybe<bool>, value) == 1);
+    assert!(size_of::<Maybe<u64>>() == 16 && size_of::<Maybe<DistantForm>>() == 24 && offset_of!(DistantForm, utc) == 8);
     assert!(size_of::<FontWeight>() == 4 && size_of::<GridLength>() == size_of::<LengthForm>() && size_of::<RelativePoint>() == size_of::<RelativeForm>());
     assert!(offset_of!(RelativePoint, unit) == offset_of!(RelativeForm, unit) && offset_of!(RelativePoint, point) == 0);
     assert!(size_of::<Point>() == 16 && size_of::<Size>() == 16 && size_of::<Vector>() == 16 && size_of::<Color>() == 4);
@@ -88,20 +94,21 @@ impl ManagedDecimal {
     }
 }
 
-/// A decimal of .NET, or none.
+/// A value of .NET, or none.
 #[repr(C)]
 #[derive(Clone, Copy)]
-struct MaybeDecimal {
+struct Maybe<T> {
     has: u8,
-    value: ManagedDecimal,
+    value: T,
 }
 
-/// A state of .NET, or none.
+/// A date with its distance from UTC as .NET has it: the number comes first, and then the date in UTC ([`DateTime`]). Older versions have the minutes in
+/// the first 16 bits only.
 #[repr(C)]
-#[derive(Clone, Copy)]
-struct MaybeState {
-    has: u8,
-    value: u8,
+#[derive(Clone, Copy, Default)]
+struct DistantForm {
+    minutes: i32,
+    utc: u64,
 }
 
 /// The length of a row or a column as .NET has it. The unit is a number: .NET may have one that is none of the units.
@@ -208,14 +215,18 @@ impl Shared for RelativePoint {
     }
 }
 
-impl Shared for Option<bool> {
-    type Form = MaybeState;
+/// None, or the form of the value.
+impl<T: Shared> Shared for Option<T>
+where
+    T::Form: Default,
+{
+    type Form = Maybe<T::Form>;
     const IS_FORM: bool = false;
-    fn of(form: MaybeState) -> Self {
-        (form.has != 0).then_some(form.value != 0)
+    fn of(form: Self::Form) -> Self {
+        (form.has != 0).then(|| T::of(form.value))
     }
-    fn form(&self) -> MaybeState {
-        MaybeState { has: u8::from(self.is_some()), value: u8::from(*self == Some(true)) }
+    fn form(&self) -> Self::Form {
+        Maybe { has: u8::from(self.is_some()), value: self.as_ref().map(T::form).unwrap_or_default() }
     }
 }
 
@@ -230,14 +241,58 @@ impl Shared for Decimal {
     }
 }
 
-impl Shared for Option<Decimal> {
-    type Form = MaybeDecimal;
+/// The ticks, with the kind in the two bits above them. .NET has one more for a local time that comes twice.
+impl Shared for DateTime {
+    type Form = u64;
     const IS_FORM: bool = false;
-    fn of(form: MaybeDecimal) -> Self {
-        (form.has != 0).then(|| form.value.value())
+    fn of(form: u64) -> Self {
+        let kind = match form >> 62 {
+            0 => DateTimeKind::Unspecified,
+            1 => DateTimeKind::Utc,
+            _ => DateTimeKind::Local,
+        };
+        // .NET has no ticks out of range.
+        Self::try_from_ticks((form << 2 >> 2) as i64, kind).unwrap_or(Self::MIN_VALUE)
     }
-    fn form(&self) -> MaybeDecimal {
-        MaybeDecimal { has: u8::from(self.is_some()), value: self.as_ref().map(ManagedDecimal::of).unwrap_or_default() }
+    fn form(&self) -> u64 {
+        self.ticks() as u64 | (self.kind() as u64) << 62
+    }
+}
+
+impl Shared for DateTimeOffset {
+    type Form = DistantForm;
+    const IS_FORM: bool = false;
+    fn of(form: DistantForm) -> Self {
+        let offset = SignedDuration::from_ticks(i64::from(form.minutes as i16) * SignedDuration::TICKS_PER_MINUTE);
+        // .NET has no date whose clock is out of range.
+        DateTime::of(form.utc).try_add(offset).map_or(Self::MIN_VALUE, |clock| Self::from_date_time_offset(clock, offset))
+    }
+    fn form(&self) -> DistantForm {
+        DistantForm { minutes: (self.offset().ticks() / SignedDuration::TICKS_PER_MINUTE) as i32, utc: self.utc_date_time().specify_kind(DateTimeKind::Unspecified).form() }
+    }
+}
+
+impl Shared for SignedDuration {
+    type Form = i64;
+    /// Not in a slot, as those of [`DURATION`] have the same type in .NET.
+    const IS_FORM: bool = false;
+    fn of(form: i64) -> Self {
+        Self::from_ticks(form)
+    }
+    fn form(&self) -> i64 {
+        self.ticks()
+    }
+}
+
+/// A time below zero is none.
+impl Shared for Duration {
+    type Form = i64;
+    const IS_FORM: bool = false;
+    fn of(form: i64) -> Self {
+        SignedDuration::from_ticks(form).to_duration().unwrap_or_default()
+    }
+    fn form(&self) -> i64 {
+        SignedDuration::from(*self).ticks()
     }
 }
 
@@ -325,8 +380,8 @@ macro_rules! by_kind {
             16 => $as::<Option<Ref<Control>>>($($argument),*),
             17 => $as::<FontWeight>($($argument),*),
             18 => $as::<GridLength>($($argument),*),
-            29 => $as::<SelectionMode>($($argument),*),
-            30 => $as::<XYFocusNavigationModes>($($argument),*),
+            36 => $as::<SelectionMode>($($argument),*),
+            37 => $as::<XYFocusNavigationModes>($($argument),*),
             other => match typed(other) {
                 Some(typed) => (typed.$of)($($argument),*),
                 None => $none,
@@ -343,7 +398,6 @@ struct Typed {
     quiet: fn(&FerroObject, &'static FerroProperty) -> Option<Quiet>,
     register: unsafe fn(&str, Option<&'static TypeInfo>, *const c_void, u32) -> &'static FerroProperty,
     give_default: unsafe fn(&'static FerroProperty, &'static TypeInfo, *const c_void) -> bool,
-    coerce: fn(&'static FerroProperty, &'static TypeInfo, i32) -> bool,
 }
 
 impl Typed {
@@ -355,7 +409,6 @@ impl Typed {
             quiet: quiet_as::<T>,
             register: register_as::<T>,
             give_default: give_default_as::<T>,
-            coerce: coerce_as::<T>,
         }
     }
 }
@@ -364,7 +417,13 @@ impl Typed {
 static BY_USE: [AtomicPtr<Typed>; KINDS] = [const { AtomicPtr::new(std::ptr::null_mut()) }; KINDS];
 
 /// One more than the last kind.
-const KINDS: usize = 31;
+const KINDS: usize = 38;
+
+/// [`coerce_as`] for the type of one kind.
+type Coercer = fn(&'static FerroProperty, &'static TypeInfo, i32) -> bool;
+
+/// What has .NET coerce the values of a type, by their kinds: that is code for each type (10 kB), and few types have a property with a function for it (`coercers!`).
+static COERCERS: [AtomicPtr<Coercer>; KINDS] = [const { AtomicPtr::new(std::ptr::null_mut()) }; KINDS];
 
 fn typed(kind: u32) -> Option<&'static Typed> {
     // SAFETY: a place is null or has a table that lives as long as the program.
@@ -567,7 +626,17 @@ unsafe fn give_default(property: &'static FerroProperty, class: &'static TypeInf
 
 /// Has .NET coerce the values of a property for the objects of a class: whether the property has values of the type of `kind`.
 fn coerce(property: &'static FerroProperty, class: &'static TypeInfo, kind: u32, number: i32) -> bool {
-    by_kind!(kind, coerce_as, coerce, (property, class, number), false)
+    match kind {
+        // An enumeration .NET has, an object of .NET, and an element: the types of these say nothing of which there are in a program.
+        12 => coerce_as::<i64>(property, class, number),
+        OBJECT => coerce_as::<ManagedObject>(property, class, number),
+        16 => coerce_as::<Option<Ref<Control>>>(property, class, number),
+        other => {
+            // SAFETY: a place is null or has a function that lives as long as the program.
+            let coercer = COERCERS.get(other as usize).and_then(|place| unsafe { place.load(Ordering::Acquire).as_ref() });
+            coercer.is_some_and(|coerce| coerce(property, class, number))
+        }
+    }
 }
 
 macro_rules! kinds {
@@ -788,8 +857,16 @@ kinds! {
     26 => u16,
     27 => u32,
     28 => u64,
-    29 => SelectionMode,
-    30 => XYFocusNavigationModes,
+    // Dates and times: numbers in .NET.
+    29 => DateTime,
+    30 => Option<DateTime>,
+    31 => DateTimeOffset,
+    32 => Option<DateTimeOffset>,
+    33 => SignedDuration,
+    34 => Option<SignedDuration>,
+    35 => Duration,
+    36 => SelectionMode,
+    37 => XYFocusNavigationModes,
 }
 
 /// The functions .NET calls before it registers its first property with values of a type ([`BY_USE`]): a program the library is linked into has
@@ -803,9 +880,10 @@ macro_rules! kinds_by_use {
             BY_USE[$number].store(std::ptr::from_ref(&TYPED).cast_mut(), Ordering::Release);
         })*
 
-        /// Offers what is done with the values of every type.
+        /// Offers what is done with the values of every type, and what has .NET coerce them.
         pub(crate) fn all_kinds() {
             $($function();)*
+            all_coercers();
         }
 
         // Each kind is in `by_kind!`, which has twelve, or here; 1 is an enumeration.
@@ -831,6 +909,69 @@ kinds_by_use! {
     26 => u16: ferro_avalonia_kind_u16;
     27 => u32: ferro_avalonia_kind_u32;
     28 => u64: ferro_avalonia_kind_u64;
+    29 => DateTime: ferro_avalonia_kind_date;
+    30 => Option<DateTime>: ferro_avalonia_kind_maybe_date;
+    31 => DateTimeOffset: ferro_avalonia_kind_date_offset;
+    32 => Option<DateTimeOffset>: ferro_avalonia_kind_maybe_date_offset;
+    33 => SignedDuration: ferro_avalonia_kind_time;
+    34 => Option<SignedDuration>: ferro_avalonia_kind_maybe_time;
+    35 => Duration: ferro_avalonia_kind_duration;
+}
+
+/// The functions .NET calls before it has the values of the first property of a type coerced ([`COERCERS`]): a program the library is linked into has them for the types it has
+/// such a function for.
+macro_rules! coercers {
+    ($($number:literal => $type:ty: $function:ident;)*) => {
+        $(#[doc = concat!("Offers what has .NET coerce values of `", stringify!($type), "`. Never fails. Any thread.")]
+        #[no_mangle]
+        pub extern "C" fn $function() {
+            static COERCER: Coercer = coerce_as::<$type>;
+            COERCERS[$number].store(std::ptr::from_ref(&COERCER).cast_mut(), Ordering::Release);
+        })*
+
+        fn all_coercers() {
+            $($function();)*
+        }
+
+        // Each kind is here but the three of `coerce`; 1 is an enumeration.
+        const _: () = assert!([$($number),*].len() + 3 == KINDS - 2);
+    };
+}
+
+coercers! {
+    2 => f64: ferro_avalonia_coerces_f64;
+    3 => bool: ferro_avalonia_coerces_bool;
+    4 => i32: ferro_avalonia_coerces_i32;
+    5 => Thickness: ferro_avalonia_coerces_thickness;
+    6 => CornerRadius: ferro_avalonia_coerces_corner_radius;
+    7 => Rect: ferro_avalonia_coerces_rect;
+    8 => Point: ferro_avalonia_coerces_point;
+    9 => Size: ferro_avalonia_coerces_size;
+    10 => Vector: ferro_avalonia_coerces_vector;
+    11 => Color: ferro_avalonia_coerces_color;
+    14 => Decimal: ferro_avalonia_coerces_decimal;
+    15 => Option<Decimal>: ferro_avalonia_coerces_maybe_decimal;
+    17 => FontWeight: ferro_avalonia_coerces_font_weight;
+    18 => GridLength: ferro_avalonia_coerces_grid_length;
+    19 => RelativePoint: ferro_avalonia_coerces_relative_point;
+    20 => Option<bool>: ferro_avalonia_coerces_maybe_bool;
+    21 => HsvColor: ferro_avalonia_coerces_hsv_color;
+    22 => HslColor: ferro_avalonia_coerces_hsl_color;
+    23 => f32: ferro_avalonia_coerces_f32;
+    24 => u8: ferro_avalonia_coerces_u8;
+    25 => i16: ferro_avalonia_coerces_i16;
+    26 => u16: ferro_avalonia_coerces_u16;
+    27 => u32: ferro_avalonia_coerces_u32;
+    28 => u64: ferro_avalonia_coerces_u64;
+    29 => DateTime: ferro_avalonia_coerces_date;
+    30 => Option<DateTime>: ferro_avalonia_coerces_maybe_date;
+    31 => DateTimeOffset: ferro_avalonia_coerces_date_offset;
+    32 => Option<DateTimeOffset>: ferro_avalonia_coerces_maybe_date_offset;
+    33 => SignedDuration: ferro_avalonia_coerces_time;
+    34 => Option<SignedDuration>: ferro_avalonia_coerces_maybe_time;
+    35 => Duration: ferro_avalonia_coerces_duration;
+    36 => SelectionMode: ferro_avalonia_coerces_selection_mode;
+    37 => XYFocusNavigationModes: ferro_avalonia_coerces_focus_modes;
 }
 
 /// The steps of .NET (`own`) from one value of a property to another one, by the progress.
@@ -904,7 +1045,7 @@ ferroui_base::ferro_impl_classes!(ManagedProperties: FerroObjectImpl);
 pub struct PropertyForm {
     /// The class that registers it, null for one that is no object of FerroUI, and where FerroUI has a property of the name.
     pub class: *const TypeInfo,
-    /// The default, as a value of the type of `kind`: a direct property has none.
+    /// The default, as a value of the type of `kind`: a direct property has none, and for one that needs it the answer is false where it is null.
     pub default: *const c_void,
     /// Where the same property of another class has its values, null for a property of its own.
     pub first: *const SlotProperty,
@@ -941,7 +1082,7 @@ pub struct PropertyPlace {
 
 /// Gives the property `name` of the class `owner` of .NET its place: the property of FerroUI of the name where its values have the form of .NET, else one that is
 /// registered here, beside that one. From now on .NET is told its changes by its number, for the classes the answers say hear them. False for a direct property
-/// FerroUI has no values for, and where there are too many. UI thread only.
+/// FerroUI has no values for, for one that needs a default and has none, and where there are too many. UI thread only.
 ///
 /// # Safety
 /// The texts have their lengths, `form` has the addresses it names, and `place` is writable. It is written before .NET is told of a value.
@@ -964,7 +1105,7 @@ pub unsafe extern "C" fn ferro_avalonia_property(
         known = property_named(owner, name).filter(|known| known.is_direct() == is(DIRECT)).filter(has_room);
     }
     let kind = known.map_or(0, kind_of);
-    let fits = is(DIRECT) || kind != 0 && (kind == form.kind || is(SAME_ENUMERATION) && (kind == ENUMERATION || kind >= FLAGS)
+    let fits = is(DIRECT) || kind != 0 && (kind == form.kind || kind == DURATION && form.kind == TIME || is(SAME_ENUMERATION) && (kind == ENUMERATION || kind >= FLAGS)
         // .NET keeps the elements of these as children. Another property with an element would have to keep it alive.
         || kind == ELEMENT && name == "Child" && matches!(owner, "Decorator" | "Popup"));
     // SAFETY: the caller's.
@@ -974,7 +1115,7 @@ pub unsafe extern "C" fn ferro_avalonia_property(
         // Who hears the property hears it whichever class has it.
         (Some(known), Some(first)) => SlotProperty { address: known, id: known.id(), kind, seen: seen(known), answers: first.answers },
         (None, Some(first)) => *first,
-        (None, None) if is(DIRECT) => return false,
+        (None, None) if is(DIRECT) || form.default.is_null() => return false,
         (None, None) => {
             // The one beside a property of FerroUI has a name of its own: handlers of FerroUI go by the name, too.
             let name_here = if is(KNOWN) { format!("{class}:{name}") } else { name.to_string() }.replace('.', ":");
@@ -1165,18 +1306,26 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
             return answered(object, property, status, told);
         }
         // SAFETY: the caller's.
-        let status = second_half(object, property, told, || unsafe { crate::values::give_counterpart(object, own, given) });
+        let status = second_half(object, property, told, || unsafe {
+            let status = crate::values::give_counterpart(object, own, given);
+            crate::store::take_coerced(object, own, told);
+            status
+        });
         drop(before);
         return status;
     }
     // SAFETY: the caller's.
-    unsafe { crate::values::give_counterpart(object, own, given) }
+    unsafe {
+        let status = crate::values::give_counterpart(object, own, given);
+        crate::store::take_coerced(object, own, std::ptr::null_mut());
+        status
+    }
 }
 
 /// The objects, the templates and the bindings .NET gives in another way: an item is a number of FerroUI, which has nothing of it to bind, a tag
 /// stays in .NET, and the data context goes to what is below an element by itself.
-const GIVEN_OTHERWISE: [&str; 8] = [
-    "DataContext", "SelectedItem", "SelectedValue", "PageTemplate", "Tag", "DisplayMemberBinding", "SelectedValueBinding",
+const GIVEN_OTHERWISE: [&str; 7] = [
+    "DataContext", "SelectedItem", "SelectedValue", "Tag", "DisplayMemberBinding", "SelectedValueBinding",
     "ValueMemberBinding",
 ];
 

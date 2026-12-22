@@ -178,7 +178,7 @@ jobs:
           python3 scripts/capi/size_gate.py optional
       - name: The dependencies against the allowed crates
         run: python3 scripts/capi/size_gate.py deps
-      - name: The library of FerroUI.Avalonia, what its sets of features bring (docs/binary-size.md, section 3.8)
+      - name: The library of FerroUI.DotNet, what its sets of features bring (docs/binary-size.md, section 3.8)
         run: |
           python3 scripts/test_avalonia_size_gate.py
           python3 scripts/test_generate_avalonia_ids.py

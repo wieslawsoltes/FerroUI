@@ -102,6 +102,7 @@ ferro_properties! {
 
 impl RoutedViewHost {
     /// Field initialisation.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TransitioningContentControl::construct(),
@@ -112,7 +113,7 @@ impl RoutedViewHost {
 
     /// Creates the host.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The current routing state (`Router`).

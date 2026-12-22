@@ -96,7 +96,7 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("css_mirror_style 1 1", "1"),
     ("css_mirror_style 0 14", "-14"),
     ("sfnt_checksum 0", "2981146554"),
-    ("codebase_unit_count", "196"),
+    ("codebase_unit_count", "200"),
     ("web_res_scheme https 0", "1"),
     ("web_res_scheme http 0", "0"),
     ("web_res_scheme http 1", "1"),
@@ -387,7 +387,7 @@ def run_conformance_check(formal_dir: Path) -> float:
 
 def run_boundary_map_check(formal_dir: Path) -> float:
     return run_step(
-        "boundary map of FerroUI.Avalonia",
+        "boundary map of FerroUI.DotNet",
         [sys.executable, str(formal_dir / "tools" / "check_boundary_map.py")],
         formal_dir,
     )

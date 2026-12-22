@@ -1,41 +1,41 @@
-# FerroUI.Avalonia (.NET 11)
+# FerroUI.DotNet (.NET 11)
 
-**100% API- and binary-compatible Avalonia `12.2.1` framework shim for .NET 11 (`net11.0`)**, automatically generated from upstream Avalonia metadata and `bindings/model/ferroui-api.json`, powered underneath by **FerroUI's fastest shared-memory Rust C ABI**, exposing **all FerroUI windowing & rendering backends** and a catalog of **every FerroUI workspace crate**.
+**FerroUI for .NET 11 (`net11.0`)**: C# and XAML applications on FerroUI's engine, 100% API- and binary-compatible with the official packages `12.2.1`. It is automatically generated from their metadata and `bindings/model/ferroui-api.json`, powered underneath by **FerroUI's fastest shared-memory Rust C ABI**, exposing **all FerroUI windowing & rendering backends** and a catalog of **every FerroUI workspace crate**.
 
 FerroUI is the engine: it has the values, styles, trees, layout, input, animations and drawing of every element. What runs in .NET is the application, the expressions of its bindings, and the original source of what exists in .NET only.
 
 ## Architecture & Report
 
-- Architecture, rules and requirements: [`docs/avalonia-shim-architecture.md`](../../docs/avalonia-shim-architecture.md); who owns the trees and the objects in them: [section 3.6](../../docs/avalonia-shim-architecture.md#36-the-trees-are-ferrouis)
-- Map of the boundary between .NET and FerroUI, with diagrams, costs, lifetimes, and links to code and proofs: [`docs/avalonia-boundary-map.md`](../../docs/avalonia-boundary-map.md)
+- Architecture, rules and requirements: [`docs/dotnet-architecture.md`](../../docs/dotnet-architecture.md); who owns the trees and the objects in them: [section 3.6](../../docs/dotnet-architecture.md#36-the-trees-are-ferrouis)
+- Map of the boundary between .NET and FerroUI, with diagrams, costs, lifetimes, and links to code and proofs: [`docs/dotnet-boundary-map.md`](../../docs/dotnet-boundary-map.md)
 - Performance against the official packages, what is slower and what comes next: [`docs/performance-review.md`](../../docs/performance-review.md)
-- How to build an application small or fast, and the native library yourself: [`docs/avalonia-build-configuration.md`](../../docs/avalonia-build-configuration.md)
-- What differs from the original: [`docs/porting/DEVIATIONS.md`](../../docs/porting/DEVIATIONS.md#ferrouiavalonia-bindingsavalonia)
-- Verification, ApiCompat, ControlCatalog & benchmark report: [`docs/avalonia-shim-report.md`](../../docs/avalonia-shim-report.md)
+- How to build an application small or fast, and the native library yourself: [`docs/dotnet-build-configuration.md`](../../docs/dotnet-build-configuration.md)
+- What differs from the original: [`docs/porting/DEVIATIONS.md`](../../docs/porting/DEVIATIONS.md#ferrouidotnet-bindingsavalonia)
+- Verification, ApiCompat, ControlCatalog & benchmark report: [`docs/dotnet-report.md`](../../docs/dotnet-report.md)
 
 ## Rules for Contributions
 
-No hacks in C# to pass tests, nothing that bypasses the C ABI, shared memory instead of copies, and the fastest algorithm: the mandatory rules are in [`docs/avalonia-shim-architecture.md`, section 2.1](../../docs/avalonia-shim-architecture.md#21-mandatory-rules-for-every-change). How to add a member, a hook, a read or a value, and which check fails when a step is missing, is [the guide in section 8](../../docs/avalonia-shim-architecture.md#8-a-guide-for-contributors). A change of a boundary changes the model in `formal/FerroLean/Bindings/Avalonia`, the code and [the map](../../docs/avalonia-boundary-map.md) in one commit.
+No hacks in C# to pass tests, nothing that bypasses the C ABI, shared memory instead of copies, and the fastest algorithm: the mandatory rules are in [`docs/dotnet-architecture.md`, section 2.1](../../docs/dotnet-architecture.md#21-mandatory-rules-for-every-change). How to add a member, a hook, a read or a value, and which check fails when a step is missing, is [the guide in section 8](../../docs/dotnet-architecture.md#8-a-guide-for-contributors). A change of a boundary changes the model in `formal/FerroLean/Bindings/Avalonia`, the code and [the map](../../docs/dotnet-boundary-map.md) in one commit.
 
 ## Quick Start (Drop-In NuGet Replacement)
 
-Replace `Avalonia.*` package references with `FerroUI.Avalonia.*`:
+Replace `Avalonia.*` package references with `FerroUI.DotNet.*`:
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="FerroUI.Avalonia" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.Avalonia.Desktop" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.Avalonia.Themes.Fluent" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.Avalonia.Fonts.Inter" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.Avalonia.Controls.ColorPicker" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Desktop" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Themes.Fluent" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Fonts.Inter" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Controls.ColorPicker" Version="12.2.1-ferroui.1" />
   <!-- Optional FerroUI extensions -->
-  <PackageReference Include="FerroUI.Avalonia.Backends" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.Avalonia.Themes.Extras" Version="12.2.1-ferroui.1" />
-  <PackageReference Include="FerroUI.Avalonia.Crates" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Backends" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Themes.Extras" Version="12.2.1-ferroui.1" />
+  <PackageReference Include="FerroUI.DotNet.Crates" Version="12.2.1-ferroui.1" />
 </ItemGroup>
 ```
 
-Standard Avalonia code (`Application`, `AppBuilder`, `Window`, `UserControl`, `.axaml`, `AvaloniaXamlLoader`, `Binding`, `MultiBinding`, `FluentTheme`, `SimpleTheme`, `ColorPicker`, custom `Control.Render(DrawingContext)`, `Avalonia.Headless`) works **unchanged** — including pre-compiled third-party libraries built against official `Avalonia 12.2.1` (`PublicKeyToken=c8d484a7012f9a8b`).
+Standard application code (`Application`, `AppBuilder`, `Window`, `UserControl`, `.axaml`, `AvaloniaXamlLoader`, `Binding`, `MultiBinding`, `FluentTheme`, `SimpleTheme`, `ColorPicker`, custom `Control.Render(DrawingContext)`, `Avalonia.Headless`) works **unchanged** — including pre-compiled third-party libraries built against the official packages `12.2.1` (`PublicKeyToken=c8d484a7012f9a8b`).
 
 ## Selecting FerroUI Windowing & Rendering Backends
 
@@ -89,19 +89,19 @@ What an application can use directly:
 # 1. Build native shared-memory C ABI bridge (Release)
 cargo build --release -p ferroui-avalonia-native
 
-# 2. Get the source of Avalonia that the projects link (bindings/avalonia/links.props)
+# 2. Get the upstream source that the projects link (bindings/avalonia/links.props)
 git submodule update --init --checkout --depth 1 third_party/Avalonia
 
 # 3. Build all .NET 11 shim & tooling projects
 dotnet build bindings/avalonia/FerroUI.Avalonia.slnx -c Release
 
 # 4. Pack the NuGet packages (python3 scripts/release/nuget_packages.py list)
-./scripts/pack_avalonia_shim.sh bindings/avalonia/artifacts/nuget
+./scripts/pack_dotnet_packages.sh bindings/avalonia/artifacts/nuget
 
 # 5. Run the own tests (78)
 dotnet run --project bindings/avalonia/tests/FerroUI.Avalonia.Tests/FerroUI.Avalonia.Tests.csproj -c Release
 
-# 6. Run Avalonia ControlCatalog headless validation (consuming packed NuGet packages)
+# 6. Run ControlCatalog headless validation (consuming packed NuGet packages)
 dotnet run --project bindings/avalonia/samples/ControlCatalog/ControlCatalog.csproj -c Release -- --validate-headless
 
 # 7. Run .NET 11 shared-memory & shim benchmarks (FerroUI CAPI gate protocol)

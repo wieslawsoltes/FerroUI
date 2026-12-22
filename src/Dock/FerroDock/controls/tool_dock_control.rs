@@ -25,6 +25,7 @@ ferro_class_info!(ToolDockControl {
 ferro_impl_classes!(ToolDockControl:FerroObjectImpl,StyledElementImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl);
 impl ToolDockControl {
     /// Constructs the original native class part for inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -32,7 +33,7 @@ impl ToolDockControl {
     }
     /// Creates the original native tool-dock template host.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     // The source private method currently has no production caller.
     #[cfg_attr(not(test), allow(dead_code))]

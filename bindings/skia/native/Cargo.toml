@@ -45,6 +45,8 @@ graphite-vulkan = ["skia-safe/vulkan", "skia-safe/graphite"]
 # Optional Graphite on Google Dawn / WebGPU (compiles Skia from source with FerroUI's patched
 # `skia-bindings` via `FERROUI_SKIA_DAWN=1` or `skia-bindings/dawn`).
 graphite-dawn = ["skia-safe/graphite"]
+# Optional Apple Ganesh OpenGL + Metal without `RUSTFLAGS="--cfg ferro_skia_apple_ganesh"` (#2423).
+ganesh-apple = ["skia-safe/ganesh", "skia-safe/gl", "skia-safe/metal"]
 # Optional native libwebp encoding/decoding via skia-safe (off by default to use prebuilt skia-bindings archives).
 webp = ["skia-safe/webp"]
 

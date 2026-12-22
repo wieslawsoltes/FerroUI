@@ -1,7 +1,7 @@
 //! The previewer that talks to an IDE over the remote protocol
 //! (`FerroUI.DesignerSupport.Remote`).
 
-#[cfg(feature = "previewer")]
+#[cfg(feature = "previewer-platform")]
 pub(crate) mod detachable_transport_connection;
 #[cfg(feature = "previewer")]
 pub(crate) mod file_watcher_transport;
@@ -20,13 +20,13 @@ mod hosted_palette;
 #[cfg(feature = "previewer")]
 mod hosted_keyframes;
 pub mod html_transport;
-#[cfg(feature = "previewer")]
+#[cfg(feature = "previewer-platform")]
 pub(crate) mod previewer_window_impl;
-#[cfg(feature = "previewer")]
+#[cfg(feature = "previewer-platform")]
 pub(crate) mod previewer_windowing_platform;
 #[cfg(feature = "previewer")]
 pub(crate) mod remote_designer_entry_point;
-#[cfg(feature = "previewer")]
+#[cfg(feature = "previewer-platform")]
 pub(crate) mod stubs;
 
 #[cfg(all(test, feature = "previewer"))]
@@ -36,6 +36,10 @@ pub(crate) mod test_connection;
 
 #[cfg(feature = "previewer")]
 pub(crate) use previewer_window_impl::PreviewerWindowImpl;
+/// For a host with a previewer of its own (the .NET binding).
+#[cfg(feature = "previewer-platform")]
+#[doc(hidden)]
+pub use previewer_windowing_platform::PreviewerWindowingPlatform;
 #[cfg(feature = "previewer")]
 pub use remote_designer_entry_point::{methods, CommandLineArgs, RemoteDesignerEntryPoint, UsageError};
 

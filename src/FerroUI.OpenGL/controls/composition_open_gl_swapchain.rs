@@ -2,6 +2,7 @@ use crate::composition::task_support::{join, start};
 use crate::composition::{
     CompositionGlTextureInfo, ICompositionGlContext, ICompositionGlTexture, ICompositionGlTextureLease,
 };
+use crate::OpenGlError;
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::{CompositionDrawingSurface, ServerJobTask};
 use ferroui_base::threading::JoinHandle;
@@ -68,12 +69,12 @@ impl CompositionOpenGlSwapchain {
     }
 
     /// Starts a frame: the lease of the frame and the texture to draw it into.
-    pub(crate) fn begin_draw(&self, size: PixelSize) -> (Lease, CompositionGlTextureInfo) {
+    pub(crate) fn begin_draw(&self, size: PixelSize) -> Result<(Lease, CompositionGlTextureInfo), OpenGlError> {
         let entry = match self.cleanup_and_find_next_entry(size) {
             Some(entry) => entry,
             None => {
                 let entry = Rc::new(Entry {
-                    texture: self.context.create_texture(&self.surface, size),
+                    texture: self.context.try_create_texture(&self.surface, size)?,
                     last_present: RefCell::new(None),
                 });
                 self.entries.borrow_mut().push(entry.clone());
@@ -81,9 +82,9 @@ impl CompositionOpenGlSwapchain {
             }
         };
 
-        let lease = entry.texture.begin_draw();
+        let lease = entry.texture.try_begin_draw()?;
         let texture_info = lease.texture_info();
-        (Lease { entry, lease: RefCell::new(Some(lease)) }, texture_info)
+        Ok((Lease { entry, lease: RefCell::new(Some(lease)) }, texture_info))
     }
 
     pub(crate) fn dispose_async(&self) -> JoinHandle<()> {

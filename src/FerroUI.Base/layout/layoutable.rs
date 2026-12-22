@@ -717,7 +717,7 @@ impl Layoutable {
     });
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     #[inline(always)]

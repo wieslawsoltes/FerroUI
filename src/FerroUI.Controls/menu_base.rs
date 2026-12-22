@@ -222,11 +222,13 @@ impl MenuBase {
 
     /// Creates the class data of a menu that uses the default menu
     /// interaction handler; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self::construct_with(DefaultMenuInteractionHandler::new(false))
     }
 
     /// Creates the class data of a menu that uses `interaction_handler`.
+    #[ferroui_base::constructor]
     pub fn construct_with(interaction_handler: Rc<dyn IMenuInteractionHandler>) -> Self {
         Self {
             base: SelectingItemsControl::construct(),

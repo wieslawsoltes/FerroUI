@@ -37,6 +37,12 @@ pub struct StyleCalls {
     pub build: unsafe extern "C" fn(*const Form, *const FerroObject, i32, *mut c_void),
     /// Gives the element at an address the value of a setter whose property .NET keeps; the last argument says whether the style has an activator.
     pub apply: unsafe extern "C" fn(*const Form, *const FerroObject, bool),
+}
+
+/// What .NET answers about the objects FerroUI keeps for it, with a style of .NET or without one: a program without one has no code for [`StyleCalls`].
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct KeptCalls {
     /// Has .NET make its object for the element at an address, which FerroUI made.
     pub known: unsafe extern "C" fn(*const FerroObject),
     /// Whether two objects are equal; for a property .NET keeps, by its number, whether an object has a value equal to the second.
@@ -60,6 +66,7 @@ pub struct SetterForm {
 
 ferroui_base::ferro_thread_local! {
     static CALLS: Cell<Option<StyleCalls>> = const { Cell::new(None) };
+    static KEPT: Cell<Option<KeptCalls>> = const { Cell::new(None) };
 }
 
 /// Sets what .NET does for its styles. Once, before the first style. UI thread only.
@@ -70,6 +77,16 @@ ferroui_base::ferro_thread_local! {
 pub unsafe extern "C" fn ferro_avalonia_style_calls(calls: *const StyleCalls) {
     // SAFETY: the caller's.
     CALLS.with(|slot| slot.set(Some(unsafe { *calls })));
+}
+
+/// Sets what .NET answers about the objects FerroUI keeps for it. Once, before the first of them. UI thread only.
+///
+/// # Safety
+/// `calls` points to a table of functions that live as long as the process.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_kept_calls(calls: *const KeptCalls) {
+    // SAFETY: the caller's.
+    KEPT.with(|slot| slot.set(Some(unsafe { *calls })));
 }
 
 /// Has a style of .NET ask for its setters when it needs them; called when the object is made, and when its list changed.
@@ -109,6 +126,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_changed(style: *const FerroObject)
 /// `style` is the address of a style, and `setters` has `count` of them.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, setters: *const SetterForm, count: i32) -> FerroStatus {
+    crate::changes::take_first!();
     let mut is_known = true;
     let status = call(|| {
         for at in 0..count as usize {
@@ -169,6 +187,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
 /// `style` is the address of a style, and `animation` that of the form of an object.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_style_animation(style: *const StyleBase, animation: *const Form) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let (style, animation) = unsafe { (&*style, StyleAnimation(ManagedObject::new(animation.read()))) };
     call(|| style.add_animation(Rc::new(animation) as Rc<dyn IAnimation>))
@@ -208,7 +227,7 @@ impl ITemplate for Template {
 
 /// Has .NET make its object for an element FerroUI made, which keeps what .NET builds for it.
 pub(crate) fn make_known(element: &FerroObject) {
-    if let Some(calls) = for_call(CALLS.with(Cell::get)) {
+    if let Some(calls) = for_call(KEPT.with(Cell::get)) {
         // SAFETY: .NET gave the function; the element lives through the call.
         unsafe { (calls.known)(std::ptr::from_ref(element)) };
     }
@@ -248,6 +267,7 @@ pub(crate) fn style_in(object: &Ref<FerroObject>) -> Option<Rc<dyn IStyle>> {
 /// `owner` is the address of one of them; `added` has `count` handles, of templates as `ferro_avalonia_template` gives them.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_list_change(owner: *const FerroObject, length: i32, from: i32, removed: i32, to: i32, added: *const FerroHandle, count: i32) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let (owner, added) = unsafe { (&*owner, if count == 0 { &[][..] } else { std::slice::from_raw_parts(added, count as usize) }) };
     let (from, removed, to) = (from as usize, removed as usize, to as usize);
@@ -293,6 +313,7 @@ pub unsafe extern "C" fn ferro_avalonia_list_change(owner: *const FerroObject, l
 /// Both are addresses of objects.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_style_attach(style: *const FerroObject, element: *const FerroObject) -> FerroStatus {
+    crate::changes::take_first!();
     // SAFETY: the caller's.
     let (style, element) = unsafe { (&*style, &*element) };
     let (Some(style), Some(element)) = (style.downcast_ref::<Style>(), element.downcast_ref::<StyledElement>()) else { return FERRO_BAD_HANDLE };
@@ -313,7 +334,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_attach(style: *const FerroObject, 
 pub(crate) fn are_equal(one: &ManagedObject, other: &ManagedObject) -> bool {
     let (first, second) = (one.form(), other.form());
     // SAFETY: .NET gave the function; both forms live through the call.
-    one == other || first.number != 0 && second.number != 0 && for_call(CALLS.with(Cell::get)).is_some_and(|calls| unsafe { (calls.equal)(&first, &second, std::ptr::null_mut(), 0) })
+    one == other || first.number != 0 && second.number != 0 && for_call(KEPT.with(Cell::get)).is_some_and(|calls| unsafe { (calls.equal)(&first, &second, std::ptr::null_mut(), 0) })
 }
 
 /// What a selector of .NET wants a property to be. Objects are equal as .NET says, which is asked only for two that differ.
@@ -328,7 +349,7 @@ struct Expected {
 impl PropertyTest for Expected {
     fn is_match(&self, element: &StyledElement) -> bool {
         if self.number != 0 {
-            let (Some((data, _)), Some(calls), Some(wanted)) = (managed_of(element.upcast()), for_call(CALLS.with(Cell::get)), self.value.downcast_ref::<ManagedObject>()) else { return false };
+            let (Some((data, _)), Some(calls), Some(wanted)) = (managed_of(element.upcast()), for_call(KEPT.with(Cell::get)), self.value.downcast_ref::<ManagedObject>()) else { return false };
             let (none, wanted) = (Form::default(), wanted.form());
             // SAFETY: .NET gave the function and the data; both forms live through the call.
             return unsafe { (calls.equal)(&none, &wanted, data, self.number) };

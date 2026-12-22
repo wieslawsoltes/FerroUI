@@ -94,6 +94,7 @@ impl ColorPreviewer {
     ];
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -109,7 +110,7 @@ impl ColorPreviewer {
 
     /// Initializes a new instance of the [`ColorPreviewer`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Event for when the selected color changes within the previewer.

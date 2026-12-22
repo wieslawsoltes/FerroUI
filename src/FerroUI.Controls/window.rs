@@ -22,7 +22,8 @@ use ferroui_base::{
     FerroPropertyChangedEventArgs, LocatorExtensions, Nullable, PixelPoint, PixelRect, PixelSize, Ref,
     Size, StaticType, StyledElementImpl, StyledProperty, StyledPropertyOptions, Thickness, TypeInfo, VisualImpl,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::future::Future;
 use std::pin::Pin;
 use std::rc::Rc;
@@ -602,6 +603,7 @@ impl Window {
 
     /// Field initialisation of a window over the window implementation
     /// `platform_impl`.
+    #[ferroui_base::constructor]
     pub fn construct(platform_impl: Rc<dyn IWindowImpl>) -> Self {
         let window_base_impl: Rc<dyn IWindowBaseImpl> = platform_impl.clone();
         Self {
@@ -637,7 +639,7 @@ impl Window {
 
     /// Creates a window over the window implementation `platform_impl`.
     pub fn with_impl(platform_impl: Rc<dyn IWindowImpl>) -> Ref<Self> {
-        instantiate(Self::construct(platform_impl))
+        instantiate!(Self::construct(platform_impl))
     }
 
     /// The constructor body.

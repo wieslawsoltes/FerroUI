@@ -151,24 +151,26 @@ impl Menu {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: MenuBase::construct(), access_key_handler: RefCell::new(None), main_menu: RefCell::new(None) }
     }
 
     /// Creates the class data of a menu that uses `interaction_handler`.
+    #[ferroui_base::constructor]
     pub fn construct_with(interaction_handler: Rc<dyn IMenuInteractionHandler>) -> Self {
         Self { base: MenuBase::construct_with(interaction_handler), access_key_handler: RefCell::new(None), main_menu: RefCell::new(None) }
     }
 
     /// Initializes a new instance of the [`Menu`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Initializes a new instance of the [`Menu`] class that uses
     /// `interaction_handler`.
     pub fn with_interaction_handler(interaction_handler: Rc<dyn IMenuInteractionHandler>) -> Ref<Self> {
-        instantiate(Self::construct_with(interaction_handler))
+        instantiate!(Self::construct_with(interaction_handler))
     }
 
     /// The menu viewed as [`IMainMenu`].

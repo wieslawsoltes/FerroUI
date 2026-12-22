@@ -66,14 +66,16 @@ internal static partial class ElementBinder
         var name = (get.Success ? get : set).Groups[2].Value;
         if (name.Length == 0 || type.GetField(name + "Property", Own)?.FieldType.Name != "DirectProperty`2" || type.GetProperty(name, Own) is not { } property) return false;
         var of = property.PropertyType;
+        // An internal setter: the property itself can not be set, and FerroUI has the value.
+        bool isAsked = set.Groups[3].Value == "internal ", isThere = isAsked || table.There.Contains(type.FullName!) || table.There.Contains($"{type.FullName}.{name}");
         // An object only .NET knows, or a template, is read as the value FerroUI has of its property; an interface an element has is made of the element.
-        bool isObject = get.Success && of.FullName is "System.Object" or "Avalonia.Controls.Templates.IDataTemplate";
-        // The internal setter a test asks for (`internals`): the property itself can not be set, and FerroUI has the value.
-        bool isAsked = set.Groups[3].Value == "internal ";
-        if (set.Success ? !isAsked && !table.There.Contains(type.FullName!) && !table.There.Contains($"{type.FullName}.{name}") : !isObject && !of.IsValueType && of.FullName != "System.String" && binder.FormOf(of).Form != Form.Element && !table.Made.ContainsKey(of.FullName!)) return false;
+        bool isObject = (get.Success || isThere) && of.FullName is "System.Object" or "Avalonia.Controls.Templates.IDataTemplate";
+        if (set.Success ? !isThere : !isObject && !of.IsValueType && of.FullName != "System.String" && binder.FormOf(of).Form != Form.Element && !table.Made.ContainsKey(of.FullName!)) return false;
         // Its class has the setter for itself, and the property can be set.
         bool isOwn = get.Success && facts.Properties.GetValueOrDefault($"{type.FullName}.{name}Property")?.Writes == true;
-        if ((isObject ? $"=> ({format(of)})global::Avalonia.Controls.NativeResources.Own(this, {name}Property.FerroPropertyId);" : binder.Getter(type, property)) is not { } read || (set.Success || isOwn ? binder.Setter(type, property) : "") is not { } write) return false;
+        if ((isObject ? $"=> ({format(of)})global::Avalonia.Controls.NativeResources.Own(this, {name}Property.FerroPropertyId);" : binder.Getter(type, property)) is not { } read) return false;
+        // An internal setter nobody asks for (`internals`), which FerroUI has none for, is not there.
+        if ((set.Success || isOwn ? binder.Setter(type, property) ?? (isAsked && !table.Internals.Contains($"{type.FullName}.set_{name}") ? "" : null) : "") is not { } write) return false;
         (read, write) = Kept(type, property, read, write, table);
         for (int above = at - 1; !ClassPattern().IsMatch(lines[above]); above--)
         {
@@ -81,7 +83,7 @@ internal static partial class ElementBinder
             lines[above] = lines[above].Replace($"static _ => {field.Groups[3].Value}, null", $"static o => o.{name}, {(set.Success && !isAsked || isOwn ? $"static (o, v) => o.{name} = v" : "null")}").TrimEnd(';') + ".InFerro();";
             break;
         }
-        lines[at] = $"{((get.Success ? get : set).Groups[1].Value + name).Replace("        ", "        unsafe ")} {{ get {Flushed(read)} {(set.Success || isOwn ? $"{(isOwn ? "private " : set.Groups[3].Value)}set {Entered(write)} " : "")}}}";
+        lines[at] = $"{((get.Success ? get : set).Groups[1].Value + name).Replace("        ", "        unsafe ")} {{ get {Flushed(read)} {(write.Length > 0 ? $"{(isOwn ? "private " : set.Groups[3].Value)}set {Entered(write)} " : "")}}}";
         return true;
     }
 
@@ -199,7 +201,9 @@ internal static partial class ElementBinder
             var called = binder.Method(owner, method) ?? (method.GetParameters().Length == 0 ? List(type, method.Name, method.ReturnType, binder, model) : null);
             if (called is null && Environment.GetEnvironmentVariable("ELEMENT_WHY") != null) Console.WriteLine($"why {type.Name}.{method.Name}: {binder.Why}");
             // What does something, or says whether it did, may run handlers.
-            return called is null ? null : $"{start} {(method.ReturnType.FullName is "System.Void" or "System.Boolean" && !method.IsStatic ? Entered(called) : Flushed(called))}";
+            if (called is null) return null;
+            var body = method.ReturnType.FullName is "System.Void" or "System.Boolean" && !method.IsStatic ? Entered(called) : Flushed(called);
+            return $"{start} {(table.Needless.TryGetValue(AbiBinder.KeyOf(type, method.Name, method.GetParameters()), out var when) ? $"{{ if ({string.Join(" && ", when.Split(' ')).Replace("=", " == ")}) return; {body[2..]}" : body)}";
         }
         var property = type.GetProperties(Own).FirstOrDefault(p => head.EndsWith(" " + p.Name, StringComparison.Ordinal));
         // An internal one is there where it is asked for (`internals`).
@@ -220,7 +224,7 @@ internal static partial class ElementBinder
 
     /// <summary>A member that gives one object has a place for it (<c>kept</c>), as what a template reads of a control has, which keeps it for those who listen
     /// to it. What is set is that object from then on, once FerroUI has taken it.</summary>
-    private static (string Read, string Write) Kept(Type type, PropertyInfo property, string read, string write, BindTable table)
+    internal static (string Read, string Write) Kept(Type type, PropertyInfo property, string read, string write, BindTable table)
     {
         if ((table.Kept.GetValueOrDefault($"{type.FullName}.{property.Name}") ?? (property.PropertyType.Name.EndsWith("TemplateSettings", StringComparison.Ordinal) ? "field" : null)) is not { } place) return (read, write);
         read = $"{{ if ({place} is {{ }} __kept) return __kept; {read[2..].Replace("return ", $"return {place} = ")}";

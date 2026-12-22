@@ -174,6 +174,7 @@ impl InputElementImpl for ItemsView {
 }
 
 impl ItemsView {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -190,7 +191,7 @@ impl ItemsView {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub fn items_source(&self) -> Option<ItemsSource> {

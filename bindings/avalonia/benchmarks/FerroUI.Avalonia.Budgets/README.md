@@ -1,4 +1,4 @@
-# Counts, Lives and Times of FerroUI.Avalonia
+# Counts, Lives and Times of FerroUI.DotNet
 
 One program, and a few questions. `run.sh` builds it and gives it the library of FerroUI to use.
 
@@ -11,6 +11,9 @@ One program, and a few questions. `run.sh` builds it and gives it the library of
 | `run.sh <library> compare` | How many times as fast as with the official packages is every operation (`Operations.cs`), are styles in an application with a theme (`Styles.cs`), are the ways through the trees (`Walks.cs`), are text, bitmaps, drawing and animations (`Media.cs`), and is what somebody does with an application (`Uses.cs`)? | Never. The counts of the same cases are in `budgets.json`, and `budgets` fails when one grows. |
 | `run.sh <library> start` | How long does the first window take, beside the official packages? Each turn is a process of its own; nothing is drawn. | Never. |
 | `run.sh <library> starts <library>...` | How long does the first window take with this library and with others, drawn, with the font of the system and with Inter? The name of a library is that of its folder. | Never. |
+| `run.sh <library> parts [--drawn]` | Where does the time of the first window go: for each step its time, the methods .NET compiles in it with their time, and what it allocates and the pages of memory it touches, beside the same step of a second window? | Never. |
+| `dotnet Ours/bin/Release/net11.0/Ours.dll compiled <folder>` | Which methods does .NET compile until the first window was shown? A file for each assembly, which `crossgen2 --partial --mibc` takes: machine code for these methods and no others. | Never. |
+| `dotnet Ours/bin/Release/net11.0/Ours.dll types` | Which types does .NET load until the first window was shown, and how long does that take? | Never. |
 
 - `--only <text>` takes the operations or histories with the text in their names. `budgets --detail` names the functions that were called.
 - The counts are exact and the same in every run: `tools/counting` builds a library that has the same functions as that of FerroUI, adds one to a counter and jumps on.

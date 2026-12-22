@@ -72,7 +72,7 @@ impl Decorator {
     ferroui_base::ferro_construct!(Decorator { base: Control::construct(), kept_padding: Default::default() });
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The decorated control.

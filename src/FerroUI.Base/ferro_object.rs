@@ -506,7 +506,7 @@ impl FerroObject {
 
     /// Creates the class data. Use from the `construct` function of a derived
     /// class; the object becomes usable once passed to
-    /// [`instantiate`](crate::instantiate).
+    /// [`instantiate`](fn@crate::instantiate).
     pub fn construct() -> FerroObject {
         FerroObject {
             this: OnceCell::new(),
@@ -519,7 +519,7 @@ impl FerroObject {
         }
     }
 
-    /// Writes the class data to where an object stays ([`ferro_construct!`](crate::ferro_construct)).
+    /// Writes the class data to where an object stays ([`constructor`](macro@crate::constructor)).
     ///
     /// # Safety
     /// There is room for a value at `place`, and nobody reads it before.
@@ -642,7 +642,7 @@ impl FerroObject {
 
     #[inline]
     fn vt(&self) -> &'static FerroObjectVTable {
-        self.vtable.get().expect("object is not instantiated")
+        ferroui_system::expected!(self.vtable.get(), "object is not instantiated")
     }
 
     /// Returns the virtual table of the object viewed as class `T`'s table.
@@ -662,11 +662,7 @@ impl FerroObject {
     #[inline]
     pub fn ref_of<T: ObjectType>(this: &T) -> Ref<T> {
         let object: &FerroObject = this.upcast();
-        let ptr = object
-            .this
-            .get()
-            .and_then(Weak::upgrade)
-            .expect("object is not instantiated or is being dropped");
+        let ptr = ferroui_system::expected!(object.this.get().and_then(Weak::upgrade), "object is not instantiated or is being dropped");
         // `this` is the `T` part of the object behind `ptr`.
         Ref::from_rc(ptr)
     }
@@ -680,7 +676,7 @@ impl FerroObject {
     /// A weak reference to this object.
     #[inline]
     pub fn to_weak(&self) -> WeakRef<FerroObject> {
-        WeakRef::from_weak(self.this.get().expect("object is not instantiated").clone())
+        WeakRef::from_weak(ferroui_system::expected!(self.this.get(), "object is not instantiated").clone())
     }
 
     /// The runtime type of the object.

@@ -389,7 +389,7 @@ mod imp {
 
     impl TrayIconMenuFlyoutPresenter {
         fn new() -> Ref<Self> {
-            instantiate(Self { base: MenuFlyoutPresenter::construct() })
+            instantiate!(Self { base: MenuFlyoutPresenter::construct() })
         }
     }
 
@@ -450,7 +450,7 @@ mod imp {
     impl TrayPopupRoot {
         fn new() -> Ref<Self> {
             let positioner_helper = Rc::new(TrayIconManagedPopupPositionerPopupImplHelper::new());
-            let this = instantiate(Self {
+            let this = instantiate!(Self {
                 base: Window::construct(ferroui_controls::platform::PlatformManager::create_window()),
                 positioner: ManagedPopupPositioner::new(positioner_helper.clone()),
                 positioner_helper,

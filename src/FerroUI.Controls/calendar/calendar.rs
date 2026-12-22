@@ -29,7 +29,8 @@ use ferroui_base::{
     BoxedValue, FerroObjectImpl, FerroObjectImplExt, FerroProperty, Ref, StyledElementImpl, StyledProperty,
     StyledPropertyOptions, VisualImpl,
 };
-use std::cell::{Cell, OnceCell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::{Cell, OnceCell};
 use std::rc::Rc;
 
 /// Specifies values for the different modes of operation of a
@@ -577,6 +578,7 @@ impl Calendar {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -612,7 +614,7 @@ impl Calendar {
 
     /// Initializes a new instance of the [`Calendar`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub(crate) fn focus_button(&self) -> Option<Ref<CalendarDayButton>> {

@@ -170,13 +170,14 @@ namespace Avalonia.Media
             IConicGradientBrush it => [4, it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), it.Angle, .. Stops(it.GradientStops), .. Turned(it)],
             IImageBrush it => [5, it.Opacity, (int)it.AlignmentX, (int)it.AlignmentY, .. Area(it.DestinationRect), .. Area(it.SourceRect), (int)it.Stretch, (int)it.TileMode, .. Turned(it)],
             IPen it => [6, it.Thickness, (int)it.LineCap, (int)it.LineJoin, it.MiterLimit, .. it.DashStyle is { Dashes: { Count: > 0 } dashes } style ? [1, dashes.Count, .. dashes, style.Offset] : (double[])[0]],
+            PlatformColorValues it => [30, (int)it.ThemeVariant, (int)it.ContrastPreference, it.AccentColor1.ToUInt32(), it.AccentColor2.ToUInt32(), it.AccentColor3.ToUInt32()],
             _ => [],
         };
         internal static double[] Point(RelativePoint it) => [it.Point.X, it.Point.Y, (int)it.Unit];
         internal static double[] Scalar(RelativeScalar it) => [it.Scalar, (int)it.Unit];
         internal static double[] Area(RelativeRect it) => [it.Rect.X, it.Rect.Y, it.Rect.Width, it.Rect.Height, (int)it.Unit];
         internal static double[] Matrix(Matrix it) => [it.M11, it.M12, it.M13, it.M21, it.M22, it.M23, it.M31, it.M32, it.M33];
-        internal static double[] Stops(IReadOnlyList<IGradientStop> it) => [it.Count, .. it.SelectMany(static stop => new double[] { stop.Offset, stop.Color.ToUInt32() })];
+        internal static double[] Stops(IReadOnlyList<IGradientStop> it) => [it.Count, .. global::Avalonia.Among.Into(new List<double>(2 * it.Count), it, static (into, stop) => { into.Add(stop.Offset); into.Add(stop.Color.ToUInt32()); })];
         internal static double[] Turned(IBrush it) => [.. it.Transform is { } by ? [1, .. Matrix(by.Value), .. Point(it.TransformOrigin)] : (double[])[0], .. it.RelativeTransform is { } within ? [1, .. Matrix(within.Value)] : (double[])[0]];
     }
 }

@@ -1,13 +1,17 @@
-//! The text of a failure for .NET. A function records what went wrong with its status (`ferro_last_error`), and many of this library return a
+//! The text of a failure and of a message of the log for .NET. A function records what went wrong with its status (`ferro_last_error`), and many of this library return a
 //! status alone: the text of an older failure is none of theirs.
 
+use crate::managed_media::give;
+use ferroui_base::language_binding::log_message;
 use ferroui_capi::{
-    ferro_clear_error, ferro_last_error, ferro_last_error_code, last_error_is_range, FerroStatus, FERRO_BAD_HANDLE, FERRO_BUFFER_TOO_SMALL, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
-    FERRO_INVALID_UTF8, FERRO_INVALID_VALUE, FERRO_NOT_FOUND, FERRO_NOT_INITIALIZED, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_READ_ONLY, FERRO_TYPE_MISMATCH,
-    FERRO_WRONG_THREAD,
+    ferro_clear_error, ferro_last_error, ferro_last_error_code, last_error_is_range, shim, FerroStatus, FERRO_BAD_HANDLE, FERRO_BUFFER_TOO_SMALL, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
+    FERRO_INVALID_UTF8, FERRO_INVALID_VALUE, FERRO_NOT_FOUND, FERRO_NOT_INITIALIZED, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_OK, FERRO_READ_ONLY,
+    FERRO_TYPE_MISMATCH, FERRO_WRONG_THREAD,
 };
+use ferroui_capi_base::FerroSlice;
 use std::cell::{Cell, RefCell};
 use std::ffi::{c_char, CStr, CString};
+use std::fmt::Display;
 
 ferroui_base::ferro_thread_local! {
     /// The text given last, which lives until the next.
@@ -60,10 +64,36 @@ pub extern "C" fn ferro_avalonia_error_is_range() -> bool {
     IS_RANGE.get()
 }
 
+/// The text of a message for a log, whose bytes are the caller's (`ferro_slice_release`): the area, the template with the values in the places it has for them, and the
+/// source by the name of its class and its own, without which there is none. The values are one text with a NUL between two of them. Any thread.
+///
+/// # Safety
+/// The texts have the UTF-8 bytes their lengths say, or are null; `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_log_text(
+    area: *const c_char, area_length: i64, template: *const c_char, template_length: i64, values: *const c_char, values_length: i64, class: *const c_char, class_length: i64,
+    name: *const c_char, name_length: i64, out: *mut FerroSlice,
+) -> FerroStatus {
+    let mut text = String::new();
+    let status = shim::run(|| {
+        // SAFETY: the caller's.
+        let (area, template, values, class, name) = unsafe {
+            (shim::text(area, area_length)?, shim::text(template, template_length)?, shim::text(values, values_length)?, shim::text(class, class_length)?, shim::text(name, name_length)?)
+        };
+        let values: Vec<&str> = values.split('\0').collect();
+        text = log_message(area, template, Some(&values.iter().map(|value| value as &dyn Display).collect::<Vec<_>>()));
+        if !class.is_empty() {
+            text.push_str(&format!(" ({class} #{name})"));
+        }
+        Ok(())
+    });
+    // SAFETY: the caller's.
+    if status == FERRO_OK { unsafe { give(text.into_bytes(), out) } } else { status }
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use ferroui_capi::shim;
 
     /// A failure has the text it recorded, and only that failure.
     pub(crate) fn a_status_without_a_text_has_its_own() {

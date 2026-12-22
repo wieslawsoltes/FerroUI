@@ -46,7 +46,8 @@ use ferroui_base::{
     StyledPropertyMetadata, StyledPropertyOptions, Thickness, Visual, VisualImpl, VisualTreeAttachmentEventArgs,
     WeakRef,
 };
-use std::cell::{Cell, OnceCell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::{Cell, OnceCell};
 use std::rc::Rc;
 
 #[path = "text_box_history.rs"]
@@ -1674,6 +1675,7 @@ impl TextBox {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -1718,7 +1720,7 @@ impl TextBox {
 
     /// Initializes a new instance of the `TextBox` class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Whether the text box shows a selection highlight when it is not
