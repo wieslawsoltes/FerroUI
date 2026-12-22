@@ -1601,6 +1601,44 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_gl_calls")]
     public static partial void GlCalls(GlCalls* calls);
 
+    /// <summary>Gives the names of the extensions of the context that is current, with a zero after each, by
+    /// the functions of OpenGL .NET has found for it. The thread of the context.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_gl_extensions")]
+    public static partial int GlExtensions(nint getIntegerv, nint getFloatv, nint getString, nint getStringi, nint getError, FerroSlice* @out);
+
+    /// <summary>Gives the names of the extensions of the context that is current, with a zero after each, by
+    /// the functions of OpenGL .NET has found for it. The thread of the context.</summary>
+    public static T[] GlExtensions<T>(nint getIntegerv, nint getFloatv, nint getString, nint getStringi, nint getError) where T : unmanaged
+    {
+        FerroSlice items;
+        FerroNative.Check(GlExtensions(getIntegerv, getFloatv, getString, getStringi, getError, &items));
+        return items.Take<T>();
+    }
+
+    /// <summary>Gives what the exception for an error of OpenGL, or of EGL, says: the function that failed,
+    /// and the name and the number of the error. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_gl_error")]
+    public static partial int GlError(byte* function, long functionLength, int code, [MarshalAs(UnmanagedType.U1)] bool isEgl, FerroSlice* @out);
+
+    /// <summary>Gives what the exception for an error of OpenGL, or of EGL, says: the function that failed,
+    /// and the name and the number of the error. Any thread.</summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
+    public static int GlError(string? function, int code, bool isEgl, FerroSlice* @out)
+    {
+        long __functionLength = 0;
+        fixed (byte* __function = function is null ? default : FerroBound.Utf8(function, stackalloc byte[256], out __functionLength)) return GlError(__function, __functionLength, code, isEgl, @out);
+    }
+
+    /// <summary>Gives what the exception for an error of OpenGL, or of EGL, says: the function that failed,
+    /// and the name and the number of the error. Any thread.</summary>
+    public static T[] GlError<T>(string? function, int code, bool isEgl) where T : unmanaged
+    {
+        long __functionLength = 0;
+        FerroSlice items;
+        fixed (byte* __function = function is null ? default : FerroBound.Utf8(function, stackalloc byte[256], out __functionLength)) FerroNative.Check(GlError(__function, __functionLength, code, isEgl, &items));
+        return items.Take<T>();
+    }
+
     /// <summary>Writes the display EGL has for one of a platform, with its attributes, or without a type of
     /// the platform (-1) its default display. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_egl_display")]

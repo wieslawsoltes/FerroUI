@@ -1458,11 +1458,6 @@
         "EglInterface": "new(string) new() Load() Load(string)"
       }
     },
-    "Avalonia.OpenGL/GlBasicInfoInterface.cs": {
-      "only": {
-        "GlBasicInfoInterface": "GetExtensions"
-      }
-    },
     "Avalonia.OpenGL/GlInterface.cs": {
       "only": {
         "GlInterface": "_getProcAddress Version Vendor Renderer ContextInfo GlContextInfo new GetProcAddress ClearDepth ShaderSourceString CompileShaderAndGetError LinkProgramAndGetError FromNativeUtf8GetProcAddress"
@@ -1472,6 +1467,9 @@
       }
     },
     "Avalonia.OpenGL/OpenGlException.cs": {
+      "only": {
+        "OpenGlException": "ErrorCode new(string?,int?)"
+      },
       "replace": {
         "private OpenGlException(string? message, int errorCode)": "internal OpenGlException(string? message, int? errorCode)"
       }

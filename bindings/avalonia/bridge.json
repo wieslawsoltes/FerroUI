@@ -3517,6 +3517,8 @@
     "bindings/avalonia/native/src/members_egl.rs": [
       "GlCalls",
       "ferro_avalonia_gl_calls",
+      "ferro_avalonia_gl_error",
+      "ferro_avalonia_gl_extensions",
       "EglConfigured",
       "ferro_avalonia_egl_*"
     ],

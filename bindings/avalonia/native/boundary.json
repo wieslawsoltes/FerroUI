@@ -529,7 +529,8 @@
     ],
     "is for a display and the contexts an application makes with EGL, and for what a context of its own imports, in a library with OpenGL": [
       "ferro_avalonia_egl_configured", "ferro_avalonia_egl_context", "ferro_avalonia_egl_display", "ferro_avalonia_egl_make_current",
-      "ferro_avalonia_egl_restore", "ferro_avalonia_gl_calls", "ferro_avalonia_i_gl_context_external_objects_feature_device_luid",
+      "ferro_avalonia_egl_restore", "ferro_avalonia_gl_calls", "ferro_avalonia_gl_error", "ferro_avalonia_gl_extensions",
+      "ferro_avalonia_i_gl_context_external_objects_feature_device_luid",
       "ferro_avalonia_i_gl_context_external_objects_feature_device_uuid",
       "ferro_avalonia_i_gl_context_external_objects_feature_get_supported_formats_for_external_memory_type",
       "ferro_avalonia_i_gl_context_external_objects_feature_get_synchronization_capabilities",
