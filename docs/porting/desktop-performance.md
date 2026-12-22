@@ -1127,7 +1127,7 @@ each round, so each round is a first start, and starts the same copy again for t
 beside it:
 
 ```sh
-python3 scripts/perf/first_start.py target/release/gauntlet-benchmark --env PERF_SCENARIO=patchwork --env PERF_TIER=17
+python3 scripts/perf/first_start.py target/release/perf-compare-ferroui --env PERF_SCENARIO=patchwork --env PERF_TIER=17
 python3 scripts/perf/first_start.py <program> --rounds 5 --seconds 6 --within 2000
 ```
 
@@ -1138,8 +1138,48 @@ record would have made them ahead), left out (pipelines Skia does not make from 
 textures through `CoordNormalize`, its own runtime effects), and those a record made already.
 The first frame of a first start less that of a second start is the part before the program's
 own code; the program's own phases by instructions are the start lines of the gate (section 8.1).
-Numbers: to be measured in the validation of 0.7.0, for the gauntlet sample and the comparison's
-program, and written here with what pays.
+
+**Part 2: application start phases by instructions** (`ferroui-frame-benchmarks --release --test frames`
+with `GATE_SURFACE=metal`, Apple M1):
+
+| Start scene | Build | Content | Show | First frame | Total instructions | Wall ms | Memory MB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `startup/tiles` (58,696 tiles) | 3.88 B (24.1 %) | 0.23 B (1.4 %) | 3.52 B (21.8 %) | 8.49 B (52.7 %) | 16.11 B | 1,632.5 | 1,707.4 |
+| `startup/controls` (1,600 Fluent controls) | 0.04 B (1.8 %) | 0.13 B (5.6 %) | 1.68 B (71.4 %) | 0.50 B (21.2 %) | 2.36 B | 300.9 | 195.3 |
+
+On a heavy static tile wall (`startup/tiles`), half the start instructions are in the first
+compositor/render frame (`first_frame`, 52.7 %), split between UI recording (`325.6 ms`) and the
+first Graphite Metal frame (`567.6 ms`); on a templated Fluent form (`startup/controls`),
+71.4 % of instructions are in `show` (theme/template instantiation and initial layout).
+
+**Part 3: first-start pipelines and BGRA8 record refresh.** Measuring `perf-compare-ferroui`
+(40.6 MB release build, Apple M1, three alternating rounds per scene, median) showed that
+`ordinary-macos-apple.fpr` (37 keys, 2,251 bytes) still held only `RGBA8` (27) and `R8` (4)
+pipelines from before `PipelinedLayerSurface` switched to native `BGRA8888` on Apple platforms.
+As a result, every macOS first start precompiled 31 unused `RGBA8`/`R8` pipelines while still
+compiling 5 to 17 ordinary `BGRA8` pipelines on first draw (`BitmapTextRenderStep`,
+`AnalyticRRectRenderStep`, `CoverBoundsRenderStep`, `TessellateWedgesRenderStep`,
+`TessellateStrokesRenderStep`, `CoverageMaskRenderStep`, `AnalyticBlurRenderStep`,
+`LinearGradient4`).
+
+Refreshing `src/Skia/FerroUI.Skia.Graphite/graphite/records/ordinary-macos-apple.fpr` with the
+deduplicated `BGRA8`/`R8`/`RGBA8` record (32 keys, 2,040 bytes, 211 bytes smaller than before;
+all shader texts already hit `ordinary-macos-apple.fmz`, verified by
+`the_record_of_ordinary_drawing_is_taken_whole_where_it_is_used` and
+`the_libraries_of_ordinary_drawing_are_found_by_the_pipelines_of_the_record`) removes every
+recordable on-draw pipeline compilation across all three scenes:
+
+| Scene (Apple M1, 3 alternating rounds, median) | Before: first / second frame (s) | After: first / second frame (s) | Before: first / second fps | After: first / second fps | Record | Draw `key` | Left out | No key |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `gauntlet:16` (within 2,000 ms) | 0.722 / 0.238 | 0.675 / 0.241 | 56.7 / 56.5 | 57.0 / 57.2 | 31 -> 32 | 17 -> 0 | 20 | 8 |
+| `patchwork:17` (within 2,000 ms) | 0.812 / 0.381 | 0.842 / 0.381 | 39.2 / 37.8 | 38.5 / 39.8 | 31 -> 32 | 13 -> 0 | 17 | 8 |
+| `wall:20` (within 3,000 ms) | 1.377 / 1.032 | 1.381 / 0.975 | 49.0 / 49.2 | 49.0 / 49.0 | 31 -> 32 | 5 -> 0 | 17 | 8 |
+
+What remains of a first start after refreshing the record is the OS code-signature check of a
+never-run binary (0.41 to 0.48 s between first and second starts of the 40.6 MB binary), the
+application's own start above, and the pipelines the pinned Skia cannot precompile from a key
+today (17 to 20 `CoordNormalize` / `$1DBlur` pipelines marked `left out`, and 8 `RuntimeEffect`
+pipelines marked `no key`). That completes the three parts of #806.
 
 ### 8.4 The rules of an optimization
 
