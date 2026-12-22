@@ -61458,7 +61458,7 @@
     {
       "id": "avalonia.drawing.context_lives_for_the_call",
       "file": "bindings/avalonia/native/src/custom_draw.rs",
-      "pattern": "let _guard = DrawFrameGuard \\{ expected_token: token, ctx_ptr: ptr \\};\\s*draw\\(token\\);",
+      "pattern": "let _guard = DrawFrameGuard \\{ expected_token: token, ctx_ptr: ptr \\};\\s*let answer = draw\\(token\\);",
       "law": "FerroLean.Bindings.Avalonia.LifetimeRules.lifetime_breaches_are_the_named_debts"
     },
     {

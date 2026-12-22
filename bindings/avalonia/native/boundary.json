@@ -277,9 +277,9 @@
       "ferro_avalonia_template", "ferro_avalonia_text_client_calls", "ferro_avalonia_transitions"
     ],
     "chooses what the library starts with, which the check does itself": [
-      "ferro_avalonia_angle_options", "ferro_avalonia_classes_entered", "ferro_avalonia_composition_options", "ferro_avalonia_dispatcher_options",
-      "ferro_avalonia_font_manager_options", "ferro_avalonia_init_backend", "ferro_avalonia_linux_framebuffer_platform_options",
-      "ferro_avalonia_macos_platform_options", "ferro_avalonia_native_platform_options",
+      "ferro_avalonia_angle_options", "ferro_avalonia_browser_platform_options", "ferro_avalonia_classes_entered",
+      "ferro_avalonia_composition_options", "ferro_avalonia_dispatcher_options", "ferro_avalonia_font_manager_options", "ferro_avalonia_init_backend",
+      "ferro_avalonia_linux_framebuffer_platform_options", "ferro_avalonia_macos_platform_options", "ferro_avalonia_native_platform_options",
       "ferro_avalonia_offer_controls_color_picker", "ferro_avalonia_offer_renderer_auto", "ferro_avalonia_offer_windowing_auto",
       "ferro_avalonia_skia_options", "ferro_avalonia_vulkan_options", "ferro_avalonia_wayland_platform_options",
       "ferro_avalonia_win32_platform_options", "ferro_avalonia_x11_platform_options"
@@ -314,6 +314,10 @@
     ],
     "hands an object of the other side over, which the library keeps": [
       "ferro_avalonia_font_collection_add"
+    ],
+    "works with an element of the page, in a library for the browser": [
+      "ferro_avalonia_browser_view", "ferro_avalonia_ferro_view_content", "ferro_avalonia_ferro_view_new", "ferro_avalonia_ferro_view_set_content",
+      "ferro_avalonia_ferro_view_top_level"
     ]
   },
   "left_of_the_c_abi": "Every other function of the C ABI: only those of the first part are called.",
