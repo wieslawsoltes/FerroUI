@@ -61218,8 +61218,44 @@
     {
       "id": "base.resources.hearers_mark_all_above",
       "file": "src/FerroUI.Base/styled_element.rs",
-      "pattern": "self\\.hears_resources\\.replace\\(true\\) \\{\\s*return;\\s*\\}\\s*if let Some\\(parent\\) = self\\.parent\\(\\) \\{\\s*parent\\.hear_resources\\(\\)",
+      "pattern": "self\\.place\\.hear_resources\\(\\) \\{\\s*return;\\s*\\}\\s*if let Some\\(parent\\) = self\\.parent\\(\\) \\{\\s*parent\\.hear_resources\\(\\)",
       "law": "FerroLean.Src.FerroUIBase.HearersBelow.whoever_hears_is_told"
+    },
+    {
+      "id": "base.styles.ways_go_by_the_classes_alone",
+      "file": "src/FerroUI.Base/styling/engine/set.rs",
+      "pattern": "goes_by_own: own != 0 && parent == 0 && high\\.is_empty\\(\\) && open\\.is_empty\\(\\) && uncertain\\.is_empty\\(\\) && !animated,",
+      "law": "FerroLean.Src.FerroUIBase.StyleWays.a_known_way_leads_where_the_classes_do"
+    },
+    {
+      "id": "base.styles.a_way_is_noted_for_the_classes_asked_for",
+      "file": "src/FerroUI.Base/styling/engine/set.rs",
+      "pattern": "!std::ptr::eq\\(self\\.set, to\\.set\\)[\\s\\S]*?turns\\.push\\(\\(own & self\\.set\\(\\)\\.own, to\\.0, edge\\)\\);",
+      "law": "FerroLean.Src.FerroUIBase.StyleWays.a_known_way_leads_where_the_classes_do"
+    },
+    {
+      "id": "base.surroundings.those_below_forget",
+      "file": "src/FerroUI.Base/styled_element.rs",
+      "pattern": "match child\\.place\\.forget\\(\\) \\{[\\s\\S]*?Asked::Nobody => true,\\s*surroundings::Asked::Below => child\\.forget_below\\(count\\),\\s*surroundings::Asked::Apart => false,",
+      "law": "FerroLean.Src.FerroUIBase.Surroundings.what_is_shared_is_what_a_walk_finds"
+    },
+    {
+      "id": "base.surroundings.who_has_one_was_asked_through",
+      "file": "src/FerroUI.Base/styled_element.rs",
+      "pattern": "let above = self\\.number_above\\(\\);\\s*self\\.place\\.asked\\(inherits\\);",
+      "law": "FerroLean.Src.FerroUIBase.Surroundings.above_is_kept"
+    },
+    {
+      "id": "base.inherited_record.same_holders_with_the_same_values",
+      "file": "src/FerroUI.Base/property_store/inherited_record.rs",
+      "pattern": "!known\\.points_at\\(&holder\\) \\|\\| store\\.value_generation\\(\\) != \\*generation[\\s\\S]*?if at\\.is_some\\(\\) \\{\\s*return false;\\s*\\}\\s*self\\.seen\\.set\\(now\\);",
+      "law": "FerroLean.Src.FerroUIBase.InheritedRecord.what_is_told_is_what_a_walk_finds"
+    },
+    {
+      "id": "base.inherited_record.asked_for_what_it_may_hear",
+      "file": "src/FerroUI.Base/property_store/inherited_record.rs",
+      "pattern": "if self\\.marks\\.meet\\(own\\) \\{\\s*asked \\|=",
+      "law": "FerroLean.Src.FerroUIBase.InheritedRecord.who_is_asked_is_enough"
     },
     {
       "id": "base.resources.a_shared_state_has_its_version",

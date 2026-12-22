@@ -1161,6 +1161,9 @@ def imported(rust: str) -> str:
     if rust.startswith("Cell<"):
         # One number is no text.
         return "ushort" if rust == "Cell<u16>" else imported(rust[len("Cell<"):-1])
+    if rust.startswith("Option<"):
+        # A function that may be null.
+        return imported(rust[len("Option<"):-1])
     rust = re.sub(r"\w+: ", "", callbacks().get(rust, rust))
     if rust.startswith("unsafe extern") or rust.startswith("extern"):
         arguments, _, returned = rust[rust.index("(") + 1:].partition(")")

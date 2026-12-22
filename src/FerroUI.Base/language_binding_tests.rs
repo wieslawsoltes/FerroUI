@@ -63,7 +63,7 @@ fn a_handler_of_the_property_is_heard_until_it_is_gone() {
 #[test]
 fn a_listener_of_the_object_is_told() {
     crate::ferro_thread_local! { static TOLD: Cell<Marks> = const { Cell::new(Marks { low: 0, high: 0 }) }; }
-    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, hearer: |_| None, hears_on: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
+    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, hearer: |_| None, hears_on: |_, _| true, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
     let element = element();
     let id = Layoutable::width_property().as_property().id();
     let guard = element.property_changed_for(id, |_| {});
@@ -88,7 +88,7 @@ fn a_change_nobody_hears_has_its_effects_without_being_raised() {
     };
     // Without a binding every change is raised.
     set(1.0);
-    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false }, hearer: |_| None, hears_on: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.set(ASKED.get() + 1); false }, hearer: |_| None, hears_on: |_, _| true, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
     set(2.0);
     assert_eq!(ASKED.get(), 1);
     // Whoever listens is told, and the binding is not asked for what is raised anyway.
@@ -135,7 +135,7 @@ fn transition_of_the_height() -> Rc<dyn crate::animation::ITransition> {
 #[test]
 fn an_object_with_a_transition_hears_everything() {
     crate::ferro_thread_local! { static TOLD: Cell<Marks> = const { Cell::new(Marks { low: 0, high: 0 }) }; }
-    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, hearer: |_| None, hears_on: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
+    set_hooks(&Hooks { watch: |_, bits| TOLD.set(bits), look: || {}, is_own: |_| false, hears: |_, _| true, hearer: |_| None, hears_on: |_, _| true, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
     let element = element();
     element.set_record_number(5);
     let transitions = with_transitions(&element);
@@ -423,7 +423,7 @@ fn values_cleared_over_styles_are_those_of_an_engine_that_looks() {
 /// Hooks of a binding nobody of which hears anything, that counts what it is asked.
 fn count_questions() -> impl Fn() -> u32 {
     crate::ferro_thread_local! { static ASKED: Cell<u32> = const { Cell::new(0) }; }
-    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false }, hearer: |_| None, hears_on: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false }, hearer: |_| None, hears_on: |_, _| true, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
     ASKED.with(|asked| asked.set(0));
     || ASKED.with(|asked| asked.replace(0))
 }
@@ -482,7 +482,7 @@ fn what_is_settled_together_is_what_is_settled_one_by_one() {
             std::ptr::eq(property, Layoutable::max_width_property().as_property())
         };
         let hears = |_: &FerroObject, property: &'static FerroProperty| std::ptr::eq(property, Layoutable::max_width_property().as_property());
-        set_hooks(Box::leak(Box::new(Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears, hearer, hears_on, assets: |_, _| None, keys: |_, _| {} })));
+        set_hooks(Box::leak(Box::new(Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears, hearer, hears_on, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} })));
         let mut chance = seed;
         let mut next = move |count: usize| {
             chance = chance.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F);
@@ -508,8 +508,12 @@ fn what_is_settled_together_is_what_is_settled_one_by_one() {
         set_child(&root, &element);
         let seen: Rc<RefCell<Seen>> = Rc::default();
         let mut listeners = Vec::new();
+        let mut class = "a";
         for _ in 0..60 {
-            let class = ["a", "b", "c", "d", "e", "f"][next(6)];
+            // Often the one before: the element goes back and forth, by a way it knows the second time.
+            if next(2) == 0 {
+                class = ["a", "b", "c", "d", "e", "f"][next(6)];
+            }
             match next(12) {
                 0..5 => {
                     if !element.classes().remove(class) {
@@ -551,14 +555,18 @@ fn what_is_settled_together_is_what_is_settled_one_by_one() {
         drop(listeners);
         seen.take()
     };
+    let mut turns = 0;
     for seed in 1..300 {
         let one_by_one = run(seed, |_| None);
         assert_eq!(TOGETHER.replace(0), 0);
+        crate::property_store::take_turns();
         let together = run(seed, |_| Some((1, Marks::default())));
         assert_ne!(TOGETHER.replace(0), 0);
+        turns += crate::property_store::take_turns();
         let differs = one_by_one.iter().zip(&together).position(|(one, other)| one != other).or_else(|| (one_by_one.len() != together.len()).then_some(0));
         assert_eq!(differs, None, "of seed {seed}: {:?}", differs.map(|at| (&one_by_one[at], &together[at])));
     }
+    assert!(turns > 100, "{turns} times the way was known");
 }
 
 #[test]
@@ -597,7 +605,7 @@ fn a_handler_while_a_change_is_settled_finds_the_value() {
             SEEN.with(|seen| seen.borrow_mut().push(element.max_width()));
             false
         },
-        hearer: |_| None, hears_on: |_, _| true, assets: |_, _| None, keys: |_, _| {},
+        hearer: |_| None, hears_on: |_, _| true, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {},
     });
     let element = element();
     element.set_max_width(7.0);

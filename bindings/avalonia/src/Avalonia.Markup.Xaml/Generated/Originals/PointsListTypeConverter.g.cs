@@ -13,8 +13,8 @@ namespace Avalonia.Markup.Xaml.Converters
     {
         public override unsafe object ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
         {
-            FerroSlice points;
-            FerroBound.ThrowFormat(FerroImports.Points((string)value, &points));
+            global::FerroUI.Avalonia.Interop.FerroSlice points;
+            global::FerroUI.Avalonia.Interop.FerroBound.ThrowFormat(global::FerroUI.Avalonia.Interop.FerroImports.Points((string)value, &points));
             return new List<Point>(points.Take<Point>());
         }
     }

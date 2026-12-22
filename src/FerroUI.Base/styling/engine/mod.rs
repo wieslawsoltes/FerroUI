@@ -200,7 +200,9 @@ struct Last {
 
 /// The hosts with styles at an element and above it, by the numbers of their lists, the outermost first: a scope. An
 /// element keeps the number of its scope, which its children read; a scope is given once for each chain of lists, and the
-/// numbers given before a host began or stopped to have styles are not valid any more ([`hosts_changed`]).
+/// numbers given before a host began or stopped to have styles are not valid any more ([`hosts_changed`]). For a language binding the
+/// records of what is above an element have the lists, with more (`styling::surroundings`).
+#[cfg(not(feature = "language-binding"))]
 struct Scopes {
     /// The first number that is valid, and the next one to give.
     first: u32,
@@ -209,6 +211,7 @@ struct Scopes {
     by_lists: FxHashMap<SmallVec<[u32; 6]>, u32>,
 }
 
+#[cfg(not(feature = "language-binding"))]
 impl Default for Scopes {
     fn default() -> Self {
         Self { first: 1, next: 1, all: Vec::new(), by_lists: FxHashMap::default() }
@@ -235,6 +238,10 @@ pub(crate) fn mask_of(names: &[String]) -> Mask {
 }
 
 /// A host began or stopped to have styles: the scopes are made anew.
+#[cfg(feature = "language-binding")]
+pub(crate) use super::surroundings::hosts_changed;
+
+#[cfg(not(feature = "language-binding"))]
 pub(crate) fn hosts_changed() {
     let _ = SCOPES.try_with(|scopes| {
         if let Ok(mut scopes) = scopes.try_borrow_mut() {
@@ -247,12 +254,14 @@ pub(crate) fn hosts_changed() {
 }
 
 /// Whether a number that an element kept is that of a scope.
+#[cfg(not(feature = "language-binding"))]
 #[inline]
 pub(crate) fn is_scope(number: u32) -> bool {
     number != 0 && SCOPES.with(|scopes| number >= scopes.borrow().first)
 }
 
 /// The scope of these lists; `None` when no more numbers can be given.
+#[cfg(not(feature = "language-binding"))]
 pub(crate) fn scope_of(lists: &[u32]) -> Option<u32> {
     SCOPES.with(|scopes| {
         let mut scopes = scopes.borrow_mut();
@@ -269,12 +278,14 @@ pub(crate) fn scope_of(lists: &[u32]) -> Option<u32> {
 }
 
 /// The scope below `above` where an element has styles of its own, with the list `own`.
+#[cfg(not(feature = "language-binding"))]
 pub(crate) fn scope_with(above: u32, own: u32) -> Option<u32> {
     let mut lists = scope_lists(above);
     lists.push(own);
     scope_of(&lists)
 }
 
+#[cfg(not(feature = "language-binding"))]
 fn scope_lists(scope: u32) -> SmallVec<[u32; 6]> {
     SCOPES.with(|scopes| {
         let scopes = scopes.borrow();
@@ -282,17 +293,18 @@ fn scope_lists(scope: u32) -> SmallVec<[u32; 6]> {
     })
 }
 
-/// Whether an element of `scope` without a theme, a templated parent and styles of its own has no rule at all: what the
-/// last of its kind found says so. `None` where that is not known.
-pub(crate) fn has_nothing(element: &StyledElement, scope: u32) -> Option<bool> {
-    let asks = SCOPES.with(|scopes| {
-        let scopes = scopes.borrow();
-        let lists = &scopes.all[(scope - scopes.first) as usize];
-        let mut hosts = [0; 5];
-        hosts.get_mut(..lists.len())?.copy_from_slice(lists);
-        Some(Asks { facts: facts(element), theme: 0, parent_theme: 0, count: lists.len() as u32, hosts })
-    })?;
-    let list = last_found(&asks)?;
+/// [`has_nothing`] for an element of `scope`.
+#[cfg(not(feature = "language-binding"))]
+pub(crate) fn has_nothing_in(element: &StyledElement, scope: u32) -> Option<bool> {
+    has_nothing(element, &scope_lists(scope))
+}
+
+/// Whether an element without a theme, a templated parent and styles of its own has no rule at all, where the hosts above it have the lists with these
+/// numbers: what the last of its kind found says so. `None` where that is not known.
+pub(crate) fn has_nothing(element: &StyledElement, lists: &[u32]) -> Option<bool> {
+    let mut hosts = [0; 5];
+    hosts.get_mut(..lists.len())?.copy_from_slice(lists);
+    let list = last_found(&Asks { facts: facts(element), theme: 0, parent_theme: 0, count: lists.len() as u32, hosts })?;
     if list.items.is_empty() {
         return Some(true);
     }
@@ -387,6 +399,7 @@ struct Engine {
 crate::ferro_thread_local! {
     static ENGINE: RefCell<Engine> = RefCell::new(Engine::default());
     static LAST: RefCell<Last> = RefCell::new(Last::default());
+    #[cfg(not(feature = "language-binding"))]
     static SCOPES: RefCell<Scopes> = RefCell::new(Scopes::default());
     /// Some style says nothing of its changes: the engine looks at it each time.
     static HAS_FOREIGN: Cell<bool> = const { Cell::new(false) };
@@ -445,6 +458,13 @@ impl Known {
     #[inline]
     pub(super) fn list(&self) -> u32 {
         self.list.get()
+    }
+
+    /// Whether anybody has its number, or that of the list it is in.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(super) fn is_known(&self) -> bool {
+        self.number.get() | self.list.get() != 0
     }
 
     fn join(&self, list: u32) {

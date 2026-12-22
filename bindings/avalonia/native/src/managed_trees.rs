@@ -629,6 +629,18 @@ fn detached_visual_slot(this: &Visual, e: &VisualTreeAttachmentEventArgs) {
     tell(this.upcast(), DETACHED_VISUAL, [address(Some(&root)), address(e.attachment_point()), std::ptr::null()]);
 }
 
+/// Whether [`placed_slot`] has something to tell of a change of `property` on an object: what is not heard is not raised, and does not come there.
+pub(crate) fn hears_place(object: &FerroObject, property: &FerroProperty) -> bool {
+    record_of(object).is_some_and(|record| record.hooks() & HOOK_PLACES != 0)
+        && [
+            StyledElement::parent_property().as_property(),
+            StyledElement::templated_parent_property().as_property(),
+            Visual::visual_parent_property().as_property(),
+            ContentPresenter::child_property().as_property(),
+        ]
+        .contains(&property)
+}
+
 /// The slot of the changes for an object somebody hears about its place: its parents are properties, too.
 pub(crate) fn placed_slot(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
     if class_of(this).is_some() {

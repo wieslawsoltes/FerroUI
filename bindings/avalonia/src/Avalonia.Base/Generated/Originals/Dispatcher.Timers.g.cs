@@ -190,4 +190,6 @@ public partial class Dispatcher
             RescheduleTimers();
         }
     }
+
+    internal static List<DispatcherTimer> SnapshotTimersForUnitTests() => s_uiThread!._timers.ToList();
 }
