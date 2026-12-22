@@ -90,8 +90,8 @@ namespace Avalonia.Platform
             _ => DataFormat.Bitmap,
         };
 
-        /// <summary>What a drag carries, which is there already: the tasks that read it have ended.</summary>
-        internal static IDataTransfer Of(long data) => new AsyncToSyncDataTransfer(Of(0, data).GetAwaiter().GetResult());
+        /// <summary>What a drag carries, which is there already: the tasks that read it have ended. What .NET gave last is that object.</summary>
+        internal static IDataTransfer Of(long data) => data == s_made.Number && s_made.Source.TryGetTarget(out var made) ? made : new AsyncToSyncDataTransfer(Of(0, data).GetAwaiter().GetResult());
 
         internal static async Task<FerroData> Of(ulong element, long data)
         {
@@ -112,7 +112,8 @@ namespace Avalonia.Platform
             return data;
         }
 
-        internal static long Make(IDataTransfer source) => Make((IAsyncDataTransfer)new SyncToAsyncDataTransfer(source)).GetAwaiter().GetResult();
+        private static (long Number, WeakReference<IDataTransfer> Source) s_made;
+        internal static long Make(IDataTransfer source) => (s_made = (Make((IAsyncDataTransfer)new SyncToAsyncDataTransfer(source)).GetAwaiter().GetResult(), new(source))).Number;
     }
 
     /// <summary>The clipboard of the window of an element, which gives the platform the data itself.</summary>

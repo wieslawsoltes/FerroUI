@@ -20,6 +20,10 @@ internal sealed partial class AbiModel
     private void ReadNative(string text, string crate, string? need)
     {
         var types = TypesByName.Values.Select(static same => same.MinBy(static t => t.Path.Length)!).ToDictionary(static t => t, static t => Snake(t.Name) + "_");
+        // A macro writes the same function for several types: `curves! { ferro_avalonia_… Type; }`.
+        foreach (Match macro in MacroPattern().Matches(text))
+            foreach (Match use in Regex.Matches(text, $@"^{macro.Groups[1].Value}! \{{(.*?)^\}}", RegexOptions.Multiline | RegexOptions.Singleline))
+                foreach (Match one in Regex.Matches(use.Groups[1].Value, @"ferro_avalonia_\w+")) text += $"\nextern \"C\" fn {one.Value}({macro.Groups[2].Value}) -> FerroStatus {{";
         foreach (Match m in NativePattern().Matches(text))
         {
             string function = m.Groups[1].Value, name = m.Groups[2].Value;
@@ -53,5 +57,6 @@ internal sealed partial class AbiModel
         => rust.StartsWith("*mut ", StringComparison.Ordinal) ? InC(rust["*mut ".Length..]) + "*" : rust.StartsWith("*const ", StringComparison.Ordinal) ? $"const {InC(rust["*const ".Length..])}*"
             : rust switch { "f64" => "double", "f32" => "float", "c_char" => "char", "c_void" => "void", "Handler" => "callback", _ when rust.Length <= 3 && char.IsDigit(rust[^1]) => $"{(rust[0] == 'u' ? "u" : "")}int{rust[1..]}_t", _ => rust };
 
+    [GeneratedRegex(@"^macro_rules! (\w+) \{(?:(?!^\}).)*? fn \$function\(([^)]*)\) -> FerroStatus \{", RegexOptions.Multiline | RegexOptions.Singleline)] private static partial Regex MacroPattern();
     [GeneratedRegex(@"extern ""C"" fn (ferro_avalonia_(\w+))\(([^)]*)\) -> FerroStatus \{")] private static partial Regex NativePattern();
 }

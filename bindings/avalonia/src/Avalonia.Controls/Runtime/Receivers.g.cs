@@ -15,3 +15,22 @@ namespace Avalonia.Controls
         }
     }
 }
+
+namespace Avalonia.Automation.Peers
+{
+    unsafe partial class AutomationPeer
+    {
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte AnsweredCalled(void* p0, int p1, PeerValue* p2)
+        {
+            try { return FerroReceivers.At((nint)p0) is object o0 ? (Answered(o0, p1, p2) ? (byte)1 : (byte)0) : default; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void ChangedCalled(void* p0, int p1, PeerValue* p2, PeerValue* p3)
+        {
+            try { if (FerroReceivers.At((nint)p0) is AutomationPeer o0) Changed(o0, p1, p2, p3); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}

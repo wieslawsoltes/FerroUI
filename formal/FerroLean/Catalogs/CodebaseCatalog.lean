@@ -259,7 +259,7 @@ private def fcbChunk12 : List CodebaseUnit := [
   ⟨"src/Windows/FerroUI.Win32", .platformOs, 176, "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"⟩,
   ⟨"src/Windows/FerroUI.WinUI", .platformOs, 38, "FerroLean.Src.Windows.FerroUIWinUI.Root.winui_surrogate_pair_in_astral_range"⟩,
   ⟨"src/iOS/FerroUI.iOS", .platformOs, 63, "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area"⟩,
-  ⟨"src/tools/FerroUI.CApi.Generator", .designerAndDevTools, 13, "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_ids_20bit_pack_bijection"⟩,
+  ⟨"src/tools/FerroUI.CApi.Generator", .designerAndDevTools, 14, "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_ids_20bit_pack_bijection"⟩,
   ⟨"src/tools/MicroCom.CodeGenerator", .designerAndDevTools, 11, "FerroLean.Src.Tools.MicroComCodeGenerator.Root.microcom_codegen_vtable_slots_monotone_ge_iunknown"⟩,
   ⟨"src/tools/RichTextOracle", .designerAndDevTools, 2, "FerroLean.Src.Tools.RichTextOracle.Root.richtext_oracle_tom_vtable_slots_ordered"⟩,
   ⟨"src/tools/cargo-ferro", .designerAndDevTools, 8, "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_single_root_invariant"⟩

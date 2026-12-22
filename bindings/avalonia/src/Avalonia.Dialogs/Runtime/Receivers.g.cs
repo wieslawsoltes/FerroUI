@@ -16,5 +16,12 @@ namespace Avalonia.Dialogs
             try { return FerroReceivers.At((nint)p0) is Func<Controls.ContentControl> o0 ? Root(o0) : default; }
             catch (Exception e) { FerroElementBridge.Failed(e); return default; }
         }
+        /// <summary>Has FerroUI draw the dialogs for files, in what <c>root</c> makes unless <c>owner</c> is
+        /// null. With <c>has_volumes</c> the volumes are those .NET tells
+        /// (<c>ferro_avalonia_mounted_volumes</c>). UI thread only.</summary>
+        private static void ManagedDialogs(bool isDirectoryAllowed, bool hasVolumes, Func<Controls.ContentControl>? owner)
+        {
+            FerroNative.Check(FerroImports.ManagedDialogs(isDirectoryAllowed, hasVolumes, &RootCalled, owner is null ? null : (void*)GCHandle.ToIntPtr(GCHandle.Alloc(owner))));
+        }
     }
 }

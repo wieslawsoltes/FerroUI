@@ -1,14 +1,86 @@
-//! What the platform a window has in .NET tells it (the callbacks of `ITopLevelImpl` and of the interfaces below it), by the rules of
+//! Where a window is, its platform and the drags of its frame, and what the platform a window has in .NET tells it (the callbacks of `ITopLevelImpl` and of the interfaces below it), by the rules of
 //! [`crate::members`]. FerroUI's window has a platform of its own beside it, and does what it does when that one says the same. A window that is
 //! closed has none, and hears nothing.
 
+use crate::managed_input::with_press;
+use ferroui_base::input::PointerPressedEventArgs;
 use ferroui_capi::shim::{self, Outcome};
 use ferroui_capi::{FerroHandle, FerroStatus};
 use ferroui_capi_base::{FerroBasePixelPoint, FerroBaseSize};
 use ferroui_capi_controls::enums;
 use ferroui_controls::platform::{ITopLevelImpl, IWindowBaseImpl, IWindowImpl};
 use ferroui_controls::{TopLevel, Window, WindowBase};
+use std::ffi::c_char;
 use std::rc::Rc;
+
+/// The window of the platform, as a number, and what it is, as `NSWindow`; not present for none. UI thread only.
+///
+/// # Safety
+/// `buffer` has room for `capacity` bytes, and the others can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_top_level_try_get_platform_handle(
+    object: FerroHandle,
+    handle: *mut u64,
+    descriptor: *mut c_char,
+    capacity: i64,
+    length: *mut i64,
+    present: *mut bool,
+) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's, for each of them.
+        let (number, name, present) = unsafe { (shim::out(handle)?, shim::text_out(descriptor, capacity, length)?, shim::out(present)?) };
+        let found = shim::object::<TopLevel>(object)?.try_get_platform_handle();
+        number.set(found.as_ref().map_or(0, |handle| handle.handle() as u64));
+        name.set_optional(found.as_ref().map(|handle| handle.handle_descriptor().unwrap_or_default()), Some(present))
+    })
+}
+
+/// Where a window is on the screens, in pixels. UI thread only.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_window_position(object: FerroHandle, out: *mut FerroBasePixelPoint) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out) }?;
+        out.set(FerroBasePixelPoint::from_rust(&shim::object::<Window>(object)?.position()));
+        Ok(())
+    })
+}
+
+/// Moves a window. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_window_set_position(object: FerroHandle, value: FerroBasePixelPoint) -> FerroStatus {
+    shim::run(|| {
+        shim::object::<Window>(object)?.set_position(value.into_rust()?);
+        Ok(())
+    })
+}
+
+/// Has the platform do something with a window for the press of a pointer that is being handled; nothing without one.
+fn pressed(object: FerroHandle, begin: impl FnOnce(&Window, &PointerPressedEventArgs)) -> FerroStatus {
+    shim::run(|| {
+        let window = shim::object::<Window>(object)?;
+        with_press(|press| begin(&window, press));
+        Ok(())
+    })
+}
+
+/// Lets the user move a window by the pointer that is pressed. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_window_begin_move_drag(object: FerroHandle) -> FerroStatus {
+    pressed(object, |window, press| window.begin_move_drag(press))
+}
+
+/// Lets the user resize a window by an edge and the pointer that is pressed. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_window_begin_resize_drag(object: FerroHandle, edge: i32) -> FerroStatus {
+    match enums::window_edge_from(edge) {
+        Ok(edge) => pressed(object, |window, press| window.begin_resize_drag(edge, press)),
+        Err(fault) => shim::run(|| Err(fault)),
+    }
+}
 
 /// Calls what a window has its own platform call, when it has one.
 fn told<C: ?Sized>(callback: Outcome<Option<Rc<C>>>, call: impl FnOnce(&C) -> Outcome<()>) -> FerroStatus {

@@ -286,12 +286,6 @@ namespace Avalonia.Controls
         public Window() : this(AvaloniaLocator.Current.GetService<Avalonia.Platform.IWindowingPlatform>()?.CreateWindow()) { }
         public Window(Avalonia.Platform.IWindowImpl? impl) : base(impl) { if (impl != null) Hear(impl); }
 
-        public PixelPoint Position
-        {
-            get => FerroImports.WindowPlace(FerroHandle) is var place ? new((int)place, (int)(place >> 32)) : default;
-            set => FerroImports.WindowMove(FerroHandle, value.X, value.Y);
-        }
-
         private Task<TResult>? ShowCore<TResult>(Window? owner, bool modal)
         {
             if (modal) ArgumentNullException.ThrowIfNull(owner);
@@ -325,9 +319,6 @@ namespace Avalonia.Controls
             FerroElementBridge.HideWindow(FerroHandle);
             _ended?.Invoke();
         }
-
-        public void BeginMoveDrag(Avalonia.Input.PointerPressedEventArgs e) => FerroImports.WindowDrag(FerroHandle, -1);
-        public void BeginResizeDrag(WindowEdge edge, Avalonia.Input.PointerPressedEventArgs e) => FerroImports.WindowDrag(FerroHandle, (int)edge);
 
         internal override bool ElementClosing(int reason, bool isProgrammatic)
         {
@@ -385,10 +376,6 @@ namespace Avalonia.Controls.Primitives
                 if (element is not AvaloniaObject { NativeAddress: not 0 and var place }) continue;
                 lengths.Add((int)System.Text.Encoding.UTF8.GetBytes(name, names));
                 places.Add(place);
-                // A control of FerroUI writes to its parts.
-                if (!name.StartsWith("PART_", StringComparison.Ordinal)) continue;
-                if (element is TextBlock text) TextBlock.TextProperty.Report(text);
-                else if (element is ContentControl content) ContentControl.ContentProperty.Report(content);
             }
             fixed (byte* first = names.WrittenSpan)
             fixed (int* counts = CollectionsMarshal.AsSpan(lengths))

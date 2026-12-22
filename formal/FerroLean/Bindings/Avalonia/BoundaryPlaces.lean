@@ -5,6 +5,7 @@ import FerroLean.Bindings.Avalonia.CommandRing
 import FerroLean.Bindings.Avalonia.DirectWrite
 import FerroLean.Bindings.Avalonia.ElementsThatLeft
 import FerroLean.Bindings.Avalonia.FinalizerOwner
+import FerroLean.Bindings.Avalonia.Followed
 import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.ObjectPlaceResults
 import FerroLean.Bindings.Avalonia.OneTreeLaws
@@ -16,6 +17,7 @@ import FerroLean.Bindings.Avalonia.SlotReading
 import FerroLean.Bindings.Avalonia.SourceTable
 import FerroLean.Src.FerroUIBase.StyleSharing
 import FerroLean.Bindings.Avalonia.TakenObjects
+import FerroLean.Bindings.Avalonia.ValuesGivenBack
 import FerroLean.Bindings.Avalonia.WindowTableLaws
 import FerroLean.Bindings.Avalonia.OperationLaws
 import FerroLean.Src.FerroUIBase.LanguageBinding
@@ -78,12 +80,15 @@ def placesOf : Area → Places
   | .objectValues => {
       code := [native "managed_object" "ManagedObject", native "managed_object" "Freed", interop "FerroHeld" "FerroHeld",
         interop "FerroHeld" "FerroFreed", interop "FerroWeak" "FerroWeak", base "AvaloniaProperty" "NeedsSync", base "AvaloniaObject" "Give",
-        native "values" "ferro_avalonia_set_number", native "values" "ferro_avalonia_set_text", native "values" "ferro_avalonia_set_handle"]
+        native "values" "ferro_avalonia_set_number", native "values" "ferro_avalonia_set_text", native "values" "ferro_avalonia_set_handle",
+        native "store" "give_back"]
       tests := ["TestPropertySystem"]
       laws := [``ObjectPlaceResults.a_copy_finds_its_object, ``ObjectPlaceResults.a_form_never_finds_another_object,
         ``ObjectPlaceResults.a_freed_place_is_not_given_out, ``ObjectPlaceResults.nothing_is_kept_without_a_copy,
-        ``ObjectPlaceResults.a_form_is_freed_once, ``ObjectPlaceResults.every_question_is_defined]
-      contracts := ["last_copy_frees", "serial_is_compared", "list_then_handle", "handles_are_never_given_back", "second_property", "a_handle_of_a_value"] }
+        ``ObjectPlaceResults.a_form_is_freed_once, ``ObjectPlaceResults.every_question_is_defined,
+        ``ValuesGivenBack.both_have_one_value, ``ValuesGivenBack.a_value_of_net_does_not_come_back, ``ValuesGivenBack.a_mark_that_stays_hides_a_handler]
+      contracts := ["last_copy_frees", "serial_is_compared", "list_then_handle", "handles_are_never_given_back", "second_property", "a_handle_of_a_value",
+        "given_back_unless_it_came_from_there", "marked_while_the_second_is_written"] }
   | .directProperties => {
       code := [⟨"bindings/avalonia/src/Avalonia.Base/Generated/Originals/AvaloniaObject.g.cs", "SetAndRaise"⟩, base "AvaloniaObject" "Kept"]
       tests := ["TestPropertySystem", "TestControlsAndLayout"], contracts := ["second_store"] }
@@ -93,12 +98,15 @@ def placesOf : Area → Places
       costs := [``SourceTable.full_table_is_swept_for_each_add, ``SourceTable.table_that_grows_is_swept_rarely]
       contracts := ["given_at_a_priority", "last_value_is_repeated", "number_has_uses", "swept_when_full", "grows_when_little_is_found", "refused_value_is_emptied"] }
   | .bindings => {
-      code := [native "managed_binding" "BindingCalls", native "managed_binding" "BoundValues", native "managed_paths" "ferro_avalonia_path",
+      code := [native "managed_binding" "BindingCalls", native "managed_binding" "BoundValues",
+        native "managed_binding" "ferro_avalonia_follow", native "managed_paths" "ferro_avalonia_path",
         native "managed_elements" "ferro_avalonia_element_follow", base "Binding" "NativeBindings",
         base "AvaloniaObject" "ValueSource"]
       tests := ["TestDataBinding", "TestInlinesAndMultiBindingInpc"]
-      laws := [``SourceTable.an_old_number_finds_no_other_source]
-      contracts := ["asked_for_with_a_number"] }
+      laws := [``SourceTable.an_old_number_finds_no_other_source, ``Followed.told_once_for_each_change, ``Followed.nobody_is_told_after_its_end,
+        ``Followed.event_tells_one_that_ended, ``Followed.first_followed_is_told_first, ``Followed.texts_come_as_they_were_given,
+        ``Followed.nodes_are_read_back]
+      contracts := ["asked_for_with_a_number", "over_is_asked", "shown_is_followed_first", "separator_is_refused"] }
   | .styles => {
       code := [native "managed_styles" "StyleCalls", native "managed_styles" "connect", native "managed_styles" "ferro_avalonia_style_setters",
         base "StylingEngine" "NativeStyles", base "StylingEngine" "Give",

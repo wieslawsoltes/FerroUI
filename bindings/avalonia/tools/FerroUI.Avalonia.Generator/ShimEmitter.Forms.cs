@@ -91,7 +91,7 @@ internal sealed partial class ShimEmitter
     private string? Above(ConstructorInfo c, ParameterInfo asked)
     {
         if (c.GetParameters().Where(p => asked.ParameterType.IsAssignableFrom(p.ParameterType)).ToArray() is [var only] && only.Name!.EndsWith(asked.Name!, StringComparison.OrdinalIgnoreCase)) return Esc(only.Name!);
-        var said = _table.Above.GetValueOrDefault(c.DeclaringType!.FullName!)?.Split(' ').Select(static one => one.Split('=')).FirstOrDefault(one => one[0] == asked.Name);
+        var said = _table.Above.GetValueOrDefault(c.DeclaringType!.FullName!) is { } all ? System.Text.RegularExpressions.Regex.Split(all, @" (?=\w+=)").Select(static one => one.Split('=', 2)).FirstOrDefault(one => one[0] == asked.Name) : null;
         return said is null ? null : asked.ParameterType.IsEnum ? $"{FormatType(asked.ParameterType)}.{said[1]}" : said[1];
     }
 

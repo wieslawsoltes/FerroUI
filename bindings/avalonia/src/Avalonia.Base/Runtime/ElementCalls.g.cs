@@ -108,6 +108,10 @@ namespace Avalonia
         internal virtual ulong ElementBuildItem(int index) { return default; }
         ulong IFerroElement.ElementBuildItem(int index) => ElementBuildItem(index);
 
+        /// <summary>What a property of the object has, by the number .NET gave the property: the handle of an object of FerroUI, 1 for true, and 0 for anything else.</summary>
+        internal virtual ulong ElementValueOf(int property) => GetValue(AvaloniaProperty.OfNumber(property)) switch { AvaloniaObject known => known.FerroHandle, true => 1, _ => 0 };
+        ulong IFerroElement.ElementValueOf(int property) => ElementValueOf(property);
+
         /// <summary>An event of the input, for the handlers of the object or for the member it overrides.</summary>
         internal virtual void ElementInput(ref FerroInputEvent input) => Input.InputElement.Route(this, ref input);
         void IFerroElement.ElementInput(ref FerroInputEvent input) => ElementInput(ref input);

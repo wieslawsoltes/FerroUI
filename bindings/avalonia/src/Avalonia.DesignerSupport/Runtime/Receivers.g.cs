@@ -16,5 +16,13 @@ namespace Avalonia.DesignerSupport.Remote.HtmlTransport
             try { if (FerroReceivers.At((nint)p0) is HtmlWebSocketTransport o0) Hear(o0, p1 != 0, (Guid*)p2, p3, (int)p4); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
+        /// <summary>Serves the page of the previewer at an address, and tells <c>hear</c> where once it
+        /// does. Any thread.</summary>
+        private static FerroOwned HtmlTransport(string? address, HtmlWebSocketTransport? owner)
+        {
+            ulong made;
+            FerroNative.Check(FerroImports.HtmlTransport(address, &HearCalled, owner is null ? null : (void*)GCHandle.ToIntPtr(GCHandle.Alloc(owner)), &made));
+            return new(made);
+        }
     }
 }
