@@ -135,6 +135,9 @@ internal sealed partial class ShimEmitter
     /// <summary>
     /// What is said by a class whose work FerroUI does itself (<c>absent</c> of the table), where the metadata has no more than its members: it cannot
     /// be made, or not with the constructor that is named, and what it would do is not supported, with the reason. Without it a member would answer nothing, as if it had worked.
+    /// A member of an interface that is named says so by itself: a class that has nothing of FerroUI's work does not say it again.
     /// </summary>
-    private string? Absent(Type owner, ConstructorInfo? made = null) => (_table.Absent.GetValueOrDefault(owner.FullName ?? "") ?? (made is null ? null : _table.Absent.GetValueOrDefault($"{owner.FullName}.{Signature(made)}"))) is { } why ? $"throw new global::System.NotSupportedException({FormatLiteral(why, typeof(string))})" : null;
+    private string? Absent(Type owner, ConstructorInfo? made = null) => NotSupported(_table.Absent.GetValueOrDefault(owner.FullName ?? "") ?? (made is null ? null : _table.Absent.GetValueOrDefault($"{owner.FullName}.{Signature(made)}")));
+    private string? Absent(Type owner, string member) => NotSupported(_table.Absent.GetValueOrDefault($"{owner.FullName}.{member}"));
+    private string? NotSupported(string? why) => why is null ? null : $"throw new global::System.NotSupportedException({FormatLiteral(why, typeof(string))})";
 }

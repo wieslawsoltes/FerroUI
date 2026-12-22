@@ -3104,8 +3104,19 @@
     "Avalonia.Platform.DefaultPlatformSettings": [
       "managed_platform.rs",
       {
-        "changed": "OnChanged(bool)",
-        "ask": "Ask(int, int, void*)"
+        "changed": "OnChanged(bool)"
+      }
+    ],
+    "Avalonia.Platform.AskedSettings": [
+      "managed_platform.rs",
+      {
+        "colors": "DefaultPlatformSettings.Own?.GetColorValues() to double[]",
+        "tap_size": "DefaultPlatformSettings.Own?.GetTapSize(PointerType) to Size",
+        "double_tap_size": "DefaultPlatformSettings.Own?.GetDoubleTapSize(PointerType) to Size",
+        "double_tap_time": "DefaultPlatformSettings.Own?.GetDoubleTapTime(PointerType) to TimeSpan",
+        "hold_time": "DefaultPlatformSettings.Own?.HoldWaitDuration to TimeSpan",
+        "language": "DefaultPlatformSettings.Own?.PreferredApplicationLanguage to string",
+        "hotkeys": "DefaultPlatformSettings.Keys?.Numbers to int[]"
       }
     ],
     "Avalonia.Controls.PresentationSource": [
@@ -3855,6 +3866,10 @@
     "6": [
       "IPen",
       "it.Thickness, (int)it.LineCap, (int)it.LineJoin, it.MiterLimit, .. it.DashStyle is { Dashes: { Count: > 0 } dashes } style ? [1, dashes.Count, .. dashes, style.Offset] : (double[])[0]"
+    ],
+    "30": [
+      "PlatformColorValues",
+      "(int)it.ThemeVariant, (int)it.ContrastPreference, it.AccentColor1.ToUInt32(), it.AccentColor2.ToUInt32(), it.AccentColor3.ToUInt32()"
     ],
     "Point": [
       "RelativePoint",

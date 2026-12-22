@@ -756,7 +756,13 @@
     "Avalonia.OpenGL.Egl.EglPlatformSurfaceRenderTargetBase": "FerroUI presents its windows itself: no renderer of .NET draws to a surface of EGL.",
     "Avalonia.Media.Imaging.Bitmap.new(IBitmapImpl)": "FerroUI draws bitmaps of its own renderer: one of .NET has no pixels there.",
     "Avalonia.Media.TextFormatting.TextShaper.new(ITextShaperImpl)": "FerroUI shapes text itself: glyphs a shaper of .NET finds are none of its typefaces.",
-    "Avalonia.Rendering.Composition.CompositionPropertySet": "Nothing makes a set of properties: the animations take the values of their expressions themselves."
+    "Avalonia.Rendering.Composition.CompositionPropertySet": "Nothing makes a set of properties: the animations take the values of their expressions themselves.",
+    "Avalonia.Rendering.IPresentationSource.Renderer": "FerroUI renders itself.",
+    "Avalonia.Rendering.IPresentationSource.HitTester": "FerroUI finds what is at a place itself.",
+    "Avalonia.Input.IInputRoot.InputMethod": "FerroUI talks to the input method itself.",
+    "Avalonia.Input.IInputRoot.CursorElement": "FerroUI has the cursor of a window itself.",
+    "Avalonia.Input.IInputRoot.PointerOverElement": "FerroUI finds the element below a pointer itself.",
+    "Avalonia.Input.IInputRoot.PointerOverInvalidated": "FerroUI finds the element below a pointer itself."
   },
   "internals": [
     "Avalonia.Animation.IClock",

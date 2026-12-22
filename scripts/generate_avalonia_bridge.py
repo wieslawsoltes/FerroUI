@@ -1342,6 +1342,11 @@ def csharp_elements(members: dict, calls: list) -> list:
     return bases + out
 
 
+def csharp_extra(fields: list) -> list:
+    """What an element has once somebody uses it, a type and a name each, in the one object it has for all of that: the handlers of its events and its resources."""
+    return ["namespace Avalonia", "{", "    internal sealed partial class ElementExtra", "    {", *(f"        public {kind}? {name};" for kind, name in fields), "    }", "}", ""]
+
+
 def csharp_overrides(table: dict, crate: str) -> list:
     """What FerroUI calls an object of a class for (`overrides`), by the members an application overrides; what those answer that FerroUI asks with an
     event and an element it came to (`by_event`), by what is asked, the first that takes the event; and the events FerroUI tells an
@@ -1379,6 +1384,9 @@ def csharp_overrides(table: dict, crate: str) -> list:
         out += csharp_trees(table["trees"][name]) if name in table["trees"] else []
         out += csharp_elements(table["elements"].get(name, {}), [Call(entry) for entry in table["calls"]])
         out += ["    }", "}", ""]
+    if crate == "ferroui_base":
+        out += csharp_extra([(f"System.EventHandler{f'<{args}>' if args else ''}", event)
+                             for name, events in table["subscribed"].items() if table["classes"][name][0].startswith("ferroui_base::") for event, (args, *_) in events.items()])
     return out
 
 
@@ -2063,6 +2071,8 @@ def csharp_resources(table: dict, package: str) -> str:
                     "        void IResourceProvider.AddOwner(IResourceHost owner) => NativeResources.SetOwner(this, owner, isAdded: true);",
                     "        void IResourceProvider.RemoveOwner(IResourceHost owner) => NativeResources.SetOwner(this, owner, isAdded: false);"]
         out += ["    }", "}", ""]
+        if keeps:
+            out += csharp_extra([("IResourceDictionary", "Resources"), *((RESOURCE_EVENTS[event][0], event) for event in events)])
     return "\n".join(out)
 
 
@@ -2932,7 +2942,7 @@ def received(rust: str, at: int, wanted: str, rest: list = ()) -> tuple:
 
 def given_table(source: str, name: str, methods: dict) -> list:
     """The constructor of a class that gives FerroUI its functions, where the class has all of a table."""
-    called = {known: ("Set" if text.startswith("set ") else "") + re.match(r"(?:get |set )?([\w.]+)(?:\(|\|| \+= )", text)[1].rpartition(".")[2] for known, text in methods.items()}
+    called = {known: pascal(known) if "?." in text else ("Set" if text.startswith("set ") else "") + re.match(r"(?:get |set )?([\w.]+)(?:\(|\|| \+= )", text)[1].rpartition(".")[2] for known, text in methods.items()}
     for struct, body in re.findall(r"^pub struct (\w+) \{$(.*?)^\}$", source, re.S | re.M):
         giver = re.search(rf'extern "C" fn ferro_avalonia_(\w+)\(\w+: \*const {struct}\)', source)
         if giver and set(re.findall(r"^    pub (\w+): ", body, re.M)) == set(called):
@@ -3011,6 +3021,24 @@ def heard_event(owner: str, events: list, call: str) -> list:
             "            catch (Exception e) { FerroElementBridge.Failed(e); }", "        }"]
 
 
+# How what an object answers goes to the place FerroUI has for it: a list or a text to one that takes bytes.
+ANSWERED = {"string": "FerroImports.AssetGive(p{0}, Encoding.UTF8.GetBytes(found))", "int[]": "FerroImports.AssetGive(p{0}, MemoryMarshal.AsBytes<int>(found))",
+            "double[]": "FerroImports.AssetGive(p{0}, MemoryMarshal.AsBytes<double>(global::Avalonia.Media.Described.Write(found)))"}
+
+
+def answered_by(known: str, said: re.Match, rust: list) -> list:
+    """What the object answers that a member of a class of .NET has at the time, if any: 0 where that has none, or the object has no answer. A `double[]` is
+    what `Described` writes for the answer (`written`)."""
+    of, method, wanted, written = said.groups()
+    at = len(rust) - 1
+    given = "" if wanted is None else f"({', '.join(received(rust[i], i, kind)[1] for i, kind in enumerate(filter(None, wanted.split(', '))))})"
+    gives = ANSWERED.get(written, f"*({written}*)p{{0}} = found").format(at)
+    parameters = ", ".join(f"{'byte' if kind == 'bool' else imported(kind)} p{i}" for i, kind in enumerate(rust))
+    return ["        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]", f"        private static byte {pascal(known)}Called({parameters})", "        {", "            try", "            {",
+            f"                if ({of}?.{method}{given} is not {{ }} found) return 0;", f"                {gives};", "                return 1;", "            }",
+            "            catch (Exception e) { FerroElementBridge.Failed(e); return 0; }", "        }"]
+
+
 def csharp_receivers(receivers: dict, before: list) -> str:
     """What FerroUI calls in .NET through a function it was given: one that takes what crosses, turns it into what the method of .NET
     takes, and keeps what that throws from crossing back. An object is given by its weak handle or by its form; the method is not called for
@@ -3020,6 +3048,7 @@ def csharp_receivers(receivers: dict, before: list) -> str:
     throws is told, or answered with nothing after `quiet`; `last` frees the handle of the object after the call; or it is given by the method after `throws` to the place of the result, which is the last argument, with -1.
     `Type.Event += Call` has FerroUI hear an event by the number it gives (`heard_event`), and `Type.One|Other += Call` several. `set Type.Property(T*)` sets a
     property to a value that lies there, and `GCHandle.Free()` frees the handle. What one that is `logged` throws goes to the log, as nobody waits for it. With `handle` the answer is the handle of the object, and one that `gives Call` gives it to a call.
+    `Class.Member?.Property to Type`, or with `(what it takes)` a method, asks the object a member has at the time (`answered_by`).
     One that finds an object in a last parameter of its own answers with `out handle` the handle of it, 0 where it found none, and with `out Struct` whether it found one, which it writes at the last parameter as the struct.
     A class with all functions of a table gives it to FerroUI before it is used, for which it has a `Start`, and does what its `Started` has to do then."""
     out = []
@@ -3039,6 +3068,9 @@ def csharp_receivers(receivers: dict, before: list) -> str:
                 out += heard_event(event[1], event[2].split("|"), event[3])
                 continue
             answers = found[2] in ("bool", "u8")
+            if said := re.fullmatch(r"([\w.]+)\?\.(\w+)(?:\((.*?)\))? to ([\w.]+(?:\[\])?)", text):
+                out += answered_by(known, said, rust)
+                continue
             returned = "byte" if answers else imported(found[2] or "c_void")
             is_logged, text = text.endswith(" logged"), text.removesuffix(" logged")
             is_read, own, method, wanted, written, other, quiet, is_last, throws, gives, found_as = re.fullmatch(r"(get |set )?(?:([\w.]+)\.)?(\w+)\((.*?)\)(?: to ([\w.]+)| else (\d+)| (quiet)| (last)| throws (\w+)| finds| handle| gives (\w+)| out (\w+))?", text).groups()
