@@ -9,15 +9,13 @@ use ferroui_base::animation::easings::{Easing, SpringEasing};
 use ferroui_base::animation::{CompositePageTransition, CrossFade, IPageTransition, FillMode, PageSlide, Rotate3DTransition, SignedDuration, SlideAxis};
 use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
 use ferroui_base::media::{
-    BaselinePixelAlignment, DrawingGroup, EdgeMode, FillRule, Geometry, GeometryGroup,
-    GradientBrush, IBrush, IPen, MediaCollection, PathFigure, PathFigures, PathGeometry, PathSegments,
-    Points, PolyBezierSegment, PolyLineSegment, PolylineGeometry, RenderOptions, SharedBrush, SharedPen, StreamGeometry, SweepDirection, TextHintingMode, TextOptions, TextRenderingMode, TransformGroup,
+    BaselinePixelAlignment, EdgeMode, FillRule, Geometry, IBrush, IPen, RenderOptions, SharedBrush, SharedPen, StreamGeometry, SweepDirection, TextHintingMode, TextOptions, TextRenderingMode,
 };
 use ferroui_base::platform::IGeometryContext;
-use ferroui_base::{BoxedValue, FerroObject, ObjectType, Point, PropertyValue, Rect, Ref, RoundedRect, Size, Upcast, Vector};
+use ferroui_base::{BoxedValue, Point, PropertyValue, Rect, Ref, RoundedRect, Size, Vector};
 use ferroui_capi_base::{enums, memory, opaque, FerroSlice};
 use ferroui_capi::{
-    shim, handle_of, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
+    shim, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -63,7 +61,7 @@ pub extern "C" fn ferro_avalonia_part_allowed(owner: FerroHandle, part: FerroHan
     let (Some(owner), Some(part)) = (object_of(owner), object_of(part)) else {
         return FERRO_BAD_HANDLE;
     };
-    crate::members_controls::allowed(&owner, &part)
+    crate::managed::status_of(|| crate::object_parts::allow(&owner, &part))
 }
 
 /// Puts parts into the collection of an object in the place of `removed` others from `index`, of all for a negative
@@ -84,51 +82,9 @@ pub unsafe extern "C" fn ferro_avalonia_set_parts(
     };
     // SAFETY: as the caller says.
     let parts = unsafe { slice(parts, count) };
-    if let Some(status) = crate::members_controls::set_parts(&owner, index, removed, parts) {
-        return status;
-    }
-    fn splice<T: ObjectType>(list: &MediaCollection<Ref<T>>, index: i64, removed: i64, parts: &[FerroHandle]) {
-        let at = if removed < 0 { 0 } else { usize::try_from(index).unwrap_or(0).min(list.len()) };
-        if removed < 0 {
-            list.clear();
-        } else {
-            for _ in 0..removed.min((list.len() - at) as i64) {
-                list.remove_at(at);
-            }
-        }
-        let parts = parts.iter().filter_map(|part| object_of(*part)?.cast::<T>());
-        if at == list.len() {
-            list.add_range(parts);
-        } else {
-            for (offset, part) in parts.enumerate() {
-                list.insert(at + offset, part);
-            }
-        }
-    }
-    guarded(FERRO_INVALID_VALUE, || {
-        if let Some(brush) = owner.cast::<GradientBrush>() {
-            splice(&brush.gradient_stops(), index, removed, parts);
-        } else if let Some(group) = owner.cast::<DrawingGroup>() {
-            splice(&group.children(), index, removed, parts);
-        } else if let Some(group) = owner.cast::<TransformGroup>() {
-            splice(&group.children(), index, removed, parts);
-        } else if let Some(group) = owner.cast::<GeometryGroup>() {
-            splice(&group.children(), index, removed, parts);
-        } else if let Some(path) = owner.cast::<PathGeometry>() {
-            if path.figures().is_none() {
-                path.set_figures(Some(PathFigures::new()));
-            }
-            splice(&path.figures().expect("it was set"), index, removed, parts);
-        } else if let Some(figure) = owner.cast::<PathFigure>() {
-            if figure.segments().is_none() {
-                figure.set_segments(Some(PathSegments::new()));
-            }
-            splice(&figure.segments().expect("it was set"), index, removed, parts);
-        } else {
-            return FERRO_TYPE_MISMATCH;
-        }
-        FERRO_OK
-    })
+    let mut status = FERRO_TYPE_MISMATCH;
+    crate::class_parts::with_parts(&owner, &mut |list| status = list.put(index, removed, parts));
+    status
 }
 
 /// Ends a drawing that a caller began.
@@ -359,32 +315,10 @@ pub unsafe extern "C" fn ferro_avalonia_parts(owner: FerroHandle, out: *mut Ferr
     let Some(owner) = object_of(owner) else {
         return FERRO_BAD_HANDLE;
     };
-    fn handles<T: ObjectType + Upcast<FerroObject>>(list: &MediaCollection<Ref<T>>) -> Vec<FerroHandle> {
-        list.iter().filter_map(|part| handle_of(part.upcast())).collect()
-    }
-    let points = |points: Points| points.iter().flat_map(|point| [point.x.to_bits(), point.y.to_bits()]).collect::<Vec<u64>>();
     let parts = guarded(None, || {
-        Some(if let Some(brush) = owner.cast::<GradientBrush>() {
-            handles(&brush.gradient_stops())
-        } else if let Some(group) = owner.cast::<DrawingGroup>() {
-            handles(&group.children())
-        } else if let Some(group) = owner.cast::<TransformGroup>() {
-            handles(&group.children())
-        } else if let Some(group) = owner.cast::<GeometryGroup>() {
-            handles(&group.children())
-        } else if let Some(path) = owner.cast::<PathGeometry>() {
-            path.figures().map_or_else(Vec::new, |figures| handles(&figures))
-        } else if let Some(figure) = owner.cast::<PathFigure>() {
-            figure.segments().map_or_else(Vec::new, |segments| handles(&segments))
-        } else if let Some(lines) = owner.cast::<PolylineGeometry>() {
-            points(lines.points())
-        } else if let Some(lines) = owner.cast::<PolyLineSegment>() {
-            points(lines.points())
-        } else if let Some(items) = crate::members_controls::parts(&owner) {
-            items
-        } else {
-            points(owner.cast::<PolyBezierSegment>()?.points()?)
-        })
+        let mut parts = None;
+        crate::class_parts::with_parts(&owner, &mut |list| parts = list.all());
+        parts
     });
     let Some(parts) = parts else {
         return FERRO_TYPE_MISMATCH;

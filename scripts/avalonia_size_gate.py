@@ -7,8 +7,9 @@
 
 - `features`: a library that is loaded at run time has the tables of types, as .NET can ask it for any class, and both loaders of XAML; the
   sets `linked-<system>`, for the static library a program is linked with, have neither those nor whole themes, with which the linker keeps
-  every class. The sets `standard-<system>` have one renderer and the two standard themes. The profiles the packages ship do not
-  unwind and optimize the whole program.
+  every class. No set has the typed paths of the declarations, which bindings of .NET never ask for, and only one that loads documents of
+  FerroUI has their members a document finds by name. The sets `standard-<system>` have one renderer and the two standard themes. The
+  profiles the packages ship do not unwind and optimize the whole program.
 - `sizes`: a library may be 0.5 % larger than recorded in `bindings/avalonia/native/sizes.json`. One that got more than 2 % smaller fails
   too, until its size is recorded: the next change is measured from there. A library without a record is printed, not judged.
 """
@@ -51,10 +52,16 @@ def crates(features: str, target: str) -> dict:
 
 def judge_features(name: str, found: dict) -> list:
     """What is wrong with a set of features."""
-    kept = EVERY_CLASS & found.get("ferroui-base", set())
+    base = found.get("ferroui-base", set())
+    kept, faults = EVERY_CLASS & base, []
+    if "typed-path-metadata" in base:
+        faults.append(f"{name}: ferroui-base has typed-path-metadata, 0.9 MB nothing in .NET asks for")
+    if "compiled-documents" not in base or ("named-members" in base) != ("markup" in found.get("ferroui-capi", set())):
+        faults.append(f"{name}: the members of the declarations do not follow own-markup (compiled-documents, named-members)")
     if name.startswith("linked-"):
-        return [f"{name}: ferroui-base has {', '.join(sorted(kept))}, which keeps every class"] if kept else []
-    faults = [] if kept == EVERY_CLASS else [f"{name}: without {', '.join(sorted(EVERY_CLASS - kept))} .NET finds no class by its number"]
+        return faults + ([f"{name}: ferroui-base has {', '.join(sorted(kept))}, which keeps every class"] if kept else [])
+    if kept != EVERY_CLASS:
+        faults.append(f"{name}: without {', '.join(sorted(EVERY_CLASS - kept))} .NET finds no class by its number")
     if name.startswith("standard-") and (extras := EXTRAS & set(found)):
         faults.append(f"{name}: has {', '.join(sorted(extras))}")
     if "markup" not in found.get("ferroui-capi", set()):

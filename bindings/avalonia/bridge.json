@@ -128,7 +128,7 @@
     ],
     [
       "Children",
-      "The class overrides `LogicalChildrenCollectionChanged`: it hears its children from the first on."
+      "The class overrides `LogicalChildrenCollectionChanged` or `ChildrenChanged`: it hears its children from the first on."
     ],
     [
       "Defaults",
@@ -184,6 +184,10 @@
       "Avalonia.Input.GestureRecognizers"
     ],
     "TextBlock": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
+    "Panel": [
       "ferroui_controls",
       "Avalonia.Controls"
     ],
@@ -1465,6 +1469,22 @@
       "told": "((ICustomKeyboardNavigation)this).GetNext(element, direction)",
       "given": "element: IInputElement, direction: NavigationDirection",
       "answers": "(bool, IInputElement?)"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_point_to_screen",
+      "name": "PlatformPointToScreen",
+      "told": "PlatformImpl?.PointToScreen(point) ?? default",
+      "given": "point: Point",
+      "answers": "PixelPoint"
+    },
+    {
+      "class": "TopLevel",
+      "slot": "platform_point_to_client",
+      "name": "PlatformPointToClient",
+      "told": "PlatformImpl?.PointToClient(point) ?? default",
+      "given": "point: PixelPoint",
+      "answers": "Point"
     }
   ],
   "kept": {
@@ -1863,7 +1883,7 @@
     [
       "place",
       "i32",
-      "Where .NET keeps its arguments of the event, from 1 on; 0: it has none yet."
+      "Where .NET keeps its arguments of the event, from 1 on. Not above 0: it has none yet, and the last event below this one has those at the place without the sign."
     ]
   ],
   "arguments": {
@@ -2286,7 +2306,8 @@
         "of": "Control",
         "which": "Panel",
         "content": true,
-        "told": true
+        "told": true,
+        "calls": "ChildrenChanged"
       }
     },
     "Avalonia.Controls.TableView": {
@@ -2550,6 +2571,9 @@
     "Control": {
       "Peer": "HasPeers && IsOfApplication(OnCreateAutomationPeer)",
       "Scroll": "this is Primitives.ILogicalScrollable && !OwnAssemblies.Contains(GetType())"
+    },
+    "Panel": {
+      "Children": "ChildrenChanged(object,NotifyCollectionChangedEventArgs)"
     },
     "ContentControl": {
       "Presenters": "RegisterContentPresenter(ContentPresenter):bool"
@@ -3323,6 +3347,9 @@
     }
   },
   "imports": {
+    "bindings/avalonia/native/src/members_controls.rs": [
+      "ferro_avalonia_ancestor_follow"
+    ],
     "bindings/avalonia/native/src/given_options.rs": [],
     "bindings/avalonia/native/src/cells.rs": [],
     "bindings/avalonia/native/src/graphics.rs": [],

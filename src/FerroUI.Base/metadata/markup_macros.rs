@@ -546,7 +546,7 @@ macro_rules! __ferro_markup_items {
     };
 
     ($m:ident, $this:ty, $paths:ident; constructors: [$($constructors:tt)*] $(, $($rest:tt)*)?) => {
-        $m.constructors = $crate::__ferro_markup_pool!(constructors { [] $($constructors)* });
+        $m.constructors = $crate::metadata::__named_members($crate::__ferro_markup_pool!(constructors { [] $($constructors)* }));
         $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
@@ -576,7 +576,7 @@ macro_rules! __ferro_markup_items {
                 get: $crate::__ferro_markup_getter!($this, $type_; $($accessors)*),
                 set: $crate::__ferro_markup_setter!($this, $type_; $($accessors)*),
                 attributes: $crate::__ferro_markup_attributes!([] $($($attributes)*)?),
-                typed_path_element: $crate::__ferro_markup_typed_path!($paths;
+                typed_path_element: $crate::__ferro_markup_path_hook!($paths;
                     $this, $type_, ::std::stringify!($name); [] [] $($accessors)*
                 ),
                 emit_get: $crate::__ferro_compiler_metadata!(@value $crate::__ferro_markup_emit_accessor!(get $name; $($accessors)*)),
@@ -622,7 +622,7 @@ macro_rules! __ferro_markup_items {
     };
 
     ($m:ident, $this:ty, $paths:ident; methods: [$($methods:tt)*] $(, $($rest:tt)*)?) => {
-        $m.methods = $crate::__ferro_markup_pool!(methods { $this; [] $($methods)* });
+        $m.methods = $crate::metadata::__named_members($crate::__ferro_markup_pool!(methods { $this; [] $($methods)* }));
         $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
@@ -645,7 +645,7 @@ macro_rules! __ferro_markup_items {
     ($m:ident, $this:ty, $paths:ident; static_properties: [
         $($name:ident : $type_:ty { $($accessors:tt)* } $([$($attributes:tt)*])?),* $(,)?
     ] $(, $($rest:tt)*)?) => {
-        $m.static_properties = &[
+        $m.static_properties = $crate::metadata::__named_members(&[
             $($crate::metadata::MarkupProperty {
                 name: ::std::stringify!($name),
                 type_: $crate::data::core::ValueType::of::<$type_>,
@@ -657,7 +657,7 @@ macro_rules! __ferro_markup_items {
                 emit_set: $crate::__ferro_compiler_metadata!(@value $crate::__ferro_markup_emit_accessor!(static_set $name; $($accessors)*)),
                 value_markup: $crate::__ferro_value_markup!($type_),
             },)*
-        ];
+        ]);
         $crate::__ferro_markup_items!($m, $this, $paths; $($($rest)*)?);
     };
 
@@ -1025,6 +1025,33 @@ macro_rules! __ferro_markup_setter {
     };
     ($this:ty, $type_:ty; try_get: $get:expr $(, $($rest:tt)*)?) => {
         $crate::__ferro_markup_setter!($this, $type_; $($($rest)*)?)
+    };
+}
+
+/// The typed path hook of a property as its metadata has it, for a path built at run time from the
+/// metadata: every property that has a typed form. This is the definition with the feature
+/// `typed-path-metadata` of this crate, which the run-time XAML loader enables.
+#[cfg(any(feature = "typed-path-metadata", test))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __ferro_markup_path_hook {
+    ($($declaration:tt)*) => {
+        $crate::__ferro_markup_typed_path!($($declaration)*)
+    };
+}
+
+/// Without the feature `typed-path-metadata`: only the properties the markup compiler has no typed
+/// function to write for, a getter that can fail or none, whose hook a compiled path takes from the
+/// metadata (`rt::path_property`). Every other compiled path selects its typed form itself.
+#[cfg(not(any(feature = "typed-path-metadata", test)))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __ferro_markup_path_hook {
+    ($paths:ident; $this:ty, $type_:ty, $name:expr; [] [] get: $($accessors:tt)*) => {
+        ::std::option::Option::None
+    };
+    ($($declaration:tt)*) => {
+        $crate::__ferro_markup_typed_path!($($declaration)*)
     };
 }
 

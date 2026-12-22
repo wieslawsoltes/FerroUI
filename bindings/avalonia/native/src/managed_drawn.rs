@@ -9,8 +9,9 @@ use ferroui_base::layout::Layoutable;
 use ferroui_base::media::imaging::CroppedBitmap;
 use ferroui_base::media::{Brush, DrawingImage, Effect, Geometry, IAffectsRender, Pen, Transform};
 use ferroui_base::reactive::Subscription;
-use ferroui_base::{FerroObject, FerroProperty, TypeInfo, Upcast, Visual, WeakRef};
+use ferroui_base::{FerroObject, FerroProperty, Ref, TypeInfo, Upcast, Visual, WeakRef};
 use ferroui_capi::{object_of, shim, FerroStatus, FERRO_INVALID_ARGUMENT};
+use ferroui_controls::{language_binding, DefinitionBase};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -114,7 +115,7 @@ const DRAWN_WITH: u32 = 32;
 
 /// Has a change of a property make the objects of a class invalid, for all that are made: their measurement (1), their arrangement (2), what
 /// they draw (4), and that also when the value changes itself (32), or the measurement (8) or the arrangement (16) of their visual parents of
-/// that class. No change is told to .NET for it; an object that is drawn with is asked for by the `number` of the property. UI thread only.
+/// that class, which for a row or a column is the grid that has it. No change is told to .NET for it; an object that is drawn with is asked for by the `number` of the property. UI thread only.
 ///
 /// # Safety
 /// `class` is a type `ferro_avalonia_class` or `ferro_avalonia_type` gave, and `property` a property, or null where there are too many of them.
@@ -136,7 +137,9 @@ pub unsafe extern "C" fn ferro_avalonia_affects(class: *const TypeInfo, property
 fn affects(class: &'static TypeInfo, property: &'static FerroProperty, number: i32, what: u32) {
     if what & (PARENT_MEASURE | PARENT_ARRANGE) != 0 {
         property.changed().subscribe(move |change| {
-            let Some(parent) = change.sender().downcast_ref::<Visual>().and_then(Visual::visual_parent) else { return };
+            let sender = change.sender();
+            let grid = || language_binding::grid_of(sender.downcast_ref::<DefinitionBase>()?).map(Ref::upcast);
+            let Some(parent) = sender.downcast_ref::<Visual>().map_or_else(grid, Visual::visual_parent) else { return };
             if let Some(parent) = parent.downcast_ref::<Layoutable>().filter(|_| class.is_assignable_from(parent.get_type())) {
                 if what & PARENT_MEASURE != 0 { parent.invalidate_measure() } else { parent.invalidate_arrange() }
             }

@@ -1079,7 +1079,7 @@ impl FontCollectionBase {
         let scheme = source.scheme();
         // The assets of the binding of another language are read as those of the crates.
         #[cfg(feature = "language-binding")]
-        let scheme = if scheme == crate::language_binding::ASSET_SCHEME { ASSET_SCHEME } else { scheme };
+        let scheme = if crate::language_binding::is_asset_scheme(scheme) { ASSET_SCHEME } else { scheme };
 
         match scheme {
             ASSET_SCHEME | "resm" => {

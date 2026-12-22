@@ -168,7 +168,7 @@ internal sealed class BindTable
     /// <summary>The interface of the platform a window may have in .NET, by the class of the window: FerroUI's window hears what it says.</summary>
     public Dictionary<string, string> Heard { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Attached properties the platform of a window is told each value of, which may be one of .NET, by the class that has them: the name, the interface
-    /// of the platform and its method, with bars between.</summary>
+    /// of the platform and its method, with bars between. `Add…` and `Remove…` of the class combine a callback the interface has (<c>ShimEmitter.Combined.cs</c>).</summary>
     public Dictionary<string, string> Told { get; private init; } = [];
     /// <summary>Constructors that take no null, though what they do is only to keep what they are given.</summary>
     public HashSet<string> Refused { get; private init; } = [];
