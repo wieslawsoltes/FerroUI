@@ -727,7 +727,7 @@ internal sealed partial class ShimEmitter
             return $$"""
                 namespace {{type[..^(name.Length + 1)]}}
                 {
-                    public partial class {{name}}
+                    public partial {{(IsRecordHere(assembly.GetType(type)!) ? "record class" : "class")}} {{name}}
                     {
                         static {{name}}()
                         {
