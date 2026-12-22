@@ -2,7 +2,7 @@
 //! `WaylandEglWsiSurface.cs`).
 
 use super::i_wayland_framebuffer_surface::{IWaylandSurfaceRenderTarget, WaylandRenderSurfaceTarget};
-use super::wayland_egl_dma_buf_platform_graphics::WaylandEglDmaBufPlatformGraphics;
+use super::wayland_egl_wsi_platform_graphics::WaylandEglWsiPlatformGraphics;
 use super::wayland_framebuffer::target_state;
 use crate::server::persistent::w_surface::WSurfaceId;
 use crate::server::wayland_platform_graphics::WaylandPlatformGraphics;
@@ -55,7 +55,7 @@ impl IPlatformRenderSurface for WaylandEglWsiSurface {
     }
 
     fn try_get_surface_kind(&self, kind: TypeId) -> Option<Rc<dyn Any>> {
-        if kind == TypeId::of::<dyn IGlPlatformSurface>() && !WaylandEglDmaBufPlatformGraphics::is_current(&self.graphics) {
+        if kind == TypeId::of::<dyn IGlPlatformSurface>() && WaylandEglWsiPlatformGraphics::is_current(&self.graphics) {
             let this: Rc<dyn IGlPlatformSurface> = Rc::new(self.clone());
             return Some(Rc::new(this));
         }

@@ -964,3 +964,7 @@ pub unsafe extern "C" fn ferro_avalonia_peer_raise(handle: FerroHandle, property
     let (before, after) = unsafe { (boxed(&*before), boxed(&*after)) };
     with_peer(handle, |peer| property_of(property).map(|property| peer.raise_property_changed_event(property, before, after)).is_some())
 }
+
+#[cfg(test)]
+#[path = "managed_automation_tests.rs"]
+pub(crate) mod tests;

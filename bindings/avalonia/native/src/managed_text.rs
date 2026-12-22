@@ -11,7 +11,7 @@ use ferroui_base::media::text_formatting::{
 };
 use ferroui_base::media::{
     DrawingContext, BaselineAlignment, FlowDirection, FontFamily, FontFeatureCollection, FontStretch, FontStyle, FontWeight,
-    TextAlignment, TextDecoration, TextDecorationCollection, TextTrimming, TextWrapping,
+    TextAlignment, TextCollapsingCreateInfo, TextDecoration, TextDecorationCollection, TextTrimming, TextWrapping,
     Typeface,
 };
 use ferroui_base::utilities::{Locale, ReadOnlyMemory};
@@ -21,7 +21,7 @@ use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-/// The look of characters. Its texts and its decorations are parts of the lists of the text ([`FerroText`]): where each begins, and its length.
+/// The look of characters. Its texts and its decorations are parts of the lists of the text ([`Lists`]): where each begins, and its length.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FerroTextStyle {
@@ -56,22 +56,10 @@ pub struct FerroTextRun {
     pub baseline: f64,
 }
 
-/// A text to format.
+/// A text to format, beside its [`Lists`].
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FerroText {
-    pub characters: *const u16,
-    pub runs: *const FerroTextRun,
-    pub styles: *const FerroTextStyle,
-    /// The cultures and the features of the styles, as UTF-16.
-    pub texts: *const u16,
-    /// The decorations of the styles.
-    pub decorations: *const FerroHandle,
-    pub length: i32,
-    pub run_count: i32,
-    pub style_count: i32,
-    pub texts_length: i32,
-    pub decoration_count: i32,
     /// The index of the first character.
     pub first: i32,
     /// The style of the paragraph.
@@ -81,6 +69,7 @@ pub struct FerroText {
     pub wrapping: i32,
     pub is_first_line: i32,
     pub is_collapsible: i32,
+    /// The number of a trimming (`trimming_of`), of the line that is shortened where there is one.
     pub trimming: i32,
     pub max_lines: i32,
     pub line_height: f64,
@@ -276,6 +265,17 @@ impl ITextSource for ManagedSource {
     }
 }
 
+/// The lists of a text.
+struct Lists<'a> {
+    characters: &'a [u16],
+    runs: &'a [FerroTextRun],
+    styles: &'a [FerroTextStyle],
+    /// The cultures and the features of the styles.
+    texts: &'a [u16],
+    /// The decorations of the styles.
+    decorations: &'a [FerroHandle],
+}
+
 /// What a text of .NET says.
 struct Described {
     styles: Vec<Rc<dyn TextRunProperties>>,
@@ -311,19 +311,8 @@ pub(crate) fn trimming_of(number: i32) -> Option<Rc<dyn TextTrimming>> {
     })
 }
 
-/// # Safety
-/// The pointers of the text have what their lengths say.
-unsafe fn describe(text: &FerroText) -> Option<Described> {
-    // SAFETY: as the caller says.
-    let (characters, runs, styles, texts, decorations) = unsafe {
-        (
-            slice(text.characters, i64::from(text.length)),
-            slice(text.runs, i64::from(text.run_count)),
-            slice(text.styles, i64::from(text.style_count)),
-            slice(text.texts, i64::from(text.texts_length)),
-            slice(text.decorations, i64::from(text.decoration_count)),
-        )
-    };
+fn describe(text: &FerroText, lists: Lists) -> Option<Described> {
+    let Lists { characters, runs, styles, texts, decorations } = lists;
     let styles: Vec<_> = styles.iter().map(|style| style.properties(texts, decorations)).collect();
     let style = |at: i32| usize::try_from(at).ok().and_then(|at| styles.get(at)).or(styles.first()).cloned();
     let all = ReadOnlyMemory::from(characters.to_vec());
@@ -375,23 +364,47 @@ unsafe fn describe(text: &FerroText) -> Option<Described> {
     })
 }
 
-/// Makes a line (`kind` 0) or a layout of lines (1) of a description: the handle the caller owns, or `0`. UI
-/// thread only.
+/// Makes a line of a text, or a layout of lines with `is_layout`; for a line `shortened`, that line cut to the width of the text with its
+/// trimming. The text is its characters, their runs and the looks of those, whose cultures and features are in `texts` and whose decorations
+/// in `decorations`. The handle the caller owns, or `0`. UI thread only.
 ///
 /// # Safety
-/// `text` is a description whose pointers have what their lengths say.
+/// Each list has the items its number says.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_create(kind: i32, text: *const FerroText) -> FerroHandle {
-    // SAFETY: as the caller says.
-    let Some(text) = (unsafe { text.as_ref() }) else {
-        return 0;
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn ferro_avalonia_text_create(
+    text: FerroText,
+    is_layout: bool,
+    shortened: FerroHandle,
+    characters: *const u16,
+    characters_count: i64,
+    runs: *const FerroTextRun,
+    runs_count: i64,
+    styles: *const FerroTextStyle,
+    styles_count: i64,
+    texts: *const u16,
+    texts_count: i64,
+    decorations: *const FerroHandle,
+    decorations_count: i64,
+) -> FerroHandle {
+    // SAFETY: the caller's, for each of them.
+    let lists = unsafe {
+        Lists {
+            characters: slice(characters, characters_count),
+            runs: slice(runs, runs_count),
+            styles: slice(styles, styles_count),
+            texts: slice(texts, texts_count),
+            decorations: slice(decorations, decorations_count),
+        }
     };
     guarded(0, || {
-        // SAFETY: as the caller says.
-        let Some(described) = (unsafe { describe(text) }) else {
+        let Some(described) = describe(&text, lists) else {
             return 0;
         };
-        if kind == 0 {
+        if shortened != 0 {
+            return shorten(shortened, &text, described).unwrap_or(0);
+        }
+        if !is_layout {
             return <dyn TextFormatter>::current()
                 .format_line(&*described.source, text.first, text.max_width, &described.paragraph, None)
                 .map_or(0, opaque::insert_rc_dyn::<dyn TextLine>);
@@ -475,30 +488,11 @@ pub unsafe extern "C" fn ferro_avalonia_text_runs(text: FerroHandle, out: *mut F
     unsafe { give(runs, out) }
 }
 
-/// A line cut to a width with the trimming of a description: its number, or that of the line where it fits. UI thread
-/// only.
-///
-/// # Safety
-/// As `ferro_avalonia_text_create`.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_text_collapse(text: FerroHandle, how: *const FerroText) -> FerroHandle {
-    // SAFETY: as the caller says.
-    let (Some(line), Some(how)) = (line_of(text), unsafe { how.as_ref() }) else {
-        return 0;
-    };
-    guarded(0, || {
-        // SAFETY: as the caller says.
-        let Some(described) = (unsafe { describe(how) }) else {
-            return 0;
-        };
-        let (Some(trimming), Some(style)) = (described.trimming, described.styles.first()) else {
-            return 0;
-        };
-        let properties = trimming.create_collapsing_properties(
-            &ferroui_base::media::TextCollapsingCreateInfo::new(how.max_width, style.clone(), flow_of(how.flow)),
-        );
-        opaque::insert_rc_dyn::<dyn TextLine>(line.clone().collapse(&[Some(properties)]))
-    })
+/// A line cut to the width of `how` with its trimming, and the line itself where it fits.
+fn shorten(line: FerroHandle, how: &FerroText, described: Described) -> Option<FerroHandle> {
+    let create = TextCollapsingCreateInfo::new(how.max_width, described.styles.first()?.clone(), flow_of(how.flow));
+    let properties = described.trimming?.create_collapsing_properties(&create);
+    Some(opaque::insert_rc_dyn::<dyn TextLine>(line_of(line)?.collapse(&[Some(properties)])))
 }
 
 /// Widens the spaces of a line to a width. UI thread only.

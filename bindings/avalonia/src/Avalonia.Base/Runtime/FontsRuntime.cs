@@ -26,17 +26,7 @@ namespace Avalonia.Media
             return handle == 0 ? default : new Typeface(new FontFamily(FerroImports.TypefaceTake(handle, look)), (FontStyle)look[0], (FontWeight)look[1], (FontStretch)look[2]);
         }
 
-        public IFontCollection SystemFonts
-        {
-            get
-            {
-                if (_systemFonts != null) return _systemFonts;
-                ulong fonts;
-                using var manager = Native();
-                FerroAbi.Check(FerroAbi.ferro_font_manager_system_fonts(manager.Handle, &fonts));
-                return _systemFonts = new FontsOfSystem(fonts);
-            }
-        }
+        public IFontCollection SystemFonts => _systemFonts ??= new FontsOfSystem(FerroImports.SystemFonts());
 
         public void AddFontCollection(IFontCollection fontCollection)
         {
@@ -77,11 +67,6 @@ namespace Avalonia.Media
             GC.KeepAlive(settings);
             return varied == 0 ? this : new GlyphTypeface(varied);
         }
-
-        public bool TryGetGlyphMetrics(ReadOnlySpan<ushort> glyphIndices, Span<GlyphMetrics> metrics)
-        {
-            fixed (ushort* first = glyphIndices) fixed (GlyphMetrics* into = metrics) return metrics.Length >= glyphIndices.Length && FerroImports.GlyphMetrics(FerroHandle, (char*)first, glyphIndices.Length, into);
-        }
     }
 }
 
@@ -113,10 +98,8 @@ namespace Avalonia.Media.Fonts
 
         protected bool TryGetNearestMatch(IDictionary<FontCollectionKey, GlyphTypeface?> glyphTypefaces, FontCollectionKey key, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out GlyphTypeface? glyphTypeface)
         {
-            var (keys, typefaces) = (glyphTypefaces.Keys.ToArray(), glyphTypefaces.Values.ToArray());
-            long found;
-            fixed (FontCollectionKey* first = keys)
-            fixed (ulong* handles = Array.ConvertAll(typefaces, static typeface => typeface?.FerroHandle ?? 0)) found = FerroImports.FontNearest((int*)first, handles, keys.Length, (int*)&key);
+            var (keys, typefaces) = (glyphTypefaces.Keys.Append(key).ToArray(), glyphTypefaces.Values.ToArray());
+            long found = FerroImports.FontNearest(MemoryMarshal.Cast<FontCollectionKey, int>(keys), Array.ConvertAll(typefaces, static typeface => typeface?.FerroHandle ?? 0));
             GC.KeepAlive(typefaces);
             glyphTypeface = found < 0 ? null : typefaces[found];
             return glyphTypeface != null;
@@ -127,18 +110,6 @@ namespace Avalonia.Media.Fonts
 
         internal static ulong HandleOf(IFontCollection collection)
             => FerroBound.NotNull(collection) is FontCollectionBase known ? known.FerroHandle : throw new NotSupportedException($"{collection.GetType()} is no {nameof(FontCollectionBase)}.");
-
-        protected void AddFontFamily(FontFamily fontFamily)
-        {
-            FerroNative.Check(FerroImports.FontFamilyAdd(BaseHandle, FerroBound.NotNull(fontFamily).FerroHandle));
-            GC.KeepAlive(fontFamily);
-        }
-
-        public bool TryAddGlyphTypeface(Stream stream, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out GlyphTypeface? glyphTypeface)
-        {
-            glyphTypeface = FerroImports.FontAdd(BaseHandle, Imaging.Bitmap.ReadAll(stream)) is not 0 and var added ? new GlyphTypeface(added) : null;
-            return glyphTypeface != null;
-        }
 
         public virtual bool TryGetFamilyTypefaces(string familyName, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out IReadOnlyList<Typeface>? familyTypefaces)
         {

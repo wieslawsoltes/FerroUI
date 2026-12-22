@@ -10,6 +10,7 @@ use crate::build_support::{
 };
 
 pub const SKIA_OUTPUT_DIR: &str = "skia";
+pub const GRAPHITE_METAL_OWNERSHIP_MARKER: &str = "graphite_metal_ownership.txt";
 const ICUDTL_DAT: &str = "icudtl.dat";
 
 /// The libraries to link with.
@@ -164,7 +165,12 @@ impl BinariesConfiguration {
     #[allow(unused)]
     pub fn export(&self, to_dir: &Path) -> io::Result<()> {
         let output_directory = &self.output_directory;
-        self.copy_libs_and_additional_files(output_directory, to_dir, true)
+        self.copy_libs_and_additional_files(output_directory, to_dir, true)?;
+        let marker = output_directory.join(GRAPHITE_METAL_OWNERSHIP_MARKER);
+        if marker.is_file() {
+            fs::copy(&marker, to_dir.join(GRAPHITE_METAL_OWNERSHIP_MARKER))?;
+        }
+        Ok(())
     }
 
     fn copy_libs_and_additional_files(

@@ -93,6 +93,21 @@ pub fn take_source(control: &SelectingItemsControl) {
     }
 }
 
+/// Selects one item of a control, or none for -1, and returns the index that is selected then. With `is_untold` the binding hears of it only what a
+/// change of the items does meanwhile: it makes the change, and keeps what it has of the selection itself.
+pub fn select(control: &SelectingItemsControl, index: i32, is_untold: bool) -> i32 {
+    control.change_untold(is_untold, || {
+        let model = own_model(control);
+        model.set_selected_index(index);
+        model.selected_index()
+    })
+}
+
+/// Runs another change of the binding, which it is told of, also where it makes this one below [`select`].
+pub fn told<R>(control: &SelectingItemsControl, change: impl FnOnce() -> R) -> R {
+    control.change_untold(false, change)
+}
+
 /// Selects the first item of a control where one is always selected and none is.
 pub fn select_first(control: &SelectingItemsControl) {
     control.select_first_if_always_selected();

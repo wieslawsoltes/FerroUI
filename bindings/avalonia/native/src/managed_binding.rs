@@ -4,8 +4,8 @@
 
 use crate::managed::managed_of;
 use crate::managed_object::{Form, ManagedObject};
-use crate::slots::{kind_of, take, ManagedDecimal};
-use crate::store::{ferro_avalonia_store_end, keep_open, number_of, Takes};
+use crate::slots::{kind_of, take, ManagedDecimal, Room};
+use crate::store::{ferro_avalonia_store_end, given, keep_open, number_of, Takes};
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueType};
 use ferroui_base::data::{BindingBase, BindingError, BindingExpressionBase, BindingPriority, BindingValue, BindingValueType};
@@ -23,14 +23,23 @@ use std::sync::atomic::{AtomicPtr, Ordering};
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BindingCalls {
-    /// Has the property with a number in .NET of an object, by its data, follow a binding: the values go to the source with the number, and the
-    /// form is that of the expression, which the object keeps. None is written for an object .NET does not know.
-    pub follow: unsafe extern "C" fn(*const Form, *mut c_void, i32, i64, *mut Form),
+    /// Has the property with a number in .NET of an object, by its data, follow a binding: the values go to the source with the number, but for
+    /// the one there is at once. Nothing is written for an object .NET does not know.
+    pub follow: unsafe extern "C" fn(*const Form, *mut c_void, i32, i64, *mut Followed),
     /// Ends an expression.
     pub end: unsafe extern "C" fn(*const Form),
     /// Has a converter of .NET convert a value in its place, back when the second argument says so, to a text when the last one does: whether it
     /// did. A text lives until the next call.
     pub convert: unsafe extern "C" fn(*const Form, u8, *mut ConvertedValue, u8) -> u8,
+}
+
+/// What .NET has for a binding it was asked for: the form of the expression, which the object keeps, and the value the expression has already,
+/// with the state as [`crate::store::ferro_avalonia_store_next`] takes both. There is room for a value of every kind at `value`.
+#[repr(C)]
+pub struct Followed {
+    pub expression: Form,
+    pub value: *mut c_void,
+    pub state: i32,
 }
 
 /// A value the controls of FerroUI have a converter for: `kind` is 1 for a text of `length` units, 2 for a decimal number of .NET, which lies in
@@ -125,11 +134,16 @@ impl BoundValues {
         let Some((target, (data, _))) = target.and_then(|target| managed_of(&target).map(|managed| (target, managed))) else { return Disposable::empty() };
         let bound = Rc::new(Bound { observer: RefCell::new(Some(observer)), of, property: self.property, number: Cell::new(0), expression: Cell::default() });
         bound.number.set(keep_open(bound.clone(), bound.clone()));
-        let mut expression = Form::default();
+        let mut room: Room = [0; 8];
+        let mut followed = Followed { expression: Form::default(), value: room.as_mut_ptr().cast(), state: 1 };
         // SAFETY: .NET gave the function and the object, and the rest lives through the call.
-        unsafe { (calls().follow)(&self.binding.form(), data, number, bound.number.get(), &mut expression) };
+        unsafe { (calls().follow)(&self.binding.form(), data, number, bound.number.get(), &mut followed) };
         drop(target);
-        bound.expression.set(expression);
+        bound.expression.set(followed.expression);
+        // The value comes back with the answer: no call of .NET for it.
+        if let Some(value) = given(followed.state, followed.value.cast_const()) {
+            bound.take(Some(value));
+        }
         bound
     }
 }

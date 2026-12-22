@@ -465,15 +465,12 @@ impl Control {
         }
     );
 
-    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self {
-            base: InputElement::construct(),
-            load_state: Cell::new(LoadState::Unloaded),
-            loaded_queue_slot: Cell::new(NOT_QUEUED),
-            rare: OnceCell::new(),
-        }
-    }
+    ferroui_base::ferro_construct!(Control {
+        base: InputElement::construct(),
+        load_state: Cell::new(LoadState::Unloaded),
+        loaded_queue_slot: Cell::new(NOT_QUEUED),
+        rare: OnceCell::new(),
+    });
 
     pub fn new() -> Ref<Self> {
         instantiate(Self::construct())

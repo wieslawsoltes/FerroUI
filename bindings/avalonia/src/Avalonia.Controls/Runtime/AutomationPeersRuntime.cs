@@ -71,7 +71,8 @@ namespace Avalonia.Automation.Peers
         private AutomationPropertyChangedEventArgs? _raised;
         private bool _isListening;
 
-        static AutomationPeer() => FerroImports.PeerHost(&Answered, &Changed);
+        /// <summary>FerroUI knows what to ask before the first control.</summary>
+        internal static void Start() => FerroImports.PeerHost(&Answered, &Changed);
 
         protected AutomationPeer() : this(null) { }
 
@@ -81,11 +82,9 @@ namespace Avalonia.Automation.Peers
             if (FerroHandle == 0) FerroHandle = FerroImports.PeerNew((int)Kind, owner?.FerroHandle ?? 0);
             var weak = FerroWeak.For(this);
             FerroElements.Add(GCHandle.ToIntPtr(weak), FerroHandle, 0);
-            FerroElementBridge.Attach(FerroHandle, weak, IsOfApplication ? Hook : 0);
+            FerroElementBridge.Attach(FerroHandle, weak, IsOfApplication ? FerroHooks.Peer : 0);
         }
 
-        /// <summary>What a class of an application is called for. Who asks for it has FerroUI know what answers.</summary>
-        internal static FerroHooks Hook => FerroHooks.Peer;
         internal ulong FerroHandle { get; }
         private protected bool IsOfApplication => FerroClasses.IsOwn?.Invoke(GetType()) != true;
 
@@ -107,7 +106,7 @@ namespace Avalonia.Automation.Peers
         /// <summary>Runs the member FerroUI has.</summary>
         internal FerroPeerValue Core(PeerMember member, FerroPeerValue value = default)
         {
-            using (FerroElementBridge.Calling()) FerroNative.Check(FerroImports.PeerBase(FerroHandle, (int)member, &value.Crossed));
+            FerroCalls.PeerBase(FerroHandle, (int)member, &value.Crossed);
             return value.Crossed.Kind switch
             {
                 0 => value,
@@ -128,7 +127,7 @@ namespace Avalonia.Automation.Peers
         {
             add
             {
-                if (!_isListening) FerroNative.Check(FerroImports.PeerListen(FerroHandle));
+                if (!_isListening) FerroCalls.PeerListen(FerroHandle);
                 _isListening = true;
                 _propertyChanged += value;
             }
@@ -147,7 +146,7 @@ namespace Avalonia.Automation.Peers
             }
             var (before, after, outer) = (new FerroPeerValue { Any = oldValue }, new FerroPeerValue { Any = newValue }, _raised);
             _raised = change;
-            try { using (FerroElementBridge.Calling()) FerroNative.Check(FerroImports.PeerRaise(FerroHandle, number, &before.Crossed, &after.Crossed)); }
+            try { FerroCalls.PeerRaise(FerroHandle, number, &before.Crossed, &after.Crossed); }
             finally { _raised = outer; }
         }
 

@@ -17,7 +17,7 @@ pub const HOOK_BOUNDS: u32 = 1 << 3;
 pub const HOOK_MEASURE_INVALIDATED: u32 = 1 << 4;
 /// The element has a template of .NET, or asks when one is applied.
 pub const HOOK_TEMPLATE: u32 = 1 << 5;
-/// The items of the items control are objects of .NET.
+/// The items of the items control are objects of .NET; a panel that virtualizes hears whose it shows.
 pub const HOOK_ITEMS: u32 = 1 << 6;
 /// The object implements `ILogicalScrollable`.
 pub const HOOK_SCROLL: u32 = 1 << 7;
@@ -61,7 +61,8 @@ pub struct ManagedCallbacks {
     /// The update of the data context of the element begins, or ends.
     pub data_context: unsafe extern "C" fn(*mut c_void, is_begin: bool),
     /// Builds the control template `template` for the object, registers its names in `scope`, and returns
-    /// the element of its root (0 for none). Null for `template`: what it built last is removed.
+    /// the element of its root (0 for none). Null for `template`: what it built last is removed. A scope of
+    /// 0: a part of the object that is not of its template, as an adorner.
     pub build_template: unsafe extern "C" fn(*mut c_void, template: *mut c_void, scope: i64) -> FerroHandle,
     /// The template of the element is applied.
     pub template_applied: unsafe extern "C" fn(*mut c_void),
@@ -78,6 +79,8 @@ pub struct ManagedCallbacks {
     pub prepare_container: unsafe extern "C" fn(*mut c_void, container: *const c_void, index: i32),
     /// A container is prepared and in the panel.
     pub container_prepared: unsafe extern "C" fn(*mut c_void, container: *const c_void, index: i32),
+    /// A panel that virtualizes shows the items of another control, or of none.
+    pub panel_hosted: unsafe extern "C" fn(*mut c_void, control: *const c_void),
     /// The item of a container has another index.
     pub container_index_changed: unsafe extern "C" fn(*mut c_void, container: *const c_void, old_index: i32, new_index: i32),
     /// A container shows its item no longer.
@@ -140,13 +143,17 @@ pub struct ManagedCallbacks {
     /// What a box that completes the text asks or tells (`managed_search`), with a text (-1 bytes for none)
     /// and numbers; a text it asks for is written as `item_text` does.
     pub search: unsafe extern "C" fn(*mut c_void, what: i32, text: *const u8, length: i32, numbers: *const i32, count: i32, reply: *mut u8, capacity: i32) -> i32,
-    /// FerroUI changed the pages of a pager (1), a list it fills of elements that are no children (4) or the
-    /// screens (6).
+    /// FerroUI changed the pages of a pager (1) or the screens (6).
     pub made: unsafe extern "C" fn(*mut c_void, what: i32),
+    /// Something happened to a page (`FerroPageEvent` in `managed_pages`): 1 for a page that stays where it
+    /// is asked, 2 for one that answers later.
+    pub page_event: unsafe extern "C" fn(*mut c_void, what: *const c_void) -> i32,
     /// The turn of a job of .NET has come (`managed_jobs`): the first of its priority.
     pub turn: unsafe extern "C" fn(*mut c_void, priority: i32) -> FerroStatus,
     /// The time .NET gave its dispatcher is over (`managed_jobs`).
     pub timer: unsafe extern "C" fn(*mut c_void) -> FerroStatus,
+    /// FerroUI let go of objects of .NET with handles it took back (`managed_released`).
+    pub let_go: unsafe extern "C" fn(*mut c_void),
 }
 
 #[cfg(test)]
@@ -182,6 +189,7 @@ impl ManagedCallbacks {
         }
         unsafe extern "C" fn prepare_container(_: *mut c_void, _: *const c_void, _: i32) {}
         unsafe extern "C" fn container_prepared(_: *mut c_void, _: *const c_void, _: i32) {}
+        unsafe extern "C" fn panel_hosted(_: *mut c_void, _: *const c_void) {}
         unsafe extern "C" fn container_index_changed(_: *mut c_void, _: *const c_void, _: i32, _: i32) {}
         unsafe extern "C" fn clear_container(_: *mut c_void, _: *const c_void) {}
         unsafe extern "C" fn effective_viewport_changed(_: *mut c_void, _: *const f64) {}
@@ -228,12 +236,16 @@ impl ManagedCallbacks {
             0
         }
         unsafe extern "C" fn made(_: *mut c_void, _: i32) {}
+        unsafe extern "C" fn page_event(_: *mut c_void, _: *const c_void) -> i32 {
+            0
+        }
         unsafe extern "C" fn turn(_: *mut c_void, _: i32) -> FerroStatus {
             FERRO_OK
         }
         unsafe extern "C" fn timer(_: *mut c_void) -> FerroStatus {
             FERRO_OK
         }
+        unsafe extern "C" fn let_go(_: *mut c_void) {}
         Self {
             measure,
             arrange,
@@ -249,6 +261,7 @@ impl ManagedCallbacks {
             create_container,
             prepare_container,
             container_prepared,
+            panel_hosted,
             container_index_changed,
             clear_container,
             effective_viewport_changed,
@@ -275,8 +288,10 @@ impl ManagedCallbacks {
             class_changed,
             search,
             made,
+            page_event,
             turn,
             timer,
+            let_go,
         }
     }
 }

@@ -1,6 +1,6 @@
 {
-  "lines": 108924,
-  "unexplained": 108924,
+  "lines": 109854,
+  "unexplained": 109854,
   "kept": {
     "Avalonia.Base/Interactivity/EventRoute.cs": "The route applications build with BuildEventRoute and raise: it calls their delegates, by the .NET types of the arguments.",
     "Avalonia.Base/Interactivity/InteractiveExtensions.cs": "GetObservable and AddDisposableHandler give observables and disposables over the handlers of an application.",
@@ -14,5 +14,10 @@
     "Avalonia.Base/LogicalTree/ChildIndexChangedEventArgs.cs": "A declaration whose two shared instances come from a private constructor, a form the generator does not write yet.",
     "Avalonia.Base/LogicalTree/LogicalTreeAttachmentEventArgs.cs": "A declaration whose constructor refuses null arguments, a form the generator does not write yet."
   },
-  "more": []
+  "more": [
+    {
+      "lines": 930,
+      "because": "Members of handwritten files that are the original's own, taken from it instead (part of the work that began before the limit)."
+    }
+  ]
 }

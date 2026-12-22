@@ -49,6 +49,7 @@ fn may_be_recorded(label: &str) -> bool {
     !NOT_FROM_A_KEY.iter().any(|part| label.contains(part))
 }
 
+#[cfg(not(ferro_skia_graphite_shims))]
 unsafe extern "C" {
     fn ferroui_skia_pipeline_callback();
     fn ferroui_skia_precompile_context_new(context: *mut c_void) -> *mut c_void;
@@ -56,13 +57,42 @@ unsafe extern "C" {
     fn ferroui_skia_precompile_context_delete(precompile_context: *mut c_void);
 }
 
-/// The function Graphite is given as `ContextOptions::fPipelineCachingCallback`, or null when
-/// nothing listens: the pipelines are reported only while something records them.
-pub(crate) fn caching_callback() -> *const c_void {
-    if recorder().is_some() {
-        ferroui_skia_pipeline_callback as *const c_void
-    } else {
-        std::ptr::null()
+#[cfg(ferro_skia_graphite_shims)]
+type FerroPipelineSeenFn =
+    unsafe extern "C" fn(c_int, *const c_char, usize, u32, bool, *mut c_void);
+
+#[cfg(ferro_skia_graphite_shims)]
+unsafe extern "C" {
+    fn C_Graphite_SetPipelineCachingCallback(
+        options: *mut skia_bindings::skgpu_graphite_ContextOptions,
+        callback: Option<FerroPipelineSeenFn>,
+    );
+    fn C_Context_makePrecompileContext(context: *mut c_void) -> *mut c_void;
+    fn C_PrecompileContext_precompile(precompile_context: *mut c_void, key: *mut c_void) -> bool;
+    fn C_PrecompileContext_delete(precompile_context: *mut c_void);
+}
+
+/// Attaches the pipeline caching callback to `options` when `FERROUI_PIPELINE_RECORD` is active.
+pub(crate) fn attach_caching_callback(options: &mut graphite::ContextOptions) {
+    // SAFETY: `Handle<N>` is `repr(transparent)` over `UnsafeCell<N>`, itself transparent over
+    // the native `skgpu::graphite::ContextOptions`.
+    let native = (options as *mut graphite::ContextOptions)
+        .cast::<skia_bindings::skgpu_graphite_ContextOptions>();
+    #[cfg(ferro_skia_graphite_shims)]
+    {
+        let cb: Option<FerroPipelineSeenFn> = recorder().is_some().then_some(ferroui_skia_pipeline_seen);
+        unsafe { C_Graphite_SetPipelineCachingCallback(native, cb) };
+    }
+    #[cfg(not(ferro_skia_graphite_shims))]
+    {
+        let callback = if recorder().is_some() {
+            ferroui_skia_pipeline_callback as *const c_void
+        } else {
+            std::ptr::null()
+        };
+        unsafe {
+            (*native).fPipelineCachingCallback = std::mem::transmute::<*const c_void, _>(callback);
+        }
     }
 }
 
@@ -90,6 +120,7 @@ fn recorder() -> Option<&'static Mutex<Recorder>> {
 
 /// Gives one reference to a `SkData` back (`pipeline_record.cpp`: the smart pointer of the file
 /// that declares Skia's has no access to Skia's own release).
+#[cfg(not(ferro_skia_graphite_shims))]
 #[unsafe(no_mangle)]
 extern "C" fn ferroui_skia_data_unref(data: *mut c_void) {
     if !data.is_null() {
@@ -99,10 +130,10 @@ extern "C" fn ferroui_skia_data_unref(data: *mut c_void) {
     }
 }
 
-/// Called by Graphite, on whatever thread makes or finds a pipeline (`pipeline_record.cpp`).
+/// Called by Graphite, on whatever thread makes or finds a pipeline.
 /// `data` is the key, Skia's for the time of the call, or null.
-#[unsafe(no_mangle)]
-extern "C" fn ferroui_skia_pipeline_seen(
+#[cfg_attr(not(ferro_skia_graphite_shims), unsafe(no_mangle))]
+unsafe extern "C" fn ferroui_skia_pipeline_seen(
     op: c_int,
     label: *const c_char,
     label_length: usize,
@@ -166,6 +197,7 @@ const ORDINARY: Option<&[u8]> = None;
 
 /// The record this crate carries for this kind of device, if it has one (tests).
 #[cfg(test)]
+#[allow(dead_code)]
 pub(crate) fn ordinary_record() -> Option<&'static [u8]> {
     ORDINARY
 }
@@ -204,6 +236,9 @@ pub(crate) fn precompile(
     // SAFETY: a handle of the binding is a non-null pointer to the native context.
     let native = unsafe { std::mem::transmute_copy::<graphite::Context, *mut c_void>(context) };
     // SAFETY: `native` is a live Graphite context, used by this thread now.
+    #[cfg(ferro_skia_graphite_shims)]
+    let precompile = Precompile(unsafe { C_Context_makePrecompileContext(native) });
+    #[cfg(not(ferro_skia_graphite_shims))]
     let precompile = Precompile(unsafe { ferroui_skia_precompile_context_new(native) });
     if precompile.0.is_null() {
         return None;
@@ -220,12 +255,19 @@ pub(crate) fn precompile(
                     // SAFETY: the handle is a pointer that owns one reference, which the call
                     // takes; the precompile context is this thread's.
                     let key = unsafe { std::mem::transmute::<Data, *mut c_void>(key) };
-                    if unsafe { ferroui_skia_precompile(precompile.0, key) } {
+                    #[cfg(ferro_skia_graphite_shims)]
+                    let ok = unsafe { C_PrecompileContext_precompile(precompile.0, key) };
+                    #[cfg(not(ferro_skia_graphite_shims))]
+                    let ok = unsafe { ferroui_skia_precompile(precompile.0, key) };
+                    if ok {
                         taken += 1;
                     }
                 }
             }
             // SAFETY: made above, not used after this.
+            #[cfg(ferro_skia_graphite_shims)]
+            unsafe { C_PrecompileContext_delete(precompile.0) };
+            #[cfg(not(ferro_skia_graphite_shims))]
             unsafe { ferroui_skia_precompile_context_delete(precompile.0) };
             taken
         })

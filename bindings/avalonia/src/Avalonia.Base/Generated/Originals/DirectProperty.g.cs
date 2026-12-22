@@ -38,7 +38,7 @@ namespace Avalonia
 
         internal override TValue InvokeGetter(AvaloniaObject instance)
         {
-            return Setter is null && instance.TryGetDirectStoreValue(this, out TValue kept) ? kept : Getter((TOwner)instance);
+            return Getter((TOwner)instance);
         }
 
         internal override void InvokeSetter(AvaloniaObject instance, BindingValue<TValue> value)
@@ -56,7 +56,7 @@ namespace Avalonia
 
         object? IDirectPropertyAccessor.GetValue(AvaloniaObject instance)
         {
-            return InvokeGetter(instance);
+            return Getter((TOwner)instance);
         }
 
         void IDirectPropertyAccessor.SetValue(AvaloniaObject instance, object? value)
