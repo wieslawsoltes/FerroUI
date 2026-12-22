@@ -2,7 +2,7 @@
 //! each, as calls of members of .NET. The nodes of the language itself are the interpreter's.
 
 use crate::managed_markup::{
-    ask, boxed, calling, content, delegate, objects, parameter, same, service, types_of, Build, ManagedEnum, ManagedList, ManagedMember, ManagedServices, THROWN,
+    ask, boxed, calling, content, delegate, objects, same, service, types_of, Build, ManagedEnum, ManagedList, ManagedMember, ManagedServices, THROWN,
 };
 use crate::markup_types::{Constructor, Field, ManagedType, Method};
 use ferroui_base::metadata::{from_markup_value, IServiceProvider, MarkupValue};
@@ -84,15 +84,22 @@ fn array(element: &Type, items: Vec<MarkupValue>) -> XamlResult<MarkupValue> {
 
 /// The class of .NET whose objects are methods as the delegates of a path call them.
 const MARKUP_MEMBER: &str = "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupMember";
-const PROPERTY_INFO: &str = "Avalonia.Data.Core.ClrPropertyInfo";
+const PROPERTY_INFO: &str = "Avalonia.Markup.Xaml.XamlIl.Runtime.FunctionPointerPropertyInfo";
 
-/// A delegate of a type that calls a method, with what this always gives it, by the member of [`MARKUP_MEMBER`] that takes as many values.
-fn call_of(method: MarkupValue, always: &[MarkupValue], type_: &dyn IXamlType, name: &'static str, count: usize) -> XamlResult<MarkupValue> {
+/// A method, with what it always gets, as an object of [`MARKUP_MEMBER`].
+fn member_with(method: MarkupValue, always: &[MarkupValue]) -> XamlResult<MarkupValue> {
     if method.is_none() {
         return Ok(None);
     }
-    let always = objects(always.to_vec());
-    calling(type_, MARKUP_MEMBER, ask(MARKUP_MEMBER, ".ctor", &[""; 2], &[method, always])?, name, count)
+    ask(MARKUP_MEMBER, ".ctor", &[""; 2], &[method, objects(always.to_vec())])
+}
+
+/// A delegate of a type that calls a method, with what this always gives it, by the member of [`MARKUP_MEMBER`] that takes as many values.
+fn call_of(method: MarkupValue, always: &[MarkupValue], type_: &dyn IXamlType, name: &'static str, count: usize) -> XamlResult<MarkupValue> {
+    match member_with(method, always)? {
+        None => Ok(None),
+        made => calling(type_, MARKUP_MEMBER, made, name, count),
+    }
 }
 
 // ---- services -------------------------------------------------------------------------------------------------------
@@ -208,6 +215,9 @@ impl ForeignBackEnd for ManagedBackEnd {
     }
     fn scheme(&self) -> &'static str {
         "avares"
+    }
+    fn loader(&self) -> (&'static str, &'static str) {
+        ("Avalonia.Markup.Xaml.AvaloniaXamlLoader", "Load")
     }
     fn can_load(&self, absolute_uri: &str) -> bool {
         let is_there = || {
@@ -358,8 +368,8 @@ impl Nodes {
         }
         let name = if arguments.is_some() { "Item".to_string() } else { property.name() };
         let index = arguments.unwrap_or_default().iter().map(|argument| own(argument, context)).collect::<XamlResult<Vec<_>>>()?;
-        let getter = call_of(method_value(property.getter().as_ref()), &index, &*parameter(PROPERTY_INFO, ".ctor", 4, 1)?, "Get", 1)?;
-        let setter = call_of(method_value(property.setter().as_ref()), &index, &*parameter(PROPERTY_INFO, ".ctor", 4, 2)?, "Set", 2)?;
+        let getter = member_with(method_value(property.getter().as_ref()), &index)?;
+        let setter = member_with(method_value(property.setter().as_ref()), &index)?;
         let made = ask(PROPERTY_INFO, ".ctor", &[""; 4], &[boxed(name), getter, setter, type_value(context, &property.property_type())])?;
         if arguments.is_none() {
             self.properties.borrow_mut().push((property.clone(), made.clone()));
