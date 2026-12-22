@@ -353,7 +353,12 @@ namespace Avalonia
                     return;
                 }
             }
-            if (isEffective && property.NeedsSync && !isGiven) SyncPropertyToFerro(property, old, value);
+            if (isEffective && property.NeedsSync && !isGiven)
+            {
+                SyncPropertyToFerro(property, old, value);
+                // A class of FerroUI may have made another value of it (`take_coerced` in `store.rs`).
+                if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value = GetValue(property))) return;
+            }
             if (!typeof(T).IsValueType && property.IsElement && isEffective)
             {
                 ElementValueChanged(old, value);

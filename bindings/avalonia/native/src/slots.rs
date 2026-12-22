@@ -40,7 +40,7 @@ const NUMBER: u32 = 4;
 /// The number of a direct property nobody has given another value.
 static NO_CHANGE: i32 = 0;
 /// The place of an object of .NET.
-const OBJECT: u32 = 13;
+pub(crate) const OBJECT: u32 = 13;
 /// The first kind of flags (`flags!`), which come last: .NET has their types from the property.
 pub(crate) const FLAGS: u32 = 36;
 /// The kind of a time of .NET, and the one of a time that is never below zero: .NET has one type for the two.
@@ -1235,12 +1235,20 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
             return answered(object, property, status, told);
         }
         // SAFETY: the caller's.
-        let status = second_half(object, property, told, || unsafe { crate::values::give_counterpart(object, own, given) });
+        let status = second_half(object, property, told, || unsafe {
+            let status = crate::values::give_counterpart(object, own, given);
+            crate::store::take_coerced(object, own, told);
+            status
+        });
         drop(before);
         return status;
     }
     // SAFETY: the caller's.
-    unsafe { crate::values::give_counterpart(object, own, given) }
+    unsafe {
+        let status = crate::values::give_counterpart(object, own, given);
+        crate::store::take_coerced(object, own, std::ptr::null_mut());
+        status
+    }
 }
 
 /// The objects, the templates and the bindings .NET gives in another way: an item is a number of FerroUI, which has nothing of it to bind, a tag
