@@ -81,7 +81,6 @@ public enum FerroCapabilities : ulong
     ThemeWinUI = 1UL << 18,
     ThemeMaterial = 1UL << 19,
     ThemeMacOS = 1UL << 20,
-    FontsInter = 1UL << 21,
     ColorPicker = 1UL << 22,
     RuntimeMarkup = 1UL << 24,
     SkiaCapi = 1UL << 25,
@@ -501,6 +500,9 @@ public enum FerroAsks
     /// <summary><c>IClipboard.TryGetInProcessDataAsync</c>: the object of .NET that is on the clipboard, as
     /// a negative number.</summary>
     TryGetInProcessData = 12,
+    /// <summary>This and the number of what is asked of a clipboard ask it of the primary
+    /// selection.</summary>
+    OfPrimarySelection = 64,
     /// <summary><c>IStorageProvider.OpenFileBookmarkAsync</c>: the bookmark.</summary>
     OpenFileBookmark = 20,
     /// <summary><c>IStorageProvider.OpenFolderBookmarkAsync</c>: the bookmark.</summary>
@@ -544,8 +546,21 @@ public enum FerroGives
     File = 3,
     /// <summary>The value is the bitmap of the handle.</summary>
     Picture = 4,
-    /// <summary>The application failed to make the value, and this is why.</summary>
+    /// <summary>The application failed, and this is why: the handle of the exception, which FerroUI has from
+    /// now on.</summary>
     Failure = 5,
+    /// <summary>The value is data of an application, as <c>Given</c> reads it.</summary>
+    Data = 6,
+    /// <summary>The value is data of FerroUI .NET knows by this number.</summary>
+    OwnData = 7,
+    /// <summary>The clipboard did not answer in time.</summary>
+    Timeout = 8,
+    /// <summary>It was canceled.</summary>
+    Canceled = 9,
+    /// <summary>The platform does not allow it.</summary>
+    AccessDenied = 10,
+    /// <summary>A call of the platform failed.</summary>
+    PlatformFailure = 11,
 }
 
 unsafe partial class FerroNative

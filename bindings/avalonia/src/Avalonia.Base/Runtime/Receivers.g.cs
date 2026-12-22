@@ -155,9 +155,9 @@ namespace Avalonia.Media
         /// <summary>FerroUI has the functions of the class from now on.</summary>
         internal static void Start() { }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void RenderCalled(void* p0, void* p1, double p2)
+        private static void RenderCalled(void* p0, FerroImmediateDrawing* p1)
         {
-            try { if (FerroReceivers.At((nint)p0) is Rendering.SceneGraph.ICustomDrawOperation o0) Render(o0, (nint)p1, p2); }
+            try { if (FerroReceivers.At((nint)p0) is Rendering.SceneGraph.ICustomDrawOperation o0) Render(o0, p1); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -182,7 +182,7 @@ namespace Avalonia.Input
     {
         static FerroData()
         {
-            var calls = new DataCalls { Read = &ReadCalled, Dispose = &DisposeCalled, Release = &ReleaseCalled };
+            var calls = new DataCalls { Read = &ReadCalled, Dispose = &DisposeCalled, Release = &ReleaseCalled, Raise = &RaiseCalled };
             FerroImports.DataCalls(&calls);
             Started();
         }
@@ -205,6 +205,12 @@ namespace Avalonia.Input
         private static void ReleaseCalled(void* p0)
         {
             try { Release((nint)p0); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void RaiseCalled(void* p0)
+        {
+            try { if (FerroReceivers.At((nint)p0) is Exception o0) Raise(o0); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
     }

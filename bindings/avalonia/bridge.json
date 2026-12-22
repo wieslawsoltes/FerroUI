@@ -1444,6 +1444,11 @@
         "event"
       ]
     },
+    "PastingFromClipboardEventArgs": {
+      "in": "Avalonia.Controls",
+      "of": "PastingFromClipboard",
+      "make": "new PastingFromClipboardEventArgs(routedEvent, input.Count == 0 ? null : TopLevel.GetTopLevel(source)?.TryGetClipboard((global::Avalonia.Input.Platform.ClipboardType)(input.Count - 1)))"
+    },
     "TextInputMethodClientRequestedEventArgs": {
       "change": [
         "Client TextInputMethodClient? client"
@@ -2225,7 +2230,8 @@
       {
         "read": "Read(object, int, int, long)",
         "dispose": "IDisposable.Dispose()",
-        "release": "Release(nint)"
+        "release": "Release(nint)",
+        "raise": "Raise(Exception)"
       }
     ],
     "Avalonia.Input.NativeCommands": [
@@ -2311,6 +2317,13 @@
       {
         "answer": "AutomationPeer.Answer(int, PeerValue*)",
         "changed": "AutomationPeer.Changed(int, PeerValue*, PeerValue*)"
+      }
+    ],
+    "Avalonia.Controls.FerroClipboards": [
+      "managed_clipboard.rs",
+      {
+        "has": "Has(TopLevel, int)",
+        "ask": "Ask(TopLevel, int, int, long, byte*, long, long)"
       }
     ]
   },
@@ -2538,6 +2551,7 @@
       "ListView"
     ],
     "bindings/avalonia/native/src/managed_services.rs": [],
+    "bindings/avalonia/native/src/managed_clipboard.rs": [],
     "bindings/avalonia/native/src/members_input.rs": [
       "ferro_avalonia_pointer_new"
     ],
