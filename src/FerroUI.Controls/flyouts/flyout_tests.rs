@@ -649,7 +649,8 @@ fn popup_position(flyout: &Flyout) -> Point {
     match host.clone().cast::<PopupRoot>() {
         Some(root) => {
             let platform_impl = root.platform_impl().expect("the popup is open");
-            platform_impl.as_window_base_impl().expect("a popup is a window base").position().to_point(1.0)
+            let position = platform_impl.as_window_base_impl().expect("a popup is a window base").position();
+            Point::new(f64::from(position.x), f64::from(position.y))
         }
         None => Point::new(Canvas::get_left(&host), Canvas::get_top(&host)),
     }
