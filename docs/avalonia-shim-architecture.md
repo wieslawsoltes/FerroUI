@@ -392,6 +392,26 @@ What it costs: 64 bytes for each element that is attached. The still wall of the
 
 A new budget comes with step 2, *walk the tree (1000)*: no call and no byte for each visual, up and down.
 
+### 3.7 The Answer of a Write Tells Its Change
+
+A write .NET makes changes a value, and a handler of .NET may hear that change. It used to hear it in a callback from inside the write: two transitions more for each value somebody hears, and for a value that is an object a third call from the callback, which gave the property of FerroUI beside it what the object is there. Now .NET gives the write room for nine numbers on its stack. FerroUI writes the change there (its priority and its flags, the value before and the new one), returns the status `FERRO_AVALONIA_TOLD`, and .NET calls the handlers itself (`Answered`, which the bridge generator writes from the entry `value_changed` in `bridge.json`: the same member, by either way).
+
+**When a change may wait.** A handler must see the values it saw before, in the same order. Between the event and the return of the write FerroUI may do nothing .NET could see, so a change waits only if all of this holds (`tell` in `store.rs`):
+
+1. it is a change of the object and the property that are being written; what the write causes elsewhere is told at once;
+2. nobody in FerroUI hears it after .NET: the class does nothing about it, no style, binding or transition follows it, and no object below inherits it (`ends_with_binding`);
+3. the value is not an element, which might be gone when the write is over, and the property is not a direct one, whose value .NET asks for.
+
+If the same write makes a second change that has to be told, the one that waits is told before it, by a callback. A write that fails tells it by a callback too, because its status is needed for the failure. Everything else is called back as before. A handler may write again: each write has its own room, so nothing is shared between two of them.
+
+**Two properties in one write.** `ferro_avalonia_slot_write_both` gives the property of .NET its object and the property of FerroUI beside it what that object is there. It now does so also when somebody hears the change, which is told after both have their value. This is the order handlers saw before: .NET sent the second value from the callback before it called them.
+
+**What nobody hears is not told.** FerroUI looks into the answers of a property before it tells a change: who hears it on every object, in which classes of .NET, and in the record of the object whether somebody listens to it. This held for styled properties; a direct property of FerroUI (`IsPointerOver`, `IsPressed`, `IsFocused`, `IsEffectivelyEnabled`, and some sixty more) was told every time, and .NET asked for the new value with another call, only to find that nobody hears it. Now the first change of a class asks .NET, whose answer FerroUI keeps, and the next one is told only to who hears it. The change of a direct property has the new value with it where that is a text or has a form both sides know, so a handler costs no call either, and its `NewValue` is the value of this change also when a handler before it set another one, as in the original.
+
+**Laws.** [`AnswerRecords.lean`](../formal/FerroLean/Bindings/Avalonia/AnswerRecords.lean) has the rule: with nothing but reads of FerroUI between the event and the return, every handler sees the same (`waiting_is_no_difference`, `an_answer_is_a_callback`), and a value written after the event is seen as another one (`a_value_after_the_event_is_seen`), which is why rule 2 is there. The test `an_answer_is_what_a_callback_tells` (`store_tests.rs`) runs 400 histories of 60 writes by chance with callbacks only and with answers, with handlers that write again, and compares what each handler heard and every value it could read at that time.
+
+**The calls themselves.** A function that reads, calls nobody and waits for nobody is a *leaf*: .NET calls it without telling its collector. One in the library of the binding says so in its first line (`let _leaf = leaf();`), which the generator reads and the tests hold it to: the functions of .NET cannot be reached while a leaf runs. The leaves of the C ABI are in `leaves` of `bridge.json`. A call that may run code of .NET is `Enter`, the call, `Leave` and then the check of its status, without `try`: nothing is thrown through FerroUI, so there is nothing to unwind. What FerroUI calls of an object is a virtual member of `AvaloniaObject`; the function it calls takes the object from its weak handle and does not look for an interface.
+
 ## 4. Automatic 100% API Shim Generation Pipeline
 
 ### 4.1 Pipeline Stages

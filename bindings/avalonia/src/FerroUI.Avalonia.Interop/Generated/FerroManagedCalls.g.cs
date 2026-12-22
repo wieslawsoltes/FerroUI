@@ -49,133 +49,6 @@ public enum FerroHooks : uint
     Presenters = 1 << 17,
 }
 
-/// <summary>The .NET object of an element: what FerroUI calls where the class of the object overrides a member.</summary>
-public partial interface IFerroElement
-{
-    /// <summary>Measures the element for the size it is offered.</summary>
-    void ElementMeasure(double width, double height, out double measuredWidth, out double measuredHeight);
-
-    /// <summary>Arranges the element in its final size.</summary>
-    void ElementArrange(double width, double height, out double arrangedWidth, out double arrangedHeight);
-
-    /// <summary>Draws the element; the token is the context while the call runs.</summary>
-    void ElementRender(long context);
-
-    /// <summary>The layout gave the element other bounds.</summary>
-    void ElementBoundsChanged(in FerroRect before, in FerroRect after);
-
-    /// <summary>The measure of the element is no longer valid.</summary>
-    void ElementMeasureInvalidated();
-
-    /// <summary>The update of the data context of the element begins, or ends.</summary>
-    void ElementDataContext(bool isBegin);
-
-    /// <summary>Builds the control template <c>template</c> for the object, registers its names in <c>scope</c>, and returns the element of its root (0 for none). Null for <c>template</c>: what it built last is removed. A scope of 0: a part of the object that is not of its template, as an adorner.</summary>
-    ulong ElementBuildTemplate(object? template, long scope);
-
-    /// <summary>The template of the element is applied.</summary>
-    void ElementTemplateApplied();
-
-    /// <summary>A content presenter is in the template of the object: whether the content of the object is shown there.</summary>
-    bool ElementRegisterPresenter(nint presenter);
-
-    /// <summary>Whether item <c>index</c> needs a container of its own, and the key it is recycled under (0: never).</summary>
-    bool ElementNeedsContainer(int index, out long recycleKey);
-
-    /// <summary>Makes the container of item <c>index</c>.</summary>
-    ulong ElementCreateContainer(int index, long recycleKey);
-
-    /// <summary>Gives a container what it shows of item <c>index</c>.</summary>
-    void ElementPrepareContainer(nint container, int index);
-
-    /// <summary>A container is prepared and in the panel.</summary>
-    void ElementContainerPrepared(nint container, int index);
-
-    /// <summary>A panel that virtualizes shows the items of another control, or of none.</summary>
-    void ElementPanelHosted(nint control);
-
-    /// <summary>The item of a container has another index.</summary>
-    void ElementContainerIndexChanged(nint container, int oldIndex, int newIndex);
-
-    /// <summary>A container shows its item no longer.</summary>
-    void ElementClearContainer(nint container);
-
-    /// <summary>Another part of the element can be seen.</summary>
-    void ElementEffectiveViewportChanged(in FerroRect viewport);
-
-    /// <summary>A layout pass is complete.</summary>
-    void ElementLayoutUpdated();
-
-    /// <summary>A scroll viewer has another offset, extent or viewport: by how much each is another one.</summary>
-    void ElementScrollChanged(double x, double y, double width, double height, double viewportWidth, double viewportHeight);
-
-    /// <summary>The window is about to close, for a <c>WindowCloseReason</c>: whether it stays open.</summary>
-    bool ElementClosing(int reason, bool isProgrammatic);
-
-    /// <summary>The window is closed.</summary>
-    void ElementClosed();
-
-    /// <summary>A member of <c>ILogicalScrollable</c> (<c>managed_scroll</c>), with the four values it takes and returns.</summary>
-    long ElementScroll(int member, Span<double> values, IFerroElement? target);
-
-    /// <summary>The text of item <c>index</c>, as UTF-8 into <c>capacity</c> bytes: how many bytes it has.</summary>
-    int ElementItemText(int index, Span<byte> text);
-
-    /// <summary>The element item <c>index</c> is, 0 where it is none.</summary>
-    ulong ElementItemControl(int index);
-
-    /// <summary>Builds the item template of an items control for item <c>index</c> (0 for none).</summary>
-    ulong ElementBuildItem(int index);
-
-    /// <summary>An event of the input, for the handlers of the object or for the member it overrides.</summary>
-    void ElementInput(ref FerroInputEvent input);
-
-    /// <summary>Calls the member a class overrides, by its number in <c>members</c>.</summary>
-    void ElementMember(int member);
-
-    /// <summary>Whether the command of the object can run, or runs it.</summary>
-    bool ElementCommand(bool execute);
-
-    /// <summary>A flyout or a context menu opens (0), is open (1), closes (2) or is closed (3): whether .NET cancels it.</summary>
-    bool ElementPopupEvent(int what);
-
-    /// <summary>What happened to an element in a tree (<c>HOOK_TREES</c>, <c>HOOK_PLACES</c>), with the addresses of up to three others: it came into the logical tree (0) or left it (1), with the root, the parent and the element that was put there; it came into the visual tree (2) or left it (3), with the root and the element it was put under; it is initialized (4); it has another parent (5), visual parent (6) or templated parent (7), or a content presenter another child (8), with the one before and the new one.</summary>
-    void ElementTree(int what, nint one, nint other, nint source);
-
-    /// <summary>A list of the children of the element .NET follows is another one: at a place some went and then others came, or it is to be read again (-1).</summary>
-    void ElementChildrenChanged(int which, int at, int removed, int added);
-
-    /// <summary>FerroUI gave a property another value (<c>reports</c>); the number is the one .NET gave the property.</summary>
-    void ElementPropertyChanged(int property, in FerroValue value);
-
-    /// <summary>A property of an object .NET made has another value (<c>store.rs</c>): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it.</summary>
-    void ElementValueChanged(int property, int priority, int flags, nint values);
-
-    /// <summary>What .NET coerces a value of a property to: whether it replaced the value.</summary>
-    bool ElementCoerce(int property, nint value);
-
-    /// <summary>Something happened to the selection of an items control (<c>managed_selection</c>): the first and the last index of each range that joined it, and the same of those that left.</summary>
-    void ElementSelectionChanged(int what, ReadOnlySpan<int> joined, int joinedRanges, ReadOnlySpan<int> left, int leftRanges, int flags);
-
-    /// <summary>Asks the model an application gave a control something, or changes it, by the numbers of <c>managed_selection</c>.</summary>
-    int ElementSelectionCall(int what, int first, int last);
-
-    /// <summary>The same for a tree: the .NET objects of the controls that have the items, and two numbers for each item, that of its control and its index.</summary>
-    void ElementTreeSelectionChanged(ReadOnlySpan<nint> owners, ReadOnlySpan<int> places, int added, int removed);
-
-    /// <summary>A pseudo class of an element whose classes are watched.</summary>
-    void ElementClassChanged(ReadOnlySpan<byte> name, bool has);
-
-    /// <summary>What a box that completes the text asks or tells (<c>managed_search</c>), with a text (-1 bytes for none) and numbers; a text it asks for is written as <c>item_text</c> does.</summary>
-    int ElementSearch(int what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply);
-
-    /// <summary>FerroUI changed the pages of a pager (1) or the screens (6).</summary>
-    void ElementMade(int what);
-
-    /// <summary>Something happened to a page (<c>FerroPageEvent</c> in <c>managed_pages</c>): 1 for a page that stays where it is asked, 2 for one that answers later.</summary>
-    int ElementPageEvent(nint what);
-}
-
 /// <summary>The events of the input .NET takes part in.</summary>
 public enum FerroInput
 {
@@ -275,8 +148,9 @@ public struct FerroInputEvent
     public nint NewFocus;
 }
 
+/// <summary>What FerroUI calls of .NET (`ManagedCallbacks`).</summary>
 [StructLayout(LayoutKind.Sequential)]
-internal unsafe struct FerroManagedCallbacks
+public unsafe struct FerroManagedCallbacks
 {
     public delegate* unmanaged[Cdecl]<void*, double, double, double*, double*, int> Measure;
     public delegate* unmanaged[Cdecl]<void*, double, double, double*, double*, int> Arrange;
@@ -332,360 +206,24 @@ public static unsafe partial class FerroElementBridge
     {
         var calls = new FerroManagedCallbacks
         {
-            Measure = &OnMeasure,
-            Arrange = &OnArrange,
-            Render = &OnRender,
-            BoundsChanged = &OnBoundsChanged,
-            MeasureInvalidated = &OnMeasureInvalidated,
-            DataContext = &OnDataContext,
-            BuildTemplate = &OnBuildTemplate,
-            TemplateApplied = &OnTemplateApplied,
-            RegisterPresenter = &OnRegisterPresenter,
             BuildPanel = &OnBuildPanel,
-            NeedsContainer = &OnNeedsContainer,
-            CreateContainer = &OnCreateContainer,
-            PrepareContainer = &OnPrepareContainer,
-            ContainerPrepared = &OnContainerPrepared,
-            PanelHosted = &OnPanelHosted,
-            ContainerIndexChanged = &OnContainerIndexChanged,
-            ClearContainer = &OnClearContainer,
-            EffectiveViewportChanged = &OnEffectiveViewportChanged,
-            LayoutUpdated = &OnLayoutUpdated,
-            ScrollChanged = &OnScrollChanged,
-            Closing = &OnClosing,
-            Closed = &OnClosed,
-            Scroll = &OnScroll,
-            ItemText = &OnItemText,
-            ItemControl = &OnItemControl,
-            BuildItem = &OnBuildItem,
-            Input = &OnInput,
-            Member = &OnMember,
-            Command = &OnCommand,
-            PopupEvent = &OnPopupEvent,
-            Tree = &OnTree,
-            ChildrenChanged = &OnChildrenChanged,
-            PropertyChanged = &OnPropertyChanged,
-            ValueChanged = &OnValueChanged,
-            Coerce = &OnCoerce,
-            SelectionChanged = &OnSelectionChanged,
-            SelectionCall = &OnSelectionCall,
-            TreeSelectionChanged = &OnTreeSelectionChanged,
-            ClassChanged = &OnClassChanged,
-            Search = &OnSearch,
-            Made = &OnMade,
-            PageEvent = &OnPageEvent,
             Turn = &OnTurn,
             Timer = &OnTimer,
             LetGo = &OnLetGo,
         };
+        Elements(&calls);
         FerroNative.Check(FerroNative.Api->ManagedCallbacks(&calls));
     }
 
+    /// <summary>Adds what is called of an element: the assembly that has their class sets it when it is loaded.</summary>
+    public static delegate*<FerroManagedCallbacks*, void> Elements;
+
     public static object? ObjectOf(void* data) => data != null ? GCHandle.FromIntPtr((nint)data).Target : null;
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static int OnMeasure(void* data, double width, double height, double* measuredWidth, double* measuredHeight)
-    {
-        try
-        {
-            Of(data)?.ElementMeasure(width, height, out *measuredWidth, out *measuredHeight);
-            return 0;
-        }
-        catch (Exception e) { Failed(e); return -1; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static int OnArrange(void* data, double width, double height, double* arrangedWidth, double* arrangedHeight)
-    {
-        try
-        {
-            Of(data)?.ElementArrange(width, height, out *arrangedWidth, out *arrangedHeight);
-            return 0;
-        }
-        catch (Exception e) { Failed(e); return -1; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnRender(void* data, long context)
-    {
-        try { Of(data)?.ElementRender(context); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnBoundsChanged(void* data, FerroRect* before, FerroRect* after)
-    {
-        try { Of(data)?.ElementBoundsChanged(in *before, in *after); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnMeasureInvalidated(void* data)
-    {
-        try { Of(data)?.ElementMeasureInvalidated(); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnDataContext(void* data, byte isBegin)
-    {
-        try { Of(data)?.ElementDataContext(isBegin != 0); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static ulong OnBuildTemplate(void* data, void* template, long scope)
-    {
-        try { return Of(data)?.ElementBuildTemplate(ObjectOf(template), scope) ?? 0; }
-        catch (Exception e) { Failed(e); return 0; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnTemplateApplied(void* data)
-    {
-        try { Of(data)?.ElementTemplateApplied(); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static byte OnRegisterPresenter(void* data, void* presenter)
-    {
-        try { return Of(data)?.ElementRegisterPresenter((nint)presenter) == true ? (byte)1 : (byte)0; }
-        catch (Exception e) { Failed(e); return 0; }
-    }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static ulong OnBuildPanel(void* data)
     {
         try { return BuildPanel(ObjectOf(data)); }
-        catch (Exception e) { Failed(e); return 0; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static byte OnNeedsContainer(void* data, int index, long* recycleKey)
-    {
-        try
-        {
-            *recycleKey = 0;
-            return Of(data) is { } element && element.ElementNeedsContainer(index, out *recycleKey) ? (byte)1 : (byte)0;
-        }
-        catch (Exception e) { Failed(e); return 0; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static ulong OnCreateContainer(void* data, int index, long recycleKey)
-    {
-        try { return Of(data)?.ElementCreateContainer(index, recycleKey) ?? 0; }
-        catch (Exception e) { Failed(e); return 0; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnPrepareContainer(void* data, void* container, int index)
-    {
-        try { Of(data)?.ElementPrepareContainer((nint)container, index); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnContainerPrepared(void* data, void* container, int index)
-    {
-        try { Of(data)?.ElementContainerPrepared((nint)container, index); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnPanelHosted(void* data, void* control)
-    {
-        try { Of(data)?.ElementPanelHosted((nint)control); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnContainerIndexChanged(void* data, void* container, int oldIndex, int newIndex)
-    {
-        try { Of(data)?.ElementContainerIndexChanged((nint)container, oldIndex, newIndex); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnClearContainer(void* data, void* container)
-    {
-        try { Of(data)?.ElementClearContainer((nint)container); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnEffectiveViewportChanged(void* data, FerroRect* viewport)
-    {
-        try { Of(data)?.ElementEffectiveViewportChanged(in *viewport); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnLayoutUpdated(void* data)
-    {
-        try { Of(data)?.ElementLayoutUpdated(); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnScrollChanged(void* data, double x, double y, double width, double height, double viewportWidth, double viewportHeight)
-    {
-        try { Of(data)?.ElementScrollChanged(x, y, width, height, viewportWidth, viewportHeight); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static byte OnClosing(void* data, int reason, byte isProgrammatic)
-    {
-        try { return Of(data)?.ElementClosing(reason, isProgrammatic != 0) == true ? (byte)1 : (byte)0; }
-        catch (Exception e) { Failed(e); return 0; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnClosed(void* data)
-    {
-        try { Of(data)?.ElementClosed(); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static long OnScroll(void* data, int member, double* values, ulong target)
-    {
-        try { return Of(data)?.ElementScroll(member, new Span<double>(values, 4), ElementOf(target)) ?? 0; }
-        catch (Exception e) { Failed(e); return 0; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static int OnItemText(void* data, int index, byte* text, int capacity)
-    {
-        try { return Of(data)?.ElementItemText(index, new Span<byte>(text, Math.Max(capacity, 0))) ?? 0; }
-        catch (Exception e) { Failed(e); return 0; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static ulong OnItemControl(void* data, int index)
-    {
-        try { return Of(data)?.ElementItemControl(index) ?? 0; }
-        catch (Exception e) { Failed(e); return 0; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static ulong OnBuildItem(void* data, int index)
-    {
-        try { return Of(data)?.ElementBuildItem(index) ?? 0; }
-        catch (Exception e) { Failed(e); return 0; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnInput(void* data, FerroInputEvent* input)
-    {
-        try { Of(data)?.ElementInput(ref *input); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnMember(void* data, int member)
-    {
-        try { Of(data)?.ElementMember(member); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static byte OnCommand(void* data, byte execute)
-    {
-        try { return Of(data)?.ElementCommand(execute != 0) == true ? (byte)1 : (byte)0; }
-        catch (Exception e) { Failed(e); return 0; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static byte OnPopupEvent(void* data, int what)
-    {
-        try { return Of(data)?.ElementPopupEvent(what) == true ? (byte)1 : (byte)0; }
-        catch (Exception e) { Failed(e); return 0; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnTree(void* data, int what, void* one, void* other, void* source)
-    {
-        try { Of(data)?.ElementTree(what, (nint)one, (nint)other, (nint)source); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnChildrenChanged(void* data, int which, int at, int removed, int added)
-    {
-        try { Of(data)?.ElementChildrenChanged(which, at, removed, added); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnPropertyChanged(void* data, int property, FerroValue* value)
-    {
-        try { Of(data)?.ElementPropertyChanged(property, in *value); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnValueChanged(void* data, int property, int priority, int flags, void* values)
-    {
-        try { Of(data)?.ElementValueChanged(property, priority, flags, (nint)values); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static byte OnCoerce(void* data, int property, void* value)
-    {
-        try { return Of(data)?.ElementCoerce(property, (nint)value) == true ? (byte)1 : (byte)0; }
-        catch (Exception e) { Failed(e); return 0; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnSelectionChanged(void* data, int what, int* joined, int joinedRanges, int* left, int leftRanges, int flags)
-    {
-        try { Of(data)?.ElementSelectionChanged(what, new ReadOnlySpan<int>(joined, Math.Max(joinedRanges * 2, 0)), joinedRanges, new ReadOnlySpan<int>(left, Math.Max(leftRanges * 2, 0)), leftRanges, flags); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static int OnSelectionCall(void* data, int what, int first, int last)
-    {
-        try { return Of(data)?.ElementSelectionCall(what, first, last) ?? 0; }
-        catch (Exception e) { Failed(e); return 0; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnTreeSelectionChanged(void* data, void* owners, int controls, int* places, int added, int removed)
-    {
-        try { Of(data)?.ElementTreeSelectionChanged(new ReadOnlySpan<nint>(owners, Math.Max(controls, 0)), new ReadOnlySpan<int>(places, Math.Max((added + removed) * 2, 0)), added, removed); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnClassChanged(void* data, byte* name, int length, byte has)
-    {
-        try { Of(data)?.ElementClassChanged(new ReadOnlySpan<byte>(name, Math.Max(length, 0)), has != 0); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static int OnSearch(void* data, int what, byte* text, int length, int* numbers, int count, byte* reply, int capacity)
-    {
-        try { return Of(data)?.ElementSearch(what, new ReadOnlySpan<byte>(text, Math.Max(length, 0)), new ReadOnlySpan<int>(numbers, Math.Max(count, 0)), new Span<byte>(reply, Math.Max(capacity, 0))) ?? 0; }
-        catch (Exception e) { Failed(e); return 0; }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnMade(void* data, int what)
-    {
-        try { Of(data)?.ElementMade(what); }
-        catch (Exception e) { Failed(e); }
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static int OnPageEvent(void* data, void* what)
-    {
-        try { return Of(data)?.ElementPageEvent((nint)what) ?? 0; }
         catch (Exception e) { Failed(e); return 0; }
     }
 
@@ -715,8 +253,9 @@ public static unsafe partial class FerroElementBridge
     public static void Measure(ulong handle, double width, double height)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->ElementMeasure(handle, width, height)); }
-        finally { FerroElementBridge.Leave(); }
+        int status = FerroNative.Api->ElementMeasure(handle, width, height);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
     }
 
     /// <summary>Runs native <c>Layoutable::arrange(Rect::new(x, y, width, height))</c> on any
@@ -724,8 +263,9 @@ public static unsafe partial class FerroElementBridge
     public static void Arrange(ulong handle, double x, double y, double width, double height)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->ElementArrange(handle, x, y, width, height)); }
-        finally { FerroElementBridge.Leave(); }
+        int status = FerroNative.Api->ElementArrange(handle, x, y, width, height);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
     }
 
     /// <summary>Runs the pending layout of the window or root an element is in
@@ -734,8 +274,9 @@ public static unsafe partial class FerroElementBridge
     public static void UpdateLayout(ulong handle)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->ElementUpdateLayout(handle)); }
-        finally { FerroElementBridge.Leave(); }
+        int status = FerroNative.Api->ElementUpdateLayout(handle);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
     }
 
     /// <summary>Builds the visual tree of a templated control (<c>Layoutable::apply_template</c>). UI thread
@@ -743,8 +284,9 @@ public static unsafe partial class FerroElementBridge
     public static void ApplyTemplate(ulong handle)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->ApplyTemplate(handle)); }
-        finally { FerroElementBridge.Leave(); }
+        int status = FerroNative.Api->ApplyTemplate(handle);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
     }
 
     /// <summary>Turns the events of the layout of an element on or off: 1,
@@ -753,8 +295,9 @@ public static unsafe partial class FerroElementBridge
     public static void LayoutEvents(ulong handle, int @event, bool on)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->LayoutEvents(handle, @event, on ? (byte)1 : (byte)0)); }
-        finally { FerroElementBridge.Leave(); }
+        int status = FerroNative.Api->LayoutEvents(handle, @event, on ? (byte)1 : (byte)0);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
     }
 
     /// <summary>Tells an items control, or a box that completes what is typed, how the items of .NET
@@ -764,8 +307,9 @@ public static unsafe partial class FerroElementBridge
     public static void ItemsChanged(ulong handle, int change, int index, int count, int target)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->ItemsChanged(handle, change, index, count, target)); }
-        finally { FerroElementBridge.Leave(); }
+        int status = FerroNative.Api->ItemsChanged(handle, change, index, count, target);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
     }
 
     /// <summary>Closes a window as its <c>close</c> does: the events tell .NET, which may cancel it. UI
@@ -773,24 +317,24 @@ public static unsafe partial class FerroElementBridge
     public static void CloseWindow(ulong window)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Api->WindowClose(window); }
-        finally { FerroElementBridge.Leave(); }
+        FerroNative.Api->WindowClose(window);
+        FerroElementBridge.Leave();
     }
 
     /// <summary>The .NET object of an element raised its <c>ScrollInvalidated</c>. UI thread only.</summary>
     public static void ScrollInvalidated(ulong handle)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Api->ScrollInvalidated(handle); }
-        finally { FerroElementBridge.Leave(); }
+        FerroNative.Api->ScrollInvalidated(handle);
+        FerroElementBridge.Leave();
     }
 
     /// <summary>Whether the items of an items control have a template of .NET. UI thread only.</summary>
     public static void SetItemsTemplated(ulong handle, bool templated)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Api->ItemsTemplated(handle, templated ? (byte)1 : (byte)0); }
-        finally { FerroElementBridge.Leave(); }
+        FerroNative.Api->ItemsTemplated(handle, templated ? (byte)1 : (byte)0);
+        FerroElementBridge.Leave();
     }
 
     /// <summary>Sets the scaling of a headless window: the layout rounds to its pixels. UI thread
@@ -798,16 +342,17 @@ public static unsafe partial class FerroElementBridge
     public static void SetWindowScaling(ulong window, double scaling)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->WindowSetScaling(window, scaling)); }
-        finally { FerroElementBridge.Leave(); }
+        int status = FerroNative.Api->WindowSetScaling(window, scaling);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
     }
 
     /// <summary>Hides a window. UI thread only.</summary>
     public static void HideWindow(ulong window)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Api->WindowHide(window); }
-        finally { FerroElementBridge.Leave(); }
+        FerroNative.Api->WindowHide(window);
+        FerroElementBridge.Leave();
     }
 
     /// <summary>Shows a window, over <c>owner</c> unless that is <c>0</c>; a modal one takes the input of
@@ -817,8 +362,9 @@ public static unsafe partial class FerroElementBridge
     public static void ShowWindow(ulong window, ulong owner, bool isModal)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->WindowShow(window, owner, isModal ? (byte)1 : (byte)0)); }
-        finally { FerroElementBridge.Leave(); }
+        int status = FerroNative.Api->WindowShow(window, owner, isModal ? (byte)1 : (byte)0);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
     }
 
     /// <summary>Injects a headless mouse press (<c>kind=1</c>), move (<c>kind=2</c>), or release
@@ -826,16 +372,18 @@ public static unsafe partial class FerroElementBridge
     public static void HeadlessMouse(ulong window, int kind, double x, double y, int button, int modifiers)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->HeadlessMouse(window, kind, x, y, button, (uint)modifiers)); }
-        finally { FerroElementBridge.Leave(); }
+        int status = FerroNative.Api->HeadlessMouse(window, kind, x, y, button, (uint)modifiers);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
     }
 
     /// <summary>Turns the wheel over a headless window. UI thread only.</summary>
     public static void HeadlessWheel(ulong window, double x, double y, double dx, double dy, int modifiers)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->HeadlessWheel(window, x, y, dx, dy, (uint)modifiers)); }
-        finally { FerroElementBridge.Leave(); }
+        int status = FerroNative.Api->HeadlessWheel(window, x, y, dx, dy, (uint)modifiers);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
     }
 
     /// <summary>A touch of a headless window: <c>action</c> 1 begins the contact with this number, 2 moves
@@ -843,8 +391,9 @@ public static unsafe partial class FerroElementBridge
     public static void HeadlessTouch(ulong window, int action, int contact, double x, double y, int modifiers)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->HeadlessTouch(window, action, contact, x, y, (uint)modifiers)); }
-        finally { FerroElementBridge.Leave(); }
+        int status = FerroNative.Api->HeadlessTouch(window, action, contact, x, y, (uint)modifiers);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
     }
 
     /// <summary><c>base.On…(e)</c>: the member of the FerroUI class of the element, for the event being
@@ -853,8 +402,9 @@ public static unsafe partial class FerroElementBridge
     public static bool CallInputMember(ulong element, int kind, long sequence, bool handled)
     {
         FerroElementBridge.Enter();
-        try { return FerroNative.Api->InputBase(element, kind, sequence, handled ? (byte)1 : (byte)0) != 0; }
-        finally { FerroElementBridge.Leave(); }
+        bool result = FerroNative.Api->InputBase(element, kind, sequence, handled ? (byte)1 : (byte)0) != 0;
+        FerroElementBridge.Leave();
+        return result;
     }
 
     /// <summary><c>base.</c> of an override of one of <c>members</c>, or the member itself where nothing
@@ -862,8 +412,9 @@ public static unsafe partial class FerroElementBridge
     public static void CallMember(ulong element, int member)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->Member(element, member)); }
-        finally { FerroElementBridge.Leave(); }
+        int status = FerroNative.Api->Member(element, member);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
     }
 
     /// <summary>Gives an element a command of .NET, or takes it away. With the command it has, the command
@@ -871,20 +422,20 @@ public static unsafe partial class FerroElementBridge
     public static void SetCommand(ulong element, bool hasCommand)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Api->Command(element, hasCommand ? (byte)1 : (byte)0); }
-        finally { FerroElementBridge.Leave(); }
+        FerroNative.Api->Command(element, hasCommand ? (byte)1 : (byte)0);
+        FerroElementBridge.Leave();
     }
 
     /// <summary>Captures a pointer to an element; 0: releases it. UI thread only.</summary>
     public static void CapturePointer(int pointer, int kind, bool isPrimary, ulong element)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Api->PointerCapture(pointer, kind, isPrimary ? (byte)1 : (byte)0, element); }
-        finally { FerroElementBridge.Leave(); }
+        FerroNative.Api->PointerCapture(pointer, kind, isPrimary ? (byte)1 : (byte)0, element);
+        FerroElementBridge.Leave();
     }
 
     /// <summary>The .NET object a pointer is captured to, null for none. UI thread only.</summary>
-    public static IFerroElement? PointerCaptured(int pointer) { return FerroElementBridge.Of(FerroNative.Api->PointerCaptured(pointer)); }
+    public static object? PointerCaptured(int pointer) { return FerroElementBridge.ObjectOf(FerroNative.Api->PointerCaptured(pointer)); }
 
     /// <summary>Whether the gestures leave a pointer alone until it is released; <c>skip</c> changes that,
     /// but for -1. UI thread only.</summary>
@@ -897,16 +448,17 @@ public static unsafe partial class FerroElementBridge
     public static void ShowFlyout(ulong flyout, ulong target, bool atPointer)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->FlyoutShow(flyout, target, atPointer ? (byte)1 : (byte)0)); }
-        finally { FerroElementBridge.Leave(); }
+        int status = FerroNative.Api->FlyoutShow(flyout, target, atPointer ? (byte)1 : (byte)0);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
     }
 
     /// <summary>Hides a flyout, which may refuse with <c>can_cancel</c>. UI thread only.</summary>
     public static void HideFlyout(ulong flyout, bool canCancel)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Api->FlyoutHide(flyout, canCancel ? (byte)1 : (byte)0); }
-        finally { FerroElementBridge.Leave(); }
+        FerroNative.Api->FlyoutHide(flyout, canCancel ? (byte)1 : (byte)0);
+        FerroElementBridge.Leave();
     }
 
     /// <summary>Tells .NET the value of a property it just wrote: FerroUI may keep another one, and where
@@ -914,8 +466,8 @@ public static unsafe partial class FerroElementBridge
     public static void ReportValue(ulong element, long id, int number)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Api->ReportValue(element, id, number); }
-        finally { FerroElementBridge.Leave(); }
+        FerroNative.Api->ReportValue(element, id, number);
+        FerroElementBridge.Leave();
     }
 
     /// <summary>Tells .NET the classes an element has, and from now on each change of its pseudo classes.
@@ -923,8 +475,8 @@ public static unsafe partial class FerroElementBridge
     public static void WatchClasses(ulong element)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Api->WatchClasses(element); }
-        finally { FerroElementBridge.Leave(); }
+        FerroNative.Api->WatchClasses(element);
+        FerroElementBridge.Leave();
     }
 
     /// <summary>Adds the control <c>child</c> to the children of <c>parent</c>: at the end of the
@@ -938,8 +490,9 @@ public static unsafe partial class FerroElementBridge
     public static void AddChild(ulong parent, ulong child)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->AddChild(parent, child)); }
-        finally { FerroElementBridge.Leave(); }
+        int status = FerroNative.Api->AddChild(parent, child);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
     }
 
     /// <summary>Removes the control <c>child</c> from the children of <c>parent</c> (see
@@ -947,8 +500,8 @@ public static unsafe partial class FerroElementBridge
     public static void RemoveChild(ulong parent, ulong child)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Api->RemoveChild(parent, child); }
-        finally { FerroElementBridge.Leave(); }
+        FerroNative.Api->RemoveChild(parent, child);
+        FerroElementBridge.Leave();
     }
 
     /// <summary><c>base.MeasureOverride(size)</c>: the measure of the FerroUI class of the element.
@@ -957,8 +510,9 @@ public static unsafe partial class FerroElementBridge
     {
         double* pair = stackalloc double[2];
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->BaseMeasure(h, width, height, pair)); return (pair[0], pair[1]); }
-        finally { FerroElementBridge.Leave(); }
+        int status = FerroNative.Api->BaseMeasure(h, width, height, pair);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status); return (pair[0], pair[1]);
     }
 
     /// <summary><c>base.ArrangeOverride(size)</c>: as <c>ferro_avalonia_base_measure</c>. UI thread
@@ -967,8 +521,9 @@ public static unsafe partial class FerroElementBridge
     {
         double* pair = stackalloc double[2];
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->BaseArrange(h, width, height, pair)); return (pair[0], pair[1]); }
-        finally { FerroElementBridge.Leave(); }
+        int status = FerroNative.Api->BaseArrange(h, width, height, pair);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status); return (pair[0], pair[1]);
     }
 
     /// <summary>Sets the template of a templated control (<c>kind</c> 0) or of the panel of an items control
@@ -977,8 +532,9 @@ public static unsafe partial class FerroElementBridge
     public static void SetTemplate(ulong handle, int kind, long template)
     {
         FerroElementBridge.Enter();
-        try { FerroNative.Check(FerroNative.Api->SetTemplate(handle, kind, template)); }
-        finally { FerroElementBridge.Leave(); }
+        int status = FerroNative.Api->SetTemplate(handle, kind, template);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
     }
 
     /// <summary>Presses or releases a key in a headless window; <c>key</c> 0 with a <c>physical_key</c>: the
@@ -987,8 +543,10 @@ public static unsafe partial class FerroElementBridge
     {
         long __length = 0;
         FerroElementBridge.Enter();
-        try { fixed (byte* __symbol = symbol is null ? default : FerroBound.Utf8(symbol, stackalloc byte[256], out __length)) FerroNative.Check(FerroNative.Api->HeadlessKey(window, down ? (byte)1 : (byte)0, key, physicalKey, (uint)modifiers, __symbol, __length)); }
-        finally { FerroElementBridge.Leave(); }
+        int status;
+        fixed (byte* __symbol = symbol is null ? default : FerroBound.Utf8(symbol, stackalloc byte[256], out __length)) status = FerroNative.Api->HeadlessKey(window, down ? (byte)1 : (byte)0, key, physicalKey, (uint)modifiers, __symbol, __length);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
     }
 
     /// <summary>Injects headless UTF-8 text input into a <c>Window</c>/<c>TopLevel</c> handle. UI thread
@@ -997,24 +555,27 @@ public static unsafe partial class FerroElementBridge
     {
         long __length = 0;
         FerroElementBridge.Enter();
-        try { fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) FerroNative.Check(FerroNative.Api->HeadlessTextInput(window, __text, __length)); }
-        finally { FerroElementBridge.Leave(); }
+        int status;
+        fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __length)) status = FerroNative.Api->HeadlessTextInput(window, __text, __length);
+        FerroElementBridge.Leave();
+        FerroNative.Check(status);
     }
 
     /// <summary>Focuses an element; 0: gives the focus back to the root. UI thread only.</summary>
     public static bool Focus(ulong element, int method, int modifiers)
     {
         FerroElementBridge.Enter();
-        try { return FerroNative.Api->InputFocus(element, method, modifiers) != 0; }
-        finally { FerroElementBridge.Leave(); }
+        bool result = FerroNative.Api->InputFocus(element, method, modifiers) != 0;
+        FerroElementBridge.Leave();
+        return result;
     }
 
     /// <summary>The .NET object of the element the pointer is over in the window of <c>element</c>, null for
     /// none. UI thread only.</summary>
-    public static IFerroElement? PointerOver(ulong element)
+    public static object? PointerOver(ulong element)
     {
         FerroChanges.TakeIfPending();
-        return FerroElementBridge.Of(FerroNative.Api->PointerOver(element));
+        return FerroElementBridge.ObjectOf(FerroNative.Api->PointerOver(element));
     }
 
     /// <summary>Reads a boolean from <c>property</c> of <c>object</c>, as <c>ferro_get_bool</c> does, and

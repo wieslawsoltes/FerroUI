@@ -15,15 +15,14 @@ public static unsafe partial class FerroElementBridge
 {
     /// <summary>What an override threw below a call into FerroUI: no frame of it can be unwound, so the call returns and throws it again.</summary>
     [ThreadStatic] private static ExceptionDispatchInfo? s_pending;
+    /// <summary>The calls that are under way, and <see cref="Thrown"/> when there is something to throw at the end of the outermost one.</summary>
     [ThreadStatic] private static int s_calls;
-
-    private static IFerroElement? Of(void* data) => ObjectOf(data) as IFerroElement;
+    private const int Thrown = 1 << 30;
 
     /// <summary>The .NET object of an element, where it has one.</summary>
-    public static IFerroElement? ElementOf(ulong handle) => handle != 0 ? Of(FerroNative.Api->ManagedData(handle)) : null;
-
+    public static object? ElementOf(ulong handle) => handle != 0 ? ObjectOf(FerroNative.Api->ManagedData(handle)) : null;
     /// <summary>The object of what <c>managed_trees.rs</c> gives for one; 1 stands for an element without.</summary>
-    public static IFerroElement? ElementOfData(nint data) => data != 1 ? Of((void*)data) : null;
+    public static object? ElementOfData(nint data) => data != 1 ? ObjectOf((void*)data) : null;
 
     /// <summary>Starts a call that may run code of .NET; <see cref="Leave"/> ends it.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -36,21 +35,13 @@ public static unsafe partial class FerroElementBridge
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Leave()
     {
-        if (--s_calls == 0 && s_pending is not null) ThrowPending();
-    }
-
-    /// <summary>The same for a call that is a function.</summary>
-    public static void Call(Func<int> call)
-    {
-        Enter();
-        try { FerroNative.Check(call()); }
-        finally { Leave(); }
+        if (--s_calls == Thrown) ThrowPending();
     }
 
     public static void Failed(Exception e)
     {
         // A write of .NET that is under way throws it to who wrote the value.
-        if (FerroImports.Thrown() || s_calls > 0) s_pending ??= ExceptionDispatchInfo.Capture(e);
+        if (FerroImports.Thrown() || (s_calls & ~Thrown) > 0) (s_pending, s_calls) = (s_pending ?? ExceptionDispatchInfo.Capture(e), s_calls | Thrown);
         // FerroUI laid out on its own (a frame).
         else FerroNative.Report(e);
     }
@@ -59,7 +50,7 @@ public static unsafe partial class FerroElementBridge
     public static void ThrowPending()
     {
         var pending = s_pending;
-        s_pending = null;
+        (s_pending, s_calls) = (null, s_calls & ~Thrown);
         pending?.Throw();
     }
 
@@ -107,8 +98,9 @@ public static unsafe partial class FerroElementBridge
         {
             (input.Text, input.TextLength) = ((nint)bytes, length);
             Enter();
-            try { return FerroNative.Api->InputRaise(handle, raised, root) >= 0; }
-            finally { Leave(); }
+            int status = FerroNative.Api->InputRaise(handle, raised, root);
+            Leave();
+            return status >= 0;
         }
     }
 }

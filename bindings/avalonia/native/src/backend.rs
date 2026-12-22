@@ -168,6 +168,7 @@ pub(crate) fn cached_solid_brush(argb: u32) -> Rc<dyn IBrush> {
 /// Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
+    let _leaf = crate::managed::leaf();
     let mut caps = FERRO_CAP_SHARED_SIGNALS | FERRO_CAP_SHARED_RING | FERRO_CAP_SHARED_FRAMES | FERRO_CAP_RUNTIME_MARKUP;
     #[cfg(feature = "headless")]
     {
@@ -267,12 +268,14 @@ pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
 /// The windowing backend the application runs on (`FERRO_WINDOWING_*`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_active_windowing() -> i32 {
+    let _leaf = crate::managed::leaf();
     ACTIVE_WINDOWING.load(Ordering::Relaxed)
 }
 
 /// The rendering backend its windows are drawn with (`FERRO_RENDERER_*`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_active_renderer() -> i32 {
+    let _leaf = crate::managed::leaf();
     ACTIVE_RENDERER.load(Ordering::Relaxed)
 }
 
@@ -792,6 +795,7 @@ pub extern "C" fn ferro_avalonia_request_animation_frame(
 /// Returns the render scaling factor of a `TopLevel` handle (defaults to 1.0). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_render_scaling(top_level: FerroHandle) -> f64 {
+    let _leaf = crate::managed::leaf();
     let Some(obj) = object_of(top_level) else {
         return 1.0;
     };
@@ -1061,6 +1065,7 @@ pub unsafe extern "C" fn ferro_avalonia_element_bounds(
     w: *mut f64,
     h: *mut f64,
 ) -> FerroStatus {
+    let _leaf = crate::managed::leaf();
     if x.is_null() || y.is_null() || w.is_null() || h.is_null() {
         return FERRO_NULL_POINTER;
     }
@@ -1088,6 +1093,7 @@ pub unsafe extern "C" fn ferro_avalonia_element_desired_size(
     w: *mut f64,
     h: *mut f64,
 ) -> FerroStatus {
+    let _leaf = crate::managed::leaf();
     if w.is_null() || h.is_null() {
         return FERRO_NULL_POINTER;
     }

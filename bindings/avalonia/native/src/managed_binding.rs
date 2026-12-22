@@ -122,7 +122,8 @@ impl<T: 'static> IDisposable for Bound<T> {
             // SAFETY: .NET gave the function, and the object keeps the expression until this.
             unsafe { (calls().end)(&expression) };
         }
-        ferro_avalonia_store_end(self.number.get());
+        // SAFETY: a change is told at once without room for it.
+        unsafe { ferro_avalonia_store_end(self.number.get(), std::ptr::null_mut()) };
     }
 }
 

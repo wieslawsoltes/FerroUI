@@ -6,7 +6,7 @@
 //! the member of the event, in place of the member of the FerroUI class, which `base.` runs; and after the
 //! class for its handlers, where it says it has some ([`ferro_avalonia_hears`]).
 
-use crate::managed::{address_of, callbacks, change_interest, interest_of, peer_data, status_of};
+use crate::managed::{address_of, callbacks, change_interest, interest_of, leaf, peer_data, status_of};
 use crate::managed_calls::ManagedCallbacks;
 use crate::managed_events::{self as events, InputEvent};
 use crate::managed_transfer::data_of_drag;
@@ -1034,6 +1034,7 @@ pub extern "C" fn ferro_avalonia_focus(element: FerroHandle, method: i32, modifi
 /// The .NET object of the element the pointer is over in the window of `element`, null for none. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_pointer_over(element: FerroHandle) -> *mut c_void {
+    let _leaf = leaf();
     let source = object_of(element).and_then(|object| object.cast::<InputElement>()).and_then(|element| element.presentation_source());
     data_of_element(source.and_then(|source| source.input_root().pointer_over_element()).as_ref())
 }

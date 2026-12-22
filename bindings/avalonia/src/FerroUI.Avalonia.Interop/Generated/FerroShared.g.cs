@@ -345,6 +345,9 @@ public enum FerroStatus
     /// <summary>The platform or the user does not allow the operation (a read of the clipboard,
     /// notifications that are turned off, a file the application may not open).</summary>
     AccessDenied = -18,
+    /// <summary>What a write returns when its change waits in the memory .NET gave for it: .NET reads it
+    /// there and tells it.</summary>
+    Told = 100,
     /// <summary>What a write returns when a handler of .NET threw: .NET has the exception, and throws it to
     /// who wrote the value.</summary>
     Thrown = -100,

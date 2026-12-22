@@ -96,7 +96,7 @@ namespace Avalonia
             else if (isAdded) _slot = first._slot;
             if (_slot.Address == null) return _isThere = false;
             FerroImports.StoreName(_slot.Address, Id, _slot.Answers);
-            if (_isHeard) FerroImports.Heard(_slot.Answers);
+            if (s_heard.ContainsKey(Id)) FerroImports.Heard(_slot.Answers);
             return true;
         }
 
@@ -231,8 +231,8 @@ namespace Avalonia
 
         /// <summary>Who hears the changes, for each class of objects by its number, and what .NET may write itself: FerroUI goes by it too.</summary>
         private Answers* _answers;
-        /// <summary>Somebody listens to the changes on all objects.</summary>
-        private volatile bool _isHeard;
+        /// <summary>The numbers of the properties somebody listens to on all objects. A direct one that is added to another class has the number of the first.</summary>
+        private static readonly ConcurrentDictionary<int, bool> s_heard = new();
 
         /// <summary>Whether somebody in .NET hears the change, whichever object it is of.</summary>
         internal static bool IsTold(long answer) => (answer & 1L << 35) != 0;
@@ -246,10 +246,11 @@ namespace Avalonia
         /// that of the interface may find the answers at the same time, and looks at the mark after it.</summary>
         private protected void Heard()
         {
-            if (_isHeard) return;
-            _isHeard = true;
+            if (!s_heard.TryAdd(Id, true)) return;
             Interlocked.MemoryBarrier();
-            var answers = _answers != null ? _answers : _slot.Answers;
+            // FerroUI goes by the answers of the first one.
+            var first = Id < s_byNumber.Length && s_byNumber[Id] is { } known ? known : this;
+            var answers = first._answers != null ? first._answers : first._slot.Answers;
             if (answers != null) FerroImports.Heard(answers);
         }
 
@@ -267,7 +268,7 @@ namespace Avalonia
             {
                 _answers = IsDirect && !IsThere ? FerroImports.Answers() : Slot.Answers;
                 Interlocked.MemoryBarrier();
-                if (_isHeard) FerroImports.Heard(_answers);
+                if (s_heard.ContainsKey(Id)) FerroImports.Heard(_answers);
             }
             return FerroImports.Quiet((void*)target.NativeAddress, IsDirect ? null : _slot.Address, _answers, _slot.Kind, About | (NeedsSync && !_isPaired || IsHeardBy(target) ? 1u : 0));
         }

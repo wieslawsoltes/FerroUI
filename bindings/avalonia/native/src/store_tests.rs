@@ -1,0 +1,257 @@
+//! A write that answers with its change against one that calls for each, on histories of writes by chance: every handler of .NET sees the same
+//! changes in the same order with the same values, and what is there at the end is the same.
+
+use super::*;
+use crate::managed::tests::{class, make, Element};
+use crate::managed_calls::ManagedCallbacks;
+use crate::managed_object::{ferro_avalonia_freed, ferro_avalonia_freed_count, Form};
+use crate::slots::{
+    ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_read, ferro_avalonia_slot_write, ferro_avalonia_slot_write_both, Counterpart, SlotProperty,
+};
+use ferroui_base::TypeInfo;
+use ferroui_controls::Border;
+use std::collections::HashSet;
+use std::sync::atomic::Ordering;
+
+const NUMBER: u32 = 2;
+const OBJECT: u32 = 13;
+
+/// The properties of .NET, by their places: two numbers, one that is inherited, one somebody in FerroUI hears after .NET, and two objects, of which
+/// the last is beside the background of FerroUI.
+const KINDS: [(&str, u32, u32); 6] = [("First", NUMBER, 0), ("Second", NUMBER, 0), ("Below", NUMBER, 1), ("Followed", NUMBER, 0), ("Object", OBJECT, 0), ("Paint", OBJECT, 0)];
+const PAINT: usize = 5;
+
+/// What a handler heard: the element, the property, the priority, the flags, the two values, and what all the elements had then.
+type Heard = (usize, usize, i32, i32, [u64; 2], Vec<u64>);
+
+/// .NET, as far as it writes values and hears of them.
+struct Net {
+    /// The writes take answers.
+    takes: bool,
+    chance: Cell<u64>,
+    elements: Vec<Element>,
+    properties: Vec<SlotProperty>,
+    sources: RefCell<Vec<(i64, usize)>>,
+    log: RefCell<Vec<Heard>>,
+    /// The serials of the objects FerroUI let go of, whose places are empty.
+    gone: RefCell<HashSet<u64>>,
+    serial: Cell<u64>,
+    depth: Cell<u32>,
+    callbacks: Cell<u32>,
+    answers: Cell<u32>,
+    lost: Cell<u32>,
+}
+
+ferroui_base::ferro_thread_local! { static NET: RefCell<Option<Rc<Net>>> = const { RefCell::new(None) }; }
+
+unsafe extern "C" fn value_changed(data: *mut c_void, property: i32, priority: i32, flags: i32, values: *const c_void) {
+    let Some(net) = NET.with_borrow(Clone::clone) else { return };
+    net.callbacks.set(net.callbacks.get() + 1);
+    // SAFETY: FerroUI gives eight numbers.
+    net.hear(data as usize, property, priority, flags, unsafe { &*values.cast() });
+}
+
+impl Net {
+    fn below(&self, count: u64) -> u64 {
+        let mut at = self.chance.get();
+        at ^= at << 13;
+        at ^= at >> 7;
+        at ^= at << 17;
+        self.chance.set(at);
+        at % count
+    }
+
+    /// The form of an object, which is another one each time.
+    fn object(&self) -> [u64; 4] {
+        self.empty();
+        let serial = self.serial.get() + 1;
+        self.serial.set(serial);
+        [serial << 16 | 1, serial, 0, 0]
+    }
+
+    /// Empties the places of what FerroUI has let go (`FerroFreed.Take`).
+    fn empty(&self) {
+        // SAFETY: the list of this thread.
+        let freed = unsafe { &*ferro_avalonia_freed() };
+        let count = freed.count.replace(0);
+        // SAFETY: as above; the count lives as long as the process.
+        unsafe { (*ferro_avalonia_freed_count()).fetch_sub(count, Ordering::Relaxed) };
+        // SAFETY: as above.
+        self.gone.borrow_mut().extend((0..count as usize).map(|place| unsafe { (*freed.forms.get().add(place)).serial }));
+    }
+
+    /// What a handler reads: an object by its serial.
+    fn read(&self, element: usize, property: usize) -> u64 {
+        let (of, mut room) = (&self.properties[property], [0u64; 4]);
+        // SAFETY: there is room for a value of every kind.
+        let status = unsafe { ferro_avalonia_slot_read(self.elements[element].at(), of.address, of.kind, room.as_mut_ptr().cast()) };
+        assert!(status >= 0);
+        room[usize::from(of.kind == OBJECT)]
+    }
+
+    fn all(&self) -> Vec<u64> {
+        let paint = |element: &Element| element.object.downcast_ref::<Border>().unwrap().background().map_or(0, |brush| brush.as_solid_color_brush().map_or(1, |brush| u64::from(brush.color().to_uint32())));
+        let values = (0..self.elements.len()).flat_map(|element| (0..self.properties.len()).map(move |property| (element, property)));
+        values.map(|(element, property)| self.read(element, property)).chain(self.elements.iter().map(paint)).collect()
+    }
+
+    fn paint(&self, form: &[u64; 4]) -> Counterpart {
+        Counterpart { property: Border::background_property().as_property(), id: 0, kind: 1, length: 0, value: form[1] << 8 | 0xff00_0000 }
+    }
+
+    /// `StyledProperty.ValueChanged` and `AvaloniaObject.ValueChanged`, and then a handler of an application.
+    fn hear(&self, data: usize, number: i32, priority: i32, flags: i32, values: &[u64; 8]) {
+        let element = self.elements.iter().position(|element| element.data == data).unwrap();
+        let property = number as usize - 1;
+        let is_object = self.properties[property].kind == OBJECT;
+        let (old, new) = if is_object { (values[1], values[5]) } else { (values[0], values[4]) };
+        let old = if flags & 2 != 0 { old } else { 0 };
+        if is_object && [old, new].iter().any(|serial| self.gone.borrow().contains(serial)) {
+            self.lost.set(self.lost.get() + 1);
+        }
+        let is_effective = flags & 1 != 0;
+        if property == PAINT && is_effective && flags & GIVEN as i32 == 0 {
+            let form = [values[4], values[5], 0, 0];
+            // SAFETY: the form and the colour live through the call.
+            let status = unsafe { ferro_avalonia_slot_write_both(self.elements[element].at(), std::ptr::null(), std::ptr::null(), &self.paint(&form), std::ptr::null_mut()) };
+            assert_eq!(status, FERRO_OK);
+            self.empty();
+        }
+        if flags & WEAKER != 0 && old == new {
+            return;
+        }
+        self.log.borrow_mut().push((element, property, priority, flags & 3, [old, new], self.all()));
+        if self.depth.get() < 3 && self.below(3) == 0 {
+            self.depth.set(self.depth.get() + 1);
+            self.write();
+            self.depth.set(self.depth.get() - 1);
+        }
+    }
+
+    /// What .NET does with the status of a write.
+    fn end(&self, element: usize, property: usize, status: FerroStatus, told: &[u64; TOLD_NUMBERS]) {
+        if status == FERRO_AVALONIA_TOLD {
+            self.answers.set(self.answers.get() + 1);
+            self.hear(self.elements[element].data, property as i32 + 1, (told[0] >> 32) as i32, told[0] as i32, told[1..].try_into().unwrap());
+        } else {
+            assert!(status == FERRO_OK || status == 1, "{status}");
+        }
+        self.empty();
+    }
+
+    fn write(&self) {
+        let (element, property) = (self.below(self.elements.len() as u64) as usize, self.below(self.properties.len() as u64) as usize);
+        let of = &self.properties[property];
+        let at = self.elements[element].at();
+        let value = if of.kind == OBJECT { self.object() } else { [(self.below(4) as f64).to_bits(), 0, 0, 0] };
+        let from: *const c_void = value.as_ptr().cast();
+        let mut room = [0; TOLD_NUMBERS];
+        let told = if self.takes { room.as_mut_ptr() } else { std::ptr::null_mut() };
+        let priority = [BindingPriority::Animation, BindingPriority::StyleTrigger, BindingPriority::Style][self.below(3) as usize] as i32;
+        // SAFETY: the values have the kind of their property, and all of it lives through the calls.
+        unsafe {
+            match self.below(10) {
+                0..=3 if property == PAINT && self.takes => self.end(element, property, ferro_avalonia_slot_write_both(at, of.address, value.as_ptr().cast(), &self.paint(&value), told), &room),
+                0..=3 => self.end(element, property, ferro_avalonia_slot_write(at, of.address, of.kind, from, false, told), &room),
+                4 => self.end(element, property, ferro_avalonia_slot_write(at, of.address, of.kind, from, true, told), &room),
+                5 => self.end(element, property, ferro_avalonia_slot_clear(at, of.address, told), &room),
+                6 => {
+                    let number = ferro_avalonia_store_open(at, of.address, of.kind, priority);
+                    assert_ne!(number, 0);
+                    self.sources.borrow_mut().push((number, element * self.properties.len() + property));
+                }
+                step => {
+                    let count = self.sources.borrow().len() as u64;
+                    if count == 0 {
+                        return;
+                    }
+                    let place = self.below(count) as usize;
+                    let (number, of) = self.sources.borrow()[place];
+                    let (element, property) = (of / self.properties.len(), of % self.properties.len());
+                    if step == 9 {
+                        self.sources.borrow_mut().remove(place);
+                        return self.end(element, property, ferro_avalonia_store_end(number, told), &room);
+                    }
+                    let value = if self.properties[property].kind == OBJECT { self.object() } else { [(self.below(4) as f64).to_bits(), 0, 0, 0] };
+                    let state = if self.below(5) == 0 { 0 } else { 2 };
+                    self.end(element, property, ferro_avalonia_store_next(number, state, value.as_ptr().cast(), told), &room);
+                }
+            }
+        }
+    }
+}
+
+/// Runs a history: what the handlers heard, what is there at the end, and how often FerroUI called and answered.
+fn run(chance: u64, takes: bool, owner: *const TypeInfo, properties: &[SlotProperty]) -> (Vec<Heard>, Vec<u64>, u32, u32) {
+    let elements: Vec<Element> = (0..3).map(|_| make(owner)).collect();
+    let border = |place: usize| elements[place].object.downcast_ref::<Border>().unwrap();
+    // The second inherits from the first.
+    border(0).set_child(Some(border(1).to_ref().upcast()));
+    // SAFETY: a property lives as long as the process.
+    let [second, followed]: [&'static FerroProperty; 2] = [1, 3].map(|place| unsafe { &*properties[place].address });
+    let second = second.as_styled::<f64>().unwrap();
+    for element in &elements {
+        // FerroUI does something of its own after a change: .NET hears that one too.
+        for of in [followed, Border::background_property().as_property()] {
+            element.object.add_property_changed_handler_for(of.id(), Rc::new(move |change| {
+                let object = change.sender();
+                object.set_value(second, object.get_value(second) + 10.0);
+            }));
+        }
+    }
+    let properties = properties.iter().map(|of| SlotProperty { ..*of }).collect();
+    let net = Rc::new(Net {
+        takes, chance: Cell::new(chance), elements, properties, sources: RefCell::default(), log: RefCell::default(), gone: RefCell::default(),
+        serial: Cell::new(1), depth: Cell::new(0), callbacks: Cell::new(0), answers: Cell::new(0), lost: Cell::new(0),
+    });
+    NET.set(Some(net.clone()));
+    for _ in 0..60 {
+        net.write();
+    }
+    let end = net.all();
+    assert_eq!(net.lost.get(), 0, "an object was let go before its handler saw it");
+    for (number, _) in net.sources.take() {
+        // SAFETY: a change is told at once without room for it.
+        unsafe { ferro_avalonia_store_end(number, std::ptr::null_mut()) };
+    }
+    NET.set(None);
+    net.elements.iter().for_each(Element::release);
+    (net.log.take(), end, net.callbacks.get(), net.answers.get())
+}
+
+/// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
+pub(crate) fn an_answer_is_what_a_callback_tells() {
+    assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
+    crate::changes::ferro_avalonia_changes();
+    let calls = ManagedCallbacks { value_changed, ..ManagedCallbacks::none() };
+    // SAFETY: the functions live as long as the process.
+    assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+    let owner = class("Border", 0);
+    let mut properties = Vec::new();
+    for (place, (name, kind, flags)) in KINDS.into_iter().enumerate() {
+        let mut of = std::mem::MaybeUninit::<SlotProperty>::uninit();
+        // SAFETY: the name has its length, the default is a value of every kind, and there is room for the answer.
+        let of = unsafe {
+            assert!(ferro_avalonia_property(name.as_ptr().cast(), name.len() as i32, owner, kind, [0u64; 4].as_ptr().cast(), flags, of.as_mut_ptr()));
+            of.assume_init()
+        };
+        // SAFETY: what the function above gave.
+        unsafe { ferro_avalonia_store_name(of.address, place as i32 + 1, of.answers) };
+        properties.push(of);
+    }
+    // SAFETY: as above.
+    unsafe { ferro_avalonia_store_pair(properties[PAINT].address, Border::background_property().as_property(), true) };
+    let (mut called, mut left, mut answered) = (0, 0, 0);
+    for history in 1..=400u64 {
+        let before = run(history.wrapping_mul(0x9e37_79b9_7f4a_7c15), false, owner, &properties);
+        let after = run(history.wrapping_mul(0x9e37_79b9_7f4a_7c15), true, owner, &properties);
+        for (place, (one, other)) in before.0.iter().zip(&after.0).enumerate() {
+            assert_eq!(one, other, "change {place} of history {history}");
+        }
+        assert_eq!((before.0.len(), &before.1), (after.0.len(), &after.1), "history {history}");
+        assert_eq!(before.3, 0);
+        (called, left, answered) = (called + before.2, left + after.2, answered + after.3);
+    }
+    println!("{called} callbacks before, {left} after with {answered} answers");
+    assert!(answered > 0 && left + answered <= called, "{called} callbacks before, {left} after with {answered} answers");
+}

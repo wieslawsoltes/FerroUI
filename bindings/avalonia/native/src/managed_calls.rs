@@ -123,7 +123,8 @@ pub struct ManagedCallbacks {
     pub property_changed: unsafe extern "C" fn(*mut c_void, property: i32, value: *const FerroValue),
     /// A property of an object .NET made has another value (`store.rs`): the number is the one .NET gave the
     /// property, the flags say whether it is the effective value (1) and whether there is the value before
-    /// (2), which values begins with; the new one is 32 bytes after it.
+    /// (2), which values begins with; the new one is 32 bytes after it, for a direct property where they say
+    /// so (32).
     pub value_changed: unsafe extern "C" fn(*mut c_void, property: i32, priority: i32, flags: i32, values: *const c_void),
     /// What .NET coerces a value of a property to: whether it replaced the value.
     pub coerce: unsafe extern "C" fn(*mut c_void, property: i32, value: *const c_void) -> bool,

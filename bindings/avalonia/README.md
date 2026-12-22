@@ -97,7 +97,7 @@ dotnet build bindings/avalonia/FerroUI.Avalonia.slnx -c Release
 # 4. Pack the NuGet packages (python3 scripts/release/nuget_packages.py list)
 ./scripts/pack_avalonia_shim.sh bindings/avalonia/artifacts/nuget
 
-# 5. Run the own tests (56)
+# 5. Run the own tests (58)
 dotnet run --project bindings/avalonia/tests/FerroUI.Avalonia.Tests/FerroUI.Avalonia.Tests.csproj -c Release
 
 # 6. Run Avalonia ControlCatalog headless validation (consuming packed NuGet packages)

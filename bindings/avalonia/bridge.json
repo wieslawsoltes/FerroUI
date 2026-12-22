@@ -353,13 +353,7 @@
     "CommandBarSeparator": ["IsCompact", "IsInOverflow"],
     "ScrollBar": ["Visibility", "ViewportSize", "AllowAutoHide", "IsVisible"]
   },
-  "leaves": [
-    "is_ui_thread", "api_fingerprint", "property_id", "retain", "type_of", "get_f64_or", "get_bool_or",
-    "frame_reuse", "capabilities", "active_windowing", "active_renderer",
-    "element_bounds", "element_desired_size", "registered_type_count", "render_scaling",
-    "skia_api_table", "managed_data", "layout_info", "scroll_info",
-    "above", "data_at", "owner_of", "tree_state", "tree_children", "selection_of", "selection_ranges", "variant_of", "resource_known", "slot_over", "unused_weak"
-  ],
+  "leaves": ["is_ui_thread", "api_fingerprint", "property_id", "retain", "type_of", "get_f64_or", "get_bool_or", "frame_reuse"],
   "receivers": {
     "Avalonia.Animation.NativeAnimations": ["managed_animations.rs", {
       "prepare": "Prepare(Animation, AvaloniaObject)", "step": "Step(IAnimator, int, double, nint, nint, nint)", "ease": "Ease(Easings.Easing, double) else 1", "ended": "Ended(long)"
@@ -439,7 +433,7 @@
     "animation_frame": "operation", "animation_run": "operation", "animation_set": "operation", "animation_setter": "operation",
     "application": "", "application_variant": "", "canvas_render": "", "classes_set": "", "data_templates": "", "dictionary_ask": "", "dictionary_put": "status", "has_resources": "", "hit_test": "", "initialized": "",
     "list_change": "operation", "palette_set": "", "presenter_register": "", "provider_own": "operation", "resource_find": "", "resource_follow": "", "resources_notify": "", "resources_set": "operation",
-    "resources_watch": "", "style_attach": "", "style_selector": "operation", "theme_density": "", "theme_dictionary": "", "theme_palette": "", "theme_set": "operation", "tree_change": "", "tree_move": "", "tree_notify": "", "tree_parent": "", "variant_request": ""
+    "resources_watch": "", "search_function": "", "search_list": "", "search_list_event": "", "search_select": "", "style_attach": "", "style_selector": "operation", "theme_density": "", "theme_dictionary": "", "theme_palette": "", "theme_set": "operation", "tree_change": "", "tree_move": "", "tree_notify": "", "tree_parent": "", "variant_request": ""
   },
   "answers": {
     "bindings/avalonia/native/src/managed_resources.rs": {"ResourceCalls": "Avalonia.Controls.NativeResources"},
@@ -516,7 +510,7 @@
     {"name": "tree", "args": ["what i32", "one memory", "other memory", "source memory"], "doc": "What happened to an element in a tree (`HOOK_TREES`, `HOOK_PLACES`), with the addresses of up to three others: it came into the logical tree (0) or left it (1), with the root, the parent and the element that was put there; it came into the visual tree (2) or left it (3), with the root and the element it was put under; it is initialized (4); it has another parent (5), visual parent (6) or templated parent (7), or a content presenter another child (8), with the one before and the new one."},
     {"name": "children_changed", "args": ["which i32", "at i32", "removed i32", "added i32"], "doc": "A list of the children of the element .NET follows is another one: at a place some went and then others came, or it is to be read again (-1)."},
     {"name": "property_changed", "args": ["property i32", "value value"], "doc": "FerroUI gave a property another value (`reports`); the number is the one .NET gave the property.", "does": "AvaloniaProperty.OfNumber(property).Adopt(this, in value)"},
-    {"name": "value_changed", "args": ["property i32", "priority i32", "flags i32", "values memory"], "doc": "A property of an object .NET made has another value (`store.rs`): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it.", "does": "AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values)"},
+    {"name": "value_changed", "args": ["property i32", "priority i32", "flags i32", "values memory"], "answers": "bindings/avalonia/native/src/store.rs", "doc": "A property of an object .NET made has another value (`store.rs`): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it, for a direct property where they say so (32).", "does": "AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values)"},
     {"name": "coerce", "args": ["property i32", "value memory"], "returns": "bool", "doc": "What .NET coerces a value of a property to: whether it replaced the value.", "does": "AvaloniaProperty.OfNumber(property).Coerce(this, value)"},
     {"name": "selection_changed", "args": ["what i32", "joined ints(joined_ranges * 2)", "joined_ranges i32", "left ints(left_ranges * 2)", "left_ranges i32", "flags i32"], "doc": "Something happened to the selection of an items control (`managed_selection`): the first and the last index of each range that joined it, and the same of those that left."},
     {"name": "selection_call", "args": ["what i32", "first i32", "last i32"], "returns": "i32", "doc": "Asks the model an application gave a control something, or changes it, by the numbers of `managed_selection`."},

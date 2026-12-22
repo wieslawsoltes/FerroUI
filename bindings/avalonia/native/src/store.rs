@@ -13,7 +13,7 @@ use crate::records::record_of;
 use crate::slots::{give, kind_of, open, put, Room, ELEMENT};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingPriority, BindingValue};
-use ferroui_base::language_binding::{boxed_value, concerns_classes};
+use ferroui_base::language_binding::{boxed_value, concerns_classes, ends_with_binding};
 use ferroui_base::media::IBrush;
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, WeakRef};
@@ -214,15 +214,18 @@ fn clear(this: &FerroObject, own: &'static FerroProperty) {
 /// Runs a write of .NET, and has the property of FerroUI beside the one it is for follow when the value is the same after it, which nobody is
 /// told: the object may have it from another giver now. A value of its own that equals the one it inherits, or the default a theme of FerroUI
 /// hides, has to stay when that changes; and one that is taken away must not stay there. `takes` says that the write may take a value away.
-pub(crate) fn settled(this: &FerroObject, property: &'static FerroProperty, takes: bool, write: impl FnOnce() -> FerroStatus) -> FerroStatus {
+///
+/// `told` is where the change goes that the answer of the write tells .NET ([`written`]).
+pub(crate) fn settled(this: &FerroObject, property: &'static FerroProperty, takes: bool, told: *mut u64, write: impl FnOnce() -> FerroStatus) -> FerroStatus {
     let had = takes && has_own(this, property);
-    let (status, has_changed) = written(this, property, false, write);
+    let (status, has_changed) = written(this, property, Hearing::Told, told, write);
     if status == FERRO_OK && !has_changed {
         if let Some(own) = own_beside(property) {
+            deliver(this, property, told);
             return follow(this, property, own, had);
         }
     }
-    status
+    answered(this, property, status, told)
 }
 
 /// Whether an object has a value for a property itself: one somebody gave it, or a current one, which has no giver.
@@ -256,6 +259,15 @@ fn follow(this: &FerroObject, property: &'static FerroProperty, own: &'static Fe
 /// value is no other one.
 const WEAKER: i32 = 8;
 
+/// The flag of a change that waits in the room of a write: one without another flag is none of an object without a value before.
+const WAITING: i32 = 16;
+
+/// The flag of a change of a direct property that has the new value too: .NET need not ask its object for it.
+const NEW: i32 = 32;
+
+/// The flag of a change whose value the property of FerroUI beside has: .NET need not send it on.
+pub(crate) const GIVEN: u64 = 4;
+
 /// Keeps what .NET ends with [`ferro_avalonia_store_end`]: its number.
 pub(crate) fn keep_lease(object: &FerroObject, lease: Rc<dyn IDisposable>) -> i64 {
     keep(Source { next: Rc::new(WhileThere(object.to_weak())), lease, is_kept: true })
@@ -287,34 +299,99 @@ fn keep(source: Source) -> i64 {
 }
 
 ferroui_base::ferro_thread_local! {
-    /// The value .NET writes: the object, the ID of the property, whether .NET is not told, as nobody there hears it, and whether the value the
-    /// object has became another one.
-    static WRITTEN: Cell<(*const FerroObject, u32, bool, bool)> = const { Cell::new((std::ptr::null(), 0, false, false)) };
+    /// The value .NET writes, in the innermost of its writes.
+    static WRITTEN: Cell<Written> = const { Cell::new(Written { object: std::ptr::null(), property: 0, hearing: Hearing::Told, has_changed: false, told: std::ptr::null_mut() }) };
 }
 
-/// Runs a write of a value, whose change .NET is not told when it is `untold`: whether the object has another value after it.
-pub(crate) fn written(object: &FerroObject, property: &FerroProperty, untold: bool, write: impl FnOnce() -> FerroStatus) -> (FerroStatus, bool) {
+/// A write of .NET.
+#[derive(Clone, Copy)]
+struct Written {
+    object: *const FerroObject,
+    /// The ID of the property.
+    property: u32,
+    hearing: Hearing,
+    /// The value the object has became another one.
+    has_changed: bool,
+    /// Where a change goes that .NET is told with the answer, null for nowhere.
+    told: *mut u64,
+}
+
+/// What .NET is told of a write.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Hearing {
+    /// Each change .NET hears, or has to send on to the property of FerroUI beside the one it writes.
+    Told,
+    /// The changes somebody in .NET hears: the write gives the property beside its value too.
+    Heard,
+}
+
+/// The numbers `told` has room for: the flags of `value_changed`, with the priority in the upper half, and its values. 0 in the first: nothing waits there.
+pub(crate) const TOLD_NUMBERS: usize = 1 + 8;
+
+/// What a write returns when its change waits in the memory .NET gave for it: .NET reads it there and tells it.
+pub const FERRO_AVALONIA_TOLD: FerroStatus = 100;
+
+/// Runs a write of a value: whether the object has another value after it. A change that .NET has to be told goes to `told`, unless that is null
+/// or somebody in FerroUI hears it after .NET ([`tell`]).
+pub(crate) fn written(object: &FerroObject, property: &FerroProperty, hearing: Hearing, told: *mut u64, write: impl FnOnce() -> FerroStatus) -> (FerroStatus, bool) {
+    if !told.is_null() {
+        // SAFETY: .NET gives room for `TOLD_NUMBERS`, which lives through the call.
+        unsafe { *told = 0 };
+    }
     WRITTEN.with(|written| {
-        let above = written.replace((object, property.id(), untold, false));
+        let above = written.replace(Written { object, property: property.id(), hearing, has_changed: false, told });
         let status = write();
-        let (.., has_changed) = written.replace(above);
+        let has_changed = written.replace(above).has_changed;
         (status, has_changed)
     })
 }
 
-/// Whether a change is that of a write .NET is not told of. The write hears of it so, whichever it is.
-fn is_untold(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) -> bool {
-    note_written(this, change.property(), change.is_effective_value_change())
+/// Whether a change waits in the room of a write.
+pub(crate) fn waits(told: *mut u64) -> bool {
+    // SAFETY: as in `written`.
+    !told.is_null() && unsafe { *told } != 0
 }
 
-fn note_written(this: &FerroObject, changed: &FerroProperty, is_effective: bool) -> bool {
+/// Whether a change of the write that is under way waits: until that is over .NET is told nothing else.
+pub(crate) fn is_waiting() -> bool {
+    waits(WRITTEN.with(Cell::get).told)
+}
+
+/// The status of a write that is over, which says that a change waits. One that fails has no room for that, so .NET is told now.
+pub(crate) fn answered(this: &FerroObject, property: &FerroProperty, status: FerroStatus, told: *mut u64) -> FerroStatus {
+    if status != FERRO_OK {
+        deliver(this, property, told);
+    } else if waits(told) {
+        return FERRO_AVALONIA_TOLD;
+    }
+    status
+}
+
+/// Tells .NET a change that waits now, before the next one.
+fn deliver(this: &FerroObject, property: &FerroProperty, told: *mut u64) {
+    if !waits(told) {
+        return;
+    }
+    // SAFETY: as in `written`.
+    let numbers = unsafe { *told.cast::<[u64; TOLD_NUMBERS]>() };
+    // SAFETY: as above.
+    unsafe { *told = 0 };
+    if let Some((data, calls)) = managed_of(this) {
+        // SAFETY: .NET gave the function and the data; the numbers live through the call.
+        unsafe { (calls.value_changed)(data, number_of(property), (numbers[0] >> 32) as i32, numbers[0] as i32, numbers[1..].as_ptr().cast()) };
+    }
+}
+
+/// The write a change is that of, which hears of it so.
+fn note_written(this: &FerroObject, changed: &FerroProperty, is_effective: bool) -> Option<Written> {
     WRITTEN.with(|written| {
-        let (object, property, untold, has_changed) = written.get();
-        let is = std::ptr::eq(object, this) && property == changed.id();
-        if is && is_effective && !has_changed {
-            written.set((object, property, untold, true));
+        let mut one = written.get();
+        let is = std::ptr::eq(one.object, this) && one.property == changed.id();
+        if is && is_effective && !one.has_changed {
+            one.has_changed = true;
+            written.set(one);
         }
-        is && untold
+        is.then_some(one)
     })
 }
 
@@ -322,11 +399,22 @@ fn note_written(this: &FerroObject, changed: &FerroProperty, is_effective: bool)
 /// change ([`ferroui_base::language_binding::Hooks::hears`]).
 pub(crate) fn hears(this: &FerroObject, property: &'static FerroProperty) -> bool {
     let (number, own, is_unheard) = hearing(this, property);
-    if number != 0 && (own.is_some() || !is_unheard) {
+    if number != 0 && !is_unheard {
         return true;
     }
-    note_written(this, property, true);
-    false
+    // The property beside has to follow, unless the write gives it the value.
+    let is_followed = number != 0 && own.is_some() && WRITTEN.with(Cell::get).is_told(this, property);
+    if !is_followed {
+        note_written(this, property, true);
+    }
+    is_followed
+}
+
+impl Written {
+    /// Whether .NET sends a change on to the property beside: each but that of a write that gives both their value.
+    fn is_told(&self, this: &FerroObject, property: &FerroProperty) -> bool {
+        self.hearing == Hearing::Told || !std::ptr::eq(self.object, this) || self.property != property.id()
+    }
 }
 
 ferroui_base::ferro_thread_local! {
@@ -391,7 +479,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_set(object: *const FerroObject, pr
     // SAFETY: the caller's; a property lives as long as the program.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     // SAFETY: the caller's.
-    let status = settled(object, property, false, || call(|| lease = unsafe { put(object, property, kind, value, priority) }));
+    let status = settled(object, property, false, std::ptr::null_mut(), || call(|| lease = unsafe { put(object, property, kind, value, priority) }));
     match lease {
         Some(lease) if status == FERRO_OK => keep(Source { next: Rc::new(Constant(object.to_weak(), property)), lease, is_kept: false }),
         _ => 0,
@@ -426,16 +514,17 @@ pub(crate) fn given<T>(state: i32, value: T) -> Option<BindingValue<T>> {
 }
 
 /// Gives a source its next value: `state` is 0 for none (the property is as without the source), 1 to leave the value as
-/// it is, 2 for `value`, and 3 when there are no more. 1 for a source that ended. UI thread only.
+/// it is, 2 for `value`, and 3 when there are no more. 1 for a source that ended. `told` is as that of
+/// [`ferro_avalonia_slot_write`](crate::slots::ferro_avalonia_slot_write). UI thread only.
 ///
 /// # Safety
-/// `value` is the address of a value of the type the source was opened for, when `state` is 2.
+/// `value` is the address of a value of the type the source was opened for, when `state` is 2; `told` is null or has room for nine numbers.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, value: *const c_void) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, value: *const c_void, told: *mut u64) -> FerroStatus {
     let next = SOURCES.with(|sources| sources.borrow_mut().place(number).and_then(|(_, entry)| entry.as_ref()?.next.upgrade()));
     // The object is gone, or its store ended the source: .NET takes back what it gave.
     let Some(next) = next else { return 1 };
-    let status = settle_target(next.target(), || call(|| next.take(given(state, value))));
+    let status = settle_target(next.target(), told, || call(|| next.take(given(state, value))));
     if state == 3 {
         // What ended gives no more; its last value stays where the store keeps it.
         drop(SOURCES.with(|sources| sources.borrow_mut().take(number)));
@@ -443,22 +532,26 @@ pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, valu
     status
 }
 
-/// Ends a source, or takes a value back that was set at a priority. UI thread only.
+/// Ends a source, or takes a value back that was set at a priority. `told` is as that of
+/// [`ferro_avalonia_slot_write`](crate::slots::ferro_avalonia_slot_write). UI thread only.
+///
+/// # Safety
+/// `told` is null or has room for nine numbers.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_store_end(number: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_store_end(number: i64, told: *mut u64) -> FerroStatus {
     let ended = SOURCES.with(|sources| sources.borrow_mut().take(number));
     let Some(entry) = ended else { return FERRO_OK };
     let target = entry.next.upgrade().and_then(|next| next.target());
     match entry.lease.upgrade().or_else(|| entry.kept.map(|source| source.lease)) {
-        Some(lease) => settle_target(target, || call(|| lease.dispose())),
+        Some(lease) => settle_target(target, told, || call(|| lease.dispose())),
         None => FERRO_OK,
     }
 }
 
 /// [`settled`] for the property a source gives its values.
-fn settle_target(target: Option<(Ref<FerroObject>, &'static FerroProperty)>, write: impl FnOnce() -> FerroStatus) -> FerroStatus {
+fn settle_target(target: Option<(Ref<FerroObject>, &'static FerroProperty)>, told: *mut u64, write: impl FnOnce() -> FerroStatus) -> FerroStatus {
     match target {
-        Some((object, property)) => settled(&object, property, true, write),
+        Some((object, property)) => settled(&object, property, true, told, write),
         None => write(),
     }
 }
@@ -547,40 +640,54 @@ pub(crate) fn hears_inherited(this: &FerroObject, property: &'static FerroProper
     number != 0 && !(is_unheard && own.is_none_or(|own| this.value_priority(own) == BindingPriority::Inherited))
 }
 
-/// Tells .NET a change of a property it knows.
+/// Tells .NET a change of a property it knows: with a callback, or with the answer of the write that made it. The answer is for a change that nobody
+/// in FerroUI hears after .NET, so that nothing happens between the two (`formal/FerroLean/Bindings/Avalonia/AnswerRecords.lean`).
 pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
     let (number, own, is_unheard) = hearing(this, change.property());
-    if number == 0 || is_untold(this, change) {
+    if number == 0 {
         return;
     }
+    let written = note_written(this, change.property(), change.is_effective_value_change());
+    // A write that gives both properties their value has not given the other one yet.
+    let own = own.filter(|_| written.is_none_or(|written| written.hearing == Hearing::Told));
     let is_given = own.is_some_and(|own| change.is_effective_value_change() && has_same(this, own, change));
     // What nobody hears is told for the property of FerroUI beside it, unless that has the value.
     if (own.is_none() || is_given) && is_unheard {
         return;
     }
+    let told = written.map(|written| written.told).filter(|told| !told.is_null());
+    if let Some(told) = told {
+        deliver(this, change.property(), told);
+    }
     let Some((data, calls)) = managed_of(this) else { return };
     let kind = kind_of(change.property());
-    let mut room: Room = [0; 8];
-    let (before, after) = room.split_at_mut(4);
+    let mut numbers = [0; TOLD_NUMBERS];
+    let (before, after) = numbers[1..].split_at_mut(4);
     let is_direct = change.property().is_direct();
     // SAFETY: each half has room for a value of every kind.
     let had = change.old_value().is_some_and(|old| (!is_direct || kind != ELEMENT) && unsafe { give(change.property(), kind, old, before.as_mut_ptr().cast()) } || is_direct && give_apart(change.property(), old, before));
-    // SAFETY: as above. The value of a direct property .NET asks its object for.
-    if !is_direct && !unsafe { give(change.property(), kind, change.new_value(), after.as_mut_ptr().cast()) } {
+    // SAFETY: as above. An object that is the value of a direct property .NET asks its object for.
+    let has_new = (!is_direct || kind != ELEMENT) && unsafe { give(change.property(), kind, change.new_value(), after.as_mut_ptr().cast()) } || is_direct && give_text(change.new_value(), after);
+    if !is_direct && !has_new {
         return;
     }
     let is_weaker = !is_given && change.is_effective_value_change() && own.is_some_and(|own| this.value_priority(own) > change.priority());
-    let flags = i32::from(change.is_effective_value_change()) | i32::from(had) << 1 | i32::from(is_given) << 2 | if is_weaker { WEAKER } else { 0 };
-    // SAFETY: .NET gave the function and the data; the room lives through the call.
-    unsafe { (calls.value_changed)(data, number, change.priority() as i32, flags, room.as_ptr().cast()) };
+    let flags = i32::from(change.is_effective_value_change()) | i32::from(had) << 1 | i32::from(is_given) * GIVEN as i32 | i32::from(is_direct && has_new) * NEW | if is_weaker { WEAKER } else { 0 };
+    // An element that was the value may be gone when the write is over.
+    if let Some(told) = told.filter(|_| kind != ELEMENT && !is_direct && ends_with_binding(this, change.property())) {
+        numbers[0] = (change.priority() as i32 as u64) << 32 | (flags | WAITING) as u64;
+        // SAFETY: as in `written`.
+        unsafe { *told.cast::<[u64; TOLD_NUMBERS]>() = numbers };
+        return;
+    }
+    // SAFETY: .NET gave the function and the data; the numbers live through the call.
+    unsafe { (calls.value_changed)(data, number, change.priority() as i32, flags, numbers[1..].as_ptr().cast()) };
 }
 
 /// Writes a value without a form both sides know, for as long as the value is there: a text as its address and its length, an object as what
 /// .NET has for it and -1. False: it is neither, or .NET has nothing for it.
 fn give_apart(property: &'static FerroProperty, value: &dyn Any, out: &mut [u64]) -> bool {
-    let text = value.downcast_ref::<String>().or_else(|| value.downcast_ref::<Option<String>>()?.as_ref());
-    if let Some(text) = text {
-        out[..2].copy_from_slice(&[text.as_ptr() as u64, text.len() as u64]);
+    if give_text(value, out) {
         return true;
     }
     let known = boxed_value(property, value).and_then(|value| ValueTypes::as_object(&*value));
@@ -591,7 +698,20 @@ fn give_apart(property: &'static FerroProperty, value: &dyn Any, out: &mut [u64]
     data.is_some()
 }
 
+/// Writes a text as its address and its length, for as long as the value is there. False: it is none.
+fn give_text(value: &dyn Any, out: &mut [u64]) -> bool {
+    let text = value.downcast_ref::<String>().or_else(|| value.downcast_ref::<Option<String>>()?.as_ref());
+    if let Some(text) = text {
+        out[..2].copy_from_slice(&[text.as_ptr() as u64, text.len() as u64]);
+    }
+    text.is_some()
+}
+
 /// The sources of values that are not ended.
 pub(crate) fn alive() -> usize {
     SOURCES.with(|sources| sources.borrow().all.iter().filter_map(|(_, entry)| entry.as_ref()).filter(|entry| !entry.is_gone()).count())
 }
+
+#[cfg(test)]
+#[path = "store_tests.rs"]
+pub(crate) mod tests;

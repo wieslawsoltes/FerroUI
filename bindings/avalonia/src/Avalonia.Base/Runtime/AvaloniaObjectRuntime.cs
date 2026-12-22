@@ -213,7 +213,7 @@ namespace Avalonia
         internal virtual bool OverridesMemberFor(AvaloniaProperty property) => false;
 
         /// <summary>Whether somebody hears a change of a property: where nobody does, nothing has to be made to tell it.</summary>
-        private protected bool IsHeard(AvaloniaProperty property) => HearsAll || _rare?.Hearers.Of(property.Id) != null || _record == 0
+        internal bool IsHeard(AvaloniaProperty property) => HearsAll || _rare?.Hearers.Of(property.Id) != null || _record == 0
             || AvaloniaProperty.IsTold(property.AnswerFor(this, ((FerroRecord*)_record)->Class)) || property.IsDirect && property.HasChangedObservers;
 
         /// <summary>The same for a styled property the class itself hears: whether anybody else does, in .NET or in FerroUI.</summary>
@@ -265,7 +265,7 @@ namespace Avalonia
         private static bool IsSame<T>(T old, T value) => typeof(T).IsValueType || value is string ? EqualityComparer<T>.Default.Equals(old, value) : ReferenceEquals(old, value);
 
         /// <summary>Writes a value that is no object: into the slot of the property, into a new one, or into one over the value of a style.</summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [MethodImpl(MethodImplOptions.AggressiveInlining), SkipLocalsInit]
         private bool Puts<T>(StyledProperty<T> property, T old, T value, int at, long answer)
         {
             ref readonly var slot = ref property.Slot;
@@ -326,17 +326,19 @@ namespace Avalonia
             return true;
         }
 
-        /// <summary>Gives FerroUI a value of this object. It tells the change before this returns (<see cref="ValueChanged{T}"/>).</summary>
+        /// <summary>Gives FerroUI a value of this object. The change is told before this returns (<see cref="ValueChanged{T}"/>).</summary>
+        [SkipLocalsInit]
         internal void WriteInFerro<T>(StyledProperty<T> property, T value, bool isCurrent)
         {
             ref readonly var slot = ref property.Slot;
-            ulong* room = stackalloc ulong[4];
+            ulong* room = stackalloc ulong[4 + ToldNumbers], told = room + 4;
             property.ToForm(this, value, room);
             var record = (FerroRecord*)_record;
-            // Where nobody in .NET hears the change, one call gives both properties their value.
-            bool isBoth = StyledProperty<T>.HasObjects && property.OwnKind != 0 && !isCurrent && record != null && TakesSync(property) && !record->IsHeard(slot.Id) && !record->IsWatched(slot.Id)
-                && !AvaloniaProperty.IsTold(property.AnswerFor(this, record->Class)) && (property.OwnKind < 8 || !EqualityComparer<T>.Default.Equals(GetValue(property), value)) && GivesBeside(property, value, (FerroObjectForm*)room);
-            if (!isBoth) FerroNative.Check(FerroImports.SlotWrite(There, slot.Address, slot.Kind, room, isCurrent));
+            // One call gives both properties their value, unless somebody in FerroUI hears that of the first at once.
+            bool isBoth = StyledProperty<T>.HasObjects && property.OwnKind != 0 && !isCurrent && record != null && TakesSync(property) && !record->IsWatched(slot.Id)
+                && (property.OwnKind < 8 || !EqualityComparer<T>.Default.Equals(GetValue(property), value))
+                && GivesBeside(property, value, (FerroObjectForm*)room, record->IsHeard(slot.Id) || AvaloniaProperty.IsTold(property.AnswerFor(this, record->Class)) ? told : null);
+            if (!isBoth) Answered(property, FerroImports.SlotWrite(There, slot.Address, slot.Kind, room, isCurrent, told), told);
             if (!StyledProperty<T>.HasObjects) return;
             GC.KeepAlive(value);
             FerroFreed.Take();
@@ -412,19 +414,19 @@ namespace Avalonia
 
         private void Give<T>(AvaloniaProperty property, T old, T value)
         {
-            if (property.OwnKind != 0 && GivesBeside(property, value, null) || !typeof(T).IsPrimitive && Media.MediaParts.Give(this, property, old, value)) return;
+            if (property.OwnKind != 0 && GivesBeside(property, value) || !typeof(T).IsPrimitive && Media.MediaParts.Give(this, property, old, value)) return;
             switch ((object?)value)
             {
                 case Styling.ThemeVariant variant: FerroCalls.VariantRequest(There, variant.Number); break;
                 case NumberFormatInfo numbers: FerroSharedRing.FlushIfPending(); FerroCulture.Give(_ferroHandle, property.FerroPropertyId, numbers); break;
                 case Data.Converters.IValueConverter converter: FerroSharedRing.FlushIfPending(); Data.NativeBindings.Give(this, property.FerroPropertyId, converter); break;
-                default: GivesBeside(property, value, null); break;
+                default: GivesBeside(property, value); break;
             }
         }
 
         /// <summary>Gives the property of FerroUI beside one of .NET what a value is there, and <paramref name="kept"/> to the one of .NET, unless
-        /// that has it: false for what FerroUI knows nothing of.</summary>
-        private bool GivesBeside<T>(AvaloniaProperty property, T value, FerroObjectForm* kept)
+        /// that has it: false for what FerroUI knows nothing of. <paramref name="told"/> has room for the change where somebody hears it.</summary>
+        private bool GivesBeside<T>(AvaloniaProperty property, T value, FerroObjectForm* kept = null, ulong* told = null)
         {
             var (kind, bits, text) = Beside(property, value);
             if (kind < 0) return false;
@@ -437,7 +439,7 @@ namespace Avalonia
             fixed (char* chars = text)
             {
                 var own = new Counterpart { Property = property.Own, Id = property.FerroPropertyId, Kind = kind, Value = text != null ? (ulong)chars : kind == 7 ? (ulong)&matrix : bits, Length = text?.Length ?? sizeof(Matrix) / sizeof(double) };
-                FerroNative.Check(FerroImports.SlotWriteBoth(There, kept != null || kind == 8 ? property.Slot.Address : null, kept, &own));
+                Answered(property, FerroImports.SlotWriteBoth(There, kept != null || kind == 8 ? property.Slot.Address : null, kept, &own, told), told);
             }
             GC.KeepAlive(value);
             FerroFreed.Take();
@@ -581,6 +583,7 @@ namespace Avalonia
             void Data.Core.IBindingExpressionSink.OnChanged(BindingExpressionBase instance, bool hasValueChanged, bool hasErrorChanged) => Next(instance, hasValueChanged, hasErrorChanged);
             void Data.Core.IBindingExpressionSink.OnCompleted(BindingExpressionBase instance) => Dispose();
 
+            [SkipLocalsInit]
             private void Next(IValueEntry entry, bool hasValueChanged, bool hasErrorChanged)
             {
                 if (_number == 0) return;
@@ -589,13 +592,13 @@ namespace Avalonia
                 if (hasValueChanged)
                 {
                     var answer = Answer;
-                    ulong* own = stackalloc ulong[4], room = answer != null ? (ulong*)answer->Value : own;
+                    ulong* own = stackalloc ulong[4 + ToldNumbers], room = answer != null ? (ulong*)answer->Value : own;
                     // Nobody has the object of an answer another one takes the place of, or of a value whose source ended meanwhile.
                     if (answer != null && answer->State == 2) Forget(owner, room);
                     bool hasValue = IValueEntry.TryGetValue<T>(entry, out var value);
                     if (hasValue) ToForm(owner, _property.Allowed(owner, value), room);
                     if (answer != null) answer->State = hasValue ? 2 : 0;
-                    else if (FerroImports.StoreNext(_number, hasValue ? 2 : 0, room) is not 1 and var status) FerroNative.Check(status);
+                    else if (FerroImports.StoreNext(_number, hasValue ? 2 : 0, room, own + 4) is not 1 and var status) owner.Answered(_property, status, own + 4);
                     else if (hasValue) Forget(owner, room);
                     FerroFreed.Take();
                 }
@@ -610,13 +613,15 @@ namespace Avalonia
             public void Dispose()
             {
                 if (Interlocked.Exchange(ref _number, 0) is not (not 0 and var number)) return;
-                if (_owner.TryGetTarget(out var owner))
+                ulong* told = stackalloc ulong[ToldNumbers];
+                if (!_owner.TryGetTarget(out var owner)) FerroNative.Check(FerroImports.StoreEnd(number));
+                else
                 {
                     if (_validates) owner.UpdateDataValidation(_property, BindingValueType.UnsetValue, null);
                     owner._held.Empty(in _kept);
                     owner._held.Empty(in Expression);
+                    owner.Answered(_property, FerroImports.StoreEnd(number, told), told);
                 }
-                FerroNative.Check(FerroImports.StoreEnd(number));
                 FerroFreed.Take();
             }
         }
@@ -698,7 +703,7 @@ namespace Avalonia.PropertyStore
         }
 
         /// <summary>A value FerroUI looks for: one of a style or an animation, one too many for the slots, or one of another form.</summary>
-        [MethodImpl(MethodImplOptions.NoInlining)]
+        [MethodImpl(MethodImplOptions.NoInlining), SkipLocalsInit]
         private T Read<T>(StyledProperty<T> property)
         {
             ulong* room = stackalloc ulong[4];
@@ -742,7 +747,8 @@ namespace Avalonia.PropertyStore
         {
             if (property.IsDirect) return;
             FerroSharedRing.FlushIfPending();
-            FerroNative.Check(FerroImports.SlotClear(owner.There, property.Slot.Address));
+            ulong* told = stackalloc ulong[AvaloniaObject.ToldNumbers];
+            owner.Answered(property, FerroImports.SlotClear(owner.There, property.Slot.Address, told), told);
             FerroFreed.Take();
         }
 

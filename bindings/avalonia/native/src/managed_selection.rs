@@ -5,7 +5,7 @@
 //!
 //! A model an application makes itself is one of .NET. A control that is given one asks it by the same numbers ([`ManagedModel`]).
 
-use crate::managed::{address_of, callbacks, items_of, owner_of, peer_data, status_of, wanted_items, ManagedItem};
+use crate::managed::{address_of, callbacks, items_of, leaf, owner_of, peer_data, status_of, wanted_items, ManagedItem};
 use crate::managed_object::{Form, ManagedObject};
 use ferroui_base::data::model::{Event, INotifyPropertyChanged};
 use ferroui_base::reactive::IDisposable;
@@ -176,6 +176,7 @@ fn control_of(object: &FerroObject) -> Option<&SelectingItemsControl> {
 /// `control` is an object of FerroUI.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_selection_of(control: *const FerroObject, what: i32, index: i32) -> i32 {
+    let _leaf = leaf();
     // SAFETY: the caller's.
     let Some(control) = control_of(unsafe { &*control }) else { return -1 };
     // The model of an application is one of .NET, which this must not call.
@@ -203,6 +204,7 @@ pub unsafe extern "C" fn ferro_avalonia_selection_of(control: *const FerroObject
 /// `control` is an object of FerroUI, `count` is writable.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_selection_ranges(control: *const FerroObject, count: *mut i32) -> *const i32 {
+    let _leaf = leaf();
     // SAFETY: the caller's.
     let model = control_of(unsafe { &*control }).and_then(binding::model_of);
     let (first, length) = match model.as_ref().and_then(|model| model.as_internal_selection_model()).map(binding::selected) {

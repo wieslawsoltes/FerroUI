@@ -109,7 +109,7 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<int, int, byte> PointerSkipGestures;
     public delegate* unmanaged[Cdecl]<int, void> PointerRelease;
     public delegate* unmanaged[Cdecl]<ulong, int, int, byte> InputFocus;
-    public delegate* unmanaged[Cdecl]<ulong, void*> PointerOver;
+    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, void*> PointerOver;
     public delegate* unmanaged[Cdecl]<ulong, int, int> Member;
     public delegate* unmanaged[Cdecl]<ulong, byte, int> Command;
     public delegate* unmanaged[Cdecl]<ulong, long, int, int> ReportValue;

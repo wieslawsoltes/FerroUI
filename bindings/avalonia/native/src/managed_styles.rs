@@ -5,7 +5,7 @@
 //! matches an element. A value is in the form of its property (`slots.rs`); an object is kept by the setter of .NET
 //! (`managed_object.rs`), and what a template builds by the setter too.
 
-use crate::managed::managed_of;
+use crate::managed::{leaf, managed_of};
 use crate::managed_animations::StyleAnimation;
 use crate::managed_binding::ManagedBinding;
 use crate::managed_object::{Form, ManagedObject, ObjectData};
@@ -383,6 +383,7 @@ pub extern "C" fn ferro_avalonia_selector_target(selector: u64) -> *const TypeIn
 /// `object` is the address of an object .NET holds.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_is_used(object: *const FerroObject) -> bool {
+    let _leaf = leaf();
     // SAFETY: the caller's.
     let object = unsafe { &*object }.to_ref();
     // One is the handle of .NET, and one is this.

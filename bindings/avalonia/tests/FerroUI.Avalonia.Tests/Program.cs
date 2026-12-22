@@ -101,6 +101,8 @@ internal static partial class Program
         Run("54. Who Gives a Value Is the Same on Both Sides", TestWhoGivesAValue);
         Run("55. What Is Shown Stays Without Holders", TestShownStaysWithoutHolders);
         Run("56. Lengths, Weights, Points and States Are One Value on Both Sides", TestSmallValues);
+        Run("57. Handlers of a Write See the Same Values in the Same Order", TestHandlersOfWrites);
+        Run("58. Direct Properties of FerroUI Are Told to Those Who Hear Them", TestHeardDirectProperties);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

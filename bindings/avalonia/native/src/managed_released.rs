@@ -8,7 +8,7 @@
 //! .NET never gives a weak handle back to its runtime, which promises nothing for one that was freed. So a number FerroUI still has stands
 //! for nothing, or for another object, whose serials are other ones (`managed_object`). It saves making a handle for each element, too.
 
-use crate::managed::{callbacks, forget};
+use crate::managed::{callbacks, forget, leaf};
 use ferroui_capi::{call, ferro_is_ui_thread, ferro_post, FerroHandle, FERRO_OK};
 use ferroui_capi_base::opaque::is_opaque;
 use std::cell::RefCell;
@@ -134,6 +134,7 @@ pub(crate) fn reuse(weak: *mut c_void) {
 /// A weak handle for the next object of .NET, null where there is none: .NET makes one then. None on another thread than the UI thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_unused_weak() -> *mut c_void {
+    let _leaf = leaf();
     UNUSED.with(|unused| unused.borrow_mut().pop()).unwrap_or(std::ptr::null_mut())
 }
 
