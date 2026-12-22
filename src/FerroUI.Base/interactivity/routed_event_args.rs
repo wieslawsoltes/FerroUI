@@ -1,7 +1,8 @@
 use super::{RoutedEvent, RoutingStrategies};
 use crate::{FerroObject, Nullable, Ref};
 use std::any::{Any, TypeId};
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::ops::Deref;
 use std::rc::Rc;
 

@@ -58,12 +58,12 @@ macro_rules! binding_properties {
     ) => {
         $(#[$struct_meta])*
         pub struct $name {
-            $($field: ::std::cell::RefCell<$ty>,)*
+            $($field: $crate::cell::RefCell<$ty>,)*
         }
 
         impl Default for $name {
             fn default() -> Self {
-                Self { $($field: ::std::cell::RefCell::new($default),)* }
+                Self { $($field: $crate::cell::RefCell::new($default),)* }
             }
         }
 
@@ -82,7 +82,7 @@ macro_rules! binding_properties {
             #[cfg(all(debug_assertions, feature = "hot-reload"))]
             pub fn snapshot_for_reload(&self) -> ::std::rc::Rc<Self> {
                 ::std::rc::Rc::new(Self {
-                    $($field: ::std::cell::RefCell::new(self.$field()),)*
+                    $($field: $crate::cell::RefCell::new(self.$field()),)*
                 })
             }
 
