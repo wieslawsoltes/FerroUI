@@ -2323,8 +2323,9 @@ pub unsafe extern "C" fn ferro_skia_image_apply_filter(
         let full = sk::IRect::from_wh(im.width(), im.height());
         let sub = if subset.is_null() { full } else { sk::IRect::from(*subset) };
         let clip = if clip_bounds.is_null() { full } else { sk::IRect::from(*clip_bounds) };
-        match sk::images::make_with_filter(im.clone(), f, sub, clip) {
-            Some((filtered, out_sub, off)) => {
+        let (mut out_sub, mut off) = (sk::IRect::default(), sk::IPoint::default());
+        match crate::members::filtered(im, f, &sub, &clip, &mut out_sub, &mut off) {
+            Some(filtered) => {
                 if !out_subset.is_null() {
                     *out_subset = FerroSkiaIRect::from(out_sub);
                 }

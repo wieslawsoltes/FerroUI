@@ -40,6 +40,11 @@ NATIVE_NUMBERS = {
     "f32": "float", "f64": "double", "i32": "int", "u32": "uint", "i64": "long", "u64": "ulong", "i16": "short",
     "u16": "ushort", "u8": "byte", "i8": "sbyte", "bool": "byte", "isize": "nint", "usize": "nuint",
 }
+# What calls a delegate back, of `SKReleases`: when memory, or when a texture is free.
+RELEASES = {
+    "Release": ("Done", "delegate* unmanaged[Cdecl]<void*, void*, void>"),
+    "TextureRelease": ("TextureDone", "delegate* unmanaged[Cdecl]<void*, void>"),
+}
 SPANS = re.compile(r"^(?:ReadOnly)?Span<(.+)>$")
 
 
@@ -789,8 +794,8 @@ class Call:
             return self.list(name, kind)
         if after[0] == re.sub("_info$", "", name) + "_pixels":
             return self.pixmap(name)
-        if kind == "Release":
-            return self.release(name)
+        if kind in RELEASES:
+            return self.release(name, kind)
         found = re.match(r"Option<&(mut )?(.+)>$", kind)
         if found:
             write, inner = bool(found[1]), found[2]
@@ -1071,14 +1076,16 @@ class Call:
             self.args.append(self.handle(self.m.result, text, write))
             self.made = text
             return 1
+        optional = name in self.fixes and self.fixes[name] is None
+        optional |= name in self.data["optional"] and f"{self.m.cls}.{self.m.name}.{name}" not in self.data["required"]
         if param is None:
-            if name in self.data["optional"]:
+            if optional:
                 self.args.append("null")
                 return 1
             raise Missing(f"no object {name}")
         self.take(param)
         text = self.handle(param.type, param.name, write)
-        if name in self.data["optional"] or param.default is not None or param.type.endswith("?"):
+        if optional or param.default is not None or param.type.endswith("?"):
             self.args.append(f"({param.name} == null ? null : {text})")
         else:
             self.need(param)
@@ -1233,7 +1240,7 @@ class Call:
         self.keep.append(text)
         return 3
 
-    def release(self, name):
+    def release(self, name, kind):
         """A function that is called when the memory is no longer used, and its context."""
         param = self.free(lambda p: p.type in self.w.sharp.delegates)
         if param is None:
@@ -1254,7 +1261,7 @@ class Call:
                 given.append(source or (f"{pixmap}.GetPixels()" if pixmap else "0"))
         kept = self.name("kept")
         self.before.append(f"var {kept} = {param.name} == null ? 0 : global::SkiaSharp.SKReleases.Keep(() => {param.name}({', '.join(given)}));")
-        self.args += [f"({kept} == 0 ? null : global::SkiaSharp.SKReleases.Done)", f"(void*){kept}"]
+        self.args += [f"({kept} == 0 ? null : global::SkiaSharp.SKReleases.{RELEASES[kind][0]})", f"(void*){kept}"]
         return 2
 
     def text(self):
@@ -1404,8 +1411,8 @@ def plain(kind):
         return NATIVE_NUMBERS[found[1]] + "*"
     if re.match(r"\*const Option<&", kind):
         return "void**"
-    if kind == "Release":
-        return "delegate* unmanaged[Cdecl]<void*, void*, void>"
+    if kind in RELEASES:
+        return RELEASES[kind][1]
     return "void*"
 
 
