@@ -136,6 +136,9 @@ internal static partial class Program
         Run("97. What Classes Say as Long as Nothing Is Set, and Classes That Are Bound", TestAnswersOfClasses);
         Run("98. A Cache of Shaped Runs, and Glyphs That Are Released", TestCacheOfRuns);
         Run("99. What Gives an Element Its Values", TestFramesOfValues);
+        Run("100. The Outline of a Glyph Is a Geometry", TestOutlines);
+        Run("101. The Typefaces of the Platform", TestPlatformTypefaces);
+        Run("102. Access Keys Come to an Override", TestAccessKeys);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

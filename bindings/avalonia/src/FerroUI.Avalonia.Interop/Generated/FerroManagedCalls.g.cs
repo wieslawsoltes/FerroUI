@@ -106,6 +106,7 @@ public enum FerroInput
     Loaded,
     Unloaded,
     SizeChanged,
+    AccessKey,
 }
 
 /// <summary>What an event of the input carries.</summary>
