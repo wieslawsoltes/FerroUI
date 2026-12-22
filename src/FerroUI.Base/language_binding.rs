@@ -737,7 +737,7 @@ pub fn boxed_member(property: &'static FerroProperty, number: i64) -> Option<cra
 
 /// Registers a styled property of any value type on a class.
 pub fn register_property(owner: &'static TypeInfo, property: &'static FerroProperty) {
-    crate::FerroPropertyRegistry::instance().register_core(owner, property, None);
+    crate::FerroPropertyRegistry::instance().register_core(owner, property);
 }
 
 /// Begins or ends the update of the data context of an object, which a binding has in a property of its own.

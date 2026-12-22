@@ -8,7 +8,7 @@
 use super::VisualState;
 use crate::Control;
 use ferroui_base::controls::{NameScope, NameScopeRef};
-use ferroui_base::data::core::{ValueType, ValueTypes};
+use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::BindingPriority;
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::styling::{Setter, SetterValue};
@@ -231,7 +231,7 @@ fn apply_value(
         }
         // A setter without a value sets null where the property takes it.
         None => {
-            let null = ValueTypes::null_value(ValueType::new(property.property_type(), property.property_type_name()))?;
+            let null = ValueTypes::null_value(ferroui_base::type_names::value_type_of(property))?;
             set_value(target, property, &null)
         }
     }

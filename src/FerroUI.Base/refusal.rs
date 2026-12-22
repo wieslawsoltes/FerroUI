@@ -44,6 +44,14 @@ pub struct Refusal {
     pub text: String,
 }
 
+impl std::fmt::Display for Refusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.text)
+    }
+}
+
+impl std::error::Error for Refusal {}
+
 /// Refuses an operation of an application: `refuse!(State, return, "The {name} already has a parent.")`. The second argument is what the function
 /// goes on with where the refusal does not end it: `return`, `return value` or a value. Nothing may have changed before it, or what has
 /// changed is what the object keeps.

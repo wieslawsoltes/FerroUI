@@ -1643,8 +1643,8 @@ impl Window {
                         Some(dialog_result) => dialog_result.clone(),
                         None => panic!(
                             "Unable to cast the dialog result of type {} to {}.",
-                            dialog_result.any_value_type_name(),
-                            std::any::type_name::<TResult>()
+                            dialog_result.type_name(),
+                            ferroui_base::type_names::type_name::<TResult>()
                         ),
                     },
                     None => TResult::default(),

@@ -428,7 +428,10 @@ impl FerroObjectExtensions for FerroObject {
     }
 
     fn get_base_value_untyped(&self, property: &'static FerroProperty) -> BoxedValue {
-        property.routes().route_get_base_value(self)
+        if property.is_direct() {
+            return self.get_value_untyped(property);
+        }
+        self.values().get_boxed_base_value(property).unwrap_or_else(FerroProperty::unset_value)
     }
 }
 

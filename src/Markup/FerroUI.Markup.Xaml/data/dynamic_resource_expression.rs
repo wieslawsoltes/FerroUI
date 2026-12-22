@@ -557,7 +557,7 @@ pub(crate) fn resolve_for_element(
 ) -> Option<BoxedValue> {
     ferroui_base::perf_count!(DynamicResourceLookups);
     let theme = element.actual_theme_variant();
-    let target_type = ValueType::new(property.property_type(), property.property_type_name());
+    let target_type = ferroui_base::type_names::value_type_of(property);
     let is_brush = target_type.is::<Rc<dyn IBrush>>() || target_type.is::<Option<Rc<dyn IBrush>>>();
     let color_conv: fn(Option<BoxedValue>) -> Option<BoxedValue> =
         if is_brush { DynamicResourceExpression::convert_color_if_brush } else { DynamicResourceExpression::identity_value };

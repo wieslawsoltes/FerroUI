@@ -60,11 +60,11 @@ namespace Avalonia.Automation.Peers
         protected virtual object? GetProviderCore(Type providerType)
             => providerType.IsInstanceOfType(this) && !FerroImports.PeerRefuses(FerroHandle, Array.IndexOf(s_patterns, providerType)) ? this : null;
 
-        public void RaisePropertyChangedEvent(AutomationProperty automationProperty, object? oldValue, object? newValue)
+        public void RaisePropertyChangedEvent(AutomationProperty property, object? oldValue, object? newValue)
         {
-            PropertyChanged?.Invoke(this, new(automationProperty, oldValue, newValue));
+            PropertyChanged?.Invoke(this, new(property, oldValue, newValue));
             var (before, after) = (OfAny(oldValue), OfAny(newValue));
-            FerroCalls.PeerRaise(FerroHandle, Array.IndexOf(s_properties, automationProperty), &before, &after);
+            FerroCalls.PeerRaise(FerroHandle, Array.IndexOf(s_properties, property), &before, &after);
         }
 
         /// <summary>FerroUI changed a property: what .NET raises it tells itself.</summary>
@@ -90,6 +90,12 @@ namespace Avalonia.Automation.Peers
         {
             Owner.PropertyChanged += OwnerPropertyChanged;
             Owner.GetValue(ListBox.SelectionProperty).SelectionChanged += OwnerSelectionChanged;
+            Owner.PropertyChanged += (_, e) =>
+            {
+                if (e.Property != ListBox.SelectionProperty) return;
+                if (e.OldValue is Controls.Selection.ISelectionModel before) before.SelectionChanged -= OwnerSelectionChanged;
+                if (e.NewValue is Controls.Selection.ISelectionModel now) now.SelectionChanged += OwnerSelectionChanged;
+            };
         }
     }
 }

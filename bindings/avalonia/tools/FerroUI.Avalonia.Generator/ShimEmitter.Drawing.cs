@@ -177,9 +177,9 @@ internal sealed partial class ShimEmitter
             _ => $"_text.Slice(_parts[_next + {i - 1}], _parts[_next + {i}])",
         });
         sb.AppendLine($"{indent}public unsafe ref partial struct {name}").AppendLine($"{indent}{{");
-        sb.AppendLine($"{inner}private readonly global::System.ReadOnlySpan<char> _text; private readonly global::System.ReadOnlySpan<int> _parts; private int _next;");
+        sb.AppendLine($"{inner}{(t.GetField("_text") != null ? "public" : "private")} readonly global::System.ReadOnlySpan<char> _text; private readonly global::System.ReadOnlySpan<int> _parts; private int _next;");
         sb.AppendLine($"{inner}public {name}(global::System.ReadOnlySpan<char> text) {{ global::FerroUI.Avalonia.Interop.FerroSlice parts; fixed (char* first = text) global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.TextBreaks(first, text.Length, {kind}, &parts)); _text = text; _parts = parts.Take<int>(); _next = -{takes.Length}; }}");
-        sb.AppendLine($"{inner}public bool MoveNext(out {FormatType(part)} {item}) {{ if ((_next += {takes.Length}) >= _parts.Length) {{ {item} = default; return false; }} {item} = new({string.Join(", ", made)}); return true; }}");
+        sb.AppendLine($"{inner}public bool MoveNext({FormatParameters([result])}) {{ if ((_next += {takes.Length}) >= _parts.Length) {{ {item} = default; return false; }} {item} = new({string.Join(", ", made)}); return true; }}");
         sb.AppendLine($"{indent}}}");
         EmittedMembers += 2;
         return true;
