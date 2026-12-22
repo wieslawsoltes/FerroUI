@@ -559,6 +559,17 @@ pub(crate) fn the_trees_in_place_are_those_of_the_elements() {
             // SAFETY: an element has a flag at the place.
             assert_eq!(unsafe { *at.cast::<bool>().add(AT.is_effectively_visible as usize) }, visual.is_effectively_visible());
         }
+        // What is above two elements, and how far: as the ways up say it.
+        let address = |visual: &Ref<Visual>| std::ptr::from_ref::<FerroObject>((**visual).upcast());
+        let way = |from: &Ref<Visual>| std::iter::successors(Some(from.clone()), |at| at.visual_parent()).map(|at| address(&at)).collect::<Vec<_>>();
+        let (left, right) = (way(one), way(other));
+        // SAFETY: the addresses are those of objects.
+        let (far, top, common) = unsafe {
+            let (left, right) = (address(one), address(other));
+            (ferro_avalonia_tree_distance(left, right, true), ferro_avalonia_tree_distance(left, std::ptr::null(), true), ferro_avalonia_tree_common(left, right))
+        };
+        assert_eq!(far, left.iter().position(|at| *at == right[0]).map_or(-1, |steps| steps as i32), "step {step}");
+        assert_eq!((top as usize, common), (left.len() - 1, left.iter().copied().find(|at| right.contains(at)).unwrap_or(std::ptr::null())), "step {step}");
         let top = window.at();
         for name in ["Border", "Panel", "TextBlock"] {
             let (class, below) = (type_of(name), all_below(top, AT.visual_children, type_of(name)));

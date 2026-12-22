@@ -592,11 +592,11 @@ pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle, owner: FerroHa
     };
     let owner = object_of(owner).and_then(|object| object.cast::<Window>());
     crate::managed::status_of(|| {
-        match &owner {
+        crate::managed::shown_by_dotnet(&win, || match &owner {
             Some(owner) if is_modal => drop(win.show_dialog(owner)),
             Some(owner) => win.show_with_owner(owner),
             None => WindowBaseImpl::show(&*win),
-        }
+        });
         #[cfg(feature = "headless")]
         if owner.is_none() && ferroui_headless::is_headless_window(&win) {
             run_jobs();

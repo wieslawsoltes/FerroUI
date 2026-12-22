@@ -370,8 +370,12 @@ internal static class Program
         return 0;
     }
 
+    /// <summary>A member with room for a text on its stack need not clear that: what crosses is written before it is read, or its call fails.</summary>
+    private static readonly System.Text.RegularExpressions.Regex s_withRoom = new(@"^( +)((?:public|internal|protected|private) [^\n]*stackalloc byte\[256\])", System.Text.RegularExpressions.RegexOptions.Multiline);
+
     private static void WriteOrCheck(string path, string content, bool checkOnly, ref int staleCount)
     {
+        content = s_withRoom.Replace(content, "$1[global::System.Runtime.CompilerServices.SkipLocalsInit] $2");
         if (checkOnly)
         {
             if (!File.Exists(path) || File.ReadAllText(path) != content)

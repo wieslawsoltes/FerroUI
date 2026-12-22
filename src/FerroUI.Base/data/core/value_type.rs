@@ -13,6 +13,7 @@ use crate::utilities::CultureInfo;
 use icu_locale_core::Locale;
 use crate::{AnyValue, BoxedValue, FerroObject, ObjectType, PropertyValue, Ref, StyledElement, TypeInfo, Upcast};
 use std::any::TypeId;
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fmt;
@@ -1317,6 +1318,18 @@ impl ValueTypes {
                 None => Some(value),
             };
         }
+    }
+
+    /// The text a value is, `None` for one that is no text. An object of the binding of another language is asked: it has a text of its own.
+    pub fn text_of(value: &dyn AnyValue) -> Option<Cow<'_, str>> {
+        if let Some(text) = value.downcast_ref::<String>() {
+            return Some(Cow::Borrowed(text));
+        }
+        #[cfg(feature = "language-binding")]
+        let text = crate::language_binding::text_of(value).map(Cow::Owned);
+        #[cfg(not(feature = "language-binding"))]
+        let text = None;
+        text
     }
 
     /// The text form of a value (its `ToString()`): its registered display
