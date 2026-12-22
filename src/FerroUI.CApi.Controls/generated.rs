@@ -68554,17 +68554,6 @@ pub extern "C" fn ferro_tab_control_set_page_transition(object: FerroHandle, val
     })
 }
 
-/// Calls `ferroui_controls::TabControl::prepare_tab` (generated; see `include/ferroui_controls.h`). UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_tab_control_prepare_tab(object: FerroHandle, element: FerroHandle, index: i32) -> FerroStatus {
-    shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls::TabControl>(object)?;
-        let element = shim::object::<::ferroui_controls::Control>(element)?;
-        ::ferroui_controls::TabControl::prepare_tab(&receiver, &element, index);
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_controls::TabItem::PSEUDO_CLASSES` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_tab_item_pseudo_classes(out: *mut FerroHandle) -> FerroStatus {
