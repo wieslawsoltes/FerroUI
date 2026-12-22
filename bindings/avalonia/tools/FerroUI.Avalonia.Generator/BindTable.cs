@@ -23,6 +23,8 @@ internal sealed class BindTable
     public Dictionary<string, string> Sent { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The words an object is given to FerroUI as, where the name of a property stands for its value; none are the name of its class.</summary>
     public Dictionary<string, string> Words { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Classes whose tasks go on in the call that ends them, which their documentation promises.</summary>
+    public HashSet<string> AtOnce { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes whose objects are the library's of this package, and those derived from them: only its own functions take one.</summary>
     public HashSet<string> Ours { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes of which FerroUI gives back the object .NET has, and those derived from them, which <c>owned</c> has too (<c>KNOWN_…</c> in the library). The first
@@ -197,6 +199,7 @@ internal sealed class BindTable
             Above = Read("above"),
             Absent = Read("absent"),
             Asked = [.. Names("asked")],
+            AtOnce = [.. Names("at_once")],
             Backed = Read("backed"),
             Calls = Table("calls").EnumerateObject().ToDictionary(static p => p.Name, static p => p.Value.EnumerateArray().Select(static f => f.GetString()!).ToArray(), StringComparer.Ordinal),
             Cells = cells.ToDictionary(static c => c.Groups[1].Value, static c => c.Groups[2].Value, StringComparer.Ordinal),

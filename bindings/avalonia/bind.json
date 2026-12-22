@@ -32,6 +32,7 @@
     "Avalonia.Controls.Primitives.CalendarBlackoutDatesCollection.Contains(DateTime,DateTime)": "contains_dates",
     "Avalonia.LinuxFramebuffer.FbdevOutput.new(FbDevOutputOptions)": "new_options",
     "Avalonia.Rendering.Composition.Animations.ImplicitAnimationCollection.Lookup(String)": "try_get_value",
+    "Avalonia.Rendering.Composition.Animations.ImplicitAnimationCollection.Size()": "count",
     "Avalonia.Rendering.Composition.ICompositionGpuInterop.ImportImage(ICompositionImportableSharedGpuContextImage)": "import_shared_image",
     "Avalonia.X11.XEmbedPlug.Create(IntPtr)": "create_in"
   },
@@ -627,6 +628,9 @@
     "Avalonia.Controls.ScrollViewer.OnScrollChanged",
     "Avalonia.Controls.SplitButton.InvokePrimary",
     "Avalonia.Controls.ToggleSplitButton.ToggleForAutomation"
+  ],
+  "at_once": [
+    "Avalonia.Rendering.Composition.Transport.CompositionBatch"
   ],
   "known": [
     "Avalonia.Rendering.Composition.CompositionObject",

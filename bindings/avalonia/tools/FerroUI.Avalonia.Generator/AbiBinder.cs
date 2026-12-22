@@ -687,11 +687,11 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         }
         else if (IsOwn(item) && c.Count == 3 && c.Peek() is { Name: "completed", Type: "callback" })
         {
-            // What FerroUI does later ends a task, on the thread that does it.
+            // What FerroUI does later ends a task, on the thread that does it. Who waits for it goes on with a job of its own: FerroUI is still at work there.
             var gives = returns is { IsGenericType: true } ? returns.GetGenericArguments()[0] : null;
             if (returns?.Namespace != "System.Threading.Tasks" || (gives is null ? "null" : Made(gives, "handle")) is not { } made) return No("no task");
             c.Clear();
-            w.Before.Add($"var __task = new global::System.Threading.Tasks.TaskCompletionSource<{(gives is null ? "object" : format(gives))}>();");
+            w.Before.Add($"var __task = new global::System.Threading.Tasks.TaskCompletionSource<{(gives is null ? "object" : format(gives))}>({(table.AtOnce.Contains(owner.FullName ?? "") ? "" : "global::System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously")});");
             w.Arguments.AddRange(["global::FerroUI.Avalonia.Interop.FerroEvent.Ended", $"global::FerroUI.Avalonia.Interop.FerroKnown.Ends(__task, static handle => {made})", "global::FerroUI.Avalonia.Interop.FerroEvent.Released"]);
             last = returns.IsValueType ? "return new(__task.Task);" : "return __task.Task;";
         }
