@@ -4,7 +4,6 @@ use crate::utils::{ClipboardHelper, PrimarySelectionHelper, StringUtils};
 use crate::{Application, ControlImpl, TextBlock, TextBlockImpl, TextBlockImplExt, TextBox, TopLevel};
 use ferroui_base::input::platform::ClipboardExtensions;
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use std::any::Any;
 use ferroui_base::input::{
     FocusChangedEventArgs, InputElement, InputElementImpl, InputElementImplExt, KeyEventArgs, KeyGesture,
     KeyModifiers, MouseButton, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs,
@@ -757,7 +756,7 @@ impl SelectableTextBlock {
                     Ok(()) => {}
                     Err(ex) if ClipboardHelper::is_expected_clipboard_exception(&ex) => {
                         if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::CONTROL) {
-                            let source: &dyn Any = &this;
+                            let source: &FerroObject = &this;
                             logger.log_with_values(Some(source), "Failed to write text to clipboard: {Error}", &[&ex]);
                         }
                     }

@@ -30,7 +30,6 @@ use ferroui_base::{
     VisualTreeAttachmentEventArgs, WeakRef,
 };
 use ferroui_system::task::{JoinError, JoinHandle};
-use std::any::Any;
 use ferroui_base::cell::RefCell;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -2012,7 +2011,7 @@ impl NavigationPage {
         let outcome = transition_outcome(task).await;
         if let TransitionOutcome::Faulted = outcome {
             if let Some(logger) = Logger::try_get(LogEventLevel::Error, LogArea::CONTROL) {
-                logger.log(Some(this as &dyn Any), "Modal transition threw an unhandled exception.");
+                logger.log(Some(this as &FerroObject), "Modal transition threw an unhandled exception.");
             }
         }
         outcome
@@ -2577,7 +2576,7 @@ impl NavigationPage {
             TransitionOutcome::Canceled => return,
             TransitionOutcome::Faulted => {
                 if let Some(logger) = Logger::try_get(LogEventLevel::Error, LogArea::CONTROL) {
-                    logger.log(Some(&this as &dyn Any), "Page transition threw an unhandled exception.");
+                    logger.log(Some(&this as &FerroObject), "Page transition threw an unhandled exception.");
                 }
             }
             TransitionOutcome::Completed => {}

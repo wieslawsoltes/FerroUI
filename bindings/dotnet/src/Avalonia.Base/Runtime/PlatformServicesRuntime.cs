@@ -191,3 +191,24 @@ namespace Avalonia.Input
             => FerroData.Drag(FerroBound.NotNull(triggerEvent), FerroBound.NotNull(dataTransfer), allowedEffects);
     }
 }
+
+namespace Avalonia.Logging
+{
+    /// <summary>What FerroUI logs, for the sink of the application (<c>managed_log.rs</c>).</summary>
+    internal static partial class NativeLog
+    {
+        /// <summary>FerroUI gives its events to the sink from now on, and asks only for those it may take.</summary>
+        internal static void Follow(ILogSink? sink)
+        {
+            if (FerroNative.IsAvailable) FerroImports.LogFollow(sink is null ? -1 : (int)((sink as StringLogSink)?._level ?? LogEventLevel.Verbose));
+        }
+
+        private static bool Takes(LogEventLevel level, string area) => Logger.IsEnabled(level, area);
+
+        private static void Log(LogEventLevel level, string area, AvaloniaObject? source, string template, string? values)
+        {
+            if (values is null) Logger.Sink?.Log(level, area, source, template);
+            else Logger.Sink?.Log(level, area, source, template, values.Split('\0'));
+        }
+    }
+}

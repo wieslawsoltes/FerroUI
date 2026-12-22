@@ -3123,6 +3123,13 @@
         "convert": "Convert(Converters.IValueConverter, bool, ValueForm*, bool) quiet"
       }
     ],
+    "Avalonia.Logging.NativeLog": [
+      "managed_log.rs",
+      {
+        "takes": "Takes(LogEventLevel, string)",
+        "log": "Log(LogEventLevel, string, AvaloniaObject?, string, string?)"
+      }
+    ],
     "Avalonia.Rendering.Composition.Compositor": [
       "members_handlers.rs",
       {
@@ -3608,6 +3615,11 @@
     "bindings/dotnet/native/src/members_routes.rs": [
       "RouteCalls",
       "ferro_avalonia_route_calls"
+    ],
+    "bindings/dotnet/native/src/managed_log.rs": [
+      "LogCalls",
+      "ferro_avalonia_log_calls",
+      "ferro_avalonia_log_follow"
     ],
     "bindings/dotnet/native/src/members_handlers.rs": [
       "CompositionCalls",

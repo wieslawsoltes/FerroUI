@@ -73,6 +73,7 @@ mod managed_input;
 mod managed_interfaces;
 mod managed_jobs;
 mod managed_lists;
+pub mod managed_log;
 pub mod managed_media;
 mod managed_platform;
 mod managed_services;

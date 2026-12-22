@@ -1120,7 +1120,7 @@ impl PopupFlyoutBase {
 
         if control.context_menu().is_some() {
             if let Some(logger) = Logger::try_get(LogEventLevel::Verbose, "FlyoutBase") {
-                let source: &dyn std::any::Any = control;
+                let source: &ferroui_base::FerroObject = control;
                 logger.log(Some(source), "ContextMenu and ContextFlyout are both set, defaulting to ContextMenu");
             }
             return;
