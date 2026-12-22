@@ -6,13 +6,13 @@
 
 use bitflags::bitflags;
 use crate::Vector;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::ServerPropertyValue;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -20,7 +20,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 use super::CompositionClipHooks;
 use super::CompositionClipProps;
@@ -702,17 +701,7 @@ impl ServerRectangleClipProps {
 
     /// The composition property of `Left`.
     pub fn id_of_left_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerRectangleClipProps, f32>(
-                "Left",
-                "ServerRectangleClip",
-                |obj| props_of::<ServerRectangleClipProps>(obj).left.get(),
-                |obj, v| props_of::<ServerRectangleClipProps>(obj).left.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerRectangleClipProps>(obj).left.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerRectangleClipProps>(obj).left.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerRectangleClipProps.left: Cell<f32>, "Left" of "ServerRectangleClip", readable, animated)
     }
 
     /// `Left` (animated).
@@ -727,17 +716,7 @@ impl ServerRectangleClipProps {
 
     /// The composition property of `Top`.
     pub fn id_of_top_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerRectangleClipProps, f32>(
-                "Top",
-                "ServerRectangleClip",
-                |obj| props_of::<ServerRectangleClipProps>(obj).top.get(),
-                |obj, v| props_of::<ServerRectangleClipProps>(obj).top.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerRectangleClipProps>(obj).top.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerRectangleClipProps>(obj).top.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerRectangleClipProps.top: Cell<f32>, "Top" of "ServerRectangleClip", readable, animated)
     }
 
     /// `Top` (animated).
@@ -752,17 +731,7 @@ impl ServerRectangleClipProps {
 
     /// The composition property of `Right`.
     pub fn id_of_right_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerRectangleClipProps, f32>(
-                "Right",
-                "ServerRectangleClip",
-                |obj| props_of::<ServerRectangleClipProps>(obj).right.get(),
-                |obj, v| props_of::<ServerRectangleClipProps>(obj).right.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerRectangleClipProps>(obj).right.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerRectangleClipProps>(obj).right.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerRectangleClipProps.right: Cell<f32>, "Right" of "ServerRectangleClip", readable, animated)
     }
 
     /// `Right` (animated).
@@ -777,17 +746,7 @@ impl ServerRectangleClipProps {
 
     /// The composition property of `Bottom`.
     pub fn id_of_bottom_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerRectangleClipProps, f32>(
-                "Bottom",
-                "ServerRectangleClip",
-                |obj| props_of::<ServerRectangleClipProps>(obj).bottom.get(),
-                |obj, v| props_of::<ServerRectangleClipProps>(obj).bottom.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerRectangleClipProps>(obj).bottom.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerRectangleClipProps>(obj).bottom.set(v.cast_or_default::<f32>())),
-            )
-        })
+        server_property!(ServerRectangleClipProps.bottom: Cell<f32>, "Bottom" of "ServerRectangleClip", readable, animated)
     }
 
     /// `Bottom` (animated).
@@ -802,17 +761,7 @@ impl ServerRectangleClipProps {
 
     /// The composition property of `TopLeftRadius`.
     pub fn id_of_top_left_radius_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerRectangleClipProps, Vector>(
-                "TopLeftRadius",
-                "ServerRectangleClip",
-                |obj| props_of::<ServerRectangleClipProps>(obj).top_left_radius.get(),
-                |obj, v| props_of::<ServerRectangleClipProps>(obj).top_left_radius.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerRectangleClipProps>(obj).top_left_radius.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerRectangleClipProps>(obj).top_left_radius.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerRectangleClipProps.top_left_radius: Cell<Vector>, "TopLeftRadius" of "ServerRectangleClip", readable, animated)
     }
 
     /// `TopLeftRadius` (animated).
@@ -827,17 +776,7 @@ impl ServerRectangleClipProps {
 
     /// The composition property of `TopRightRadius`.
     pub fn id_of_top_right_radius_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerRectangleClipProps, Vector>(
-                "TopRightRadius",
-                "ServerRectangleClip",
-                |obj| props_of::<ServerRectangleClipProps>(obj).top_right_radius.get(),
-                |obj, v| props_of::<ServerRectangleClipProps>(obj).top_right_radius.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerRectangleClipProps>(obj).top_right_radius.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerRectangleClipProps>(obj).top_right_radius.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerRectangleClipProps.top_right_radius: Cell<Vector>, "TopRightRadius" of "ServerRectangleClip", readable, animated)
     }
 
     /// `TopRightRadius` (animated).
@@ -852,17 +791,7 @@ impl ServerRectangleClipProps {
 
     /// The composition property of `BottomLeftRadius`.
     pub fn id_of_bottom_left_radius_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerRectangleClipProps, Vector>(
-                "BottomLeftRadius",
-                "ServerRectangleClip",
-                |obj| props_of::<ServerRectangleClipProps>(obj).bottom_left_radius.get(),
-                |obj, v| props_of::<ServerRectangleClipProps>(obj).bottom_left_radius.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerRectangleClipProps>(obj).bottom_left_radius.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerRectangleClipProps>(obj).bottom_left_radius.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerRectangleClipProps.bottom_left_radius: Cell<Vector>, "BottomLeftRadius" of "ServerRectangleClip", readable, animated)
     }
 
     /// `BottomLeftRadius` (animated).
@@ -877,17 +806,7 @@ impl ServerRectangleClipProps {
 
     /// The composition property of `BottomRightRadius`.
     pub fn id_of_bottom_right_radius_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerRectangleClipProps, Vector>(
-                "BottomRightRadius",
-                "ServerRectangleClip",
-                |obj| props_of::<ServerRectangleClipProps>(obj).bottom_right_radius.get(),
-                |obj, v| props_of::<ServerRectangleClipProps>(obj).bottom_right_radius.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerRectangleClipProps>(obj).bottom_right_radius.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerRectangleClipProps>(obj).bottom_right_radius.set(v.cast_or_default::<Vector>())),
-            )
-        })
+        server_property!(ServerRectangleClipProps.bottom_right_radius: Cell<Vector>, "BottomRightRadius" of "ServerRectangleClip", readable, animated)
     }
 
     /// `BottomRightRadius` (animated).
@@ -916,120 +835,64 @@ impl ServerRectangleClipProps {
             self.set_left(host, value);
         }
         if changed.contains(RectangleClipChangedFields::LEFT_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Left` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_left_property().base(),
-                ExpressionVariant::create(self.left.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_left_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.left.get()), committed_at);
         }
         if changed.contains(RectangleClipChangedFields::TOP) {
             let value = reader.read::<f32>();
             self.set_top(host, value);
         }
         if changed.contains(RectangleClipChangedFields::TOP_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Top` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_top_property().base(),
-                ExpressionVariant::create(self.top.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_top_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.top.get()), committed_at);
         }
         if changed.contains(RectangleClipChangedFields::RIGHT) {
             let value = reader.read::<f32>();
             self.set_right(host, value);
         }
         if changed.contains(RectangleClipChangedFields::RIGHT_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Right` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_right_property().base(),
-                ExpressionVariant::create(self.right.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_right_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.right.get()), committed_at);
         }
         if changed.contains(RectangleClipChangedFields::BOTTOM) {
             let value = reader.read::<f32>();
             self.set_bottom(host, value);
         }
         if changed.contains(RectangleClipChangedFields::BOTTOM_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Bottom` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_bottom_property().base(),
-                ExpressionVariant::create(self.bottom.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_bottom_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.bottom.get()), committed_at);
         }
         if changed.contains(RectangleClipChangedFields::TOP_LEFT_RADIUS) {
             let value = reader.read::<Vector>();
             self.set_top_left_radius(host, value);
         }
         if changed.contains(RectangleClipChangedFields::TOP_LEFT_RADIUS_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `TopLeftRadius` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_top_left_radius_property().base(),
-                ExpressionVariant::create(self.top_left_radius.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_top_left_radius_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.top_left_radius.get()), committed_at);
         }
         if changed.contains(RectangleClipChangedFields::TOP_RIGHT_RADIUS) {
             let value = reader.read::<Vector>();
             self.set_top_right_radius(host, value);
         }
         if changed.contains(RectangleClipChangedFields::TOP_RIGHT_RADIUS_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `TopRightRadius` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_top_right_radius_property().base(),
-                ExpressionVariant::create(self.top_right_radius.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_top_right_radius_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.top_right_radius.get()), committed_at);
         }
         if changed.contains(RectangleClipChangedFields::BOTTOM_LEFT_RADIUS) {
             let value = reader.read::<Vector>();
             self.set_bottom_left_radius(host, value);
         }
         if changed.contains(RectangleClipChangedFields::BOTTOM_LEFT_RADIUS_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `BottomLeftRadius` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_bottom_left_radius_property().base(),
-                ExpressionVariant::create(self.bottom_left_radius.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_bottom_left_radius_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.bottom_left_radius.get()), committed_at);
         }
         if changed.contains(RectangleClipChangedFields::BOTTOM_RIGHT_RADIUS) {
             let value = reader.read::<Vector>();
             self.set_bottom_right_radius(host, value);
         }
         if changed.contains(RectangleClipChangedFields::BOTTOM_RIGHT_RADIUS_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `BottomRightRadius` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_bottom_right_radius_property().base(),
-                ExpressionVariant::create(self.bottom_right_radius.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_bottom_right_radius_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.bottom_right_radius.get()), committed_at);
         }
         ServerRectangleClipHooks::on_fields_deserialized(host, changed);
     }
