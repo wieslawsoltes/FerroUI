@@ -968,6 +968,7 @@ fn forget_held(address: usize) {
     crate::managed_resources::forget(address);
     crate::managed_search::forget(address);
     crate::managed_selection::forget(address);
+    crate::members_layout::forget(address);
     // Dropped outside the borrow: ending a subscription calls the element.
     let held = (
         SUBSCRIPTIONS.with(|all| all.borrow_mut().remove(&address)),

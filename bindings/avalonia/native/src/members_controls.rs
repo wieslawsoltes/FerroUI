@@ -14,8 +14,8 @@ use ferroui_controls::presenters::ScrollContentPresenter;
 use ferroui_controls::primitives::ILogicalScrollable;
 use ferroui_controls::utils::AncestorFinder;
 use ferroui_controls::{
-    Application, Carousel, Control, Design, NativeMenu, NativeMenuItem, RefreshCompletionDeferral, ScrollViewer, TableViewColumn, TableViewColumnHeader,
-    TrayIcon,
+    Application, Carousel, Control, Design, NativeMenu, NativeMenuItem, RefreshCompletionDeferral, ScrollViewer, TabbedPage, TableViewColumn,
+    TableViewColumnHeader, TrayIcon,
 };
 use std::ffi::{c_char, c_void};
 use ferroui_controls::documents::Inline;
@@ -56,6 +56,20 @@ pub unsafe extern "C" fn ferro_avalonia_carousel_get_transition_axis(this: Ferro
         let axis = language_binding::transition_axis(&*shim::object::<Carousel>(this)?);
         present.set(axis.is_some());
         out.set(axis.unwrap_or_default() as i32);
+        Ok(())
+    })
+}
+
+/// The first tab of a page that can be chosen, from the index `start` on in steps of `direction`, -1 for none. UI thread only.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_tabbed_page_find_next_enabled_tab(this: FerroHandle, start: i32, direction: i32, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out)? };
+        out.set(language_binding::next_enabled_tab(&*shim::object::<TabbedPage>(this)?, start, direction));
         Ok(())
     })
 }
