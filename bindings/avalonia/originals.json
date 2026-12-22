@@ -268,11 +268,6 @@
         "RouteFinished => _routeFinished;": "RouteFinished => Listen(4)._routeFinished;"
       }
     },
-    "Avalonia.Base/Media/KnownColors.cs": {
-      "replace": {
-        "[GenerateEnumValueDictionary()]\n        private static partial Dictionary<string, KnownColor> GetKnownColors();": "private static Dictionary<string, KnownColor> GetKnownColors()\n        {\n            var known = new Dictionary<string, KnownColor>();\n            foreach (var name in Enum.GetNames<KnownColor>()) known.Add(name, Enum.Parse<KnownColor>(name));\n            return known;\n        }"
-      }
-    },
     "Avalonia.Base/Media/DashStyle.cs": {
       "only": {
         "DashStyle": "new(IEnumerable<double>?,double) s_dash s_dot s_dashDot s_dashDotDot Dash Dot DashDot DashDotDot"

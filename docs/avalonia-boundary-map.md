@@ -488,7 +488,7 @@ The pixels of a bitmap or a rendered frame are in the memory of FerroUI. .NET lo
 - **Who has it:** FerroUI. **Who writes it:** FerroUI, .NET. **Thread:** UI thread. **Kept alive by:** a counted handle of .NET.
 - **Form:** rows of bytes, read as a span or copied into a buffer of .NET.
 - **Laws:** none yet.
-- **Code:** [`ferro_avalonia_bitmap_copy`](../bindings/avalonia/native/src/managed_media.rs), [`WriteableBitmap`](../bindings/avalonia/src/Avalonia.Base/Runtime/BitmapRuntime.cs).
+- **Code:** [`ferro_avalonia_bitmap_copy_pixels`](../bindings/avalonia/native/src/members_bitmaps.rs), [`ferro_avalonia_writeable_bitmap_lock`](../bindings/avalonia/native/src/members_bitmaps.rs).
 - **Tests:** [`TestHeadlessCaptureAndInput`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestMediaTransformsAndBitmaps`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/Program.cs).
 - **Source contracts:** `avalonia.pixels.locked_in_place` in [contracts.json](../formal/contracts.json).
 - **Open:** proven.
@@ -631,7 +631,7 @@ Nothing may be freed while it is held, and what nobody holds is freed after at m
 | Binding expression | its target, as long as the store has its source | not counted | disposed, replaced, or its style left (UI thread, [`BoundValues`](../bindings/avalonia/native/src/managed_binding.rs)); collected, as any object of .NET (any thread) |  |
 | Values of a style at an element | the element, or all elements that share them | nothing in .NET, not counted in FerroUI | the element leaves the tree, or the style goes (UI thread, [`remove_frames_where`](../src/FerroUI.Base/property_store/value_store.rs)); freed with the last element that has them (UI thread, [`remove_frames_where`](../src/FerroUI.Base/property_store/value_store.rs)) |  |
 | Formatted text | its .NET object | not counted | the finalizer gives the handle back (any thread, [`FerroOwned`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroBound.cs)); released (UI thread, [`give_back`](../src/FerroUI.CApi.Base/opaque.rs)) |  |
-| Bitmap | its .NET object, the drawings that show it | 4 for each pixel in FerroUI | disposed (any thread, [`Dispose`](../bindings/avalonia/src/Avalonia.Base/Runtime/BitmapRuntime.cs)); or the finalizer queues the handle (any thread, [`FerroOwned`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroBound.cs)); released; drawings keep the pixels they show (UI thread, [`take_back`](../bindings/avalonia/native/src/managed_released.rs)) |  |
+| Bitmap | its .NET object, the drawings that show it | 4 for each pixel in FerroUI | disposed (any thread, [`Release`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroBound.cs)); or the finalizer queues the handle (any thread, [`FerroOwned`](../bindings/avalonia/src/FerroUI.Avalonia.Interop/FerroBound.cs)); released; drawings keep the pixels they show (UI thread, [`take_back`](../bindings/avalonia/native/src/managed_released.rs)) |  |
 | Context of a drawing | the call of Render | not counted | Render returns or throws (UI thread, [`run_managed_render`](../bindings/avalonia/native/src/custom_draw.rs)); the guard takes the token back (UI thread, [`DrawFrameGuard`](../bindings/avalonia/native/src/custom_draw.rs)) |  |
 
 Who holds whom:

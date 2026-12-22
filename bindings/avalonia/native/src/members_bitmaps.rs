@@ -117,7 +117,7 @@ fn unread(_: std::io::Error) -> shim::Fault {
     shim::fault(FERRO_INVALID_ARGUMENT, "Unable to load bitmap from provided data")
 }
 
-fn out_of_range(what: &'static str) -> shim::Fault {
+pub(crate) fn out_of_range(what: &'static str) -> shim::Fault {
     shim::fault(FERRO_INVALID_ARGUMENT, what)
 }
 

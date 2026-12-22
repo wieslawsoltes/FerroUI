@@ -61385,14 +61385,14 @@
     },
     {
       "id": "avalonia.pixels.locked_in_place",
-      "file": "bindings/avalonia/src/Avalonia.Base/Runtime/BitmapRuntime.cs",
-      "pattern": "return new LockedFramebuffer\\(\\(nint\\)buffer\\.Data, PixelSize, buffer\\.Stride",
+      "file": "bindings/avalonia/native/src/members_bitmaps.rs",
+      "pattern": "Pixels::Writeable\\(bitmap\\) => Ok\\(bitmap\\.lock\\(\\)\\)[\\s\\S]{0,120}?address\\.set\\(buffer\\.address\\(\\) as isize\\);",
       "law": "FerroLean.Bindings.Avalonia.BoundaryRules.breaches_are_the_named_debts"
     },
     {
       "id": "avalonia.text.pinned_for_the_call",
       "file": "bindings/avalonia/src/Avalonia.Base/Runtime/TextRuntime.cs",
-      "pattern": "FerroImports\\.TextCreate\\(text, isLayout, shortened, CollectionsMarshal\\.AsSpan\\(_characters\\)",
+      "pattern": "FerroImports\\.TextCreate\\(text, what, of, CollectionsMarshal\\.AsSpan\\(_characters\\)",
       "law": "FerroLean.Bindings.Avalonia.LifetimeRules.lifetime_breaches_are_the_named_debts"
     },
     {
