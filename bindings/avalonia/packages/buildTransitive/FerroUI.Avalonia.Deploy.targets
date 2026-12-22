@@ -87,6 +87,14 @@
     <ItemGroup Condition="'@(_FerroStaticLib)' != '' and $(RuntimeIdentifier.StartsWith('osx'))">
       <NativeFramework Include="AppKit;ApplicationServices;AVFoundation;Carbon;Cocoa;CoreGraphics;CoreMedia;CoreText;CoreVideo;ImageIO;IOKit;IOSurface;Metal;MetalKit;OpenGL;QuartzCore;UniformTypeIdentifiers" />
       <NativeSystemLibrary Include="c++" />
+      <!-- The classes of Objective-C are found by their names while the program runs; the frameworks nothing calls are not loaded with it. -->
+      <LinkerArg Include="-Wl,-ObjC;-Wl,-dead_strip_dylibs" />
+    </ItemGroup>
+    <ItemGroup Condition="'@(_FerroStaticLib)' != '' and $(RuntimeIdentifier.StartsWith('linux'))">
+      <NativeSystemLibrary Include="fontconfig;freetype;stdc++" />
+    </ItemGroup>
+    <ItemGroup Condition="'@(_FerroStaticLib)' != '' and $(RuntimeIdentifier.StartsWith('win'))">
+      <SdkNativeLibrary Include="d3d11.lib;dwmapi.lib;dxgi.lib;gdi32.lib;imm32.lib;opengl32.lib;shell32.lib;userenv.lib;usp10.lib;uxtheme.lib" />
     </ItemGroup>
   </Target>
 
