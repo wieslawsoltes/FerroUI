@@ -794,6 +794,8 @@ def made(entry: str) -> str:
         return "InputElement.TextOf(in input)!"
     if word == "contact":
         return "Unsafe.BitCast<FerroRect, Rect>(input.Contact)"
+    if word == "transfer":
+        return f"new {kind}((ulong)input.Transfer)"
     if kind == "object":
         field, _, at = word.partition(".")
         return f"global::Avalonia.Controls.NativeResources.Read((ValueForm*)input.{pascal(field)} + {at})!"
@@ -819,6 +821,8 @@ def read(entry: str, of: str = "e.") -> str:
         return f"text = {value}; "
     if word == "contact":
         return f"input.Contact = Unsafe.BitCast<Rect, FerroRect>({value}); "
+    if word == "transfer":
+        return f"input.Transfer = (long)({value}?.FerroHandle ?? 0); "
     if word.endswith("_focus"):
         return f"input.{pascal(word)} = InputElement.HandleOf({value}); "
     field = "input." + ".".join(pascal(part) for part in word.split("."))
@@ -1396,7 +1400,8 @@ def csharp_frames() -> list:
 def csharp_entries(table: dict) -> list:
     """The functions of .NET FerroUI has the address of (`entries`): each has the parameters of the Rust type of the callback, calls a method of its
     class with them, memory with its length as a span, and gives what that throws to `failed`. With `object` the method is one of the object whose weak
-    handle comes first; with `answer` it returns nothing, and that is the answer. `given` is the call of the table that takes the address, once."""
+    handle comes first; with `answer` it returns nothing, and that is the answer. `given` is the call of the table that takes the address, once, and
+    `open` the name the address has for generated code."""
     out = []
     for entry in table["entries"]:
         rust = callbacks()[entry["type"]]
@@ -1421,6 +1426,8 @@ def csharp_entries(table: dict) -> list:
         if "given" in entry:
             out += ["", f"    /// <summary>Gives FerroUI the address of <see cref=\"{entry['name']}\"/>.</summary>",
                     f"    internal static void Install() => FerroNative.Check(FerroNative.Api->{pascal(entry['given'])}((void*)({imported(entry['type'])})&{entry['name']}));"]
+        if "open" in entry:
+            out += ["", f"    /// <summary>The address of <see cref=\"{entry['name']}\"/>.</summary>", f"    public static void* {entry['open']} => ({imported(entry['type'])})&{entry['name']};"]
         out += ["}", ""]
     return out[:-1]
 

@@ -5,6 +5,7 @@ use crate::backend::cached_solid_brush;
 use crate::managed_binding::ManagedConverter;
 use crate::managed_media::{guarded, slice, transitions_of};
 use crate::managed_object::{Form, ManagedObject};
+use crate::managed_resources::text_value;
 use crate::slots::Counterpart;
 use ferroui_base::animation::IPageTransition;
 use ferroui_base::data::converters::IValueConverter;
@@ -69,6 +70,11 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
     let units = || unsafe { slice(own.value as *const u16, i64::from(own.length)) };
     // What the function of the kind answers: FerroUI may refuse a value, as the page another page gets for its content.
     let mut refused = FERRO_OK;
+    // The object .NET's property has; the default of a class is no value of the object.
+    let object_there = || {
+        let given = given.filter(|given| object.is_set(given))?;
+        Some(object.with_value(given.as_styled::<ManagedObject>()?, ManagedObject::clone))
+    };
     let mut write = || crate::store::call(|| {
         // Most are a brush or a text for a property that is known: nothing is looked up for them.
         match (own.kind, property) {
@@ -83,14 +89,14 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                 } else if let Some(property) = property.as_styled::<String>() {
                     return object.set_value(property, text_of(units()));
                 } else if let Some(property) = property.as_styled::<Option<BoxedValue>>() {
-                    return object.set_value(property, Some(Rc::new(text_of(units())) as BoxedValue));
+                    return object.set_value(property, Some(text_value(object_there().unwrap_or_default(), text_of(units()))));
                 }
             }
             (8, Some(property)) => {
                 // One that is no value of the object, but the default of its class, comes with its form.
                 // SAFETY: the caller's.
                 let form = unsafe { (own.value as *const Form).as_ref() };
-                let known = form.map(|form| ManagedObject::new(*form)).or_else(|| object.get_value_untyped(given?).downcast_ref::<ManagedObject>().cloned());
+                let known = form.map(|form| ManagedObject::new(*form)).or_else(object_there);
                 let Some(known) = known else { return };
                 if let Some(property) = property.as_styled::<Option<BoxedValue>>() {
                     object.set_value(property, Some(Rc::new(known) as BoxedValue));

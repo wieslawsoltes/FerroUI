@@ -437,7 +437,7 @@ namespace Avalonia
             fixed (char* chars = text)
             {
                 var own = new Counterpart { Property = property.Own, Id = property.FerroPropertyId, Kind = kind, Value = text != null ? (ulong)chars : kind == 7 ? (ulong)&matrix : bits, Length = text?.Length ?? sizeof(Matrix) / sizeof(double) };
-                FerroNative.Check(FerroImports.SlotWriteBoth(There, kept != null || kind == 8 ? property.Slot.Address : null, kept, &own));
+                FerroNative.Check(FerroImports.SlotWriteBoth(There, kept != null || property.OwnKind == 8 ? property.Slot.Address : null, kept, &own));
             }
             GC.KeepAlive(value);
             FerroFreed.Take();

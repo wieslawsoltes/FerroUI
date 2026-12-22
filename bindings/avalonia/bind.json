@@ -132,7 +132,8 @@
     "Avalonia.Media.Fonts.Tables.Cmap.CharacterToGlyphMap",
     "Avalonia.Media.TextFormatting.TextLayout",
     "Avalonia.Input.FocusManager",
-    "Avalonia.Input.GestureRecognizers.GestureRecognizerCollection"
+    "Avalonia.Input.GestureRecognizers.GestureRecognizerCollection",
+    "Avalonia.Controls.RefreshCompletionDeferral"
   ],
   "inline": [
     "Avalonia.Input.KeyGesture"
