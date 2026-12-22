@@ -227,7 +227,7 @@ def placesOf : Area → Places
       code := [native "managed_culture" "ferro_avalonia_set_culture", interop "FerroCulture" "FerroCulture"]
       tests := ["TestConverters"], contracts := ["sent_as_a_whole"] }
   | .popups => {
-      code := [native "managed_popups" "connect", native "managed_popups" "ferro_avalonia_layer", controls "WindowPopupAndScreens" "PopupRoot"]
+      code := [native "managed_popups" "connect", native "managed_popups" "ferro_avalonia_layer", controls "ScrollBarAndFlyout" "FlyoutBase"]
       tests := ["TestPopupsOpen", "TestLayers"], contracts := ["told_when_it_opens"] }
   | .changes => {
       code := [interop "FerroChanges" "FerroChanges", native "changes" "take", native "changes" "leave", ⟨"src/FerroUI.Base/language_binding.rs", "look"⟩]
