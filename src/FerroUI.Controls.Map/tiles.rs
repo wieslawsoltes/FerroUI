@@ -32,7 +32,7 @@ pub struct TileSource {
     pub attribution: String,
 }
 
-ferroui_base::styled_value!(TileSource);
+ferroui_base::styled_value!(shared TileSource);
 
 impl TileSource {
     /// A source with the zoom levels 0 to 19 and no subdomains.

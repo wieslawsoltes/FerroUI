@@ -13,6 +13,7 @@ namespace Avalonia.Input
         public InputElement FocusRoot => window;
         public ITextInputMethodImpl? InputMethod => null;
         public InputElement? RootElement => window;
+        public IInputElement? PointerOverElement { get; set; }
         public void PointerOverInvalidated() { }
     }
 

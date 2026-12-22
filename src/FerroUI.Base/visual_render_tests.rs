@@ -409,3 +409,35 @@ fn only_a_visual_with_a_value_that_tells_its_changes_keeps_subscriptions() {
     transform.set_x(6.0);
     assert_eq!((0, 0), (renderer.dirty.get(), renderer.properties.get()));
 }
+
+/// Bounds nobody hears are not raised for a language binding (`language_binding::settle`): what they make invalid is what the raised ones do, for a
+/// visual that is moved, resized, or neither.
+#[cfg(feature = "language-binding")]
+#[test]
+fn bounds_nobody_hears_make_invalid_what_raised_ones_do() {
+    use crate::language_binding::{set_hooks, Hears, Hooks};
+    crate::ferro_thread_local! { static ASKED: Cell<u32> = const { Cell::new(0) }; }
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| { ASKED.with(|asked| asked.set(asked.get() + 1)); false }, hearer: |_| None, hears_on: |_, _| Hears::Yes, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
+    let run = |is_heard: bool| {
+        let (visual, renderer) = attached();
+        let heard = Rc::new(Cell::new(0));
+        if is_heard {
+            let heard = heard.clone();
+            visual.add_property_changed_handler(Rc::new(move |_| heard.set(heard.get() + 1)));
+        }
+        let mut seen = Vec::new();
+        let mut chance = 7_u32;
+        for _ in 0..64 {
+            chance = chance.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            let bit = |at: u32| f64::from(chance >> at & 1);
+            visual.set_bounds(Rect::new(bit(16) * 5.0, bit(17) * 5.0, bit(18) * 20.0, bit(19) * 20.0));
+            seen.push((visual.bounds(), renderer.dirty.get(), renderer.properties.get()));
+        }
+        (seen, heard.get())
+    };
+    let (raised, heard) = run(true);
+    let before = ASKED.with(Cell::get);
+    let (settled, _) = run(false);
+    assert_eq!(raised, settled);
+    assert_eq!(ASKED.with(Cell::get) - before, heard, "each change is settled once");
+}

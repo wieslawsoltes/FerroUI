@@ -34,7 +34,6 @@ namespace Avalonia.Interactivity
             source = source ?? throw new ArgumentNullException(nameof(source));
             e = e ?? throw new ArgumentNullException(nameof(e));
             e.Source = source;
-            using var _ = Diagnostic.RaisingRoutedEvent()?.AddTag(Diagnostic.Tags.Control, e.Source).AddTag(Diagnostic.Tags.RoutedEvent, e.RoutedEvent);
             if (_event.RoutingStrategies == RoutingStrategies.Direct)
             {
                 e.Route = RoutingStrategies.Direct;
@@ -112,7 +111,7 @@ namespace Avalonia.Interactivity
             }
         }
 
-        private readonly struct RouteItem
+        private readonly partial struct RouteItem
         {
             public RouteItem(Interactive target, Delegate? handler, Action<Delegate, object, RoutedEventArgs>? adapter, RoutingStrategies routes, bool handledEventsToo)
             {

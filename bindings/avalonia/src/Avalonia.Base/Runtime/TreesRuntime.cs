@@ -16,7 +16,7 @@ namespace Avalonia
     {
         /// <summary>The object at an address, none for 0. An element FerroUI made gets its object when somebody comes to it.</summary>
         internal static AvaloniaObject? At(nint place)
-            => place == 0 ? null : Unsafe.As<AvaloniaObject>(FerroElementBridge.ObjectOf(FerroTrees.Record(place)->Data)) ?? FerroObjects.Take<AvaloniaObject>(FerroImports.HandleAt((void*)place));
+            => place == 0 ? null : Unsafe.As<AvaloniaObject>(FerroElementBridge.ObjectOf(FerroTrees.Record(place)->Data)) ?? Unsafe.As<AvaloniaObject>(FerroObjects.Take(place));
 
         /// <summary>What this object has above it. One that has no other reference does not live for those below it.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -71,6 +71,17 @@ namespace Avalonia
         }
 
         private protected T[] Below<T>(FerroBelow which) where T : AvaloniaObject => Array.ConvertAll(Below(which), static one => (T)one!);
+
+        /// <summary>Makes a change FerroUI has made of a list of its own in the collection that shows it. One that moved is told by both its places, and -1 that came.</summary>
+        private protected void Fill<T>(System.Collections.ObjectModel.ObservableCollection<T> shown, FerroBelow which, int at, int removed, int added) where T : class
+        {
+            bool isMove = added < 0;
+            if (shown.Count - (isMove ? 0 : removed - added) != CountBelow(which)) (at, removed, added, isMove) = (0, shown.Count, int.MaxValue, false);
+            if (isMove) shown.Move(removed, at);
+            else for (; removed > 0; removed--) shown.RemoveAt(at);
+            foreach (var one in Below(which, at, added)) shown.Insert(at++, (T)(object)one!);
+        }
+
         internal int CountBelow(FerroBelow which) => _address == 0 ? 0 : FerroImports.TreeChildren((void*)_address, (int)which, 0, null, 0);
 
         /// <summary>Somebody has children that are no elements, which only the lists of .NET have.</summary>

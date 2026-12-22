@@ -98,7 +98,8 @@ def placesOf : Area → Places
       contracts := ["last_copy_frees", "serial_is_compared", "list_then_handle", "handles_are_never_given_back", "second_property", "a_handle_of_a_value",
         "given_back_unless_it_came_from_there", "marked_while_the_second_is_written", "text_has_its_time"] }
   | .directProperties => {
-      code := [⟨"bindings/avalonia/src/Avalonia.Base/Generated/Originals/AvaloniaObject.g.cs", "SetAndRaise"⟩, base "AvaloniaObject" "Kept"]
+      code := [⟨"bindings/avalonia/src/Avalonia.Base/Generated/Originals/AvaloniaObject.g.cs", "SetAndRaise"⟩,
+        ⟨"bindings/avalonia/tools/FerroUI.Avalonia.Generator/ElementBinder.cs", "Direct"⟩]
       tests := ["TestPropertySystem", "TestControlsAndLayout"], contracts := ["second_store"] }
   | .sources => {
       code := [native "store" "ferro_avalonia_store_open", native "slots" "Values", base "AvaloniaObject" "ValueSource"]
@@ -183,7 +184,7 @@ def placesOf : Area → Places
       code := [native "managed_media" "ferro_avalonia_set_parts", base "Media" "NativeMedia"]
       tests := ["TestPrimitivesAndBrushes", "TestMediaTransformsAndBitmaps"], contracts := ["parts_by_handle"] }
   | .pixels => {
-      code := [native "managed_media" "ferro_avalonia_bitmap_copy", base "Bitmap" "WriteableBitmap"]
+      code := [native "members_bitmaps" "ferro_avalonia_bitmap_copy_pixels", native "members_bitmaps" "ferro_avalonia_writeable_bitmap_lock"]
       tests := ["TestHeadlessCaptureAndInput", "TestMediaTransformsAndBitmaps"], contracts := ["locked_in_place"] }
   | .text => {
       code := [native "managed_text" "ferro_avalonia_text_create", base "Text" "TextLayout"]
@@ -230,7 +231,7 @@ def placesOf : Area → Places
       code := [native "managed_culture" "ferro_avalonia_set_culture", interop "FerroCulture" "FerroCulture"]
       tests := ["TestConverters"], contracts := ["sent_as_a_whole"] }
   | .popups => {
-      code := [native "managed_popups" "connect", native "managed_popups" "ferro_avalonia_layer", controls "WindowPopupAndScreens" "PopupRoot"]
+      code := [native "managed_popups" "connect", native "managed_popups" "ferro_avalonia_layer", controls "ScrollBarAndFlyout" "FlyoutBase"]
       tests := ["TestPopupsOpen", "TestLayers"], contracts := ["told_when_it_opens"] }
   | .changes => {
       code := [interop "FerroChanges" "FerroChanges", native "changes" "take", native "changes" "leave", ⟨"src/FerroUI.Base/language_binding.rs", "look"⟩]

@@ -6,7 +6,8 @@ use crate::managed::{callbacks, not_supported, status_of};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::refusal;
 use ferroui_base::threading::{Dispatcher, DispatcherFrame, DispatcherPriority, DispatcherTimer};
-use ferroui_capi::{ferro_post, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK};
+use ferroui_capi::{ferro_post, shim, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK};
+use ferroui_controls::Window;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU32};
@@ -133,10 +134,18 @@ pub extern "C" fn ferro_avalonia_job_places() -> JobPlaces {
     }
 }
 
-/// Calls `function` once with `token`: with the time of the next frame of the window `top_level`, on the UI thread only, or with 0 for that
-/// as a job at normal priority, from any thread.
+/// Calls `function` once with `token`: with the time of the next frame of the window `top_level`, or with `is_end` when the dialog it is
+/// shown as ends, both on the UI thread only; or with 0 for the window as a job at normal priority, from any thread.
 #[no_mangle]
-pub extern "C" fn ferro_avalonia_call_once(top_level: FerroHandle, function: FerroAnimFrameFn, token: i64) -> FerroStatus {
+pub extern "C" fn ferro_avalonia_call_once(top_level: FerroHandle, is_end: bool, function: FerroAnimFrameFn, token: i64) -> FerroStatus {
+    if is_end {
+        let Some(function) = function else { return FERRO_NULL_POINTER };
+        return shim::run(|| {
+            // SAFETY: the caller gave the function for this number, which is called once.
+            shim::object::<Window>(top_level)?.when_dialog_ends(move || unsafe { function(token, 0) });
+            Ok(())
+        });
+    }
     if top_level != 0 {
         return ferro_avalonia_request_animation_frame(top_level, function, token);
     }

@@ -37,7 +37,11 @@ internal sealed partial class ShimEmitter
     /// <summary>Whether the values of a class tell when they change.</summary>
     private static bool IsTold(Type owner)
         => !owner.IsInterface && !IsAvaloniaObject(owner) && GetDirectInterfaces(owner).Any(static i => i.FullName == "System.ComponentModel.INotifyPropertyChanged")
-            && owner.GetMethod("OnPropertyChanged", Declared) is { } tells && tells.GetParameters() is [{ ParameterType.FullName: "System.String" }];
+            && Tells(owner, "") != null;
+
+    /// <summary>What tells that a property changed, as a class has it: with the name, or with the arguments of the event.</summary>
+    private static string? Tells(Type owner, string property) => owner.GetMethod("OnPropertyChanged", Declared)?.GetParameters() is not [{ ParameterType.FullName: var taken }] ? null
+        : taken == "System.String" ? $"OnPropertyChanged(nameof({property}));" : taken == "System.ComponentModel.PropertyChangedEventArgs" ? $"OnPropertyChanged(new(nameof({property})));" : null;
 
     /// <summary>The field that has the value of a property, by its name and its type.</summary>
     private static FieldInfo? FieldOf(Type owner, PropertyInfo property)
@@ -61,7 +65,7 @@ internal sealed partial class ShimEmitter
         }
         if (!IsTold(owner) || p.GetSetMethod() is null || p.GetGetMethod() is null || IsPlain(owner, p) || FieldOf(owner, p) is not { } field) return false;
         sb.AppendLine($"{indent}private {type} {field.Name};");
-        sb.AppendLine($"{indent}{header} {{ get => {field.Name}; set {{ if (global::System.Collections.Generic.EqualityComparer<{type}>.Default.Equals({field.Name}, value)) return; {field.Name} = value; OnPropertyChanged(nameof({Esc(p.Name)})); }} }}");
+        sb.AppendLine($"{indent}{header} {{ get => {field.Name}; set {{ if (global::System.Collections.Generic.EqualityComparer<{type}>.Default.Equals({field.Name}, value)) return; {field.Name} = value; {Tells(owner, Esc(p.Name))} }} }}");
         return true;
     }
 

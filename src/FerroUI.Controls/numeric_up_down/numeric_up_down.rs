@@ -131,7 +131,7 @@ impl ControlImpl for NumericUpDown {
     }
 }
 
-impl FerroObjectImpl for NumericUpDown {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for NumericUpDown {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -146,7 +146,7 @@ impl FerroObjectImpl for NumericUpDown {
             }
         }).detach();
     }
-}
+} }
 
 impl InputElementImpl for NumericUpDown {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {

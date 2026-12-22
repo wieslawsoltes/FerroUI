@@ -3,5 +3,5 @@
 
 namespace Avalonia
 {
-    [global::FerroUI.Avalonia.Interop.FerroHears("FlowDirection")] partial class Visual { }
+    partial class Visual { internal override bool ReactsTo(string property) => property is "FlowDirection" || base.ReactsTo(property); }
 }

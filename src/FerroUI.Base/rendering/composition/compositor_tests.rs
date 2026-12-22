@@ -9,6 +9,7 @@
 //! instead of being produced by layout.
 
 use super::hit_testing::{CompositionHitTestAabbTree, PointCompositionHitTester};
+use super::item_scopes::{ScopedItem, NO_SCOPE};
 use super::server::{ServerCompositionTarget, ServerCompositionVisual};
 use super::{CompositingRenderer, Compositor, ElementComposition, ICompositionTargetDebugEvents};
 use crate::layout::ILayoutRoot;
@@ -35,6 +36,8 @@ pub(crate) struct TestBorder {
     layer: Cell<bool>,
     /// How far past its bounds it draws, on every side.
     overdraw: Cell<f64>,
+    /// The corners it clips with when it clips to its bounds.
+    radius: Cell<Option<CornerRadius>>,
 }
 
 ferro_class!(TestBorder: Visual);
@@ -55,6 +58,10 @@ impl VisualImpl for TestBorder {
         this.custom_hit_test.get()
     }
 
+    fn clip_to_bounds_radius(this: &Self) -> Option<CornerRadius> {
+        this.radius.get()
+    }
+
     fn requires_composition_visual(this: &Self) -> bool {
         this.layer.get()
     }
@@ -68,6 +75,7 @@ impl TestBorder {
             custom_hit_test: Cell::new(None),
             layer: Cell::new(false),
             overdraw: Cell::new(0.0),
+            radius: Cell::new(None),
         })
     }
 
@@ -445,10 +453,12 @@ fn an_offset_set_on_a_composition_visual_asked_for_after_a_pass_survives_the_nex
     assert_eq!(Vector3D::new(35.0, 50.0, 0.0), control_visual.offset());
 }
 
-/// The decorator of [`decorator_with_child`], clipping to its bounds: it draws nothing as the
-/// other does, and has a composition visual of its own, which the other has not (section 9.41).
+/// The decorator of [`decorator_with_child`], clipping to its bounds, as a layer: it draws
+/// nothing as the other does, and has a composition visual of its own, which the other has not
+/// (section 9.41).
 fn clipping_decorator_with_child() -> (Ref<TestBorder>, Ref<TestBorder>) {
     let (control, child) = decorator_with_child();
+    control.layer.set(true);
     control.set_clip_to_bounds(true);
     (control, child)
 }
@@ -457,6 +467,7 @@ fn clipping_decorator_with_child() -> (Ref<TestBorder>, Ref<TestBorder>) {
 /// visual of its own.
 fn clipping_decorator_with_layer() -> (Ref<TestBorder>, Ref<TestBorder>) {
     let (control, child) = decorator_with_layer();
+    control.layer.set(true);
     control.set_clip_to_bounds(true);
     (control, child)
 }
@@ -2579,11 +2590,13 @@ fn visual_out_of_the_tree_is_not_hit_through_what_is_kept_for_it() {
 /// Moves `child` from one parent to another in one pass and reports what was invalidated.
 fn move_between_parents(hand_out: bool) -> Vec<String> {
     let s = CompositorCanvas::new();
-    // The parents clip, so each has a composition visual of its own (section 9.41).
+    // Each of the parents has a composition visual of its own (section 9.41).
     let from = TestBorder::new();
+    from.layer.set(true);
     from.set_bounds(Rect::new(0.0, 0.0, 50.0, 50.0));
     from.set_clip_to_bounds(true);
     let to = TestBorder::new();
+    to.layer.set(true);
     to.set_bounds(Rect::new(100.0, 0.0, 50.0, 50.0));
     to.set_clip_to_bounds(true);
     let child = TestBorder::layer(10.0, 10.0, 20.0, 20.0);
@@ -3896,26 +3909,294 @@ fn an_item_is_clipped_to_the_size_of_a_visual_that_clips_to_its_bounds() {
     assert_eq!(vec!["Red"], drawn(&log));
     s.assert_hit_test(27.0, 47.0, None, &[&border]);
 
-    // With a visual child the clip is one of what is under the visual too: it is the clip of
-    // a composition visual, which shows the drawing from here on.
+    // With a visual child the clip is one of what is under the visual too: it cuts the items
+    // of the visuals below as well, which follow its own (section 9.114).
     border.set_clip_to_bounds(true);
     s.run_jobs();
     assert!(!border.has_composition_visual());
-    let inner = TestBorder::filled(5.0, 2.0, 5.0, 5.0);
+    let inner = TestBorder::filled(5.0, 2.0, 5.0, 20.0);
     inner.set_background(Some(Brushes::blue()));
     border.add(&inner);
     s.run_jobs();
-    assert!(border.has_composition_visual());
-    assert!(border.composition_item().is_none());
-    assert!(item_elements(&s.root).is_empty());
-    assert!(server_items(&s, &s.root).is_empty());
-    assert!(draw_list_of(&own_visual(&border)).is_some());
+    assert!(!border.has_composition_visual());
+    assert!(Rc::ptr_eq(&item, &item_of(&border)));
+    assert_eq!(1, item.below());
+    assert_eq!(visuals(&[&border, &inner]), item_elements(&s.root));
     let inner_item = item_of(&inner);
-    assert!(inner_item.is_held_by(&own_visual(&border)));
-    assert_eq!((5.0, 2.0), inner_item.offset());
-    assert_eq!(1, server_items(&s, &border).len());
+    assert_eq!((35.0, 52.0), inner_item.offset());
+    assert_eq!(None, inner_item.clip());
+    assert_eq!(0, inner_item.scope());
+    assert_eq!(1, server_items(&s, &s.root)[0].below());
+    assert_eq!(0, server_items(&s, &s.root)[1].scope());
     s.assert_hit_test(27.0, 47.0, None, &[]);
     s.assert_hit_test(36.0, 53.0, None, &[&inner, &border]);
+    // Of the drawing below what the clip leaves is hit.
+    s.assert_hit_test(36.0, 62.0, None, &[]);
+    // A test that starts at the visual below does not ask the clips above it, as one between
+    // composition visuals does not.
+    assert_eq!(visuals(&[&inner]), s.renderer.hit_test(Point::new(1.0, 10.0), &inner, None));
+}
+
+/// A visual at the given bounds that clips to them and draws nothing, around `children`.
+fn clipping(bounds: Rect, children: &[&Ref<TestBorder>]) -> Ref<TestBorder> {
+    let border = TestBorder::new();
+    border.set_bounds(bounds);
+    border.set_clip_to_bounds(true);
+    for child in children {
+        border.add(*child);
+    }
+    border
+}
+
+fn colored(bounds: Rect, brush: Rc<dyn IBrush>) -> Ref<TestBorder> {
+    let border = TestBorder::filled(bounds.x, bounds.y, bounds.width, bounds.height);
+    border.set_background(Some(brush));
+    border
+}
+
+/// What `log` has of rectangles and of the clips of rectangles, with rounded ones, each clip
+/// with where it is pushed and a `PopClip` of its own.
+fn drawn_with_clips(log: &crate::rendering::testing::DrawingLog) -> Vec<String> {
+    let mut clips = Vec::new();
+    let mut drawn = Vec::new();
+    for entry in log.entries().iter() {
+        if let Some(rest) = entry.strip_prefix("DrawRectangle ") {
+            drawn.extend(rest.split(' ').next().map(str::to_string));
+        } else if entry.starts_with("PushClip ") || entry.starts_with("PushRoundedClip ") {
+            clips.push(true);
+            drawn.push(entry.clone());
+        } else if entry == "PushClipRegion" || entry.starts_with("PushGeometryClip") {
+            clips.push(false);
+        } else if entry == "PopClip" && clips.pop().unwrap_or(false) {
+            drawn.push(entry.clone());
+        }
+    }
+    assert!(clips.is_empty(), "a clip is not popped: {:?}", log.entries());
+    drawn
+}
+
+/// Section 9.114: a clip around drawings is an item, also when the visual that sets it draws
+/// nothing, and clips are inside one another as the visuals are.
+#[test]
+fn the_clips_of_visuals_that_draw_nothing_are_items_inside_one_another() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    let red = colored(Rect::new(0.0, 0.0, 50.0, 50.0), Brushes::red());
+    let blue = colored(Rect::new(0.0, 0.0, 50.0, 50.0), Brushes::blue());
+    let green = colored(Rect::new(2.0, 2.0, 50.0, 4.0), Brushes::green());
+    let yellow = colored(Rect::new(60.0, 0.0, 10.0, 10.0), Brushes::yellow());
+    let inner = clipping(Rect::new(10.0, 10.0, 40.0, 40.0), &[&blue]);
+    let outer = clipping(Rect::new(100.0, 100.0, 30.0, 30.0), &[&red, &inner, &green]);
+    s.canvas.add(&outer);
+    s.canvas.add(&yellow);
+    log.clear();
+    let cut_drawings = [
+        Rect::new(100.0, 100.0, 30.0, 30.0),
+        Rect::new(110.0, 110.0, 20.0, 20.0),
+        Rect::new(102.0, 102.0, 28.0, 4.0),
+    ];
+    s.assert_rects(&[&cut_drawings[..], &[yellow.bounds()]].concat());
+
+    for visual in [&outer, &inner] {
+        assert!(!visual.has_composition_visual());
+        assert!(!item_of(visual).has_data());
+    }
+    assert_eq!(visuals(&[&outer, &red, &inner, &blue, &green, &yellow]), item_elements(&s.root));
+    let items = server_items(&s, &s.root);
+    assert_eq!(vec![4, 0, 1, 0, 0, 0], items.iter().map(|item| item.below()).collect::<Vec<_>>());
+    assert_eq!(vec![NO_SCOPE, 0, 0, 2, 0, NO_SCOPE], items.iter().map(|item| item.scope()).collect::<Vec<_>>());
+    assert_eq!(
+        vec![
+            "PushClip 0, 0, 30, 30", "Red", "PushClip 0, 0, 40, 40", "Blue", "PopClip", "Green", "PopClip", "Yellow",
+        ],
+        drawn_with_clips(&log)
+    );
+    s.assert_hit_test(105.0, 125.0, None, &[&red]);
+    s.assert_hit_test(115.0, 125.0, None, &[&blue, &red]);
+    s.assert_hit_test(135.0, 125.0, None, &[]);
+    s.assert_hit_test_first(115.0, 125.0, None, Some(&blue));
+
+    // A drawing that changes is drawn again in what the clips leave of it.
+    s.events.rects.borrow_mut().clear();
+    blue.set_background(Some(Brushes::black()));
+    log.clear();
+    s.assert_rects(&[Rect::new(110.0, 110.0, 20.0, 20.0)]);
+    s.events.rects.borrow_mut().clear();
+
+    // A clip of another size draws what it cuts again, and nothing else.
+    outer.set_bounds(Rect::new(100.0, 100.0, 40.0, 30.0));
+    log.clear();
+    let less_cut = [
+        Rect::new(100.0, 100.0, 40.0, 30.0),
+        Rect::new(110.0, 110.0, 30.0, 20.0),
+        Rect::new(102.0, 102.0, 38.0, 4.0),
+    ];
+    s.assert_rects(&[cut_drawings, less_cut].concat());
+    assert!(!rectangles(&log).contains(&"Yellow".to_string()));
+    s.assert_hit_test(135.0, 125.0, None, &[&blue, &red]);
+    s.events.rects.borrow_mut().clear();
+
+    // It moves with everything it cuts.
+    outer.set_bounds(Rect::new(200.0, 100.0, 40.0, 30.0));
+    s.run_jobs();
+    s.assert_hit_test(235.0, 125.0, None, &[&blue, &red]);
+    s.assert_hit_test(135.0, 125.0, None, &[]);
+
+    // Without its clip there is nothing left of the visual that sets it.
+    outer.set_clip_to_bounds(false);
+    log.clear();
+    s.run_jobs();
+    assert!(outer.composition_item().is_none());
+    assert_eq!(visuals(&[&red, &inner, &blue, &green, &yellow]), item_elements(&s.root));
+    assert_eq!(vec!["Red", "PushClip 0, 0, 40, 40", "Black", "PopClip", "Green"], drawn_with_clips(&log));
+    s.assert_hit_test(249.0, 149.0, None, &[&blue, &red]);
+
+    // It is back with it.
+    outer.set_clip_to_bounds(true);
+    s.run_jobs();
+    s.assert_hit_test(249.0, 149.0, None, &[]);
+    assert_eq!(4, item_of(&outer).below());
+
+    // Nor is there when nothing is under it.
+    for child in [&red, &inner, &green] {
+        outer.remove(child);
+    }
+    s.run_jobs();
+    assert!(outer.composition_item().is_none());
+    assert_eq!(visuals(&[&yellow]), item_elements(&s.root));
+}
+
+#[test]
+fn a_clip_with_corners_is_the_one_of_an_item() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    let red = colored(Rect::new(0.0, 0.0, 50.0, 50.0), Brushes::red());
+    let rounded = clipping(Rect::new(10.0, 10.0, 30.0, 30.0), &[&red]);
+    rounded.radius.set(Some(CornerRadius::uniform(4.0)));
+    s.canvas.add(&rounded);
+    log.clear();
+    s.run_jobs();
+    assert!(!rounded.has_composition_visual());
+    let clips = |log: &crate::rendering::testing::DrawingLog| {
+        (log.count("PushRoundedClip 0, 0, 30, 30"), log.count("PushClip 0, 0, 30, 30"))
+    };
+    assert_eq!((1, 0), clips(&log), "{:?}", log.entries());
+    // As with a composition visual, the corners are painted and not hit.
+    s.assert_hit_test(11.0, 11.0, None, &[&red]);
+
+    // The drawing of the visual itself, with nothing under it.
+    rounded.remove(&red);
+    rounded.set_background(Some(Brushes::blue()));
+    log.clear();
+    s.run_jobs();
+    assert_eq!((1, 0), clips(&log), "{:?}", log.entries());
+
+    rounded.radius.set(None);
+    rounded.invalidate_visual();
+    log.clear();
+    s.run_jobs();
+    assert_eq!((0, 1), clips(&log), "{:?}", log.entries());
+}
+
+/// Section 9.114: an item clips items. A visual around anything else that clips has a
+/// composition visual, whenever that comes to be there.
+#[test]
+fn a_visual_that_clips_more_than_a_few_drawings_has_a_composition_visual() {
+    let s = CompositorCanvas::new();
+    let red = colored(Rect::new(0.0, 0.0, 50.0, 50.0), Brushes::red());
+    let blue = colored(Rect::new(20.0, 20.0, 50.0, 50.0), Brushes::blue());
+    let inner = clipping(Rect::new(0.0, 0.0, 60.0, 60.0), &[&blue]);
+    let outer = clipping(Rect::new(10.0, 10.0, 30.0, 30.0), &[&red, &inner]);
+    let top = colored(Rect::new(0.0, 0.0, 15.0, 15.0), Brushes::green());
+    s.canvas.add(&outer);
+    s.canvas.add(&top);
+    s.run_jobs();
+    assert_eq!(visuals(&[&outer, &red, &inner, &blue, &top]), item_elements(&s.root));
+
+    // A drawing under two clips gets something the compositor applies.
+    blue.set_opacity(0.5);
+    s.run_jobs();
+    for visual in [&outer, &inner, &blue] {
+        assert!(visual.has_composition_visual());
+        assert!(visual.composition_item().is_none());
+    }
+    assert!(Rc::ptr_eq(&composition_parent(&inner), &own_visual(&outer)));
+    assert!(Rc::ptr_eq(&composition_parent(&blue), &own_visual(&inner)));
+    assert_eq!(visuals(&[&red]), item_elements(&outer));
+    assert_eq!(visuals(&[&top]), item_elements(&s.root));
+    s.assert_hit_test(35.0, 35.0, None, &[&blue, &red]);
+    s.assert_hit_test(45.0, 45.0, None, &[]);
+    s.assert_hit_test(12.0, 12.0, None, &[&top, &red]);
+
+    // Asked for its composition visual outside of a pass, one under a clip gets one in it.
+    let below = colored(Rect::new(0.0, 0.0, 50.0, 50.0), Brushes::red());
+    let asked = clipping(Rect::new(100.0, 100.0, 20.0, 20.0), &[&below]);
+    s.canvas.add(&asked);
+    s.run_jobs();
+    assert!(!asked.has_composition_visual());
+    let _ = below.composition_visual();
+    s.run_jobs();
+    assert!(asked.has_composition_visual());
+    s.assert_hit_test(130.0, 110.0, None, &[]);
+    s.assert_hit_test(110.0, 110.0, None, &[&below]);
+
+    // One with many drawings below it gets one, at once or when they come.
+    let cells: Vec<_> =
+        (0..40).map(|i| colored(Rect::new(f64::from(i) * 10.0, 0.0, 8.0, 8.0), Brushes::red())).collect();
+    let row = clipping(Rect::new(0.0, 200.0, 95.0, 20.0), &cells.iter().take(8).collect::<Vec<_>>());
+    s.canvas.add(&row);
+    s.run_jobs();
+    assert!(!row.has_composition_visual());
+    assert_eq!(8, item_of(&row).below());
+    for cell in &cells[8..] {
+        row.add(cell);
+    }
+    s.run_jobs();
+    assert!(row.has_composition_visual());
+    assert!(row.composition_item().is_none());
+    assert_eq!(40, item_elements(&row).len());
+    s.assert_hit_test(92.0, 202.0, None, &[&cells[9]]);
+    s.assert_hit_test(97.0, 202.0, None, &[]);
+}
+
+/// The clips and what they cut come back as they were with a visual that left its tree and
+/// is in it again.
+#[test]
+fn a_clip_of_items_leaves_its_tree_and_comes_back() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    let red = colored(Rect::new(0.0, 0.0, 50.0, 50.0), Brushes::red());
+    let clip = clipping(Rect::new(10.0, 10.0, 30.0, 30.0), &[&red]);
+    let before = colored(Rect::new(60.0, 60.0, 5.0, 5.0), Brushes::green());
+    s.canvas.add(&before);
+    s.canvas.add(&clip);
+    s.run_jobs();
+    for hidden_pass in [false, true] {
+        s.canvas.remove(&clip);
+        if hidden_pass {
+            s.run_jobs();
+            assert_eq!(visuals(&[&before]), item_elements(&s.root));
+            s.assert_hit_test(20.0, 20.0, None, &[]);
+        }
+        s.canvas.add(&clip);
+        log.clear();
+        s.canvas.invalidate_visual();
+        s.run_jobs();
+        assert_eq!(visuals(&[&before, &clip, &red]), item_elements(&s.root));
+        assert_eq!(1, item_of(&clip).below());
+        assert_eq!(1, server_items(&s, &s.root)[2].scope());
+        s.assert_hit_test(20.0, 20.0, None, &[&red]);
+        s.assert_hit_test(45.0, 45.0, None, &[]);
+    }
+
+    // Hidden and shown again.
+    clip.set_is_visible(false);
+    s.assert_hit_test(20.0, 20.0, None, &[]);
+    clip.set_is_visible(true);
+    log.clear();
+    s.run_jobs();
+    s.assert_hit_test(20.0, 20.0, None, &[&red]);
+    assert_eq!(vec!["PushClip 0, 0, 30, 30", "Red", "PopClip"], drawn_with_clips(&log));
 }
 
 #[test]

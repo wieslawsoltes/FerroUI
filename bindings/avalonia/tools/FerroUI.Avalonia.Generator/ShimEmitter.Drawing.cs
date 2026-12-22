@@ -15,6 +15,8 @@ internal sealed partial class ShimEmitter
     /// name of the method without <c>Core</c>), an object, a brush, a pen, and the numbers of the rest as they lie in memory.</summary>
     private void EmitRecorded(StringBuilder sb, Type t, string name, string indent)
     {
+        // A class whose calls are records itself has them in its own methods (`Drawn`).
+        if (t.Name == name) return;
         string inner = indent + "    ", key = $"{t.Namespace}.{name}::M:";
         if (t.IsInterface)
         {
@@ -43,25 +45,43 @@ internal sealed partial class ShimEmitter
         sb.AppendLine($"{indent}}}");
     }
 
-    private string Recorded(MethodInfo m)
+    /// <summary>A call of a class whose calls are records (`recorded` with its own name): what it names lives until it is drawn, and a state it pushes is the next level.</summary>
+    private string? Drawn(Type owner, MethodInfo m)
+        => _table.Recorded.GetValueOrDefault(owner.FullName ?? "") == owner.Name && m.IsPublic && (m.Name.StartsWith("Draw", StringComparison.Ordinal) || m.Name.StartsWith("Fill", StringComparison.Ordinal) || m.Name.StartsWith("Push", StringComparison.Ordinal))
+            ? Recorded(m, isOperation: true) : null;
+
+    /// <summary>A call as a record, which keeps what it names. An operation (<paramref name="isOperation"/>) names only what does not change.</summary>
+    private string Recorded(MethodInfo m, bool isOperation = false)
     {
         var call = m.Name.EndsWith("Core", StringComparison.Ordinal) ? m.Name[..^"Core".Length] : m.Name;
         if (call.StartsWith("Pop", StringComparison.Ordinal)) return "=> Record(FerroDraw.Pop, 0, default, default);";
-        string known = "0", fill = "default", stroke = "default", check = "", kept = "", otherwise = "";
-        var (values, structs) = (new List<string>(), new List<(Type Type, string Name)>());
+        string known = "0", fill = "default", stroke = "default", check = "", otherwise = "";
+        var (values, structs, inOrder) = (new List<string>(), new List<(Type Type, string Name)>(), new List<string>());
         foreach (var p in m.GetParameters())
         {
             var (name, type) = (Esc(p.Name!), p.ParameterType);
-            if (type.FullName == "Avalonia.Media.IBrush") fill = $"{Media}.Paint({name})";
-            else if (type.FullName == "Avalonia.Media.IPen") stroke = $"{Media}.Stroke({name})";
-            else if (type.IsInterface && type.Namespace == "Avalonia.Media") known = $"{Media}.HandleOf({name})";
-            else if (type.FullName == "System.Double") values.Add(name);
-            else if (Numbers(type) > 0) structs.Add((type, name));
+            if (type.FullName is "Avalonia.Media.IBrush" or "Avalonia.Media.IImmutableBrush") fill = $"{Media}.Paint({name}, Kept)";
+            else if (type.FullName is "Avalonia.Media.IPen" or "Avalonia.Media.Immutable.ImmutablePen") stroke = $"{Media}.Stroke({name}, Kept)";
+            else if (type.IsInterface && type.Namespace == "Avalonia.Media")
+            {
+                known = $"{Media}.Named({name}, Kept)";
+                if (isOperation) check = $"global::System.ArgumentNullException.ThrowIfNull({name}); ";
+            }
+            else if (type.FullName is "System.Double" or "System.Single")
+            {
+                values.Add(name);
+                inOrder.Add(name);
+            }
+            else if (Numbers(type) > 0)
+            {
+                structs.Add((type, name));
+                inOrder.AddRange(InNumbers(name, type));
+            }
             else if (Binder!.IsOwned(type) || IsAvaloniaObject(type))
             {
-                known = type.IsValueType ? $"({name}._ferro?.Handle ?? 0)" : $"{name}.FerroHandle";
-                kept = $" global::System.GC.KeepAlive({name}{(type.IsValueType ? "._ferro" : "")});";
-                if (m.IsPublic) check = $"global::System.ArgumentNullException.ThrowIfNull({name}); ";
+                // Shadows do not change; a text and glyphs give their handle to nobody else until they are drawn.
+                known = type.IsValueType ? $"{Media}.Named({name}._ferro, Kept)" : IsAvaloniaObject(type) || isOperation ? $"{Media}.Named({name}, Kept)" : $"{name}._ferro.ForRecord(Kept)";
+                if (m.IsPublic && !type.IsValueType) check = $"global::System.ArgumentNullException.ThrowIfNull({name}); ";
             }
             else if (type.IsValueType)
                 foreach (var option in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
@@ -69,17 +89,18 @@ internal sealed partial class ShimEmitter
             // An implementation of the platform, which FerroUI has none of.
             else return "{ }";
         }
-        if (!m.IsAbstract && known.StartsWith(Media, StringComparison.Ordinal))
+        if (!isOperation && !m.IsAbstract && known.StartsWith(Media, StringComparison.Ordinal))
         {
             // An object of an application draws itself.
             otherwise = $" else base.{Esc(m.Name)}({string.Join(", ", m.GetParameters().Select(p => Esc(p.Name!)))});";
             (check, known) = ($"if ({known} is not 0 and var known) ", "known");
         }
         var numbers = string.Concat(values.Select(static value => ", " + value));
-        if (structs is [var one]) numbers = $", new global::System.ReadOnlySpan<double>(&{one.Name}, {Numbers(one.Type)})";
+        if (values.Count > 0 && structs.Count > 0) numbers = string.Concat(inOrder.Select(static value => ", " + value));
+        else if (structs is [var one]) numbers = $", new global::System.ReadOnlySpan<double>(&{one.Name}, {Numbers(one.Type)})";
         else if (structs.Count > 1)
             numbers = $", global::System.Runtime.InteropServices.MemoryMarshal.Cast<{FormatType(structs[0].Type)}, double>([{string.Join(", ", structs.Select(static s => s.Name))}])";
-        return $"{{ {check}Record(FerroDraw.{call}, {known}, {fill}, {stroke}{numbers});{otherwise}{kept} }}";
+        return $"{{ {check}Record(FerroDraw.{call}, {known}, {fill}, {stroke}{numbers});{otherwise}{(isOperation && m.ReturnType.FullName != "System.Void" ? " return new(this, ++_level);" : "")} }}";
     }
 
     /// <summary>The object of FerroUI for a value that is none of the property system: one of the class of its interface with the same properties.</summary>
