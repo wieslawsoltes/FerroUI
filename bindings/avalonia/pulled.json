@@ -1,6 +1,6 @@
 {
-  "lines": 63342,
-  "unexplained": 37512,
+  "lines": 59063,
+  "unexplained": 32340,
   "kept": {
     "Avalonia.Base/Interactivity/EventRoute.cs": "The route applications build with BuildEventRoute and raise: it calls their delegates, by the .NET types of the arguments.",
     "Avalonia.Base/Interactivity/InteractiveExtensions.cs": "GetObservable and AddDisposableHandler give observables and disposables over the handlers of an application.",

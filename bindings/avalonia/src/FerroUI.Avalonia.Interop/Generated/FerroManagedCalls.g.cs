@@ -47,6 +47,8 @@ public enum FerroHooks : uint
     Root = 1 << 16,
     /// <summary>The class overrides <c>RegisterContentPresenter</c>.</summary>
     Presenters = 1 << 17,
+    /// <summary>The object is an automation peer of a class of an application, or a control whose class makes its own.</summary>
+    Peer = 1 << 18,
 }
 
 /// <summary>The .NET object of an element: what FerroUI calls where the class of the object overrides a member.</summary>

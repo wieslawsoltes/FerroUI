@@ -41,6 +41,8 @@ pub const HOOK_PLACES: u32 = 1 << 15;
 pub const HOOK_ROOT: u32 = 1 << 16;
 /// The class overrides `RegisterContentPresenter`.
 pub const HOOK_PRESENTERS: u32 = 1 << 17;
+/// The object is an automation peer of a class of an application, or a control whose class makes its own.
+pub const HOOK_PEER: u32 = 1 << 18;
 
 /// The functions of .NET. The first argument of each is the `GCHandle` of the object.
 #[repr(C)]
