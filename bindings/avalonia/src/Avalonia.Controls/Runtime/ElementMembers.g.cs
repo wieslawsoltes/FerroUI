@@ -283,6 +283,108 @@ namespace Avalonia.Controls
 
 namespace Avalonia.Controls
 {
+    public partial class AutoCompleteBox
+    {
+        internal override int ElementItemText(int index, Span<byte> text) { return FerroElementBridge.Write(FormatValue(ItemAt(index)), text); }
+        internal override int ElementSearch(int what, ReadOnlySpan<byte> search, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply)
+        {
+            switch (what)
+            {
+                case (int)FerroSearch.TextFilter: { return TextFilter?.Invoke(System.Text.Encoding.UTF8.GetString(search), System.Text.Encoding.UTF8.GetString(text)) == true ? 1 : 0; }
+                case (int)FerroSearch.ItemFilter: { return ItemFilter?.Invoke(System.Text.Encoding.UTF8.GetString(search), ItemAt(numbers[0])) == true ? 1 : 0; }
+                case (int)FerroSearch.TextSelector: { return FerroElementBridge.Write(TextSelector?.Invoke(System.Text.Encoding.UTF8.GetString(search), System.Text.Encoding.UTF8.GetString(text)), reply); }
+                case (int)FerroSearch.ItemSelector: { return FerroElementBridge.Write(ItemSelector?.Invoke(System.Text.Encoding.UTF8.GetString(search), ItemAt(numbers[0])), reply); }
+                case (int)FerroSearch.AsyncPopulator: { return TryPopulateAsync(System.Text.Encoding.UTF8.GetString(search)) ? 1 : 0; }
+                case (int)FerroSearch.Cancel: { _populationCancellationTokenSource?.Cancel(); return 0; }
+                case (int)FerroSearch.Populating: { var args = new PopulatingEventArgs(System.Text.Encoding.UTF8.GetString(search)); OnPopulating(args); return args.Cancel ? 1 : 0; }
+                case (int)FerroSearch.Populated: { OnPopulated(new PopulatedEventArgs(Found)); return 0; }
+                case (int)FerroSearch.Opening: { var args = new CancelEventArgs(); OnDropDownOpening(args); return args.Cancel ? 1 : 0; }
+                case (int)FerroSearch.Closing: { var args = new CancelEventArgs(); OnDropDownClosing(args); return args.Cancel ? 1 : 0; }
+                case (int)FerroSearch.View: { Find(numbers); return 0; }
+                case (int)FerroSearch.Selected: { return SelectedInList(); }
+                case (int)FerroSearch.Select: { SelectInList(numbers[0]); return 0; }
+                case (int)FerroSearch.Key: { return GiveKey(numbers) ? 1 : 0; }
+                default: return base.ElementSearch(what, search, text, numbers, reply);
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class ItemsControl
+    {
+        internal override void ElementContainerPrepared(nint container, int index) { if (At(container) is not Control containerThere) return; ItemContainerPrepared(containerThere, ItemAt(index), index); }
+        internal override void ElementContainerIndexChanged(nint container, int oldIndex, int newIndex) { if (At(container) is not Control containerThere) return; ItemContainerIndexChanged(containerThere, oldIndex, newIndex); }
+        internal override ulong ElementItemControl(int index) { return (ItemAt(index) as Control)?.FerroHandle ?? 0; }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class ScrollViewer
+    {
+        internal override void ElementScrollChanged(double x, double y, double width, double height, double viewportWidth, double viewportHeight) { OnScrollChanged(new ScrollChangedEventArgs(new Vector(width, height), new Vector(x, y), new Vector(viewportWidth, viewportHeight))); }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class TopLevel
+    {
+        internal override void ElementMade(int what)
+        {
+            switch (what)
+            {
+                case 6: { _ownScreens?.OnChanged(); break; }
+                default: base.ElementMade(what); break;
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class Window
+    {
+        internal override bool ElementClosing(int reason, bool isProgrammatic) { var args = new WindowClosingEventArgs((WindowCloseReason)reason, isProgrammatic); OnClosing(args); return args.Cancel; }
+    }
+}
+
+namespace Avalonia.Controls.Primitives
+{
+    public partial class FlyoutBase
+    {
+        internal override bool ElementPopupEvent(int what)
+        {
+            switch (what)
+            {
+                case 1: { OnOpened(); return false; }
+                case 3: { OnClosed(); return false; }
+                default: return base.ElementPopupEvent(what);
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls.Primitives
+{
+    public partial class PopupFlyoutBase
+    {
+        internal override bool ElementPopupEvent(int what)
+        {
+            switch (what)
+            {
+                case 0: { return CancelOpening(); }
+                case 2: { return CancelClosing(); }
+                default: return base.ElementPopupEvent(what);
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
     public partial class VirtualizingPanel
     {
         internal override void ElementPanelHosted(nint before) { OnItemsControlChanged(At(before) as ItemsControl); }

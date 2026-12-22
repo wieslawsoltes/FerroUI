@@ -950,7 +950,7 @@ impl<T: StyledValue> EffectiveValue<T> {
 
     /// The effective value of `property`, whose value type has the storage type `T`, with the
     /// metadata of the property for the type of its owner (as the store reads it,
-    /// `StyledPropertyMetadata::for_storage`).
+    /// [`StyledPropertyMetadata::into_stored`]).
     pub fn new(
         property: &'static FerroProperty,
         metadata: Rc<StyledPropertyMetadata<T>>,

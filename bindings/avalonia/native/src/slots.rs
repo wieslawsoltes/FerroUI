@@ -149,7 +149,7 @@ macro_rules! plain {
 
 plain!(f64 bool i32 Thickness CornerRadius Rect Point Size Vector Color HsvColor HslColor i64 f32 u8 i16 u16 u32 u64);
 
-/// Flags: .NET has the same bits, and reads and writes them as the number of an enumeration, in 64 bits. Above them the word of a slot has zeros.
+/// Flags: .NET has the same bits, and reads and writes them as the number of an enumeration, in 64 bits, as a slot has them.
 macro_rules! flags {
     ($($type:ty)*) => {
         $(impl Shared for $type {
@@ -461,23 +461,6 @@ macro_rules! kinds {
                 ENUMERATION => {
                     let slot = member_slot(object, property, crate::managed::is_managed)?;
                     Some(Quiet { effects: slot.effects, meta: Some(slot.meta), is_validated: false, members: slot.count })
-                }
-                _ => None,
-            }
-        }
-
-        /// Gives a property a value at a priority: what holds it there.
-        ///
-        /// # Safety
-        /// `value` is the address of a value of the type of `kind`.
-        pub(crate) unsafe fn put(object: &FerroObject, property: &'static FerroProperty, kind: u32, value: *const c_void, priority: BindingPriority) -> Option<Rc<dyn IDisposable>> {
-            match kind {
-                // SAFETY: the caller's.
-                $($number => object.set_value_with_priority(property.as_styled::<$type>()?, unsafe { taken::<$type>(value) }, priority),)*
-                ENUMERATION => {
-                    // SAFETY: the caller's.
-                    let member = property.members()?.member(unsafe { value.cast::<i64>().read() })?;
-                    object.set_value_untyped(property, member, priority)
                 }
                 _ => None,
             }

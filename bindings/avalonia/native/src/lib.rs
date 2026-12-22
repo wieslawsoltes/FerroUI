@@ -66,6 +66,7 @@ mod managed_platform;
 mod managed_services;
 mod managed_storage;
 mod managed_text;
+mod managed_text_input;
 pub mod managed_resources;
 pub mod managed_styles;
 pub mod managed_trees;
@@ -92,6 +93,7 @@ pub mod members_items;
 pub mod members_designer;
 #[cfg(feature = "headless")]
 pub mod members_headless;
+pub mod members_shown;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod members_storage;
 pub mod members_windows;
@@ -246,6 +248,9 @@ mod tests {
         managed_drawn::tests::a_property_has_its_effect_on_a_class_of_dotnet();
         managed_input::tests::an_event_gets_the_arguments_of_its_class();
         managed_input::tests::a_move_gives_all_its_points();
+        managed_input::tests::the_details_of_a_key_cross_whole();
+        managed_raw::tests::a_device_takes_raw_events_of_dotnet();
+        managed_text_input::tests::a_client_of_dotnet_is_one_for_the_input_method();
         managed_input::tests::what_dotnet_hears_of_an_event_is_there_for_both();
         managed_jobs::tests::a_job_that_fails_ends_who_runs_the_jobs_and_the_others_keep_their_places();
         managed_animations::tests::a_list_has_the_transitions_it_is_given();

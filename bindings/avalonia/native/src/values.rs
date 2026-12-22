@@ -212,7 +212,7 @@ pub(crate) fn opaque_value(of: TypeId, value: FerroHandle) -> Option<BoxedValue>
     } else if of == TypeId::of::<Option<Rc<Cursor>>>() {
         boxed(Some(opaque::get_rc::<Cursor>(value).ok()?))
     } else if of == TypeId::of::<Option<Rc<WindowIcon>>>() {
-        boxed(Some(opaque::get_rc::<WindowIcon>(value).ok()?))
+        boxed(Some(WindowIcon::from_bitmap(&bitmap_of(value)?)))
     } else if of == TypeId::of::<Option<Transitions>>() {
         boxed(Some(opaque::clone_value::<Transitions>(value).ok()?))
     } else {
@@ -228,12 +228,6 @@ pub extern "C" fn ferro_avalonia_set_handle(object: FerroHandle, property: i64, 
         return ferro_set_handle(object, property, value);
     }
     set_made(object, property, |of| opaque_value(of, value)).unwrap_or(FERRO_TYPE_MISMATCH)
-}
-
-/// The icon of a window with the picture of a bitmap. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_icon_of(bitmap: FerroHandle) -> FerroHandle {
-    bitmap_of(bitmap).map_or(0, |bitmap| guarded(0, || opaque::insert_rc(WindowIcon::from_bitmap(&bitmap))))
 }
 
 /// Gives a property a list of numbers: lengths of dashes, ticks, colors, or points, which are two numbers each; or a

@@ -21,6 +21,7 @@
 //! FloatMapping.kt and Morph.kt. The three-segment length measurer is deliberately
 //! retained for feature matching, so corresponding corners move as on Android.
 
+use ferroui_base::utilities::SharedSort;
 use std::f64::consts::{PI, TAU};
 use std::ops::{Add, Div, Mul, Sub};
 
@@ -670,7 +671,7 @@ fn feature_mapping(first: &[MeasuredFeature], second: &[MeasuredFeature]) -> Vec
             }
         }
     }
-    candidates.sort_by(|a, b| a.0.total_cmp(&b.0));
+    candidates.sort_shared_by(|a, b| a.0.total_cmp(&b.0));
     if candidates.is_empty() {
         return vec![(0.0, 0.0), (0.5, 0.5)];
     }
@@ -713,7 +714,7 @@ fn feature_mapping(first: &[MeasuredFeature], second: &[MeasuredFeature]) -> Vec
     if mapping.len() == 1 {
         let (a, b) = mapping[0];
         mapping.push(((a + 0.5) % 1.0, (b + 0.5) % 1.0));
-        mapping.sort_by(|a, b| a.0.total_cmp(&b.0));
+        mapping.sort_shared_by(|a, b| a.0.total_cmp(&b.0));
     }
     mapping
 }

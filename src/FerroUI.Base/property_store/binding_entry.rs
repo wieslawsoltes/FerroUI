@@ -155,7 +155,7 @@ impl<T: StyledValue> BindingEntry<T> {
         property: &'static StyledProperty<T>,
         source: BindingSource<T>,
     ) -> Rc<Self> {
-        let has_data_validation = property.get_metadata_for(target).enable_data_validation() == Some(true);
+        let has_data_validation = property.stored().get_metadata_for(target).enable_data_validation() == Some(true);
         Rc::new_cyclic(|this| Self {
             this: this.clone(),
             state: BindingEntryState::new(frame, has_data_validation),

@@ -1,6 +1,7 @@
 //! A structured rich-text view using the framework property system, text
 //! formatter, drawing context, input routing and overflow continuations.
 
+use ferroui_base::utilities::SharedSort;
 use crate::documents::{
     Block, BlockCollection, Hyperlink, IInlineHost, LineStackingStrategy, Paragraph,
     RichTextDocument, Span, TextElement, TextGravity, TextHighlightRegion,
@@ -1454,7 +1455,7 @@ impl RichTextBlock {
         for paragraph in self.document().paragraphs() {
             collect(&paragraph.inlines(), &mut links);
         }
-        links.sort_by_key(|link| link.tab_index());
+        links.sort_shared_by_key(|link| link.tab_index());
         let current = self
             .focused_link
             .borrow()

@@ -87,6 +87,10 @@ pub struct LayoutPlaces {
     pub arrange_valid: u32,
 }
 
+// A binding takes the effects of a change that are any from the byte itself.
+#[cfg(feature = "language-binding")]
+const _: () = assert!(FLAG_MEASURE_VALID == crate::language_binding::MEASURE && FLAG_ARRANGE_VALID == crate::language_binding::ARRANGE);
+
 #[cfg(feature = "language-binding")]
 impl Layoutable {
     pub const PLACES: LayoutPlaces = LayoutPlaces {

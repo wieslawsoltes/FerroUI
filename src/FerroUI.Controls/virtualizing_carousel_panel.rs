@@ -1,3 +1,4 @@
+use ferroui_base::utilities::SharedSort;
 use crate::generators::{ItemContainerGenerator, RecycleKey};
 use crate::items_source::ItemsChangedEventArgs;
 use crate::primitives::{register_logical_scrollable, ILogicalScrollable};
@@ -853,7 +854,7 @@ impl VirtualizingCarouselPanel {
             }
         }
 
-        best_slots.sort_by_key(|slot| slot.0);
+        best_slots.sort_shared_by_key(|slot| slot.0);
         best_slots
     }
 

@@ -251,6 +251,24 @@ internal sealed partial class ShimEmitter
         return $"private unsafe void Hear({FormatType(platform)} platform) {{{says} }}";
     }
 
+    /// <summary>The member of an abstract class that raises one of its events: `RaiseChanged` for `Changed`, `RequestReset` for `ResetRequested`.</summary>
+    private static string? RaiserOf(Type t, string name)
+        => new[] { "Raise" + name, "On" + name, name.EndsWith("Requested", StringComparison.Ordinal) ? "Request" + name[..^"Requested".Length] : name }
+            .FirstOrDefault(known => t.GetMethod(known, BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly, []) is { IsFamily: true });
+
+    /// <summary>What a constructor of a window of .NET does with the platform it is given (<c>heard</c>): the class that has the platform keeps it, and FerroUI
+    /// is told what it says. One that takes more is the same.</summary>
+    private string? Heard(Type t, ConstructorInfo c)
+    {
+        if (!_table.Heard.TryGetValue(t.FullName ?? "", out var by) || c.GetParameters() is not [{ } given, .. var more] || given.ParameterType.FullName != by) return null;
+        var platform = Esc(given.Name!);
+        return more.Length > 0 ? $" : this({platform}) {{ }}" : $"{FormatCarryingBaseCall(t.BaseType!, c)} {{ {(PlatformOf(t) is { } own ? $"{own.Name} = {platform}; " : "")}if ({platform} != null) Hear({platform}); }}";
+    }
+
+    /// <summary>The property of a window that keeps its platform; those of the classes below show it.</summary>
+    private PropertyInfo? PlatformOf(Type t)
+        => _table.Heard.TryGetValue(t.FullName ?? "", out var by) ? t.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).FirstOrDefault(p => p.PropertyType.FullName == by && p.SetMethod != null) : null;
+
     /// <summary>The class behind an abstract class or an interface: it owns the object of FerroUI and asks it for what that leaves open.</summary>
     private void EmitBacked(StringBuilder sb, Type t, string name, string indent)
     {
@@ -263,7 +281,11 @@ internal sealed partial class ShimEmitter
         else
         {
             sb.AppendLine($"{inner}internal readonly global::FerroUI.Avalonia.Interop.FerroOwned _ferro;");
-            sb.AppendLine($"{inner}internal {name}(ulong ferro) {{ _ferro = new(ferro); }}");
+            // The abstract class has the events: FerroUI raises them by the member that does.
+            var raised = t.IsInterface ? [] : t.GetEvents(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(e => (Raises: RaiserOf(t, e.Name), By: Binder.Event(t, e))).Where(static e => e is { Raises: not null, By: not null }).ToArray();
+            if (raised.Length > 0) sb.AppendLine($"{inner}private readonly global::FerroUI.Avalonia.Interop.FerroEvent?[] _heard = new global::FerroUI.Avalonia.Interop.FerroEvent?[{raised.Length}];");
+            var hears = raised.Select((e, at) => $"{inner}    global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref _heard[{at}], this, ferro, &FerroAbi.{e.By}).Raised += (_, _) => {e.Raises}();\n");
+            sb.AppendLine($"{inner}internal {name}(ulong ferro){(raised.Length == 0 ? " { _ferro = new(ferro); }" : $"\n{inner}{{\n{inner}    _ferro = new(ferro);\n{string.Concat(hears)}{inner}}}")}");
             sb.AppendLine($"{inner}internal ulong FerroHandle => _ferro.Handle;").AppendLine($"{inner}ulong global::FerroUI.Avalonia.Interop.IFerroOwned.FerroHandle => FerroHandle;");
         }
         Type[] all = t.IsInterface ? [t, .. t.GetInterfaces()] : [t];
@@ -279,11 +301,19 @@ internal sealed partial class ShimEmitter
         foreach (var p in all.SelectMany(static of => of.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)).Where(p => p.GetMethod is { IsAbstract: true } get && (get.IsPublic || _table.Internals.Contains($"{t.FullName}.{get.Name}")) && !_kernel.ExplicitMembers.Contains($"{key}::P:{p.Name}")))
             if (measures?.GetProperties().FirstOrDefault(m => m.PropertyType == p.PropertyType && (m.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase) || m.Name == "Text" + p.Name)) is { } measured)
                 sb.AppendLine($"{inner}{overrides} {FormatType(p.PropertyType)} {Esc(p.Name)} => Measures.{measured.Name};");
-            else if (Bound(of => Binder.Getter(of, p)) is { } reads) sb.AppendLine($"{inner}{(p.GetMethod!.IsPublic ? overrides : "internal override")} {FormatType(p.PropertyType)} {Esc(p.Name)} {{ get {reads} }}");
+            else if (Bound(of => Binder.Getter(of, p)) is { } reads)
+            {
+                string? writes = p.SetMethod is { IsAbstract: true, IsPublic: true } ? Bound(of => Binder.Setter(of, p)) : "";
+                if (writes is null) Binder.Unbound.Add($"{t.FullName}.{p.Name}: {Binder.Why}");
+                sb.AppendLine($"{inner}{(p.GetMethod!.IsPublic ? overrides : "internal override")} {FormatType(p.PropertyType)} {Esc(p.Name)} {{ get {reads}{(string.IsNullOrEmpty(writes) ? "" : " set " + writes)} }}");
+            }
             else Binder.Unbound.Add($"{t.FullName}.{p.Name}: {Binder.Why}");
         foreach (var m in all.SelectMany(static of => of.GetMethods(BindingFlags.Public | BindingFlags.Instance)).Where(m => m.IsAbstract && !m.IsSpecialName && !_kernel.ExplicitMembers.Any(known => known.StartsWith($"{key}::M:{m.Name}`", StringComparison.Ordinal))))
             if (Bound(of => Binder.Method(of, m)) is { } asks) sb.AppendLine($"{inner}{overrides} {FormatType(m.ReturnType)} {Esc(m.Name)}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {asks}");
             else Binder.Unbound.Add($"{t.FullName}.{m.Name}: {Binder.Why}");
+        // What the abstract class does itself, FerroUI does for its own object where it has the member.
+        foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(m => !t.IsInterface && m is { IsVirtual: true, IsAbstract: false, IsFinal: false, IsSpecialName: false } && !_kernel.ExplicitMembers.Any(known => known.StartsWith($"{key}::M:{m.Name}`", StringComparison.Ordinal))))
+            if (Bound(of => Binder.Method(of, m)) is { } does && does.Contains("FerroAbi.", StringComparison.Ordinal)) sb.AppendLine($"{inner}{overrides} {FormatType(m.ReturnType)} {Esc(m.Name)}({FormatParameters(m.GetParameters(), includeDefaults: false)}) {does}");
         sb.AppendLine($"{indent}}}");
     }
 
@@ -791,6 +821,11 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}{vis} {name}({pars}){listed}");
             return;
         }
+        if (Heard(owner, c) is { } heard)
+        {
+            sb.AppendLine($"{indent}{vis} {name}({pars}){heard}");
+            return;
+        }
         if (IsBound(owner) && Binder!.Constructor(owner, c) is { } called)
         {
             // The class above it owns the same object, which this one makes.
@@ -1169,6 +1204,12 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        if (PlatformOf(owner)?.Name == p.Name)
+        {
+            sb.AppendLine($"{indent}{header} {{ get; }}");
+            return;
+        }
+
         // One of the base class for more callers.
         if (!isIndexer && !isStatic && Shows(owner, primary) && (gVis ? Plain(owner, getter!) : "") is { } shown && (sVis ? Plain(owner, setter!) : "") is { } given)
         {
@@ -1225,6 +1266,11 @@ internal sealed partial class ShimEmitter
         if (!isIndexer && !sVis && !IsBound(owner) && Binder?.Net(owner, getter!, p.Name) is { } net)
         {
             sb.AppendLine($"{indent}{header} {{ get {net} }}");
+            return;
+        }
+        if (!isIndexer && !sVis && !IsBound(owner) && Binder?.OfItems(owner, p) is { } ofItems)
+        {
+            sb.AppendLine($"{indent}{header} {{ get {ofItems} }}");
             return;
         }
         if (!isIndexer && !IsBound(owner) && KeptProperty(owner, p, Initial()) is { } more)
@@ -2150,7 +2196,7 @@ internal sealed partial class ShimEmitter
     }
 
     /// <summary>What applications see, and the internal members linked source needs (<c>internals</c> of the table).</summary>
-    private bool IsMemberVisible(MethodBase m) => m.IsPublic && IsUsed(m) || m.IsFamily || m.IsFamilyOrAssembly || m is ConstructorInfo { IsPrivate: true } made && IsNumber(made) || IsInternal(m) && Named.Contains(NameOf(m)) && IsAnswered(m) || m.IsAssembly && $"{m.DeclaringType!.FullName}." is var of && (_table.Internals.Contains(of + m.Name) || m is ConstructorInfo && _table.Internals.Contains(of + Signature(m)));
+    private bool IsMemberVisible(MethodBase m) => m.IsPublic && IsUsed(m) || m.IsFamily || m.IsFamilyOrAssembly || m is ConstructorInfo { IsPrivate: true } made && (IsNumber(made) || PropertyFacts.IsMaker(made)) || IsInternal(m) && Named.Contains(NameOf(m)) && IsAnswered(m) || m.IsAssembly && $"{m.DeclaringType!.FullName}." is var of && (_table.Internals.Contains(of + m.Name) || m is ConstructorInfo && _table.Internals.Contains(of + Signature(m)));
     private bool IsMemberVisible(FieldInfo f) => f.IsPublic && (!f.IsStatic || !IsInternal(f.DeclaringType!) || f.DeclaringType!.IsEnum || Named.Contains(f.Name)) || f.IsFamily || f.IsFamilyOrAssembly || f.IsAssembly && Named.Contains(f.Name);
 
     /// <summary>Whether a public member of an internal type is there: somebody names it, or a class above it or an interface asks for it.</summary>

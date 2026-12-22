@@ -136,7 +136,7 @@
     ],
     [
       "Closing",
-      "Somebody may keep a window from closing, or hears that it has closed: its class overrides `OnClosing` or `OnClosed`, an event has a handler, or a dialog waits."
+      "Somebody may keep a window from closing, or hears that it has closed: its class overrides `OnClosing` or `OnClosed`, or an event has a handler."
     ],
     [
       "Updating",
@@ -947,6 +947,11 @@
       "Which event (`FerroInput`); from 64 on, 64 and the number of an event without arguments of its own."
     ],
     [
+      "routed_event",
+      "data",
+      "The event itself in .NET, null where .NET did not ask for it yet."
+    ],
+    [
       "sequence",
       "i64",
       "The same for all calls of one event; negative where .NET raised it."
@@ -990,6 +995,11 @@
       "pointer",
       "i32",
       "The number of the pointer."
+    ],
+    [
+      "pointer_object",
+      "data",
+      "The weak handle of the .NET object of the pointer, null where there is none yet."
     ],
     [
       "pointer_type",
@@ -1135,6 +1145,11 @@
       "contents",
       "data",
       "The content before and the one that came: two `ValueForm`, which live until the next event of the kind."
+    ],
+    [
+      "client",
+      "form",
+      "The client of a text control for the input method: an object of .NET, or with the serial 0 the handle of one of FerroUI. Both sides write it."
     ],
     [
       "threw",
@@ -1428,7 +1443,13 @@
         "_refreshCompletionDeferral RefreshCompletionDeferral transfer",
         "event"
       ]
-    }
+    },
+    "TextInputMethodClientRequestedEventArgs": {
+      "change": [
+        "Client TextInputMethodClient? client"
+      ]
+    },
+    "TextInputMethodClientRequeryRequestedEventArgs": {}
   },
   "raw": {
     "RawKeyEventArgs": [
@@ -1496,6 +1517,24 @@
     }
   },
   "lists": {
+    "Avalonia.Controls.CommandBar": {
+      "PrimaryCommands": {
+        "gives": true,
+        "which": "Primary"
+      },
+      "SecondaryCommands": {
+        "gives": true,
+        "which": "Secondary"
+      },
+      "VisiblePrimaryCommands": {
+        "fills": "_visiblePrimaryCommands",
+        "which": "Shown"
+      },
+      "OverflowItems": {
+        "fills": "_overflowItems",
+        "which": "Overflow"
+      }
+    },
     "Avalonia.Controls.Documents.Span": {
       "Inlines": {
         "list": "InlineCollection",
@@ -1632,6 +1671,53 @@
     }
   },
   "called": {
+    "Avalonia.Controls.AutoCompleteBox": {
+      "item_text": "FormatValue item:index > text",
+      "search": {
+        "FerroSearch.TextFilter": "TextFilter? string:search string:text > bool",
+        "FerroSearch.ItemFilter": "ItemFilter? string:search item:numbers > bool",
+        "FerroSearch.TextSelector": "TextSelector? string:search string:text > text",
+        "FerroSearch.ItemSelector": "ItemSelector? string:search item:numbers > text",
+        "FerroSearch.AsyncPopulator": "TryPopulateAsync string:search > bool",
+        "FerroSearch.Cancel": "_populationCancellationTokenSource?.Cancel > 0",
+        "FerroSearch.Populating": "OnPopulating PopulatingEventArgs string:search > Cancel",
+        "FerroSearch.Populated": "OnPopulated PopulatedEventArgs this:Found > 0",
+        "FerroSearch.Opening": "OnDropDownOpening CancelEventArgs > Cancel",
+        "FerroSearch.Closing": "OnDropDownClosing CancelEventArgs > Cancel",
+        "FerroSearch.View": "Find numbers > 0",
+        "FerroSearch.Selected": "SelectedInList",
+        "FerroSearch.Select": "SelectInList first:numbers > 0",
+        "FerroSearch.Key": "GiveKey numbers > bool"
+      }
+    },
+    "Avalonia.Controls.ItemsControl": {
+      "container_prepared": "ItemContainerPrepared Control:container item:index index",
+      "container_index_changed": "ItemContainerIndexChanged Control:container old_index new_index",
+      "item_control": "ItemAt index > Control"
+    },
+    "Avalonia.Controls.ScrollViewer": {
+      "scroll_changed": "OnScrollChanged ScrollChangedEventArgs Vector:width,height Vector:x,y Vector:viewport_width,viewport_height"
+    },
+    "Avalonia.Controls.TopLevel": {
+      "made": {
+        "6": "_ownScreens?.OnChanged"
+      }
+    },
+    "Avalonia.Controls.Window": {
+      "closing": "OnClosing WindowClosingEventArgs WindowCloseReason:reason is_programmatic > Cancel"
+    },
+    "Avalonia.Controls.Primitives.FlyoutBase": {
+      "popup_event": {
+        "1": "OnOpened > false",
+        "3": "OnClosed > false"
+      }
+    },
+    "Avalonia.Controls.Primitives.PopupFlyoutBase": {
+      "popup_event": {
+        "0": "CancelOpening",
+        "2": "CancelClosing"
+      }
+    },
     "Avalonia.Controls.VirtualizingPanel": {
       "panel_hosted": "OnItemsControlChanged ItemsControl?:before"
     },
@@ -1684,8 +1770,12 @@
       "Avalonia.Controls.TimePicker": {
         "SelectedTime": "OnSelectedTimeChanged"
       },
-      "Avalonia.Controls.Window": {
-        "Owner": "OnOwnerChanged"
+      "Avalonia.Controls.TreeView": {
+        "SelectedItem": "Select(now is { } item ? new[] { item } : [], null)",
+        "SelectedItems": [
+          "+= OnSelectedItemsChanged",
+          "Select(now, null)"
+        ]
       },
       "Avalonia.Controls.Primitives.RangeBase": {
         "Value": "RaiseEvent RangeBaseValueChangedEventArgs:ValueChangedEvent first"
@@ -1695,6 +1785,26 @@
       },
       "Avalonia.Controls.Presenters.ItemsPresenter": {
         "TemplatedParent": "(now as ItemsControl)?.OnPresenterChanged()"
+      },
+      "Avalonia.Controls.AutoCompleteBox": {
+        "ItemsSource": "ShowItems(now)",
+        "SelectedItem": "Select(now)",
+        "FilterMode": "SetCurrentValue(TextFilterProperty, FilterOf(now))",
+        "TextFilter": "UseFilter(now)",
+        "ItemFilter": "Use:FerroSearch",
+        "TextSelector": "Use:FerroSearch",
+        "ItemSelector": "Use:FerroSearch",
+        "AsyncPopulator": "Use:FerroSearch",
+        "ItemTemplate": "OnItemTemplatePropertyChanged(change)",
+        "ValueMemberBinding": "OnValueMemberBindingChanged(now)"
+      },
+      "Avalonia.Controls.ItemsControl": {
+        "ItemsSource": "OnItemsSourceChanged(now)",
+        "ItemTemplate": "OnItemTemplateChanged(isTemplate: true)",
+        "DisplayMemberBinding": "OnItemTemplateChanged(isTemplate: false)"
+      },
+      "Avalonia.Controls.Primitives.TemplatedControl": {
+        "Template": "OnTemplateChanged(change)"
       }
     }
   },
@@ -2178,6 +2288,22 @@
       {
         "CapturedFn": "Pointer.PlatformCapture(IInputElement?)"
       }
+    ],
+    "Avalonia.Input.TextInput.NativeTextInput": [
+      "managed_text_input.rs",
+      {
+        "view": "get TextInputMethodClient.TextViewVisual() handle",
+        "supports_preedit": "get TextInputMethodClient.SupportsPreedit()",
+        "supports_surrounding": "get TextInputMethodClient.SupportsSurroundingText()",
+        "surrounding": "get TextInputMethodClient.SurroundingText() gives TextClientText",
+        "cursor": "get TextInputMethodClient.CursorRectangle() to Rect",
+        "selection": "get TextInputMethodClient.Selection() to TextSelection",
+        "select": "set TextInputMethodClient.Selection(TextSelection*)",
+        "preedit": "TextInputMethodClient.SetPreeditText(string?)",
+        "preedit_at": "TextInputMethodClient.SetPreeditText(string?, int?)",
+        "act": "TextInputMethodClient.ExecuteContextMenuAction(ContextMenuAction)",
+        "hear": "TextInputMethodClient.TextViewVisualChanged|CursorRectangleChanged|SurroundingTextChanged|SelectionChanged|ResetRequested|InputPaneActivationRequested += TextClientChanged"
+      }
     ]
   },
   "control_receivers": {
@@ -2235,8 +2361,7 @@
       "FontFeatureForm",
       "ferro_avalonia_font_features",
       "ferro_avalonia_points",
-      "ferro_avalonia_set_numbers",
-      "ferro_avalonia_icon_of"
+      "ferro_avalonia_set_numbers"
     ],
     "bindings/avalonia/native/src/managed_raw.rs": [
       "ferro_avalonia_device_process"
@@ -2251,7 +2376,8 @@
       "ferro_avalonia_pointer_points",
       "FerroPointerPoint",
       "ferro_avalonia_member_is",
-      "ferro_avalonia_pointer_of"
+      "ferro_avalonia_pointer_of",
+      "ferro_avalonia_event_text"
     ],
     "bindings/avalonia/native/src/managed_fonts.rs": [],
     "bindings/avalonia/native/src/managed_palette.rs": [],
@@ -2388,8 +2514,6 @@
       "FerroSignalTable"
     ],
     "bindings/avalonia/native/src/managed_popups.rs": [
-      "ferro_avalonia_flyout_popup",
-      "ferro_avalonia_flyout_target",
       "ferro_avalonia_layer"
     ],
     "src/FerroUI.CApi/area_types.rs": [
@@ -2418,6 +2542,7 @@
     "bindings/avalonia/native/src/members_input.rs": [
       "ferro_avalonia_pointer_new"
     ],
+    "bindings/avalonia/native/src/managed_text_input.rs": [],
     "bindings/avalonia/native/src/members_bitmaps.rs": [
       "ferro_avalonia_bitmap_save",
       "ferro_avalonia_bitmap_shown"
@@ -2436,7 +2561,6 @@
     "clear_container": "numbers",
     "by_event": "",
     "container_step": "numbers",
-    "data_templates": "",
     "dictionary_ask": "",
     "dictionary_put": "",
     "document": "",
@@ -2478,7 +2602,8 @@
     "tree_notify": "",
     "tree_parent": "",
     "tree_select": "",
-    "variant_request": ""
+    "variant_request": "",
+    "text_client_changed": ""
   },
   "control_answers": {
     "bindings/avalonia/native/src/managed_content.rs": {
@@ -3063,6 +3188,8 @@
       "name": "search",
       "args": [
         "what i32",
+        "search utf8(search_length)",
+        "search_length i32",
         "text utf8(length)",
         "length i32",
         "numbers ints(count)",
@@ -3071,7 +3198,7 @@
         "capacity i32"
       ],
       "returns": "i32",
-      "doc": "What a box that completes the text asks or tells (`managed_search`), with a text (-1 bytes for none) and numbers; a text it asks for is written as `item_text` does."
+      "doc": "What a box that completes the text asks or tells (`managed_search`), with the text it searches for, that of an item (-1 bytes for none) and numbers; a text it asks for is written as `item_text` does."
     },
     {
       "name": "made",
@@ -3444,11 +3571,6 @@
       "window_set_scaling"
     ],
     [
-      "HideWindow",
-      "window_hide",
-      "ignore"
-    ],
-    [
       "ShowWindow",
       "window_show"
     ],
@@ -3483,15 +3605,6 @@
       "reads"
     ],
     [
-      "ShowFlyout",
-      "flyout_show"
-    ],
-    [
-      "HideFlyout",
-      "flyout_hide",
-      "ignore"
-    ],
-    [
       "WatchClasses",
       "watch_classes",
       "ignore"
@@ -3522,11 +3635,6 @@
     [
       "HeadlessText",
       "headless_text_input"
-    ],
-    [
-      "PointerOver",
-      "pointer_over",
-      "reads"
     ],
     [
       "GetBool",
@@ -3737,12 +3845,6 @@
           "property"
         ],
         [
-          "Place",
-          "post_job",
-          "plain",
-          "did"
-        ],
-        [
           "SetTimer",
           "job_timer",
           "plain"
@@ -3810,6 +3912,12 @@
           "PreviousArrange",
           "previous_arrange",
           "FerroRect"
+        ],
+        [
+          "Valid",
+          "flags",
+          "byte",
+          "still"
         ],
         [
           "IsMeasureValid",

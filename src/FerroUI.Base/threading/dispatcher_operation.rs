@@ -92,8 +92,43 @@ pub(crate) struct OperationCore {
     status: AtomicU8,
     priority: AtomicI32,
     queue_slot: AtomicUsize,
+    /// What to call for a turn of a language binding, where this item of the queue stands for some.
+    #[cfg(feature = "language-binding")]
+    turn: Option<fn(DispatcherPriority)>,
+    /// How many turns are left, unless the item is the last one of its queue, which has the number itself then.
+    #[cfg(feature = "language-binding")]
+    turns: std::sync::atomic::AtomicU32,
     inner: Mutex<OperationInner>,
     finished: Condvar,
+}
+
+/// The items of the queue that stand for turns of a language binding.
+#[cfg(feature = "language-binding")]
+impl OperationCore {
+    /// An item for turns, for each of which `turn` is called.
+    pub(crate) fn new_turns(dispatcher: &Arc<Dispatcher>, turn: fn(DispatcherPriority)) -> Arc<Self> {
+        let mut core = Self::new(dispatcher, DispatcherPriority::INACTIVE, true, None);
+        if let Some(core) = Arc::get_mut(&mut core) {
+            core.turn = Some(turn);
+            core.local_storage_used = AtomicBool::new(false);
+        }
+        core
+    }
+
+    #[inline]
+    pub(crate) fn turn(&self) -> Option<fn(DispatcherPriority)> {
+        self.turn
+    }
+
+    #[inline]
+    pub(crate) fn turns(&self) -> u32 {
+        self.turns.load(Ordering::Relaxed)
+    }
+
+    #[inline]
+    pub(crate) fn set_turns(&self, turns: u32) {
+        self.turns.store(turns, Ordering::Relaxed);
+    }
 }
 
 impl OperationCore {
@@ -113,6 +148,10 @@ impl OperationCore {
             status: AtomicU8::new(DispatcherOperationStatus::Pending as u8),
             priority: AtomicI32::new(priority.value()),
             queue_slot: AtomicUsize::new(NOT_QUEUED),
+            #[cfg(feature = "language-binding")]
+            turn: None,
+            #[cfg(feature = "language-binding")]
+            turns: Default::default(),
             inner: Mutex::new(OperationInner { callback, ..OperationInner::default() }),
             finished: Condvar::new(),
         })
