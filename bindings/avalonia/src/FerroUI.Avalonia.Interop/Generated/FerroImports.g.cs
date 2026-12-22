@@ -2947,9 +2947,9 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_resources_set")]
     public static partial int ResourcesSet(void* owner, ulong dictionary);
 
-    /// <summary>The owner of a provider, a style or a list of styles. UI thread only.</summary>
+    /// <summary>The owner of a provider, a style or a list of styles. One that includes a document is asked
+    /// by what the document has, which is loaded for that. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_provider_owner")]
-    [SuppressGCTransition]
     public static partial void ProviderOwner(void* provider, ValueForm* owner);
 
     /// <summary>Gives a provider, a style or a list of styles an owner, or takes the one it has. The owner

@@ -73,6 +73,7 @@ class Leaves(unittest.TestCase):
                          {"callbacks": "asked > other > third"})
         self.assertEqual(reached("asked", first=leaf % "for_call(CALLS.get()).map_or(0, |calls| (calls.count)(1))"), {"for_call": "asked", "a function it was given": "asked"})
         self.assertEqual(reached("asked", first=leaf % "object.items().count()"), {".items": "asked"})
+        self.assertEqual(reached("asked", first=leaf % "(0..Row::rows(object)).len() as i32"), {"Row::rows": "asked"})
         self.assertEqual(reached("asked", first=leaf % "object.items()", second="impl Item { fn items(&self) -> i32 { changes::take() } }"), {"changes::take": "asked > items"})
 
     def test_a_table_is_asked_for_a_call_only(self):

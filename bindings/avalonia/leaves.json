@@ -1799,6 +1799,7 @@
   "ferro_pointer_is_gesture_recognition_skipped",
   "ferro_pointer_point_properties_new",
   "ferro_pointer_point_properties_none",
+  "ferro_pointer_point_properties_with_pen_state_and_contact_rect",
   "ferro_pointer_update_kind_get_mouse_button",
   "ferro_pointer_wheel_phase_is_contact",
   "ferro_pointer_wheel_phase_is_end",

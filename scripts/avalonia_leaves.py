@@ -117,7 +117,7 @@ def functions(text: str, file: str = "") -> list:
     return found
 
 
-CALL = re.compile(r"(\.)?((?:\w+(?:::<[^()]*?>)?::)*)(\w+)(?:::<[^()]*?>)?\s*\(|(?<![\w.:])((?:\w+::)+)([a-z_]\w*)\b(?!\s*(?:[(:!{]|::))")
+CALL = re.compile(r"((?<!\.)\.)?((?:\w+(?:::<[^()]*?>)?::)*)(\w+)(?:::<[^()]*?>)?\s*\(|(?<![\w.:])((?:\w+::)+)([a-z_]\w*)\b(?!\s*(?:[(:!{]|::))")
 
 
 def calls(function: Function) -> set:
