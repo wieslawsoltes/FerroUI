@@ -71,7 +71,7 @@ internal static partial class Program
         public readonly OwnInsets Insets = new();
         public readonly List<string?> Cursors = new();
         public override IPlatformRenderSurface[] Surfaces => [];
-        public override IMouseDevice MouseDevice { get; } = new MouseDevice(new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, true));
+        public override IMouseDevice MouseDevice { get; } = new MouseDevice(new global::Avalonia.Input.Pointer(global::Avalonia.Input.Pointer.GetNextFreeId(), PointerType.Mouse, true));
         public override void SetCursor(ICursorImpl? cursor) => Cursors.Add((cursor as OwnCursor)?.Name);
         public PixelPoint Place { get; init; }
         public override PixelPoint PointToScreen(Point point) => PixelPoint.FromPoint(point, 1) + Place;
@@ -300,7 +300,8 @@ internal static partial class Program
         decorated.Closed += (_, _) => isClosed = true;
         decorated.Show();
         Dispatcher.UIThread.RunJobs();
-        Assert(decorations.Built is [{ } close] && close.IsAttachedToVisualTree(), $"The window draws the decorations of its theme, got {decorations.Built.Count}");
+        Assert(decorations.Built.Count == 1 && decorations.Built[0].IsAttachedToVisualTree(), $"The window draws the decorations of its theme, got {decorations.Built.Count}");
+        var close = decorations.Built[0];
         close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert(isClosed, "The button with the name of the part closes the window");
     }
