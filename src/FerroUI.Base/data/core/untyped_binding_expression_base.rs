@@ -31,9 +31,6 @@ pub struct UntypedBindingExpressionBase {
     rare: OptionCell<Box<RareState>>,
     frame: OptionCell<Weak<ImmediateValueFrame>>,
     is_running: Cell<bool>,
-    /// Set while the sink is told of a new value, so that a target change it causes can be told
-    /// from a change made by the target itself.
-    is_publishing_value: Cell<bool>,
     #[cfg(all(debug_assertions, feature = "hot-reload"))]
     reload_paused: Cell<bool>,
     #[cfg(all(debug_assertions, feature = "hot-reload"))]
@@ -80,7 +77,6 @@ impl UntypedBindingExpressionBase {
             rare: OptionCell::new(),
             frame: OptionCell::new(),
             is_running: Cell::new(false),
-            is_publishing_value: Cell::new(false),
             #[cfg(all(debug_assertions, feature = "hot-reload"))]
             reload_paused: Cell::new(false),
             #[cfg(all(debug_assertions, feature = "hot-reload"))]
@@ -108,6 +104,18 @@ impl UntypedBindingExpressionBase {
 
     fn current_value(&self) -> Option<BoxedValue> {
         self.value.get()
+    }
+
+    /// Whether the value of the expression is `value` (the same, or equal), without the check
+    /// that it runs and without a copy of it.
+    #[inline(never)]
+    pub(crate) fn has_value(&self, value: Option<&BoxedValue>) -> bool {
+        self.value.with(|current| ValueTypes::identity_equals(value, current))
+    }
+
+    /// Whether the value of the expression is the unset marker, without the check that it runs.
+    pub(crate) fn has_unset_value(&self) -> bool {
+        self.value.with(|current| current.is_some_and(|value| value.is::<crate::UnsetValueType>()))
     }
 
     fn set_value(&self, value: Option<BoxedValue>) {
@@ -195,7 +203,7 @@ impl UntypedBindingExpressionBase {
             }
             let sink = self.sink.get();
             if let (Some(sink), Some(this)) = (sink, self.this.upgrade()) {
-                self.notify_sink(sink, &this, value_changed, error_changed);
+                sink.on_changed(&this, value_changed, error_changed);
             }
         }
     }
@@ -420,7 +428,7 @@ impl UntypedBindingExpressionBase {
         let has_value_changed = match &value {
             Publish::Unchanged => force_update,
             Publish::Value(v) => {
-                force_update || !self.value.with(|current| ValueTypes::identity_equals(v.as_ref(), current))
+                force_update || !self.has_value(v.as_ref())
             }
         };
         let has_error_changed = error.is_some() || self.has_error();
@@ -446,29 +454,7 @@ impl UntypedBindingExpressionBase {
 
         // Expressions, their sources and their targets belong to one thread,
         // so the sink is always notified directly.
-        self.notify_sink(sink, &this, has_value_changed, has_error_changed);
-    }
-
-    fn notify_sink(
-        &self,
-        sink: SinkRef,
-        this: &Rc<dyn BindingExpressionBase>,
-        has_value_changed: bool,
-        has_error_changed: bool,
-    ) {
-        struct Restore<'a>(&'a Cell<bool>, bool);
-        impl Drop for Restore<'_> {
-            fn drop(&mut self) {
-                self.0.set(self.1);
-            }
-        }
-        let _restore = Restore(&self.is_publishing_value, self.is_publishing_value.replace(has_value_changed));
-        sink.on_changed(this, has_value_changed, has_error_changed);
-    }
-
-    /// Whether the expression is telling its target of a new value.
-    pub(crate) fn is_publishing_value(&self) -> bool {
-        self.is_publishing_value.get()
+        sink.on_changed(&this, has_value_changed, has_error_changed);
     }
 }
 

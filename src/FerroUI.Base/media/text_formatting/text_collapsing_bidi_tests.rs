@@ -183,21 +183,21 @@ fn collapsing_leaves_the_source_line_intact_and_the_collapsed_line_outlives_it()
         |width| path_segment(width, FlowDirection::LeftToRight),
     ];
 
-    for collapser in collapsers {
+    for (index, collapser) in collapsers.into_iter().enumerate() {
         let line = build_line("Hello/wonderful/world of text", FlowDirection::LeftToRight);
         let source_glyphs = glyph_count(&*line);
 
         let collapsed = collapse(&line, collapser(line.width() / 2.0));
         assert_collapsed(&collapsed, &line);
 
-        assert_eq!(glyph_count(&*line), source_glyphs, "a split must not empty the source line");
+        assert_eq!(glyph_count(&*line), source_glyphs, "collapser {index}: a split must not empty the source line");
 
         let collapsed_glyphs = glyph_count(&*collapsed);
         assert!(collapsed_glyphs > 0);
 
         line.dispose();
 
-        assert_eq!(glyph_count(&*collapsed), collapsed_glyphs, "the collapsed line owns its runs");
+        assert_eq!(glyph_count(&*collapsed), collapsed_glyphs, "collapser {index}: the collapsed line owns its runs");
     }
 }
 

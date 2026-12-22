@@ -8715,6 +8715,11 @@ extension AutoCompleteBoxProtocol {
         get { ferroGetStringValue(handle, 944) }
         nonmutating set { ferroSetStringValue(handle, 944, newValue) }
     }
+    /// UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.
+    public var useFloatingPlaceholder: Bool {
+        get { ferroGetBoolValue(handle, 1089) }
+        nonmutating set { ferroSetBoolValue(handle, 1089, newValue) }
+    }
     /// ValueMemberBinding.
     public var valueMemberBinding: String {
         get { ferroGetStringValue(handle, 1101) }
@@ -19702,6 +19707,18 @@ public struct TabStripItem: TabStripItemProtocol, Hashable {
     public init() { self.handle = ferroCreateObject(TabStripItem.typeId) }
 }
 
+extension TabStripItemProtocol {
+    /// Icon. Defines the `Icon` property.
+    public var icon: String {
+        get { ferroGetStringValue(handle, 391) }
+        nonmutating set { ferroSetStringValue(handle, 391, newValue) }
+    }
+    public var iconObject: FerroObject {
+        get { ferroGetObjectValue(handle, 391) }
+        nonmutating set { ferroSetObjectValue(handle, 391, newValue.handle) }
+    }
+}
+
 /// An item of a [`SelectorBar`]: its `Text` beside its optional `Icon`.
 public protocol SelectorBarItemProtocol: TabStripItemProtocol {}
 
@@ -21036,6 +21053,16 @@ extension TableViewColumnProtocol {
     public var isVisible: Bool {
         get { ferroGetBoolValue(handle, 510) }
         nonmutating set { ferroSetBoolValue(handle, 510, newValue) }
+    }
+    /// MaxWidth. Defines the `MaxWidth` property.
+    public var maxWidth: Double {
+        get { ferroGetF64Value(handle, 600) }
+        nonmutating set { ferroSetF64Value(handle, 600, newValue) }
+    }
+    /// MinWidth. Defines the `MinWidth` property.
+    public var minWidth: Double {
+        get { ferroGetF64Value(handle, 614) }
+        nonmutating set { ferroSetF64Value(handle, 614, newValue) }
     }
     /// SortCycle. Defines the `SortCycle` property (WinUI).
     public var sortCycle: TableViewSortCycle {

@@ -26,9 +26,11 @@ impl AssemblyDescriptorResolver {
         Self::default()
     }
 
-    fn starts_with_ignore_case(text: &str, prefix: &str) -> bool {
-        let mut text = text.chars().flat_map(char::to_uppercase);
-        prefix.chars().flat_map(char::to_uppercase).all(|c| text.next() == Some(c))
+    /// Whether `scope_name`, a registered assembly name, is the assembly named `upper_name` (in
+    /// upper case): the same name, or that name with a `.dll` or `.exe` extension, ignoring case.
+    /// A longer name that merely starts with it (`Lib.Tests` for `Lib`) is another assembly.
+    fn is_scope_name_of(scope_name: &str, upper_name: &str) -> bool {
+        matches!(scope_name.to_uppercase().strip_prefix(upper_name), Some("" | ".DLL" | ".EXE"))
     }
 }
 
@@ -39,11 +41,12 @@ impl IAssemblyDescriptorResolver for AssemblyDescriptorResolver {
         }
 
         let loaded_assemblies = super::registered_assembly_names();
-        // The shortest registered name that starts with the requested name,
-        // ignoring case; the first registered one among equally long names.
+        // The shortest registered name that is the requested name, ignoring case; the first
+        // registered one among equally long names.
+        let upper_name = name.to_uppercase();
         let mut matched: Option<&String> = None;
         for candidate in &loaded_assemblies {
-            if Self::starts_with_ignore_case(candidate, name) && matched.is_none_or(|m| candidate.len() < m.len()) {
+            if Self::is_scope_name_of(candidate, &upper_name) && matched.is_none_or(|m| candidate.len() < m.len()) {
                 matched = Some(candidate);
             }
         }

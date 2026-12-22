@@ -184,6 +184,7 @@ public:
 #endif
                          
     void UpdateCursor();
+    void OnTrackingAreaEvent(NSEvent* __unsafe_unretained event);
     virtual void SetClientSize(NSSize size);
 };
 

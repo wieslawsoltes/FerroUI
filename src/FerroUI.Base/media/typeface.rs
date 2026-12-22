@@ -120,14 +120,21 @@ impl Typeface {
         let mut normalized_family_name_builder: Option<String> = None;
         let mut total_chars_removed = 0;
 
-        // Words are found by hand: real fonts have repeated or trailing whitespace in their family
-        // names (`Autoproject  GOST Type A`), which the tokenizer rejects.
-        let words = normalized_family_name
-            .split_whitespace()
-            .map(|word| (word.as_ptr() as usize - normalized_family_name.as_ptr() as usize, word));
+        // Words are found by hand: real fonts have repeated or trailing spaces in their family
+        // names (`Autoproject  GOST Type A`), which the tokenizer rejects. The first word is the
+        // family name and is skipped.
+        let mut next_index = 0;
+        let mut is_first_word = true;
+        for token in normalized_family_name.split(' ') {
+            let token_index = next_index;
+            next_index += token.len() + 1;
+            if token.is_empty() {
+                continue;
+            }
+            if std::mem::take(&mut is_first_word) {
+                continue;
+            }
 
-        // Skip initial family name.
-        for (token_index, token) in words.skip(1) {
             // Don't try to match numbers.
             if matches!(SpanStringTokenizer::new(token).try_read_int32(), Ok(Some(_))) {
                 continue;
