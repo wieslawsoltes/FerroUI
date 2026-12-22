@@ -978,6 +978,7 @@ impl Grid {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -991,7 +992,7 @@ impl Grid {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Sets the `Column` property on a control.
@@ -3039,7 +3040,7 @@ impl VisualImpl for GridLinesRenderer {
 
 impl GridLinesRenderer {
     pub(crate) fn new() -> Ref<Self> {
-        instantiate(Self { base: Control::construct() })
+        instantiate!(Self { base: Control::construct() })
     }
 
     /// Draws a single grid line.

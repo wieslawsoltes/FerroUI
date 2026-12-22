@@ -1,6 +1,6 @@
 [package]
 name = "ferroui-ident-macros"
-description = "The macro that joins identifiers inside the declarative macros of FerroUI"
+description = "The macros of the type system of FerroUI that work on tokens: joined identifiers, constructors"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

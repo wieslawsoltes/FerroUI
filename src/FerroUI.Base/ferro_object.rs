@@ -506,7 +506,7 @@ impl FerroObject {
 
     /// Creates the class data. Use from the `construct` function of a derived
     /// class; the object becomes usable once passed to
-    /// [`instantiate`](crate::instantiate).
+    /// [`instantiate`](fn@crate::instantiate).
     pub fn construct() -> FerroObject {
         FerroObject {
             this: OnceCell::new(),
@@ -519,7 +519,7 @@ impl FerroObject {
         }
     }
 
-    /// Writes the class data to where an object stays ([`ferro_construct!`](crate::ferro_construct)).
+    /// Writes the class data to where an object stays ([`constructor`](macro@crate::constructor)).
     ///
     /// # Safety
     /// There is room for a value at `place`, and nobody reads it before.

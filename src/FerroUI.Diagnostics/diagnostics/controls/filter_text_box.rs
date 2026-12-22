@@ -79,13 +79,14 @@ ferro_properties! { impl FilterTextBox {
 } }
 
 impl FilterTextBox {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: TextBox::construct() }
     }
 
     /// C# `new FilterTextBox()`.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub fn use_regex_filter(&self) -> bool {

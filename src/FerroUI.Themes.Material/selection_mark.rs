@@ -140,6 +140,7 @@ impl MaterialSelectionMark {
     fn static_constructor() {
         Visual::affects_render::<MaterialSelectionMark>(&[Self::fill_property().as_property()]);
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -150,7 +151,7 @@ impl MaterialSelectionMark {
         }
     }
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         this.set_is_hit_test_visible(false);
         this
     }

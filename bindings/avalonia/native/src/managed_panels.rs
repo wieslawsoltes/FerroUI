@@ -41,7 +41,7 @@ ferroui_base::ferro_impl_classes!(
 
 impl ManagedPanel {
     fn new() -> Ref<Self> {
-        ferroui_base::instantiate(Self { base: VirtualizingPanel::construct() })
+        ferroui_base::instantiate!(Self { base: VirtualizingPanel::construct() })
     }
 }
 

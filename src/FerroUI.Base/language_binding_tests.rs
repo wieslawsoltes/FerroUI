@@ -865,8 +865,7 @@ fn an_element_made_where_it_stays_is_one_that_was_moved_there() {
             element.classes().count(),
         )
     }
-    // SAFETY: `construct_in` writes every field.
-    let there = unsafe { crate::instantiate_in(|place| InputElement::construct_in(place)) };
+    let there = instantiate!(InputElement::construct());
     let moved = crate::instantiate(InputElement::construct());
     assert_eq!(seen(&there), seen(&moved));
     // Transitions wait for the tree in both, and a value has its effects.

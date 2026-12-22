@@ -165,7 +165,7 @@ fn let_go(made: &mut Vec<Ref<Control>>) {
 }
 
 #[inline(never)]
-fn by_handle(count: usize, id: i64, handles: &mut Vec<i64>) {
+fn by_handle(count: usize, id: i64, handles: &mut Vec<ferroui_capi::FerroHandle>) {
     handles.extend((0..count).map(|_| ferroui_capi::ferro_create(id)));
     handles.drain(..).for_each(|handle| assert_eq!(ferroui_capi::ferro_release(handle), ferroui_capi::FERRO_OK));
 }

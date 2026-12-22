@@ -54,13 +54,14 @@ ferroui_base::ferro_overrides! {
 
 impl FocusAutoCompleteBoxTextBoxBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: AttachedToVisualTreeBehavior::construct(<AutoCompleteBox as StaticType>::TYPE) }
     }
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn associated_object_on_got_focus(&self) {

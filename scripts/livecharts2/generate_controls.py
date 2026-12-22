@@ -476,8 +476,9 @@ impl FerroObjectImpl for {cls}{{
 }}
 impl {cls}{{
     {static}
+    #[ferroui_base::constructor]
     pub fn construct()->Self{{Self{{base:LiveChart::construct()}}}}
-    pub fn new()->Ref<Self>{{instantiate(Self::construct())}}
+    pub fn new()->Ref<Self>{{instantiate!(Self::construct())}}
 }}
 '''
 

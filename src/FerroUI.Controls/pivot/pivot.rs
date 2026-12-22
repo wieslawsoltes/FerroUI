@@ -597,6 +597,7 @@ impl Pivot {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let mut machine = PivotStateMachine::new();
         machine.initialize(0, 0, false);
@@ -618,7 +619,7 @@ impl Pivot {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub fn title(&self) -> Option<BoxedValue> {

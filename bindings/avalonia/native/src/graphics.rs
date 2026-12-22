@@ -38,7 +38,7 @@ mod opengl {
 
     impl ManagedOpenGl {
         fn new() -> Ref<Self> {
-            ferroui_base::instantiate(Self { base: OpenGlControlBase::construct() })
+            ferroui_base::instantiate!(Self { base: OpenGlControlBase::construct() })
         }
     }
 

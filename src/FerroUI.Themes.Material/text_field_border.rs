@@ -102,6 +102,7 @@ ferro_properties! {impl MaterialTextFieldBorder {
     pub fn notch_open_property()->StyledProperty<f64>{FerroProperty::register::<MaterialTextFieldBorder,_>("NotchOpen",0.0)}
 }}
 impl MaterialTextFieldBorder {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Border::construct(),
@@ -110,7 +111,7 @@ impl MaterialTextFieldBorder {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn notch_start(&self) -> f64 {
         self.get_value(Self::notch_start_property())

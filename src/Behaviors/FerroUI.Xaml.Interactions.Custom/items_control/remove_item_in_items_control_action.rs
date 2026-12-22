@@ -34,13 +34,14 @@ impl StyledElementActionImpl for RemoveItemInItemsControlAction {
 
 impl RemoveItemInItemsControlAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementAction::construct() }
     }
 
     /// Creates an action.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn execute_core(&self, sender: Option<&BoxedValue>) -> bool {

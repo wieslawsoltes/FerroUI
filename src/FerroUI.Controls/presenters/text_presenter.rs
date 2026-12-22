@@ -611,6 +611,7 @@ impl TextPresenter {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -658,7 +659,7 @@ impl TextPresenter {
 
     /// Initializes a new instance of the `TextPresenter` class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Occurs when the bounds of the caret change.

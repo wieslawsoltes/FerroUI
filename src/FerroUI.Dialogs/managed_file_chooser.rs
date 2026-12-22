@@ -117,13 +117,14 @@ impl TemplatedControlImpl for ManagedFileChooser {
 }
 
 impl ManagedFileChooser {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: TemplatedControl::construct(), quick_links_root: RefCell::new(None), files_view: RefCell::new(None) }
     }
 
     pub fn new() -> Ref<Self> {
         crate::register_types::register_file_chooser_types();
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn model(&self) -> Option<Rc<ManagedFileChooserViewModel>> {

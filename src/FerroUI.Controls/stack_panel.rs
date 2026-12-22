@@ -300,7 +300,7 @@ impl StackPanel {
     ferroui_base::ferro_construct!(StackPanel { base: Panel::construct() });
 
     pub fn new() -> Ref<Self> {
-        ferroui_base::ferro_new!(StackPanel)
+        ferroui_base::instantiate!(Self::construct())
     }
 
     /// The size of the spacing to place between child controls.

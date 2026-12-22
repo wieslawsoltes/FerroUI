@@ -176,6 +176,7 @@ impl ContentPage {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Page::construct(),
@@ -186,7 +187,7 @@ impl ContentPage {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// A page cannot be the content of a content page.

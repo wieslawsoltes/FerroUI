@@ -708,7 +708,7 @@ impl InputElement {
     });
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Captures a pointer to this element and returns whether capture succeeded.

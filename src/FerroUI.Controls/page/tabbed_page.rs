@@ -430,6 +430,7 @@ impl TabbedPage {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let swipe_recognizer = SwipeGestureRecognizer::new();
         swipe_recognizer.set_is_enabled(false);
@@ -448,7 +449,7 @@ impl TabbedPage {
 
     /// Initializes a new instance of the [`TabbedPage`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the value of the `IsTabEnabled` attached property for a page:

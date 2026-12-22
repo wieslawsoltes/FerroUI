@@ -226,6 +226,7 @@ impl InputElementImpl for SwipeControl {
 }
 
 impl SwipeControl {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -238,7 +239,7 @@ impl SwipeControl {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub fn left_items(&self) -> Option<Ref<SwipeItems>> {

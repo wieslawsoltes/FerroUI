@@ -37,6 +37,7 @@ impl RibbonSeparator {
             .add_class_handler::<Self>(|this, _| this.update_orientation())
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RibbonControlBase::construct(),
@@ -44,7 +45,7 @@ impl RibbonSeparator {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn orientation(&self) -> Orientation {
         self.get_value(Self::orientation_property())
@@ -140,13 +141,14 @@ ferro_class!(RibbonLabel:RibbonControlBase);
 ferro_class_info!(RibbonLabel{new:RibbonLabel::new,markup:{namespace:"FerroRibbon.Controls"}});
 ferro_impl_classes!(RibbonLabel:VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl);
 impl RibbonLabel {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RibbonControlBase::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 impl FerroObjectImpl for RibbonLabel {
@@ -196,6 +198,7 @@ ferro_class! {RibbonItemsContainer:RibbonControlBase,virtuals RibbonItemsContain
 ferro_class_info!(RibbonItemsContainer {markup:{namespace:"FerroRibbon.Controls",content:Items,properties:[Items:RibbonControlItems{get:RibbonItemsContainer::items}],methods:[fn InvalidateItemsLayout()=>|this:&RibbonItemsContainer|this.invalidate_items_layout()]},interfaces:[Rc<dyn IRibbonLayoutHost> =>|value|Rc::new(ContainerHost(value)) as Rc<dyn IRibbonLayoutHost>]});
 ferro_impl_classes!(RibbonItemsContainer:StyledElementImpl,VisualImpl,InteractiveImpl,InputElementImpl,ControlImpl);
 impl RibbonItemsContainer {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RibbonControlBase::construct(),
@@ -381,13 +384,14 @@ ferro_class!(RibbonButtonGroup:RibbonItemsContainer);
 ferro_class_info!(RibbonButtonGroup{new:RibbonButtonGroup::new,markup:{namespace:"FerroRibbon.Controls",content:Items}});
 ferro_impl_classes!(RibbonButtonGroup:VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl,ControlImpl,TemplatedControlImpl,RibbonControlBaseImpl);
 impl RibbonButtonGroup {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RibbonItemsContainer::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 }
 impl FerroObjectImpl for RibbonButtonGroup {
@@ -429,13 +433,14 @@ ferro_properties! {impl RibbonStackPanel {
  pub fn spacing_property()->StyledProperty<f64>{FerroProperty::register::<Self,_>("Spacing",3.)}
 }}
 impl RibbonStackPanel {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RibbonItemsContainer::construct(),
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn orientation(&self) -> Orientation {
         self.get_value(Self::orientation_property())

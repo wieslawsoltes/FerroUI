@@ -74,6 +74,7 @@ impl RibbonQuickAccessToolBar {
             .add_class_handler::<Self>(|t, _| t.apply_layouts())
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -84,7 +85,7 @@ impl RibbonQuickAccessToolBar {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn items(&self) -> RibbonControlItems {
         self.items.clone()

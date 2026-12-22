@@ -140,6 +140,7 @@ impl VisualImpl for TouchButton {
     }
 }
 impl TouchButton {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Grid::construct(),
@@ -161,7 +162,7 @@ impl TouchButton {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn corner_radius(&self) -> CornerRadius {
         self.decoration.corner_radius()

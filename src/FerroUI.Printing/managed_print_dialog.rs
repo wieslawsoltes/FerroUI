@@ -194,6 +194,7 @@ fn text(value: &str) -> Ref<TextBlock> {
 
 impl ManagedPrintDialog {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -208,7 +209,7 @@ impl ManagedPrintDialog {
 
     /// A print dialog without printers (see [`with_model`](Self::with_model)).
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// A print dialog (or a page setup dialog, by the model) of `model`, previewing `document`.

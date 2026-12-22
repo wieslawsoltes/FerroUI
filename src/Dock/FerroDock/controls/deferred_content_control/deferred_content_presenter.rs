@@ -86,6 +86,7 @@ impl Drop for Suppression<'_> {
 }
 impl DeferredContentPresenter {
     /// Constructs this or a derived native presenter with source defaults.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentPresenter::construct(),
@@ -102,7 +103,7 @@ impl DeferredContentPresenter {
     }
     /// Creates a native deferred presenter.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub(crate) fn apply_deferred_state(
         &self,

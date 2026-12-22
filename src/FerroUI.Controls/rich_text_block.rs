@@ -976,6 +976,7 @@ impl RichTextBlock {
         ]);
     }
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -1013,7 +1014,7 @@ impl RichTextBlock {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn refresh_font_features_subscription(&self) {

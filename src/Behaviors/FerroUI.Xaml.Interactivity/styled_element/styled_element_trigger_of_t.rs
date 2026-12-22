@@ -34,6 +34,7 @@ ferroui_base::ferro_overrides! {
 impl StyledElementTriggerOfT {
     /// Creates the class data for triggers attached to objects of `associated_type` (the `T` of
     /// the reference); see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct(associated_type: &'static TypeInfo) -> Self {
         Self { base: StyledElementTrigger::construct(), associated_type }
     }

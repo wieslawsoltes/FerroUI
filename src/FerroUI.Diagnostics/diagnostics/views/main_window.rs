@@ -109,6 +109,7 @@ impl MainWindow {
     /// The URI of the document of the class.
     pub const DOCUMENT_URI: &'static str = "ferres://FerroUI.Diagnostics/diagnostics/views/MainWindow.xaml";
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Window::construct(PlatformManager::create_window()),
@@ -133,7 +134,7 @@ impl MainWindow {
     /// original).
     pub fn new() -> Ref<Self> {
         crate::register_types();
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         Self::initialize_component(&this);
 
         // Deviation (DEVIATIONS.md, Developer tools): the platform as a class of the window, for

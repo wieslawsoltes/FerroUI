@@ -361,6 +361,7 @@ impl TableView {
         }).collect())
     }
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ListBox::construct(),
@@ -375,7 +376,7 @@ impl TableView {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The binding of the display member of the items control: it has no

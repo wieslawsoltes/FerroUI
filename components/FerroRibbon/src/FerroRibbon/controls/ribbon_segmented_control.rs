@@ -95,6 +95,7 @@ impl RibbonSegmentedControl {
             .add_class_handler::<Self>(|c, e| c.on_selected_index_changed(e.get_new_value::<i32>()))
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RibbonControlBase::construct(),
@@ -105,7 +106,7 @@ impl RibbonSegmentedControl {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn segments(&self) -> RibbonSegments {
         self.segments.clone()

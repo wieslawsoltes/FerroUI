@@ -195,6 +195,7 @@ impl VisualImpl for BrushEditor {
 }
 
 impl BrushEditor {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let color_view = ColorView::new();
         // Always match XAML.
@@ -209,7 +210,7 @@ impl BrushEditor {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub fn brush(&self) -> Option<Rc<dyn IBrush>> {
