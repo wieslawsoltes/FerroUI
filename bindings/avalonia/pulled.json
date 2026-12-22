@@ -37,6 +37,8 @@
     "Avalonia.Base/Media/Text*Trimming.cs": "Applications derive from TextTrimming and are asked for the collapsing properties; these five classes choose which of them, and FerroUI cuts the text.",
     "Avalonia.Base/taken/Transitions": "A list of .NET applications fill, which refuses the transition of a direct property where it is added; FerroUI runs what is in it.",
     "Avalonia.Base/taken/FontFeatureCollection": "A list of .NET that applications derive from; FerroUI reads each feature of its text.",
+    "Avalonia.Fonts.Inter/AppBuilderExtension.cs": "Gives the builder of an application one function of .NET, called once when it starts, that adds a collection of fonts to its font manager; the fonts are loaded in FerroUI.",
+    "Avalonia.Controls/SystemFontAppBuilderExtension.cs": "Gives the builder of an application one function of .NET, called once when it starts, that adds a collection of fonts to its font manager; the fonts are loaded in FerroUI.",
     "Avalonia.Base/Media/Fonts/EmbeddedFontCollection.cs": "A class applications derive from, whose key is their Uri object; the fonts are loaded by its base class in FerroUI.",
     "Avalonia.Base/Media/TextFormatting/Unicode/CodepointEnumerator.cs": "A ref struct over the characters of a .NET string; a call for each character would be slower than reading them in place.",
     "Avalonia.Base/taken/Easing": "The converter to a type and the instances by their names are reflection over the easings of the application.",
