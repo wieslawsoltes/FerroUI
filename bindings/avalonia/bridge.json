@@ -4067,6 +4067,12 @@
           "FerroRect"
         ],
         [
+          "Valid",
+          "flags",
+          "byte",
+          "still"
+        ],
+        [
           "IsMeasureValid",
           "flags",
           "bit measure_valid"

@@ -860,6 +860,8 @@ public static unsafe class FerroLayout
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ref readonly FerroRect PreviousArrange(nint element) { FerroChanges.TakeIfPending(); return ref *(FerroRect*)(element + s_previousArrange); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ref readonly byte Valid(nint element) { return ref *(byte*)(element + s_flags); }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsMeasureValid(nint element) { FerroChanges.TakeIfPending(); return (*(byte*)(element + s_flags) & s_places.MeasureValid) != 0; }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsArrangeValid(nint element) { FerroChanges.TakeIfPending(); return (*(byte*)(element + s_flags) & s_places.ArrangeValid) != 0; }

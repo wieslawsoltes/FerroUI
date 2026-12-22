@@ -220,6 +220,20 @@ internal static partial class Program
         Dispatcher.UIThread.RunJobs();
         FerroChanges.TakeIfPending();
 
+        // What has no layout yet, or is in no window, has nothing that could become invalid.
+        var apart = new Border { Width = 10, MinHeight = 5, Opacity = .5, ClipToBounds = true };
+        Assert(FerroChanges.Waiting == 0, "Nothing waits for an element without a layout");
+        apart.Measure(new Size(100, 100));
+        apart.Arrange(new Rect(0, 0, 100, 100));
+        apart.Opacity = .7;
+        Assert(FerroChanges.Waiting == 0, "Nobody draws it");
+        apart.Width = 20;
+        Assert(FerroChanges.Waiting == 1 && !apart.IsMeasureValid, "Its measure was valid");
+        apart.Height = 30;
+        Assert(FerroChanges.Waiting == 0, "It is not any more");
+        apart.Measure(new Size(100, 100));
+        Assert(apart.DesiredSize == new Size(20, 30), $"Both values are in the next measure: {apart.DesiredSize}");
+
         // The layout follows, through each way to ask for it.
         border.Width = 40;
         Assert(FerroChanges.Waiting == 1, "The change waits for FerroUI");
