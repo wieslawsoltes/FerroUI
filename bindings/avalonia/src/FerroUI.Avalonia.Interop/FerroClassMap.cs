@@ -18,6 +18,9 @@ public abstract class FerroClass : Attribute
 
     /// <summary>The object of .NET for one FerroUI made; null for a class that has none of its own.</summary>
     public virtual object? Make() => null;
+
+    /// <summary>Gives the properties of the class their place that FerroUI writes objects of .NET to before anybody in .NET has asked for one.</summary>
+    public virtual void Place() { }
 }
 
 /// <summary>The classes of a program the library is linked into, by the numbers FerroUI has for them (<c>FerroClasses.g.cs</c>): a compiler that trims leaves those
@@ -40,6 +43,12 @@ public sealed class FerroClassMap
             known.Enter();
         }
         FerroImports.ClassesEntered();
+    }
+
+    /// <summary>Controls start: what FerroUI writes of the classes of the program has its place.</summary>
+    public static void Place()
+    {
+        foreach (var known in s_classes) known?.Place();
     }
 
     /// <summary>Whether the program has the class of an entry.</summary>

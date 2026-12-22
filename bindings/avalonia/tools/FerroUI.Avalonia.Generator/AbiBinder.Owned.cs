@@ -165,6 +165,8 @@ internal sealed partial class AbiBinder
     public List<string> KeptMembers(Type owner, PropertyInfo p, ref string read)
     {
         if (p.GetIndexParameters().Length > 0 || read.Length == 0) return [];
+        // What another object has is kept there.
+        if (Path().IsMatch(read)) return [];
         // A span is over an array.
         var type = ListOf(p.PropertyType) is { IsSpan: true } list ? format(list.Item) + "[]" : format(p.PropertyType);
         if (p.GetMethod!.IsStatic)
@@ -182,6 +184,9 @@ internal sealed partial class AbiBinder
         read = $"=> {ferro}.Kept({place}) is {type} known ? known : {ferro}.Keep({place}, Read{p.Name}());";
         return reader;
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^=> \w+(\.\w+)+;$")]
+    private static partial System.Text.RegularExpressions.Regex Path();
 
     /// <summary>Whether a value is an object, which is not made twice.</summary>
     private bool IsKept(Type t) => !t.IsEnum && !t.IsPrimitive && FormOf(t).Form != Form.Value && Nullable(t) == null && t.FullName != "System.TimeSpan";

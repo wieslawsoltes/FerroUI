@@ -258,7 +258,7 @@ pub(crate) mod tests {
         let mut touched = InputEvent { kind: events::RAW_POINTER_EVENT_ARGS, pointer: 7, transfer: 3, ..empty_event() };
         assert_eq!((process(touch, &mut touched, true), touched.pointer), (FERRO_OK, -1));
         // Nothing takes a drag over a button that is nowhere, and the handle of the data is given away.
-        let (drags, data) = (opaque::insert_rc(DragDropDevice::instance()), opaque::insert_rc_dyn::<dyn IDataTransfer>(Rc::new(DataTransfer::new())));
+        let (drags, data) = (opaque::insert_rc(DragDropDevice::instance()), opaque::insert_rc_dyn::<dyn IDataTransfer>(DataTransfer::new()));
         let mut dragged = InputEvent { kind: events::RAW_DRAG_EVENT, button: 3, transfer: data as i64, ..empty_event() };
         assert_eq!((process(drags, &mut dragged, false), dragged.button), (FERRO_OK, 0));
         assert!(opaque::get_rc_dyn::<dyn IDataTransfer>(data).is_err());

@@ -56,6 +56,23 @@ pub unsafe extern "C" fn ferro_avalonia_linux_framebuffer_top_level(input: Ferro
     }
 }
 
+/// The view of an application in an element of the page (`members_browser.rs`), which .NET keeps at the page under the number `element`
+/// (`ferroui_browser::interop::dom_helper::object_of_host`). The caller owns the view. UI thread only.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_browser_view(element: isize, out: *mut FerroHandle) -> FerroStatus {
+    #[cfg(all(target_arch = "wasm32", feature = "browser"))]
+    // SAFETY: the caller's.
+    return unsafe { crate::members_browser::view_in(element, out) };
+    #[cfg(not(all(target_arch = "wasm32", feature = "browser")))]
+    {
+        let _ = (element, out);
+        crate::managed::not_supported("this library was built without the browser")
+    }
+}
+
 /// The theme, the contrast and the three accent colors (kind 30 of [`crate::described`]).
 pub const FERRO_PLATFORM_COLORS: i32 = 0;
 /// How far a pointer may move in a tap (kind 31).

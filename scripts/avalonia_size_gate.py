@@ -7,7 +7,7 @@
 
 - `features`: a library that is loaded at run time has the tables of types, as .NET can ask it for any class, and both loaders of XAML; the
   sets `linked-<system>`, for the static library a program is linked with, have neither those nor whole themes, with which the linker keeps
-  every class. The sets `standard-<system>` have one renderer and the two standard themes.
+  every class. The sets `standard-<system>` have one renderer and the two standard themes. The profiles the packages ship do not unwind.
 - `sizes`: a library may be 0.5 % larger than recorded in `bindings/avalonia/native/sizes.json`. One that got more than 2 % smaller fails
   too, until its size is recorded: the next change is measured from there. A library without a record is printed, not judged.
 """
@@ -17,11 +17,13 @@ import json
 import os
 import subprocess
 import sys
+import tomllib
 
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RECORD = ROOT / "bindings" / "avalonia" / "native" / "sizes.json"
+PLATFORMS = ROOT / "bindings" / "native-platforms.json"
 SYSTEMS = {
     "linux": "x86_64-unknown-linux-gnu", "windows": "x86_64-pc-windows-msvc", "macos": "aarch64-apple-darwin",
     "android": "aarch64-linux-android", "ios": "aarch64-apple-ios", "browser": "wasm32-unknown-emscripten",
@@ -58,6 +60,20 @@ def judge_features(name: str, found: dict) -> list:
     return faults
 
 
+def unwinds(profile: str, profiles: dict) -> bool:
+    """Whether a profile of Cargo unwinds at a panic, by itself or as the one it inherits from."""
+    settings = profiles.get(profile, {})
+    if "panic" in settings:
+        return settings["panic"] == "unwind"
+    return unwinds(settings["inherits"], profiles) if "inherits" in settings else True
+
+
+def judge_profiles(platforms: list, profiles: dict) -> list:
+    """What is wrong with the profiles the packages ship. The link of a module for the browser needs exceptions, which .NET has."""
+    return [f"{platform['rid']}: the profile {platform['profile']} unwinds, which doubles the library"
+            for platform in platforms if platform["os"] != "browser" and unwinds(platform["profile"], profiles)]
+
+
 def judge_size(name: str, size: int, recorded: int) -> str:
     """What is wrong with the size of a library, or nothing."""
     change = f"{name}: {size:,} bytes, recorded {recorded:,} ({(size - recorded) / recorded:+.2%})"
@@ -86,6 +102,8 @@ def main() -> int:
     if options.check == "features":
         sets = [(f"{kind}-{system}", target) for system, target in SYSTEMS.items() for kind in ("all", "standard", "linked")]
         faults = [fault for name, target in sets for fault in judge_features(name, crates(name, target))]
+        profiles = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["profile"]
+        faults += judge_profiles(json.loads(PLATFORMS.read_text(encoding="utf-8"))["platforms"], profiles)
     else:
         if options.stage is None or not (found := libraries(options.stage)):
             parser.error("a stage with libraries (scripts/native_build.py build --out <stage>)")

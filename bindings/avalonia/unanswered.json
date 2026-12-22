@@ -1,7 +1,5 @@
 {
   "right": {
-    "Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacement.Anchor": "FerroUI refuses opposite edges when it takes the placement from the function of the application, with the text of the official setter.",
-    "Avalonia.Controls.Primitives.PopupPositioning.CustomPopupPlacement.Gravity": "FerroUI refuses opposite edges when it takes the placement from the function of the application, with the text of the official setter.",
     "Avalonia.Controls.Primitives.PopupPositioning.PopupPositionRequest.*": "It has no constructor an application can call: it is what a popup asks the positioner of its platform for, and FerroUI places its popups itself.",
     "Avalonia.Controls.ResourceProvider.OnAddOwner(owner)": "FerroUI tells the owner of its new resources itself, after the call that adds it.",
     "Avalonia.Controls.ResourceProvider.OnRemoveOwner(owner)": "FerroUI tells the owner that the resources are gone itself, after the call that takes it away.",

@@ -69,6 +69,7 @@ pub extern "C" fn ferro_avalonia_pointer_capture(this: FerroHandle, control: Fer
 /// `out` can be written.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_pointer_id(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    let _leaf = crate::managed::leaf();
     shim::run(|| {
         // SAFETY: the caller's.
         unsafe { shim::out(out)? }.set(opaque::get_rc::<Pointer>(this)?.id());
@@ -95,6 +96,7 @@ pub unsafe extern "C" fn ferro_avalonia_pointer_type(this: FerroHandle, out: *mu
 /// `out` can be written.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_pointer_is_primary(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    let _leaf = crate::managed::leaf();
     shim::run(|| {
         // SAFETY: the caller's.
         unsafe { shim::out(out)? }.set(opaque::get_rc::<Pointer>(this)?.is_primary());

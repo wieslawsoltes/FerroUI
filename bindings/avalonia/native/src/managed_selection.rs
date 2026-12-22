@@ -292,7 +292,9 @@ fn read(model: &SelectionModel<BoxedValue>, what: i32, first: i32, last: i32) ->
         SELECTION_IS_SELECTED if is_known => i32::from(model.is_selected(first)),
         SELECTION_SELECTED_AT => match binding::selected(model) {
             Selected::One(index) => index,
-            Selected::Many(ranges) => IndexRange::get_at(&ranges, first),
+            // A leaf refuses nothing: that would have the loop of the application look for it.
+            Selected::Many(ranges) if (0..IndexRange::get_count(&ranges)).contains(&first) => IndexRange::get_at(&ranges, first),
+            Selected::Many(_) => -1,
         },
         SELECTION_RANGES_ENABLED => i32::from(model.node().ranges_enabled()),
         SELECTION_COMMIT_SELECT => model.node().commit_select(first, last),

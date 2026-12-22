@@ -27,6 +27,10 @@ public static unsafe class FerroKnown
         return known;
     }
 
+    /// <summary>The handle FerroUI has of an object of an application until it has no use for that (<c>Kept</c> in Rust), 0 for none, and the object of one.</summary>
+    public static void* Keep(object? of) => of is null ? null : (void*)GCHandle.ToIntPtr(GCHandle.Alloc(of));
+    public static T? Kept<T>(void* handle) where T : class => handle == null ? null : GCHandle.FromIntPtr((nint)handle).Target as T;
+
     /// <summary>What ends a task when FerroUI has done what it is of: a function for <c>FerroEvent.Ended</c>, which gets the status and the handle of what came of it.</summary>
     public static void* Ends<T>(TaskCompletionSource<T> task, Func<ulong, T> made)
         => (void*)GCHandle.ToIntPtr(GCHandle.Alloc((Action<int, ulong>)((status, handle) => { if (status == 0) task.TrySetResult(made(handle)); else task.TrySetException(FerroNative.Failure(status)!); })));

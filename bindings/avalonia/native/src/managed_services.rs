@@ -5,6 +5,7 @@
 //! folder is its path in an answer; the item is one of `managed_storage`. What an application gives away stays an object of .NET ([`Given`]):
 //! FerroUI knows the formats of its items, and asks for a value when somebody takes it.
 
+use crate::managed::for_call;
 use crate::managed_events::InputEvent;
 use crate::managed_input::press_of;
 use crate::managed_media::{guarded, slice};
@@ -646,7 +647,7 @@ pub unsafe extern "C" fn ferro_avalonia_data_calls(calls: *const DataCalls) {
 
 fn calls() -> &'static DataCalls {
     // SAFETY: the table is leaked, and .NET gives no data before it is there.
-    unsafe { CALLS.load(Ordering::Acquire).as_ref() }.expect("the functions of .NET are given before data is")
+    unsafe { for_call(CALLS.load(Ordering::Acquire)).as_ref() }.expect("the functions of .NET are given before data is")
 }
 
 /// The handle of an object of .NET, which is freed with this.

@@ -301,7 +301,7 @@ The packages for graphics cost an application nothing that does not use them: Op
 
 The packages for graphics cost an application nothing that does not use them: OpenGL, EGL and Vulkan are constants, enumerations, and addresses each context has of its own, without a static constructor or a list made at the start, and no assembly for graphics runs code when it is loaded. An interface that lends something of the renderer names the class that lends it (`[LentBy]` on `ISkiaSharpApiLeaseFeature`), which is made when an operation asks for it. SkiaSharp finds the Skia of the loaded library at its first call (`FerroUI.SkiaApiTable` of `AppContext`), or calls the function itself where the library is linked into the program. 
 
-The options an application gives with `AppBuilder.With` go to FerroUI when the application is set up, before the part they are for starts: those of the fonts, the composition, the dispatcher, Skia, Vulkan, Windows, ANGLE, Wayland and the framebuffer of Linux. The table `options` of `bridge.json` names each property, how it crosses, and why one is of no use; a property it does not name stops the generator (`scripts/generate_avalonia_bridge.py`), which writes the function in Rust (`given_options.rs`) and the call (`Options.g.cs`). A class of options no application names is not in a trimmed program, and its function is not either.
+The options an application gives with `AppBuilder.With` go to FerroUI when the application is set up, before the part they are for starts: those of the fonts, the composition, the dispatcher, Skia, Vulkan, Windows, ANGLE, macOS, X11, Wayland and the framebuffer of Linux. The table `options` of `bridge.json` names each property, how it crosses, and why one is of no use; a property it does not name stops the generator (`scripts/generate_avalonia_bridge.py`), which writes the function in Rust (`given_options.rs`) and the call (`Options.g.cs`). A class of options no application names is not in a trimmed program, and its function is not either.
 
 ---
 
@@ -458,7 +458,7 @@ Selectors, the route of an event, hit tests and the layout have always walked th
 
 **Cost.** Nothing for an element; 16 bytes for each list of children, which an element has once it had a child, and three writes with a change of it. All of it is behind the feature `language-binding`: a program in Rust has neither the fields nor the writes, and the guard of the size of an element holds in both forms.
 
-**Tests.** `the_trees_are_read_where_they_are` compares what lies at the places with what the elements answer, after each of 6,000 random changes, and `a_list_that_changed_has_another_version` the views of lists somebody goes through (`language_binding_tests.rs`). `the_trees_in_place_are_those_of_the_elements` does it with elements of both sides, handlers that make changes and windows that close (`managed_trees_tests.rs`), and compares how far it is between two elements and where they meet with the ways up. Own test 74 compares the walks of the public API with the lists of the children. The budgets have a row for each walk.
+**Tests.** `the_trees_are_read_where_they_are` compares what lies at the places with what the elements answer, after each of 6,000 random changes, and `a_list_that_changed_has_another_version` the views of lists somebody goes through (`language_binding_tests.rs`). `the_trees_in_place_are_those_of_the_elements` does it with elements of both sides, handlers that make changes and windows that close (`managed_trees_tests.rs`), and compares how far it is between two elements and where they meet with the ways up. Own test 77 compares the walks of the public API with the lists of the children. The budgets have a row for each walk.
 
 **Members that are one cell.** Many members of a class of FerroUI do nothing but give what one cell of the object has: `Button::is_pressed`, `ScrollViewer::viewport`, `Slider::track`. .NET reads 64 of them where they are, too. The class names them once, next to its fields:
 
@@ -571,6 +571,8 @@ If the same write makes a second change that has to be told, the one that waits 
 
 **Code of .NET throws.** Each function FerroUI calls catches what its body throws (`FerroElementBridge.Failed`), keeps it with the number of the calls into FerroUI around it, and answers with the value of a failure. FerroUI finishes its work. The innermost call into FerroUI that was around the code throws the exception again when it returns, with its own stack trace, so a handler that catches what its own call threw catches it.
 
+**No platform yet.** A window, a cursor, a bitmap or a text needs a service of the platform. Where nobody registered it the call is refused ("Unable to locate ..."), as an `InvalidOperationException`: an object of a class that has a part of the platform is not begun (`PlatformManager::can_make`), and any other call goes on until it returns with a service that does nothing (`ferroui_headless::stand_in`). What was made with that is nobody's: a font manager, the form of a geometry or a cursor that is made once is not kept, so the next call gets the one of the platform there is by then. A library without `headless` has no such services, and ends there.
+
 **Nobody called.** What a job, a timer, a frame or an event of the platform throws or refuses goes to `Dispatcher.UnhandledException`, as with the original. If no handler takes it, it leaves `Dispatcher.MainLoop` or `RunJobs`.
 
 What an application sees of an exception in the middle of the work of FerroUI:
@@ -647,6 +649,8 @@ Upstream Avalonia 12.2.1 Metadata       bindings/model/ferroui-api.json       sr
   Compares the API and the attributes with the official Avalonia 12.2.1
 ```
 
+The packages for one platform only (`Avalonia.LinuxFramebuffer`, `Avalonia.Browser`) need no official assembly: where it is not in the folder of the others, the generator compiles their source in `third_party/Avalonia` against those and reads what comes of it (`SourceAssembly.cs`).
+
 ### 4.2 Generated, Linked and Handwritten Members of One Class
 
 So that the whole surface is there, and each member does what it says:
@@ -695,6 +699,7 @@ The table of functions itself is the struct of `api_table.rs`; its C# form (`Fer
 | Inline | A class with such a struct in it | `KeyGesture` |
 | Owned | An object or a struct with a `FerroOwned`, the small object that has the handle and the finalizer. A struct nobody made has the default of FerroUI. What an unchanging value gives is made once | `FontFamily`, `BoxShadows`, `TransformOperations` |
 | Known | An owned object that stays the same one as long as .NET refers to it: FerroUI has a weak handle of it beside its own object, and gives that object back wherever it is a result. One that is gone is made again, of the class FerroUI has the number of (`known` of `bind.json`, `FerroKnown`, `members_composition.rs`) | the visuals, brushes and animations of the composition |
+| Kept | An object of an application FerroUI has to call: it gets a handle that keeps the object alive, which it frees when it has no use for it any more (`Kept` and `Own` in `members_handlers.rs`, `FerroKnown.Keep`). A function that fails frees it too | the handler of a custom visual and its messages, the list of the stops of a gradient of the composition |
 | Backed | An abstract class, and a class of the shim behind it that owns the object of FerroUI and has the members the abstract class leaves open | `TextLine` |
 | Measured | An object whose measures cross at once, as a struct it keeps | the lines of a text |
 | Recorded | An abstract class or an interface whose calls are data: the class of the shim behind it writes each call as its number and the numbers of its parameters, into the ring or into a list that crosses once | `DrawingContext`, `IGeometryContext` |

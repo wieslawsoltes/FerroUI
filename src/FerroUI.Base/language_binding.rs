@@ -7,15 +7,18 @@
 //! in bulk ([`apply_effects`]), before anything looks ([`set_hooks`]).
 
 use crate::data::BindingPriority;
+pub use crate::ferro_locator::set_stand_ins;
 use crate::ferro_property::Settled;
 use crate::input::{input_extensions, InputElement, KeyEventArgs};
 use crate::layout::Layoutable;
+use crate::property_store::{BoxedBindingEntry, BoxedSource, IValueEntry};
 use crate::styling::engine::Change;
 use crate::type_system::{ChangeHandlerLayer, InheritedReaction};
-use crate::{AnyValue, FerroObject, FerroProperty, Ref, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
+use crate::{AnyValue, BoxedValue, FerroObject, FerroProperty, Ref, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
 use ferroui_system::task::{self, FirstPoll, JoinHandle};
 use std::cell::{Cell, RefCell};
 use std::future::Future;
+use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, OnceLock};
 
@@ -389,6 +392,11 @@ pub fn ends_with_binding(object: &FerroObject, property: &'static FerroProperty)
         && !starts_transitions(object)
 }
 
+/// The priority of the expression that gives a property its value, or of the setter of a style that gives it a resource.
+pub fn expression_priority(object: &FerroObject, property: &'static FerroProperty) -> Option<BindingPriority> {
+    object.get_expression(property).map(|expression| expression.priority())
+}
+
 /// What the answers for all objects of a class go by ([`InheritedHearing::of`]).
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) struct InheritedHearing {
@@ -665,10 +673,71 @@ pub fn put_member_over(object: &FerroObject, property: &'static FerroProperty, n
     Some((before, before != number))
 }
 
+/// The values a binding of another language gives an object for a styled property at the priority of a style, a template or an animation: an entry
+/// of the store that listens to nobody. The store has it, and the binding finds it as long as that is so ([`there`](Self::there)).
+pub struct GivenValues(Weak<BoxedBindingEntry>);
+
+impl GivenValues {
+    /// A new entry, without a value yet. `None`, with nothing done and the argument refused: for a direct property, which has no priorities, and
+    /// for local values, which are written ([`FerroObject::set_value`]).
+    pub fn new(object: &FerroObject, property: &'static FerroProperty, priority: BindingPriority) -> Option<Self> {
+        if property.is_direct() || priority == BindingPriority::LocalValue {
+            crate::refuse!(Argument, return None, "The property '{}' has no source of values at the priority {priority:?}.", property.name());
+        }
+        crate::unless_refused!(FerroObject::validate_priority(priority), return None);
+        Some(Self(Rc::downgrade(&object.values().add_boxed_entry(object, property, BoxedSource::None, priority))))
+    }
+
+    /// Whether the store has the entry no more: the object is gone, or somebody ended it.
+    pub fn is_gone(&self) -> bool {
+        self.0.strong_count() == 0
+    }
+
+    /// The entry, as long as the store has it.
+    pub fn there(&self) -> Option<GivenThere> {
+        let entry = self.0.upgrade()?;
+        Some(GivenThere { object: entry.owner()?, entry })
+    }
+}
+
+/// [`GivenValues`] the store has.
+pub struct GivenThere {
+    object: Ref<FerroObject>,
+    entry: Rc<BoxedBindingEntry>,
+}
+
+impl GivenThere {
+    /// The object that has the values.
+    pub fn object(&self) -> &FerroObject {
+        &self.object
+    }
+
+    /// The property they are for.
+    pub fn property(&self) -> &'static FerroProperty {
+        self.entry.property()
+    }
+
+    /// The next value, in a box nobody else has; `None` for the default value of the property, which a value has too that the property does not
+    /// take. A box comes back that is not used any more, with the value before, or with this one where they are the same.
+    pub fn give(&self, value: Option<BoxedValue>) -> Option<BoxedValue> {
+        self.entry.give(value)
+    }
+
+    /// There are no more, and the property is as it was without them.
+    pub fn end(&self) {
+        self.entry.end();
+    }
+}
+
 /// The member of the enumeration of a property with a number, as an untyped value.
 pub fn boxed_member(property: &'static FerroProperty, number: i64) -> Option<crate::BoxedValue> {
     let members = property.members()?;
     crate::ferro_property::box_enum_member(members, members.index_of(number)?)
+}
+
+/// Registers a styled property of any value type on a class.
+pub fn register_property(owner: &'static TypeInfo, property: &'static FerroProperty) {
+    crate::FerroPropertyRegistry::instance().register_core(owner, property, None);
 }
 
 /// Begins or ends the update of the data context of an object, which a binding has in a property of its own.

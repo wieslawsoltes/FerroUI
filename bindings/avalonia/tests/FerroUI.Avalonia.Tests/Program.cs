@@ -149,7 +149,9 @@ internal static partial class Program
         Run("108. Lists and Animations of the Composition", TestListsOfComposition);
         Run("109. A Paragraph of a Class, and a Line It Spreads", TestParagraphsOfClasses);
         Run("110. Collections of Fonts of an Application", TestCollectionsOfClasses);
-        Run("111. Key Gestures and Settings of an Application", TestSettingsOfAnApplication);
+        Run("111. A Class Makes and Draws the Layout of Its Text", TestLayoutsOfTexts);
+        Run("112. Handlers and Gradients of the Composition", TestHandlersOfComposition);
+        Run("113. Key Gestures and Settings of an Application", TestSettingsOfAnApplication);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -611,9 +613,14 @@ internal static partial class Program
             .With(new SkiaOptions { UseStencilBuffers = false })
             .With(new global::Avalonia.Vulkan.VulkanOptions { VulkanInstanceCreationOptions = { ApplicationName = "Test", EnabledLayers = { "one", "two" } } })
             .With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.Wgl], WinUICompositionBackdropCornerRadius = 8 })
+            .With(new X11PlatformOptions { GlxRendererBlacklist = { "one" }, EnableIme = null, EnableSessionManagement = false })
+            .With(new MacOSPlatformOptions { ShowInDock = false })
+            .With(new AvaloniaNativePlatformOptions { RenderingMode = [AvaloniaNativeRenderingMode.Metal] })
             .SetupWithoutStarting();
 
         Assert(builder.Instance is TestApp, "AppBuilder created Application instance");
+        var (x11, dock) = (new X11PlatformOptions(), new MacOSPlatformOptions().ShowInDock);
+        Assert(dock && x11 is { EnableIme: true, UseDBusMenu: true, GlProfiles.Count: 6, WmClass: "FerroUI.Avalonia.Tests" }, $"Options begin with the values of the original, got {dock}, {x11.EnableIme}, {x11.WmClass}");
         Assert(FerroBackendAppBuilderExtensions.ActiveWindowing == FerroWindowingBackend.Headless, "Active windowing backend");
         Assert(FerroBackendAppBuilderExtensions.ActiveRenderer == FerroRenderingBackend.VelloCpu, "Active rendering backend");
 

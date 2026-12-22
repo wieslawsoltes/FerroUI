@@ -105,8 +105,8 @@ public static unsafe class FerroClasses
                     if (first[i].Record->Data == null) first[i].Record->Data = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
                 FerroElements.Add(first, made);
             }
-            if (made != count) Array.Resize(ref _ready, made);
-            if (made == 0) throw new InvalidOperationException("FerroUI can not make the object of a class.");
+            if (made != count) Array.Resize(ref _ready, Math.Max(made, 0));
+            if (made < 0) FerroNative.Check(made);
             if (made < count) _most = made;
         }
     }

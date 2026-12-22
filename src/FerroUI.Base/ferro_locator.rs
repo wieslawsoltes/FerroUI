@@ -246,6 +246,38 @@ impl Drop for ResolverDisposable {
     }
 }
 
+/// What a call goes on with that needs a service nobody registered ([`set_stand_ins`]).
+#[cfg(feature = "language-binding")]
+static STAND_INS: std::sync::OnceLock<fn(TypeId) -> Option<ServiceHandle>> = std::sync::OnceLock::new();
+
+/// For a binding of another language, whose library does not unwind: a call that needs a service nobody registered is refused, and goes on until
+/// it returns with what `stand_ins` gives for the type of the service. What was made with that is for the call alone: nobody keeps it. The first
+/// one that is given stays; a service it has nothing for ends the process.
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub fn set_stand_ins(stand_ins: fn(TypeId) -> Option<ServiceHandle>) {
+    let _ = STAND_INS.set(stand_ins);
+}
+
+/// The answer for a service that has to be there and is not.
+#[cold]
+fn missing_service<T: ?Sized + 'static>() -> Rc<T> {
+    #[cfg(feature = "language-binding")]
+    {
+        let stand_in = STAND_INS.get().and_then(|stand_ins| stand_ins(TypeId::of::<T>()));
+        if let Some(service) = stand_in.and_then(|handle| handle.downcast_ref::<Rc<T>>().cloned()) {
+            crate::refuse!(State, return service, "Unable to locate '{}'.", type_name::<T>());
+        }
+    }
+    unable_to_locate(type_name::<T>())
+}
+
+#[cold]
+#[inline(never)]
+fn unable_to_locate(service: &str) -> ! {
+    panic!("Unable to locate '{service}'.")
+}
+
 /// Typed lookups for every [`IFerroDependencyResolver`].
 pub trait LocatorExtensions: IFerroDependencyResolver {
     /// Returns the service registered for `T`, which may be a trait object
@@ -272,7 +304,7 @@ pub trait LocatorExtensions: IFerroDependencyResolver {
     fn get_required_service<T: ?Sized + 'static>(&self) -> Rc<T> {
         match self.get_service::<T>() {
             Some(service) => service,
-            None => panic!("Unable to locate '{}'.", type_name::<T>()),
+            None => missing_service(),
         }
     }
 }

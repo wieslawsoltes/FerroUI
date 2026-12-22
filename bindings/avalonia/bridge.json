@@ -179,6 +179,10 @@
       "ferroui_base::input::gesture_recognizers",
       "Avalonia.Input.GestureRecognizers"
     ],
+    "TextBlock": [
+      "ferroui_controls",
+      "Avalonia.Controls"
+    ],
     "Control": [
       "ferroui_controls",
       "Avalonia.Controls"
@@ -1321,6 +1325,30 @@
       "name": "ApplyTemplate",
       "access": "public virtual",
       "hook": "Core"
+    },
+    {
+      "class": "TextBlock",
+      "slot": "create_text_layout",
+      "name": "CreateTextLayout",
+      "given": "text: &text?",
+      "answers": "TextLayout"
+    },
+    {
+      "class": "TextBlock",
+      "slot": "render_text_layout",
+      "name": "RenderTextLayout",
+      "given": "context: &DrawingContext, origin: Point"
+    },
+    {
+      "class": "TextPresenter",
+      "slot": "create_text_layout",
+      "name": "CreateTextLayout",
+      "answers": "TextLayout"
+    },
+    {
+      "class": "TextPresenter",
+      "slot": "invalidate_text_layout",
+      "name": "InvalidateTextLayout"
     }
   ],
   "kept": {
@@ -2729,13 +2757,8 @@
   "leaves": [
     "is_ui_thread",
     "api_fingerprint",
-    "property_id",
     "retain",
-    "type_of",
-    "get_f64_or",
-    "get_bool_or",
-    "frame_reuse",
-    "registry_find_registered_direct"
+    "type_of"
   ],
   "receivers": {
     "Avalonia.Animation.NativeAnimations": [
@@ -2772,10 +2795,22 @@
         "convert": "Convert(Converters.IValueConverter, bool, ValueForm*, bool) quiet"
       }
     ],
+    "Avalonia.Rendering.Composition.Compositor": [
+      "members_handlers.rs",
+      {
+        "stops": "Give(List<Media.IGradientStop>, void*)",
+        "attach": "CompositionCustomVisualHandler.Attach(ulong)",
+        "message": "CompositionCustomVisualHandler.OnMessage(object?) logged",
+        "frame": "CompositionCustomVisualHandler.OnAnimationFrameUpdate() logged",
+        "bounds": "CompositionCustomVisualHandler.GetRenderBounds() to Rect logged",
+        "render": "CompositionCustomVisualHandler.OnRender(FerroImmediateDrawing*) logged",
+        "release": "GCHandle.Free()"
+      }
+    ],
     "Avalonia.Media.ImmediateDrawingContext": [
       "custom_draw.rs",
       {
-        "render": "Render(Rendering.SceneGraph.ICustomDrawOperation, FerroImmediateDrawing*)",
+        "render": "Render(object, FerroImmediateDrawing*)",
         "hit_test": "Rendering.SceneGraph.ICustomDrawOperation.HitTest(Point)",
         "dispose": "Rendering.SceneGraph.ICustomDrawOperation.Dispose() last"
       }
@@ -2973,6 +3008,32 @@
         }
       }
     },
+    "Avalonia.Native": {
+      "Avalonia.AvaloniaNativePlatformOptions": {
+        "is": "ferroui_native::FerroNativePlatformOptions", "where": "all(target_os = \"macos\", feature = \"macos-native\")",
+        "fields": { "RenderingMode": "all ferroui_native::FerroNativeRenderingMode OpenGl Software Metal", "OverlayPopups": "bool", "AppSandboxEnabled": "bool" },
+        "without": { "AvaloniaNativeLibraryPath": "The part for macOS is in the library of FerroUI." }
+      },
+      "Avalonia.MacOSPlatformOptions": {
+        "is": "ferroui_native::MacOSPlatformOptions", "where": "all(target_os = \"macos\", feature = \"macos-native\")",
+        "fields": {
+          "ShowInDock": "bool", "DisableDefaultApplicationMenuItems": "bool", "DisableNativeMenus": "bool", "DisableSetProcessName": "bool",
+          "DisableAvaloniaAppDelegate": "bool as disable_ferro_app_delegate"
+        }
+      }
+    },
+    "Avalonia.X11": {
+      "Avalonia.X11PlatformOptions": {
+        "is": "ferroui_x11::X11PlatformOptions", "where": "all(target_os = \"linux\", feature = \"x11\")",
+        "fields": {
+          "RenderingMode": "all ferroui_x11::X11RenderingMode Software Glx Egl Vulkan", "OverlayPopups": "bool", "UseDBusMenu": "bool", "UseDBusFilePicker": "bool",
+          "EnableIme": "bool?", "EnableInputFocusProxy": "bool", "EnableSessionManagement": "bool unless true", "ShouldRenderOnUIThread": "bool as should_render_on_ui_thread",
+          "GlProfiles": "versions", "GlxRendererBlacklist": "texts", "WmClass": "text?", "EnableMultiTouch": "bool?", "UseRetainedFramebuffer": "bool?",
+          "UseXShmFramebuffer": "bool?", "UsePartialPresentation": "bool?", "UseGLibMainLoop": "bool", "EnableDrawnDecorations": "bool?", "ForceDrawnDecorations": "bool"
+        },
+        "without": { "ExternalGLibMainLoopExceptionLogger": "What a handler of .NET throws goes to the dispatcher, whichever loop runs." }
+      }
+    },
     "Avalonia.Wayland": {
       "Avalonia.WaylandPlatformOptions": {
         "is": "ferroui_wayland::WaylandPlatformOptions",
@@ -3052,6 +3113,23 @@
           "AllowedPlatformApis": "some ferroui_win32::PlatformApi DirectX9 DirectX11"
         }
       }
+    },
+    "Avalonia.Browser": {
+      "Avalonia.Browser.BrowserPlatformOptions": {
+        "is": "ferroui_browser::BrowserPlatformOptions",
+        "form": "record",
+        "where": "all(target_arch = \"wasm32\", feature = \"browser\")",
+        "fields": {
+          "RenderingMode": "all ferroui_browser::BrowserRenderingMode Software2D WebGL1 WebGL2 unless 3 2 1",
+          "RegisterAvaloniaServiceWorker": "bool as register_ferro_service_worker",
+          "AvaloniaServiceWorkerScope": "text? as ferro_service_worker_scope",
+          "PreferFileDialogPolyfill": "bool"
+        },
+        "without": {
+          "FrameworkAssetPathResolver": "The scripts of FerroUI are part of its library.",
+          "PreferManagedThreadDispatcher": "It has no effect in the official package either."
+        }
+      }
     }
   },
   "imports": {
@@ -3105,6 +3183,11 @@
       "ferro_avalonia_freed_count"
     ],
     "bindings/avalonia/native/src/managed_media.rs": [],
+    "bindings/avalonia/native/src/members_handlers.rs": [
+      "CompositionCalls",
+      "ferro_avalonia_composition_calls",
+      "ferro_avalonia_composition_stops"
+    ],
     "bindings/avalonia/native/src/custom_draw.rs": [
       "ferro_avalonia_canvas_render",
       "ferro_avalonia_custom_draw",
@@ -3434,15 +3517,15 @@
     ],
     "2": [
       "ILinearGradientBrush",
-      "it.Opacity, (int)it.SpreadMethod, .. Point(it.StartPoint), .. Point(it.EndPoint), .. Stops(it), .. Turned(it)"
+      "it.Opacity, (int)it.SpreadMethod, .. Point(it.StartPoint), .. Point(it.EndPoint), .. Stops(it.GradientStops), .. Turned(it)"
     ],
     "3": [
       "IRadialGradientBrush",
-      "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), .. Point(it.GradientOrigin), .. Scalar(it.RadiusX), .. Scalar(it.RadiusY), .. Stops(it), .. Turned(it)"
+      "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), .. Point(it.GradientOrigin), .. Scalar(it.RadiusX), .. Scalar(it.RadiusY), .. Stops(it.GradientStops), .. Turned(it)"
     ],
     "4": [
       "IConicGradientBrush",
-      "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), it.Angle, .. Stops(it), .. Turned(it)"
+      "it.Opacity, (int)it.SpreadMethod, .. Point(it.Center), it.Angle, .. Stops(it.GradientStops), .. Turned(it)"
     ],
     "5": [
       "IImageBrush",
@@ -3469,8 +3552,8 @@
       "it.M11, it.M12, it.M13, it.M21, it.M22, it.M23, it.M31, it.M32, it.M33"
     ],
     "Stops": [
-      "IGradientBrush",
-      "it.GradientStops.Count, .. it.GradientStops.SelectMany(static stop => new double[] { stop.Offset, stop.Color.ToUInt32() })"
+      "IReadOnlyList<IGradientStop>",
+      "it.Count, .. it.SelectMany(static stop => new double[] { stop.Offset, stop.Color.ToUInt32() })"
     ],
     "Turned": [
       "IBrush",
