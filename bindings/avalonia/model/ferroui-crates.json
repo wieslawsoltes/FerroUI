@@ -3,7 +3,7 @@
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 189,
   "total_public_types": 12582,
-  "total_public_functions": 73053,
+  "total_public_functions": 73054,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -2126,9 +2126,9 @@
         "text-menu"
       ],
       "rs_files": 1246,
-      "source_lines": 445260,
+      "source_lines": 445270,
       "public_type_count": 1148,
-      "public_fn_count": 4957,
+      "public_fn_count": 4958,
       "sample_types": [
         "AccessText",
         "AccessibilityView",
@@ -11722,5 +11722,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "8ebee20be66da35d"
+  "catalog_fingerprint": "e49dae4596e0cc14"
 }

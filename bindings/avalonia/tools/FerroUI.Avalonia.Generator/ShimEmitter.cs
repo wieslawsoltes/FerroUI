@@ -256,6 +256,19 @@ internal sealed partial class ShimEmitter
         => new[] { "Raise" + name, "On" + name, name.EndsWith("Requested", StringComparison.Ordinal) ? "Request" + name[..^"Requested".Length] : name }
             .FirstOrDefault(known => t.GetMethod(known, BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly, []) is { IsFamily: true });
 
+    /// <summary>What a constructor of a window of .NET does with the platform it is given (<c>heard</c>): the class that has the platform keeps it, and FerroUI
+    /// is told what it says. One that takes more is the same.</summary>
+    private string? Heard(Type t, ConstructorInfo c)
+    {
+        if (!_table.Heard.TryGetValue(t.FullName ?? "", out var by) || c.GetParameters() is not [{ } given, .. var more] || given.ParameterType.FullName != by) return null;
+        var platform = Esc(given.Name!);
+        return more.Length > 0 ? $" : this({platform}) {{ }}" : $"{FormatCarryingBaseCall(t.BaseType!, c)} {{ {(PlatformOf(t) is { } own ? $"{own.Name} = {platform}; " : "")}if ({platform} != null) Hear({platform}); }}";
+    }
+
+    /// <summary>The property of a window that keeps its platform; those of the classes below show it.</summary>
+    private PropertyInfo? PlatformOf(Type t)
+        => _table.Heard.TryGetValue(t.FullName ?? "", out var by) ? t.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).FirstOrDefault(p => p.PropertyType.FullName == by && p.SetMethod != null) : null;
+
     /// <summary>The class behind an abstract class or an interface: it owns the object of FerroUI and asks it for what that leaves open.</summary>
     private void EmitBacked(StringBuilder sb, Type t, string name, string indent)
     {
@@ -808,6 +821,11 @@ internal sealed partial class ShimEmitter
             sb.AppendLine($"{indent}{vis} {name}({pars}){listed}");
             return;
         }
+        if (Heard(owner, c) is { } heard)
+        {
+            sb.AppendLine($"{indent}{vis} {name}({pars}){heard}");
+            return;
+        }
         if (IsBound(owner) && Binder!.Constructor(owner, c) is { } called)
         {
             // The class above it owns the same object, which this one makes.
@@ -1183,6 +1201,12 @@ internal sealed partial class ShimEmitter
             if (gVis) accs.Add(AccessorPrefix(getter!, propVis) + Does(getter!, "get"));
             if (sVis) accs.Add(AccessorPrefix(setter!, propVis) + Does(setter!, isInitOnly ? "init" : "set"));
             sb.AppendLine($"{indent}{header} {{ {string.Join(" ", accs)} }}");
+            return;
+        }
+
+        if (PlatformOf(owner)?.Name == p.Name)
+        {
+            sb.AppendLine($"{indent}{header} {{ get; }}");
             return;
         }
 
@@ -2173,7 +2197,7 @@ internal sealed partial class ShimEmitter
     }
 
     /// <summary>What applications see, and the internal members linked source needs (<c>internals</c> of the table).</summary>
-    private bool IsMemberVisible(MethodBase m) => m.IsPublic && IsUsed(m) || m.IsFamily || m.IsFamilyOrAssembly || m is ConstructorInfo { IsPrivate: true } made && IsNumber(made) || IsInternal(m) && Named.Contains(NameOf(m)) && IsAnswered(m) || m.IsAssembly && $"{m.DeclaringType!.FullName}." is var of && (_table.Internals.Contains(of + m.Name) || m is ConstructorInfo && _table.Internals.Contains(of + Signature(m)));
+    private bool IsMemberVisible(MethodBase m) => m.IsPublic && IsUsed(m) || m.IsFamily || m.IsFamilyOrAssembly || m is ConstructorInfo { IsPrivate: true } made && (IsNumber(made) || PropertyFacts.IsMaker(made)) || IsInternal(m) && Named.Contains(NameOf(m)) && IsAnswered(m) || m.IsAssembly && $"{m.DeclaringType!.FullName}." is var of && (_table.Internals.Contains(of + m.Name) || m is ConstructorInfo && _table.Internals.Contains(of + Signature(m)));
     private bool IsMemberVisible(FieldInfo f) => f.IsPublic && (!f.IsStatic || !IsInternal(f.DeclaringType!) || f.DeclaringType!.IsEnum || Named.Contains(f.Name)) || f.IsFamily || f.IsFamilyOrAssembly || f.IsAssembly && Named.Contains(f.Name);
 
     /// <summary>Whether a public member of an internal type is there: somebody names it, or a class above it or an interface asks for it.</summary>

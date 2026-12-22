@@ -66,9 +66,7 @@
     <Linked Include="Avalonia.Base/Logging/Logger.cs" />
     <Linked Include="Avalonia.Base/Logging/ParametrizedLogger.cs" />
     <Linked Include="Avalonia.Base/Logging/StringLogSink.cs" />
-    <Linked Include="Avalonia.Base/LogicalTree/ChildIndexChangedEventArgs.cs" />
     <Linked Include="Avalonia.Base/LogicalTree/ControlLocator.cs" />
-    <Linked Include="Avalonia.Base/LogicalTree/LogicalTreeAttachmentEventArgs.cs" />
     <Linked Include="Avalonia.Base/Media/Fonts/EmbeddedFontCollection.cs" />
     <Linked Include="Avalonia.Base/Media/TextFormatting/Unicode/CodepointEnumerator.cs" />
     <Linked Include="Avalonia.Base/Media/TextNoneTrimming.cs" />

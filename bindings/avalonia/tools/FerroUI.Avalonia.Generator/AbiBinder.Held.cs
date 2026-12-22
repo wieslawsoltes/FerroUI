@@ -16,11 +16,13 @@ internal sealed partial class AbiBinder
     public bool HasOwn(Type owner) => FormOf(owner).Type is { } type && (model.Members.GetValueOrDefault(type.Path) ?? []).Any(IsOwn)
         || owner.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Any(m => Overridden(owner, m) != null);
 
-    /// <summary>The function of this library for a member of an element that overrides one: a class of an application asks its base class.</summary>
+    /// <summary>The function of this library for a member of an element that a class of an application may override and ask its base class for: one the class adds,
+    /// or one that overrides that of a class above, whose function it may be.</summary>
     private AbiItem? Overridden(Type owner, MethodInfo m)
     {
-        if (m.IsStatic || m is not { IsVirtual: true, IsAbstract: false } || (m.Attributes & MethodAttributes.NewSlot) != 0 || FormOf(owner).Form != Form.Element) return null;
-        for (var above = owner; above != null; above = above.BaseType)
+        bool isNew = (m.Attributes & MethodAttributes.NewSlot) != 0;
+        if (m.IsStatic || m is not { IsVirtual: true, IsAbstract: false } || isNew && m.IsFinal || FormOf(owner).Form != Form.Element) return null;
+        for (var above = owner; above != null; above = isNew ? null : above.BaseType)
             if (FormOf(above).Type is { } theirs && (model.Members.GetValueOrDefault(theirs.Path) ?? []).FirstOrDefault(i => IsOwn(i) && i.Receiver != null && i.Name == AbiModel.Snake(m.Name)) is { } found) return found;
         return null;
     }
@@ -33,7 +35,8 @@ internal sealed partial class AbiBinder
         if (Overridden(owner, m) is { } inherited && (Call(owner, form, type, inherited, parameters, m.ReturnType.FullName == "System.Void" ? null : m.ReturnType, false, null) ?? (parameters.Length == 0 ? Elements(inherited.Function!, m.ReturnType) : null)) is { } answer)
         {
             Used.Add(inherited.Function!);
-            return answer;
+            // What does something, or says whether it did, may run handlers.
+            return m.ReturnType.FullName is "System.Void" or "System.Boolean" ? ElementBinder.Entered(answer) : answer;
         }
         int taken = parameters.Count(static p => !p.IsOut);
         foreach (var item in (model.Members.GetValueOrDefault(type.Path) ?? []).Where(i => IsOwn(i) && i.Receiver == null && i.Name == AbiModel.Snake(m.Name)))

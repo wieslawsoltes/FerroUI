@@ -35,7 +35,7 @@
         "ferro_avalonia_registry_register", "ferro_avalonia_registry_register_attached", "ferro_avalonia_registry_type",
         "ferro_avalonia_release_later", "ferro_avalonia_release_now", "ferro_avalonia_scope_fill", "ferro_avalonia_selection_wants",
         "ferro_avalonia_type", "ferro_avalonia_type_beside", "ferro_avalonia_unused_weak", "ferro_avalonia_window_close",
-        "ferro_avalonia_window_hide", "ferro_avalonia_window_set_scaling"
+        "ferro_avalonia_window_base_hide", "ferro_avalonia_window_set_scaling"
       ]
     },
     "layout": {
@@ -43,7 +43,7 @@
       "functions": [
         "ferro_avalonia_above", "ferro_avalonia_active_renderer", "ferro_avalonia_active_theme", "ferro_avalonia_active_windowing",
         "ferro_avalonia_base_type", "ferro_avalonia_by_event", "ferro_avalonia_call_once", "ferro_avalonia_capabilities", "ferro_avalonia_command",
-        "ferro_avalonia_container_of", "ferro_avalonia_element_arrange", "ferro_avalonia_element_bounds", "ferro_avalonia_element_follow",
+        "ferro_avalonia_container_of", "ferro_avalonia_context_menu_open", "ferro_avalonia_element_arrange", "ferro_avalonia_element_bounds", "ferro_avalonia_element_follow",
         "ferro_avalonia_element_measure", "ferro_avalonia_element_update_layout", "ferro_avalonia_event_of",
         "ferro_avalonia_ferro_headless_platform_options_fps", "ferro_avalonia_ferro_headless_platform_options_frame_buffer_format",
         "ferro_avalonia_ferro_headless_platform_options_new", "ferro_avalonia_ferro_headless_platform_options_overlay_popups",
@@ -58,8 +58,8 @@
         "ferro_avalonia_ferro_headless_platform_options_supports_window_positioning",
         "ferro_avalonia_ferro_headless_platform_options_use_headless_drawing",
         "ferro_avalonia_ferro_headless_platform_options_use_logical_desktop_coordinates",
-        "ferro_avalonia_ferro_headless_platform_options_use_shared_mouse_device", "ferro_avalonia_flyout_hide", "ferro_avalonia_flyout_popup",
-        "ferro_avalonia_flyout_show", "ferro_avalonia_flyout_target", "ferro_avalonia_focus", "ferro_avalonia_focus_options",
+        "ferro_avalonia_ferro_headless_platform_options_use_shared_mouse_device", "ferro_avalonia_flyout_base_set_target",
+        "ferro_avalonia_focus", "ferro_avalonia_focus_options",
         "ferro_avalonia_has_loops", "ferro_avalonia_ferro_headless_platform_force_render_timer_tick",
         "ferro_avalonia_headless_window_extensions_capture_rendered_frame", "ferro_avalonia_headless_window_extensions_get_last_rendered_frame",
         "ferro_avalonia_hear_signal", "ferro_avalonia_hears", "ferro_avalonia_hit_test", "ferro_avalonia_hosted_handle",
@@ -70,6 +70,7 @@
         "ferro_avalonia_next_control", "ferro_avalonia_owner_of", "ferro_avalonia_page_answer",
         "ferro_avalonia_page_go", "ferro_avalonia_panel_containers", "ferro_avalonia_panel_give", "ferro_avalonia_panel_own",
         "ferro_avalonia_pointer_capture", "ferro_avalonia_pointer_captured", "ferro_avalonia_pointer_over", "ferro_avalonia_pointer_points",
+        "ferro_avalonia_popup_flyout_base_hide_core", "ferro_avalonia_popup_flyout_base_show_at_core",
         "ferro_avalonia_pointer_recognizer", "ferro_avalonia_pointer_release", "ferro_avalonia_pointer_skip_gestures", "ferro_avalonia_post_job",
         "ferro_avalonia_recognizer_base", "ferro_avalonia_recognizer_capture", "ferro_avalonia_render_scaling",
         "ferro_avalonia_request_animation_frame", "ferro_avalonia_run_jobs", "ferro_avalonia_scroll_invalidated", "ferro_avalonia_set_theme", "ferro_avalonia_take_at",
@@ -202,7 +203,7 @@
       "ferro_avalonia_native_menu_closed", "ferro_avalonia_native_menu_item_click", "ferro_avalonia_native_menu_item_raise_clicked",
       "ferro_avalonia_native_menu_needs_update", "ferro_avalonia_native_menu_opening", "ferro_avalonia_native_menu_raise_closed",
       "ferro_avalonia_native_menu_raise_needs_update", "ferro_avalonia_native_menu_raise_opening",
-      "ferro_avalonia_top_level_try_get_platform_handle", "ferro_avalonia_tray_icon_clicked", "ferro_avalonia_window_begin_move_drag",
+      "ferro_avalonia_top_level_try_get_platform_handle", "ferro_avalonia_tray_icon_clicked", "ferro_avalonia_window_base_show", "ferro_avalonia_window_begin_move_drag",
       "ferro_avalonia_window_begin_resize_drag", "ferro_avalonia_window_show"
     ],
     "builds a document, which can name an address or a file": [

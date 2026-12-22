@@ -581,23 +581,21 @@ pub const MEMBER_INPUT_ELEMENT_IS_ENABLED_CORE: i32 = 43;
 pub const MEMBER_VISUAL_BYPASS_FLOW_DIRECTION_POLICIES: i32 = 44;
 pub const MEMBER_MENU_BASE_OPEN: i32 = 45;
 pub const MEMBER_MENU_BASE_CLOSE: i32 = 46;
-pub const MEMBER_WINDOW_BASE_SHOW: i32 = 47;
-pub const MEMBER_WINDOW_BASE_HIDE: i32 = 48;
-pub const MEMBER_PAGE_UPDATE_ACTIVE_PAGE: i32 = 49;
-pub const MEMBER_PAGE_UPDATE_CONTENT_SAFE_AREA_PADDING: i32 = 50;
-pub const MEMBER_PAGE_ON_SYSTEM_BACK_BUTTON_PRESSED: i32 = 51;
-pub const MEMBER_MULTI_PAGE_UPDATE_ACTIVE_PAGE_WITH: i32 = 52;
-pub const MEMBER_TRACK_VALUE_FROM_POINT: i32 = 53;
-pub const MEMBER_TRACK_VALUE_FROM_DISTANCE: i32 = 54;
-pub const MEMBER_EXPANDER_ON_COERCE_IS_EXPANDED: i32 = 55;
-pub const MEMBER_SPLIT_VIEW_ON_COERCE_IS_PANE_OPEN: i32 = 56;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_INCREMENT: i32 = 57;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MAXIMUM: i32 = 58;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MINIMUM: i32 = 59;
-pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_VALUE: i32 = 60;
-pub const MEMBER_SELECTING_MULTI_PAGE_APPLY_SELECTED_INDEX: i32 = 61;
-pub const MEMBER_NATIVE_CONTROL_HOST_CREATE_NATIVE_CONTROL_CORE: i32 = 62;
-pub const MEMBER_NATIVE_CONTROL_HOST_DESTROY_NATIVE_CONTROL_CORE: i32 = 63;
+pub const MEMBER_PAGE_UPDATE_ACTIVE_PAGE: i32 = 47;
+pub const MEMBER_PAGE_UPDATE_CONTENT_SAFE_AREA_PADDING: i32 = 48;
+pub const MEMBER_PAGE_ON_SYSTEM_BACK_BUTTON_PRESSED: i32 = 49;
+pub const MEMBER_MULTI_PAGE_UPDATE_ACTIVE_PAGE_WITH: i32 = 50;
+pub const MEMBER_TRACK_VALUE_FROM_POINT: i32 = 51;
+pub const MEMBER_TRACK_VALUE_FROM_DISTANCE: i32 = 52;
+pub const MEMBER_EXPANDER_ON_COERCE_IS_EXPANDED: i32 = 53;
+pub const MEMBER_SPLIT_VIEW_ON_COERCE_IS_PANE_OPEN: i32 = 54;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_INCREMENT: i32 = 55;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MAXIMUM: i32 = 56;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_MINIMUM: i32 = 57;
+pub const MEMBER_NUMERIC_UP_DOWN_ON_COERCE_VALUE: i32 = 58;
+pub const MEMBER_SELECTING_MULTI_PAGE_APPLY_SELECTED_INDEX: i32 = 59;
+pub const MEMBER_NATIVE_CONTROL_HOST_CREATE_NATIVE_CONTROL_CORE: i32 = 60;
+pub const MEMBER_NATIVE_CONTROL_HOST_DESTROY_NATIVE_CONTROL_CORE: i32 = 61;
 
 fn button_on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -951,8 +949,6 @@ pub(crate) fn call_member(object: &FerroObject, member: i32) -> bool {
         MEMBER_COLOR_SPECTRUM_RAISE_COLOR_CHANGED => object.downcast_ref::<ColorSpectrum>().map(|this| this.raise_color_changed()).is_some(),
         MEMBER_MENU_BASE_OPEN => object.downcast_ref::<MenuBase>().map(|this| (original(this).open)(this)).is_some(),
         MEMBER_MENU_BASE_CLOSE => object.downcast_ref::<MenuBase>().map(|this| (original(this).close)(this)).is_some(),
-        MEMBER_WINDOW_BASE_SHOW => object.downcast_ref::<WindowBase>().map(|this| this.show()).is_some(),
-        MEMBER_WINDOW_BASE_HIDE => object.downcast_ref::<WindowBase>().map(|this| this.hide()).is_some(),
         MEMBER_PAGE_UPDATE_ACTIVE_PAGE => object.downcast_ref::<Page>().map(|this| (original(this).update_active_page)(this)).is_some(),
         MEMBER_PAGE_UPDATE_CONTENT_SAFE_AREA_PADDING => object.downcast_ref::<Page>().map(|this| (original(this).update_content_safe_area_padding)(this)).is_some(),
         _ => false,

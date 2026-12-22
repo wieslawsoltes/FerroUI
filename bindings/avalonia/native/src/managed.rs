@@ -41,7 +41,7 @@ use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::primitives::{Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl};
 use ferroui_controls::templates::{IControlTemplate, ITemplateOf, ITemplateWithParam, TemplateResult};
-use ferroui_controls::{Application, AutoCompleteBox, Control, Flyout, ItemsControl, ItemsSource, Panel, TopLevel, TreeView, TreeViewItem, VirtualizingPanel, Window, WindowBaseImpl};
+use ferroui_controls::{Application, AutoCompleteBox, Control, Flyout, ItemsControl, ItemsSource, Panel, TopLevel, TreeView, TreeViewItem, VirtualizingPanel, Window};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
@@ -1175,15 +1175,6 @@ pub extern "C" fn ferro_avalonia_window_set_scaling(window: FerroHandle, scaling
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_window_set_scaling(_window: FerroHandle, _scaling: f64) -> FerroStatus {
     not_supported(NO_HEADLESS)
-}
-
-/// Hides a window. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_avalonia_window_hide(window: FerroHandle) -> FerroStatus {
-    let Some(window) = object_of(window).and_then(|object| object.cast::<Window>()) else {
-        return FERRO_BAD_HANDLE;
-    };
-    status_of(|| WindowBaseImpl::hide(&*window))
 }
 
 /// The `GCHandle` of the .NET object of an element, null where it has none. UI thread only.

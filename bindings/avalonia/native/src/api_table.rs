@@ -18,7 +18,6 @@ use crate::managed::*;
 use crate::managed_events::InputEvent;
 use crate::managed_input::*;
 use crate::errors::ferro_avalonia_error_text;
-use crate::managed_popups::*;
 use crate::managed_reports::ferro_avalonia_watch_classes;
 use crate::managed_scroll::ferro_avalonia_scroll_invalidated;
 use crate::ring::{ferro_avalonia_ring_flush, ferro_avalonia_ring_init, FerroAvaloniaRing};
@@ -132,15 +131,12 @@ pub struct FerroAvaloniaApiTable {
     pub items_changed: extern "C" fn(FerroHandle, i32, i32, i32, i32, i32, i32) -> FerroStatus,
     pub scroll_invalidated: extern "C" fn(FerroHandle) -> FerroStatus,
     pub window_close: extern "C" fn(FerroHandle, i32, bool, bool) -> i64,
-    pub window_hide: extern "C" fn(FerroHandle) -> FerroStatus,
     pub window_set_scaling: extern "C" fn(FerroHandle, f64) -> FerroStatus,
     // The input of the elements of .NET (`managed_input.rs`).
     pub input_base: extern "C" fn(FerroHandle, i32, i64, bool) -> bool,
     pub input_raise: unsafe extern "C" fn(FerroHandle, *mut InputEvent, FerroHandle) -> FerroStatus,
     pub member: extern "C" fn(FerroHandle, i32) -> FerroStatus,
     pub watch_classes: extern "C" fn(FerroHandle) -> FerroStatus,
-    pub flyout_show: extern "C" fn(FerroHandle, FerroHandle, bool) -> FerroStatus,
-    pub flyout_hide: extern "C" fn(FerroHandle, bool) -> FerroStatus,
 }
 
 static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
@@ -210,14 +206,11 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     items_changed: ferro_avalonia_items_changed,
     scroll_invalidated: ferro_avalonia_scroll_invalidated,
     window_close: ferro_avalonia_window_close,
-    window_hide: ferro_avalonia_window_hide,
     window_set_scaling: ferro_avalonia_window_set_scaling,
     input_base: ferro_avalonia_input_base,
     input_raise: ferro_avalonia_input_raise,
     member: ferro_avalonia_member,
     watch_classes: ferro_avalonia_watch_classes,
-    flyout_show: ferro_avalonia_flyout_show,
-    flyout_hide: ferro_avalonia_flyout_hide,
 };
 
 /// Returns the static versioned function-pointer table owned by the library for the
