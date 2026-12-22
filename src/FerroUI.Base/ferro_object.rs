@@ -1500,7 +1500,7 @@ impl FerroObject {
         if is_effective_value {
             if property.inherits() {
                 crate::property_store::inherited_value_changes();
-            } else if crate::language_binding::settle(self, property, new_value) {
+            } else if crate::language_binding::settle(self, property, old_value, new_value) {
                 return;
             }
         }

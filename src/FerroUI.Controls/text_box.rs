@@ -159,7 +159,17 @@ impl ControlImpl for TextBox {
     }
 }
 
-impl FerroObjectImpl for TextBox {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBox {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "Text" | "IsReadOnly" | "PasswordChar" | "RevealPassword" | "IsSpellCheckEnabled" | "CaretIndex"
+                | "SelectionStart" | "SelectionEnd" | "MaxLines" | "MinLines" | "UndoLimit" | "IsUndoEnabled"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         // The static constructor runs before the instance constructors.
         Self::parent_constructed(this);
@@ -302,7 +312,7 @@ impl FerroObjectImpl for TextBox {
             this.clear_undo_redo();
         }
     }
-}
+} }
 
 impl VisualImpl for TextBox {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {

@@ -31,7 +31,10 @@ ferro_impl_classes!(
     TemplatedControlImpl
 );
 
-impl FerroObjectImpl for RangeBase {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for RangeBase {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "Minimum" | "Maximum" | "Value").into();
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
@@ -46,7 +49,7 @@ impl FerroObjectImpl for RangeBase {
             this.raise_event(&value_changed_event_args);
         }
     }
-}
+} }
 
 impl StyledElementImpl for RangeBase {
     fn on_initialized(this: &Self) {

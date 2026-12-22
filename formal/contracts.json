@@ -61572,8 +61572,14 @@
     {
       "id": "base.language_binding.class_that_reacts_is_heard",
       "file": "src/FerroUI.Base/language_binding.rs",
-      "pattern": "ChangeHandlerLayer::Stated\\(reactions\\) if reactions\\.never_reacts_to\\(plain\\) => \\{\\}\\s*_ => return None,",
+      "pattern": "ChangeHandlerLayer::Unknown => return None,\\s*\\}\\s*layer = current\\.base_type\\(\\);",
       "law": "FerroLean.Src.FerroUIBase.LanguageBinding.a_class_that_reacts_gives_no_answer"
+    },
+    {
+      "id": "base.language_binding.one_question_for_all_classes",
+      "file": "src/FerroUI.Base/language_binding.rs",
+      "pattern": "InheritedReaction::While\\(question\\) if unless\\.is_none\\(\\) => unless = Some\\(question\\),\\s*_ => return None,",
+      "law": "FerroLean.Src.FerroUIBase.LanguageBinding.the_question_speaks_for_every_class"
     },
     {
       "id": "avalonia.sets_of_changes.room_then_marked",

@@ -206,7 +206,17 @@ ferro_impl_classes!(Control: StyledElementImpl, LayoutableImpl, InteractiveImpl)
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for Control {
     // The handler leaves where the property is not one it named (`reacts_to`).
     inherited_reactions: ferroui_base::InheritedReactions::to(|property| {
-        property.has_change_handler(PropertyChangeHandler::Control).into()
+        let reacts = property.has_change_handler(PropertyChangeHandler::Control);
+        // The one it named is that of the bounds, which concern a control only where its size is heard.
+        #[cfg(feature = "language-binding")]
+        if reacts {
+            return ferroui_base::InheritedReaction::While(|object, _| {
+                // SAFETY: the question of the class is only asked for its objects
+                // (`InheritedReaction::While`), which have a `Control` at offset zero.
+                unsafe { ferroui_base::cast_this::<FerroObject, Control>(object) }.hears_new_size()
+            });
+        }
+        reacts.into()
     })
     .for_every_property();
 
@@ -226,12 +236,9 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Control {
             // not size. Therefore, we want to explicitly check only the size
             // and raise an event only when that size has changed.
             if new_value.size() != old_value.size() {
-                let event = Self::size_changed_event();
-                let overridden = (FerroObject::vtable_of::<Control>(this).on_size_changed as usize)
-                    != (Control::vtable().on_size_changed as usize);
-                if overridden || event.has_raised_subscriptions() || event.has_instance_handlers() {
+                if this.hears_new_size() {
                     let size_changed_event_args = SizeChangedEventArgs::new(
-                        event,
+                        Self::size_changed_event(),
                         this.to_ref(),
                         Size::new(old_value.width, old_value.height),
                         Size::new(new_value.width, new_value.height),
@@ -435,6 +442,13 @@ ferroui_base::ferro_properties! { impl Control {
 impl Control {
     fn static_constructor() {
         PropertyChangeHandler::Control.reacts_to(&[Visual::bounds_property().as_property()]);
+    }
+
+    /// Whether anybody is told of a new size of the control: its class, or a listener of the event.
+    fn hears_new_size(&self) -> bool {
+        let event = Self::size_changed_event();
+        let overridden = (FerroObject::vtable_of::<Control>(self).on_size_changed as usize) != (Control::vtable().on_size_changed as usize);
+        overridden || event.has_raised_subscriptions() || event.has_instance_handlers()
     }
 
     ferro_routed_event!(

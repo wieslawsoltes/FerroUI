@@ -411,7 +411,10 @@ ferro_impl_classes!(
     PanelImpl
 );
 
-impl FerroObjectImpl for ItemsStackPanel {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ItemsStackPanel {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "ItemsUpdatingScrollMode").into();
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
         if change.property() == Self::items_updating_scroll_mode_property().as_property() {
@@ -419,7 +422,7 @@ impl FerroObjectImpl for ItemsStackPanel {
             this.set_anchors_items(mode != ItemsUpdatingScrollMode::KeepScrollOffset);
         }
     }
-}
+} }
 
 impl LayoutableImpl for ItemsStackPanel {
     fn measure_override(this: &Self, available_size: Size) -> Size {
