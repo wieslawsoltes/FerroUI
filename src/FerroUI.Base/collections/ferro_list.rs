@@ -743,15 +743,15 @@ pub(super) fn raise_collection_changed<T>(
         old_starting_index: e.old_starting_index,
         old_count: e.old_items.len(),
     };
-    let (mut i, mut j) = (0, 0);
-    while i < typed.len() || j < untyped.len() {
-        if j == untyped.len() || (i < typed.len() && typed[i].0 < untyped[j].0) {
-            (typed[i].1)(e);
-            i += 1;
-        } else {
-            (untyped[j].1)(&change);
-            j += 1;
+    let mut untyped = untyped.iter().peekable();
+    for (token, handler) in typed.iter() {
+        while let Some((_, earlier)) = untyped.next_if(|(other, _)| *other < token) {
+            earlier(&change);
         }
+        handler(e);
+    }
+    for (_, handler) in untyped {
+        handler(&change);
     }
 }
 

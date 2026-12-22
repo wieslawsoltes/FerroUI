@@ -147,9 +147,9 @@ namespace Avalonia
 
         // ---- Who hears the changes ---------------------------------------------------------------------------------------
 
-        /// <summary>Somebody asks for the changes of the bounds, or of what is above the element: FerroUI tells them only then.</summary>
-        private protected virtual void OnBoundsRequested() { }
-        private protected virtual void OnPlacesRequested() { }
+        /// <summary>Has FerroUI find this object for its element, and call it for these too: it tells the changes of the bounds, of what is above
+        /// the element and what happens in the trees only then.</summary>
+        private protected virtual void RequestHooks(FerroHooks hooks) { }
 
         /// <summary>Whether somebody listens to all the properties of this object.</summary>
         private bool HearsAll => _propertyChanged != null || _rare?.Listeners != null;
@@ -159,8 +159,7 @@ namespace Avalonia
             if (HearsAll) return;
             Hear(ulong.MaxValue, uint.MaxValue);
             foreach (var property in AvaloniaPropertyRegistry.Instance.GetRegisteredDirect(GetType())) _ = property.IsThere;
-            OnBoundsRequested();
-            OnPlacesRequested();
+            RequestHooks(FerroHooks.Bounds | FerroHooks.Places);
         }
 
         private void LetGo(EventHandler<AvaloniaPropertyChangedEventArgs>? handler)
@@ -184,8 +183,8 @@ namespace Avalonia
         internal void AddPropertyListener(EventHandler<AvaloniaPropertyChangedEventArgs> handler, AvaloniaProperty? property)
         {
             if (property is null) return;
-            if (property == StyledElement.ParentProperty || property == StyledElement.TemplatedParentProperty || property == Visual.VisualParentProperty || property is { IsDirect: true, Name: "Child" }) OnPlacesRequested();
-            if (property.Name == "Bounds") OnBoundsRequested();
+            if (property == StyledElement.ParentProperty || property == StyledElement.TemplatedParentProperty || property == Visual.VisualParentProperty || property is { IsDirect: true, Name: "Child" }) RequestHooks(FerroHooks.Places);
+            if (property.Name == "Bounds") RequestHooks(FerroHooks.Bounds);
             // Who sets a direct property tells its change itself, unless FerroUI has the value.
             if (!property.IsDirect || property.IsThere) Hear(property);
             (_rare ??= new()).Hearers.At(property.Id) += handler;

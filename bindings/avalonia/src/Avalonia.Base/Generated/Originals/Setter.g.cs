@@ -24,7 +24,7 @@ namespace Avalonia.Styling
             set
             {
                 field = value;
-                Changed();
+                Changed?.Invoke();
             }
         }
 
@@ -38,7 +38,7 @@ namespace Avalonia.Styling
             {
                 (value as ISetterValue)?.Initialize(this);
                 _value = value;
-                Changed();
+                Changed?.Invoke();
             }
         }
 

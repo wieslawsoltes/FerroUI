@@ -28,7 +28,10 @@ public static unsafe class FerroClasses
     public static Type? ClassOf(nint type) => s_classes.GetValueOrDefault(type);
 
     /// <summary>A handle of the type of a class, for the calls that take one.</summary>
-    public static ulong HandleOf(Type type) => s_handles.GetOrAdd(type, static type => FerroImports.TypeHandle((void*)Of(type)));
+    public static ulong HandleOf(Type? type) => type is null ? 0 : s_handles.GetOrAdd(type, static type => FerroImports.TypeHandle((void*)Of(type)));
+
+    /// <summary>The class such a handle is of.</summary>
+    public static Type? TypeOf(ulong handle) => ClassOf((nint)FerroImports.TypeOf(handle));
 
     private static nint Find(Type type)
     {

@@ -511,7 +511,7 @@ public unsafe partial struct ResourceCalls
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, ValueForm*, void> Native;
     /// <summary>Makes a resource a value of a property of .NET, by its number: 0 when it is none, 1 when it
     /// is one as it is, and 2 for the object written in its place.</summary>
-    public delegate* unmanaged[Cdecl]<int, ValueForm*, byte> Adapt;
+    public delegate* unmanaged[Cdecl]<int, ValueForm*, int> Adapt;
     /// <summary>Tells an object what it watches: the resources changed (1, with the number of the change),
     /// the variant (2), or the owner (4).</summary>
     public delegate* unmanaged[Cdecl]<void*, int, int, void> Told;
@@ -1837,12 +1837,10 @@ public static unsafe partial class FerroImports
     /// scroll bar, and <c>what</c> is 2 for an object of .NET. The <c>what</c> of the result is 8 for no
     /// value, 9 for one of those given, whose place is its <c>value</c>, and 10 for nothing to be done. What
     /// it has lies there until the next call. UI thread only.</summary>
-    public static int Convert(int converter, bool isBack, string? settings, string? values, string? text, ValueForm* result)
+    public static int Convert(int converter, bool isBack, ReadOnlySpan<double> settings, ValueForm* values, int count, string? text, ValueForm* result)
     {
-        long __settingCount = 0;
-        long __count = 0;
         long __textLength = 0;
-        fixed (byte* __settings = settings is null ? default : FerroBound.Utf8(settings, stackalloc byte[256], out __settingCount)) fixed (byte* __values = values is null ? default : FerroBound.Utf8(values, stackalloc byte[256], out __count)) fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) return Convert(converter, isBack, __settings, (int)__settingCount, __values, (int)__count, __text, (int)__textLength, result);
+        fixed (double* __settings = &MemoryMarshal.GetReference(settings)) fixed (byte* __text = text is null ? default : FerroBound.Utf8(text, stackalloc byte[256], out __textLength)) return Convert(converter, isBack, __settings, settings.Length, values, count, __text, (int)__textLength, result);
     }
 
     /// <summary>Gives an element the classes .NET has for it, by the numbers of their names: those it has
@@ -2413,11 +2411,10 @@ public static unsafe partial class FerroImports
     /// and the object it sets up, or nothing; the handles of all are this side's. The result is an object of
     /// .NET or a number, or the exception to throw when it fails. On the thread the handle is
     /// from.</summary>
-    public static int MarkupBuild(ulong content, string? texts, string? given, ManagedItem* result)
+    public static int MarkupBuild(ulong content, string? texts, ManagedItem* given, int count, ManagedItem* result)
     {
         long __length = 0;
-        long __count = 0;
-        fixed (byte* __texts = texts is null ? default : FerroBound.Utf8(texts, stackalloc byte[256], out __length)) fixed (byte* __given = given is null ? default : FerroBound.Utf8(given, stackalloc byte[256], out __count)) return MarkupBuild(content, __texts, __length, __given, (int)__count, result);
+        fixed (byte* __texts = texts is null ? default : FerroBound.Utf8(texts, stackalloc byte[256], out __length)) return MarkupBuild(content, __texts, __length, given, count, result);
     }
 
     /// <summary>Gives FerroUI what .NET does for its peers. Once, before the first of them; UI thread
@@ -2557,7 +2554,7 @@ public static unsafe partial class FerroImports
     public static partial int ProviderOwn(void* provider, void* host, FerroObjectForm* owner, [MarshalAs(UnmanagedType.U1)] bool isAdded);
 
     /// <summary>Puts a resource into a dictionary for the number of a key, in the place of the one there
-    /// unless <c>is_new</c>: an argument that is not valid is a key that is there already. UI thread
+    /// unless <c>is_new</c>, for which a key that is there already is no valid argument. UI thread
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_dictionary_put")]
     public static partial int DictionaryPut(void* dictionary, int key, ValueForm* value, [MarshalAs(UnmanagedType.U1)] bool isNew);
@@ -2661,10 +2658,6 @@ public static unsafe partial class FerroImports
     /// <summary>A handle of a type, for the functions of the C ABI that take one. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type_handle")]
     public static partial ulong TypeHandle(void* @class);
-
-    /// <summary>The type a selector is for, null for none. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_selector_target")]
-    public static partial void* SelectorTarget(ulong selector);
 
     /// <summary>The type of a handle of the C ABI, null for 0. The handle ends. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_type_of")]
@@ -3656,14 +3649,14 @@ public static unsafe class FerroCalls
     }
 
     /// <summary>Puts a resource into a dictionary for the number of a key, in the place of the one there
-    /// unless <c>is_new</c>: an argument that is not valid is a key that is there already. UI thread
+    /// unless <c>is_new</c>, for which a key that is there already is no valid argument. UI thread
     /// only.</summary>
-    public static int DictionaryPut(void* dictionary, int key, ValueForm* value, bool isNew)
+    public static void DictionaryPut(void* dictionary, int key, ValueForm* value, bool isNew)
     {
         FerroElementBridge.Enter();
         int result = FerroImports.DictionaryPut(dictionary, key, value, isNew);
         FerroElementBridge.Leave();
-        return result;
+        FerroNative.Check(result);
     }
 
     /// <summary>Whether a dictionary has a key of its own, by the number of the key, whose resource it no
@@ -3726,6 +3719,15 @@ public static unsafe class FerroCalls
         int result = FerroImports.ResourcesWatch(@object, what);
         FerroElementBridge.Leave();
         FerroNative.Check(result);
+    }
+
+    /// <summary>Gives a style its setters, in their order. UI thread only.</summary>
+    public static void StyleSetters(void* style, SetterForm* setters, int count)
+    {
+        FerroElementBridge.Enter();
+        int result = FerroImports.StyleSetters(style, setters, count);
+        FerroElementBridge.Leave();
+        if (result != 0) FerroBound.ThrowOperation(result);
     }
 
     /// <summary>The list of a <c>Styles</c>, of the children of a style or of the dictionaries merged into

@@ -7,7 +7,7 @@
 //! items with each change and says what becomes of them. A control that is given one asks that object. A model of a class an application writes
 //! itself is one of .NET, which the control asks by the same numbers ([`ManagedModel`]).
 
-use crate::managed::{address_of, callbacks, items_of, leaf, owner_of, peer_data, status_of, wanted_items, wanted_places, ItemsChange, ManagedItem};
+use crate::managed::{address_of, callbacks, item_that_is, items_of, leaf, owner_of, peer_data, status_of, wanted_items, wanted_places, ItemsChange, ManagedItem};
 use crate::managed_content::{copied, ItemBinding};
 use crate::managed_object::{Form, ManagedObject};
 use ferroui_base::collections::NotifyCollectionChangedAction;

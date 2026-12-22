@@ -17,6 +17,7 @@ use crate::managed_gestures::{GestureTable, ManagedRecognizer};
 use crate::managed_panels::ManagedPanel;
 use crate::managed_range::ManagedRange;
 use crate::managed_selection::ManagedSelection;
+use crate::managed_trees::{tell, DATA_CONTEXT_BEGINS, DATA_CONTEXT_ENDS};
 use crate::records::{give_first_record, give_record, hold, numbered, record_of, take_from, Record};
 use ferroui_base::collections::FerroList;
 use ferroui_base::controls::{NameScope, NameScopeRef};
@@ -314,23 +315,19 @@ fn measure_invalidated_slot(this: &Layoutable) {
 
 fn data_context_begin_slot(this: &StyledElement) {
     (original_table(this).on_data_context_begin_update)(this);
-    tell_data_context(this, true);
+    tell_data_context(this, DATA_CONTEXT_BEGINS);
 }
 
 fn data_context_end_slot(this: &StyledElement) {
     (original_table(this).on_data_context_end_update)(this);
-    tell_data_context(this, false);
+    tell_data_context(this, DATA_CONTEXT_ENDS);
 }
 
-fn tell_data_context(this: &StyledElement, is_begin: bool) {
+fn tell_data_context(this: &StyledElement, what: i32) {
     // The data context of FerroUI gets the same value, in an update of its own.
     let property = crate::slots::DATA_CONTEXT_OF_NET.with(Cell::get);
-    if !property.is_some_and(|property| ferroui_base::language_binding::is_updating_data_context(this, property)) {
-        return;
-    }
-    if let Some((peer, calls)) = managed(this.upcast()) {
-        // SAFETY: as in `measure_slot`.
-        unsafe { (calls.data_context)(peer.data, is_begin) };
+    if property.is_some_and(|property| ferroui_base::language_binding::is_updating_data_context(this, property)) {
+        tell(this.upcast(), what, [std::ptr::null(); 3]);
     }
 }
 
