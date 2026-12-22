@@ -1176,6 +1176,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_freed")]
     public static partial Freed* Freed();
 
+    /// <summary>Whether the collection of an object takes a part: an item of a native menu that is in one is
+    /// refused with what is wrong. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_part_allowed")]
+    public static partial int PartAllowed(ulong owner, ulong part);
+
     /// <summary>Puts parts into the collection of an object in the place of <c>removed</c> others from
     /// <c>index</c>, of all for a negative number: the stops of a gradient, the parts of a group, the
     /// figures of a path, the items of a native menu, the tray icons of an application.</summary>
@@ -1279,11 +1284,6 @@ public static unsafe partial class FerroImports
         FerroNative.Check(Parts(owner, &items));
         return items.Take<T>();
     }
-
-    /// <summary>Lets the user move a window by the pointer that is pressed, or resize it by an
-    /// edge.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_window_drag")]
-    public static partial int WindowDrag(ulong window, int edge);
 
     /// <summary>Draws the part of a visual inside a rectangle (<c>x, y, width, height</c>) into a canvas of
     /// Skia a caller has, as that of a document. The operations an application draws itself get a canvas
@@ -1478,11 +1478,6 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_watch")]
     public static partial int PlatformWatch(delegate* unmanaged[Cdecl]<void> changed);
 
-    /// <summary>The window of the platform behind the window of <c>element</c>, null for none; <c>write</c>
-    /// is given what it is, as <c>NSWindow</c>. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_platform_handle")]
-    public static partial void* PlatformHandle(ulong element, delegate* unmanaged[Cdecl]<void*, byte*, long, void> write, void* state);
-
     /// <summary>Has FerroUI tell .NET when the screens a window may be on change (<c>made</c>, 6). Once for
     /// a window; UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_watch_screens")]
@@ -1492,15 +1487,6 @@ public static unsafe partial class FerroImports
     /// there are; without room for them nothing is written. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_screens")]
     public static partial int Screens(ulong window, FerroScreenRow* rows, int capacity, int* current);
-
-    /// <summary>Where a window is on the screens, in pixels: x in the lower half and y in the upper one, 0
-    /// for what is no window. It reads, and calls nobody; UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_window_place")]
-    public static partial long WindowPlace(ulong window);
-
-    /// <summary>Moves a window. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_window_move")]
-    public static partial int WindowMove(ulong window, int x, int y);
 
     /// <summary>Serves the page of the previewer at an address, and tells <c>hear</c> where once it does.
     /// Any thread.</summary>
@@ -1517,7 +1503,13 @@ public static unsafe partial class FerroImports
 
     /// <summary>The next frame of the page. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_html_transport_frame")]
-    public static partial int HtmlTransportFrame(ulong transport, long number, int* size, double* dpi, byte* data, long count);
+    public static partial int HtmlTransportFrame(ulong transport, long sequenceId, int width, int height, int stride, double dpiX, double dpiY, byte* data, long dataLength);
+
+    /// <summary>The next frame of the page. Any thread.</summary>
+    public static int HtmlTransportFrame(ulong transport, long sequenceId, int width, int height, int stride, double dpiX, double dpiY, ReadOnlySpan<byte> data)
+    {
+        fixed (byte* __data = &MemoryMarshal.GetReference(data)) return HtmlTransportFrame(transport, sequenceId, width, height, stride, dpiX, dpiY, __data, data.Length);
+    }
 
     /// <summary>Tells the application what the page takes, or ends the server and its socket. Any
     /// thread.</summary>
@@ -1543,27 +1535,23 @@ public static unsafe partial class FerroImports
         fixed (byte* __volumes = volumes is null ? default : FerroBound.Utf8(volumes, stackalloc byte[256], out __length)) return MountedVolumes(__volumes, __length);
     }
 
-    /// <summary>The BSON of a message that .NET wrote as <c>json</c>, with its bytes in <c>bytes</c>. Any
-    /// thread.</summary>
+    /// <summary>The BSON of a message .NET wrote as records. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bson_write")]
-    public static partial int BsonWrite(byte* json, long jsonLength, byte* bytes, long bytesLength, FerroSlice* @out);
+    public static partial int BsonWrite(byte* records, long recordsLength, FerroSlice* @out);
 
-    /// <summary>The BSON of a message that .NET wrote as <c>json</c>, with its bytes in <c>bytes</c>. Any
-    /// thread.</summary>
-    public static T[] BsonWrite<T>(ReadOnlySpan<byte> json, ReadOnlySpan<byte> bytes) where T : unmanaged
+    /// <summary>The BSON of a message .NET wrote as records. Any thread.</summary>
+    public static T[] BsonWrite<T>(ReadOnlySpan<byte> records) where T : unmanaged
     {
         FerroSlice items;
-        fixed (byte* __json = &MemoryMarshal.GetReference(json)) fixed (byte* __bytes = &MemoryMarshal.GetReference(bytes)) FerroNative.Check(BsonWrite(__json, json.Length, __bytes, bytes.Length, &items));
+        fixed (byte* __records = &MemoryMarshal.GetReference(records)) FerroNative.Check(BsonWrite(__records, records.Length, &items));
         return items.Take<T>();
     }
 
-    /// <summary>The message of a BSON document: the length of its JSON in the first four bytes, the JSON,
-    /// and the bytes of the message, whose places count from the start of the answer. Any thread.</summary>
+    /// <summary>The records of the message in a BSON document. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bson_read")]
     public static partial int BsonRead(byte* document, long documentLength, FerroSlice* @out);
 
-    /// <summary>The message of a BSON document: the length of its JSON in the first four bytes, the JSON,
-    /// and the bytes of the message, whose places count from the start of the answer. Any thread.</summary>
+    /// <summary>The records of the message in a BSON document. Any thread.</summary>
     public static T[] BsonRead<T>(ReadOnlySpan<byte> document) where T : unmanaged
     {
         FerroSlice items;
@@ -1571,28 +1559,33 @@ public static unsafe partial class FerroImports
         return items.Take<T>();
     }
 
-    /// <summary>Does what <c>operation</c> says with the item of a path (<c>FERRO_STORAGE_*</c>) and gives
-    /// its answers, with a zero after each. Any thread.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_storage")]
-    public static partial int Storage(int operation, byte* path, long pathLength, [MarshalAs(UnmanagedType.U1)] bool isFolder, byte* argument, long argumentLength, FerroSlice* @out);
+    /// <summary>Finds an item by what <c>by</c> says of the text (<c>FERRO_STORAGE_*</c>): a new handle, or
+    /// 0 where there is none. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_storage_find")]
+    public static partial ulong StorageFind(int by, byte* path, long pathLength);
 
-    /// <summary>Does what <c>operation</c> says with the item of a path (<c>FERRO_STORAGE_*</c>) and gives
-    /// its answers, with a zero after each. Any thread.</summary>
-    public static int Storage(int operation, string? path, bool isFolder, string? argument, FerroSlice* @out)
+    /// <summary>Finds an item by what <c>by</c> says of the text (<c>FERRO_STORAGE_*</c>): a new handle, or
+    /// 0 where there is none. Any thread.</summary>
+    public static ulong StorageFind(int by, string? path)
     {
         long __pathLength = 0;
-        long __argumentLength = 0;
-        fixed (byte* __path = path is null ? default : FerroBound.Utf8(path, stackalloc byte[256], out __pathLength)) fixed (byte* __argument = argument is null ? default : FerroBound.Utf8(argument, stackalloc byte[256], out __argumentLength)) return Storage(operation, __path, __pathLength, isFolder, __argument, __argumentLength, @out);
+        fixed (byte* __path = path is null ? default : FerroBound.Utf8(path, stackalloc byte[256], out __pathLength)) return StorageFind(by, __path, __pathLength);
     }
 
-    /// <summary>Does what <c>operation</c> says with the item of a path (<c>FERRO_STORAGE_*</c>) and gives
-    /// its answers, with a zero after each. Any thread.</summary>
-    public static T[] Storage<T>(int operation, string? path, bool isFolder, string? argument) where T : unmanaged
+    /// <summary>Whether an item is a folder. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_storage_is_folder")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static partial bool StorageIsFolder(ulong item);
+
+    /// <summary>The full path of an item. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_storage_full_name")]
+    public static partial int StorageFullName(ulong item, FerroSlice* @out);
+
+    /// <summary>The full path of an item. Any thread.</summary>
+    public static T[] StorageFullName<T>(ulong item) where T : unmanaged
     {
-        long __pathLength = 0;
-        long __argumentLength = 0;
         FerroSlice items;
-        fixed (byte* __path = path is null ? default : FerroBound.Utf8(path, stackalloc byte[256], out __pathLength)) fixed (byte* __argument = argument is null ? default : FerroBound.Utf8(argument, stackalloc byte[256], out __argumentLength)) FerroNative.Check(Storage(operation, __path, __pathLength, isFolder, __argument, __argumentLength, &items));
+        FerroNative.Check(StorageFullName(item, &items));
         return items.Take<T>();
     }
 
@@ -1644,6 +1637,12 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_drag")]
     public static partial long Drag(ulong element, FerroInputEvent* @event, ulong root, long data, int effects);
 
+    /// <summary>The data object <c>data</c> as what the functions of the C ABI take for an
+    /// <c>IDataTransfer</c>: an event with it has the number .NET made it by, and it goes as that of the
+    /// last drag does. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_transfer_handle")]
+    public static partial int TransferHandle(long data, ulong* @out);
+
     /// <summary>Opens a picker of the window of <c>element</c>: <c>kind</c> 0 opens files, 1 chooses the
     /// file to write, 2 chooses folders. The texts are UTF-8 and may be empty; <c>types</c> has a line
     /// <c>name|patterns|types of MIME|types of Apple</c> for each file type, <c>suggested</c> the number of
@@ -1672,11 +1671,6 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_can_pick")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool CanPick(ulong element, int kind);
-
-    /// <summary>Drags the data object <c>data</c> over a headless window: <c>kind</c> 0 enters, 1 moves, 2
-    /// leaves, 3 drops. The data stays the caller's. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_headless_drag")]
-    public static partial int HeadlessDrag(ulong window, int kind, double x, double y, long data, int effects, int modifiers);
 
     /// <summary>Sets what .NET does for content. Once, before the first template. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_content_calls")]

@@ -25,6 +25,9 @@
     "Avalonia.Input.GestureRecognizers.GestureRecognizerCollection.GetEnumerator()": "to_vec"
   },
   "net": {
+    "Avalonia.Platform.Storage.IStorageItem.CanBookmark()": "=> true;",
+    "Avalonia.Platform.Storage.IStorageItem.Dispose()": "{ }",
+    "Avalonia.Platform.Storage.IStorageBookmarkItem.ReleaseBookmarkAsync()": "=> global::System.Threading.Tasks.Task.CompletedTask;",
     "Avalonia.Automation.Peers.AutomationPeer.EnsureEnabled()": "{ if (!IsEnabled()) throw new global::Avalonia.Automation.ElementNotEnabledException(); }",
     "Avalonia.Automation.Peers.AutomationPeer.GetProvider()": "=> (T)GetProviderCore(typeof(T));",
     "Avalonia.Automation.Peers.TextBoxAutomationPeer.Value()": "=> TextOf(Core(global::Avalonia.Automation.Peers.PeerMember.ValueProviderValue));",
@@ -137,7 +140,14 @@
   "backed": {
     "Avalonia.Media.TextFormatting.TextLine": "NativeTextLine",
     "Avalonia.Styling.Selector": "KnownSelector",
-    "Avalonia.Headless.IHeadlessTouchPointer": "FerroTouchPointer"
+    "Avalonia.Headless.IHeadlessTouchPointer": "FerroTouchPointer",
+    "Avalonia.Platform.Storage.IStorageBookmarkFile": "FerroStorageFile",
+    "Avalonia.Platform.Storage.IStorageBookmarkFolder": "FerroStorageFolder"
+  },
+  "heard": {
+    "Avalonia.Controls.TopLevel": "Avalonia.Platform.ITopLevelImpl",
+    "Avalonia.Controls.Window": "Avalonia.Platform.IWindowImpl",
+    "Avalonia.Controls.WindowBase": "Avalonia.Platform.IWindowBaseImpl"
   },
   "told": {
     "Avalonia.Controls.WaylandProperties": "AppId Avalonia.Controls.Platform.IWaylandOptionsToplevelImplFeature SetAppId",
@@ -247,6 +257,7 @@
   "handles": {
     "System.Net.Sockets.NetworkStream": "(ulong){0}.Socket.Handle",
     "Avalonia.Headless.IHeadlessTouchPointer": "({0} as global::Avalonia.Headless.FerroTouchPointer ?? throw new global::System.ArgumentException(\"The touch pointer was not created by TouchBegin.\", \"touchPointer\")).FerroHandle",
+    "Avalonia.Platform.Storage.IStorageFolder": "({0} is null ? null : global::Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath({0}))",
     "Avalonia.Media.Fonts.IFontCollection": "global::Avalonia.Media.Fonts.FontCollectionBase.HandleOf({0})",
     "Avalonia.Media.IPen": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
     "Avalonia.Media.IBrush": "global::Avalonia.Media.NativeMedia.HandleOf({0})",
@@ -258,6 +269,9 @@
   },
   "made": {
     "Avalonia.Headless.IHeadlessTouchPointer": "new global::Avalonia.Headless.FerroTouchPointer({0})",
+    "Avalonia.Platform.Storage.IStorageItem": "global::Avalonia.Platform.Storage.FerroFiles.Of({0})",
+    "Avalonia.Platform.Storage.IStorageFile": "(global::Avalonia.Platform.Storage.IStorageFile)global::Avalonia.Platform.Storage.FerroFiles.Of({0})",
+    "Avalonia.Platform.Storage.IStorageFolder": "(global::Avalonia.Platform.Storage.IStorageFolder)global::Avalonia.Platform.Storage.FerroFiles.Of({0})",
     "System.Uri": "FerroBound.AddressOf({0})",
     "Avalonia.Automation.Peers.AutomationPeer": "global::Avalonia.Automation.Peers.AutomationPeer.Take({0})!",
     "Avalonia.Media.Typeface": "global::Avalonia.Media.FontManager.TypefaceOf({0})",
@@ -273,6 +287,7 @@
     "Avalonia.Media.TextFormatting.TextLine": "(global::Avalonia.Media.TextFormatting.TextLine)new global::Avalonia.Media.TextFormatting.NativeTextLine({0}, _drawn, _textSource, _paragraphProperties)"
   },
   "temporary": {
+    "Avalonia.Input.IDataTransfer": "global::FerroUI.Avalonia.Interop.FerroImports.TransferHandle(global::Avalonia.Platform.FerroData.Make({0}), {1})|{0}",
     "Avalonia.Media.Typeface": "ferro_typeface_with_style(({0}.FontFamily ?? global::Avalonia.Media.FontFamily.Default).FerroHandle, (int){0}.Style, (int){0}.Weight, (int){0}.Stretch, {1})|{0}.FontFamily",
     "Avalonia.Input.FindNextElementOptions": "global::FerroUI.Avalonia.Interop.FerroImports.FocusOptions((ulong)global::Avalonia.Input.InputElement.HandleOf({0}.FocusedElement), (ulong)global::Avalonia.Input.InputElement.HandleOf({0}.SearchRoot), global::System.Runtime.CompilerServices.Unsafe.BitCast<global::Avalonia.Rect, global::FerroUI.Avalonia.Interop.FerroBaseRect>({0}.ExclusionRect), {0}.FocusHintRectangle.HasValue, global::System.Runtime.CompilerServices.Unsafe.BitCast<global::Avalonia.Rect, global::FerroUI.Avalonia.Interop.FerroBaseRect>({0}.FocusHintRectangle.GetValueOrDefault()), (int?){0}.NavigationStrategyOverride ?? -1, {0}.IgnoreOcclusivity, {1})|{0}"
   },

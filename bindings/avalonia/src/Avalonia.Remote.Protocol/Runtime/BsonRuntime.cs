@@ -1,14 +1,12 @@
 #nullable enable
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Text.Json.Serialization.Metadata;
 using System.Text.RegularExpressions;
 using FerroUI.Avalonia.Interop;
 
@@ -16,36 +14,42 @@ using FerroUI.Avalonia.Interop;
 
 namespace Metsys.Bson
 {
-    // A message is an object of any type of the application: .NET reads and makes it, as JSON, and BSON is that of FerroUI (`managed_remote.rs`).
+    // A message is an object of any class of the application, whose members only .NET can read and set: they cross as records, and BSON is that of FerroUI (`managed_remote.rs`).
     [RequiresUnreferencedCode("Bson uses reflection"), RequiresDynamicCode("Bson uses reflection")]
     internal static class Serializer
     {
-        [ThreadStatic] internal static MemoryStream? Bytes;
-        internal static readonly JsonSerializerOptions Options = new()
-        {
-            PropertyNameCaseInsensitive = true,
-            PreferredObjectCreationHandling = JsonObjectCreationHandling.Populate,
-            TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { Shape } },
-            Converters = { new Value<object>(), new Value<int>(), new Value<long>(), new Value<double>(), new Value<float>(), new Value<DateTime>(), new Value<Guid>(), new Value<byte[]>(), new Value<Regex>() },
-        };
-
         public static byte[] Serialize(object document)
         {
-            using var bytes = Bytes = new();
-            return FerroImports.BsonWrite<byte>(JsonSerializer.SerializeToUtf8Bytes(document, document.GetType(), Options), bytes.GetBuffer().AsSpan(0, (int)bytes.Length));
+            using var records = new MemoryStream();
+            using var to = new BinaryWriter(records, Encoding.UTF8);
+            Write(to, null, document);
+            return FerroImports.BsonWrite<byte>(records.GetBuffer().AsSpan(0, (int)records.Length));
         }
 
-        // A property without a setter is filled, one with any setter is set, and nothing is no value for one.
-        private static void Shape(JsonTypeInfo type)
+        internal static PropertyInfo[] Members(Type type)
+            => Array.FindAll(type.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic), static member => member.GetIndexParameters().Length == 0);
+
+        private static void Write(BinaryWriter to, string? name, object? value)
         {
-            foreach (var property in type.Properties)
+            var code = Convert.GetTypeCode(value);
+            to.Write((byte)(code != TypeCode.Object ? (FerroBson)code
+                : value switch { byte[] => FerroBson.Bytes, Guid => FerroBson.Guid, Regex => FerroBson.Regex, IEnumerable and not IDictionary => FerroBson.Array, _ => FerroBson.Object }));
+            if (name is not null) to.Write(name);
+            switch (value)
             {
-                property.IsRequired = false;
-                property.IsExtensionData = property.Name == nameof(IExpando.Expando) && typeof(IExpando).IsAssignableFrom(type.Type);
-                if (property.AttributeProvider is not PropertyInfo { SetMethod: not null } declared) continue;
-                property.ObjectCreationHandling = JsonObjectCreationHandling.Replace;
-                property.Set = (target, value) => { if (value is not null) declared.SetValue(target, value); };
+                case null: return;
+                case string text: to.Write(text); return;
+                case float or double: to.Write(Convert.ToDouble(value)); return;
+                case DateTime time: to.Write((long)(time.ToUniversalTime() - DateTime.UnixEpoch).TotalMilliseconds); return;
+                case IConvertible when code != TypeCode.Object: to.Write(Convert.ToInt64(value)); return;
+                case Guid guid: to.Write(guid.ToByteArray()); return;
+                case byte[] bytes: to.Write(bytes.Length); to.Write(bytes); return;
+                case Regex regex: to.Write(regex.ToString()); to.Write((int)regex.Options); return;
+                case IDictionary members: foreach (DictionaryEntry member in members) Write(to, (string)member.Key, member.Value); break;
+                case IEnumerable items: foreach (var item in items) Write(to, null, item); break;
+                default: foreach (var member in Members(value.GetType())) Write(to, member.Name, member.GetValue(value)); break;
             }
+            to.Write((byte)FerroBson.End);
         }
     }
 
@@ -54,75 +58,50 @@ namespace Metsys.Bson
     {
         public static object? Deserialize(byte[] document, Type type)
         {
-            var answer = FerroImports.BsonRead<byte>(document);
-            using var bytes = Serializer.Bytes = new(answer, 0, answer.Length, false, true);
-            return JsonSerializer.Deserialize(answer.AsSpan(4, BitConverter.ToInt32(answer)), type, Serializer.Options);
+            using var from = new BinaryReader(new MemoryStream(FerroImports.BsonRead<byte>(document)));
+            return Read(from, (FerroBson)from.ReadByte(), type, null);
         }
-    }
 
-    /// <summary>A value that JSON has no form for, or that an application has as an object.</summary>
-    internal sealed class Value<T> : JsonConverter<T>
-    {
-        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
+        private static object? Read(BinaryReader from, FerroBson kind, Type type, object? into)
         {
-            var (kind, number) = value switch
+            type = Nullable.GetUnderlyingType(type) ?? type;
+            object? value = kind switch
             {
-                long n => (FerroBson.Int64, n),
-                double or float => (FerroBson.Double, BitConverter.DoubleToInt64Bits(Convert.ToDouble(value))),
-                DateTime time => (FerroBson.Time, (long)(time.ToUniversalTime() - DateTime.UnixEpoch).TotalMilliseconds),
-                Guid guid => (FerroBson.Guid, Place(guid.ToByteArray())),
-                byte[] bytes => (FerroBson.Bytes, Place(bytes)),
-                Regex regex => (FerroBson.Regex, Place(Encoding.UTF8.GetBytes($"{(int)regex.Options}\0{regex}"))),
-                _ => default,
+                FerroBson.Null => null,
+                FerroBson.Text => from.ReadString(),
+                FerroBson.Double => from.ReadDouble(),
+                FerroBson.Time => DateTime.UnixEpoch.AddMilliseconds(from.ReadInt64()),
+                < FerroBson.Double => Convert.ChangeType(from.ReadInt64(), (TypeCode)kind),
+                FerroBson.Guid => new Guid(from.ReadBytes(16)),
+                FerroBson.Bytes => from.ReadBytes(from.ReadInt32()),
+                FerroBson.Regex => new Regex(from.ReadString(), (RegexOptions)from.ReadInt32()),
+                _ => ReadMany(from, kind == FerroBson.Object, type, into),
             };
-            if (value is int plain) writer.WriteNumberValue(plain);
-            else if (kind == 0) JsonSerializer.Serialize(writer, value, value!.GetType(), options);
-            else
+            if (value is double number && Type.GetTypeCode(type) is TypeCode.Int32 or TypeCode.Int64) value = Math.Truncate(number);
+            return value is not IConvertible || type.IsInstanceOfType(value) ? value
+                : type.IsEnum ? Enum.ToObject(type, Convert.ToInt64(value)) : Convert.ChangeType(value, type, CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>The members of an object or the items of a list. What a property without a setter has is filled.</summary>
+        private static object ReadMany(BinaryReader from, bool named, Type type, object? into)
+        {
+            if (type == typeof(object) || type.IsInterface && !type.IsGenericType) type = named ? typeof(Dictionary<string, object>) : typeof(List<object>);
+            var of = type.IsArray ? [type.GetElementType()!] : type.GetGenericArguments();
+            var made = type.IsInterface || type.IsArray ? (of.Length == 2 ? typeof(Dictionary<,>) : typeof(List<>)).MakeGenericType(of) : type;
+            var target = into ?? Activator.CreateInstance(made, true)!;
+            var members = named && target is not IDictionary ? Serializer.Members(made) : [];
+            while ((FerroBson)from.ReadByte() is not FerroBson.End and var kind)
             {
-                writer.WriteStartObject();
-                writer.WriteNumber($"\0{(int)kind}", number);
-                writer.WriteEndObject();
+                string name = named ? from.ReadString() : "";
+                var member = Array.Find(members, member => string.Equals(member.Name, name, StringComparison.CurrentCultureIgnoreCase));
+                var value = Read(from, kind, member?.PropertyType ?? (members.Length == 0 && of.Length != 0 ? of[^1] : typeof(object)), member is { SetMethod: null } ? member.GetValue(target) : null);
+                if (target is IDictionary dictionary) dictionary.Add(name, value);
+                else if (target is IList list) list.Add(value);
+                else if (!named) made.GetMethod("Add", of)!.Invoke(target, [value]);
+                else if (member is null) (target as IExpando)?.Expando.Add(name, value!);
+                else if (value is not null) member.SetMethod?.Invoke(target, [value]);
             }
-        }
-
-        public override T? Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
-        {
-            object? value = reader.TokenType switch
-            {
-                JsonTokenType.Number => reader.GetInt32(),
-                JsonTokenType.String => reader.GetString(),
-                JsonTokenType.True or JsonTokenType.False => reader.GetBoolean(),
-                JsonTokenType.StartArray => JsonSerializer.Deserialize<List<object>>(ref reader, options),
-                _ => Marked(ref reader) ?? JsonSerializer.Deserialize<Dictionary<string, object>>(ref reader, options),
-            };
-            return typeof(T) == typeof(object) ? (T?)value : (T?)Convert.ChangeType(value, typeof(T), CultureInfo.InvariantCulture);
-        }
-
-        private static object? Marked(ref Utf8JsonReader reader)
-        {
-            var inside = reader;
-            if (!inside.Read() || inside.TokenType != JsonTokenType.PropertyName || inside.GetString() is not ['\0', .. var kind] || !inside.Read()) return null;
-            long number = inside.GetInt64();
-            inside.Read();
-            reader = inside;
-            return (FerroBson)int.Parse(kind) switch
-            {
-                FerroBson.Double => BitConverter.Int64BitsToDouble(number),
-                FerroBson.Time => DateTime.UnixEpoch.AddMilliseconds(number),
-                FerroBson.Guid => new Guid(At(number)),
-                FerroBson.Bytes => At(number).ToArray(),
-                FerroBson.Regex when Encoding.UTF8.GetString(At(number)).Split('\0', 2) is [var options, var pattern] => new Regex(pattern, (RegexOptions)int.Parse(options)),
-                _ => number,
-            };
-        }
-
-        private static ReadOnlySpan<byte> At(long place) => Serializer.Bytes!.GetBuffer().AsSpan((int)(place >> 32), (int)place);
-
-        private static long Place(byte[] bytes)
-        {
-            long at = Serializer.Bytes!.Length;
-            Serializer.Bytes.Write(bytes);
-            return at << 32 | (uint)bytes.Length;
+            return type.IsArray ? made.GetMethod("ToArray")!.Invoke(target, null)! : target;
         }
     }
 }

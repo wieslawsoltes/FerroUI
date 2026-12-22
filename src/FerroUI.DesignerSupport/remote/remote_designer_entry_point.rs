@@ -8,6 +8,7 @@ use crate::remote::hosted_templates;
 use crate::remote::file_watcher_transport::FileWatcherTransport;
 use crate::remote::html_transport::HtmlWebSocketTransport;
 use crate::remote::previewer_windowing_platform::PreviewerWindowingPlatform;
+use crate::remote::{host_and_port_or, new_guid};
 use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::UriRef;
 use ferroui_base::Ref;
@@ -79,30 +80,10 @@ pub mod methods {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct UsageError;
 
-/// `Guid.NewGuid()`: a random identifier of version four, from the random
-/// generator of the system.
-pub(crate) fn new_guid() -> uuid::Uuid {
-    uuid::Uuid::new_v4()
-}
-
 /// `Uri.Host` and `Uri.Port` of a URL with an authority that names its
 /// port.
 fn host_and_port(uri: &Url) -> Option<(String, u16)> {
     host_and_port_or(uri, None)
-}
-
-/// `Uri.Host` and `Uri.Port` of a URL with an authority; `default_port` is
-/// the port of the scheme, for a URL that names none (the URL standard drops
-/// the port of a special scheme that is its default, `http://host:80`).
-/// An IPv6 host is its address, without the brackets.
-pub(crate) fn host_and_port_or(uri: &Url, default_port: Option<u16>) -> Option<(String, u16)> {
-    let host = match uri.host()? {
-        // `[::1]:30243`
-        url::Host::Ipv6(address) => address.to_string(),
-        host => host.to_string(),
-    };
-    let port = uri.port().or(default_port)?;
-    Some((host, port))
 }
 
 fn die(error: Option<&str>) -> ! {

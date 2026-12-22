@@ -149,6 +149,7 @@ public static unsafe partial class FerroNative
         const string Refused = "the framework panicked: ";
         if (status == (int)FerroStatus.Panic && message?.StartsWith(Refused, StringComparison.Ordinal) == true) (status, message) = ((int)FerroStatus.InvalidState, message[Refused.Length..]);
         return status == (int)FerroStatus.InvalidState ? new InvalidOperationException(message) : status == (int)FerroStatus.InvalidArgument ? new ArgumentException(message)
+            : status == (int)FerroStatus.Io ? new System.IO.IOException(message) : status == (int)FerroStatus.AccessDenied ? new UnauthorizedAccessException(message)
             : new FerroInteropException(status, $"{message ?? "FerroUI C ABI error"} [status {status}]");
     }
 

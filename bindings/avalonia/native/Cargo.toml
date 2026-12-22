@@ -50,7 +50,7 @@ all-themes = ["themes-fluent", "themes-simple", "themes-winui", "themes-material
 fonts-inter = ["dep:ferroui-fonts-inter"]
 color-picker = ["dep:ferroui-controls-color-picker", "dep:ferroui-capi-controls-extra"]
 # The messages of the remote protocol (Avalonia.Remote.Protocol): BSON, no transport.
-remote-protocol = ["dep:ferroui-remote-protocol", "dep:serde", "dep:serde_json"]
+remote-protocol = ["dep:ferroui-remote-protocol"]
 # The page of the previewer (Avalonia.DesignerSupport): its server and its frames.
 designer-support = ["dep:ferroui-designer-support", "remote-protocol"]
 # The dialogs FerroUI draws itself (Avalonia.Dialogs).
@@ -117,10 +117,9 @@ ferroui-themes-macos = { workspace = true, optional = true }
 ferroui-fonts-inter = { workspace = true, optional = true }
 ferroui-controls-color-picker = { workspace = true, optional = true }
 ferroui-remote-protocol = { workspace = true, optional = true }
-ferroui-designer-support = { workspace = true, optional = true }
+# The page and its server alone: the previewer of an application of .NET is .NET's.
+ferroui-designer-support = { path = "../../../src/FerroUI.DesignerSupport", default-features = false, optional = true }
 ferroui-dialogs = { workspace = true, optional = true }
-serde = { workspace = true, optional = true }
-serde_json = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-x11 = { workspace = true, optional = true }

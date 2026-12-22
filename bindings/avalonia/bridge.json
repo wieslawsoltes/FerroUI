@@ -2099,17 +2099,6 @@
       }
     ]
   },
-  "markup_receivers": {
-    "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost": [
-      "managed_markup.rs",
-      {
-        "resolve": "Resolve(int, int) quiet",
-        "place": "Place(int, int*)",
-        "invoke": "Invoke(int, ManagedItem*, int, ManagedItem*) throws Write",
-        "release": "Release(nint)"
-      }
-    ]
-  },
   "package_receivers": {
     "Avalonia.Controls.ColorPicker": {
       "Avalonia.Controls.ColorView": [
@@ -2118,6 +2107,33 @@
           "color_count": "get IColorPalette.ColorCount()",
           "shade_count": "get IColorPalette.ShadeCount()",
           "get_color": "IColorPalette.GetColor(int, int) to Color"
+        }
+      ]
+    },
+    "Avalonia.DesignerSupport": {
+      "Avalonia.DesignerSupport.Remote.HtmlTransport.HtmlWebSocketTransport": [
+        "managed_designer.rs",
+        {
+          "Hear": "Hear(HtmlWebSocketTransport, bool, Guid*, byte*, int)"
+        }
+      ]
+    },
+    "Avalonia.Dialogs": {
+      "Avalonia.Dialogs.ManagedFileDialogExtensions": [
+        "managed_dialogs.rs",
+        {
+          "Root": "Root(Func<Controls.ContentControl>)"
+        }
+      ]
+    },
+    "Avalonia.Markup.Xaml": {
+      "Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost": [
+        "managed_markup.rs",
+        {
+          "resolve": "Resolve(int, int) quiet",
+          "place": "Place(int, int*)",
+          "invoke": "Invoke(int, ManagedItem*, int, ManagedItem*) throws Write",
+          "release": "Release(nint)"
         }
       ]
     }
@@ -3104,30 +3120,6 @@
       "doc": "The members of `ILogicalScrollable` FerroUI asks a control of .NET for (`managed_scroll.rs`)."
     },
     {
-      "name": "FerroBson",
-      "of": [
-        "bindings/avalonia/native/src/managed_remote.rs"
-      ],
-      "prefix": "FERRO_BSON_",
-      "doc": "What a number in the JSON of a message stands for (`FERRO_BSON_*`)."
-    },
-    {
-      "name": "FerroStorage",
-      "of": [
-        "bindings/avalonia/native/src/managed_storage.rs"
-      ],
-      "prefix": "FERRO_STORAGE_",
-      "doc": "What is asked of a file or a folder (`FERRO_STORAGE_*`)."
-    },
-    {
-      "name": "FerroFound",
-      "of": [
-        "bindings/avalonia/native/src/managed_storage.rs"
-      ],
-      "prefix": "FERRO_FOUND_",
-      "doc": "What an answer about files is: the character before its text (`FERRO_FOUND_*`)."
-    },
-    {
       "name": "FerroPlatform",
       "of": [
         "bindings/avalonia/native/src/managed_platform.rs"
@@ -3144,6 +3136,23 @@
       "prefix": "FERRO_(?:AVALONIA_)?",
       "type": "FerroStatus",
       "doc": "What a call of the C ABI answers: 0, or why it failed."
+    },
+    {
+      "name": "FerroBson",
+      "of": [
+        "bindings/avalonia/native/src/managed_remote.rs"
+      ],
+      "prefix": "FERRO_BSON_",
+      "type": "u8",
+      "doc": "What a record of a message is (`FERRO_BSON_*`)."
+    },
+    {
+      "name": "FerroStorage",
+      "of": [
+        "bindings/avalonia/native/src/managed_storage.rs"
+      ],
+      "prefix": "FERRO_STORAGE_",
+      "doc": "What a file or a folder is found by (`FERRO_STORAGE_*`)."
     }
   ],
   "entries": [

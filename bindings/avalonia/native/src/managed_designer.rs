@@ -92,13 +92,24 @@ pub unsafe extern "C" fn ferro_avalonia_html_transport(address: *const c_char, l
 /// The next frame of the page. Any thread.
 ///
 /// # Safety
-/// `data` has `count` bytes, and `size` has the width, the height and the bytes of a row.
+/// `data` has `data_length` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_html_transport_frame(transport: FerroHandle, number: i64, size: *const i32, dpi: *const f64, data: *const u8, count: i64) -> FerroStatus {
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn ferro_avalonia_html_transport_frame(
+    transport: FerroHandle,
+    sequence_id: i64,
+    width: i32,
+    height: i32,
+    stride: i32,
+    dpi_x: f64,
+    dpi_y: f64,
+    data: *const u8,
+    data_length: i64,
+) -> FerroStatus {
     shim::run(|| {
-        // SAFETY: the caller's, for all.
-        let (size, dpi, data) = unsafe { (shim::slice(size, 3)?, shim::slice(dpi, 2)?, shim::slice(data, count)?) };
-        let frame = FrameMessage { sequence_id: number, data: Some(data.to_vec()), width: size[0], height: size[1], stride: size[2], dpi_x: dpi[0], dpi_y: dpi[1], ..FrameMessage::default() };
+        // SAFETY: the caller's.
+        let data = unsafe { shim::slice(data, data_length) }?;
+        let frame = FrameMessage { sequence_id, data: Some(data.to_vec()), width, height, stride, dpi_x, dpi_y, ..FrameMessage::default() };
         opaque::with::<Arc<HtmlWebSocketTransport>, _>(transport, |transport| {
             transport.send(Arc::new(frame));
             Ok(())

@@ -113,6 +113,8 @@ internal sealed class BindTable
     public HashSet<string> Formats { get; private init; } = [];
     /// <summary>What a class gives the class above it for a parameter none of its own constructors has: <c>type=Wheel</c>.</summary>
     public Dictionary<string, string> Above { get; private init; } = [];
+    /// <summary>The interface of the platform a window may have in .NET, by the class of the window: FerroUI's window hears what it says.</summary>
+    public Dictionary<string, string> Heard { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Attached properties the platform of a window is told each value of, which may be one of .NET, by the class that has them: the name, the interface
     /// of the platform and its method, with bars between.</summary>
     public Dictionary<string, string> Told { get; private init; } = [];
@@ -158,6 +160,7 @@ internal sealed class BindTable
             Features = Read("features"),
             Formats = [.. Names("formats")],
             Handles = Read("handles"),
+            Heard = Read("heard"),
             Idle = [.. Names("idle")],
             Inline = [.. Names("inline")],
             Internals = [.. Names("internals")],
