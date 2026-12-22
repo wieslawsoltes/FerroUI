@@ -21,8 +21,8 @@ use ferroui_capi::shim::{
     self, FerroHandle, FerroStatus, Outcome, FERRO_INVALID_STATE, FERRO_TYPE_MISMATCH,
 };
 use ferroui_base::data::core::{ValueType, ValueTypes};
-use ferroui_base::BoxedValue;
-use std::any::Any;
+use ferroui_base::{BoxedValue, FerroObject};
+use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::ptr::null_mut;
 use std::rc::Rc;
@@ -96,11 +96,11 @@ const THREADS: usize = 1 << (31 - GENERATION_BITS);
 /// The number of the values that belong to no thread.
 const ANY_THREAD: u32 = THREADS as u32 - 1;
 
-/// What other threads know of the thread of a number.
+/// What other threads know of the thread of a number. All of it is zero at first: the table is no part of the file of the library then (it is 16 kB).
 struct Owner {
     is_taken: AtomicBool,
-    /// The generation the next thread of the number starts with.
-    first: AtomicU32,
+    /// The last generation of the threads that had the number before.
+    last: AtomicU32,
     returned: AtomicPtr<Returned>,
 }
 
@@ -113,7 +113,7 @@ struct Returned {
 static OWNERS: [Owner; THREADS] = [const {
     Owner {
         is_taken: AtomicBool::new(false),
-        first: AtomicU32::new(1),
+        last: AtomicU32::new(0),
         returned: AtomicPtr::new(null_mut()),
     }
 }; THREADS];
@@ -127,7 +127,7 @@ impl OpaqueTable {
             slots: Vec::new(),
             free: Vec::new(),
             thread: thread as u32,
-            first: OWNERS[thread].first.load(Ordering::Relaxed),
+            first: next_generation(OWNERS[thread].last.load(Ordering::Relaxed)),
         }
     }
 
@@ -153,7 +153,7 @@ impl Drop for OpaqueTable {
         }
         let owner = &OWNERS[self.thread as usize];
         let last = self.slots.iter().map(|slot| slot.generation).max().unwrap_or(self.first);
-        owner.first.store(next_generation(last), Ordering::Relaxed);
+        owner.last.store(last, Ordering::Relaxed);
         owner.is_taken.store(false, Ordering::Release);
     }
 }
@@ -882,28 +882,83 @@ pub fn optional_get_arc_dyn<T: ?Sized + 'static>(handle: FerroHandle) -> Outcome
     }
 }
 
+/// An object seen as one of its interfaces, for as long as the object is borrowed.
+pub enum Seen<'a, T: ?Sized> {
+    /// Its class implements the interface.
+    Own(&'a T),
+    /// The object has something that implements it.
+    Shared(Rc<T>),
+}
+
+impl<T: ?Sized> std::ops::Deref for Seen<'_, T> {
+    type Target = T;
+
+    fn deref(&self) -> &T {
+        match self {
+            Self::Own(value) => value,
+            Self::Shared(value) => value,
+        }
+    }
+}
+
+/// The views of objects as interfaces: the type of the interface, and the function given for it.
+static VIEWS: RwLock<Vec<(TypeId, Box<dyn Any + Send + Sync>)>> = RwLock::new(Vec::new());
+
+/// Has every function of the interface `T` take the handle of an object that implements it: `view` sees the object so, and gives `None` for one that does
+/// not. The first view of an interface stays. Any thread.
+pub fn register_view<T: ?Sized + 'static>(view: for<'a> fn(&'a FerroObject) -> Option<Seen<'a, T>>) {
+    let of = TypeId::of::<T>();
+    let mut views = VIEWS.write().unwrap_or_else(PoisonError::into_inner);
+    if !views.iter().any(|(known, _)| *known == of) {
+        views.push((of, Box::new(view)));
+    }
+}
+
+/// An object as the interface `T`: by its view, else as the value the framework converts it to.
+#[cold]
+fn seen<T: ?Sized + 'static>(object: &FerroObject, handle: FerroHandle) -> Outcome<Seen<'_, T>> {
+    let view = {
+        let views = VIEWS.read().unwrap_or_else(PoisonError::into_inner);
+        let found = views.iter().find(|(of, _)| *of == TypeId::of::<T>());
+        found.and_then(|(_, view)| view.downcast_ref::<for<'a> fn(&'a FerroObject) -> Option<Seen<'a, T>>>().copied())
+    };
+    match view.and_then(|view| view(object)) {
+        Some(seen) => Ok(seen),
+        None => interface_of(handle).map(Seen::Shared),
+    }
+}
+
 /// Borrows the trait object behind `handle` as `&T` (works for `Rc`, `Arc`, and `Box`, including
-/// `+ Send` / `+ Sync` handles stored with a base-trait view, and for the handle of an object).
+/// `+ Send` / `+ Sync` handles stored with a base-trait view, and for the handle of an object that
+/// implements it, [`register_view`]).
 #[inline]
 pub fn with_dyn<T: ?Sized + 'static, R>(
     handle: FerroHandle,
     body: impl FnOnce(&T) -> Outcome<R>,
 ) -> Outcome<R> {
-    if !is_opaque(handle) {
-        return interface_of::<T>(handle).and_then(|value| body(&value));
-    }
-    let (raw, extra) = lookup_pair(handle)?;
-    let cell = raw
-        .downcast_ref::<RefCell<Option<DynStored<T>>>>()
-        .or_else(|| {
-            extra
-                .as_ref()
-                .and_then(|e| e.downcast_ref::<RefCell<Option<DynStored<T>>>>())
-        })
-        .ok_or_else(type_mismatch)?;
-    let guard = cell.try_borrow().map_err(|_| borrow_conflict())?;
-    let stored = guard.as_ref().ok_or_else(bad_handle)?;
-    body(stored.as_ref())
+    // Each of them goes before what it borrows, and the body is there once.
+    let (raw, extra);
+    let guard;
+    let object;
+    let view;
+    let value: &T = if is_opaque(handle) {
+        (raw, extra) = lookup_pair(handle)?;
+        let cell = raw
+            .downcast_ref::<RefCell<Option<DynStored<T>>>>()
+            .or_else(|| {
+                extra
+                    .as_ref()
+                    .and_then(|e| e.downcast_ref::<RefCell<Option<DynStored<T>>>>())
+            })
+            .ok_or_else(type_mismatch)?;
+        guard = cell.try_borrow().map_err(|_| borrow_conflict())?;
+        guard.as_ref().ok_or_else(bad_handle)?.as_ref()
+    } else {
+        object = ferroui_capi::object_of(handle).ok_or_else(bad_handle)?;
+        view = seen::<T>(&object, handle)?;
+        &view
+    };
+    body(value)
 }
 
 /// Borrows an optional trait object behind `handle` as `Option<&T>` (`0` -> `None`).

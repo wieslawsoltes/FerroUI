@@ -716,7 +716,7 @@ namespace Avalonia.Controls
         private System.EventHandler? _currentPageChangedHandlers;
         public event System.EventHandler? CurrentPageChanged { add { if (_currentPageChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 13); _currentPageChangedHandlers += value; } remove => _currentPageChangedHandlers -= value; }
         private System.EventHandler<NotifyCollectionChangedEventArgs>? _pagesChangedHandlers;
-        public event System.EventHandler<NotifyCollectionChangedEventArgs>? PagesChanged { add { if (_pagesChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 138); _pagesChangedHandlers += value; } remove => _pagesChangedHandlers -= value; }
+        public event System.EventHandler<NotifyCollectionChangedEventArgs>? PagesChanged { add { if (_pagesChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 139); _pagesChangedHandlers += value; } remove => _pagesChangedHandlers -= value; }
 
         private protected override FerroHooks OverriddenMembers() =>
             base.OverriddenMembers() | (IsOfApplication((System.Action<global::Avalonia.Controls.NavigationType>)UpdateActivePage) ? FerroHooks.Members : 0);
@@ -736,7 +736,7 @@ namespace Avalonia.Controls
             switch (member & 0xFFFF)
             {
                 case 13: _currentPageChangedHandlers?.Invoke(this, System.EventArgs.Empty); break;
-                case 138: _pagesChangedHandlers?.Invoke(this, _pagesChange!); break;
+                case 139: _pagesChangedHandlers?.Invoke(this, _pagesChange!); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -831,7 +831,7 @@ namespace Avalonia.Controls.Primitives
         private System.EventHandler? _selectionChangedHandlers;
         public event System.EventHandler? SelectionChanged { add { if (_selectionChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 17); _selectionChangedHandlers += value; } remove => _selectionChangedHandlers -= value; }
         private System.EventHandler? _scrollInvalidatedHandlers;
-        public event System.EventHandler? ScrollInvalidated { add { if (_scrollInvalidatedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 139); _scrollInvalidatedHandlers += value; } remove => _scrollInvalidatedHandlers -= value; }
+        public event System.EventHandler? ScrollInvalidated { add { if (_scrollInvalidatedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 140); _scrollInvalidatedHandlers += value; } remove => _scrollInvalidatedHandlers -= value; }
 
         internal override void ElementMember(int member)
         {
@@ -839,7 +839,7 @@ namespace Avalonia.Controls.Primitives
             switch (member & 0xFFFF)
             {
                 case 17: _selectionChangedHandlers?.Invoke(this, System.EventArgs.Empty); break;
-                case 139: _scrollInvalidatedHandlers?.Invoke(this, System.EventArgs.Empty); break;
+                case 140: _scrollInvalidatedHandlers?.Invoke(this, System.EventArgs.Empty); break;
                 default: base.ElementMember(member); break;
             }
         }
@@ -1617,21 +1617,40 @@ namespace Avalonia.Controls.Primitives
     }
 }
 
+namespace Avalonia.Controls
+{
+    public partial class Panel
+    {
+        private System.EventHandler<LogicalTree.ChildIndexChangedEventArgs>? _childIndexChangedHandlers;
+        event System.EventHandler<LogicalTree.ChildIndexChangedEventArgs>? global::Avalonia.LogicalTree.IChildIndexProvider.ChildIndexChanged { add { if (_childIndexChangedHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 138); _childIndexChangedHandlers += value; } remove => _childIndexChangedHandlers -= value; }
+
+        internal override void ElementMember(int member)
+        {
+            int value = member >> 16;
+            switch (member & 0xFFFF)
+            {
+                case 138: _childIndexChangedHandlers?.Invoke(this, value == 0 ? LogicalTree.ChildIndexChangedEventArgs.ChildIndexesReset : LogicalTree.ChildIndexChangedEventArgs.TotalCountChanged); break;
+                default: base.ElementMember(member); break;
+            }
+        }
+    }
+}
+
 namespace Avalonia.Controls.Primitives
 {
     public partial class CalendarButton
     {
         private System.EventHandler<PointerPressedEventArgs>? _calendarLeftMouseButtonDownHandlers;
-        public event System.EventHandler<PointerPressedEventArgs>? CalendarLeftMouseButtonDown { add { if (_calendarLeftMouseButtonDownHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 140); _calendarLeftMouseButtonDownHandlers += value; } remove => _calendarLeftMouseButtonDownHandlers -= value; }
+        public event System.EventHandler<PointerPressedEventArgs>? CalendarLeftMouseButtonDown { add { if (_calendarLeftMouseButtonDownHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 141); _calendarLeftMouseButtonDownHandlers += value; } remove => _calendarLeftMouseButtonDownHandlers -= value; }
         private System.EventHandler<PointerReleasedEventArgs>? _calendarLeftMouseButtonUpHandlers;
-        public event System.EventHandler<PointerReleasedEventArgs>? CalendarLeftMouseButtonUp { add { if (_calendarLeftMouseButtonUpHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 141); _calendarLeftMouseButtonUpHandlers += value; } remove => _calendarLeftMouseButtonUpHandlers -= value; }
+        public event System.EventHandler<PointerReleasedEventArgs>? CalendarLeftMouseButtonUp { add { if (_calendarLeftMouseButtonUpHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 142); _calendarLeftMouseButtonUpHandlers += value; } remove => _calendarLeftMouseButtonUpHandlers -= value; }
 
         internal override bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e)
         {
             switch (what - FerroByEvent.Member)
             {
-                case 140: _calendarLeftMouseButtonDownHandlers?.Invoke(this, (PointerPressedEventArgs)e); return true;
-                case 141: _calendarLeftMouseButtonUpHandlers?.Invoke(this, (PointerReleasedEventArgs)e); return true;
+                case 141: _calendarLeftMouseButtonDownHandlers?.Invoke(this, (PointerPressedEventArgs)e); return true;
+                case 142: _calendarLeftMouseButtonUpHandlers?.Invoke(this, (PointerReleasedEventArgs)e); return true;
                 default: return base.ByEvent(what, of, e);
             }
         }
@@ -1643,16 +1662,16 @@ namespace Avalonia.Controls.Primitives
     public partial class CalendarDayButton
     {
         private System.EventHandler<PointerPressedEventArgs>? _calendarDayButtonMouseDownHandlers;
-        public event System.EventHandler<PointerPressedEventArgs>? CalendarDayButtonMouseDown { add { if (_calendarDayButtonMouseDownHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 142); _calendarDayButtonMouseDownHandlers += value; } remove => _calendarDayButtonMouseDownHandlers -= value; }
+        public event System.EventHandler<PointerPressedEventArgs>? CalendarDayButtonMouseDown { add { if (_calendarDayButtonMouseDownHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 143); _calendarDayButtonMouseDownHandlers += value; } remove => _calendarDayButtonMouseDownHandlers -= value; }
         private System.EventHandler<PointerReleasedEventArgs>? _calendarDayButtonMouseUpHandlers;
-        public event System.EventHandler<PointerReleasedEventArgs>? CalendarDayButtonMouseUp { add { if (_calendarDayButtonMouseUpHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 143); _calendarDayButtonMouseUpHandlers += value; } remove => _calendarDayButtonMouseUpHandlers -= value; }
+        public event System.EventHandler<PointerReleasedEventArgs>? CalendarDayButtonMouseUp { add { if (_calendarDayButtonMouseUpHandlers is null) FerroElementBridge.HearSignal(FerroHandle, 144); _calendarDayButtonMouseUpHandlers += value; } remove => _calendarDayButtonMouseUpHandlers -= value; }
 
         internal override bool ByEvent(FerroByEvent what, Visual of, RoutedEventArgs e)
         {
             switch (what - FerroByEvent.Member)
             {
-                case 142: _calendarDayButtonMouseDownHandlers?.Invoke(this, (PointerPressedEventArgs)e); return true;
-                case 143: _calendarDayButtonMouseUpHandlers?.Invoke(this, (PointerReleasedEventArgs)e); return true;
+                case 143: _calendarDayButtonMouseDownHandlers?.Invoke(this, (PointerPressedEventArgs)e); return true;
+                case 144: _calendarDayButtonMouseUpHandlers?.Invoke(this, (PointerReleasedEventArgs)e); return true;
                 default: return base.ByEvent(what, of, e);
             }
         }

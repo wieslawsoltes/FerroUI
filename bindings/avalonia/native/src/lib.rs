@@ -81,6 +81,7 @@ pub mod managed_resources;
 pub mod managed_styles;
 pub mod managed_trees;
 mod managed_typefaces;
+mod managed_views;
 mod markup_nodes;
 mod markup_types;
 pub mod members;
@@ -99,6 +100,7 @@ mod managed_released;
 #[cfg(feature = "remote-protocol")]
 mod managed_remote;
 pub mod managed_reports;
+pub mod managed_routed;
 pub mod managed_search;
 pub mod managed_selection;
 pub mod managed_scroll;
@@ -107,6 +109,7 @@ pub mod members_given;
 mod members_input;
 pub mod members_items;
 pub mod members_layout;
+pub mod members_lifetime;
 pub mod members_menus;
 #[cfg(feature = "opengl")]
 pub mod members_egl;
@@ -120,6 +123,7 @@ pub mod members_framebuffer;
 pub mod members_harfbuzz;
 #[cfg(feature = "headless")]
 pub mod members_headless;
+pub mod members_routes;
 pub mod members_shown;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod members_storage;
@@ -655,7 +659,7 @@ mod tests {
         assert_eq!((t.element_measure)(win, 120.0, 120.0), ferroui_capi::FERRO_OK);
         assert_eq!((t.element_arrange)(win, 0.0, 0.0, 120.0, 120.0), ferroui_capi::FERRO_OK);
         ferroui_base::threading::Dispatcher::ui_thread().run_jobs(None);
-        assert_eq!((t.window_show)(win, 0, false), ferroui_capi::FERRO_OK);
+        assert_eq!((t.window_show)(win, 0), ferroui_capi::FERRO_OK);
 
         let top = ferroui_capi::object_of(win).and_then(|window| window.cast::<ferroui_controls::TopLevel>()).unwrap();
         let locked = ferroui_headless::HeadlessWindowExtensions::capture_rendered_frame(&*top).expect("a frame").lock();

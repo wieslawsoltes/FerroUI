@@ -758,9 +758,14 @@ def id_table(type_names, property_names, event_names, fingerprint):
     ]
     lines += table("TYPE_NAMES", type_names, "The classes, by type ID.")
     lines.append("")
-    lines += table("PROPERTY_NAMES", property_names, "The properties, by property ID (`Owner.Name` for an attached one).")
-    lines.append("")
     lines += [
+        "/// The number of properties in the API model.",
+        f"pub(crate) const PROPERTY_COUNT: usize = {len(property_names)};",
+        "",
+        "/// The properties, by property ID (`Owner.Name` for an attached one), packed as newline-separated",
+        "/// names (no pointer table or relocations).",
+        f"pub(crate) const PROPERTY_NAMES_PACKED: &str = {packed_str(property_names)};",
+        "",
         "/// The number of routed events in the API model.",
         f"pub(crate) const EVENT_COUNT: usize = {len(event_names)};",
         "",

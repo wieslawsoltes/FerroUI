@@ -358,12 +358,16 @@ internal sealed partial class AbiBinder
         if (ListOf(t) is not { } list || w.Text) return No($"{t.Name} from a list");
         c.Dequeue(); c.Dequeue();
         var same = SameLayout(list.Item, bare);
-        if (same == null && (bare != "FerroHandle" || Made(list.Item, "handle") == null)) return No($"list of {list.Item.Name}");
+        // A class that has nothing but the struct of C is made of each.
+        bool isHeld = same == null && FormOf(list.Item) is (Form.Inline, { } inline) && inline.Struct == bare && HasLayout(list.Item);
+        if (isHeld) same = LayoutOf(list.Item);
+        var made = same != null || bare != "FerroHandle" ? null : FormOf(list.Item).Form == Form.Element ? string.Format(System.Globalization.CultureInfo.InvariantCulture, Taken(list.Item), "handle") : Made(list.Item, "handle");
+        if (same == null && made == null) return No($"list of {list.Item.Name}");
         var of = same ?? "ulong";
         w.Text = true;
         w.Before.Add($"{of}* __room = stackalloc {of}[16]; var __text = new FerroBound.List<{of}>(__room, 16);");
         w.Arguments.Add(same == "char" ? "(ushort*)__text.Room" : "__text.Room"); w.Arguments.Add("__text.Size"); w.Arguments.Add("__text.Count");
-        var array = same != null ? "__text.Take()" : $"__text.Take({(Made(list.Item, "handle")!.Contains(", _", StringComparison.Ordinal) ? "" : "static ")}handle => {Made(list.Item, "handle")})";
+        var array = isHeld ? $"__text.Take(static held => new {format(list.Item)}(held))" : same != null ? "__text.Take()" : $"__text.Take({(made!.Contains(", _", StringComparison.Ordinal) ? "" : "static ")}handle => {made})";
         return t.IsConstructedGenericType && t.GetGenericTypeDefinition().FullName switch
         {
             "System.Collections.Immutable.ImmutableArray`1" => $"global::System.Runtime.InteropServices.ImmutableCollectionsMarshal.AsImmutableArray({array})",

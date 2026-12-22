@@ -813,8 +813,7 @@ internal sealed partial class ShimEmitter
         if (genName == "StyledProperty" && ft.IsGenericType && !isStaticOwner)
         {
             var valType = FormatType(ft.GetGenericArguments()[0]);
-            var registered = $"global::Avalonia.AvaloniaProperty.Register<{ownerType}, {valType}>(\"{propName}\"{known})";
-            return _table.Brought.TryGetValue(ft.GetGenericArguments()[0].FullName ?? "", out var brought) ? $"{brought}({registered})" : registered;
+            return Bringing(ft.GetGenericArguments()[0], $"global::Avalonia.AvaloniaProperty.Register<{ownerType}, {valType}>(\"{propName}\"{known})");
         }
         if (genName == "DirectProperty" && ft.IsGenericType && ft.GetGenericArguments().Length == 2)
         {
@@ -822,17 +821,20 @@ internal sealed partial class ShimEmitter
             var valType = FormatType(ft.GetGenericArguments()[1]);
             // The same property with another owner, by either of which its value is found.
             if (fact?.From is { } first) return $"global::{first}.AddOwner<{oType}>({DirectAccess(owner, propName)}{known.Replace("defaultValue:", "unsetValue:")})";
-            return $"global::Avalonia.AvaloniaProperty.RegisterDirect<{oType}, {valType}>(\"{propName}\", {DirectAccess(owner, propName)}{known.Replace("defaultValue:", "unsetValue:")})";
+            return Bringing(ft.GetGenericArguments()[1], $"global::Avalonia.AvaloniaProperty.RegisterDirect<{oType}, {valType}>(\"{propName}\", {DirectAccess(owner, propName)}{known.Replace("defaultValue:", "unsetValue:")})");
         }
         if (genName is "AttachedProperty" or "AvaloniaProperty" && ft.IsGenericType)
         {
             var valType = FormatType(ft.GetGenericArguments()[0]);
-            return isStaticOwner
+            return Bringing(ft.GetGenericArguments()[0], isStaticOwner
                 ? $"global::Avalonia.AvaloniaProperty.RegisterAttached<global::Avalonia.AvaloniaObject, {valType}>(\"{propName}\", typeof({ownerType}){known})"
-                : $"global::Avalonia.AvaloniaProperty.RegisterAttached<{ownerType}, global::Avalonia.AvaloniaObject, {valType}>(\"{propName}\"{known})";
+                : $"global::Avalonia.AvaloniaProperty.RegisterAttached<{ownerType}, global::Avalonia.AvaloniaObject, {valType}>(\"{propName}\"{known})");
         }
         return "default!";
     }
+
+    /// <summary>The registration of a property with values of a type that have code of their own (<c>brought</c> in bind.json): a program has it where it has such a property.</summary>
+    private string Bringing(Type value, string registered) => _table.Brought.TryGetValue(value.ToString(), out var brought) ? $"{brought}({registered})" : registered;
 
     /// <summary>Whether a value is an object of its own for each that has it.</summary>
     private static bool IsMade(string value) => value.StartsWith("new", StringComparison.Ordinal) && !value.StartsWith("new global::Avalonia.Media.Immutable", StringComparison.Ordinal)
@@ -1498,6 +1500,12 @@ internal sealed partial class ShimEmitter
             return;
         }
 
+        if (!adder.IsStatic && Said(owner, e, eType, string.Join(" ", mods), indent) is { } said)
+        {
+            sb.Append(said);
+            return;
+        }
+
         var names = e.EventHandlerType!.FullName == "System.ComponentModel.PropertyChangedEventHandler" && _table.Owned.Contains(owner.FullName!);
         if (!adder.IsStatic && (names || (e.EventHandlerType.FullName == "System.EventHandler" || e.EventHandlerType.IsGenericType && e.EventHandlerType.GetGenericArguments() is [{ FullName: "System.EventArgs" }]) && (IsAvaloniaObject(owner) || AbiBinder.IsPeer(owner)) && IsAsked(owner)) && Binder!.Event(owner, e) is { } raised)
         {
@@ -1810,7 +1818,7 @@ internal sealed partial class ShimEmitter
                 if (!emittedExplicit.Add(expKey)) continue;
                 var pt = TypeOf(p);
                 var answer = own == null && idx.Length == 0 ? Answering(t, p) : null;
-                var (gets, sets) = answer is null ? (needGet ? own ?? OfPeer(t, p, p.PropertyType, []) ?? Shape(t, p.GetGetMethod(true)!) ?? OnlyFor(t, p.GetGetMethod(true)!) ?? (Initialized(t, p) is { } made ? $"=> {made};" : null) : null, needSet ? Shape(t, p.GetSetMethod(true)!) ?? OnlyFor(t, p.GetSetMethod(true)!) : null) : (null, null);
+                var (gets, sets) = answer is null ? (needGet ? own ?? OfPeer(t, p, p.PropertyType, []) ?? Shape(t, p.GetGetMethod(true)!) ?? OnlyFor(t, p.GetGetMethod(true)!) ?? Binder?.Viewed(t, p.GetGetMethod(true)!) ?? (Initialized(t, p) is { } made ? $"=> {made};" : null) : null, needSet ? Shape(t, p.GetSetMethod(true)!) ?? OnlyFor(t, p.GetSetMethod(true)!) ?? Binder?.Viewed(t, p.GetSetMethod(true)!) : null) : (null, null);
                 if (answer is null && (needGet && gets is null || needSet && sets is null)) Guess(t, $"{iface.Name}.{p.Name}");
                 var g = needGet ? $"get {gets ?? $"=> {(answer is null ? "default!" : Esc(p.Name))};"} " : "";
                 var s = needSet ? answer?.GetSetMethod() != null && answer.PropertyType == p.PropertyType ? $"set => {Esc(p.Name)} = value; " : $"set {sets ?? "{ }"} " : "";
@@ -1826,6 +1834,13 @@ internal sealed partial class ShimEmitter
                 if (_kernel.ExplicitMembers.Contains($"{typeKey}::EXPLICIT:E:{normIface}.{e.Name}")) continue;
                 var expKey = $"{ifaceName}.E.{eKey}";
                 if (!emittedExplicit.Add(expKey)) continue;
+                if (e.EventHandlerType!.FullName == "System.EventHandler" && Binder?.Viewed(t, e) is { } raised)
+                {
+                    var held = $"_{char.ToLowerInvariant(iface.Name[1])}{iface.Name[2..]}{e.Name}";
+                    sb.AppendLine($"{indent}private global::FerroUI.Avalonia.Interop.FerroEvent {held};");
+                    sb.AppendLine($"{indent}unsafe event {FormatType(e.EventHandlerType!)} {ifaceName}.{Esc(e.Name)} {{ add => global::FerroUI.Avalonia.Interop.FerroEvent.Of(ref {held}, this, FerroHandle, &FerroAbi.{raised}).Raised += value; remove {{ if ({held} != null) {held}.Raised -= value; }} }}");
+                    continue;
+                }
                 // One that nobody raises: who waits for it would wait for ever.
                 Guess(t, $"{iface.Name}.{e.Name}");
                 sb.AppendLine($"{indent}event {FormatType(e.EventHandlerType!)} {ifaceName}.{Esc(e.Name)} {{ add {{ }} remove {{ }} }}");
@@ -1850,7 +1865,7 @@ internal sealed partial class ShimEmitter
     }
 
     private string Forward(Type owner, MethodInfo asked)
-        => Answering(owner, asked) is null ? Served(owner, asked) ?? OfPeer(owner, asked, asked.ReturnType, asked.GetParameters()) ?? (IsAsked(owner) ? Binder?.Method(owner, asked) : null) ?? (IsEnumerated(owner, asked) ? "=> GetEnumerator();" : Shape(owner, asked) ?? OnlyFor(owner, asked) ?? Unanswered(owner, asked))
+        => Answering(owner, asked) is null ? Served(owner, asked) ?? OfPeer(owner, asked, asked.ReturnType, asked.GetParameters()) ?? (IsAsked(owner) ? Binder?.Method(owner, asked) : null) ?? (IsEnumerated(owner, asked) ? "=> GetEnumerator();" : Shape(owner, asked) ?? OnlyFor(owner, asked) ?? Binder?.Viewed(owner, asked) ?? Unanswered(owner, asked))
             : $"=> {Esc(asked.Name)}({string.Join(", ", asked.GetParameters().Select(p => (p.IsOut ? "out " : p.ParameterType.IsByRef ? "ref " : "") + Esc(p.Name!)))});";
 
     private string Unanswered(Type owner, MethodInfo asked)

@@ -184,12 +184,17 @@ namespace Avalonia.Controls
 
         public Window() : this(AvaloniaLocator.Current.GetService<Avalonia.Platform.IWindowingPlatform>()?.CreateWindow()!) { }
 
-        private Task<TResult>? ShowCore<TResult>(Window? owner, bool modal)
+        private void ShowCore(Window? owner)
         {
-            if (modal) ArgumentNullException.ThrowIfNull(owner);
-            FerroElementBridge.ShowWindow(FerroHandle, owner?.FerroHandle ?? 0, modal);
+            FerroElementBridge.ShowWindow(FerroHandle, owner?.FerroHandle ?? 0);
             FerroStart.Shown(FerroHandle);
-            if (!modal) return null;
+        }
+
+        private Task<TResult> ShowDialogCore<TResult>(Window owner)
+        {
+            ArgumentNullException.ThrowIfNull(owner);
+            FerroElementBridge.ShowDialog(FerroHandle, owner.FerroHandle);
+            FerroStart.Shown(FerroHandle);
             var result = new TaskCompletionSource<TResult>();
             FerroNative.WhenDialogEnds(FerroHandle, () => result.TrySetResult((TResult)(_dialogResult ?? default(TResult)!)));
             return result.Task;

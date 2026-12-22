@@ -212,6 +212,28 @@ namespace Avalonia.Rendering.Composition
     }
 }
 
+namespace Avalonia.Interactivity
+{
+    unsafe partial class EventRoute
+    {
+        static EventRoute()
+        {
+            var calls = new RouteCalls { Release = &FreeCalled };
+            FerroImports.RouteCalls(&calls);
+            Started();
+        }
+        static partial void Started();
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void FreeCalled(void* p0)
+        {
+            try { GCHandle.FromIntPtr((nint)p0).Free(); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+    }
+}
+
 namespace Avalonia.Media
 {
     unsafe partial class ImmediateDrawingContext
@@ -638,7 +660,7 @@ namespace Avalonia.Styling
     {
         static NativeStyles()
         {
-            var calls = new StyleCalls { Setters = &GiveCalled, Build = &BuildCalled, Apply = &ApplyToCalled, Known = &KnownCalled, Equal = &IsEqualCalled };
+            var calls = new StyleCalls { Setters = &GiveCalled, Build = &BuildCalled, Apply = &ApplyToCalled };
             FerroImports.StyleCalls(&calls);
             Started();
         }
@@ -663,6 +685,22 @@ namespace Avalonia.Styling
             try { if (default(FerroHeld).Read(in *p0, 0) is Setter o0) o0.ApplyTo(AvaloniaObject.At((nint)p1)!, p2 != 0); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
+    }
+}
+
+namespace Avalonia
+{
+    unsafe partial class KeptValues
+    {
+        static KeptValues()
+        {
+            var calls = new KeptCalls { Known = &KnownCalled, Equal = &IsEqualCalled };
+            FerroImports.KeptCalls(&calls);
+            Started();
+        }
+        static partial void Started();
+        /// <summary>FerroUI has the functions of the class from now on.</summary>
+        internal static void Start() { }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static void KnownCalled(void* p0)
         {

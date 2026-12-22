@@ -20,6 +20,8 @@ namespace Avalonia.Interactivity
         internal delegate void Taker(RoutedEventArgs args, in FerroInputEvent input);
         internal delegate void Giver(RoutedEventArgs args, ref FerroInputEvent input);
 
+        /// <summary>Those of an event of an application: only .NET reads its arguments.</summary>
+        internal static readonly InputArguments Plain = OfRoutedEventArgs();
         /// <summary>Those of the packages above.</summary>
         internal static event Func<Type, string?, InputArguments?>? Others;
 
@@ -65,8 +67,8 @@ namespace Avalonia.Interactivity
         private static InputArguments OfCancelRoutedEventArgs() => new(
             static (routedEvent, source, in input) => new CancelRoutedEventArgs(routedEvent, (source as Interactive)!),
             static (args, ref input, ref root) => args is CancelRoutedEventArgs,
-            static (args, in input) => { var e = (CancelRoutedEventArgs)args; e.Cancel = (input.Handled & 2) != 0; },
-            static (args, ref input) => { var e = (CancelRoutedEventArgs)args; if (e.Cancel) input.Handled |= 2; });
+            static (args, in input) => { if (args is not CancelRoutedEventArgs e) return; e.Cancel = (input.Handled & 2) != 0; },
+            static (args, ref input) => { if (args is not CancelRoutedEventArgs e) return; if (e.Cancel) input.Handled |= 2; });
 
         private static InputArguments OfKeyEventArgs() => new(
             static (routedEvent, source, in input) => new KeyEventArgs() { Key = (Key)input.Key, PhysicalKey = (PhysicalKey)input.PhysicalKey, KeyModifiers = (KeyModifiers)input.Modifiers, KeyDeviceType = (KeyDeviceType)input.Device, KeySymbol = InputElement.TextOf(input.Text, input.TextLength)!, KeyText = InputElement.TextOf(input.KeyText, input.KeyTextLength)!, AlternateKeyText = InputElement.TextOf(input.AlternateText, input.AlternateTextLength)!, ConsumedModifiers = input.Consumed < 0 ? null : (KeyModifiers)input.Consumed, PlatformKeyInfo = input.Reported == 0 ? null : new PlatformKeyInfo(InputElement.TextOf(input.Platform, input.PlatformLength)!) { ScanCode = (input.Reported & 2) != 0 ? input.ScanCode : null, VirtualKey = (input.Reported & 4) != 0 ? input.VirtualKey : null, Modifiers = (input.Reported & 8) != 0 ? input.PlatformModifiers : null } },
@@ -83,8 +85,8 @@ namespace Avalonia.Interactivity
         private static InputArguments OfFocusChangingEventArgs() => new(
             static (routedEvent, source, in input) => new FocusChangingEventArgs(routedEvent) { OldFocusedElement = (InputElement.ElementOf(input.OldFocus) as IInputElement)!, NewFocusedElement = (InputElement.ElementOf(input.NewFocus) as IInputElement)!, NavigationMethod = (NavigationMethod)input.Count, KeyModifiers = (KeyModifiers)input.Modifiers, CanCancelOrRedirectFocus = true },
             static (args, ref input, ref root) => { if (args is not FocusChangingEventArgs e) return false; input.OldFocus = InputElement.HandleOf(e.OldFocusedElement); input.Count = (int)e.NavigationMethod; input.Modifiers = (int)e.KeyModifiers; return true; },
-            static (args, in input) => { var e = (FocusChangingEventArgs)args; if ((input.Handled & 2) != 0) e.TryCancel(); },
-            static (args, ref input) => { var e = (FocusChangingEventArgs)args; if (e.Canceled) input.Handled |= 2; if (InputElement.ElementOf(input.NewFocus) != e.NewFocusedElement) (input.NewFocus, input.Handled) = (InputElement.HandleOf(e.NewFocusedElement), input.Handled | 4); });
+            static (args, in input) => { if (args is not FocusChangingEventArgs e) return; if ((input.Handled & 2) != 0) e.TryCancel(); },
+            static (args, ref input) => { if (args is not FocusChangingEventArgs e) return; if (e.Canceled) input.Handled |= 2; if (InputElement.ElementOf(input.NewFocus) != e.NewFocusedElement) (input.NewFocus, input.Handled) = (InputElement.HandleOf(e.NewFocusedElement), input.Handled | 4); });
 
         private static InputArguments OfPointerPressedEventArgs() => new(
             static (routedEvent, source, in input) => new PointerPressedEventArgs((source as Interactive)!, Pointer.Of(in input), (InputElement.ElementOf(input.Root) ?? source?.VisualRoot)!, new Point(input.X, input.Y), input.Timestamp, Unsafe.BitCast<FerroBasePointerPointProperties, PointerPointProperties>(input.Properties), (KeyModifiers)input.Modifiers, input.Count),
@@ -129,8 +131,8 @@ namespace Avalonia.Interactivity
         private static InputArguments OfDragEventArgs() => new(
             static (routedEvent, source, in input) => new DragEventArgs((RoutedEvent<DragEventArgs>)routedEvent, global::Avalonia.Input.FerroData.Dragged(input.Transfer), (Interactive)source!, new Point(input.X, input.Y), (KeyModifiers)input.Modifiers),
             static (args, ref input, ref root) => args is DragEventArgs,
-            static (args, in input) => { var e = (DragEventArgs)args; e.DragEffects = (DragDropEffects)input.Count; },
-            static (args, ref input) => { var e = (DragEventArgs)args; input.Count = (int)e.DragEffects; });
+            static (args, in input) => { if (args is not DragEventArgs e) return; e.DragEffects = (DragDropEffects)input.Count; },
+            static (args, ref input) => { if (args is not DragEventArgs e) return; input.Count = (int)e.DragEffects; });
 
         private static InputArguments OfSwipeGestureEventArgs() => new(
             static (routedEvent, source, in input) => new SwipeGestureEventArgs(input.Count, new Vector(input.DeltaX, input.DeltaY), new Vector(input.X, input.Y)),
@@ -159,8 +161,8 @@ namespace Avalonia.Interactivity
         private static InputArguments OfScrollGestureEventArgs() => new(
             static (routedEvent, source, in input) => new ScrollGestureEventArgs(input.Count, new Vector(input.DeltaX, input.DeltaY)),
             static (args, ref input, ref root) => { if (args is not ScrollGestureEventArgs e) return false; input.Count = e.Id; (input.DeltaX, input.DeltaY) = (e.Delta.X, e.Delta.Y); return true; },
-            static (args, in input) => { var e = (ScrollGestureEventArgs)args; e.ShouldEndScrollGesture = (input.Handled & 2) != 0; },
-            static (args, ref input) => { var e = (ScrollGestureEventArgs)args; if (e.ShouldEndScrollGesture) input.Handled |= 2; });
+            static (args, in input) => { if (args is not ScrollGestureEventArgs e) return; e.ShouldEndScrollGesture = (input.Handled & 2) != 0; },
+            static (args, ref input) => { if (args is not ScrollGestureEventArgs e) return; if (e.ShouldEndScrollGesture) input.Handled |= 2; });
 
         private static InputArguments OfScrollGestureEndedEventArgs() => new(
             static (routedEvent, source, in input) => new ScrollGestureEndedEventArgs(input.Count),
@@ -173,8 +175,8 @@ namespace Avalonia.Interactivity
         private static InputArguments OfTextInputMethodClientRequestedEventArgs() => new(
             static (routedEvent, source, in input) => new TextInputMethodClientRequestedEventArgs(),
             static (args, ref input, ref root) => args is TextInputMethodClientRequestedEventArgs,
-            static (args, in input) => { var e = (TextInputMethodClientRequestedEventArgs)args; e.Client = NativeTextInput.Of(in input.Client, e.Client); },
-            static (args, ref input) => { var e = (TextInputMethodClientRequestedEventArgs)args; NativeTextInput.Give(e.Client, ref input.Client); });
+            static (args, in input) => { if (args is not TextInputMethodClientRequestedEventArgs e) return; e.Client = NativeTextInput.Of(in input.Client, e.Client); },
+            static (args, ref input) => { if (args is not TextInputMethodClientRequestedEventArgs e) return; NativeTextInput.Give(e.Client, ref input.Client); });
 
         private static InputArguments OfTextInputMethodClientRequeryRequestedEventArgs() => new(
             static (routedEvent, source, in input) => new TextInputMethodClientRequeryRequestedEventArgs(),

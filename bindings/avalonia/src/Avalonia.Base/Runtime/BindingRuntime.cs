@@ -135,6 +135,15 @@ namespace Avalonia.Data.Core.ExpressionNodes
     internal sealed unsafe partial class ElementNode(FerroTree tree, Type? type = null, int level = 0, bool isTemplateBinding = false) : SourceNode
     {
         private long _following;
+        private Action<object?>? _told;
+
+        /// <summary>The element for who asks for it without a binding.</summary>
+        internal static IObservable<T?> Track<T>(object source, FerroTree tree, Type? type, int level) where T : class => Reactive.Observable.Create<T?>(observer =>
+        {
+            var node = new ElementNode(tree, type, level) { _told = found => observer.OnNext((T?)found) };
+            node.OnSourceChanged(source, null);
+            return Reactive.Disposable.Create(() => node.Unsubscribe(source));
+        });
 
         public bool IsTemplateBinding => isTemplateBinding;
         private bool IsIn(object? element) => tree == FerroTree.VisualParent ? element is Visual : element is StyledElement;
@@ -175,7 +184,8 @@ namespace Avalonia.Data.Core.ExpressionNodes
 
         private void Take(AvaloniaObject? found)
         {
-            if (found is null && tree != FerroTree.TemplatedParent) SetError("Ancestor not found.");
+            if (_told != null) _told(found);
+            else if (found is null && tree != FerroTree.TemplatedParent) SetError("Ancestor not found.");
             // A template binding has no value before its element is in a template.
             else if (found is not null || !IsTemplateBinding || Value != AvaloniaProperty.UnsetValue) SetValue(found);
         }

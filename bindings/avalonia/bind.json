@@ -46,6 +46,9 @@
     "Avalonia.X11.XEmbedPlug.Create(IntPtr)": "create_in"
   },
   "net": {
+    "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Avalonia.Controls.ApplicationLifetimes.ISetupApplicationLifetime.AfterAppInit()": "{ FerroAbi.Check(FerroAbi.ferro_avalonia_classic_desktop_style_application_lifetime_after_app_init(FerroHandle)); if (global::Avalonia.AvaloniaLocator.Current.GetService<global::Avalonia.Platform.IPlatformLifetimeEventsImpl>() is { } platform) platform.ShutdownRequested += (_, e) => { byte isCancelled; FerroAbi.Check(FerroAbi.ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown(FerroHandle, (byte)(e.IsOSShutdown ? 1 : 0), &isCancelled)); e.Cancel = isCancelled != 0; }; }",
+    "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start()": "=> Start(Args ?? []);",
+    "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Start(String[])": "=> global::System.Environment.ExitCode = StartCore(args);",
     "Avalonia.Controls.Notifications.WindowNotificationManager.Show(Object)": "{ if (content is global::Avalonia.Controls.Notifications.INotification notification) Show(notification); else Show(content, global::Avalonia.Controls.Notifications.NotificationType.Information); }",
     "Avalonia.Rendering.Composition.Compositor.TryGetRenderInterfaceFeature(Type)": "=> default;",
     "Avalonia.Rendering.Composition.ICompositionGpuInterop.ImportSemaphore(ICompositionImportableSharedGpuContextSemaphore)": "=> throw new global::System.NotSupportedException();",
@@ -97,6 +100,8 @@
     "Avalonia.OpenGL.Controls.OpenGlControlBase.GlVersion()": "=> _gl?.ContextInfo.Version ?? default;",
     "Avalonia.OpenGL.Controls.OpenGlControlBase.InvalidateVisual()": "=> RequestNextFrameRendering();",
     "Avalonia.Media.Imaging.Bitmap.Dispose()": "=> _ferro.Release();",
+    "Avalonia.Interactivity.EventRoute.Dispose()": "=> _ferro.Release();",
+    "Avalonia.Interactivity.EventRoute.RaiseEvent(Interactive,RoutedEventArgs)": "{ global::System.ArgumentNullException.ThrowIfNull(source); global::System.ArgumentNullException.ThrowIfNull(e); e.Source = source; global::Avalonia.Input.InputElement.Raise(FerroHandle, e); global::System.GC.KeepAlive(this); }",
     "Avalonia.Media.Imaging.Bitmap.Save(Stream,Nullable`1)": "=> Save(stream, global::Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);",
     "Avalonia.Media.Imaging.CroppedBitmap.Dispose()": "=> (Source as global::System.IDisposable)?.Dispose();",
     "Avalonia.Media.Imaging.RenderTargetBitmap.Dispose()": "=> base.Dispose();",
@@ -115,6 +120,8 @@
     "Avalonia.Controls.Primitives.TextSelectorLayer.Remove(Control)": "=> Children.Remove(control);",
     "Avalonia.Controls.Templates.TemplateExtensions.GetTemplateChildren(TemplatedControl)": "=> global::System.Linq.Enumerable.OfType<global::Avalonia.Controls.Control>(GetTemplateDescendants(control));",
     "Avalonia.Controls.ControlExtensions.Set(IPseudoClasses,String,IObservable`1)": "{ global::System.ArgumentNullException.ThrowIfNull(classes); return trigger.Subscribe(new global::Avalonia.Reactive.AnonymousObserver<bool>(value => classes.Set(name, value))); }",
+    "Avalonia.LogicalTree.ControlLocator.Track(ILogical,Int32,Type)": "=> global::Avalonia.Data.Core.ExpressionNodes.ElementNode.Track<global::Avalonia.LogicalTree.ILogical>(relativeTo, global::FerroUI.Avalonia.Interop.FerroTree.Parent, ancestorType, ancestorLevel);",
+    "Avalonia.VisualTree.VisualLocator.Track(Visual,Int32,Type)": "=> global::Avalonia.Data.Core.ExpressionNodes.ElementNode.Track<global::Avalonia.Visual>(relativeTo, global::FerroUI.Avalonia.Interop.FerroTree.VisualParent, ancestorType, ancestorLevel);",
     "Avalonia.Controls.Utils.AncestorFinder.Create(StyledElement)": "=> global::Avalonia.Reactive.Observable.Select(Create(control, typeof(T)), static found => (T?)found);",
     "Avalonia.Controls.Utils.AncestorFinder.Create(StyledElement,Type)": "=> global::Avalonia.Reactive.Observable.Create<global::Avalonia.StyledElement?>(observer => { if (ancestorType.IsInterface) throw new global::System.NotSupportedException(\"An ancestor is found by its class.\"); ulong follows; global::System.Action<ulong, long> found = (_, at) => observer.OnNext((global::Avalonia.StyledElement?)global::Avalonia.AvaloniaObject.At((nint)at)); global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.AncestorFollow(control.FerroHandle, (void*)global::FerroUI.Avalonia.Interop.FerroClasses.Of(ancestorType), global::FerroUI.Avalonia.Interop.FerroEvent.Heard, (void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(global::System.Runtime.InteropServices.GCHandle.Alloc(found)), global::FerroUI.Avalonia.Interop.FerroEvent.Released, &follows)); return new global::FerroUI.Avalonia.Interop.FerroOwned(follows); });",
     "Avalonia.Controls.CarouselPage.new()": "{ if (!IsOfTemplate) SetCurrentValue(PagesProperty, new global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.Page>()); }",
@@ -217,6 +224,7 @@
     "Avalonia.OpenGL.IGlContext.TryGetFeature(Type)": "=> null;"
   },
   "owned": [
+    "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime",
     "Avalonia.Controls.FlatColorPalette",
     "Avalonia.Controls.FlatHalfColorPalette",
     "Avalonia.Controls.FluentColorPalette",
@@ -225,6 +233,7 @@
     "Avalonia.Controls.SixteenColorPalette",
     "Avalonia.Controls.Primitives.ColorHelper",
     "Avalonia.Input.Platform.KeyGestureFormatInfo",
+    "Avalonia.Interactivity.EventRoute",
     "Avalonia.Headless.AvaloniaHeadlessPlatform",
     "Avalonia.Headless.AvaloniaHeadlessPlatformOptions",
     "Avalonia.DesignerSupport.Remote.HtmlTransport.SimpleWebSocketHttpServer",
@@ -474,6 +483,7 @@
     "System.Type": "global::FerroUI.Avalonia.Interop.FerroClasses.HandleOf({0})",
     "System.IO.Stream": "global::Avalonia.Media.Imaging.Bitmap.ReadAll({0})",
     "Avalonia.Input.IPointer": "global::Avalonia.Input.Pointer.Own({0}).FerroHandle",
+    "Avalonia.Interactivity.RoutedEvent": "(ulong)FerroBound.NotNull({0}).Number",
     "Avalonia.Platform.Storage.IStorageFolder": "({0} is null ? null : global::Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath({0}))",
     "Avalonia.LinuxFramebuffer.Input.EvDev.EvDevDeviceDescription[]": "string.Concat(global::System.Linq.Enumerable.Select({0}, static one => one is global::Avalonia.LinuxFramebuffer.Input.EvDev.EvDevTouchScreenDeviceDescription {{ CalibrationMatrix: var by }} ? global::System.FormattableString.Invariant($\"{{by.M11}} {{by.M12}} {{by.M13}} {{by.M21}} {{by.M22}} {{by.M23}} {{by.M31}} {{by.M32}} {{by.M33}} {{one.Path}}\\0\") : throw new global::System.ArgumentException(\"The device is of no known kind.\")))",
     "Avalonia.LinuxFramebuffer.Input.LibInput.LibInputBackendOptions": "({0}?.Events is {{ }} events ? \"\\0\" + string.Join('\\0', events) : null)",
@@ -526,7 +536,8 @@
     "Avalonia.Markup.Xaml.Converters.FontFamilyTypeConverter": "Avalonia.Media.FontFamily"
   },
   "tables": {
-    "Avalonia.AvaloniaPropertyRegistry": "managed_registry.rs"
+    "Avalonia.AvaloniaPropertyRegistry": "managed_registry.rs",
+    "Avalonia.Interactivity.RoutedEventRegistry": "managed_routed.rs"
   },
   "calls": {
     "Avalonia.Base": [
@@ -546,7 +557,9 @@
       "ferro_visual_layer_manager_set_enable_popup_overlay_layer",
       "ferro_selecting_items_control_selected_index",
       "ferro_selecting_items_control_set_selected_index",
-      "ferro_control_automation_peer_create_peer_for_element"
+      "ferro_control_automation_peer_create_peer_for_element",
+      "ferro_avalonia_classic_desktop_style_application_lifetime_after_app_init",
+      "ferro_avalonia_classic_desktop_style_application_lifetime_request_shutdown"
     ],
     "Avalonia.X11": [
       "ferro_avalonia_x_embed_plug_root",
@@ -608,6 +621,14 @@
     "Avalonia.Media.Fonts.FontCollectionBase": "IFontCollection:FerroHandle|FontCollectionBase:BaseHandle",
     "Avalonia.Rendering.Composition.CompositionCustomVisualHandler": "CompositionCustomVisualHandler:Host",
     "Avalonia.OpenGL.Features.ExternalObjectsOpenGlExtensionFeature": "IGlContextExternalObjectsFeature:FerroHandle"
+  },
+  "viewed": {
+    "Avalonia.Controls.Panel": "IChildIndexProvider",
+    "Avalonia.Controls.Presenters.ItemsPresenter": "ILogicalScrollable|IScrollable",
+    "Avalonia.Controls.Presenters.ScrollContentPresenter": "IScrollAnchorProvider",
+    "Avalonia.Controls.Primitives.OverlayPopupHost": "IManagedPopupPositionerPopup",
+    "Avalonia.Controls.TreeView": "ICustomKeyboardNavigation",
+    "Avalonia.Controls.VirtualizingCarouselPanel": "ILogicalScrollable|IScrollable"
   },
   "walks": {
     "Avalonia.VisualTree.VisualExtensions": "Visual",
@@ -773,6 +794,9 @@
     "Avalonia.Input.IInputRoot.PointerOverInvalidated": "FerroUI finds the element below a pointer itself."
   },
   "internals": [
+    "Avalonia.Controls.ApplicationLifetimes.ShutdownRequestedEventArgs.set_IsOSShutdown",
+    "Avalonia.Controls.ApplicationLifetimes.ShutdownRequestedEventArgs.get_IsOSShutdown",
+    "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.StartCore",
     "Avalonia.Animation.IClock",
     "Avalonia.Vulkan.UnmanagedInterop.VkResult",
     "Avalonia.AvaloniaPropertyRegistry.get_Properties",
@@ -872,7 +896,19 @@
     "Avalonia.OpenGL.IGlExternalImageTexture.Properties": "given"
   },
   "brought": {
-    "Avalonia.Animation.IPageTransition": "global::Avalonia.Animation.OwnTransitions.Bring"
+    "Avalonia.Animation.IPageTransition": "global::Avalonia.Animation.OwnTransitions.Bring",
+    "System.Globalization.NumberFormatInfo": "global::Avalonia.AvaloniaObject.BringNumberFormats",
+    "Avalonia.Data.Converters.IValueConverter": "global::Avalonia.AvaloniaObject.BringConverters",
+    "Avalonia.Collections.AvaloniaList`1[System.Double]": "global::Avalonia.Media.MediaParts.Bring",
+    "System.Collections.Generic.IList`1[Avalonia.Point]": "global::Avalonia.Media.MediaParts.Bring",
+    "System.Collections.Generic.IEnumerable`1[Avalonia.Media.Color]": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Points": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Media.DrawingCollection": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Media.GeometryCollection": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Media.GradientStops": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Media.PathFigures": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Media.PathSegments": "global::Avalonia.Media.MediaParts.Bring",
+    "Avalonia.Media.Transforms": "global::Avalonia.Media.MediaParts.Bring"
   },
   "first": {
     "Avalonia.Media.FontFamily": "global::Avalonia.Media.Fonts.FontAssets.Start"
