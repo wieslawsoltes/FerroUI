@@ -160,14 +160,13 @@ namespace Avalonia.Input
             if (handle == 0 || routedEvent.Number is not (>= 0 and var number)) return false;
             var input = new FerroInputEvent { Kind = number, Handled = e.Handled ? 1 : 0, Place = s_routed.Count + 1 };
             Visual? root = null;
-            string? text = null;
-            if (!routedEvent.Arguments.Read(e, ref input, ref text, ref root)) return false;
+            if (!routedEvent.Arguments.Read(e, ref input, ref root)) return false;
             routedEvent.Arguments.Give?.Invoke(e, ref input);
             var (count, before) = (s_routed.Count, e.Sequence);
             s_routed.Add(e);
             try
             {
-                if (!FerroElementBridge.RaiseInput(handle, ref input, text, root?.FerroHandle ?? 0)) return false;
+                if (!FerroElementBridge.RaiseInput(handle, ref input, root?.FerroHandle ?? 0)) return false;
                 e.Handled = (input.Handled & 1) != 0;
                 routedEvent.Arguments.Take?.Invoke(e, in input);
                 return true;
@@ -188,8 +187,7 @@ namespace Avalonia.Input
             var routedEvent = e.RoutedEvent ?? (e is KeyEventArgs ? KeyDownEvent : e is PointerEventArgs ? PointerPressedEvent : GotFocusEvent);
             var input = new FerroInputEvent { Kind = routedEvent.Number, Sequence = e.Sequence, Handled = e.Handled ? 1 : 0, Source = HandleOf(e.Source) };
             Visual? root = null;
-            string? text = null;
-            if (e.Sequence == 0 && !routedEvent.Arguments.Read(e, ref input, ref text, ref root)) return false;
+            if (e.Sequence == 0 && !routedEvent.Arguments.Read(e, ref input, ref root)) return false;
             bool answer = FerroCalls.ByEvent(control?.FerroHandle ?? 0, of.FerroHandle, &input, root?.FerroHandle ?? 0, (int)what);
             e.Handled = (input.Handled & 1) != 0;
             return answer;
@@ -201,51 +199,72 @@ namespace Avalonia.Input
             if (e.Sequence != 0) e.Handled = FerroElementBridge.CallInputMember(FerroHandle, (int)kind, e.Sequence, e.Handled);
         }
 
+        /// <summary>Has a device of FerroUI process a raw event, or only find the pointer it has for one.</summary>
+        internal static unsafe Pointer? Process(IFerroOwned device, Raw.RawInputEventArgs e, bool asks = false)
+        {
+            var input = new FerroInputEvent();
+            if (!Interactivity.InputArguments.Raw(e, ref input)) return null;
+            FerroElementBridge.Enter();
+            int status = FerroImports.DeviceProcess(device.FerroHandle, &input, (ulong)HandleOf(e.Root.RootElement), (ulong)HandleOf(e.Root.FocusRoot), asks);
+            FerroElementBridge.Leave();
+            GC.KeepAlive(device);
+            FerroNative.Check(status);
+            e.Handled = input.Handled != 0;
+            return asks && input.Pointer >= 0 ? Pointer.Of(in input) : null;
+        }
+
         // ---- what the arguments are made of (`InputArguments.g.cs`) ----
+
+        /// <summary>The memory of the texts of an event .NET raises, by their places: FerroUI copies them when it makes its arguments.</summary>
+        private static readonly (nint At, int Length)[] s_texts = new (nint, int)[4];
+
+        internal static unsafe nint Put(int place, string? text, out long length)
+        {
+            length = 0;
+            if (text is null) return 0;
+            ref var room = ref s_texts[place];
+            int most = Encoding.UTF8.GetMaxByteCount(text.Length);
+            if (room.Length < most) room = ((nint)NativeMemory.Realloc((void*)room.At, (nuint)most), most);
+            length = Encoding.UTF8.GetBytes(text, new Span<byte>((void*)room.At, most));
+            return room.At;
+        }
 
         internal static Visual? ElementOf(nint data) => FerroElementBridge.ElementOfData(data) as Visual;
         internal static nint HandleOf(object? element) => (nint)((element as Visual)?.FerroHandle ?? 0);
-        internal static unsafe string? TextOf(in FerroInputEvent input) => input.Text == 0 ? null : Encoding.UTF8.GetString((byte*)input.Text, (int)input.TextLength);
+        internal static unsafe string? TextOf(nint at, long length) => at == 0 ? null : Encoding.UTF8.GetString((byte*)at, (int)length);
     }
 
-    /// <summary>The focus is the one of FerroUI.</summary>
-    public partial class FocusManager
-    {
-        public bool Focus(IInputElement? element, NavigationMethod method = NavigationMethod.Unspecified, KeyModifiers keyModifiers = KeyModifiers.None)
-            => (element is null or InputElement) && FerroElementBridge.Focus((ulong)InputElement.HandleOf(element), (int)method, (int)keyModifiers);
-    }
-
-    /// <summary>The pointers are those of FerroUI: an object of this class stands for one by its number.</summary>
+    /// <summary>The pointers are those of FerroUI: an object of this class has one.</summary>
     public partial class Pointer
     {
-        private static readonly Dictionary<int, Pointer> s_pointers = new();
+        /// <summary>The objects of the last pointers, by their numbers, and those that stand for the pointers of a class of the application.</summary>
+        private static readonly Dictionary<int, Pointer> s_known = new();
+        private static readonly ConditionalWeakTable<IPointer, Pointer> s_beside = new();
 
-        /// <summary>The recognizer of gestures that captured the pointer: it gets its events, not an element.</summary>
-        internal GestureRecognizers.GestureRecognizer? CapturedGestureRecognizer => FerroObjects.Take<GestureRecognizers.GestureRecognizer>(FerroImports.PointerRecognizer(Id));
+        internal static Pointer Of(in FerroInputEvent input) => s_known.TryGetValue(input.Pointer, out var known) ? known : Know(input.Pointer, new Pointer(FerroImports.PointerOf(input.Pointer)));
 
-        public IInputElement? Captured => FerroElementBridge.PointerCaptured(Id) as IInputElement;
+        /// <summary>The object of FerroUI's pointer for one of any class.</summary>
+        internal static Pointer Own(IPointer pointer) => pointer as Pointer ?? s_beside.GetValue(pointer, static other => new Pointer(other.Id, other.Type, other.IsPrimary));
 
-        public bool IsGestureRecognitionSkipped
+        /// <summary>The number of the pointer of an event .NET raises.</summary>
+        internal static int Given(IPointer pointer)
         {
-            get => FerroElementBridge.SkipGestures(Id, -1);
-            set => FerroElementBridge.SkipGestures(Id, value ? 1 : 0);
+            int number = pointer.Id;
+            Know(number, Own(pointer));
+            return number;
         }
 
-        internal static Pointer Of(in FerroInputEvent input)
+        private static Pointer Know(int number, Pointer pointer)
         {
-            var (type, isPrimary) = ((PointerType)input.PointerType, input.IsPrimary != 0);
-            if (s_pointers.TryGetValue(input.Pointer, out var known) && known.Type == type && known.IsPrimary == isPrimary) return known;
             // A touch has a number of its own: what is here is of touches that ended.
-            if (s_pointers.Count > 16) s_pointers.Clear();
-            return s_pointers[input.Pointer] = new Pointer(input.Pointer, type, isPrimary);
+            if (s_known.Count > 16) s_known.Clear();
+            return s_known[number] = pointer;
         }
 
         public void Capture(IInputElement? control)
         {
-            if (FerroElementBridge.CapturePointer(Id, (int)Type, IsPrimary, (ulong)InputElement.HandleOf(control))) PlatformCapture(control);
+            if (FerroElementBridge.CapturePointer(FerroHandle, (ulong)InputElement.HandleOf(control))) PlatformCapture(control);
         }
-
-        public void Dispose() => FerroElementBridge.ReleasePointer(Id);
     }
 }
 

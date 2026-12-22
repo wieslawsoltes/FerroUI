@@ -2,7 +2,10 @@ using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Data;
+using Avalonia.Input;
 using Avalonia.LogicalTree;
+using FerroUI.Avalonia.Interop;
+using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia.UnitTests
 {
@@ -13,6 +16,17 @@ namespace Avalonia.UnitTests
     public sealed class KeyboardNavigationHandler
     {
         public void SetOwner(object owner) { }
+
+        /// <summary>The next element of a direction, as FerroUI finds it for the keys of a window.</summary>
+        public static unsafe IInputElement? GetNext(IInputElement element, NavigationDirection direction)
+        {
+            ulong next;
+            FerroElementBridge.Enter();
+            int status = FerroAbi.ferro_keyboard_navigation_handler_get_next(((AvaloniaObject)element).FerroHandle, (int)direction, &next);
+            FerroElementBridge.Leave();
+            FerroAbi.Check(status);
+            return FerroObjects.Take<IInputElement>(next);
+        }
     }
 
     /// <summary>A binding markup sets when its control is in a tree.</summary>

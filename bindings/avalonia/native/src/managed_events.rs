@@ -47,8 +47,6 @@ pub struct InputEvent {
     pub pointer: i32,
     /// Mouse, touch or pen.
     pub pointer_type: i32,
-    /// Whether the pointer is the primary one.
-    pub is_primary: i32,
     /// The button a release began with.
     pub button: i32,
     /// The clicks, the method of a navigation or the state of a holding.

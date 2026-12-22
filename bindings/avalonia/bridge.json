@@ -1224,11 +1224,6 @@
       "Mouse, touch or pen."
     ],
     [
-      "is_primary",
-      "i32",
-      "Whether the pointer is the primary one."
-    ],
-    [
       "button",
       "i32",
       "The button a release began with."
@@ -1299,6 +1294,61 @@
       "The bytes of the text."
     ],
     [
+      "key_text",
+      "text",
+      "The text the key types, as UTF-8; null where there is none. The texts live as long as the arguments."
+    ],
+    [
+      "key_text_length",
+      "i64",
+      "The bytes of that text."
+    ],
+    [
+      "alternate_text",
+      "text",
+      "The text the key has without the modifiers the layout takes for others; null where there is none."
+    ],
+    [
+      "alternate_text_length",
+      "i64",
+      "The bytes of that text."
+    ],
+    [
+      "consumed",
+      "i32",
+      "The modifiers the layout used for the text, −1 where the platform does not say it."
+    ],
+    [
+      "reported",
+      "i32",
+      "What the platform says of the key: 1 its name, 2 the scan code, 4 its own number of the key, 8 the modifiers; 0: nothing."
+    ],
+    [
+      "scan_code",
+      "u32",
+      "The scan code."
+    ],
+    [
+      "virtual_key",
+      "u32",
+      "The number the platform has for the key."
+    ],
+    [
+      "platform_modifiers",
+      "u64",
+      "The modifiers as the platform has them."
+    ],
+    [
+      "platform",
+      "text",
+      "The name of the platform, as UTF-8."
+    ],
+    [
+      "platform_length",
+      "i64",
+      "The bytes of the name."
+    ],
+    [
       "old_focus",
       "data",
       "The .NET object that had the focus; its handle where .NET raises the event."
@@ -1349,7 +1399,11 @@
         "PhysicalKey PhysicalKey physical_key",
         "KeyModifiers KeyModifiers modifiers",
         "KeyDeviceType KeyDeviceType device",
-        "KeySymbol string text"
+        "KeySymbol string text",
+        "KeyText string key_text",
+        "AlternateKeyText string alternate_text",
+        "ConsumedModifiers KeyModifiers? consumed",
+        "PlatformKeyInfo PlatformKeyInfo? platform"
       ]
     },
     "TextInputEventArgs": {
@@ -1602,6 +1656,40 @@
         "event"
       ]
     }
+  },
+  "raw": {
+    "RawKeyEventArgs": [
+      "Type RawKeyEventType count",
+      "Key Key key",
+      "Modifiers RawInputModifiers modifiers",
+      "PhysicalKey PhysicalKey physical_key",
+      "KeySymbol string text",
+      "KeyDeviceType KeyDeviceType device",
+      "KeyText string key_text",
+      "AlternateKeyText string alternate_text",
+      "ConsumedModifiers RawInputModifiers? consumed",
+      "PlatformKeyInfo PlatformKeyInfo? platform"
+    ],
+    "RawTextInputEventArgs": [
+      "Text string text"
+    ],
+    "RawMouseWheelEventArgs": [
+      "Delta Vector delta",
+      "RawPointerEventArgs"
+    ],
+    "RawPointerGestureEventArgs": [
+      "Delta Vector delta",
+      "RawPointerEventArgs"
+    ],
+    "RawPointerEventArgs": [
+      "Type RawPointerEventType count",
+      "InputModifiers RawInputModifiers modifiers",
+      "Position Point position",
+      "Point RawPointerPoint point",
+      "RawPointerId long transfer",
+      "InputHitTestResult.Item1 Visual old_focus",
+      "InputHitTestResult.Item2 Visual new_focus"
+    ]
   },
   "navigates": {
     "Avalonia.Controls.NavigationPage": {
@@ -2304,6 +2392,9 @@
       "ferro_avalonia_set_numbers",
       "ferro_avalonia_icon_of"
     ],
+    "bindings/avalonia/native/src/managed_raw.rs": [
+      "ferro_avalonia_device_process"
+    ],
     "bindings/avalonia/native/src/managed_input.rs": [
       "ferro_avalonia_focus_options",
       "ferro_avalonia_event_of",
@@ -2313,7 +2404,8 @@
       "FerroRoutedEvent",
       "ferro_avalonia_pointer_points",
       "FerroPointerPoint",
-      "ferro_avalonia_member_is"
+      "ferro_avalonia_member_is",
+      "ferro_avalonia_pointer_of"
     ],
     "bindings/avalonia/native/src/managed_fonts.rs": [],
     "bindings/avalonia/native/src/managed_palette.rs": [],
@@ -3426,6 +3518,13 @@
     },
     {
       "in": "FerroEvent",
+      "name": "OnNamed",
+      "type": "unsafe extern \"C\" fn(user_data: *mut c_void, name: *const u8, length: i64)",
+      "object": "FerroEvent",
+      "calls": "Raise"
+    },
+    {
+      "in": "FerroEvent",
       "name": "OnRun",
       "type": "FerroPostDataFn",
       "object": "Action",
@@ -3523,21 +3622,6 @@
       "pointer_capture"
     ],
     [
-      "PointerCaptured",
-      "pointer_captured",
-      "plain"
-    ],
-    [
-      "SkipGestures",
-      "pointer_skip_gestures",
-      "plain"
-    ],
-    [
-      "ReleasePointer",
-      "pointer_release",
-      "plain"
-    ],
-    [
       "ShowFlyout",
       "flyout_show"
     ],
@@ -3577,10 +3661,6 @@
     [
       "HeadlessText",
       "headless_text_input"
-    ],
-    [
-      "Focus",
-      "input_focus"
     ],
     [
       "PointerOver",
