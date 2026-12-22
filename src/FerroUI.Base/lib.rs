@@ -38,6 +38,9 @@ pub mod property_store;
 #[doc(hidden)]
 pub mod refusal;
 
+#[doc(hidden)]
+pub mod type_names;
+
 #[cfg(feature = "language-binding")]
 #[doc(hidden)]
 pub mod language_binding;

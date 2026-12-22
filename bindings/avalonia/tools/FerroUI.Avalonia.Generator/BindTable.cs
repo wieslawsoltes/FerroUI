@@ -125,7 +125,7 @@ internal sealed class BindTable
     /// <summary>Classes that pass their members on to one object they are given or make, with the type of it.</summary>
     public Dictionary<string, string> Keeps { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>What a property takes: the least and the greatest number, with bars between, and what the refusal of another one says. Without that the
-    /// constructor takes the nearest.</summary>
+    /// constructor takes the nearest. <c>when</c> has a condition for the value <c>{0}</c> there, <c>apart</c> flags that exclude each other, two by two.</summary>
     public Dictionary<string, string> Ranges { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>What a property says as long as it has nothing but the default of its type.</summary>
     public Dictionary<string, string> Unset { get; private init; } = new(StringComparer.Ordinal);

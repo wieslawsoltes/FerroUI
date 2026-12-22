@@ -394,7 +394,7 @@ pub fn name_scope_of(parent: Option<&Rc<dyn IServiceProvider>>) -> Option<Rc<dyn
 /// is passed as it is.
 pub fn setter_value(setter: &ferroui_base::styling::Setter, value: MarkupValue) -> MarkupValue {
     let (Some(boxed), Some(property)) = (&value, setter.property()) else { return value };
-    let target = ValueType::new(property.property_type(), property.property_type_name());
+    let target = ferroui_base::type_names::value_type_of(property);
     let boxed = match target.is_object() {
         true => untyped_object_form(boxed).unwrap_or_else(|| boxed.clone()),
         false => boxed.clone(),
@@ -1142,7 +1142,7 @@ fn raw_set_shim<This: Clone + 'static, V: Clone + PartialEq + 'static>(
     // SAFETY: `raw_fn` was cast from `fn(&This, V)` in `typed_path_property::<This, V>`.
     let set: fn(&This, V) = unsafe { std::mem::transmute(raw_fn) };
     let this = typed_owner::<This>(owner, name)?;
-    let value = from_markup_value::<V>(&value).ok_or_else(|| typed_value_error(name, std::any::type_name::<V>()))?;
+    let value = from_markup_value::<V>(&value).ok_or_else(|| typed_value_error(name, ferroui_base::type_names::type_name::<V>()))?;
     set(&this, value);
     Ok(())
 }
@@ -1206,7 +1206,7 @@ pub fn typed_path_parts<This: 'static, V: 'static>(
 /// invoker of the declaration applies to it.
 #[inline(never)]
 fn typed_owner<This: Clone + 'static>(owner: &MarkupValue, name: &str) -> Result<This, BindingError> {
-    from_markup_value::<This>(owner).ok_or_else(|| typed_owner_error(name, std::any::type_name::<This>(), owner))
+    from_markup_value::<This>(owner).ok_or_else(|| typed_owner_error(name, ferroui_base::type_names::type_name::<This>(), owner))
 }
 
 /// The part of [`typed_path_property`] that does not depend on the types: the description,
@@ -2092,7 +2092,7 @@ pub fn argument<T: Clone + 'static, V: PartialEq + 'static>(
     from_markup_value::<T>(&value).ok_or_else(|| {
         let error = MarkupInvokeError::Argument {
             index,
-            expected: std::any::type_name::<T>(),
+            expected: ferroui_base::type_names::type_name::<T>(),
             actual: match &value {
                 Some(value) => value.type_name().to_string(),
                 None => "null".to_string(),
@@ -2132,7 +2132,7 @@ pub fn instance<'a, T: 'static>(
     position: i32,
 ) -> Result<&'a T, XamlLoadError> {
     value.instance().ok_or_else(|| {
-        let error = MarkupInvokeError::Argument { index: 0, expected: std::any::type_name::<T>(), actual: "null".to_string() };
+        let error = MarkupInvokeError::Argument { index: 0, expected: ferroui_base::type_names::type_name::<T>(), actual: "null".to_string() };
         at("InvalidCastException", format!("{member}: {error}"), line, position)
     })
 }
@@ -2248,7 +2248,7 @@ impl DelegateArguments<'_> {
         from_markup_value::<T>(&value).ok_or_else(|| MarkupInvokeError::Argument {
             // The instance is the first argument of the member.
             index: index + 1,
-            expected: std::any::type_name::<T>(),
+            expected: ferroui_base::type_names::type_name::<T>(),
             actual: match &value {
                 Some(value) => value.type_name().to_string(),
                 None => "null".to_string(),
@@ -2335,7 +2335,7 @@ fn invoke_command_method<This: Clone + 'static>(
     let instance = Some(owner.clone());
     let this = from_markup_value::<This>(&instance).ok_or_else(|| MarkupInvokeError::Argument {
         index: 0,
-        expected: std::any::type_name::<This>(),
+        expected: ferroui_base::type_names::type_name::<This>(),
         actual: owner.type_name().to_string(),
     })?;
     method(&this, &mut DelegateArguments { arguments, next: 0 })

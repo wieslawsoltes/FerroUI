@@ -82,7 +82,7 @@ struct FormOf<T>(PhantomData<T>);
 
 impl<T: StyledValue> FormOf<T> {
     const FORM: ValueForm<T::Storage> = ValueForm {
-        value_type: || (TypeId::of::<T>(), std::any::type_name::<T>()),
+        value_type: || (TypeId::of::<T>(), crate::type_names::stored_name::<T>()),
         members: T::members,
         // A storage type that is not shared has one value type, itself.
         conversion: if T::Storage::SHARED_STORAGE && !T::HAS_MEMBERS {
@@ -501,7 +501,7 @@ fn resolve_untyped_binding(
         return (BindingValueType::DO_NOTHING, None);
     }
     if let Some(notification) = value.downcast_ref::<BindingNotification>() {
-        return notification.resolve_binding_value(property.property_type_name(), copy_value);
+        return notification.resolve_binding_value(property, copy_value);
     }
     if copy_converted_property_value(property, value, copy_value) {
         (BindingValueType::VALUE, None)

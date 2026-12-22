@@ -1039,7 +1039,7 @@ ferro_markup_type!(class RoutedEvent<TextInputMethodClientRequestedEventArgs> as
 fn typed_event_args<T: 'static, R>(e: &Rc<dyn IRoutedEventArgs>, f: impl FnOnce(&T) -> R) -> Result<R, String> {
     match e.query_args(std::any::TypeId::of::<T>()).and_then(|args| args.downcast_ref::<T>()) {
         Some(args) => Ok(f(args)),
-        None => Err(format!("The arguments are not {}.", std::any::type_name::<T>())),
+        None => Err(format!("The arguments are not {}.", crate::type_names::type_name::<T>())),
     }
 }
 

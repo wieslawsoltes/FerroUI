@@ -738,7 +738,7 @@ impl<'a> MarkupArguments<'a> {
         let index = self.next;
         self.next += 1;
         let value = &self.arguments[index];
-        from_markup_value::<T>(value).ok_or_else(|| Self::argument_error(index, std::any::type_name::<T>(), value))
+        from_markup_value::<T>(value).ok_or_else(|| Self::argument_error(index, crate::type_names::type_name::<T>(), value))
     }
 
     /// Borrows an exact shared handle, or converts it with the same casts
@@ -763,7 +763,7 @@ impl<'a> MarkupArguments<'a> {
         };
         converted
             .map(std::borrow::Cow::Owned)
-            .ok_or_else(|| Self::argument_error(index, std::any::type_name::<T>(), value))
+            .ok_or_else(|| Self::argument_error(index, crate::type_names::type_name::<T>(), value))
     }
 
     /// The error of an argument that is not assignable to the type asked for.

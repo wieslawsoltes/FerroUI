@@ -46,8 +46,8 @@ pub trait AnyValue: Any {
     #[doc(hidden)]
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool;
 
-    /// The Rust type name of the contained value. Use `type_name` on
-    /// `dyn AnyValue` instead.
+    /// The Rust type name of the contained value, empty with the feature
+    /// `original-names`. Use `type_name` on `dyn AnyValue` instead.
     #[doc(hidden)]
     fn any_value_type_name(&self) -> &'static str;
 }
@@ -64,7 +64,7 @@ impl<T: PartialEq + 'static> AnyValue for T {
     }
 
     fn any_value_type_name(&self) -> &'static str {
-        std::any::type_name::<T>()
+        crate::type_names::stored_name::<T>()
     }
 }
 
@@ -164,10 +164,14 @@ impl dyn AnyValue {
         self.any_value_as_any().type_id()
     }
 
-    /// The Rust type name of the contained value.
+    /// The name of the type of the contained value: the one Rust has for it,
+    /// or the one of the original with the feature `original-names`.
     #[inline]
     pub fn type_name(&self) -> &'static str {
-        self.any_value_type_name()
+        match self.any_value_type_name() {
+            "" => crate::type_names::name_of(self.value_type_id(), ""),
+            name => name,
+        }
     }
 
     /// Whether the contained value is of type `T`.
@@ -198,7 +202,7 @@ impl PartialEq for dyn AnyValue {
 
 impl fmt::Debug for dyn AnyValue {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "AnyValue<{}>", self.any_value_type_name())
+        write!(f, "AnyValue<{}>", self.type_name())
     }
 }
 
@@ -238,7 +242,11 @@ impl AnyValue for EnumMemberValue {
     }
 
     fn any_value_type_name(&self) -> &'static str {
-        self.members.type_name()
+        if cfg!(feature = "original-names") {
+            ""
+        } else {
+            self.members.type_name()
+        }
     }
 }
 
@@ -1111,7 +1119,7 @@ impl FerroProperty {
         init: FerroPropertyInit,
         notifying: Option<NotifyingCallback>,
     ) -> Self {
-        Self::new_core(name, owner_type, init, notifying, TypeId::of::<T>(), std::any::type_name::<T>())
+        Self::new_core(name, owner_type, init, notifying, TypeId::of::<T>(), crate::type_names::stored_name::<T>())
     }
 
     // Identity, allocation and notification setup are independent of the value
@@ -1301,6 +1309,12 @@ impl FerroProperty {
     /// The Rust type name of the property's value type.
     #[inline]
     pub fn property_type_name(&self) -> &'static str {
+        crate::type_names::name_of(self.property_type, self.property_type_name)
+    }
+
+    /// What is stored of that name (`type_names`).
+    #[inline]
+    pub(crate) fn stored_type_name(&self) -> &'static str {
         self.property_type_name
     }
 

@@ -81,7 +81,7 @@ fn invalid(property: &FerroProperty) -> Error {
 
 /// The value type of a registered property.
 fn value_type(property: &FerroProperty) -> ValueType {
-    ValueType::new(property.property_type(), property.property_type_name())
+    ferroui_base::type_names::value_type_of(property)
 }
 
 /// Converts an untyped value to exactly `target`; `None` if no conversion applies.

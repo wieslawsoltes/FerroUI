@@ -147,7 +147,7 @@ impl<'a> FerroPropertyChangedEventArgs<'a> {
                 "property '{}' is of type {}, not {}",
                 property.name(),
                 property.property_type_name(),
-                std::any::type_name::<T>()
+                crate::type_names::type_name::<T>()
             )
         })
     }

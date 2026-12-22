@@ -435,6 +435,14 @@ What keeps code in this library, and what decides it:
   link asks for 12.0 now (`scripts/avalonia_linker.py`); the difference is not measured yet.
 - **Renderers and themes.** The set `standard-<system>` has Skia alone and the themes Fluent and Simple: 94 crates on macOS instead of 163.
   Its size is above.
+- **Names of Rust types.** A message names the type of a value, and Rust has a text of its own for each type a name is taken of. In the library
+  of 22 December, built without link-time optimization, code refers to 3,901 of them with 346,806 bytes: 157 kB for `Option<..>`, 67 kB for the
+  handles `Ref<..>` and 38 kB for `Rc<..>`. The functions that return one are 48 kB more, one for each type of value. The library of
+  `FerroUI.Avalonia` turns on the feature `original-names` of `ferroui-base` now: nothing keeps such a text (`type_names.rs`), and a message
+  looks the name up by the number of the type when it is made, the one the original has for it: `System.String` instead of
+  `core::option::Option<alloc::string::String>`. A type nothing is known of is named by its number. The names of services and of
+  the parts of the renderer stay. Not built yet. No other library has the feature: an application in Rust and the C ABI for other languages
+  keep the names they had.
 - **Unwinding.** The packages ship `dist`, which ends the program at a panic (docs/avalonia-build-configuration.md, section 2.2). The tables of
   unwinding were 12.1 MB of the baseline, and the landing pads are code beside them.
 

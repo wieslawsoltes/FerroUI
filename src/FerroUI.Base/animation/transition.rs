@@ -43,7 +43,7 @@ pub fn apply_transition<C: Transition<T>, T: crate::StyledValue>(
                 None,
                 "Unable to cast object of type '{}' to type '{}'.",
                 value.type_name(),
-                std::any::type_name::<T>()
+                crate::type_names::type_name::<T>()
             ),
         }
     };
@@ -54,7 +54,7 @@ pub fn apply_transition<C: Transition<T>, T: crate::StyledValue>(
             "Unable to cast property '{}' of type '{}' to a property of type '{}'.",
             property,
             property.property_type_name(),
-            std::any::type_name::<T>()
+            crate::type_names::type_name::<T>()
         );
     };
     let (Some(old_value), Some(new_value)) = (typed(old_value), typed(new_value)) else {
@@ -106,7 +106,7 @@ macro_rules! ferro_transition_class {
             }
 
             fn value_type(_this: &Self) -> (::std::any::TypeId, &'static str) {
-                (::std::any::TypeId::of::<$value>(), ::std::any::type_name::<$value>())
+                (::std::any::TypeId::of::<$value>(), $crate::type_names::stored_name::<$value>())
             }
         }
 

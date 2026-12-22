@@ -205,14 +205,14 @@ impl BindingNotification {
     ///
     /// The notification's value must hold exactly the type of the slot; a
     /// value that cannot be copied produces a binding error, aggregated with
-    /// the notification's own error if it has one. `target_type` names the
-    /// type in that error.
+    /// the notification's own error if it has one, which names the
+    /// type of `target`.
     // Only copying the payload needs the destination Rust type. Keep the
     // error policy, including aggregation for an invalid fallback, shared
     // across all property types. The callback runs outside any RefCell borrow.
     pub(crate) fn resolve_binding_value(
         &self,
-        target_type: &str,
+        target: &FerroProperty,
         copy_value: &mut BoxedPayloadSlot,
     ) -> (BindingValueType, Option<BindingError>) {
         let error = self.error();
@@ -232,7 +232,7 @@ impl BindingNotification {
             }
             (BindingValueType::VALUE, None)
         } else {
-            let error = Self::conversion_error(error, value.is_some(), target_type);
+            let error = Self::conversion_error(error, value.is_some(), target.property_type_name());
             (BindingValueType::BINDING_ERROR, Some(error))
         }
     }
