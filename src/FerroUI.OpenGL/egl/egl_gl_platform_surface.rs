@@ -7,7 +7,7 @@ use crate::IGlContext;
 use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
 use ferroui_base::platform::{PlatformRenderTargetState, RenderTargetError, RenderTargetSceneInfo};
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::PixelSize;
+use ferroui_base::{PixelSize, RenderTargetNotReadyError};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -183,10 +183,13 @@ impl EglPlatformSurfaceRenderTarget for RenderTarget {
                     old.dispose();
                 }
                 *self.gl_surface.borrow_mut() = None;
-                let gl_surface = create_window_surface(self.base.context(), self.info.as_ref(), handle);
-                *self.gl_surface.borrow_mut() = Some(gl_surface.clone());
                 self.current_size.set(size);
                 self.handle.set(handle);
+                if handle == 0 {
+                    return Err(RenderTargetNotReadyError::new().into());
+                }
+                let gl_surface = create_window_surface(self.base.context(), self.info.as_ref(), handle);
+                *self.gl_surface.borrow_mut() = Some(gl_surface.clone());
                 gl_surface
             }
         };
