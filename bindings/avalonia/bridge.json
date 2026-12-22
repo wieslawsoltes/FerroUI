@@ -7,7 +7,7 @@
     ["Bounds", "Somebody asks for the changes of the bounds."],
     ["MeasureInvalidated", "The class overrides `OnMeasureInvalidated`."],
     ["Template", "The element has a template of .NET, or asks when one is applied."],
-    ["Items", "The items of the items control are objects of .NET."],
+    ["Items", "The items of the items control are objects of .NET; a panel that virtualizes hears whose it shows."],
     ["Scroll", "The object implements `ILogicalScrollable`."],
     ["Input", "The class overrides an `On…` member of the input."],
     ["Members", "The class overrides one of `members` (one with `call` is only called)."],
@@ -119,6 +119,8 @@
     {"class": "TopLevel", "slot": "scaling_changed", "name": "ScalingChanged", "signal": true},
     {"class": "WindowBase", "slot": "position_changed", "name": "PositionChanged", "signal": true, "value": "0", "args": "new PixelPointEventArgs(((Window)this).Position)"},
     {"class": "WindowBase", "slot": "resized", "name": "Resized", "signal": "OnResized", "value": "e.reason() as i32", "args": "new WindowResizedEventArgs(ClientSize, (WindowResizeReason)value)"},
+    {"class": "AutoCompleteBox", "slot": "drop_down_opened", "name": "DropDownOpened", "signal": "OnDropDownOpened", "args": "System.EventArgs.Empty"},
+    {"class": "AutoCompleteBox", "slot": "drop_down_closed", "name": "DropDownClosed", "signal": "OnDropDownClosed", "args": "System.EventArgs.Empty"},
     {"class": "Popup", "slot": "opened", "name": "Opened", "signal": true},
     {"class": "Popup", "slot": "closed", "name": "Closed", "signal": true}
   ],
@@ -235,7 +237,10 @@
     "Avalonia.Controls.Control": {"member": "ElementScroll", "interface": "Avalonia.Controls.Primitives.ILogicalScrollable", "members": [
       "Size Extent", "Size Viewport", "Vector Offset", "set Offset Vector", "flags CanHorizontallyScroll CanVerticallyScroll", "set CanHorizontallyScroll bool",
       "set CanVerticallyScroll bool", "bool IsLogicalScrollEnabled", "Size ScrollSize", "Size PageScrollSize", "is BringIntoView Control Rect",
-      "element GetControlInDirection Avalonia.Input.NavigationDirection Control?", "raise RaiseScrollInvalidated", "hears ScrollInvalidated ScrollInvalidated"]}
+      "element GetControlInDirection Avalonia.Input.NavigationDirection Control?", "raise RaiseScrollInvalidated", "hears ScrollInvalidated ScrollInvalidated"]},
+    "Avalonia.Controls.Primitives.SelectingItemsControl": {"member": "ElementSelectionCall", "of": "_selection", "numbers": true, "interface": "Avalonia.Controls.Selection.ISelectionModel", "members": [
+      "int SelectedIndex", "int AnchorIndex", "int Count", "bool SingleSelect", "is IsSelected int", "at SelectedIndexes", "set SelectedIndex int", "set AnchorIndex int",
+      "set SingleSelect bool", "do BeginBatchUpdate", "do EndBatchUpdate", "do Select int", "do Deselect int", "do SelectRange int int", "do DeselectRange int int", "do SelectAll", "do Clear"]}
   },
   "changed": {
     "Avalonia.Controls": {
@@ -244,7 +249,7 @@
       "Avalonia.Controls.CommandBar": {"PrimaryCommands": "OnPrimaryCommandsChanged", "SecondaryCommands": "OnSecondaryCommandsChanged"},
       "Avalonia.Controls.DatePicker": {"SelectedDate": "SelectedDateChanged DatePickerSelectedValueChangedEventArgs"},
       "Avalonia.Controls.TimePicker": {"SelectedTime": "OnSelectedTimeChanged"},
-      "Avalonia.Controls.Window": {"Owner": "OnOwnerChanged"},
+      "Avalonia.Controls.Window": {"IsVisible": "OnIsVisibleChanged", "Owner": "OnOwnerChanged"},
       "Avalonia.Controls.Shapes.Polygon": {"Points": "OnPointsChanged"},
       "Avalonia.Controls.Shapes.Polyline": {"Points": "OnPointsChanged"}
     }
@@ -309,7 +314,7 @@
     "is_ui_thread", "api_fingerprint", "property_id", "retain", "type_of", "get_f64_or", "get_bool_or",
     "frame_reuse", "capabilities", "active_windowing", "active_renderer",
     "active_theme", "element_bounds", "element_desired_size", "registered_type_count", "render_scaling",
-    "skia_api_table", "managed_data", "layout_info", "items_panel", "scroll_info",
+    "skia_api_table", "managed_data", "layout_info", "scroll_info",
     "above", "data_at", "owner_of", "tree_state", "tree_children", "input_state", "selection_of", "selection_ranges", "variant_of", "resource_known"
   ],
   "receivers": {
@@ -433,6 +438,7 @@
     {"name": "create_container", "args": ["index i32", "recycle_key i64"], "returns": "handle", "doc": "Makes the container of item `index`."},
     {"name": "prepare_container", "args": ["container memory", "index i32"], "doc": "Gives a container what it shows of item `index`."},
     {"name": "container_prepared", "args": ["container memory", "index i32"], "doc": "A container is prepared and in the panel."},
+    {"name": "panel_hosted", "args": ["control memory"], "doc": "A panel that virtualizes shows the items of another control, or of none."},
     {"name": "container_index_changed", "args": ["container memory", "old_index i32", "new_index i32"], "doc": "The item of a container has another index."},
     {"name": "clear_container", "args": ["container memory"], "doc": "A container shows its item no longer."},
     {"name": "effective_viewport_changed", "args": ["viewport rect"], "doc": "Another part of the element can be seen."},
@@ -472,6 +478,9 @@
     {"name": "FerroSignalKind", "of": ["src/FerroUI.CApi/signals.rs"], "prefix": "FERRO_SIGNAL_", "doc": "The kind of a shared signal (`FERRO_SIGNAL_*`)."},
     {"name": "FerroValueKind", "of": ["src/FerroUI.CApi/value_types.rs"], "prefix": "FERRO_VALUE_", "doc": "The kind of a value (`FERRO_VALUE_*`)."},
     {"name": "FerroSearch", "of": ["bindings/avalonia/native/src/managed_search.rs"], "doc": "What a box that completes the text asks or tells .NET (`managed_search.rs`)."},
+    {"name": "FerroSelect", "of": ["bindings/avalonia/native/src/managed_selection.rs"], "prefix": "SELECTION_", "doc": "What is read of a selection, and done to it (`managed_selection.rs`)."},
+    {"name": "FerroSelected", "of": ["bindings/avalonia/native/src/managed_selection.rs"], "prefix": "TOLD_", "doc": "What happens to a selection (`managed_selection.rs`)."},
+    {"name": "FerroChange", "of": ["bindings/avalonia/native/src/managed_selection.rs"], "prefix": "CHANGE_", "doc": "What is said with a change of a selection (`managed_selection.rs`)."},
     {"name": "FerroScrollMember", "of": ["bindings/avalonia/native/src/managed_scroll.rs"], "doc": "The members of `ILogicalScrollable` FerroUI asks a control of .NET for (`managed_scroll.rs`)."},
     {"name": "FerroStatus", "of": ["src/FerroUI.CApi/lib.rs", "bindings/avalonia/native/src/store.rs"], "prefix": "FERRO_(?:AVALONIA_)?", "type": "FerroStatus", "doc": "What a call of the C ABI answers: 0, or why it failed."}
   ],
@@ -514,7 +523,6 @@
     ["BaseMeasure", "base_measure", "pair"],
     ["BaseArrange", "base_arrange", "pair"],
     ["SetTemplate", "set_template"],
-    ["PanelOf", "items_panel", "plain"],
     ["HeadlessKey", "headless_key"],
     ["HeadlessText", "headless_text_input"],
     ["Focus", "input_focus"],

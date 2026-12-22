@@ -60,6 +60,10 @@ namespace Avalonia
         internal virtual void ElementContainerPrepared(nint container, int index) { }
         void IFerroElement.ElementContainerPrepared(nint container, int index) => ElementContainerPrepared(container, index);
 
+        /// <summary>A panel that virtualizes shows the items of another control, or of none.</summary>
+        internal virtual void ElementPanelHosted(nint control) { }
+        void IFerroElement.ElementPanelHosted(nint control) => ElementPanelHosted(control);
+
         /// <summary>The item of a container has another index.</summary>
         internal virtual void ElementContainerIndexChanged(nint container, int oldIndex, int newIndex) { }
         void IFerroElement.ElementContainerIndexChanged(nint container, int oldIndex, int newIndex) => ElementContainerIndexChanged(container, oldIndex, newIndex);

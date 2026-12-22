@@ -403,7 +403,7 @@ FerroUI has the selection of a control and of a model. .NET asks it, and is told
 - **Code:** [`tell`](../bindings/avalonia/native/src/managed_selection.rs), [`ControlSelection`](../bindings/avalonia/src/Avalonia.Controls/Runtime/SelectionModelRuntime.cs).
 - **Tests:** [`TestNotifications`](../bindings/avalonia/tests/FerroUI.Avalonia.Tests/ServiceTests.cs).
 - **Source contracts:** `avalonia.selection.told_as_indexes` in [contracts.json](../formal/contracts.json).
-- **Open:** Each change numbers all items of the list anew to find the indexes of those that changed, so selecting one costs as much as the list is long.
+- **Open:** Selecting an item nobody in .NET hears of is one call. Where somebody does, or has asked for the list of the selected items, .NET is called back, reads what it needs and searches that list for what left it.
 
 ### Input
 

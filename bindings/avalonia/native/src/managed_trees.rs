@@ -13,7 +13,7 @@ use ferroui_base::{FerroObject, FerroPropertyChangedEventArgs, ObjectType, Ref, 
 use ferroui_capi::{handle_of, FerroHandle, FerroStatus, FERRO_INVALID_VALUE, FERRO_TYPE_MISMATCH};
 use ferroui_controls::documents::{InlineCollection, Span};
 use ferroui_controls::presenters::ContentPresenter;
-use ferroui_controls::{Control, Grid, Panel, TextBlock, TopLevel};
+use ferroui_controls::{Control, Grid, ItemsControl, Panel, TextBlock, TopLevel};
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -26,6 +26,9 @@ const INHERITANCE_PARENT: i32 = 3;
 const LOGICAL_ROOT: i32 = 4;
 const VISUAL_ROOT: i32 = 5;
 const INTERACTIVE_PARENT: i32 = 6;
+// What an items control shows its items with.
+const ITEMS_PRESENTER: i32 = 7;
+const ITEMS_PANEL: i32 = 8;
 
 // The lists of what is below it.
 const LOGICAL_CHILDREN: i32 = 0;
@@ -114,6 +117,8 @@ fn above(object: &FerroObject, what: i32) -> Option<Ref<FerroObject>> {
         VISUAL_PARENT => object.downcast_ref::<Visual>()?.visual_parent().map(Ref::upcast),
         VISUAL_ROOT => visual_root(object.downcast_ref::<Visual>()?).map(Ref::upcast),
         INTERACTIVE_PARENT => object.downcast_ref::<Interactive>()?.interactive_parent().map(Ref::upcast),
+        ITEMS_PRESENTER => object.downcast_ref::<ItemsControl>()?.presenter().map(Ref::upcast),
+        ITEMS_PANEL => object.downcast_ref::<ItemsControl>()?.items_panel_root().map(Ref::upcast),
         _ => None,
     }
 }

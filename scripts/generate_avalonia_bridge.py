@@ -332,19 +332,27 @@ def asked_call(returned: str, method: str, *types: str) -> str:
 
 def csharp_asked(asked: dict) -> list:
     """The members of an interface FerroUI asks an object of .NET for (`asked`), by the numbers the Rust side has for them: what is read has its
-    type, `set` one that is written, `flags` some that are one answer, `raise` a method that raises an event, `hears` the event itself, `is` a method
-    that answers yes or no and `element` one that gives an element."""
+    type, `set` one that is written, `flags` some that are one answer, `at` an entry of a list, `raise` a method that raises an event, `hears` the event
+    itself, `is` a method that answers yes or no, `do` one that answers nothing and `element` one that gives an element. Another object than the element
+    is asked `of` a member of it, and with `numbers` for two of them."""
     out = []
     for full, ask in asked.items():
         space, name = full.rsplit(".", 1)
-        out += [f"namespace {space}", "{", f"    public partial class {name}", "    {", f"        internal override long {ask['member']}(int member, System.Span<double> values, Visual? target)", "        {",
-                f"            if (this is not {ask['interface']} asked) return 0;", "            switch (member)", "            {"]
+        numbers, member = ask.get("numbers"), ask["member"]
+        head = f"int {member}(int member, int first, int last)" if numbers else f"long {member}(int member, System.Span<double> values, Visual? target)"
+        out += [f"namespace {space}", "{", f"    public partial class {name}", "    {",
+                f"        internal override {head}", "        {",
+                *(["            System.ReadOnlySpan<int> values = [first, last];"] if numbers else []), f"            if ({ask.get('of', 'this')} is not {ask['interface']} asked) return 0;", "            switch (member)", "            {"]
         for number, entry in enumerate(ask["members"]):
             kind, *words = entry.split()
             if kind == "flags":
                 line = f"return {' | '.join(f'(asked.{word} ? {1 << bit} : 0)' for bit, word in enumerate(words))};"
             elif kind == "set":
-                line = f"asked.{words[0]} = {'values[0] != 0' if words[1] == 'bool' else f'new {words[1]}(values[0], values[1])'}; return 1;"
+                line = f"asked.{words[0]} = {'values[0] != 0' if words[1] == 'bool' else 'values[0]' if words[1] == 'int' else f'new {words[1]}(values[0], values[1])'}; return 1;"
+            elif kind == "do":
+                line = f"asked.{words[0]}({', '.join(f'({one})values[{at}]' for at, one in enumerate(words[1:]))}); return 1;"
+            elif kind in ("int", "at"):
+                line = f"return asked.{words[0]}{'[values[0]]' if kind == 'at' else ''};"
             elif kind == "raise":
                 line = f"asked.{words[0]}(System.EventArgs.Empty); return 1;"
             elif kind == "hears":

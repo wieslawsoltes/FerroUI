@@ -429,6 +429,9 @@ namespace Avalonia
         {
             if (FerroPropertyId <= 0) return;
             if (ReportedBy is null || Array.IndexOf(ReportedBy, owner) < 0) ReportedBy = [.. ReportedBy ?? [], owner];
+            // What lies in the property of FerroUI itself is told as it changes.
+            if (!IsDirect) _ = Slot;
+            if (!IsDirect && !NeedsSync) return;
             FerroElementBridge.Report(element.FerroHandle, FerroPropertyId, ReportNumber, anyClass: owner == typeof(InputElement));
         }
 

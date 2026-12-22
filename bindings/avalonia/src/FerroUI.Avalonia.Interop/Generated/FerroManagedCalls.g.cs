@@ -23,7 +23,7 @@ public enum FerroHooks : uint
     MeasureInvalidated = 1 << 4,
     /// <summary>The element has a template of .NET, or asks when one is applied.</summary>
     Template = 1 << 5,
-    /// <summary>The items of the items control are objects of .NET.</summary>
+    /// <summary>The items of the items control are objects of .NET; a panel that virtualizes hears whose it shows.</summary>
     Items = 1 << 6,
     /// <summary>The object implements <c>ILogicalScrollable</c>.</summary>
     Scroll = 1 << 7,
@@ -90,6 +90,9 @@ public partial interface IFerroElement
 
     /// <summary>A container is prepared and in the panel.</summary>
     void ElementContainerPrepared(nint container, int index);
+
+    /// <summary>A panel that virtualizes shows the items of another control, or of none.</summary>
+    void ElementPanelHosted(nint control);
 
     /// <summary>The item of a container has another index.</summary>
     void ElementContainerIndexChanged(nint container, int oldIndex, int newIndex);
@@ -286,6 +289,7 @@ internal unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, long, ulong> CreateContainer;
     public delegate* unmanaged[Cdecl]<void*, void*, int, void> PrepareContainer;
     public delegate* unmanaged[Cdecl]<void*, void*, int, void> ContainerPrepared;
+    public delegate* unmanaged[Cdecl]<void*, void*, void> PanelHosted;
     public delegate* unmanaged[Cdecl]<void*, void*, int, int, void> ContainerIndexChanged;
     public delegate* unmanaged[Cdecl]<void*, void*, void> ClearContainer;
     public delegate* unmanaged[Cdecl]<void*, FerroRect*, void> EffectiveViewportChanged;
@@ -334,6 +338,7 @@ public static unsafe partial class FerroElementBridge
         CreateContainer = &OnCreateContainer,
         PrepareContainer = &OnPrepareContainer,
         ContainerPrepared = &OnContainerPrepared,
+        PanelHosted = &OnPanelHosted,
         ContainerIndexChanged = &OnContainerIndexChanged,
         ClearContainer = &OnClearContainer,
         EffectiveViewportChanged = &OnEffectiveViewportChanged,
@@ -473,6 +478,13 @@ public static unsafe partial class FerroElementBridge
     private static void OnContainerPrepared(void* data, void* container, int index)
     {
         try { Of(data)?.ElementContainerPrepared((nint)container, index); }
+        catch (Exception e) { Failed(e); }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnPanelHosted(void* data, void* control)
+    {
+        try { Of(data)?.ElementPanelHosted((nint)control); }
         catch (Exception e) { Failed(e); }
     }
 
@@ -942,10 +954,6 @@ public static unsafe partial class FerroElementBridge
         try { FerroNative.Check(FerroNative.Api->SetTemplate(handle, kind, template)); }
         finally { FerroElementBridge.Leave(); }
     }
-
-    /// <summary>The <c>GCHandle</c> of the panel of an items control, null where it has none yet. UI thread
-    /// only.</summary>
-    public static IFerroElement? PanelOf(ulong handle) { return FerroElementBridge.Of(FerroNative.Api->ItemsPanel(handle)); }
 
     /// <summary>Presses or releases a key in a headless window; <c>key</c> 0 with a <c>physical_key</c>: the
     /// one a keyboard of the United States has there. UI thread only.</summary>

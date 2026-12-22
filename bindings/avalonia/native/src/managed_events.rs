@@ -529,8 +529,10 @@ pub const MEMBER_TOP_LEVEL_OPENED: i32 = 59;
 pub const MEMBER_TOP_LEVEL_SCALING_CHANGED: i32 = 60;
 pub const MEMBER_WINDOW_BASE_POSITION_CHANGED: i32 = 61;
 pub const MEMBER_WINDOW_BASE_RESIZED: i32 = 62;
-pub const MEMBER_POPUP_OPENED: i32 = 63;
-pub const MEMBER_POPUP_CLOSED: i32 = 64;
+pub const MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED: i32 = 63;
+pub const MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED: i32 = 64;
+pub const MEMBER_POPUP_OPENED: i32 = 65;
+pub const MEMBER_POPUP_CLOSED: i32 = 66;
 
 fn on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
@@ -676,6 +678,10 @@ pub(crate) fn connect_signals(object: &Ref<FerroObject>) {
     if let Some(this) = object.downcast_ref::<TopLevel>() {
         this.opened(crate::managed_input::signal(object, MEMBER_TOP_LEVEL_OPENED)).detach();
         this.scaling_changed(crate::managed_input::signal(object, MEMBER_TOP_LEVEL_SCALING_CHANGED)).detach();
+    }
+    if let Some(this) = object.downcast_ref::<AutoCompleteBox>() {
+        this.drop_down_opened(crate::managed_input::signal(object, MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_OPENED)).detach();
+        this.drop_down_closed(crate::managed_input::signal(object, MEMBER_AUTO_COMPLETE_BOX_DROP_DOWN_CLOSED)).detach();
     }
     if let Some(this) = object.downcast_ref::<Popup>() {
         this.opened(crate::managed_input::signal(object, MEMBER_POPUP_OPENED)).detach();

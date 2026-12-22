@@ -194,11 +194,9 @@ public enum FerroSearch
     /// <summary>The events <c>Populating</c> (whether it is cancelled) and <c>Populated</c>.</summary>
     Populating = 6,
     Populated = 7,
-    /// <summary>The events of the list, in the order of <c>popup_event</c>.</summary>
+    /// <summary>The list opens, or closes: whether it is cancelled.</summary>
     Opening = 8,
-    Opened = 9,
     Closing = 10,
-    Closed = 11,
     /// <summary>The items that match, by their indexes.</summary>
     View = 12,
     /// <summary>The place of the selected item of the list in the items that match.</summary>
@@ -207,6 +205,69 @@ public enum FerroSearch
     Select = 14,
     /// <summary>A key and its modifiers, for the list: whether it took it.</summary>
     Key = 15,
+}
+
+/// <summary>What is read of a selection, and done to it (<c>managed_selection.rs</c>).</summary>
+public enum FerroSelect
+{
+    /// <summary>The selected index, or -1.</summary>
+    Index = 0,
+    /// <summary>The index a range starts from.</summary>
+    Anchor = 1,
+    /// <summary>How many are selected.</summary>
+    Count = 2,
+    /// <summary>Whether only one can be.</summary>
+    IsSingle = 3,
+    /// <summary>Whether the one at an index is.</summary>
+    IsSelected = 4,
+    /// <summary>The index of the n-th that is.</summary>
+    SelectedAt = 5,
+    SetIndex = 6,
+    SetAnchor = 7,
+    SetSingle = 8,
+    Begin = 9,
+    End = 10,
+    Select = 11,
+    Deselect = 12,
+    SelectRange = 13,
+    DeselectRange = 14,
+    SelectAll = 15,
+    Clear = 16,
+    /// <summary>Its items are those the control has now.</summary>
+    TakeSource = 17,
+    /// <summary>Holds back what changes (1) or commits it (0).</summary>
+    Hold = 18,
+    /// <summary>.NET hears every property, or no longer.</summary>
+    Watch = 19,
+    /// <summary>An update of the control begins, or all end.</summary>
+    BeginUpdate = 20,
+    EndUpdate = 21,
+    /// <summary>Selects the first item where one is always selected.</summary>
+    SelectFirst = 22,
+    /// <summary>The control has the model of an application (1), or a new one of FerroUI (0).</summary>
+    Give = 23,
+}
+
+/// <summary>What happens to a selection (<c>managed_selection.rs</c>).</summary>
+public enum FerroSelected
+{
+    Changed = 0,
+    Reset = 1,
+    Lost = 2,
+    Indexes = 3,
+    /// <summary>With the number of the property in <c>PROPERTIES</c> added.</summary>
+    Property = 8,
+}
+
+/// <summary>What is said with a change of a selection (<c>managed_selection.rs</c>).</summary>
+public enum FerroChange
+{
+    /// <summary>Those that left are named by their places among the items that leave.</summary>
+    Leaving = 1,
+    /// <summary>What they were is not known any more.</summary>
+    Unknown = 2,
+    /// <summary>The selected index and the selected item may be others.</summary>
+    WithProperties = 4,
 }
 
 /// <summary>The members of <c>ILogicalScrollable</c> FerroUI asks a control of .NET for (<c>managed_scroll.rs</c>).</summary>

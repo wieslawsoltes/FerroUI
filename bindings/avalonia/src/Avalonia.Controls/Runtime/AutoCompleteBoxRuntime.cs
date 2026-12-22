@@ -1,6 +1,5 @@
 #nullable enable
 using System.Collections.ObjectModel;
-using System.Threading;
 
 namespace Avalonia.Controls
 {
@@ -15,7 +14,6 @@ namespace Avalonia.Controls
         private IList? _leaving;
         private object? _selected;
         private bool _isFollowing;
-        private CancellationTokenSource? _population;
 
         static AutoCompleteBox()
         {
@@ -92,14 +90,7 @@ namespace Avalonia.Controls
         /// <summary>The text of an item. The one at -1 is selected, and is not among the items.</summary>
         internal override int ElementItemText(int index, Span<byte> text) => FerroElementBridge.Write(FormatValue(index < 0 ? SelectedItem : ItemAt(index)), text);
 
-        internal override ulong ElementBuildItem(int index)
-        {
-            var item = ItemAt(index);
-            if (ItemTemplate?.Build(item) is not { } built) return 0;
-            built.DataContext = item;
-            Keep(built);
-            return built.FerroHandle;
-        }
+        internal override ulong ElementBuildItem(int index) => BuildItem(ItemTemplate, ItemAt(index));
 
         internal override int ElementSearch(int what, ReadOnlySpan<byte> text, ReadOnlySpan<int> numbers, Span<byte> reply)
         {
@@ -109,14 +100,12 @@ namespace Avalonia.Controls
                 case FerroSearch.ItemFilter: return ItemFilter?.Invoke(Of(text), ItemAt(numbers[0])!) == true ? 1 : 0;
                 case FerroSearch.TextSelector: return FerroElementBridge.Write(TextSelector?.Invoke(Of(text[..numbers[0]]), Of(text[numbers[0]..])), reply);
                 case FerroSearch.ItemSelector: return FerroElementBridge.Write(ItemSelector?.Invoke(Of(text), (numbers[0] < 0 ? SelectedItem : ItemAt(numbers[0]))!), reply);
-                case FerroSearch.Populate: _ = Populate(Of(text)); return 0;
-                case FerroSearch.Cancel: _population?.Cancel(); return 0;
+                case FerroSearch.Populate: return TryPopulateAsync(Of(text)) ? 1 : 0;
+                case FerroSearch.Cancel: _populationCancellationTokenSource?.Cancel(); return 0;
                 case FerroSearch.Populating: return Cancels(new PopulatingEventArgs(Of(text)), OnPopulating);
                 case FerroSearch.Populated: OnPopulated(new PopulatedEventArgs(new ReadOnlyCollection<object?>(_view))); return 0;
                 case FerroSearch.Opening: return Cancels(new CancelEventArgs(), OnDropDownOpening);
-                case FerroSearch.Opened: OnDropDownOpened(EventArgs.Empty); return 0;
                 case FerroSearch.Closing: return Cancels(new CancelEventArgs(), OnDropDownClosing);
-                case FerroSearch.Closed: OnDropDownClosed(EventArgs.Empty); return 0;
                 case FerroSearch.View:
                     object?[] view = [.. numbers.ToArray().Select(ItemAt)];
                     _view.Clear();
@@ -140,17 +129,6 @@ namespace Avalonia.Controls
         {
             raise(args);
             return args.Cancel ? 1 : 0;
-        }
-
-        private async Task Populate(string search)
-        {
-            using var population = _population = new CancellationTokenSource();
-            try { await PopulateAsync(search, population.Token); }
-            finally
-            {
-                if (_population == population) Dispatcher.UIThread.Post(() => FerroImports.SearchPopulated(FerroHandle));
-                if (_population == population) _population = null;
-            }
         }
 
         protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
