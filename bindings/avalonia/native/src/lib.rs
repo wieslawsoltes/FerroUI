@@ -110,7 +110,11 @@ pub mod members_headless;
 pub mod members_shown;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod members_storage;
+#[cfg(all(windows, feature = "win32"))]
+pub mod members_win32;
 pub mod members_windows;
+#[cfg(all(target_os = "linux", feature = "x11"))]
+pub mod members_x11;
 mod records;
 mod net_metadata;
 mod offered;

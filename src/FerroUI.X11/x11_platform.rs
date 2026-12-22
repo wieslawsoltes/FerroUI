@@ -16,7 +16,6 @@ use crate::selections::drag_drop::X11DragSource;
 use crate::x11_cursor_factory::X11CursorFactory;
 use ferroui_base::input::platform::IPlatformDragSource;
 use crate::x11_egl_helper::X11EglPlatformGraphics;
-use crate::x11_exception::X11Error;
 use crate::x11_globals::X11Globals;
 use crate::x11_icon_loader::X11IconLoader;
 use crate::x11_info::X11Info;
@@ -278,13 +277,16 @@ impl FerroX11Platform {
             }
         }
 
+        if let Err(message) = xlib::try_libraries() {
+            ferroui_base::refuse!(State, return, "{message}");
+        }
         xlib::x_init_threads();
         let Some(display) = xlib::x_open_display() else {
-            X11Error::new("XOpenDisplay failed").throw();
+            ferroui_base::refuse!(State, return, "XOpenDisplay failed")
         };
         self.set_display(display);
         let Some(deferred_display) = xlib::x_open_display() else {
-            X11Error::new("XOpenDisplay failed").throw();
+            ferroui_base::refuse!(State, return, "XOpenDisplay failed")
         };
         self.set_deferred_display(deferred_display);
 
@@ -401,49 +403,52 @@ impl FerroX11Platform {
         let graphics = if !supports_open_gl && !supports_vulkan && !supports_dawn {
             None
         } else {
-            Self::initialize_graphics(&options, &mut |rendering_mode| match rendering_mode {
-                X11RenderingMode::Glx => {
-                    if !supports_open_gl {
-                        return None;
+            let mut create = |rendering_mode: X11RenderingMode| -> Option<Arc<dyn IPlatformGraphics>> {
+                match rendering_mode {
+                    X11RenderingMode::Glx => {
+                        if !supports_open_gl {
+                            return None;
+                        }
+                        let glx = Arc::new(GlxPlatformGraphics::try_create(&info, &options.gl_profiles)?);
+                        let _ = self.glx_graphics.set(glx.clone());
+                        Some(glx as Arc<dyn IPlatformGraphics>)
                     }
-                    let glx = Arc::new(GlxPlatformGraphics::try_create(&info, &options.gl_profiles)?);
-                    let _ = self.glx_graphics.set(glx.clone());
-                    Some(glx as Arc<dyn IPlatformGraphics>)
+                    X11RenderingMode::Egl => {
+                        if !supports_open_gl {
+                            return None;
+                        }
+                        let egl = Arc::new(X11EglPlatformGraphics::try_create(&info, &options.gl_profiles)?);
+                        let _ = self.egl_graphics.set(egl.clone());
+                        Some(egl as Arc<dyn IPlatformGraphics>)
+                    }
+                    X11RenderingMode::Vulkan => {
+                        if !supports_vulkan {
+                            return None;
+                        }
+                        let vulkan_options = FerroLocator::current().get_service::<VulkanOptions>().map(|options| (*options).clone());
+                        let vulkan = VulkanSupport::try_initialize(&info, vulkan_options)?;
+                        let _ = self.vulkan_graphics.set(vulkan.clone());
+                        Some(vulkan as Arc<dyn IPlatformGraphics>)
+                    }
+                    X11RenderingMode::Dawn => {
+                        if !supports_dawn {
+                            return None;
+                        }
+                        #[cfg(feature = "dawn")]
+                        {
+                            let dawn = crate::dawn::X11DawnSupport::try_initialize(&info, None, None, None)?;
+                            let _ = self.dawn_graphics.set(dawn.clone());
+                            Some(dawn as Arc<dyn IPlatformGraphics>)
+                        }
+                        #[cfg(not(feature = "dawn"))]
+                        {
+                            None
+                        }
+                    }
+                    X11RenderingMode::Software => None,
                 }
-                X11RenderingMode::Egl => {
-                    if !supports_open_gl {
-                        return None;
-                    }
-                    let egl = Arc::new(X11EglPlatformGraphics::try_create(&info, &options.gl_profiles)?);
-                    let _ = self.egl_graphics.set(egl.clone());
-                    Some(egl as Arc<dyn IPlatformGraphics>)
-                }
-                X11RenderingMode::Vulkan => {
-                    if !supports_vulkan {
-                        return None;
-                    }
-                    let vulkan_options = FerroLocator::current().get_service::<VulkanOptions>().map(|options| (*options).clone());
-                    let vulkan = VulkanSupport::try_initialize(&info, vulkan_options)?;
-                    let _ = self.vulkan_graphics.set(vulkan.clone());
-                    Some(vulkan as Arc<dyn IPlatformGraphics>)
-                }
-                X11RenderingMode::Dawn => {
-                    if !supports_dawn {
-                        return None;
-                    }
-                    #[cfg(feature = "dawn")]
-                    {
-                        let dawn = crate::dawn::X11DawnSupport::try_initialize(&info, None, None, None)?;
-                        let _ = self.dawn_graphics.set(dawn.clone());
-                        Some(dawn as Arc<dyn IPlatformGraphics>)
-                    }
-                    #[cfg(not(feature = "dawn"))]
-                    {
-                        None
-                    }
-                }
-                X11RenderingMode::Software => None,
-            })
+            };
+            ferroui_base::unless_refused!(Self::initialize_graphics(&options, &mut create), return)
         };
         if let Some(graphics) = &graphics {
             locator.bind::<Arc<dyn IPlatformGraphics>>().to_constant(Rc::new(graphics.clone()));
@@ -544,7 +549,7 @@ impl FerroX11Platform {
         try_create: &mut dyn FnMut(X11RenderingMode) -> Option<Arc<dyn IPlatformGraphics>>,
     ) -> Option<Arc<dyn IPlatformGraphics>> {
         if opts.rendering_mode.is_empty() {
-            panic!("X11PlatformOptions.RenderingMode must not be empty or null");
+            ferroui_base::refuse!(State, return None, "X11PlatformOptions.RenderingMode must not be empty or null");
         }
 
         for rendering_mode in &opts.rendering_mode {
@@ -558,10 +563,12 @@ impl FerroX11Platform {
         }
 
         let modes: Vec<String> = opts.rendering_mode.iter().map(|mode| format!("{mode:?}")).collect();
-        panic!(
+        ferroui_base::refuse!(
+            State,
+            None,
             "X11PlatformOptions.RenderingMode has a value of \"{}\", but no options were applied.",
             modes.join(", ")
-        );
+        )
     }
 }
 
