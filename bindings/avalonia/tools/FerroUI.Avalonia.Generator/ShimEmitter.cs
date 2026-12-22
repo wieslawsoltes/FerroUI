@@ -483,7 +483,7 @@ internal sealed partial class ShimEmitter
 
         // Ensure every non-static class without an accessible parameterless ctor has a protected internal parameterless ctor
         // so derived generated classes can always chain cleanly even when upstream used internal constructors. An element FerroUI makes gets its object by it.
-        bool isMadeElement = t.IsSealed && Binder?.FormOf(t).Form == Form.Element;
+        bool isMadeElement = t is { IsSealed: true, IsGenericType: false } && Binder?.FormOf(t).Form == Form.Element;
         if (!isStatic && !isInterface && !isStruct && !hasParameterlessCtor && !(Parts.Contains(typeKey) && _kernel.TypesWithCtorParamCounts.Any(one => one.StartsWith(typeKey + "::", StringComparison.Ordinal))) && (!inKernel || FirstParts(t).Length > 0 || isMadeElement) && !(owned && t.IsSealed && !isMadeElement) && t.BaseType?.FullName != "System.Exception" && !IsClosed(t.BaseType))
         {
             var baseCall = FormatBaseCtorCall(t.BaseType);
@@ -602,7 +602,7 @@ internal sealed partial class ShimEmitter
 
         if (f.IsLiteral && !f.IsInitOnly)
         {
-            sb.AppendLine($"{indent}{vis} const {fType} {Esc(f.Name)} = {FormatLiteral(f.GetRawConstantValue(), f.FieldType)};");
+            sb.AppendLine($"{indent}{vis} const {fType} {Esc(f.Name)} = {(f.FieldType.IsEnum && !owner.IsEnum ? $"({fType})({FormatLiteral(f.GetRawConstantValue(), f.FieldType)})" : FormatLiteral(f.GetRawConstantValue(), f.FieldType))};");
             return;
         }
 

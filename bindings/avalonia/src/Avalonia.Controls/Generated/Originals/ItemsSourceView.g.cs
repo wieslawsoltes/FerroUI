@@ -21,6 +21,7 @@ namespace Avalonia.Controls
         private NotifyCollectionChangedEventHandler? _postCollectionChanged;
         private bool _listening;
         private int _collectionChangingCount;
+        private protected ItemsSourceView(IEnumerable source) => SetSource(source);
         public IList Source => _source;
 
         internal IList? TryGetInitializedSource() => _source == UninitializedSource ? null : _source;

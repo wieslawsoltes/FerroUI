@@ -18,7 +18,8 @@ unsafe fn tell(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *m
     shim::run(|| {
         // SAFETY: the caller's.
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
-        buffer.set(&texts(&opaque::get_rc::<GlyphTypeface>(this)?).join("\0"))
+        let typeface = opaque::get_rc::<GlyphTypeface>(this)?;
+        buffer.set(&texts(&typeface).join("\0"))
     })
 }
 

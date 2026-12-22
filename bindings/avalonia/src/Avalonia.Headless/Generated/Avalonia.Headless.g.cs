@@ -53,7 +53,7 @@ namespace Avalonia.Headless
     }
     public sealed partial class HeadlessUnitTestSession : global::System.IDisposable, global::System.IAsyncDisposable
     {
-        internal const global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes DynamicallyAccessed = 25;
+        internal const global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes DynamicallyAccessed = (global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes)(25);
         public static global::Avalonia.Headless.HeadlessUnitTestSession StartNew([global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembersAttribute((global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes)25)] global::System.Type entryPointType) => global::Avalonia.Headless.HeadlessUnitTestSession.StartNew(entryPointType, (global::Avalonia.Headless.AvaloniaTestIsolationLevel)1);
     }
     public static unsafe partial class HeadlessWindowExtensions

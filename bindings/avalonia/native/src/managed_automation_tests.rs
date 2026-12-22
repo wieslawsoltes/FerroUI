@@ -57,9 +57,9 @@ pub(crate) fn a_peer_asks_what_a_class_of_net_overrides() {
     start();
     let (handle, peer, _control) = peer_of(11, "Border");
     let kind = peer.get_automation_control_type();
-    assert_eq!(peer.get_name(), None);
+    assert_eq!(peer.get_name(), "");
     assert_eq!(ferro_avalonia_managed_attach(handle, 8 as *mut c_void, HOOK_PEER), FERRO_OK);
-    assert_eq!((peer.get_name().as_deref(), peer.get_automation_control_type()), (Some("A name"), kind));
+    assert_eq!((peer.get_name().as_str(), peer.get_automation_control_type()), ("A name", kind));
     assert!(peer.get_provider::<dyn IToggleProvider>().is_some_and(|toggle| toggle.toggle_state() == ToggleState::On));
     assert!(peer.get_provider::<dyn IInvokeProvider>().is_none());
     let mut value = PeerValue::NONE;
