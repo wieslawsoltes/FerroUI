@@ -248,8 +248,11 @@ namespace Avalonia
             if (target.HearsInApplication || target.OverridesMemberFor(this)) return true;
             for (var type = target.GetType(); type != null && type != typeof(AvaloniaObject); type = type.BaseType)
                 if (OwnAssemblies.Contains(type))
+                {
+                    if (FerroHearsOfAttribute.Hears(type, Name)) return true;
                     foreach (var own in type.GetCustomAttributes(typeof(FerroHearsAttribute), false))
                         if (((FerroHearsAttribute)own).Hears(Name)) return true;
+                }
             return false;
         }
     }

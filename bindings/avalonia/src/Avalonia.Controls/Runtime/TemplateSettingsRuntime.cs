@@ -29,6 +29,7 @@ namespace Avalonia.Controls.Primitives
 
         private protected override void OnTaken()
         {
+            FerroElementBridge.Attach(FerroHandle, Weak, 0);
             FerroNative.Check(FerroImports.WatchPips((void*)NativeAddress));
             ElementMade(1);
         }

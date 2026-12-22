@@ -155,7 +155,7 @@
     "Avalonia.Controls/VirtualizingPanel.cs": {"without": ["VirtualizingPanel.InvalidateMeasureOnChildrenChanged"]},
     "Avalonia.Controls/Window.cs": {"only": {"Window": "PlatformImpl _dialogResult Show() Show(Window) ShowDialog(Window) Close() Close(object?)"}},
     "Avalonia.Controls/WindowBase.cs": {"only": {"WindowBase": "Screens PlatformImpl"}},
-    "Avalonia.Controls/Selection/InternalSelectionModel.cs": {"without": ["InternalSelectionModel.OnSourceReset"], "replace": {"InternalSelectionModel : SelectionModel<object?>": "InternalSelectionModel : ControlSelection", "        public InternalSelectionModel()\n        {\n            SelectionChanged += OnSelectionChanged;\n            SourceReset += OnSourceReset;\n        }": "        public InternalSelectionModel(Primitives.SelectingItemsControl control) : base(control)\n        {\n        }", "                    _writableSelectedItems = new AvaloniaList<object?>();\n                    SubscribeToSelectedItems();": "                    _writableSelectedItems = new AvaloniaList<object?>(base.SelectedItems);\n                    SubscribeToSelectedItems();", "            base.OnSourceCollectionChangeStarted();\n": "            if (source == Source && !selectedItems.HasValue)\n                return;\n\n            base.OnSourceCollectionChangeStarted();\n"}},
+    "Avalonia.Controls/Selection/InternalSelectionModel.cs": {"without": ["InternalSelectionModel.OnSourceReset"], "replace": {"InternalSelectionModel : SelectionModel<object?>": "InternalSelectionModel : ControlSelection", "        public InternalSelectionModel()\n        {\n            SelectionChanged += OnSelectionChanged;\n            SourceReset += OnSourceReset;\n        }": "        public InternalSelectionModel(Primitives.SelectingItemsControl control) : base(control)\n        {\n        }", "                    _writableSelectedItems = new AvaloniaList<object?>();\n                    SubscribeToSelectedItems();": "                    _writableSelectedItems = new AvaloniaList<object?>(base.SelectedItems);\n                    SubscribeToSelectedItems();", "            base.OnSourceCollectionChangeStarted();\n": "            if (source == Source && !selectedItems.HasValue)\n                return;\n\n            base.OnSourceCollectionChangeStarted();\n", "            if (previousWritableSelectedItems != _writableSelectedItems)\n": "            if (selectedItems.HasValue && previousWritableSelectedItems != _writableSelectedItems)\n"}},
     "Avalonia.Controls/Primitives/TabStrip.cs": {"only": {"TabStrip": "CreateContainerForItemOverride NeedsContainerOverride ShouldTriggerSelection"}},
     "Avalonia.Controls/TreeViewItem.cs": {"only": {"TreeViewItem": "CreateContainerForItemOverride NeedsContainerOverride PrepareContainerForItemOverride"}},
     "Avalonia.Controls/MenuBase.cs": {"only": {"MenuBase": "CreateContainerForItemOverride NeedsContainerOverride"}},
@@ -168,15 +168,6 @@
     "Avalonia.Controls/Documents/Run.cs": {"only": {"Run": "AppendText(StringBuilder)"}},
     "Avalonia.Controls/Panel.cs": {"only": {"Panel": "AffectsParentArrange(AvaloniaProperty[]) AffectsParentMeasure(AvaloniaProperty[]) AffectsParentArrangeInvalidate(AvaloniaPropertyChangedEventArgs) AffectsParentMeasureInvalidate(AvaloniaPropertyChangedEventArgs)"}},
     "Avalonia.Controls/Primitives/HeaderedSelectingItemsControl.cs": {"only": {"HeaderedSelectingItemsControl": "_itemsBinding PrepareItemContainer(ItemsControl) OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs)"}}
-  },
-  "Avalonia.Controls.ColorPicker": {
-    "Avalonia.Controls.ColorPicker/ColorPreviewer/ColorPreviewer.Properties.cs": {"only": {"ColorPreviewer": "HsvColorProperty"}},
-    "Avalonia.Controls.ColorPicker/ColorPreviewer/ColorPreviewer.cs": {"only": {"ColorPreviewer": "OnColorChanged(ColorChangedEventArgs)"}},
-    "Avalonia.Controls.ColorPicker/ColorSlider/ColorSlider.Properties.cs": {"only": {"ColorSlider": "HsvColorProperty"}},
-    "Avalonia.Controls.ColorPicker/ColorSlider/ColorSlider.cs": {"only": {"ColorSlider": "OnColorChanged(ColorChangedEventArgs)"}},
-    "Avalonia.Controls.ColorPicker/ColorSpectrum/ColorSpectrum.Properties.cs": {"only": {"ColorSpectrum": "HsvColorProperty"}},
-    "Avalonia.Controls.ColorPicker/ColorSpectrum/ColorSpectrum.cs": {"only": {"ColorSpectrum": "OnCreateAutomationPeer()"}},
-    "Avalonia.Controls.ColorPicker/ColorView/ColorView.cs": {"only": {"ColorView": "OnColorChanged(ColorChangedEventArgs)"}}
   },
   "Avalonia.Skia": {
     "Skia/Avalonia.Skia/Helpers/DrawingContextHelper.cs": {"only": {"DrawingContextHelper": "TryCreateDashEffect(IPen?,SKPathEffect?)"}},

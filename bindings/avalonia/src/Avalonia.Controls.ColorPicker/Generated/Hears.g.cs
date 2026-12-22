@@ -3,12 +3,12 @@
 
 namespace Avalonia.Controls
 {
-    [global::FerroUI.Avalonia.Interop.FerroHears("Color")] partial class ColorView { }
+    [global::FerroUI.Avalonia.Interop.FerroHears("Color", "HsvColor", "IsAlphaEnabled", "Palette", "PaletteColors", "PaletteColumnCount")] partial class ColorView { }
 }
 
 namespace Avalonia.Controls.Primitives
 {
     [global::FerroUI.Avalonia.Interop.FerroHears("HsvColor")] partial class ColorPreviewer { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("Color")] partial class ColorSlider { }
-    [global::FerroUI.Avalonia.Interop.FerroHears("Color")] partial class ColorSpectrum { }
+    [global::FerroUI.Avalonia.Interop.FerroHears("Bounds", "Color", "ColorComponent", "ColorModel", "HsvColor", "IsAlphaVisible", "IsPerceptive", "IsRoundingEnabled", "Maximum", "Minimum", "Value")] partial class ColorSlider { }
+    [global::FerroUI.Avalonia.Interop.FerroHears("Color", "Components", "HsvColor", "MaxHue", "MaxSaturation", "MaxValue", "MinHue", "MinSaturation", "MinValue", "Shape")] partial class ColorSpectrum { }
 }

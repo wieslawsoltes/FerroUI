@@ -247,12 +247,6 @@
       "Avalonia.Controls.Window": {"Owner": "OnOwnerChanged"},
       "Avalonia.Controls.Shapes.Polygon": {"Points": "OnPointsChanged"},
       "Avalonia.Controls.Shapes.Polyline": {"Points": "OnPointsChanged"}
-    },
-    "Avalonia.Controls.ColorPicker": {
-      "Avalonia.Controls.ColorView": {"Color": "OnColorChanged ColorChangedEventArgs"},
-      "Avalonia.Controls.Primitives.ColorPreviewer": {"HsvColor": "OnColorChanged ColorChangedEventArgs ToRgb"},
-      "Avalonia.Controls.Primitives.ColorSlider": {"Color": "OnColorChanged ColorChangedEventArgs"},
-      "Avalonia.Controls.Primitives.ColorSpectrum": {"Color": "ColorChanged ColorChangedEventArgs"}
     }
   },
   "overrides": {
@@ -301,9 +295,6 @@
     "CalendarDatePicker": ["SelectedDate", "Text", "IsDropDownOpen"],
     "DatePicker": ["SelectedDate"],
     "TimePicker": ["SelectedTime"],
-    "ColorView": ["Color", "HsvColor"],
-    "ColorSpectrum": ["Color", "HsvColor"],
-    "ColorSlider": ["Color", "HsvColor"],
     "PipsPager": ["SelectedPageIndex", "NumberOfPages"],
     "DrawerPage": ["IsOpen", "DisplayMode"],
     "CommandBar": ["IsOpen", "HasSecondaryCommands", "IsOverflowButtonVisible"],

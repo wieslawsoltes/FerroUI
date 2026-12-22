@@ -54,7 +54,7 @@ namespace Avalonia.Controls
         {
             get
             {
-                if (IsFilledByFerro || IsOfTemplate) _link.Follow();
+                if (IsFilledByFerro || IsOfTemplate || this is Primitives.DateTimePickerPanel) _link.Follow();
                 return _children;
             }
         }

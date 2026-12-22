@@ -1,39 +1,19 @@
 {
   "total": {
-    "lines": 17761,
-    "imports": 34,
-    "unsafe": 145
+    "lines": 10138,
+    "imports": 0,
+    "unsafe": 106
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 8216,
+      "lines": 5270,
       "imports": 0,
-      "unsafe": 86
-    },
-    "Avalonia.Browser": {
-      "lines": 10,
-      "imports": 0,
-      "unsafe": 0
+      "unsafe": 59
     },
     "Avalonia.Controls": {
-      "lines": 4588,
+      "lines": 2255,
       "imports": 0,
-      "unsafe": 24
-    },
-    "Avalonia.Controls.ColorPicker": {
-      "lines": 72,
-      "imports": 0,
-      "unsafe": 0
-    },
-    "Avalonia.Desktop": {
-      "lines": 17,
-      "imports": 0,
-      "unsafe": 0
-    },
-    "Avalonia.Dialogs": {
-      "lines": 8,
-      "imports": 0,
-      "unsafe": 0
+      "unsafe": 22
     },
     "Avalonia.Fonts.Inter": {
       "lines": 8,
@@ -46,74 +26,39 @@
       "unsafe": 0
     },
     "Avalonia.Headless": {
-      "lines": 171,
+      "lines": 84,
       "imports": 0,
       "unsafe": 1
-    },
-    "Avalonia.Markup": {
-      "lines": 1,
-      "imports": 0,
-      "unsafe": 0
     },
     "Avalonia.Markup.Xaml": {
-      "lines": 673,
+      "lines": 377,
       "imports": 0,
-      "unsafe": 2
-    },
-    "Avalonia.Native": {
-      "lines": 10,
-      "imports": 0,
-      "unsafe": 0
+      "unsafe": 3
     },
     "Avalonia.Skia": {
-      "lines": 432,
+      "lines": 91,
       "imports": 0,
-      "unsafe": 2
+      "unsafe": 3
     },
     "Avalonia.Themes.Fluent": {
-      "lines": 109,
+      "lines": 68,
       "imports": 0,
       "unsafe": 1
     },
-    "Avalonia.Themes.Simple": {
-      "lines": 17,
-      "imports": 0,
-      "unsafe": 0
-    },
-    "Avalonia.Wayland": {
-      "lines": 11,
-      "imports": 0,
-      "unsafe": 0
-    },
-    "Avalonia.Win32": {
-      "lines": 10,
-      "imports": 0,
-      "unsafe": 0
-    },
-    "Avalonia.X11": {
-      "lines": 10,
-      "imports": 0,
-      "unsafe": 0
-    },
     "FerroUI.Avalonia.Backends": {
-      "lines": 86,
+      "lines": 46,
       "imports": 0,
       "unsafe": 0
     },
     "FerroUI.Avalonia.Crates": {
-      "lines": 151,
-      "imports": 0,
-      "unsafe": 1
-    },
-    "FerroUI.Avalonia.Interop": {
-      "lines": 3128,
-      "imports": 34,
-      "unsafe": 28
-    },
-    "FerroUI.Avalonia.Themes.Extras": {
-      "lines": 24,
+      "lines": 82,
       "imports": 0,
       "unsafe": 0
+    },
+    "FerroUI.Avalonia.Interop": {
+      "lines": 1848,
+      "imports": 0,
+      "unsafe": 17
     }
   },
   "reasons": [
