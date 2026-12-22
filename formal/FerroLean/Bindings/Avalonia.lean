@@ -19,6 +19,7 @@ import FerroLean.Bindings.Avalonia.ElementsThatLeft
 import FerroLean.Bindings.Avalonia.FinalizerOwner
 import FerroLean.Bindings.Avalonia.FirstElements
 import FerroLean.Bindings.Avalonia.Followed
+import FerroLean.Bindings.Avalonia.FramesOfTextures
 import FerroLean.Bindings.Avalonia.Givers
 import FerroLean.Bindings.Avalonia.Islands
 import FerroLean.Bindings.Avalonia.KnownObjects

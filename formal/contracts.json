@@ -61528,6 +61528,12 @@
       "law": "FerroLean.Bindings.Avalonia.PicturesOfCards.every_plane_has_its_number"
     },
     {
+      "id": "avalonia.media.a_frame_has_its_texture",
+      "file": "bindings/avalonia/native/src/members_opengl.rs",
+      "pattern": "struct Texture \\{\\s*_context: Rc<dyn ICompositionGlContext>,[\\s\\S]*?struct Frame \\{\\s*_texture: Rc<Texture>,",
+      "law": "FerroLean.Bindings.Avalonia.FramesOfTextures.a_frame_has_its_texture_and_context"
+    },
+    {
       "id": "avalonia.pixels.locked_in_place",
       "file": "bindings/avalonia/native/src/members_bitmaps.rs",
       "pattern": "Pixels::Writeable\\(bitmap\\) => Ok\\(bitmap\\.lock\\(\\)\\)[\\s\\S]{0,120}?address\\.set\\(buffer\\.address\\(\\) as isize\\);",

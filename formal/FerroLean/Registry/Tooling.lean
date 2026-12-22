@@ -243,7 +243,10 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Bindings.Avalonia.WindowPlatforms.the_first_platform_stays" "Bindings/Avalonia" "bindings/avalonia/native/src/members_windows.rs" "L195-L219" "The first platform a window has in .NET stays.",
   LawEntry.mk "FerroLean.Bindings.Avalonia.WindowPlatforms.without_insets_nobody_hears" "Bindings/Avalonia" "bindings/avalonia/native/src/members_windows.rs" "L195-L219" "A platform that has no insets tells nobody of a safe area.",
   LawEntry.mk "FerroLean.Bindings.Avalonia.WindowPlatforms.with_insets_each_is_heard" "Bindings/Avalonia" "bindings/avalonia/native/src/members_windows.rs" "L195-L219" "With insets every change of the safe area is heard, in order.",
-  LawEntry.mk "FerroLean.Bindings.Avalonia.WindowPlatforms.nothing_holds_the_window" "Bindings/Avalonia" "bindings/avalonia/native/src/members_windows.rs" "L195-L219" "Nothing of the platform holds its window."
+  LawEntry.mk "FerroLean.Bindings.Avalonia.WindowPlatforms.nothing_holds_the_window" "Bindings/Avalonia" "bindings/avalonia/native/src/members_windows.rs" "L195-L219" "Nothing of the platform holds its window.",
+  LawEntry.mk "FerroLean.Bindings.Avalonia.FramesOfTextures.a_frame_has_its_texture_and_context" "Bindings/Avalonia" "bindings/avalonia/native/src/members_opengl.rs" "L166-L176" "While .NET has a frame, the texture it is drawn into and the context of that are there, in whatever order the collector gives handles back.",
+  LawEntry.mk "FerroLean.Bindings.Avalonia.FramesOfTextures.without_the_hold_it_is_drawn_into_nothing" "Bindings/Avalonia" "bindings/avalonia/native/src/members_opengl.rs" "L166-L176" "Counterexample: a frame whose handle does not hold the texture is drawn into one that is gone.",
+  LawEntry.mk "FerroLean.Bindings.Avalonia.FramesOfTextures.nothing_holds_itself" "Bindings/Avalonia" "bindings/avalonia/native/src/members_opengl.rs" "L166-L176" "When .NET has given back all handles, the context, the texture and its frames are gone."
 ]
 
 end FerroLean.Registry.Tooling
