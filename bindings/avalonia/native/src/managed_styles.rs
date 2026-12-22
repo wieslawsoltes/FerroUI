@@ -130,7 +130,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
             }
             if given.what == 0 && given.kind == 13 && given.fourth == 1 {
                 if let Some(own) = own_beside(property) {
-                    let native = native_of(ValueType::new(own.property_type(), own.property_type_name()), given.third);
+                    let native = native_of(ferroui_base::type_names::value_type_of(own), given.third);
                     if let Some(native) = native {
                         // SAFETY: the form of an object lies there.
                         let form = unsafe { place.cast::<Form>().read() };

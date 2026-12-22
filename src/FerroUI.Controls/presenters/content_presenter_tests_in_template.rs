@@ -401,6 +401,44 @@ fn content_should_become_data_context_when_control_template_is_not_null() {
     assert_eq!(text_block.text().as_deref(), Some("Canvas"));
 }
 
+/// A template may give its presenter the content of the control itself, without a binding to the
+/// templated parent. The presenter has the content then after its template is gone, and the one of
+/// the next template takes it.
+#[cfg(feature = "language-binding")]
+#[test]
+fn should_take_the_content_from_a_presenter_whose_template_is_gone() {
+    fn template() -> Option<Rc<dyn crate::templates::IControlTemplate>> {
+        Some(FuncControlTemplate::for_type::<ContentControl>(|host, s| {
+            let presenter = ContentPresenter::new();
+            presenter.set_name(Some("PART_ContentPresenter".to_string()));
+            presenter.set_content(host.content());
+            presenter.register_in_name_scope(&**s).upcast()
+        }))
+    }
+
+    let _scope = test_scope();
+    let child: Ref<Control> = Canvas::new().upcast();
+    let host = ContentControl::new();
+    host.set_content(Some(Control::boxed(&child)));
+    host.set_template(template());
+    let _root = TestRoot::with_child(&host);
+    host.apply_template();
+    let former = host.presenter().unwrap();
+    former.apply_template();
+    assert_eq!(former.child(), Some(child.clone()));
+
+    host.set_template(template());
+    host.apply_template();
+    let next = host.presenter().unwrap();
+    next.apply_template();
+
+    assert_ne!(former, next);
+    assert_eq!(former.child(), None);
+    assert_eq!(next.child(), Some(child.clone()));
+    assert_eq!(child.visual_parent(), Some(next.upcast()));
+    assert_eq!(child.parent(), Some(host.upcast()));
+}
+
 /// Creates a presenter in the template of a content control in a test root.
 ///
 /// The root is returned as well: a logical parent is held weakly, so the

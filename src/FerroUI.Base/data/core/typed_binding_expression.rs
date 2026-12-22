@@ -850,7 +850,7 @@ fn vtable_for<TSource: 'static, TValue: PropertyValue>() -> &'static TypedBindin
 
     &TypedBindingVTable {
         property_name: property_name::<TSource, TValue>,
-        source_type_name: std::any::type_name::<TSource>,
+        source_type_name: crate::type_names::type_name::<TSource>,
         value_type: ValueType::of::<TValue>,
         extract_owner: owner_erased::<TSource>,
         as_inpc: as_inpc::<TSource, TValue>,

@@ -23,7 +23,7 @@ use ferroui_base::animation::{
     Animatable, Animation, Cue, FillMode, IClock, IGlobalClock, IterationCount, KeyFrame, PlayState, PlaybackBehavior,
     PlaybackDirection, SignedDuration,
 };
-use ferroui_base::data::core::{ValueType, ValueTypes};
+use ferroui_base::data::core::ValueTypes;
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject, Observable, ObservableError};
 use ferroui_base::styling::Setter;
 use ferroui_base::{
@@ -360,7 +360,7 @@ fn parent_clock() -> Result<(Rc<dyn IClock>, bool)> {
 
 /// The value of a key frame for a property: converted to its type as the setters of the ABI do.
 fn frame_value(property: &'static FerroProperty, value: &FrameValue) -> Result<BoxedValue> {
-    let target = ValueType::new(property.property_type(), property.property_type_name());
+    let target = ferroui_base::type_names::value_type_of(property);
     let boxed: BoxedValue = match value {
         FrameValue::Number(number) => Rc::new(*number),
         FrameValue::Text(text) => crate::values::text_value(property.property_type(), text)?,

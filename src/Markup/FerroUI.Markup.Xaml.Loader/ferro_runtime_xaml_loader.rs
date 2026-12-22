@@ -180,12 +180,12 @@ impl FerroRuntimeXamlLoader {
     /// of the object: `Ref<Border>`, `Rc<Style>`, ...). The cast of the
     /// managed original: an object of another type is an invalid cast.
     pub fn parse_as<T: Clone + 'static>(xaml: &str, local_assembly: Option<&'static MarkupAssembly>) -> Result<T, XamlLoadError> {
-        let loaded = Self::parse(xaml, local_assembly)?;
-        let type_name = loaded.type_name();
-        from_markup_value::<T>(&Some(loaded)).ok_or_else(|| {
+        let loaded = Some(Self::parse(xaml, local_assembly)?);
+        from_markup_value::<T>(&loaded).ok_or_else(|| {
             XamlLoadError::with_message(format!(
-                "Unable to cast object of type '{type_name}' to type '{}'.",
-                std::any::type_name::<T>()
+                "Unable to cast object of type '{}' to type '{}'.",
+                loaded.as_ref().map_or("null", |loaded| loaded.type_name()),
+                ferroui_base::type_names::type_name::<T>()
             ))
         })
     }

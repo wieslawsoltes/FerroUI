@@ -71,7 +71,7 @@ fn argument<'a, T: 'static>(arguments: &'a [BoxedValue], index: usize) -> Result
         BindingError::message(format!(
             "Object of type '{}' cannot be converted to type '{}'.",
             arguments.get(index).map_or("null", |v| (**v).type_name()),
-            std::any::type_name::<T>()
+            crate::type_names::type_name::<T>()
         ))
     })
 }

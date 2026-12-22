@@ -510,18 +510,18 @@ namespace SkiaSharp
             var cr = new FerroSkiaRectNative { Left = cullRect.Left, Top = cullRect.Top, Right = cullRect.Right, Bottom = cullRect.Bottom };
             return FerroSkiaNative.Api->PaintGetFillPath(p, s, (void*)dst._handle, cullRect.IsEmpty ? null : &cr, resScale) != 0;
         }
-        public bool GetFillPath(SKPath src, SKPath dst, float resScale = 1f)
+        public bool GetFillPath(SKPath src, SKPath dst, float resScale)
             => GetFillPath(src, dst, SKRect.Empty, resScale);
         public bool GetFillPath(SKPath src, SKPath dst, SKRect cullRect)
             => GetFillPath(src, dst, cullRect, 1f);
-        public SKPath? GetFillPath(SKPath src, float resScale = 1f)
+        public SKPath? GetFillPath(SKPath src, float resScale)
         {
             var dst = new SKPath();
             if (GetFillPath(src, dst, SKRect.Empty, resScale)) return dst;
             dst.Dispose();
             return null;
         }
-        public SKPath? GetFillPath(SKPath src, SKRect cullRect, float resScale = 1f)
+        public SKPath? GetFillPath(SKPath src, SKRect cullRect, float resScale)
         {
             var dst = new SKPath();
             if (GetFillPath(src, dst, cullRect, resScale)) return dst;
@@ -1162,11 +1162,11 @@ namespace SkiaSharp
         public void RLineTo(float dx, float dy) { var lp = LastPoint; LineTo(lp.X + dx, lp.Y + dy); }
         public void RLineTo(SKPoint point) => RLineTo(point.X, point.Y);
         public void RQuadTo(float dx0, float dy0, float dx1, float dy1) { var lp = LastPoint; QuadTo(lp.X + dx0, lp.Y + dy0, lp.X + dx1, lp.Y + dy1); }
-        public void RQuadTo(SKPoint p0, SKPoint p1) => RQuadTo(p0.X, p0.Y, p1.X, p1.Y);
+        public void RQuadTo(SKPoint point0, SKPoint point1) => RQuadTo(point0.X, point0.Y, point1.X, point1.Y);
         public void RConicTo(float dx0, float dy0, float dx1, float dy1, float w) { var lp = LastPoint; ConicTo(lp.X + dx0, lp.Y + dy0, lp.X + dx1, lp.Y + dy1, w); }
-        public void RConicTo(SKPoint p0, SKPoint p1, float w) => RConicTo(p0.X, p0.Y, p1.X, p1.Y, w);
+        public void RConicTo(SKPoint point0, SKPoint point1, float w) => RConicTo(point0.X, point0.Y, point1.X, point1.Y, w);
         public void RCubicTo(float dx0, float dy0, float dx1, float dy1, float dx2, float dy2) { var lp = LastPoint; CubicTo(lp.X + dx0, lp.Y + dy0, lp.X + dx1, lp.Y + dy1, lp.X + dx2, lp.Y + dy2); }
-        public void RCubicTo(SKPoint p0, SKPoint p1, SKPoint p2) => RCubicTo(p0.X, p0.Y, p1.X, p1.Y, p2.X, p2.Y);
+        public void RCubicTo(SKPoint point0, SKPoint point1, SKPoint point2) => RCubicTo(point0.X, point0.Y, point1.X, point1.Y, point2.X, point2.Y);
 
         public void ArcTo(SKRect oval, float startAngle, float sweepAngle, bool forceMoveTo)
         {
@@ -1868,16 +1868,16 @@ namespace SkiaSharp
             return cropped;
         }
 
-        public static SKImageFilter? CreateOffset(float dx, float dy)
-            => CreateOffset(dx, dy, null);
-        public static SKImageFilter? CreateOffset(float dx, float dy, SKImageFilter? input)
+        public static SKImageFilter? CreateOffset(float radiusX, float radiusY)
+            => CreateOffset(radiusX, radiusY, null);
+        public static SKImageFilter? CreateOffset(float radiusX, float radiusY, SKImageFilter? input)
         {
-            void* h = FerroSkiaNative.Api->ImageFilterNewOffset(dx, dy, input != null ? (void*)input._handle : null);
+            void* h = FerroSkiaNative.Api->ImageFilterNewOffset(radiusX, radiusY, input != null ? (void*)input._handle : null);
             return h != null ? new SKImageFilter((nint)h, true) : null;
         }
-        public static SKImageFilter? CreateOffset(float dx, float dy, SKImageFilter? input, SKRect cropRect)
+        public static SKImageFilter? CreateOffset(float radiusX, float radiusY, SKImageFilter? input, SKRect cropRect)
         {
-            var inner = CreateOffset(dx, dy, input);
+            var inner = CreateOffset(radiusX, radiusY, input);
             if (inner == null || cropRect.IsEmpty) return inner;
             var cropped = CreateCrop(cropRect, SKShaderTileMode.Decal, inner);
             inner.Dispose();

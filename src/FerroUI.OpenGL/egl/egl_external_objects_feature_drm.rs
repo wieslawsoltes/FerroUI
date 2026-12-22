@@ -220,7 +220,8 @@ impl EglExternalObjectsFeature {
             let plane = p as usize;
             let fd = match &dma_buf.plane_fds {
                 Some(fds) => fds[plane],
-                None => i32::try_from(handle.handle()).expect("the handle is a file descriptor"),
+                None => i32::try_from(handle.handle())
+                    .map_err(|_| OpenGlError::new("The handle is not a file descriptor"))?,
             };
             let offset = match &dma_buf.plane_offsets {
                 Some(offsets) => offsets[plane] as i32,

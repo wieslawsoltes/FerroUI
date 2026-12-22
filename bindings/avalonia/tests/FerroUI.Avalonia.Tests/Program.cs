@@ -154,6 +154,8 @@ internal static partial class Program
         Run("113. Key Gestures and Settings of an Application", TestSettingsOfAnApplication);
         Run("114. The Platform of an Application Is Told and Asked", TestPlatformOfAnApplication);
         Run("115. FerroUI Shows and Hides What an Application Has a Class For", TestShownByFerro);
+        Run("116. Handlers of the Input of Menus", TestHandlersOfMenus);
+        Run("117. What a Property Refuses, and What It Does with a Value", TestValuesOfProperties);
         Run("118. Templates of a Style for What FerroUI Made", TestTemplatesForFerro);
 
         Console.WriteLine("========================================================================");

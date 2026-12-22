@@ -654,6 +654,25 @@ pub const MEMBER_TOP_LEVEL_PLATFORM_INPUT_PANE_IS_OPEN: i32 = 129;
 pub const MEMBER_TOP_LEVEL_PLATFORM_INPUT_PANE_RECT: i32 = 130;
 pub const MEMBER_TOP_LEVEL_PLATFORM_DECORATIONS: i32 = 131;
 
+/// The number of the first member of a handler (`DefaultMenuInteractionHandler` of `handlers`), above those of `members`.
+pub const HANDLER: i32 = 16384;
+pub const HANDLER_GOT_FOCUS: i32 = 16384;
+pub const HANDLER_LOST_FOCUS: i32 = 16385;
+pub const HANDLER_KEY_DOWN: i32 = 16386;
+pub const HANDLER_ACCESS_KEY_PRESSED: i32 = 16387;
+pub const HANDLER_POINTER_ENTERED: i32 = 16388;
+pub const HANDLER_POINTER_MOVED: i32 = 16389;
+pub const HANDLER_POINTER_EXITED: i32 = 16390;
+pub const HANDLER_POINTER_PRESSED: i32 = 16391;
+pub const HANDLER_POINTER_RELEASED: i32 = 16392;
+pub const HANDLER_MENU_OPENED: i32 = 16393;
+pub const HANDLER_ROOT_POINTER_PRESSED: i32 = 16394;
+pub const HANDLER_WINDOW_DEACTIVATED: i32 = 16395;
+pub const HANDLER_RAW_INPUT: i32 = 16396;
+pub const HANDLER_DELAY_RUN: i32 = 16397;
+pub const HANDLER_ATTACH: i32 = 16398;
+pub const HANDLER_DETACH: i32 = 16399;
+
 fn button_on_click_slot(this: &Button) {
     if !overridden_member(this.upcast(), MEMBER_BUTTON_ON_CLICK) {
         (original_table(this).on_click)(this);

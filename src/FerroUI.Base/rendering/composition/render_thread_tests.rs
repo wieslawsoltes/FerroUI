@@ -748,6 +748,36 @@ fn the_first_request_for_the_gpu_interop_of_a_confined_compositor_is_answered() 
     }
 }
 
+/// Not from upstream: who polls once to see whether the answer is there, and awaits it then, is woken by it.
+#[test]
+fn the_last_who_polled_for_an_answer_is_woken() {
+    struct Woken(AtomicBool);
+    impl std::task::Wake for Woken {
+        fn wake(self: Arc<Self>) {
+            self.0.store(true, Ordering::SeqCst);
+        }
+    }
+    let _dispatcher_scope = Dispatcher::unit_test_scope();
+    let (_locator_scope, render_interface) = MockPlatformRenderInterface::install();
+    let confined = ConfinedCompositor::new(&render_interface);
+
+    let mut interop = confined.compositor.try_get_composition_gpu_interop();
+    assert!(poll_once(&mut interop).is_pending());
+    let woken = Arc::new(Woken(AtomicBool::new(false)));
+    let waker = Waker::from(woken.clone());
+    assert!(interop.as_mut().poll(&mut Context::from_waker(&waker)).is_pending());
+
+    let render_thread = RenderThread::start(&confined.render_loop);
+    let (target, root) = confined.show();
+    wait_until("the second who polled is woken", || woken.0.load(Ordering::SeqCst));
+    assert!(ready(interop).is_some());
+
+    confined.dispose(target, root);
+    let (render_loop, _) = confined.drop_compositor();
+    wait_until("the task of the compositor has left the loop", || render_loop.task_count() == 0);
+    drop(render_thread);
+}
+
 #[test]
 fn confined_values_dropped_elsewhere_are_released_by_the_render_thread() {
     struct Probe { owner: ThreadId, dropped: Arc<AtomicUsize> }

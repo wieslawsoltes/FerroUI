@@ -25,6 +25,8 @@ mod managed_dispatcher_impl;
 mod pixel_format;
 mod platform_graphics_device_adapter_description;
 mod platform_graphics_external_memory;
+#[cfg(feature = "language-binding")]
+mod refused;
 mod retained_framebuffer;
 mod i_share_impl;
 mod surface_orientation;
@@ -81,6 +83,9 @@ pub use ltrb_rect::{LtrbPixelRect, LtrbRect};
 pub use managed_dispatcher_impl::{IManagedDispatcherInputProvider, ManagedDispatcherImpl};
 pub use pixel_format::{PixelFormat, PixelFormatEnum, PixelFormats};
 pub use platform_graphics_device_adapter_description::PlatformGraphicsDeviceAdapterDescription;
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub use refused::{refused_bitmap, refused_image, refused_semaphore};
 pub use platform_graphics_external_memory::{
     KnownPlatformGraphicsExternalImageHandleTypes,
     KnownPlatformGraphicsExternalSemaphoreHandleTypes, PlatformGraphicsDrmFormat,
