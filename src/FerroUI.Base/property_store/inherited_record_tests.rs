@@ -51,7 +51,9 @@ fn what_is_told_from_a_record_is_what_changed() {
     let properties: Vec<&'static StyledProperty<i32>> = (0..PROPERTIES)
         .map(|at| FerroProperty::register_with::<Visual, i32>(&format!("InheritedRecord{at}"), StyledPropertyOptions::new(0).inherits(true)))
         .collect();
-    properties.iter().for_each(|property| property.changed().add_class_handler_where::<Visual>(hears_inherited, |_, _| {}).detach());
+    for property in &properties {
+        property.changed().add_class_handler_where::<Visual>(hears_inherited, |_, _| {}).detach();
+    }
     set_hooks(&Hooks {
         watch: |_, _| {},
         look: || {},

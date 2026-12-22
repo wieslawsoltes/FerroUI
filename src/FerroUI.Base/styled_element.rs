@@ -1093,7 +1093,7 @@ impl StyledElement {
         }
         surroundings::tidy();
         let number = match self.styling_parent() {
-            Some(StyleHostRef::Element(parent)) => parent.number_below(self.is_inheritance_parent((*parent).upcast())),
+            Some(StyleHostRef::Element(parent)) => parent.number_below(self.is_inheritance_parent(crate::Upcast::upcast(&*parent))),
             Some(StyleHostRef::Other(host)) => Self::number_below_other(&host),
             None => surroundings::of_nobody(),
         };
