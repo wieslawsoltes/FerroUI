@@ -206,7 +206,7 @@ def placesOf : Area → Places
       costs := [``OperationLaws.layout_crosses_for_overrides_only]
       contracts := ["call_back", "told_for_the_next_object", "refused_in_its_own_call", "thrown_by_its_own_call"] }
   | .layoutResults => {
-      code := [native "managed" "ferro_avalonia_layout_places", ⟨"src/FerroUI.Base/layout/layoutable.rs", "LayoutPlaces"⟩, base "Layout" "DesiredSize"]
+      code := [native "managed" "ferro_avalonia_layout_places", ⟨"src/FerroUI.Base/layout/layoutable.rs", "LayoutPlaces"⟩, interop "Generated/FerroManagedCalls.g" "DesiredSize"]
       tests := ["TestControlsAndLayout"], costs := [``OperationLaws.bounds_cost_no_call], contracts := ["read_in_place"] }
   | .drawing => {
       code := [native "custom_draw" "run_managed_render", native "drawing" "FerroDrawRecord", native "drawing" "draw", base "Drawing" "FerroDrawingContext"]

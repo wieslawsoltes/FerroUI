@@ -69,7 +69,7 @@ pub trait ILogicalScrollable: IScrollable {
 
 /// Views an object as the interface, if it is one that implements it.
 #[doc(hidden)]
-pub type LogicalScrollableCast = for<'a> fn(&'a FerroObject) -> Option<&'a dyn ILogicalScrollable>;
+pub type LogicalScrollableCast = for<'a> fn(&'a FerroObject) -> Option<&'a (dyn ILogicalScrollable + 'static)>;
 
 ferroui_base::ferro_thread_local! {
     static LOGICAL_SCROLLABLE_TYPES: RefCell<Vec<(&'static TypeInfo, LogicalScrollableCast)>> =
@@ -78,10 +78,10 @@ ferroui_base::ferro_thread_local! {
 
 fn cast_logical_scrollable<T: ObjectType + ILogicalScrollable>(
     object: &FerroObject,
-) -> Option<&dyn ILogicalScrollable> {
+) -> Option<&(dyn ILogicalScrollable + 'static)> {
     object
         .downcast_ref::<T>()
-        .map(|scrollable| scrollable as &dyn ILogicalScrollable)
+        .map(|scrollable| scrollable as &(dyn ILogicalScrollable + 'static))
 }
 
 /// Declares that class `T` (and the classes derived from it) implements
@@ -105,7 +105,7 @@ pub fn register_logical_scrollable_cast(type_: &'static TypeInfo, cast: LogicalS
 
 /// The object viewed as a logical scrollable, if its class implements
 /// [`ILogicalScrollable`].
-pub fn as_logical_scrollable(object: &FerroObject) -> Option<&dyn ILogicalScrollable> {
+pub fn as_logical_scrollable(object: &FerroObject) -> Option<&(dyn ILogicalScrollable + 'static)> {
     let cast = LOGICAL_SCROLLABLE_TYPES.with(|types| {
         let types = types.borrow();
         let mut current = Some(object.get_type());

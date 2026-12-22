@@ -11,7 +11,7 @@ use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
 use ferroui_base::Visual;
 use ferroui_base::input::DragDrop;
 use ferroui_base::layout::Layoutable;
-use ferroui_controls::{AutoCompleteBox, Button, ButtonSpinner, Calendar, CalendarDatePicker, Canvas, Control, Expander, GridSplitter, MenuBase, MenuItem, MultiPage, NativeControlHost, NumericUpDown, Page, SelectingMultiPage, Slider, Spinner, SplitButton, SplitView, StackPanel, TextBlock, TextBox, ToggleSplitButton, TopLevel, TreeViewItem, WindowBase, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinEventArgs, TextChangedEventArgs};
+use ferroui_controls::{AutoCompleteBox, Button, ButtonSpinner, Calendar, CalendarDatePicker, Canvas, Control, Expander, GridSplitter, MenuBase, MenuItem, MultiPage, NativeControlHost, NumericUpDown, Page, Panel, SelectingMultiPage, Slider, Spinner, SplitButton, SplitView, StackPanel, TextBlock, TextBox, ToggleSplitButton, TopLevel, TreeViewItem, WindowBase, RequestBringIntoViewEventArgs, SizeChangedEventArgs, SpinEventArgs, TextChangedEventArgs};
 use ferroui_controls::date_time_pickers::{DateTimePickerPanel, PickerPresenterBase};
 use ferroui_controls::presenters::{ContentPresenter, ItemsPresenter, TextPresenter};
 use ferroui_controls::primitives::{CalendarButton, CalendarDayButton, FlyoutBase, Popup, ScrollBar, TemplatedControl, Thumb, ToggleButton, Track};
@@ -649,12 +649,13 @@ pub const MEMBER_VISUAL_GEOMETRY_HIT: i32 = 134;
 pub const MEMBER_INPUT_ELEMENT_NEXT_ELEMENT: i32 = 135;
 pub const MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_SCREEN: i32 = 136;
 pub const MEMBER_TOP_LEVEL_PLATFORM_POINT_TO_CLIENT: i32 = 137;
-pub const MEMBER_MULTI_PAGE_PAGES_CHANGED: i32 = 138;
-pub const MEMBER_DATE_TIME_PICKER_PANEL_SCROLL_INVALIDATED: i32 = 139;
-pub const MEMBER_CALENDAR_BUTTON_CALENDAR_LEFT_MOUSE_BUTTON_DOWN: i32 = 140;
-pub const MEMBER_CALENDAR_BUTTON_CALENDAR_LEFT_MOUSE_BUTTON_UP: i32 = 141;
-pub const MEMBER_CALENDAR_DAY_BUTTON_CALENDAR_DAY_BUTTON_MOUSE_DOWN: i32 = 142;
-pub const MEMBER_CALENDAR_DAY_BUTTON_CALENDAR_DAY_BUTTON_MOUSE_UP: i32 = 143;
+pub const MEMBER_PANEL_CHILD_INDEX_CHANGED: i32 = 138;
+pub const MEMBER_MULTI_PAGE_PAGES_CHANGED: i32 = 139;
+pub const MEMBER_DATE_TIME_PICKER_PANEL_SCROLL_INVALIDATED: i32 = 140;
+pub const MEMBER_CALENDAR_BUTTON_CALENDAR_LEFT_MOUSE_BUTTON_DOWN: i32 = 141;
+pub const MEMBER_CALENDAR_BUTTON_CALENDAR_LEFT_MOUSE_BUTTON_UP: i32 = 142;
+pub const MEMBER_CALENDAR_DAY_BUTTON_CALENDAR_DAY_BUTTON_MOUSE_DOWN: i32 = 143;
+pub const MEMBER_CALENDAR_DAY_BUTTON_CALENDAR_DAY_BUTTON_MOUSE_UP: i32 = 144;
 
 /// The number of the first member of a handler (`DefaultMenuInteractionHandler` of `handlers`), above those of `members`.
 pub const HANDLER: i32 = 16384;
@@ -2190,6 +2191,7 @@ pub(crate) fn connect_signal(object: &Ref<FerroObject>, member: i32) -> Option<S
         #[cfg(feature = "color-picker")]
         MEMBER_COLOR_SPECTRUM_COLOR_CHANGED => object.downcast_ref::<ColorSpectrum>().map(|this| Subscription::from(this.color_changed({ let tell = crate::managed_input::signal_values(object, MEMBER_COLOR_SPECTRUM_COLOR_CHANGED); move |e| tell([e.old_color(), e.new_color()]) }))),
         MEMBER_NUMERIC_UP_DOWN_SPINNED => object.downcast_ref::<NumericUpDown>().map(|this| this.spinned(crate::by_event::signal::<SpinEventArgs>(object, MEMBER_NUMERIC_UP_DOWN_SPINNED))),
+        MEMBER_PANEL_CHILD_INDEX_CHANGED => object.downcast_ref::<Panel>().and_then(|this| this.child_index_provider()).map(|own| Subscription::from(ferroui_base::logical_tree::IChildIndexProvider::child_index_changed(&*own, std::rc::Rc::new({ let tell = crate::managed_input::signal_with(object, MEMBER_PANEL_CHILD_INDEX_CHANGED); move |e: &ferroui_base::logical_tree::ChildIndexChangedEventArgs| tell(i32::from(e.action() == ferroui_base::logical_tree::ChildIndexChangedAction::TotalCountChanged)) })))),
         MEMBER_MULTI_PAGE_PAGES_CHANGED => object.downcast_ref::<MultiPage>().map(|this| this.pages_changed({ let tell = crate::managed_input::signal_with(object, MEMBER_MULTI_PAGE_PAGES_CHANGED); move |_| tell(0) })),
         MEMBER_DATE_TIME_PICKER_PANEL_SCROLL_INVALIDATED => object.downcast_ref::<DateTimePickerPanel>().map(|this| Subscription::from(ferroui_controls::primitives::ILogicalScrollable::scroll_invalidated(this, std::rc::Rc::new(crate::managed_input::signal(object, MEMBER_DATE_TIME_PICKER_PANEL_SCROLL_INVALIDATED))))),
         MEMBER_CALENDAR_BUTTON_CALENDAR_LEFT_MOUSE_BUTTON_DOWN => object.downcast_ref::<CalendarButton>().map(|this| this.calendar_left_mouse_button_down({ let tell = crate::by_event::signal::<PointerPressedEventArgs>(object, MEMBER_CALENDAR_BUTTON_CALENDAR_LEFT_MOUSE_BUTTON_DOWN); move |_, e| tell(e) })),

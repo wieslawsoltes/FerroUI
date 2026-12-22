@@ -607,6 +607,14 @@
     "Avalonia.Media.Fonts.FontCollectionBase": "IFontCollection:FerroHandle|FontCollectionBase:BaseHandle",
     "Avalonia.Rendering.Composition.CompositionCustomVisualHandler": "CompositionCustomVisualHandler:Host"
   },
+  "viewed": {
+    "Avalonia.Controls.Panel": "IChildIndexProvider",
+    "Avalonia.Controls.Presenters.ItemsPresenter": "ILogicalScrollable|IScrollable",
+    "Avalonia.Controls.Presenters.ScrollContentPresenter": "IScrollAnchorProvider",
+    "Avalonia.Controls.Primitives.OverlayPopupHost": "IManagedPopupPositionerPopup",
+    "Avalonia.Controls.TreeView": "ICustomKeyboardNavigation",
+    "Avalonia.Controls.VirtualizingCarouselPanel": "ILogicalScrollable|IScrollable"
+  },
   "walks": {
     "Avalonia.VisualTree.VisualExtensions": "Visual",
     "Avalonia.LogicalTree.LogicalExtensions": "Logical"

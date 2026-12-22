@@ -6,10 +6,11 @@ use ferroui_base::{FerroObject, ObjectType, Ref, StyledElement, TypeInfo, Upcast
 use ferroui_capi::shim::{self, FerroEventDataFn, FerroReleaseFn};
 use ferroui_capi::{handle_of, object_of, FERRO_INVALID_ARGUMENT, FerroHandle, FerroStatus};
 use crate::managed::address_of;
-use ferroui_capi_base::{opaque, FerroBaseSize};
+use ferroui_capi_base::{enums, opaque, FerroBaseSize};
 use ferroui_controls::chrome::WindowDrawnDecorationsContent;
 use ferroui_controls::language_binding;
 use ferroui_controls::presenters::ScrollContentPresenter;
+use ferroui_controls::primitives::ILogicalScrollable;
 use ferroui_controls::utils::AncestorFinder;
 use ferroui_controls::{
     Application, Carousel, Control, Design, NativeMenu, NativeMenuItem, RefreshCompletionDeferral, ScrollViewer, TableViewColumn, TableViewColumnHeader,
@@ -53,6 +54,22 @@ pub unsafe extern "C" fn ferro_avalonia_carousel_get_transition_axis(this: Ferro
         let axis = language_binding::transition_axis(&*shim::object::<Carousel>(this)?);
         present.set(axis.is_some());
         out.set(axis.unwrap_or_default() as i32);
+        Ok(())
+    })
+}
+
+/// The control a control that scrolls itself shows in a direction from another one, 0 for none (`ILogicalScrollable`). UI thread only.
+///
+/// # Safety
+/// `out` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_control_i_logical_scrollable_get_control_in_direction(this: FerroHandle, direction: i32, from: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out)? };
+        let (direction, from) = (enums::navigation_direction_from(direction)?, shim::optional_object::<Control>(from)?);
+        let found = opaque::with_dyn::<dyn ILogicalScrollable, _>(this, |element| Ok(element.get_control_in_direction(direction, from.as_ref())))?;
+        out.set(shim::optional_handle(found.as_ref())?);
         Ok(())
     })
 }
