@@ -80,8 +80,13 @@ only what these reach.
 <PublishReadyToRun>true</PublishReadyToRun>
 ```
 
-The assemblies have machine code beside their own, and start 1.7 times faster (155.8 to 91.2 ms, above). Compiling them all together
-(`PublishReadyToRunComposite`) gives no more than each for itself in the same measurement.
+The assemblies have machine code beside their own, and start 1.7 times faster (155.8 to 91.2 ms, above). An assembly compiled for itself has no
+code for a generic class of another one with its own types: the property of an enumeration of `Avalonia.Controls` is a class of `Avalonia.Base`
+with a type of `Avalonia.Controls`, and .NET compiles its methods at every start, some 500 until the first window is there. So the packages tell
+the compiler that their assemblies come together (`--inputbubble`, `--compilebubblegenerics`), and the application gets such code for its own types as well; the time that
+saves is **not measured yet**. The published assemblies then belong to each other: `FerroUICompilesAsOne` = `false` leaves it out, for somebody who
+replaces a single one of them in a published folder. `PublishReadyToRunComposite` makes one file of all of them and gives no more in the same
+measurement; without `SelfContained` the SDK ignores it.
 
 `PublishAot` compiles the whole application ahead of time, without assemblies beside it. The comparison application of
 [performance-review.md](performance-review.md) is published this way and runs. One fault is open: an override of `OnPropertyChanged` is
@@ -162,7 +167,7 @@ python3 scripts/native_build.py verify --stage stage
 ```
 
 The same command builds for every platform: `--rid` names it, and `--profile` takes the place of the profile of the packages. It sets
-four things a plain `cargo build` does not:
+six things a plain `cargo build` does not:
 
 - `FERROUI_CAPI_FUNCTIONS`: of the C ABI only the functions this library names are compiled.
 - the linker `scripts/avalonia_linker.py`: only the functions the C# imports by name are exported, 294 with those of the tests, so that the linker drops
@@ -170,9 +175,12 @@ four things a plain `cargo build` does not:
   `scripts/avalonia_linker.bat`; no library has been built there with it yet.
 - the version of macOS: the same script links the library for macOS 12.0, the lowest version the packages have a framework for
   (`net11.0-macos12.0`; the runtime of .NET 11 itself needs 14.0), where a program in Rust is for 11.0. From 12.0 on the linker writes
-  chained fixups in place of the older relocations: they are smaller, and a page of constants is changed when it is first touched, not all
-  of them when the library is loaded. The effect on the start is **not measured yet**. Do not set `MACOSX_DEPLOYMENT_TARGET` for this:
+  chained fixups in place of the older relocations, which are smaller. The pointers in the constants are changed while the library is loaded with
+  either form: the system does it page by page only for the images a program starts with, and .NET loads the library later. What shortens the
+  load is fewer pages with pointers in them: the profile `dist` has half as many of them as `fast-release` (3.2 and 5.9 MB). The effect on the
+  start is **not measured yet**. Do not set `MACOSX_DEPLOYMENT_TARGET` for this:
   it applies to every crate and has Skia built again.
+- the frameworks of macOS: the library names only those it calls (`-dead_strip_dylibs`, the same script), as each is loaded with it.
 - the flags that strip the library without breaking its layout.
 - `--crate-type cdylib` as an option of Cargo. In a build of your own put it before the `--`: after it, Cargo goes by the manifest, which names
   an `rlib` too, and leaves link-time optimization out without a word. With `FERROUI_WHOLE_PROGRAM=1`, which the script sets, the linker refuses

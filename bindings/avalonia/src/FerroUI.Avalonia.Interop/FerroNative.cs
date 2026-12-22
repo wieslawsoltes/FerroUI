@@ -81,25 +81,57 @@ public static unsafe partial class FerroNative
     [ModuleInitializer]
     internal static void Resolve()
     {
-        if (!FerroAbi.IsLinked) NativeLibrary.SetDllImportResolver(typeof(FerroNative).Assembly, static (name, assembly, search) => name != LibraryName ? 0 : s_library != 0 ? s_library : s_library = Find(assembly, search));
+        if (!FerroAbi.IsLinked) NativeLibrary.SetDllImportResolver(typeof(FerroNative).Assembly, static (name, assembly, search) =>
+        {
+            if (name != LibraryName) return 0;
+            if (s_library == 0 && s_ahead?.IsAlive == true)
+            {
+                Interlocked.Exchange(ref s_meanwhile, null)?.Invoke();
+                s_ahead.Join();
+            }
+            return s_library != 0 ? s_library : s_library = Find(assembly, search);
+        });
     }
 #pragma warning restore CA2255
+
+    private static Thread? s_ahead;
+    private static Action? s_meanwhile;
+
+    /// <summary>An application begins, which needs the library: a thread of its own loads it, and this one goes on. Where this one needs it first, it does
+    /// <paramref name="meanwhile"/> before it waits, which is something every application does and which calls nothing of the library.</summary>
+    public static void LoadAhead(Action meanwhile)
+    {
+        if (FerroAbi.IsLinked || OperatingSystem.IsBrowser() || s_library != 0 || Interlocked.CompareExchange(ref s_meanwhile, meanwhile, null) != null || s_ahead != null) return;
+        s_ahead = new Thread(static () =>
+        {
+            try { s_library = Find(typeof(FerroNative).Assembly, null); }
+            // Whoever needs the library looks for it again, and is told.
+            catch (Exception) { }
+        }) { IsBackground = true };
+        s_ahead.Start();
+    }
 
     /// <summary>The library that is given, that of the application, or that of a build of FerroUI the application is in.</summary>
     private static nint Find(Assembly assembly, DllImportSearchPath? search)
     {
         string application = AppContext.BaseDirectory, file = OperatingSystem.IsWindows() ? $"{LibraryName}.dll" : OperatingSystem.IsMacOS() ? $"lib{LibraryName}.dylib" : $"lib{LibraryName}.so";
-        nint library = 0;
-        bool Loads(string place)
+        nint library = Given is { Length: > 0 } given ? First([Path.GetFullPath(given)], assembly, search) : 0;
+        if (library == 0) library = First(Places(application, file), assembly, search);
+        for (var folder = library == 0 ? new DirectoryInfo(application) : null; library == 0 && folder != null; folder = folder.Parent) library = First(Builds(folder.FullName, file), assembly, search);
+        return library;
+    }
+
+    /// <summary>The library in the first of the places that has one. It is the first thing a program does, so nothing else is loaded for it.</summary>
+    private static nint First(string[] places, Assembly assembly, DllImportSearchPath? search)
+    {
+        foreach (string name in places)
         {
-            bool isPath = place.Contains('/');
-            if (isPath) place = Path.GetFullPath(place);
-            if (place == Program ? !IsProgram(out library) : isPath && !File.Exists(place) || !NativeLibrary.TryLoad(place, assembly, search, out library)) return false;
+            bool isPath = name.Contains('/');
+            string place = isPath ? Path.GetFullPath(name) : name;
+            if (place == Program ? !IsProgram(out nint library) : isPath && !File.Exists(place) || !NativeLibrary.TryLoad(place, assembly, search, out library)) continue;
             LoadedLibraryPath = place;
-            return true;
+            return library;
         }
-        if (Given is { Length: > 0 } given && Loads(Path.GetFullPath(given)) || Places(application, file).Any(Loads)) return library;
-        for (var folder = new DirectoryInfo(application); folder != null; folder = folder.Parent) if (Builds(folder.FullName, file).Any(Loads)) return library;
         return 0;
     }
 
