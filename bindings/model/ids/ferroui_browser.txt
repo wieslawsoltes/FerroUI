@@ -455,3 +455,4 @@
 454	method ferroui_browser::rendering::RenderTargetBrowserSurface::get_render_surfaces
 455	method ferroui_browser::BrowserScreenKey::value_equals
 456	method ferroui_browser::BrowserScreenKey::value_hash
+457	function ferroui_browser::pre_setup_browser

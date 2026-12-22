@@ -121,3 +121,7 @@
 120	method ferroui_system::task::OnFinishedId::value_equals
 121	method ferroui_system::task::OnFinishedId::value_hash
 122	method ferroui_system::EnumMembers::count_in_order
+123	const ferroui_system::memory::LARGEST
+124	const ferroui_system::memory::LIMIT
+125	struct ferroui_system::memory::FirstThread
+126	struct ferroui_system::StoredShared

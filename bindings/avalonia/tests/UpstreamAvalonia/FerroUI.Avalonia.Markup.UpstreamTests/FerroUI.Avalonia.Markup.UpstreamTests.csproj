@@ -34,7 +34,7 @@
        the package is used. -->
   <PropertyGroup>
     <AvaloniaBuildTasksVersion>12.2.2</AvaloniaBuildTasksVersion>
-    <AvaloniaBuildTasksFolder>$(NuGetPackageRoot)avalonia/$(AvaloniaBuildTasksVersion)/</AvaloniaBuildTasksFolder>
+    <AvaloniaBuildTasksFolder>$([MSBuild]::EnsureTrailingSlash($(NuGetPackageRoot)))avalonia/$(AvaloniaBuildTasksVersion)/</AvaloniaBuildTasksFolder>
     <AvaloniaBuildTasksLocation>$(AvaloniaBuildTasksFolder)tools/netstandard2.0/Avalonia.Build.Tasks.dll</AvaloniaBuildTasksLocation>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>

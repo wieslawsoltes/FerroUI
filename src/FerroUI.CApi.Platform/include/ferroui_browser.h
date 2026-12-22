@@ -631,6 +631,10 @@ FerroStatus ferro_browser_app_builder_with_accessibility_settings(FerroHandle th
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_browser_app_builder_with_text_scaling(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_browser::pre_setup_browser`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_pre_setup_browser(FerroHandle builder, FerroHandle options, FerroHandle* out);
+
 // Default `sessionStorage` key used to persist open child window snapshots across page reloads. Any thread.
 //
 // Calls `ferroui_browser::DEFAULT_WINDOWS_STORAGE_KEY`. Returns FERRO_OK, or a negative status with the message in
