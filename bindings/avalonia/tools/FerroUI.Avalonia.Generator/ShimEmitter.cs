@@ -138,7 +138,9 @@ internal sealed partial class ShimEmitter
         foreach (var ca in SafeCustomAttributes(asm))
         {
             var fn = ca.AttributeType.FullName;
-            if (fn is "Avalonia.Metadata.XmlnsDefinitionAttribute" or "Avalonia.Metadata.XmlnsPrefixAttribute")
+            // The assembly of the proxies of a test sees what it sees in the original: a test stands in for an internal interface.
+            if (fn is "Avalonia.Metadata.XmlnsDefinitionAttribute" or "Avalonia.Metadata.XmlnsPrefixAttribute"
+                || fn is "System.Runtime.CompilerServices.InternalsVisibleToAttribute" && ca.ConstructorArguments[0].Value is string friend && friend.StartsWith("DynamicProxyGenAssembly2,"))
             {
                 var args = string.Join(", ", ca.ConstructorArguments.Select(FormatAttrArg));
                 sb.AppendLine($"[assembly: global::{fn}({args})]");
