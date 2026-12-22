@@ -104,7 +104,7 @@ internal static partial class Program
             var rendered = compositor.RequestCompositionBatchCommitAsync().Rendered;
             Dispatcher.UIThread.RunJobs();
             Assert(timer.Started > 0 && (isEager || !rendered.IsCompleted), $"A batch waits for the timer, {which}: {timer.Started}, {rendered.IsCompleted}");
-            Assert(SpinWait.SpinUntil(() => { timer.Tick?.Invoke(TimeSpan.FromMilliseconds(16)); Dispatcher.UIThread.RunJobs(); return rendered.IsCompleted; }, TimeSpan.FromSeconds(10)), $"A tick renders it, {which}");
+            Assert(SpinWait.SpinUntil(() => { timer.Tick?.Invoke(TimeSpan.FromMilliseconds(16)); Dispatcher.UIThread.RunJobs(); return rendered.IsCompleted; }, TimeSpan.FromSeconds(10)), $"A tick renders it, {which}: started {timer.Started}, stopped {timer.Stopped}, {rendered.Status}");
             GC.KeepAlive(compositor);
         }
         Assert(Refuses<ArgumentNullException>(() => RenderLoop.FromTimer(null!)), "A loop has a timer");

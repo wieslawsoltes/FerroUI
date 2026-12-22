@@ -18,6 +18,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Logging;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -185,9 +186,25 @@ internal static partial class Program
     /// <summary>The tests to run, by the start of their names (<c>ONLY=31,37</c>); all without it.</summary>
     private static readonly string[]? s_only = Environment.GetEnvironmentVariable("ONLY")?.Split(',');
 
+    /// <summary>What is logged as a warning or worse while a test runs, by FerroUI on any thread or by .NET: a test that fails prints it.</summary>
+    private sealed class Logged : ILogSink
+    {
+        public readonly List<string> Lines = [];
+        public bool IsEnabled(LogEventLevel level, string area) => level >= LogEventLevel.Warning;
+        public void Log(LogEventLevel level, string area, object? source, string messageTemplate) => Log(level, area, source, messageTemplate, []);
+        public void Log(LogEventLevel level, string area, object? source, string messageTemplate, params object?[] propertyValues)
+        {
+            if (!IsEnabled(level, area)) return;
+            lock (Lines) if (Lines.Count < 20) Lines.Add($"{level} {area}: {messageTemplate} [{string.Join(", ", propertyValues)}]");
+        }
+    }
+    private static readonly Logged s_logged = new();
+
     private static void Run(string name, Action test)
     {
         if (s_only != null && !s_only.Any(only => name.StartsWith(only + ".", StringComparison.Ordinal))) return;
+        lock (s_logged.Lines) s_logged.Lines.Clear();
+        Logger.Sink = s_logged;
         try
         {
             test();
@@ -198,6 +215,7 @@ internal static partial class Program
         {
             _failed++;
             Console.WriteLine($"  [FAIL] {name}: {ex.GetType().Name}: {ex.Message}");
+            lock (s_logged.Lines) foreach (string line in s_logged.Lines) Console.WriteLine($"         logged {line}");
             if (Environment.GetEnvironmentVariable("STACK") is not null) Console.WriteLine(ex.ToString());
         }
     }

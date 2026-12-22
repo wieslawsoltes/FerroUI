@@ -260,7 +260,7 @@ internal static partial class Program
         owner.MouseMove(point);
         owner.MouseDown(point, MouseButton.Left);
         owner.MouseUp(point, MouseButton.Left);
-        Assert(flyout.Told is ["at button"], $"The button shows its flyout, got {string.Join("|", flyout.Told)}");
+        Assert(flyout.Told is ["at button"], $"The button shows its flyout, got {string.Join("|", flyout.Told)}: it lies at {button.Bounds} in {owner.ClientSize}, visible {button.IsEffectivelyVisible}, there is {owner.InputHitTest(point)}, over it {button.IsPointerOver}");
         button.Flyout = null;
         Assert(flyout.Told is ["at button", "hide"], $"And hides the one it had, got {string.Join("|", flyout.Told)}");
         child.Close();

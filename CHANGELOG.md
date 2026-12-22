@@ -57,6 +57,14 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ### Fixed
 
+- Local time is that of the system on every platform (`ferroui_base::utilities::time_zone_info`): it was UTC wherever nobody installed a provider, and no platform crate did. A browser keeps UTC without a provider.
+- A brush of `OpacityMaskBrush` that changes later (its color, its stops, an animation of either) is drawn again.
+- Backspace in a `TextBox` deletes by the rules of grapheme clusters: a joined emoji, a flag or a key cap goes whole, a combining mark goes alone.
+- The color picker rounds the parts of a color to the nearest byte, as every other conversion does; it cut them.
+- A popup placed at the pointer stays at the place it was opened at while the pointer moves, for windows and for overlays.
+- An items control scrolls to an item after everybody knows of the change of its items: `ItemsPresenter::scroll_into_view` waits while the collection tells of a change.
+- The selection of a list no longer writes to the view model it is just leaving: what hears that a data context begins and ends to change is told of the change between the two.
+- A `MaskedTextBox` whose `Culture` is set to nothing uses the current one, and always that of the moment it is made.
 - `Key::name`, and with it the text of a `KeyGesture`, gives a value with several names the name the original prints: `PrintScreen` instead of `Snapshot`, `Oem3` instead of `OemTilde`, and eight others. Parsing takes every name, as before.
 - C ABI: a value one function gives and another takes as a shared one crosses with the same handle. Before, the handle of `ferro_key_gesture_format_info_apple` was refused by `ferro_key_gesture_to_string_format`, and that of some bitmaps by functions that keep a bitmap.
 - macOS: clearing a live region (a text with `AutomationProperties.LiveSetting` Polite or Assertive whose name becomes empty) no longer ends the process with `NSInvalidArgumentException`. The native string helpers return an empty string for an empty string and nil only for no string, and a cleared live region posts its change without an announcement; an empty file type name, extension or clipboard format no longer raises either (patch `0022` of `native/FerroUI.Native`, docs/porting/DEVIATIONS.md).
