@@ -11,15 +11,6 @@ internal partial class IndexerBindingExpression : UntypedBindingExpressionBase
     private readonly AvaloniaObject _target;
     private readonly AvaloniaProperty? _targetProperty;
     private readonly BindingMode _mode;
-    public IndexerBindingExpression(AvaloniaObject source, AvaloniaProperty sourceProperty, AvaloniaObject target, AvaloniaProperty? targetProperty, BindingMode mode) : base(BindingPriority.LocalValue)
-    {
-        _source = source;
-        _sourceProperty = sourceProperty;
-        _target = target;
-        _targetProperty = targetProperty;
-        _mode = mode;
-    }
-
     public override string Description => $"IndexerBinding {_sourceProperty})";
 
     internal override bool WriteValueToSource(object? value)

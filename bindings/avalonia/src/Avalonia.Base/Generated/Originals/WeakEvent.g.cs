@@ -4,7 +4,6 @@
 using System;
 using System.Runtime.CompilerServices;
 using System.Threading;
-using Avalonia.Collections.Pooled;
 using Avalonia.Threading;
 
 namespace Avalonia.Utilities;
@@ -52,18 +51,6 @@ public sealed partial class WeakEvent<TSender, TEventArgs> : WeakEvent where TSe
 
 public partial class WeakEvent
 {
-    public static WeakEvent<TSender, TEventArgs> Register<TSender, TEventArgs>(Action<TSender, EventHandler<TEventArgs>> subscribe, Action<TSender, EventHandler<TEventArgs>> unsubscribe)
-        where TSender : class
-    {
-        return new WeakEvent<TSender, TEventArgs>(subscribe, unsubscribe);
-    }
-
-    public static WeakEvent<TSender, TEventArgs> Register<TSender, TEventArgs>(Func<TSender, EventHandler<TEventArgs>, Action> subscribe)
-        where TSender : class where TEventArgs : EventArgs
-    {
-        return new WeakEvent<TSender, TEventArgs>(subscribe);
-    }
-
     public static WeakEvent<TSender, EventArgs> Register<TSender>(Action<TSender, EventHandler> subscribe, Action<TSender, EventHandler> unsubscribe)
         where TSender : class
     {

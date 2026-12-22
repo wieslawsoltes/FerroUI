@@ -10,16 +10,6 @@ public sealed partial class OnPlatformExtension
     public OnPlatformExtension()
     {
     }
-
-    public OnPlatformExtension(object defaultValue)
-    {
-        Default = defaultValue;
-    }
-
-    public static bool ShouldProvideOption(string option)
-    {
-        return ShouldProvideOptionInternal(option);
-    }
 }
 
 public sealed partial class OnPlatformExtension<TReturn>
@@ -27,25 +17,10 @@ public sealed partial class OnPlatformExtension<TReturn>
     public OnPlatformExtension()
     {
     }
-
-    public OnPlatformExtension(TReturn defaultValue)
-    {
-        Default = defaultValue;
-    }
-
-    public static bool ShouldProvideOption(string option)
-    {
-        return ShouldProvideOptionInternal(option);
-    }
 }
 
 public abstract partial class OnPlatformExtensionBase<TReturn, TOn> : IAddChild<TOn> where TOn : On<TReturn>
 {
-    public object ProvideValue()
-    {
-        return this;
-    }
-
     void IAddChild<TOn>.AddChild(TOn child)
     {
     }

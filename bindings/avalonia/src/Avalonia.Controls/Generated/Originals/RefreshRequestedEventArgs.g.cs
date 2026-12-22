@@ -13,15 +13,5 @@ namespace Avalonia.Controls
         {
             return _refreshCompletionDeferral.Get();
         }
-
-        public RefreshRequestedEventArgs(Action deferredAction, RoutedEvent? routedEvent) : base(routedEvent)
-        {
-            _refreshCompletionDeferral = new RefreshCompletionDeferral(deferredAction);
-        }
-
-        public RefreshRequestedEventArgs(RefreshCompletionDeferral completionDeferral, RoutedEvent? routedEvent) : base(routedEvent)
-        {
-            _refreshCompletionDeferral = completionDeferral;
-        }
     }
 }

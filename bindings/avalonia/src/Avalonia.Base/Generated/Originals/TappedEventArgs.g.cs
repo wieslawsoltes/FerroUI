@@ -8,11 +8,6 @@ namespace Avalonia.Input
     public partial class TappedEventArgs : RoutedEventArgs, IKeyModifiersEventArgs
     {
         internal readonly PointerEventArgs lastPointerEventArgs;
-        public TappedEventArgs(RoutedEvent? routedEvent, PointerEventArgs lastPointerEventArgs) : base(routedEvent)
-        {
-            this.lastPointerEventArgs = lastPointerEventArgs;
-        }
-
         public IPointer Pointer => lastPointerEventArgs.Pointer;
         public KeyModifiers KeyModifiers => lastPointerEventArgs.KeyModifiers;
         public ulong Timestamp => lastPointerEventArgs.Timestamp;

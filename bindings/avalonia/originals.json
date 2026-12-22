@@ -453,11 +453,6 @@
         "Observable": "Create Subscribe Select SingleValue Return Empty SingleValueImpl ReturnImpl EmptyImpl CreateWithDisposableObservable"
       }
     },
-    "Avalonia.Base/Utilities/MathUtilities.cs": {
-      "only": {
-        "MathUtilities": "DoubleEpsilon FloatEpsilon AreClose LessThan GreaterThan LessThanOrClose GreaterThanOrClose IsOne IsZero Clamp(double,double,double) Clamp(int,int,int) Deg2Rad ThrowCannotBeGreaterThanException"
-      }
-    },
     "Avalonia.Base/Utilities/AvaloniaResourcesIndex.cs": {
       "without": [
         "AvaloniaResourcesIndexEntry",
@@ -649,7 +644,40 @@
         "storageItem.FileSystemInfo.FullName": "FerroFiles.PathOf(storageItem)",
         "return StorageProviderHelpers.": "return FileIO.StorageProviderHelpers."
       }
-    }
+    },
+    "Avalonia.Base/Interactivity/EventRoute.cs": {
+      "replace": {
+        "using Avalonia.Collections.Pooled;": "using System.Collections.Generic;",
+        "private PooledList<RouteItem>? _route;": "private List<RouteItem>? _route;\n        private static List<RouteItem>? s_route;",
+        "_route ??= new PooledList<RouteItem>(16);\n            _route.Add(new RouteItem(target, handler,": "_route ??= Interlocked.Exchange(ref s_route, null) ?? new(16);\n            _route.Add(new RouteItem(target, handler,",
+        "_route ??= new PooledList<RouteItem>(16);\n            _route.Add(new RouteItem(target, null,": "_route ??= Interlocked.Exchange(ref s_route, null) ?? new(16);\n            _route.Add(new RouteItem(target, null,",
+        "_route?.Dispose();\n            _route = null;": "if (Interlocked.Exchange(ref _route, null) is not { } route) return;\n            route.Clear();\n            s_route = route;"
+      }
+    },
+    "Avalonia.Base/AvaloniaObjectExtensions.cs": {},
+    "Avalonia.Base/Platform/PathGeometryContext.cs": {},
+    "Avalonia.Base/Reactive/AnonymousObserver.cs": {},
+    "Avalonia.Base/Data/Core/Plugins/PropertyError.cs": {},
+    "Avalonia.Base/Data/Core/Plugins/PropertyInfoAccessorPlugin.cs": {},
+    "Avalonia.Base/Data/Core/ExpressionNodes/StreamNode.cs": {},
+    "Avalonia.Base/Data/Core/ExpressionNodes/FuncTransformNode.cs": {},
+    "Avalonia.Base/Data/BindingValue.cs": {},
+    "Avalonia.Base/Data/IndexerBinding.cs": {},
+    "Avalonia.Base/AttachedProperty.cs": {},
+    "Avalonia.Base/PropertyStore/IValueEntry.cs": {},
+    "Avalonia.Base/Platform/Surfaces/IFramebufferPlatformSurface.cs": {},
+    "Avalonia.Base/Platform/Internal/AssetDescriptor.cs": {},
+    "Avalonia.Base/Platform/Internal/AssemblyDescriptor.cs": {},
+    "Avalonia.Base/Utilities/IWeakEventSubscriber.cs": {},
+    "Avalonia.Base/Media/TextLeadingPrefixTrimming.cs": {},
+    "Avalonia.Base/Media/TextPathSegmentTrimming.cs": {},
+    "Avalonia.Base/Media/FontFeatureCollection.cs": {
+      "replace": {
+        "        var features = new List<FontFeature>();\n\n        using (var tokenizer = new SpanStringTokenizer(s, ',', \"Invalid font feature specification.\"))\n        {\n            while (tokenizer.TryReadSpan(out var token))\n            {\n                FontFeature feature = FontFeature.Parse(token.ToString());\n                features.Add(feature);\n            }\n        }\n\n        return new FontFeatureCollection(features);": "        FerroSlice features;\n        FerroBound.ThrowFormat(FerroImports.FontFeatures(s, &features));\n        return new FontFeatureCollection(features.Take<FontFeatureForm>().Select(static one => new FontFeature { Tag = new string((char*)&one.Tag, 0, 4).TrimEnd('\\0'), Value = one.Value, Start = one.Start, End = one.End }));",
+        "public static FontFeatureCollection Parse": "public static unsafe FontFeatureCollection Parse"
+      }
+    },
+    "Avalonia.Base/Animation/ICustomAnimator.cs": {}
   },
   "Avalonia.Controls": {
     "Avalonia.Controls/Application.cs": {
@@ -1008,7 +1036,10 @@
       "replace": {
         "private RefreshCompletionDeferral _": "internal RefreshCompletionDeferral _"
       }
-    }
+    },
+    "Avalonia.Controls/AppBuilder.cs": {},
+    "Avalonia.Controls/Controls.cs": {},
+    "Avalonia.Controls/Templates/FuncTreeDataTemplate`1.cs": {}
   },
   "Avalonia.Skia": {
     "Skia/Avalonia.Skia/Helpers/ImageSavingHelper.cs": {
@@ -1069,6 +1100,11 @@
     "Markup/Avalonia.Markup.Xaml/Converters/PointsListTypeConverter.cs": {
       "only": {
         "PointsListTypeConverter": "CanConvertFrom ConvertFrom"
+      },
+      "replace": {
+        "            var points = new List<Point>();\n\n            using (var tokenizer = new SpanStringTokenizer((string)value, CultureInfo.InvariantCulture, exceptionMessage: \"Invalid PointsList.\"))\n            {\n                while (tokenizer.TryReadDouble(out double x))\n                {\n                    points.Add(new Point(x, tokenizer.ReadDouble()));\n                }\n            }\n\n": "            FerroSlice points;\n            FerroBound.ThrowFormat(FerroImports.Points((string)value, &points));\n",
+        "return points;": "return new List<Point>(points.Take<Point>());",
+        "public override object ConvertFrom": "public override unsafe object ConvertFrom"
       }
     },
     "Markup/Avalonia.Markup.Xaml/Converters/TimeSpanTypeConverter.cs": {

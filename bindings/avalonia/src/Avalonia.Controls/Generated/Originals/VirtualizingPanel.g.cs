@@ -39,11 +39,6 @@ namespace Avalonia.Controls
             return GetControl(direction, from, wrap);
         }
 
-        protected internal abstract Control? ScrollIntoView(int index);
-        protected internal abstract Control? ContainerFromIndex(int index);
-        protected internal abstract int IndexFromContainer(Control container);
-        protected internal abstract IEnumerable<Control>? GetRealizedContainers();
-        protected abstract IInputElement? GetControl(NavigationDirection direction, IInputElement? from, bool wrap);
         protected virtual void OnItemsControlChanged(ItemsControl? oldValue)
         {
         }

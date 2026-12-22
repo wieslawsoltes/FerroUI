@@ -10,14 +10,6 @@ namespace Avalonia.Input.Raw
     public partial class RawPointerEventArgs
     {
         private RawPointerPoint _point;
-        public RawPointerEventArgs(IInputDevice device, ulong timestamp, IInputRoot root, RawPointerEventType type, Point position, RawInputModifiers inputModifiers) : base(device, timestamp, root)
-        {
-            Point = new RawPointerPoint();
-            Position = position;
-            Type = type;
-            InputModifiers = inputModifiers;
-        }
-
         public RawPointerPoint Point { get => _point; set => _point = value; }
         public Point Position { get => _point.Position; set => _point.Position = value; }
     }
