@@ -189,7 +189,7 @@ namespace Avalonia.Media.TextFormatting
             FerroTextLook look;
             FerroNative.Check(FerroImports.TextLook(run, &look));
             string words = Encoding.UTF8.GetString(look.Words, (int)look.WordsLength), culture = words[..look.CultureLength], features = words[look.CultureLength..];
-            var decorations = look.DecorationCount == 0 ? null : new TextDecorationCollection(new ReadOnlySpan<ulong>(look.Decorations, (int)look.DecorationCount).ToArray().Select(FerroObjects.Take<TextDecoration>)!);
+            var decorations = look.DecorationCount == 0 ? null : new TextDecorationCollection(new ReadOnlySpan<ulong>(look.Decorations, (int)look.DecorationCount).ToArray().Select(static handle => FerroObjects.Take<TextDecoration>(handle)!));
             return new GenericTextRunProperties(FontManager.TypefaceOf(look.Typeface), look.FontRenderingEmSize, decorations, Controls.NativeResources.Read(&look.ForegroundBrush) as IBrush, Controls.NativeResources.Read(&look.BackgroundBrush) as IBrush,
                 (BaselineAlignment)look.BaselineAlignment, culture.Length == 0 ? null : new System.Globalization.CultureInfo(culture), features.Length == 0 ? null : FontFeatureCollection.Parse(features));
         }

@@ -1,7 +1,7 @@
 //! The culture of .NET: the conventions it has, which may be of a region FerroUI has no data for, or changed by the user.
 
 use ferroui_base::utilities::{set_current_ui_locale, CalendarWeekRule, CultureInfo, DateTimeFormatInfo, DayOfWeek, ICultureDataProvider, Locale, NumberFormatInfo};
-use ferroui_base::FerroLocator;
+use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_capi::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT};
 use ferroui_capi_base::ferro_opaque_release;
 use std::cell::RefCell;
